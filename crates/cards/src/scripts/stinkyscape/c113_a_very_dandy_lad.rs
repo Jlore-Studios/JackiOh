@@ -1,8 +1,10 @@
-//! S #113 A Very Dandy Lad (SPEC §8.10 row 113; §6.3, R66, R101, R275, R1850002, R4353021, R767000).
-//! The aura is an exile aura (`Script.exile_auras`): both rows, `maxCost` 2, each card's cost now. At
-//! every state check each face-up card it reaches is exiled, never this card, a face-down or a Dormant
-//! one; an arrival's Cry resolves first. Radiant reaches the enemy side only. Its Cry Overloads by the declared
-//! `mana` (R4353021); `script_before_9280` keeps Tribute 2 and no Cry for replays (R767000).
+//! S #113 A Very Dandy Lad (SPEC §8.10 row 113; §6.3, R66, R101, R275, R1850002, R4353021, R767000,
+//! R9456000).
+//! The aura is an exile aura (`Script.exile_auras`): both rows, `maxCost` 2, each card's cost now, never the
+//! price paid (R9456000). At every state check each face-up card it reaches is exiled, never this card, a
+//! face-down or a Dormant one; an arrival's Cry resolves first. Radiant reaches the enemy side only. Its Cry
+//! Overloads by the declared `mana` (R4353021); `script_before_9280` keeps Tribute 2 and no Cry for replays
+//! (R767000), and `history.rs`'s `a_very_dandy_lad_before_9456` the price paid.
 
 use jackioh_engine::prelude::*;
 
@@ -13,7 +15,10 @@ const TRIBUTE_BEFORE_9280: i32 = 2;
 /// The aura's printed filter: "cost (2) or less", static data, no param (ST-S17-11).
 const MAX_COST: i32 = 2;
 
-fn lad(side: &str) -> Script {
+/// `price_paid`: a kept face's aura, which read what was paid for a card (R9456000).
+pub(crate) fn lad(side: &str, price_paid: bool) -> Script {
+    let mut cost: CostFilter = json_as(json!({ "maxCost": MAX_COST }));
+    cost.price_paid = price_paid;
     Script {
         // R4353021: Overload, its Cry's.
         cry: Some(hook(|ctx| {
@@ -21,7 +26,7 @@ fn lad(side: &str) -> Script {
         })),
         exile_auras: vec![ExileAura {
             scope: json_as(json!({ "side": side, "rows": ["units", "backrow"] })),
-            cost: Some(json_as(json!({ "maxCost": MAX_COST }))),
+            cost: Some(cost),
             not_keywords: Vec::new(),
         }],
         ..Script::default()
@@ -30,8 +35,8 @@ fn lad(side: &str) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: lad("any"),
-        radiant: lad("enemy"),
+        base: lad("any", false),
+        radiant: lad("enemy", false),
     }
 }
 
@@ -42,7 +47,7 @@ pub fn script_before_9280() -> CardScripts {
             ..StaticFlags::default()
         }),
         cry: None,
-        ..lad(side)
+        ..lad(side, true)
     };
     CardScripts {
         base: before("any"),
@@ -168,5 +173,25 @@ mod tests {
         assert!(s.unit(P1, 3).is_some_and(|unit| unit.def_id == TIMMY));
         assert!(s.unit(P1, 4).is_some_and(|unit| unit.def_id == POINTMASTER));
         s.expect_stats(ID, json!({ "attack": 18, "health": 30 }));
+    }
+
+    #[test]
+    fn r9456000_both_faces_exile_an_embiggened_thorium_wall_and_suppressive_aura() {
+        for radiant in [false, true] {
+            let mut s = against_played(
+                json!({ "hand": [card_spec(ID, radiant)] }),
+                &[
+                    (THORIUM_WALL, json!({ "embiggen": true, "zone": 1 })),
+                    (SUPPRESSIVE_AURA, json!({ "embiggen": true })),
+                    (BUFF_BILLY, json!({ "x": 3, "zone": 4 })),
+                    (BUFF_BILLY, json!({ "x": 3, "zone": 5, "free": true })),
+                ],
+            );
+            s.play(ID, json!({}));
+            assert_eq!(exiled(&s), vec![THORIUM_WALL, SUPPRESSIVE_AURA], "radiant {radiant}");
+            for lane in [4, 5] {
+                assert_eq!(s.unit_at(P2, lane).def_id, BUFF_BILLY, "radiant {radiant}: an X of 3 stays");
+            }
+        }
     }
 }

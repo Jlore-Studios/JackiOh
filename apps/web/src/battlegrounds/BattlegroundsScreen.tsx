@@ -3,25 +3,22 @@
 
 import type { ReactElement } from "react";
 
-import { FightResult, FinalPlace } from "./FightResult.tsx";
+import { FightScreen } from "./FightScreen.tsx";
+import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
 
-function Phase({ onAgain }: { onAgain?: () => void }): ReactElement {
-  const { view } = useBattlegrounds();
-  const own = view.seats[view.seat];
-  if (view.phase === "over" || (own?.place ?? null) !== null) return <FinalPlace onAgain={onAgain} />;
-  if (view.phase === "hero") return <HeroPick />;
-  return view.phase === "combat" ? <FightResult /> : <ShopScreen />;
-}
-
-export default function BattlegroundsScreen({ onAgain }: { onAgain?: () => void }): ReactElement {
+export default function BattlegroundsScreen({ onAgain, onLeave }: FinalScreenProps): ReactElement {
+  const { view, fight } = useBattlegrounds();
+  const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
+  // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
+  if (!out && view.phase === "combat") return <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />;
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>
-      <Phase onAgain={onAgain} />
+      {out ? <FinalScreen onAgain={onAgain} onLeave={onLeave} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
     </div>
   );
 }

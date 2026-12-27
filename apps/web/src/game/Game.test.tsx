@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { StrictMode, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ANIMATIONS, HIDDEN_ID } from "./animations.ts";
+import { ANIMATIONS, HIDDEN_ID, MIN_ENTRY_MS } from "./animations.ts";
 import { DAMAGE_FEEL, SLAM_LAND_AT, UNIT_SLAM } from "./damageFeel.ts";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
@@ -37,6 +37,47 @@ const START: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
 /** A hit on the viewer's hero: an event the runner animates, so it holds the view back. */
 const HIT: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
 const GIGA_HIT: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 25, combat: false };
+
+describe("a board played back against a clock", () => {
+  const SLOT_MS = 300;
+  const hits = (count: number): GameEvent[] => [...START, ...Array.from({ length: count }, (_, at): GameEvent => ({ ...HIT, amount: at + 1 }) as GameEvent)];
+  const views = [0, 4, 8].map((count, index) => withEvents(baseView({ turn: index + 1 }), hits(count)));
+  const [first, second, third] = views as [PlayerView, PlayerView, PlayerView];
+  /** The view the board shows, by its turn. */
+  const shown = (): string | undefined => screen.getByTestId(testid.board).dataset["turn"];
+  const board = (view: PlayerView, maxViewMs?: number): ReactElement => <Game view={view} legal={[]} onAction={vi.fn()} replay maxViewMs={maxViewMs} />;
+
+  it("R9261000 a view that arrives while the last still plays animates from the board before it", () => {
+    const { rerender } = render(board(first, SLOT_MS));
+    rerender(board(second, SLOT_MS));
+    expect(shown()).toBe("1");
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    rerender(board(third, SLOT_MS));
+    expect(shown()).toBe("2");
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    // Four hits at the shortest an entry may be, over the slot by little: nothing of the last view's is left to play.
+    act(() => {
+      vi.advanceTimersByTime(4 * MIN_ENTRY_MS);
+    });
+    expect(shown()).toBe("3");
+    expect(screen.queryByTestId("animation-queue")).toBeNull();
+  });
+
+  it("R9261000 without a limit its animations wait their turn, as in any game", () => {
+    const { rerender } = render(board(first));
+    rerender(board(second));
+    rerender(board(third));
+    expect(shown()).toBe("1");
+    act(() => {
+      vi.advanceTimersByTime(4 * MIN_ENTRY_MS);
+    });
+    expect(shown()).toBe("1");
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+    expect(shown()).toBe("3");
+  });
+});
 
 describe("the board's moves wait for the board", () => {
   it("does not enable End turn for a view the runner is still holding back, and does once it drains", () => {

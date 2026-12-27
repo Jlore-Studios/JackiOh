@@ -11,7 +11,7 @@ use crate::effects::targets::{
     BoardScope, PlayerSpec, TargetSpec, adjacent_permanents_to_aimed, cards_in_scope_aimed, instance_of,
     player_of,
 };
-use crate::mana::{effective_cost, is_x_cost};
+use crate::mana::{cost_where_it_stands, is_x_cost, price_paid};
 use crate::ownership::take_into_hand;
 use crate::plague::reachable_permanents_on_field;
 use crate::query::zone_cards;
@@ -371,7 +371,8 @@ pub enum CostParity {
     Even,
 }
 
-/// Cost NOW (R65, R66): `effective_cost`, as `query_cost` misses `costMod` and library discounts (R66).
+/// Cost NOW (R65, R66): `cost_where_it_stands` (R9456000), as `query_cost` misses `costMod` and library
+/// discounts (R66).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -388,6 +389,9 @@ pub struct CostFilter {
     /// R66: X-cost cards are exempt, R65 reading one out of play as 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exempt_x_cost: Option<bool>,
+    /// For kept scripts only (R767000): reads the price paid for a field card, as before R9456000.
+    #[serde(skip)]
+    pub price_paid: bool,
 }
 
 /// Whether a card passes, read as the effect applies (R66).
@@ -395,7 +399,11 @@ pub(crate) fn matches_cost(ctx: &EffectContext<'_>, card: &CardInstance, filter:
     if filter.exempt_x_cost == Some(true) && is_x_cost(ctx.state, card) {
         return false;
     }
-    let cost = effective_cost(ctx.state, card, Default::default());
+    let cost = if filter.price_paid {
+        price_paid(ctx.state, card)
+    } else {
+        cost_where_it_stands(ctx.state, card)
+    };
     if let Some(wanted) = filter.cost
         && cost != wanted
     {

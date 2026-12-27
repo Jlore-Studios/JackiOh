@@ -159,6 +159,20 @@ mod r450_the_v0_2_0_filter_fields_10_6 {
         assert!(!picks.iter().any(|pick| matches!(pick, Selection::Hero { .. })));
     }
 
+    /// The hunter's range is (1) or less; the Unit cost (3) to play Embiggened.
+    #[test]
+    fn r9456000_a_cost_range_offers_an_embiggened_permanent_at_its_base_cost() {
+        let mut state = game("r9456000-range");
+        let big = put_at(&mut state, &PA.swell.id, slot(P2, Row::Units, 1));
+        live_mut(&mut state, &big).embiggened = Some(true);
+        let dear = put_at(&mut state, &PA.ghost.id, slot(P2, Row::Units, 2));
+        let hunter = one(&mut state, P1, &PA.cheap_hunter.id);
+
+        let picks = offered(&state, P1, &hunter);
+        assert!(picks.contains(&at(&big)));
+        assert!(!picks.contains(&at(&dear)));
+    }
+
     #[test]
     fn r450_damaged_and_plague_counter_filters_offer_only_the_cards_that_match() {
         let mut state = game("r450-damaged");

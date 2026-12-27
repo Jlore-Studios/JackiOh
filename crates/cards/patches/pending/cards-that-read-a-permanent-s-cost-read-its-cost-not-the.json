@@ -1,0 +1,20 @@
+{
+  "title": "Cards that read a permanent's cost read its cost, not the Embiggen price",
+  "sources": "#9456",
+  "notes": "S #113 A Very Dandy Lad, FvH #75 Illinois Jones, FvH #176 and IA #131 Privilege Escalation, IA #144 Total Compromise and S+ #25 Snom Bunny read a permanent's cost as every sweep does (R396), not the price paid for it (R9456000): an Embiggened card at its base cost, an X card at its X even when played free.",
+  "player": {
+    "title": "Embiggened permanents count at their normal cost",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A Very Dandy Lad exiles an Embiggened permanent whose normal cost is (2) or less, such as a Thorium Wall.",
+      "Privilege Escalation, Plagiarized: Privilege Escalation and Total Compromise can steal an Embiggened Unit by its normal cost.",
+      "Illinois Jones draws cards equal to a Field Spell's normal cost, so an Embiggened one draws fewer.",
+      "Radiant Snom Bunny ranks an Embiggened permanent at its normal cost.",
+      "For all six cards, a permanent played for X counts as X even when it was played for free."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": []
+}
