@@ -6177,18 +6177,17 @@ pub fn past_def(past_id: &str) -> Option<&'static CardDef> {
 /// R9533001: what `card`, as it stood at `at`, is called in a game of `version`: the card itself while it
 /// plays alike, else the past id a pool finds it by (`past_ids`). `None` when either version lacks it.
 pub fn card_as_of(card: &str, at: &str, version: &str) -> Option<String> {
-    let place = |name: &str| HISTORY.versions.iter().position(|delta| delta.version == name);
-    let runs = PAST.get(card)?;
+    let runs = runs_of(card)?;
     let run_at = |place: usize| {
         runs.iter()
             .find(|run| run.first <= place && place <= run.last)
             .map(|run| &run.def)
     };
-    let then = run_at(place(at)?)?;
+    let then = run_at(HISTORY.at(at)?)?;
     // A test's catalog is no shipped version: read as the build's.
-    let (reference, now) = match place(version).filter(|_| version != crate::CATALOG_VERSION) {
+    let (reference, now) = match HISTORY.at(version).filter(|_| version != crate::CATALOG_VERSION) {
         Some(reference) => (reference, run_at(reference)?),
-        None => (place(crate::CATALOG_VERSION)?, CATALOG.get(card)?),
+        None => (HISTORY.at(crate::CATALOG_VERSION)?, CATALOG.get(card)?),
     };
     if plays_alike(then, now) {
         return Some(card.to_string());
