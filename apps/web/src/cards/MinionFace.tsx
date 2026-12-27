@@ -59,7 +59,8 @@ import { showcaseFamilyOf } from "./art/pictures.ts";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
 import FoldedKeywords from "../game/FoldedKeywords.tsx";
-import { WoozyName, useWoozyBlur } from "../game/woozy.tsx";
+import { useWoozyBlur } from "../game/woozy.tsx";
+import { CardName } from "./CardName.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { StarshipHull } from "./StarshipHull.tsx";
 import { BoardMarks, boardMarksOf } from "./BoardMarks.tsx";
@@ -325,11 +326,11 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
             transparent until hover or focus, in the accessibility tree all the while, so the name is read as it was. */}
         {staticName ? (
           <span className={look === null ? "card-name card-name-compact-translucent" : "card-name"} ref={nameRef}>
-            <WoozyName name={face.name} />
+            <CardName face={face} />
           </span>
         ) : (
           <span className="card-name card-name-hover" ref={nameRef}>
-            <WoozyName name={face.name} />
+            <CardName face={face} />
           </span>
         )}
 

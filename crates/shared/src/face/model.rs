@@ -1436,6 +1436,12 @@ mod tests {
             line(Locale::ZhCn, &id)[1],
             format!("过去的牌：它在{version}时的样子")
         );
+        // Each note's glyph is one character in either language, so none runs into its words.
+        for locale in [Locale::En, Locale::ZhCn] {
+            let badges = core_13(Words::new(locale), &id, None).badges;
+            let glyphs: Vec<String> = badges.into_iter().filter_map(|badge| badge.text).collect();
+            assert_eq!(glyphs, ["+", "\u{21BA}\u{FE0E}"]);
+        }
     }
 
     #[test]

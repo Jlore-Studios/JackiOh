@@ -9,7 +9,7 @@ use jackioh_engine::wire::{
     CardType, Enchantment, QuestOpenView, QuestStageState, QuestStageView, QuestView, Rarity,
 };
 
-use super::chinese::{created_word, type_word};
+use super::chinese::type_word;
 use crate::config::TEMPORARY_LAST_COUNT;
 
 use super::tuning::verdict_word;
@@ -44,6 +44,8 @@ const DORMANT_WORDS: &str =
 const DORMANT_NEXT_TURN_WORDS: &str =
     "Dormant: it awakens at the start of its controller's next turn; until then nothing reaches it";
 
+/// R9534001: made during the game. One glyph, as every note's is: the word ran into the words beside it.
+const CREATED_GLYPH: &str = "+";
 /// R9534001: a card's old version.
 const PAST_GLYPH: &str = "\u{21BA}\u{FE0E}";
 /// R9534001
@@ -475,11 +477,7 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
     if facts.created {
         badges.push(StateBadge {
             kind: StateBadgeKind::Created,
-            text: Some(if facts.chinese {
-                created_word().to_string()
-            } else {
-                "Created".to_string()
-            }),
+            text: Some(CREATED_GLYPH.to_string()),
             icon: None,
             words: match facts.maker {
                 Some(name) => words.say_with("Created by {name}", &[("name", name.to_string())]),

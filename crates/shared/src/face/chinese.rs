@@ -14,8 +14,8 @@ use jackioh_engine::config::{FUSED_NAME_PREFIX, GLITCH_DEF_ID};
 use jackioh_engine::wire::{CardDef, CardType, Keyword, KeywordKind, Tag};
 
 use super::data::{
-    CHINESE_ALL_TRIBES, CHINESE_CARDS, CHINESE_CREATED, CHINESE_GLOSSARY, CHINESE_KEYWORDS, CHINESE_RADIANT,
-    CHINESE_TAGS, CHINESE_TYPES, ChineseRow, find,
+    CHINESE_ALL_TRIBES, CHINESE_CARDS, CHINESE_GLOSSARY, CHINESE_KEYWORDS, CHINESE_RADIANT, CHINESE_TAGS,
+    CHINESE_TYPES, ChineseRow, find,
 };
 use super::fused::{FUSED_LINE, is_fused};
 use super::glitch::glitch_words;
@@ -55,11 +55,6 @@ pub fn keyword_kind_word(kind: KeywordKind) -> &'static str {
 
 pub fn all_tribes_word() -> &'static str {
     CHINESE_ALL_TRIBES
-}
-
-/// "生成": the Created badge's text (MD-B6, R943).
-pub fn created_word() -> &'static str {
-    CHINESE_CREATED
 }
 
 pub fn radiant_word() -> &'static str {
@@ -261,13 +256,12 @@ mod tests {
         assert!(!is_glitch("core-008"));
     }
 
-    /// R1303, R1382, R943: the frame's words from the terms table: a tag's, the five tribes', the Created
-    /// badge's and the Radiant reference's.
+    /// R1303, R1382: the frame's words from the terms table: a tag's, the five tribes' and the Radiant
+    /// reference's.
     #[test]
     fn r1303_the_frames_words_are_the_terms_tables() {
         assert_eq!(tag_word(Tag::Human), "人类");
         assert_eq!(all_tribes_word(), "全部种族");
-        assert_eq!(created_word(), "生成");
         assert_eq!(radiant_word(), "光辉");
     }
 

@@ -327,12 +327,6 @@ fn main() {
     .unwrap();
     writeln!(
         out,
-        "pub const CHINESE_CREATED: &str = {};",
-        lit(text(&terms["created"]))
-    )
-    .unwrap();
-    writeln!(
-        out,
         "pub const CHINESE_ALL_TRIBES: &str = {};",
         lit(text(&terms["allTribes"]))
     )
