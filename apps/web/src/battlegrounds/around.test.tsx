@@ -12,7 +12,7 @@ import type { MeResponse } from "../net/api.ts";
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { bannerGameOf, forgetQueued, queueEnded, readQueued, readWaiting, rememberQueued, useQueueFollow } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
-import { findRoomLinkInText, keepBattlegroundsLink } from "../net/roomLink.ts";
+import { findRoomLinkInText, keepBattlegroundsLink } from "../net/roomLinkShare.ts";
 import { gameBannerTestid } from "../routes/GameBanner.tsx";
 import { at, meBody, signIn, stubServer } from "../test/stubServer.ts";
 import { parseSocialPush } from "../together/socialSocket.ts";

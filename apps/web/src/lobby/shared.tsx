@@ -13,7 +13,7 @@ import { ApiRequestError } from "../net/api.ts";
 import { attempt, isAbort, messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate } from "../net/navigate.ts";
-import { sendRoomLink } from "../net/roomLink.ts";
+import { sendRoomLink } from "../net/roomLinkShare.ts";
 import { getFriends } from "../net/social.ts";
 import { steadyInterval } from "../net/steadyInterval.ts";
 import { FRIENDS_POLL_MS } from "../together/config.ts";

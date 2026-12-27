@@ -659,11 +659,23 @@
 /* ---- a live game's own: the way out, the connection and the rating's change (#9262) ---------------------- */
 
 .bg-way-out {
-  display: inline-grid;
+  display: inline-flex;
   min-width: var(--hit-min);
   min-height: var(--hit-min);
-  place-items: center;
-  color: var(--text);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* The word is for a desktop's rail; the button's name says it everywhere. */
+@media (max-width: 1024px) {
+  .bg-way-out__word {
+    display: none;
+  }
+
+  .bg-way-out {
+    padding-inline: var(--space-3);
+  }
 }
 
 .bg-offline {

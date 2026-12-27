@@ -12,8 +12,8 @@ export function WayOut(): ReactElement | null {
   const onPress = useContext(WayOutContext);
   if (onPress === null) return null;
   return (
-    <button type="button" className="link-button bg-way-out" data-testid={bgTestid.wayOut} aria-label={t("Leave the game")} title={t("Leave the game")} onClick={onPress}>
-      <Icon name="door" />
+    <button type="button" className="button-secondary bg-way-out" data-testid={bgTestid.wayOut} aria-label={t("Leave the game")} title={t("Leave the game")} onClick={onPress}>
+      <Icon name="door" /> <span className="bg-way-out__word">{t("Leave")}</span>
     </button>
   );
 }

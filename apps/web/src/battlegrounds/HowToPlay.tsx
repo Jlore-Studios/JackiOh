@@ -3,7 +3,7 @@
 
 import type { ReactElement, ReactNode } from "react";
 
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatList, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { BackLink } from "../routes/nav.tsx";
@@ -74,7 +74,7 @@ export default function HowToPlay(): ReactElement {
         <Part id="augments" title={t("Augments")}>
           <p>
             {t("At the start of rounds {rounds} you pick 1 of {options} augments. It lasts for the rest of the game. You can swap each one offered once, for free.", {
-              rounds: rules.augmentRounds.map(number).join(", "),
+              rounds: formatList(rules.augmentRounds.map(number)),
               options: number(rules.augmentOptions),
             })}
           </p>

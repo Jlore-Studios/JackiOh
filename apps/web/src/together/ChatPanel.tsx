@@ -18,7 +18,7 @@ import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate } from "../net/navigate.ts";
-import { findRoomLinkInText } from "../net/roomLink.ts";
+import { findRoomLinkInText } from "../net/roomLinkShare.ts";
 import { getChat, reportMessage, sendChat, type ChatMessage, type PlayerRef } from "../net/social.ts";
 import { CHAT_EARLIER_EDGE_PX, CHAT_PIN_TOLERANCE_PX } from "./config.ts";
 import { onChatPush, useSocialReads } from "./socialPoll.ts";

@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { shellTestid } from "../auth/testids.ts";
+import { formatList } from "../i18n/i18n.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
 import type { MeResponse } from "../net/api.ts";
 import { battlegroundsOpenNow, noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
@@ -244,7 +245,7 @@ describe("how to play", () => {
     expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "The shop", "Triples", "The backrow", "Augments", "Damage"]);
     expect(page).toHaveTextContent(`${String(fuseCopies)} copies of a Unit`);
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
-    expect(page).toHaveTextContent(`rounds ${augmentRounds.join(", ")}`);
+    expect(page).toHaveTextContent(`rounds ${formatList(augmentRounds.map(String))}`);
     expect(page).toHaveTextContent(`until ${String(damageUncappedAlive)} players are left`);
   });
 });

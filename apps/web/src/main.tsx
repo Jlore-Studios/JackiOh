@@ -41,7 +41,6 @@ import {
   StrictMode,
   Suspense,
   useEffect,
-  useLayoutEffect,
   useState,
   type ErrorInfo,
   type ReactElement,
@@ -66,17 +65,14 @@ import { useScreenAwake } from "./game/screenAwake.ts";
 import { t, useLocale } from "./i18n/i18n.ts";
 import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
-import { readFailureOf, useAccount, type Account, type ReadFailure } from "./net/gate.ts";
-import { askBattlegroundsOpen } from "./net/battlegrounds.ts";
+import { useAccount, type Account } from "./net/gate.ts";
 import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
 import { battlegroundsGameOf, useQueueFollow, useWaiting } from "./net/liveGame.ts";
-import { adoptCoopLink, adoptRoomLink, keepBattlegroundsLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
+import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
 import {
   almanacCardIdOf,
-  battlegroundsGameIdOf,
-  battlegroundsLobbyCodeOf,
   currentPath,
   dailyIdOf,
   duosIdOf,
@@ -129,10 +125,7 @@ const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;
 const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
 const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
-const BattlegroundsDoor = routeChunks.battlegrounds.Screen;
-const BattlegroundsHowTo = routeChunks.battlegroundsHowTo.Screen;
-const BattlegroundsLobby = routeChunks.battlegroundsLobby.Screen;
-const BattlegroundsGame = routeChunks.battlegroundsGame.Screen;
+const BattlegroundsRoutes = routeChunks.battlegrounds.Screen;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -504,74 +497,6 @@ function useDocumentHead(path: string): void {
   }, [path, locale, open]);
 }
 
-/** #9262: Battlegrounds' screens. R9262000: a missing page like any other where the server has the mode closed. */
-function BattlegroundsRoutes({ path, signedIn }: { path: string; signedIn: boolean }): ReactElement {
-  const open = useBattlegroundsOpen();
-  // A screen once shown stays: closing the mode ends no game (BG17).
-  const [shown, setShown] = useState(open === true);
-  if (open === true && !shown) setShown(true);
-  const [failure, setFailure] = useState<ReadFailure | null>(null);
-  const asking = open === null && failure === null;
-  useEffect(() => {
-    if (!asking) return undefined;
-    const request = new AbortController();
-    askBattlegroundsOpen(request.signal).catch((cause: unknown) => {
-      if (!request.signal.aborted) setFailure(readFailureOf(cause));
-    });
-    return () => {
-      request.abort();
-    };
-  }, [asking]);
-  const lobby = battlegroundsLobbyCodeOf(path);
-  const linked = shown && !signedIn ? lobby : null;
-  useLayoutEffect(() => {
-    if (linked !== null) keepBattlegroundsLink(linked);
-  }, [linked]);
-
-  if (!shown) {
-    if (open === false) return <NotFound path={path} />;
-    if (failure === null) return <Loading what="Loading…" slow skeleton="panel" />;
-    return (
-      <ShellPanel>
-        <LoadFailed
-          what={t("This page didn't load.")}
-          failure={failure}
-          onRetry={() => {
-            setFailure(null);
-          }}
-        >
-          <HomeLink testId={shellTestid.home} />
-        </LoadFailed>
-      </ShellPanel>
-    );
-  }
-  if (path === paths.battlegroundsHowTo) {
-    return (
-      <EngineGate>
-        <BattlegroundsHowTo />
-      </EngineGate>
-    );
-  }
-  if (path === paths.battlegrounds && !signedIn) return <BattlegroundsDoor signedIn={false} />;
-  const game = battlegroundsGameIdOf(path);
-  return (
-    <Gated engine>
-      {(account) => (
-        <EngineGate>
-          {game !== null ? (
-            <BattlegroundsGame key={sessionKeyOf(account.token)} gameId={game} token={account.token} />
-          ) : lobby !== null ? (
-            <BattlegroundsLobby key={sessionKeyOf(account.token)} code={lobby.toUpperCase()} />
-          ) : (
-            <BattlegroundsDoor signedIn />
-          )}
-        </EngineGate>
-      )}
-    </Gated>
-  );
-}
-
-
 export function App(): ReactElement {
   // The tree redraws in the new language on a switch (#711) without remounting, so a match keeps its socket.
   useLocale();
@@ -881,7 +806,9 @@ export function App(): ReactElement {
       );
     }
 
-    if (isBattlegroundsPath(path)) return <BattlegroundsRoutes key={path} path={path} signedIn={signedIn} />;
+    if (isBattlegroundsPath(path)) {
+      return <BattlegroundsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
+    }
 
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;

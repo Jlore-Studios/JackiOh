@@ -1368,8 +1368,10 @@ export function enqueue(token: string, choice: ModeChoice): Promise<EnqueueRespo
   return apiRequest<EnqueueResponse>("/api/queue", { method: "POST", token, body: choice });
 }
 
-export function dequeue(token: string): Promise<{ cancelled: boolean; ticketId?: string }> {
-  return apiRequest<{ cancelled: boolean; ticketId?: string }>("/api/queue", { method: "DELETE", token });
+/** Leaves the card game's queue, or Battlegrounds' own (R9257000). */
+export function dequeue(token: string, mode?: QueueMode | "battlegrounds"): Promise<{ cancelled: boolean; ticketId?: string }> {
+  const path = mode === "battlegrounds" ? "/api/battlegrounds/queue" : "/api/queue";
+  return apiRequest<{ cancelled: boolean; ticketId?: string }>(path, { method: "DELETE", token });
 }
 
 /**

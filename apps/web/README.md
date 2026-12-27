@@ -1575,7 +1575,7 @@ is a game against seven bots with no server, in the dev and e2e builds only: `?s
 starts at round 9's shop.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
-  the Play hub, the command menu and chat links, and the `/battlegrounds` screens wait for one (`BattlegroundsRoutes`, `main.tsx`).
+  the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
 - `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
   the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is

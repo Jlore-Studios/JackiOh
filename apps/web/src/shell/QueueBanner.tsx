@@ -9,7 +9,6 @@ import { minuteSecondText } from "../game/countWords.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue } from "../net/api.ts";
-import { leaveBattlegroundsQueue } from "../net/battlegrounds.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince, type WaitingIn } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
@@ -47,7 +46,7 @@ export function QueueBanner({ mode, token }: { mode: WaitingIn; token: string })
     setLeaving(true);
     setFailure(null);
     // A refusal keeps the search on screen and says why here, as `/play` words it (`messageOf`).
-    attempt((): Promise<unknown> => (cards === null ? leaveBattlegroundsQueue() : dequeue(token)))
+    attempt(() => dequeue(token, mode))
       .then(() => {
         forgetQueued();
       }, (cause: unknown) => {

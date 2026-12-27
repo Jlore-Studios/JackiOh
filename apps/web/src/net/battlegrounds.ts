@@ -1,6 +1,7 @@
 // The client's door onto Battlegrounds' routes (`crates/server/README.md`, SPEC §18.12, §18.13), one wrapper a route.
 // Every refusal is the server's (CLAUDE.md rule 7), an `ApiRequestError` whose `details.reason` tells a lobby's apart.
-// The socket is `battlegrounds/online.ts`'s.
+// The socket is `battlegrounds/online.ts`'s, and leaving the queue `api.ts`'s `dequeue`: the shell's banner does it, and
+// nothing the first load holds imports this module (first-load.test.ts).
 
 import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
 import type { BgPace } from "../wire/generated/BgPace.ts";
@@ -30,10 +31,6 @@ export type BgQueued = { matched: boolean; gameId: string | null };
 
 export function joinBattlegroundsQueue(): Promise<BgQueued> {
   return sessionRequest<BgQueued>("/api/battlegrounds/queue", { method: "POST" });
-}
-
-export function leaveBattlegroundsQueue(): Promise<{ cancelled: boolean }> {
-  return sessionRequest<{ cancelled: boolean }>("/api/battlegrounds/queue", { method: "DELETE" });
 }
 
 /** The caller's own row of the leaderboard: `rank` is null, and `needed` the games to go, until it lists them. */

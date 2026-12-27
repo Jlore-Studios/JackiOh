@@ -479,9 +479,7 @@ export function lobbyCodeOf(path: string): string | null {
 }
 
 function battlegroundsIdUnder(path: string, second: string): string | null {
-  const first = `/battlegrounds/${second}/`;
-  const id = path.startsWith(first) ? path.slice(first.length) : "";
-  return id === "" || id.includes("/") ? null : id;
+  return new RegExp(`^${paths.battlegrounds}/${second}/([^/]+)$`, "u").exec(path)?.[1] ?? null;
 }
 
 /** #9262: as typed (the screen canonicalizes it). */

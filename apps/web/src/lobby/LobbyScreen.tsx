@@ -34,7 +34,7 @@ import { MODE_LABEL } from "../net/liveGame.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import type { ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
-import { lobbyLinkUrl } from "../net/roomLink.ts";
+import { lobbyLinkUrl } from "../net/roomLinkShare.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { QUEUE_MODES, Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";

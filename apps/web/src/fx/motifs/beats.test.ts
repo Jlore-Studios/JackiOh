@@ -6,7 +6,7 @@
 import type { GameEvent, Keyword, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import { KEYWORD_CALLOUT_ICONS } from "../../cards/keywordVisuals.ts";
+import { KEYWORD_CALLOUT_ICONS } from "../../cards/keywordCallouts.ts";
 import { planEntries, type AnimationEntry } from "../../game/animations.ts";
 import { testid } from "../../game/contract.ts";
 import { fullBoardView, withEvents } from "../../test/fixtures.ts";
