@@ -35040,6 +35040,19 @@
         "why": "no hard line holds: client-only voice loading in apps/web/src/audio with its tests and one ruling, about 17 files, no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9498
+        ],
+        "building": [
+          9498
+        ],
+        "ends": "2026-12-27T07:35:10Z",
+        "paths": [
+          "e2e/README.md"
+        ],
+        "since": "2026-12-27T05:35:10Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T05:21:11Z",
