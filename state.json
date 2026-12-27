@@ -39922,7 +39922,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T11:41:39Z",
       "issue": 9596,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "01f14956ef2bc30686f43b978335a0e928c33d1d",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
