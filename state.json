@@ -70240,6 +70240,9 @@
     "readings": [
       "2026-12-27T16:34:52Z,claude-3,stream,call,52138231610,0,2026-12-27T21:30:00Z,,,allowed,,,",
       "2026-12-27T16:39:37Z,claude-3,stream,call,52138231610,1,2026-12-27T21:30:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-27T16:47:51Z,52138231610,claude-3,sonnet+opus,review,9660,medium,approved,,13.1,6,3590,187123,0.6004,0,1,,,43.4,claude-3,none,,1,,,"
     ]
   },
   "version": 1
