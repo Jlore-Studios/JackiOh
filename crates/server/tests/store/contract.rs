@@ -17272,6 +17272,7 @@ mod r7862000_bot_people {
             harness.name
         );
         assert!(q!(harness, bot_challenges_of(&["not-a-uuid".to_string()])).is_empty(), "{}", harness.name);
+        assert!(q!(harness, bot_challenges_of(&[])).is_empty(), "{}", harness.name);
     }
 
     async fn r8982000_me_reads_names_the_bot_of_the_current_game(harness: &StoreHarness) {
