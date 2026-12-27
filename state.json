@@ -41986,6 +41986,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9724": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68455,13 +68458,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -69851,6 +69847,13 @@
         "at": "2026-12-27T21:22:15Z",
         "number": 9723,
         "title": "Patch: Wax Rager and the Warp Disruptors say when they stop",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T21:22:27Z",
+        "number": 9724,
+        "title": "Patch: the AI's search stops redoing work at every step, for about 5% less time in long games",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
