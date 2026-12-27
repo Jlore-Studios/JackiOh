@@ -1115,18 +1115,24 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     }))
 }
 
-/// `DELETE /api/puzzles/battles/queue` (`active`): leaves the queue; 409 once a battle is being made.
+/// `DELETE /api/puzzles/battles/queue` (`active`): leaves the queue; 409 while the caller's battle is being made
+/// (R8359003) or is on (R9487000).
 pub async fn delete_queue(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let me = caller_of(&req)?.profile.id.clone();
-    if app.puzzles.battle_queue.cancel(&me) {
-        Ok(no_content())
-    } else {
-        Err(ApiError::new(
-            ApiErrorCode::Conflict,
-            "your Rush battle is starting",
-        ))
+    let starting = || ApiError::new(ApiErrorCode::Conflict, "your Rush battle is starting");
+    if !app.puzzles.battle_queue.cancel(&me) {
+        return Err(starting());
     }
+    // R9487000: read after `cancel`. `open_battle` commits a battle before it takes its players out of the queue,
+    // so one the queue paired is refused above or seen here.
+    let mut tx = app.db.begin(None).await?;
+    let playing = battle_of(&mut tx, &me, now_ms()).await?;
+    tx.commit().await?;
+    if playing.is_some() {
+        return Err(starting());
+    }
+    Ok(no_content())
 }
 
 #[cfg(test)]

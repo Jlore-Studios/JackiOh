@@ -16,7 +16,7 @@ import type { AiEmote } from "../wire/generated/AiEmote.ts";
 import type { BotAnswer } from "../wire/generated/BotAnswer.ts";
 import type { BotCall } from "../wire/generated/BotCall.ts";
 import type { PersonaStream } from "../wire/generated/PersonaStream.ts";
-import { usePracticeEmotes } from "./emotes.ts";
+import { practicePortraits, usePracticeEmotes } from "./emotes.ts";
 import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -287,5 +287,61 @@ describe("R677 the answer to the player's emote follows the seat the player play
     expect(receiveSpy).toHaveBeenCalledTimes(1);
     expect(receiveSpy).toHaveBeenCalledWith("p2", "greetings");
     expect(receiveSpy).not.toHaveBeenCalledWith("p1", "greetings");
+  });
+});
+
+describe("R9486000 the faces of a Tower or Dungeon fight come from its seed", () => {
+  /** `practicePortraits` asks only whether the config has a `run` or an `assault` setup. */
+  const tower = (seed: string): PracticeStartConfig => ({
+    seed,
+    difficulty: "medium",
+    humanSeat: "p1",
+    deck: { kind: "random" },
+    assault: {} as NonNullable<PracticeStartConfig["assault"]>,
+  });
+  const dungeon = (seed: string): PracticeStartConfig => ({
+    seed,
+    difficulty: "medium",
+    humanSeat: "p1",
+    deck: { kind: "random" },
+    run: {} as NonNullable<PracticeStartConfig["run"]>,
+  });
+  const SEEDS = Array.from({ length: 20 }, (_, n) => `seed-${String(n)}`);
+
+  /** Every call answers differently, so a face drawn from `Math.random` would not repeat. */
+  function stubRandom(): void {
+    let calls = 0;
+    vi.spyOn(Math, "random").mockImplementation(() => {
+      calls += 1;
+      return (calls % 11) / 11;
+    });
+  }
+
+  it("R9486000 a Tower or Dungeon fight draws the same two faces from the same seed", () => {
+    stubRandom();
+    for (const config of [tower, dungeon]) {
+      const faces = SEEDS.map((seed) => {
+        const first = practicePortraits(config(seed));
+        expect(practicePortraits(config(seed)), seed).toEqual(first);
+        return JSON.stringify(first);
+      });
+      expect(new Set(faces).size, "the seed decides the faces").toBeGreaterThan(1);
+    }
+  });
+
+  it("R9486000 a saved deck's portrait is the human's, none is vanilla, and the enemy's face does not move", () => {
+    for (const seed of SEEDS) {
+      const drawn = practicePortraits(tower(seed));
+      expect(practicePortraits(tower(seed), "shredder")).toEqual({ p1: "shredder", p2: drawn.p2 });
+      expect(practicePortraits(tower(seed), null)).toEqual({ p1: "vanilla", p2: drawn.p2 });
+    }
+  });
+
+  it("R9486000 a free game still draws from Math.random", () => {
+    const free: PracticeStartConfig = { seed: "seed-0", difficulty: "medium", humanSeat: "p1", deck: { kind: "random" } };
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    const low = practicePortraits(free);
+    random.mockReturnValue(0.999);
+    expect(practicePortraits(free)).not.toEqual(low);
   });
 });

@@ -16,7 +16,6 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { CatalogContext } from "../game/catalog.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
-import { withSession } from "../net/gate.ts";
 import { navigate, useSearch } from "../net/navigate.ts";
 import { cachedFriends, getFriends, type PlayerRef, type SharedReplay } from "../net/social.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
@@ -110,7 +109,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
         <OpenedReplay
           key={watching.matchId}
           load={async () => {
-            const replay = await withSession((token) => openOnlineMatchReplay(token, watching.matchId));
+            const replay = await openOnlineMatchReplay(watching.matchId);
             // R9144000: opened, so its notice goes.
             notificationAnswered("replayShared", watching.matchId);
             return replay;

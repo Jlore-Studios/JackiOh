@@ -441,6 +441,19 @@
   color: var(--pal-lacquer-300);
 }
 
+.bg-standing__last {
+  color: var(--text-dim);
+  font-weight: var(--weight-bold);
+}
+
+.bg-standing__last[data-outcome="won"] {
+  color: var(--pal-jade-200);
+}
+
+.bg-standing__last[data-outcome="lost"] {
+  color: var(--pal-lacquer-300);
+}
+
 .bg-portrait {
   display: block;
   width: 32px;
@@ -621,7 +634,22 @@
   color: var(--text-dim);
 }
 
-/* ---- between shops ------------------------------------------------------------------------------ */
+/* ---- the fight --------------------------------------------------------------------------------- */
+
+/* Nobody has a turn, a hand, mana or a deck in a fight, and nothing in it can be pressed but Skip. */
+.bg-battle
+  :is(.turn-banner, .turn-plate, .turn-mechanism, .hand, .mana, .piles, .match-menu, .log-toggle) {
+  display: none;
+}
+
+.bg-skip {
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-md);
+}
+
+/* ---- the end of a fight, and being out ---------------------------------------------------------- */
 
 .bg-between {
   display: grid;
@@ -635,9 +663,9 @@
 .bg-between__card {
   display: grid;
   grid-area: card;
-  place-content: center;
+  place-content: safe center;
   justify-items: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
   text-align: center;
 }
 
@@ -645,7 +673,7 @@
   font-size: var(--type-3xl);
 }
 
-.bg-between__card .bg-portrait {
+.bg-between__card > .bg-portrait {
   width: 120px;
   height: 120px;
 }
@@ -653,6 +681,216 @@
 .bg-between__card button {
   padding-inline: var(--space-9);
   border-radius: var(--radius-md);
+}
+
+.bg-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* The sum is told part by part, then the damage, then the hero who takes it. */
+.bg-sum li,
+.bg-sum__damage,
+.bg-hit,
+.bg-between__line {
+  animation: bg-told calc(var(--motion-slow) * var(--anim-scale)) var(--ease-overshoot) backwards;
+  animation-delay: calc(var(--told) * var(--motion-slow) * var(--anim-scale));
+}
+
+[data-whole="true"] :is(.bg-sum li, .bg-sum__damage, .bg-hit, .bg-between__line) {
+  animation: none;
+}
+
+@keyframes bg-told {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.bg-sum {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.bg-sum ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.bg-sum li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.bg-sum .bg-portrait {
+  width: 44px;
+  height: 44px;
+}
+
+.bg-sum__tavern {
+  color: var(--text-dim);
+}
+
+.bg-sum__tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+}
+
+.bg-sum__damage strong {
+  display: block;
+  color: var(--pal-lacquer-300);
+  font-size: var(--type-4xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.bg-sum__cap {
+  color: var(--text-dim);
+}
+
+.bg-hit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--type-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-hit .bg-portrait {
+  width: 56px;
+  height: 56px;
+}
+
+.bg-hit s {
+  color: var(--text-dim);
+}
+
+.bg-hit[data-out="true"] .bg-portrait {
+  opacity: 0.4;
+}
+
+/* ---- the places ---------------------------------------------------------------------------------- */
+
+.bg-final {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+  gap: var(--space-3);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.bg-final__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.bg-final__head button {
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-md);
+}
+
+.bg-places {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.bg-places > ol {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bg-placed {
+  display: grid;
+  align-items: center;
+  padding: var(--space-3);
+  gap: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  grid-template-areas:
+    "place face who"
+    "band band band"
+    "augs augs augs";
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+.bg-placed[data-self="true"] {
+  border-color: var(--you);
+}
+
+.bg-placed__place {
+  grid-area: place;
+  min-width: var(--space-8);
+  font-size: var(--type-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  text-align: center;
+}
+
+.bg-placed > .bg-portrait {
+  grid-area: face;
+  width: 44px;
+  height: 44px;
+}
+
+.bg-placed__who {
+  grid-area: who;
+  min-width: 0;
+}
+
+.bg-placed__who h2 {
+  font-size: var(--type-md);
+}
+
+.bg-placed__who p,
+.bg-placed__none,
+.bg-placed__augments {
+  color: var(--text-dim);
+}
+
+.bg-placed__band {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: band;
+  gap: var(--space-2) var(--space-4);
+}
+
+.bg-placed__row {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bg-placed__row .bg-card {
+  display: block;
+  width: 58px;
+  touch-action: auto;
+}
+
+.bg-placed__augments {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: augs;
+  gap: 0 var(--space-4);
 }
 
 /* ---- a phone: the tavern in two rows ---------------------------------------------------------------- */
@@ -750,6 +988,17 @@
 
 @media (min-width: 601px) {
   .bg-standing__name {
+    display: block;
+  }
+}
+
+@media (min-width: 900px) {
+  .bg-placed {
+    grid-template-areas: "place face who band augs";
+    grid-template-columns: auto auto 9rem minmax(0, 1fr) 14rem;
+  }
+
+  .bg-placed__augments {
     display: block;
   }
 }

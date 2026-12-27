@@ -15,6 +15,7 @@ import type {
   AssaultState,
 } from "@jackioh/run";
 
+import type { DeckCosmetics } from "../cards/cosmetics.ts";
 import { t } from "../i18n/i18n.ts";
 import type { StatusLine } from "../statusLine.ts";
 import { messageOf } from "../net/errors.ts";
@@ -44,11 +45,22 @@ import {
   ASSAULT_STORAGE_VERSION,
 } from "./config.ts";
 
+/**
+ * R9486000: what a saved deck wears, kept beside its attempt so every fight of it wears the same: the portrait
+ * (null where the deck picked none) and the deck's own playmat, backdrop and card back.
+ */
+export type AssaultLooks = {
+  portrait: string | null;
+  cosmetics: DeckCosmetics | null;
+};
+
 export type AssaultStart = {
   date: string;
   deck: readonly string[];
   source: AssaultDeckSource;
   startLevel: number;
+  /** R9486000: a saved deck's only; absent for the day's deck and a ready-made one. */
+  looks?: AssaultLooks;
 };
 
 export type Assault = {
@@ -58,6 +70,8 @@ export type Assault = {
   state: AssaultState | null;
   record: AssaultRecord;
   records: Readonly<Record<string, AssaultRecord>>;
+  /** R9486000: the looks of the saved deck the attempt carries, or null. */
+  looks: AssaultLooks | null;
   /** R7047000: the open attempt's last write was refused; it plays on in memory and a reload loses it. */
   unkept: boolean;
   /** The refusal, worded when drawn (R711000), or null. */
@@ -76,6 +90,8 @@ type Core = {
   day: AssaultDay;
   state: AssaultState | null;
   file: AssaultFile | null;
+  /** R9486000: kept with the attempt, apart from its file, which the module folds. */
+  looks: AssaultLooks | null;
   records: Record<string, AssaultRecord>;
   record: AssaultRecord;
   /** R7047000: the open attempt's last write was refused. In memory only, since it needs no storage to be said. */
@@ -135,12 +151,32 @@ function parseFile(raw: unknown, constants: AssaultConstants): AssaultFile | nul
   return { version: raw.version, setup, record, actions: actions as AssaultAction[] };
 }
 
-function parseAttempt(raw: unknown, constants: AssaultConstants): AssaultFile | null {
-  if (!isRecord(raw) || raw.v !== ASSAULT_STORAGE_VERSION) return null;
-  return parseFile(raw.file, constants);
+function isPick(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
 }
 
-function readAttempt(constants: AssaultConstants): AssaultFile | null {
+/** R9486000: anything but the shape kept reads as no looks, never as no attempt. Ids are not checked: an
+ *  unknown one draws the default (R1297000). */
+function parseLooks(raw: unknown): AssaultLooks | null {
+  if (!isRecord(raw)) return null;
+  const { portrait, cosmetics } = raw;
+  if (!isPick(portrait)) return null;
+  if (cosmetics === null) return { portrait, cosmetics };
+  if (!isRecord(cosmetics)) return null;
+  const { table, field, cardBack } = cosmetics;
+  if (!isPick(table) || !isPick(field) || !isPick(cardBack)) return null;
+  return { portrait, cosmetics: { table, field, cardBack } };
+}
+
+type KeptAttempt = { file: AssaultFile; looks: AssaultLooks | null };
+
+function parseAttempt(raw: unknown, constants: AssaultConstants): KeptAttempt | null {
+  if (!isRecord(raw) || raw.v !== ASSAULT_STORAGE_VERSION) return null;
+  const file = parseFile(raw.file, constants);
+  return file === null ? null : { file, looks: parseLooks(raw.looks) };
+}
+
+function readAttempt(constants: AssaultConstants): KeptAttempt | null {
   const attempt = parseAttempt(readJson(ASSAULT_ATTEMPT_KEY), constants);
   if (attempt === null) removeStored(ASSAULT_ATTEMPT_KEY);
   return attempt;
@@ -213,8 +249,8 @@ function persistRecords(records: Readonly<Record<string, AssaultRecord>>): void 
 }
 
 /** R7047000: whether the attempt reached storage; the callers say so when it did not. */
-function persistAttempt(file: AssaultFile): boolean {
-  return writeJson(ASSAULT_ATTEMPT_KEY, { v: ASSAULT_STORAGE_VERSION, file });
+function persistAttempt(file: AssaultFile, looks: AssaultLooks | null): boolean {
+  return writeJson(ASSAULT_ATTEMPT_KEY, { v: ASSAULT_STORAGE_VERSION, file, ...(looks === null ? {} : { looks }) });
 }
 
 function terminal(state: AssaultState): boolean {
@@ -244,8 +280,9 @@ function loadCore(): Core {
   const storedRecords = readRecords(constants);
   let records = trimRecords(storedRecords, constants);
   if (Object.keys(records).length !== Object.keys(storedRecords).length) persistRecords(records);
-  const file = readAttempt(constants);
-  if (file !== null) {
+  const attempt = readAttempt(constants);
+  if (attempt !== null) {
+    const { file, looks } = attempt;
     const folded = foldAttempt(file, currentContent);
     if (folded !== null) {
       const before = records[file.setup.date] ?? file.record;
@@ -267,6 +304,7 @@ function loadCore(): Core {
             day: folded.day,
             state,
             file: kept,
+            looks,
             records,
             record: foldedRecord,
             unkept: false,
@@ -289,6 +327,7 @@ function loadCore(): Core {
         day: folded.day,
         state,
         file: kept,
+        looks,
         records,
         record: foldedRecord,
         // R7047000: a held report applied here was written like any action, so a refusal of it counts.
@@ -307,6 +346,7 @@ function loadCore(): Core {
     day,
     state: null,
     file: null,
+    looks: null,
     records,
     record: records[date] ?? emptyRecord(date),
     unkept: false,
@@ -338,7 +378,7 @@ function reloadCore(): void {
   const unkept = next.unkept || (kept?.unkept ?? false);
   commit(
     next.state === null && kept !== null && kept.state !== null && terminal(kept.state)
-      ? { ...next, content: kept.content, day: kept.day, state: kept.state, file: kept.file, record: next.records[kept.record.date] ?? kept.record, unkept }
+      ? { ...next, content: kept.content, day: kept.day, state: kept.state, file: kept.file, looks: kept.looks, record: next.records[kept.record.date] ?? kept.record, unkept }
       : { ...next, unkept },
   );
 }
@@ -393,11 +433,13 @@ function startAttempt(start: AssaultStart): StatusLine | null {
     const file: AssaultFile = { version: catalogVersion(), setup, record, actions: [] };
     const nextRecord = assaultRecord(record, created.state);
     const records = trimRecords({ ...from.records, [start.date]: nextRecord }, from.constants);
-    const attemptKept = persistAttempt(file);
+    // R9486000: fixed here, as the cards are; a later edit of the deck changes neither.
+    const looks = start.looks ?? null;
+    const attemptKept = persistAttempt(file, looks);
     // R4733000: a new attempt stands on no fight the hold names.
     clearHeld();
     persistRecords(records);
-    commit({ ...from, content, day, state: created.state, file, records, record: nextRecord, unkept: !attemptKept });
+    commit({ ...from, content, day, state: created.state, file, looks, records, record: nextRecord, unkept: !attemptKept });
     return null;
   } catch (cause) {
     const refusal = messageOf(cause);
@@ -417,6 +459,7 @@ function tryAgain(): StatusLine | null {
       deck: source === "dayDeck" ? assaultDayDeck(date) : deck,
       source,
       startLevel: Math.max(ASSAULT_FIRST_LEVEL, ...(from.records[date]?.checkpoints ?? [])),
+      ...(from.looks === null ? {} : { looks: from.looks }),
     });
   } catch (cause) {
     const refusal = messageOf(cause);
@@ -444,7 +487,7 @@ function commitAction(from: Core, action: AssaultAction): Core | StatusLine {
       removeStored(ASSAULT_ATTEMPT_KEY);
       // R6027000: the server counts the finished attempt, if awake.
       reportFinishedRun({ mode: "assault", floor: reduced.state.level, won: reduced.state.phase === "repelled" });
-    } else unkept = !persistAttempt(file);
+    } else unkept = !persistAttempt(file, from.looks);
     clearHeld();
     return { ...from, state: reduced.state, file, records, record, unkept };
   } catch (cause) {
@@ -482,6 +525,7 @@ function dismissResult(): void {
     day,
     state: null,
     file: null,
+    looks: null,
     record: from.records[date] ?? emptyRecord(date),
     unkept: false,
   });
@@ -501,6 +545,7 @@ export function useAssault(): Assault {
       state: value.state,
       record: value.record,
       records: value.records,
+      looks: value.looks,
       unkept: value.unkept && value.state !== null && !terminal(value.state),
       start: startAttempt,
       act: actOn,

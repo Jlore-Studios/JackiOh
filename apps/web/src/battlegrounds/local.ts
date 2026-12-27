@@ -2,10 +2,10 @@
 // it alone holds the `BgState` (every hand, shop and Trap), keeps the clock and salts the steps; the rules are the
 // pure crate's, reached through the engine module (CLAUDE.md rules 4 and 7).
 
-import type { BgAction, BgCall, BgEntry, BgFight, BgState, BgStep, BgView } from "@jackioh/run";
+import type { BgAction, BgCall, BgEntry, BgFightView, BgState, BgStep, BgView } from "@jackioh/run";
 
 import { battlegrounds } from "../wasm/index.ts";
-import { LOCAL_BOT_STRENGTHS } from "./config.ts";
+import { LOCAL_BOT_STRENGTHS, WATCH_ROUND_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
 import type { BgStore, BgTable } from "./store.ts";
 
@@ -34,7 +34,7 @@ function viewOf(state: BgState): BgView {
   return answer.view;
 }
 
-function fightOf(state: BgState): BgFight | null {
+function fightOf(state: BgState): BgFightView | null {
   const answer = battlegrounds({ fight: { state, seat: SEAT } });
   return answer.answer === "fight" ? answer.fight : null;
 }
@@ -78,10 +78,22 @@ export function createLocalGame({ seed, salt, names, skip }: LocalGameOptions): 
   if (skip !== undefined && skip > 0) state = skipTo(skip, state);
   state = settle(state);
 
-  /** Runs the phase's clock out, while a screen is there to see it. */
+  /** The bots' next shop and its combat, once the person is out. */
+  function playRound(from: BgState): BgState {
+    let at = from;
+    do at = step(bots(at), { type: "endPhase" });
+    while (at.phase === "combat");
+    return at;
+  }
+
+  /** While a screen is there to see it: runs the phase's clock out, and plays on to the last place without the person. */
   function arm(): void {
     if (timer !== null) clearTimeout(timer);
-    timer = deadline === null || listeners.size === 0 ? null : setTimeout(endPhase, Math.max(0, deadline - Date.now()));
+    timer = null;
+    if (listeners.size === 0) return;
+    if (isOut(state)) {
+      if (state.phase !== "over") timer = setTimeout(() => publish(playRound(state)), WATCH_ROUND_MS);
+    } else if (deadline !== null) timer = setTimeout(endPhase, Math.max(0, deadline - Date.now()));
   }
 
   /** Starts the clock of the phase the state is in. */

@@ -9,6 +9,7 @@ import { AI_DIFFICULTY, HUMAN_HANDICAP } from "@jackioh/engine/config";
 import type { AssaultAction, AssaultDay, AssaultFightSetup, AssaultLevel, AssaultState } from "@jackioh/run";
 import type { ModifierView } from "@jackioh/shared";
 
+import { cosmeticsOf, resetCosmeticsForTests, writeCosmetics, type CosmeticKind } from "../../cards/cosmetics.ts";
 import { paths } from "../../net/navigate.ts";
 import { resetLocaleForTests } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
@@ -23,6 +24,7 @@ import { testid } from "../../game/contract.ts";
 import { replayTestid } from "../../replay/ReplayPlayer.tsx";
 import { baseView, emptySide, opponentModifiers } from "../../test/fixtures.ts";
 import { AssaultFightScreen } from "./FightScreen.tsx";
+import type { AssaultLooks } from "../store.ts";
 import { assaultFightTestid } from "./testids.ts";
 
 const plan = vi.hoisted(() => ({ setup: null as unknown, asked: [] as { state: unknown; day: unknown }[] }));
@@ -741,5 +743,103 @@ describe("R4582002 the fight shows what the Assault holds", () => {
     expect(side?.querySelector(".modifier-list__who")?.textContent).toBe(screen.getByTestId(assaultFightTestid.enemy).textContent);
     for (const modifier of opponentModifiers) expect(side).toHaveTextContent(modifier.label);
     expect(panel.querySelector('[data-side="you"]')).toBeNull();
+  });
+});
+
+describe("R9486000 a Tower fight wears the saved deck's portrait and looks", () => {
+  function item(kind: CosmeticKind, nth: number): string {
+    const found = cosmeticsOf(kind).filter((cosmetic) => !cosmetic.default)[nth];
+    if (found === undefined) throw new Error(`no ${kind} item`);
+    return found.id;
+  }
+
+  const DECK = { table: item("table", 0), field: item("field", 0), cardBack: item("cardBack", 0) };
+  const ACCOUNT = { table: item("table", 1), field: item("field", 1), cardBack: item("cardBack", 1) };
+  const LOOKS: AssaultLooks = { portrait: "gary", cosmetics: DECK };
+
+  beforeEach(() => {
+    writeCosmetics(ACCOUNT);
+  });
+
+  afterEach(() => {
+    resetCosmeticsForTests();
+    vi.restoreAllMocks();
+  });
+
+  function fight(host: AssaultFightHost, looks?: AssaultLooks | null): void {
+    render(
+      <AssaultFightScreen state={STATE} day={DAY} looks={looks} onAction={vi.fn()} onHold={vi.fn()} hostFactory={host.factory} pacing={PRACTICE_PACING_FAST} />,
+    );
+  }
+
+  const heroPortraits = (): (string | null)[] =>
+    ["hero-you", "hero-opponent"].map(
+      (id) => screen.getByTestId(id).querySelector(".hero-portrait")?.getAttribute("data-portrait") ?? null,
+    );
+
+  async function faces(): Promise<(string | null)[]> {
+    await screen.findByTestId(assaultFightTestid.screen);
+    await waitFor(() => {
+      expect(heroPortraits()).not.toContain(null);
+    });
+    return heroPortraits();
+  }
+
+  function expectWorn(worn: typeof DECK): void {
+    expect(document.querySelector(".field")).toHaveAttribute("data-table", worn.table);
+    expect(document.querySelector(".board")).toHaveAttribute("data-backdrop", worn.field);
+    expect(screen.getByTestId("library-you")).toHaveAttribute("data-card-back", worn.cardBack);
+  }
+
+  it("R9486000 a saved deck's portrait, playmat, backdrop and card back are on the player's side", async () => {
+    const host = fightHost();
+    fight(host, LOOKS);
+
+    expect((await faces())[0]).toBe("gary");
+    expectWorn(DECK);
+    expect(screen.getByTestId("library-opponent")).not.toHaveAttribute("data-card-back");
+    expect(host.starts()[0]?.portraits).toEqual({ p1: "gary", p2: heroPortraits()[1] });
+  });
+
+  it("R9486000 with no looks the board wears the account's", async () => {
+    const host = fightHost();
+    fight(host);
+    await faces();
+
+    expectWorn(ACCOUNT);
+  });
+
+  it("R9486000 a remount resumes with the same two faces", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    const first = fightHost();
+    fight(first);
+    const before = await faces();
+    cleanup();
+
+    // A reload: a fresh page, whose `Math.random` answers otherwise.
+    random.mockReturnValue(0.999);
+    const again = fightHost([], "started");
+    fight(again);
+
+    expect(await faces()).toEqual(before);
+    expect(again.resumes()[0]?.portraits).toEqual(first.resumes()[0]?.portraits);
+    expect(again.starts()).toHaveLength(0);
+  });
+
+  it("R9486000 Watch the replay draws the faces the board drew", async () => {
+    const host = fightHost([], "failed", 0, {}, false, true);
+    fight(host, LOOKS);
+    const drawn = await faces();
+    expect(drawn[0]).toBe("gary");
+    concedeOnBoard();
+
+    fireEvent.click(await screen.findByTestId(assaultFightTestid.watchReplay));
+    const player = await screen.findByTestId(replayTestid.player);
+    await waitFor(() => {
+      expect(player).toHaveAttribute("data-step", "0");
+    });
+    await waitFor(() => {
+      expect(heroPortraits()).toEqual(drawn);
+    });
   });
 });

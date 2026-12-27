@@ -19,7 +19,7 @@ use jackioh_engine::prelude::{
     GameState, GrantKeywordArgs, Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl,
     TargetSpec, TriggerWhen, Zone, ZoneSlot, active_units_of, adjacent, aura_hook, card_at, condition_hook,
     current_stats, first_entry_zone, grant_keyword, hook, identity_of, in_units_row_or_standing, is_simple,
-    is_starship_piece, json, json_as, numbers_on, opponent_of, param, row_size, slot_of, tags_of,
+    is_starship_piece, json, json_as, numbers_on, opponent_of, param, price_paid, row_size, slot_of, tags_of,
     target_check,
 };
 use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
@@ -3820,6 +3820,23 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iv",
         crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9131,
     ),
+    // R767000, R7784010, R9305000, R9305001: Radiant Midas passed the backrow by, Radiant Scout Mine took a
+    // standing Unit, and Radiant Grumpjaw read a token's printed 0/0.
+    (
+        crate::scripts::vainglorious::c035_grumpjaw::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        scout_mine_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+    ),
     (
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-iv",
@@ -4334,6 +4351,43 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:bloodforged-crusader-spares-your-units-on-the-board-that-are",
         bloodforged_crusader_before_9387,
     ),
+    // R767000: issue #9456 (R9456000).
+    (
+        crate::scripts::stinkyscape::c113_a_very_dandy_lad::ID,
+        COST_READ_KEY,
+        a_very_dandy_lad_before_9456,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c075_illinois_jones::ID,
+        COST_READ_KEY,
+        illinois_jones_before_9456,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::ID,
+        COST_READ_KEY,
+        plagiarized_escalation_before_9456,
+    ),
+    // Before #8854 it declared no `stealCost`: a row covers only the versions declaring its numbers.
+    (
+        crate::scripts::felinors_vs_humans::c176_privilege_escalation::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        plagiarized_escalation_before_9456,
+    ),
+    (
+        crate::scripts::infinite_assault::c131_privilege_escalation::ID,
+        COST_READ_KEY,
+        privilege_escalation_before_9456,
+    ),
+    (
+        crate::scripts::infinite_assault::c144_total_compromise::ID,
+        COST_READ_KEY,
+        total_compromise_before_9456,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::ID,
+        COST_READ_KEY,
+        snom_bunny_before_9456,
+    ),
     // #9234 (R767000, R9234000): Trigor's chain mark, before its Death read the turn's first Trigor death.
     (
         crate::scripts::training_grounds::c025_trigor::ID,
@@ -4352,6 +4406,70 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         heros_journey_before_9455,
     ),
 ];
+
+/// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.
+const COST_READ_KEY: &str = "fragment:cards-that-read-a-permanent-s-cost-read-its-cost-not-the";
+
+/// R767000, R9456000: S #113 before #9456, its aura reading the price paid. This and the five below sit here
+/// so their cards' files keep their code lines (R5558000).
+pub(crate) fn a_very_dandy_lad_before_9456() -> CardScripts {
+    use crate::scripts::stinkyscape::c113_a_very_dandy_lad::lad;
+    CardScripts {
+        base: lad("any", true),
+        radiant: lad("enemy", true),
+    }
+}
+
+/// R767000, R9456000.
+pub(crate) fn illinois_jones_before_9456() -> CardScripts {
+    use crate::scripts::felinors_vs_humans::c075_illinois_jones::jones;
+    CardScripts {
+        base: jones(false, price_paid),
+        radiant: jones(true, price_paid),
+    }
+}
+
+/// R767000, R9456000.
+pub(crate) fn plagiarized_escalation_before_9456() -> CardScripts {
+    use crate::scripts::felinors_vs_humans::c176_privilege_escalation::{CAP, RADIANT_CAP, escalation};
+    CardScripts {
+        base: escalation(CAP, true, price_paid),
+        radiant: escalation(RADIANT_CAP, true, price_paid),
+    }
+}
+
+/// R767000, R9456000.
+pub(crate) fn privilege_escalation_before_9456() -> CardScripts {
+    use crate::scripts::infinite_assault::c131_privilege_escalation::{CAP, RADIANT_CAP, escalation};
+    CardScripts {
+        base: escalation(CAP, price_paid),
+        radiant: escalation(RADIANT_CAP, price_paid),
+    }
+}
+
+/// R767000, R9456000.
+pub(crate) fn total_compromise_before_9456() -> CardScripts {
+    use crate::scripts::infinite_assault::c144_total_compromise::{CAP, RADIANT_CAP, compromise};
+    CardScripts {
+        base: compromise(CAP, price_paid),
+        radiant: compromise(RADIANT_CAP, price_paid),
+    }
+}
+
+/// R767000, R9456000.
+pub(crate) fn snom_bunny_before_9456() -> CardScripts {
+    crate::scripts::stinkyscape_plus::c025_snom_bunny::script_before_balance_v()
+}
+
+/// R767000, R9305000: Scout Mine as before #9305, which took a Unit standing in the backrow. Built here, not in the
+/// card's file, so its code lines cross no level (R5558000).
+pub(crate) fn scout_mine_before_9305() -> CardScripts {
+    let face = |every| crate::scripts::vainglorious::c115_scout_mine::scout_mine(every, true, true);
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
 
 /// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
 /// the card's file, so its code lines cross no level (R5558000).
@@ -8375,6 +8493,50 @@ mod tests {
     }
 
     #[test]
+    fn r9305000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
+        const KEY: &str = "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 3] = [
+            (
+                crate::scripts::vainglorious::c035_grumpjaw::ID,
+                crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+            ),
+            (
+                crate::scripts::vainglorious::c115_scout_mine::ID,
+                scout_mine_before_9305,
+            ),
+            (
+                crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+                crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn r767000_games_before_it_fold_book_of_monstruo_under_the_kept_script() {
         const KEY: &str = "fragment:book-of-monstruo-can-add-the-two-vainglorious-chaos-golems";
         let id = crate::scripts::felinors_vs_humans::c027_book_of_monstruo::ID;
@@ -8466,6 +8628,123 @@ mod tests {
                     Some(at),
                     "{id}: {version} runs the build's script"
                 );
+            }
+        }
+    }
+
+    /// R9456000: what `id`'s Radiant face makes of an Embiggened card of p2's: the Lad's exiles, Jones's draws,
+    /// a Privilege Escalation's picks, Total Compromise's steals, and whether the Bunny ranks a (1) Wall above
+    /// a (3) Unit.
+    fn reads_an_embiggened_card(id: &str) -> usize {
+        use crate::testing::*;
+        use jackioh_engine::testkit::cursor_where;
+        let wall = (THORIUM_WALL, json!({ "embiggen": true, "zone": 1 }));
+        let held = json!({ "hand": [card_spec(id, true)] });
+        let stands = json!({ "hand": [HIT_JOB], "field": [card_spec(id, true)] });
+        match id {
+            "stinkyscape-113" => against_played(stands, &[wall]).pile(P2, "exile").len(),
+            "felinorsvshumans-075" => {
+                let aura = (UNBIASED_IMMIGRATION, json!({ "embiggen": true }));
+                let mut s = against_played(held, &[aura]);
+                let field = s.backrow(P2, 1).expect("p2's Field Spell");
+                s.play(id, pick::targets(pick::instance(&field)));
+                s.last_count("drawn")
+            }
+            "felinorsvshumans-176" | "infiniteassault-131" => {
+                against_played(held, &[wall]).play_targets(id).len()
+            }
+            "infiniteassault-144" => {
+                let mut s = against_played(held, &[wall]);
+                s.play(id, json!({}));
+                units_of(&s, P1).len()
+            }
+            "stinkyscapeplus-025" => {
+                let three = ("stand-in (3) 3/3", json!({ "zone": 4 }));
+                let mut s = against_played(stands, &[wall, three]);
+                let seed = s.state().seed.clone();
+                s.state_mut().rng_cursor = cursor_where(&seed, |cursor| {
+                    let mut rng = Rng::new(&seed, cursor);
+                    (rng.int(2), rng.int(2)) == (0, 1)
+                });
+                let bunny = s.unit_at(P1, 1);
+                s.play(HIT_JOB, pick::targets(pick::instance(&bunny)));
+                standing(&s, P1, THORIUM_WALL).len()
+            }
+            other => panic!("{other} is none of the six"),
+        }
+    }
+
+    /// R9456000, R767000, R4779000: the six rows, and each script kept before them, read the price paid.
+    #[test]
+    fn r9456000_r767000_games_before_it_fold_the_six_under_their_kept_scripts() {
+        use crate::scripts::felinors_vs_humans::{c075_illinois_jones, c176_privilege_escalation};
+        use crate::scripts::infinite_assault::{c131_privilege_escalation, c144_total_compromise};
+        use crate::scripts::stinkyscape::c113_a_very_dandy_lad;
+        type Kept = fn() -> CardScripts;
+        let stem = COST_READ_KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        // Each card's kept script, the ones kept before it, and what it reads now and read then.
+        let rows: [(&str, Kept, &[Kept], usize, usize); 6] = [
+            (
+                c113_a_very_dandy_lad::ID,
+                a_very_dandy_lad_before_9456,
+                &[c113_a_very_dandy_lad::script_before_9280],
+                1,
+                0,
+            ),
+            (c075_illinois_jones::ID, illinois_jones_before_9456, &[], 3, 5),
+            (
+                c176_privilege_escalation::ID,
+                plagiarized_escalation_before_9456,
+                &[c176_privilege_escalation::script_before_6216],
+                1,
+                0,
+            ),
+            (
+                c131_privilege_escalation::ID,
+                privilege_escalation_before_9456,
+                &[],
+                1,
+                0,
+            ),
+            (c144_total_compromise::ID, total_compromise_before_9456, &[], 1, 0),
+            (
+                c025_snom_bunny::ID,
+                snom_bunny_before_9456,
+                &[
+                    c025_snom_bunny::script_before_9280,
+                    c025_snom_bunny::script_before_balance_v,
+                    c025_snom_bunny::script_v0_6_9j,
+                ],
+                0,
+                1,
+            ),
+        ];
+        for (id, kept, older, now, then) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, COST_READ_KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+            assert_eq!(reads_an_embiggened_card(id), now, "{id}: now");
+            for (place, script) in std::iter::once(&kept).chain(older).enumerate() {
+                let read = crate::under_kept(id, script(), || reads_an_embiggened_card(id));
+                assert_eq!(read, then, "{id}: kept script {place}");
             }
         }
     }

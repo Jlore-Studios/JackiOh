@@ -3,7 +3,7 @@
 //! R396's cost reader.
 
 use jackioh_engine::effects::{CastNewArgs, CastNewDef, add_cost_rule, cast, cast_new, discard};
-use jackioh_engine::mana::{cost_now, effective_cost, play_cost};
+use jackioh_engine::mana::{cost_now, cost_where_it_stands, effective_cost, play_cost};
 use jackioh_engine::modifiers::add_modifier;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -603,6 +603,43 @@ mod r396_an_x_card_on_the_field_costs_its_x {
         assert_eq!(cost_now(&after, &spell), 2);
         let grave = in_graveyard(&mut after, &x_unit().id, P1);
         assert_eq!(cost_now(&after, &grave), 0);
+    }
+
+    #[test]
+    fn r9456000_a_field_card_is_compared_at_its_base_cost_not_the_price_paid() {
+        let mut state = pb_playing("r9456000");
+        let big = put_at(&mut state, &embiggen_field().id, slot(P1, Row::Backrow, 1));
+        find_instance_mut(&mut state, &big.id)
+            .expect("the embiggen card stands")
+            .embiggened = Some(true);
+        let big = find_instance(&state, &big.id)
+            .expect("the embiggen card stands")
+            .clone();
+        assert_eq!(cost(&state, &big), 4, "the price of its play");
+        assert_eq!(cost_where_it_stands(&state, &big), 2);
+
+        // An X card played free keeps its override: its cost there is still its X.
+        let free = hand_card(&mut state, &x_unit().id, P1);
+        find_instance_mut(&mut state, &free.id)
+            .expect("the hand card")
+            .cost_override = Some(0);
+        state.players.p1.mana.current = 3;
+        let mut after = act(
+            &state,
+            json!({ "type": "play", "instanceId": free.id, "x": 3, "zone": { "row": "units", "lane": 1 }, "playerId": "p1" }),
+        );
+        let free = only(after.players.p1.units[0].as_deref().unwrap_or(&[]));
+        assert_eq!(cost(&after, &free), 0, "what it was paid");
+        assert_eq!(cost_where_it_stands(&after, &free), 3);
+
+        // Off the field nothing moves: a hand card whose X is set and which an override frees costs 0.
+        let held = hand_card(&mut after, &x_unit().id, P1);
+        let live = find_instance_mut(&mut after, &held.id).expect("the hand card");
+        live.fixed_x = Some(3);
+        live.cost_override = Some(0);
+        let held = live.clone();
+        assert_eq!(cost_now(&after, &held), 3);
+        assert_eq!(cost_where_it_stands(&after, &held), 0);
     }
 }
 

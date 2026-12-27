@@ -11,6 +11,7 @@ import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { testid } from "../game/contract.ts";
 import { ApiRequestError, getReplaySteps } from "../net/api.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
+import { signIn } from "../test/stubServer.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS } from "./config.ts";
 import { canShareFile, exportGif, shareGif } from "./gif/export.ts";
@@ -45,10 +46,13 @@ beforeEach(() => {
   vi.mocked(canShareFile).mockReset();
   vi.mocked(shareGif).mockReset();
   vi.mocked(getReplaySteps).mockReset();
+  // The online pages are asked as the signed-in account (R194).
+  signIn("token-1");
 });
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
 });
 
 function serveSteps(portraits?: unknown): void {
@@ -108,7 +112,7 @@ describe("R768000 a result screen's way into a replay", () => {
 
   it("R768000 a finished match's replay learns its length from its first page, which step 0 reuses", async () => {
     serveSteps();
-    const source = await openOnlineMatchReplay("token-1", "m-1");
+    const source = await openOnlineMatchReplay("m-1");
     expect(source.total).toBe(steps.length);
     expect(getReplaySteps).toHaveBeenCalledWith("token-1", "m-1", 0, REPLAY_PAGE_STEPS);
     expect(await source.page(0, 4)).toEqual(steps.slice(0, 4));
@@ -126,13 +130,13 @@ describe("R768000 a result screen's way into a replay", () => {
     const notYet = new ApiRequestError(409, { code: "conflict", message: "this match has not finished" });
     serveSteps();
     vi.mocked(getReplaySteps).mockRejectedValueOnce(notYet).mockRejectedValueOnce(notYet);
-    const source = await openOnlineMatchReplay("token-1", "m-1", wait);
+    const source = await openOnlineMatchReplay("m-1", wait);
     expect(source.total).toBe(steps.length);
     expect(waits).toEqual([REPLAY_OPEN_RETRY_MS, REPLAY_OPEN_RETRY_MS]);
 
     vi.mocked(getReplaySteps).mockReset().mockRejectedValue(notYet);
     waits.length = 0;
-    await expect(openOnlineMatchReplay("token-1", "m-2", wait)).rejects.toMatchObject({ reason: "error" });
+    await expect(openOnlineMatchReplay("m-2", wait)).rejects.toMatchObject({ reason: "error" });
     expect(getReplaySteps).toHaveBeenCalledTimes(REPLAY_OPEN_ATTEMPTS);
     expect(waits).toHaveLength(REPLAY_OPEN_ATTEMPTS - 1);
   });
@@ -141,7 +145,7 @@ describe("R768000 a result screen's way into a replay", () => {
     serveSteps();
     const { unmount } = render(
       <CatalogContext.Provider value={lookup}>
-        <OpenedReplay load={() => openOnlineMatchReplay("token-1", "m-1")} onLeave={vi.fn()} />
+        <OpenedReplay load={() => openOnlineMatchReplay("m-1")} onLeave={vi.fn()} />
       </CatalogContext.Provider>,
     );
     expect(screen.getByTestId(replayTestid.loading)).toBeInTheDocument();
@@ -154,7 +158,7 @@ describe("R768000 a result screen's way into a replay", () => {
       new ApiRequestError(422, { code: "replay_unavailable", message: "this replay cannot be shown: earlier_patch", details: { reason: "earlier_patch" } }),
     );
     const onLeave = vi.fn();
-    render(<OpenedReplay load={() => openOnlineMatchReplay("token-1", "m-2")} onLeave={onLeave} />);
+    render(<OpenedReplay load={() => openOnlineMatchReplay("m-2")} onLeave={onLeave} />);
     expect(await screen.findByTestId(replayTestid.failure)).toHaveTextContent("This game was played on an earlier patch.");
     fireEvent.click(screen.getByTestId(replayTestid.back));
     expect(onLeave).toHaveBeenCalledTimes(1);
@@ -170,7 +174,7 @@ describe("R768000 a result screen's way into a replay", () => {
     );
     render(
       <CatalogContext.Provider value={lookup}>
-        <OpenedReplay load={() => openOnlineMatchReplay("token-1", "m-1")} onLeave={vi.fn()} />
+        <OpenedReplay load={() => openOnlineMatchReplay("m-1")} onLeave={vi.fn()} />
       </CatalogContext.Provider>,
     );
     await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));

@@ -638,7 +638,8 @@ usage order back on its own.
   could not start for in time (or one a person asked to have reviewed), and they go before every
   build and revision but a subscription's own work ([Ownership and the
   hold](#ownership-and-the-hold)). Within a tier, every other subscription goes before the one whose
-  run built the head, which may still take it when none other is free. A medium item takes the
+  run built the head, which may still take it when none other is free, unless it is a risky change's
+  audit ([Safety](#safety)), which waits for another. A medium item takes the
   weakest seat that ships it (Muse, agy, Codex, then Opus, since a Claude account's Sonnet reviews
   nothing); a hard item waits for Opus, another account's first. `/harness review strong` (or `medium`)
   asks for a review run of a bot pull request's head at that tier or stronger, and no revision.
@@ -1186,8 +1187,8 @@ against 4 of 27 medium Claude builds that Opus had.
 - A change still short of the rule (its own review run did not approve it in its rounds or could
   not start, or no model on its subscription could review it) is labelled `bot:cross-review`, and
   a review run reads it from scratch, on another subscription of the item's tier when one is
-  free, else on its own. That final audit installs and runs nothing, since it holds another
-  subscription's login; CI runs every check.
+  free, else on its own (never, for a [risky change](#safety) another could audit). That final audit
+  installs and runs nothing, since it holds another subscription's login; CI runs every check.
 - When the rule holds, auto-merge turns on, pinned to that commit.
 - **The merge queue.** Auto-merge puts the pull request in `main`'s merge queue
   ([`infra/github.json`](../infra/github.json)) once its checks pass; the queue lands it after CI
@@ -1565,8 +1566,11 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
     revision is told to put the check back and fix the code instead (CLAUDE.md rules 12 and 15).
   - **A risky change waits for a strong model's final audit** (`deliver.auditFirst`): one touching a
     review path (`review_paths`), or held by a merge gate below, merges itself only once Opus approved
-    its head, on another subscription when one is set up (`review_floor` strong, `plan.ReviewSeat`);
-    the builder's own lane's Opus counts only when no other subscription can give a strong review.
+    its head, on another subscription when one is set up (`review_floor` strong, `audit_waits`,
+    `plan.ReviewSeat`); the builder's own lane's Opus counts only when no other subscription can give a
+    strong review (`providers.StrongElsewhere`). While one can, the planner never sends the audit to the
+    builder's lane, not even for `/harness review`: it waits for one that is busy, near its cap or
+    outside its hours.
     The review paths: `rust-toolchain.toml`, `rustfmt.toml`, the crates'
   `clippy.toml`, `.cargo/`, the vitest, vite, eslint, TypeScript and Cypress configs,
   `wrangler.jsonc`, `apps/edge/`, `apps/web/public/_headers`, `.npmrc`, `.nvmrc`,

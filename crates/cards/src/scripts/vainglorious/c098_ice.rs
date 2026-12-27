@@ -3,6 +3,7 @@
 //! win": the opening is recorded on its opener's side (R7769024) and the server grants a ranked winner its cards
 //! (R7769025, R7769026).
 //! Its tests also prove R7769021.
+//! R9023000: in hand, the set of the pack it would open, or the dash once spent.
 
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
 use jackioh_engine::prelude::*;
@@ -15,12 +16,29 @@ fn pack_set(state: &GameState, player: PlayerId) -> SetName {
         .unwrap_or(SetName::Core)
 }
 
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let spent = once_per_game_spent(ctx.state, ctx.controller, &ctx.self_.def_id);
+        let set = (!spent).then(|| pack_set(ctx.state, ctx.controller).as_str().to_string());
+        vec![PreviewValue {
+            label: "the set of the last card you played".to_string(),
+            value: i32::from(!spent),
+            display: Some(set.unwrap_or_else(|| NOTHING_REMEMBERED.to_string())),
+            ids: None,
+        }]
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             reads_play_before: Some(true),
             ..StaticFlags::default()
         }),
+        preview: Some(preview()),
         cry: Some(hook(move |ctx| {
             let set = pack_set(ctx.state, ctx.controller);
             let pity_bump = radiant.then(|| param(&*ctx, "pity"));
@@ -60,14 +78,20 @@ mod tests {
         s.events()[since..]
             .iter()
             .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } | GameEvent::AddedToHand { def_id, .. } => Some(def_id.clone()),
+                GameEvent::Summoned { def_id, .. } | GameEvent::AddedToHand { def_id, .. } => {
+                    Some(def_id.clone())
+                }
                 _ => None,
             })
             .collect()
     }
 
     fn an_ice(s: &Scenario) -> String {
-        s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("an ICE in hand").id
+        s.hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == ID)
+            .expect("an ICE in hand")
+            .id
     }
 
     #[test]
@@ -87,7 +111,10 @@ mod tests {
         let ice = an_ice(&s);
         s.play(ice.as_str(), json!({}));
         let log = s.state().players[P1].game_log.clone().expect("a log");
-        assert_eq!(log.play_before_last.map(|play| play.def_id), Some(CLASSIC_UNIT.to_string()));
+        assert_eq!(
+            log.play_before_last.map(|play| play.def_id),
+            Some(CLASSIC_UNIT.to_string())
+        );
     }
 
     #[test]
@@ -135,7 +162,11 @@ mod tests {
                     continue;
                 }
                 units += 1;
-                assert!(landed.contains(&slot.def_id), "seed {n}: {} was not summoned: {landed:?}", slot.def_id);
+                assert!(
+                    landed.contains(&slot.def_id),
+                    "seed {n}: {} was not summoned: {landed:?}",
+                    slot.def_id
+                );
             }
         }
         assert!(units > 0, "no pack of {SEEDS} held a Unit");
@@ -180,8 +211,15 @@ mod tests {
         // R7769021: a bump of 29 forces every pity rarity in.
         for n in 0..4 {
             let rarities = pack_with_pity(true, 29, n);
-            for rarity in [PrintedRarity::Epic, PrintedRarity::Legendary, PrintedRarity::Mythic] {
-                assert!(rarities.contains(&rarity), "seed {n}: no {rarity:?} in {rarities:?}");
+            for rarity in [
+                PrintedRarity::Epic,
+                PrintedRarity::Legendary,
+                PrintedRarity::Mythic,
+            ] {
+                assert!(
+                    rarities.contains(&rarity),
+                    "seed {n}: no {rarity:?} in {rarities:?}"
+                );
             }
         }
     }
@@ -196,8 +234,12 @@ mod tests {
     fn r9455000_a_second_ice_after_a_fused_one_opens_nothing_and_the_first_reads_the_play_before_it() {
         for fused in [None, Some(0), Some(1)] {
             let mut s = seated(false, json!([CLASSIC_UNIT]));
-            let ices: Vec<String> =
-                s.hand(P1).into_iter().filter(|card| card.def_id == ID).map(|card| card.id).collect();
+            let ices: Vec<String> = s
+                .hand(P1)
+                .into_iter()
+                .filter(|card| card.def_id == ID)
+                .map(|card| card.id)
+                .collect();
             if let Some(at) = fused {
                 assert_ne!(s.fuse_in(ices[at].as_str(), MENACE).def_id, ID);
             }
@@ -215,7 +257,9 @@ mod tests {
     /// R9455000: a past version (R3538002) shares the mark, and its hand copy shows it.
     #[test]
     fn r9455000_a_past_version_shares_the_mark_and_shows_it_spent() {
-        let past = jackioh_engine::catalog::past_ids_of(ID).pop().expect("a past ICE");
+        let past = jackioh_engine::catalog::past_ids_of(ID)
+            .pop()
+            .expect("a past ICE");
         let mut s = seated(false, json!([]));
         let first = an_ice(&s);
         s.play(first.as_str(), json!({}));
@@ -225,5 +269,37 @@ mod tests {
         s.state_mut().players[P1].mana.current = 10;
         s.play(second.id.as_str(), json!({}));
         assert_eq!(s.state().players[P1].opened_packs.as_ref().map(Vec::len), Some(1));
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_names_the_set_of_the_pack_it_then_opens() {
+        for radiant in [false, true] {
+            let mut s = seated(radiant, json!([CLASSIC_UNIT]));
+            s.play(CLASSIC_UNIT, json!({ "zone": 1 }));
+            assert_eq!(
+                braced_in_hand(&s, P1, ID),
+                "the set of the last card you played {Classic}"
+            );
+            let ice = an_ice(&s);
+            s.play(ice.as_str(), json!({}));
+            let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+            assert_eq!(packs[0].set, SetName::Classic);
+        }
+    }
+
+    #[test]
+    fn r9023000_with_no_play_it_names_core_and_once_spent_nothing() {
+        for radiant in [false, true] {
+            let mut s = seated(radiant, json!([]));
+            assert_eq!(
+                braced_in_hand(&s, P1, ID),
+                "the set of the last card you played {Core}"
+            );
+            let ice = an_ice(&s);
+            s.play(ice.as_str(), json!({}));
+            let second = new_instance(s.state_mut(), ID, P1, Zone::Hand { player: P1 });
+            s.state_mut().players[P1].hand.push(second.clone());
+            assert_eq!(braced(&s, P1, &second), "the set of the last card you played {—}");
+        }
     }
 }

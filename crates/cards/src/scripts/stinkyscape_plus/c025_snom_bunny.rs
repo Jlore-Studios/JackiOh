@@ -1,8 +1,8 @@
-//! SPEC §8.12 S+ #25 Snom Bunny (R1420, R3535000, R4322000, R3554003).
+//! SPEC §8.12 S+ #25 Snom Bunny (R1420, R3535000, R4322000, R3554003, R9456000).
 //! The Death takes a random enemy permanent (E6's take control, R3550009) through the match rng. On
 //! the Radiant face the draw is luck-based (R3567005): it draws again for its Lucky plus its
-//! controller's Luck (R1438) and keeps the dearer permanent (`effective_cost`), the earlier draw on a
-//! tie. Can't Defend and Lucky 1 are catalog data (R2657000). R7867004: its Overload (1) was its Cry's, a mana
+//! controller's Luck (R1438) and keeps the dearer permanent (R396's `cost_now`, never the price
+//! paid), the earlier draw on a tie. Can't Defend and Lucky 1 are catalog data (R2657000). R7867004: its Overload (1) was its Cry's, a mana
 //! less next turn (`next_turn_mana`), as VG #137 Small Shopper's; kept for replays (R767000):
 //! `script_before_9280`.
 
@@ -17,11 +17,11 @@ const OVERLOAD: i32 = 1;
 fn overloaded() -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![next_turn_mana(json_as(json!({ "amount": -OVERLOAD })))])),
-        ..snom_bunny(true)
+        ..snom_bunny(true, price_paid)
     }
 }
 
-fn snom_bunny(slash_aware: bool) -> Script {
+pub(crate) fn snom_bunny(slash_aware: bool, cost: CostReader) -> Script {
     Script {
         death: Some(hook(move |ctx| {
             // R3554003: the kept v0.6.9j face draws across a slash, so it keeps the unchecked pool.
@@ -33,7 +33,7 @@ fn snom_bunny(slash_aware: bool) -> Script {
             let state: &GameState = &*ctx.state;
             let costs: Vec<i32> = enemies
                 .iter()
-                .map(|card| effective_cost(state, card, Default::default()))
+                .map(|card| cost(state, card))
                 .collect();
             let n = enemies.len() as i32;
             let lucky =
@@ -64,8 +64,8 @@ fn snom_bunny(slash_aware: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: snom_bunny(true),
-        radiant: snom_bunny(true),
+        base: snom_bunny(true, cost_now),
+        radiant: snom_bunny(true, cost_now),
     }
 }
 
@@ -79,16 +79,16 @@ pub fn script_before_9280() -> CardScripts {
 /// R767000: before Stinkyscape++ Balance Changes V, no Overload.
 pub fn script_before_balance_v() -> CardScripts {
     CardScripts {
-        base: snom_bunny(true),
-        radiant: snom_bunny(true),
+        base: snom_bunny(true, price_paid),
+        radiant: snom_bunny(true, price_paid),
     }
 }
 
 /// R767000: v0.6.9k and before: the Death drew across a slash too (R3554003).
 pub fn script_v0_6_9j() -> CardScripts {
     CardScripts {
-        base: snom_bunny(false),
-        radiant: snom_bunny(false),
+        base: snom_bunny(false, price_paid),
+        radiant: snom_bunny(false, price_paid),
     }
 }
 
@@ -366,5 +366,39 @@ mod tests {
             s.play(ID, json!({ "zone": 1 }));
             assert_eq!(overload(&s), 0);
         });
+    }
+
+    /// The Radiant Death between `rival`, played in lane 1, and a (3) Unit, whichever is drawn first.
+    fn ranked_against_a_3(rival: &str, options: Value) -> String {
+        const THREE: &str = "stand-in (3) 3/3";
+        let taken = [(0, 1), (1, 0)].map(|draws| {
+            let mut s = against_played(
+                json!({ "hand": [HIT_JOB], "field": [card_spec(ID, true)] }),
+                &[(rival, options.clone()), (THREE, json!({ "zone": 4 }))],
+            );
+            let enemies = [s.unit_at(P2, 1), s.unit_at(P2, 4)];
+            let seed = s.state().seed.clone();
+            s.state_mut().rng_cursor = cursor_where(&seed, |cursor| {
+                let mut rng = Rng::new(&seed, cursor);
+                (rng.int(2), rng.int(2)) == draws
+            });
+            let bunny = s.unit_at(P1, 1);
+            s.play(HIT_JOB, pick::targets(pick::instance(&bunny)));
+            let mut stolen = enemies.iter().filter(|enemy| s.card(*enemy).controller == P1);
+            let taken = must(stolen.next(), "the permanent it takes").def_id.clone();
+            assert!(stolen.next().is_none(), "one permanent");
+            taken
+        });
+        assert_eq!(taken[0], taken[1], "whichever is drawn first");
+        taken[0].clone()
+    }
+
+    #[test]
+    fn r9456000_the_radiant_death_ranks_an_embiggened_permanent_at_its_base_cost() {
+        let wall = ranked_against_a_3(THORIUM_WALL, json!({ "embiggen": true, "zone": 1 }));
+        assert_eq!(wall, "stand-in (3) 3/3", "a (1) Wall that was paid (4)");
+        for options in [json!({ "x": 4, "zone": 1 }), json!({ "x": 4, "zone": 1, "free": true })] {
+            assert_eq!(ranked_against_a_3(BUFF_BILLY, options), BUFF_BILLY, "an X of 4");
+        }
     }
 }

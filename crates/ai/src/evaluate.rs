@@ -729,11 +729,11 @@ fn stays_on_field(state: &GameState, card: &CardInstance) -> bool {
 fn stay_hook_value(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     let first = turn_hook_price(state, card, w, prices);
     let entry = priced_entry(state, &prices.turn_hooks, card);
-    let (Some(entry), Some(turns)) = (entry, stay_turns_of(state, card, None, w, prices)) else {
-        return first * stay_firings(state, card, None, w, prices);
+    let (Some(entry), Some(turns)) = (entry, stay_turns_of(state, card, w, prices)) else {
+        return first * stay_firings(state, card, w, prices);
     };
     if entry.later.is_empty() || !runs_turn_hook(state, card) {
-        return first * stay_firings(state, card, None, w, prices);
+        return first * stay_firings(state, card, w, prices);
     }
     let runs = f64::from(1 + extra_runs(state, card.controller, Multiplied::TurnHooks).max(0));
     let fired = fired_since(entry, state, card.controller);
@@ -759,43 +759,49 @@ fn fired_since(entry: &TurnHookPrice, state: &GameState, controller: PlayerId) -
         .count()
 }
 
-/// R7319000: the turns a staying card counts its per-turn text over; `None` where it counts one firing.
-fn stay_turns_of(
-    state: &GameState,
-    card: &CardInstance,
-    uses: Option<i32>,
-    w: &EvalWeights,
-    prices: &Prices,
-) -> Option<i32> {
+/// R7319000: the turns a staying card counts its per-turn text over, the root's `stay_turns` capped by
+/// Brittle; `None` where it counts one firing.
+fn stay_turns_of(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> Option<i32> {
     let turns = prices.stay_turns?;
     if w.stay_turn_share == 0.0 || !stays_on_field(state, card) {
         return None;
     }
     Some(
-        [active_brittle_count(card), uses]
-            .into_iter()
-            .flatten()
-            .fold(turns, i32::min)
+        active_brittle_count(card)
+            .map_or(turns, |count| turns.min(count))
             .max(1),
     )
 }
 
 /// R7319000: the firings a backrow card's per-turn text counts in `material`: one outside a decision, for a
-/// card that does not stay and at a zero share; else the root's `stay_turns`, capped by Brittle and `uses`.
-fn stay_firings(
-    state: &GameState,
-    card: &CardInstance,
-    uses: Option<i32>,
-    w: &EvalWeights,
-    prices: &Prices,
-) -> f64 {
-    let Some(turns) = stay_turns_of(state, card, uses, w, prices) else {
-        return 1.0;
-    };
-    discounted_turns(turns, w.stay_turn_share)
+/// card that does not stay and at a zero share; else one each turn of `stay_turns_of`.
+fn stay_firings(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
+    stay_turns_of(state, card, w, prices).map_or(1.0, |turns| discounted_turns(turns, w.stay_turn_share))
 }
 
-/// R7319000: `turns` firings, one a turn, each worth `share` of the one before.
+/// R9458000: the uses of a backrow card's Activate counted in `material`: `stay_firings`, but only on the
+/// turns its cooldown lets it be used, each at that turn's own share, and no more than its Durability left.
+fn stay_uses(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
+    let Some(turns) = stay_turns_of(state, card, w, prices) else {
+        return 1.0;
+    };
+    let spacing = 1 + activation_rest(state, card);
+    let usable = (turns - 1) / spacing + 1;
+    let uses = subsystems::durability_left(state, card).map_or(usable, |left| usable.min(left));
+    discounted_turns(uses.max(1), w.stay_turn_share.powi(spacing))
+}
+
+/// R9458000: the turns `card`'s Activate sits out after each use (R1841000, R3550003): the shortest of its
+/// abilities' cooldowns, so 0 while one of them has none.
+fn activation_rest(state: &GameState, card: &CardInstance) -> i32 {
+    subsystems::abilities_of(state, card)
+        .iter()
+        .map(|decl| subsystems::cooldown_sits_out(state, card, decl))
+        .min()
+        .unwrap_or(0)
+}
+
+/// R7319000: `turns` firings, each worth `share` of the one before.
 fn discounted_turns(turns: i32, share: f64) -> f64 {
     if share >= 1.0 {
         return f64::from(turns);
@@ -2906,17 +2912,17 @@ fn material(
                 }
                 // R2687000: its Death, outside the Brittle share as a unit's (R2424000): a crumble destroys.
                 value += w.death * death_price(state, card, w, prices);
-                // R2603000, R2564000: its Activate inside the Brittle share; R7319000: each turn it stays.
+                // R2603000, R2564000: its Activate inside the Brittle share; R7319000: each turn it stays
+                // that its cooldown lets it be used (R9458000).
                 let uses = activation_price(state, card, w, prices);
                 if uses != 0.0 {
-                    let left = subsystems::durability_left(state, card);
-                    value += kept * w.activation * uses * stay_firings(state, card, left, w, prices);
+                    value += kept * w.activation * uses * stay_uses(state, card, w, prices);
                 }
                 // R7404000: what a Field Spell answering its controller's plays gives the turn's first, each turn
                 // it stays (R7319000).
                 let plays = play_trigger_price(state, card, w, prices);
                 if plays != 0.0 {
-                    value += w.trigger * plays * stay_firings(state, card, None, w, prices);
+                    value += w.trigger * plays * stay_firings(state, card, w, prices);
                 }
                 // R7322000: one reveal of the seat's own face-down Trap, at its chance, inside the Brittle share.
                 value += kept * trap_reveal_worth(state, seat, card, w, prices);

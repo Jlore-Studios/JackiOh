@@ -338,7 +338,9 @@ Activate's use once for each turn its decision's root expects the game to run on
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
 `stay_firings` counts each turn past the next at `AI_EVAL.stay_turn_share` of the one before, never past its
-Brittle count or its Durability left; a unit, a Trap and any call outside a decision count one.
+Brittle count; a unit, a Trap and any call outside a decision count one. An Activate counts by `stay_uses`:
+only the turns its cooldown lets it be used, each at that turn's own share, and never more uses than its
+Durability left (R9458000).
 A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458) counts over the same turns
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played

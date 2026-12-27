@@ -512,6 +512,33 @@ describe("R4619000 Back closes a replay open on /replays", () => {
   });
 });
 
+describe("R194 a replay open on /replays reads its pages with the session", () => {
+  it("R194 a replay left open keeps its place and loads on after the session renews", async () => {
+    signIn();
+    serveSteps();
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing()], nextBefore: null });
+    renderRoute(memorySaveStore());
+    const row = await screen.findByTestId(replaysTestid.online("m-1"));
+    fireEvent.click(within(row).getByRole("button", { name: "Watch" }));
+    const player = await screen.findByTestId(replayTestid.player);
+    fireEvent.click(await screen.findByTestId(replayTestid.forwardStep));
+    await waitFor(() => expect(player).toHaveAttribute("data-step", "1"));
+    // The opening page and the one prefetched after it; a later one is not asked for yet.
+    await waitFor(() => expect(getReplaySteps).toHaveBeenCalledTimes(2));
+
+    switchSession("e2e-token-p1-renewed", "profile-p1");
+    await waitFor(() => expect(getReplays).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByTestId(replayTestid.end));
+
+    await waitFor(() => expect(player).toHaveAttribute("data-step", String(steps.length - 1)));
+    expect(screen.getByTestId(replayTestid.player)).toBe(player);
+    const calls = vi.mocked(getReplaySteps).mock.calls;
+    expect(calls.slice(0, 2).map((call) => call[0])).toEqual([TOKEN, TOKEN]);
+    expect(calls.length).toBeGreaterThan(2);
+    expect(new Set(calls.slice(2).map((call) => call[0]))).toEqual(new Set(["e2e-token-p1-renewed"]));
+  });
+});
+
 describe("R768000 leaving a replay returns to the list where it was left", () => {
   /** The list's scrolling box: a new element each time the list is drawn again. */
   function box(): HTMLElement {
