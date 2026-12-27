@@ -35670,6 +35670,13 @@
     "9529": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:38:14Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no line of the rule holds: one server route reuses the existing Idempotency-Key helper and table (no migration, engine or AI change), the client only sends a header the server already accepts, and about 16 files change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
