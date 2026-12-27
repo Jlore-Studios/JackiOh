@@ -61704,7 +61704,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9529": {
+        "at": "2026-12-27T05:21:42Z",
+        "why": "Confirmed: settle rates a try only when !prior.attempted (puzzles/mod.rs:966), so Send it again after a lost answer reads as a later try, with no rating move or card back shown. No ruling says what a resend answers. Keep it to this one route, reusing idempotency.rs."
+      }
+    },
     "auto_approved": [
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
