@@ -41750,6 +41750,13 @@
         "sha": "eb7f4f3ba28c50981b26865eb63a254c28126adb",
         "tiers": {}
       }
+    },
+    "9709": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T20:03:50Z",
+      "issue": 9597,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
