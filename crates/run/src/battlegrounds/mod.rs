@@ -463,6 +463,8 @@ pub struct BgSeat {
     pub fielded: Option<BgFielded>,
     /// Set as it goes out, or wins.
     pub place: Option<i32>,
+    /// The uids of the Units it fielded that died in its last combat, the first to fall first.
+    pub fallen: Vec<u32>,
 }
 
 /// One of a round's pairs. With `ghost`, `b` is only copied: it plays, takes and scores nothing here.

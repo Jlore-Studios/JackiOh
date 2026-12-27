@@ -318,6 +318,11 @@ impl Table<'_> {
                         card.attacked = fight.attacked[side].contains(&lane);
                     }
                 }
+                own.fallen = fight.fell[side]
+                    .iter()
+                    .filter_map(|lane| own.board.get(*lane as usize - 1)?.as_ref())
+                    .map(|card| card.uid)
+                    .collect();
             }
         }
         self.place_the_dead();
