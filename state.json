@@ -37664,6 +37664,25 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9637,
+          9636,
+          9634,
+          9633,
+          9484
+        ],
+        "building": [],
+        "ends": "2026-12-27T14:26:00Z",
+        "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/README.md",
+          "crates/server/src/app.rs",
+          "crates/server/tests/support/test_app.rs",
+          "crates/server/src/api/ranked.rs"
+        ],
+        "since": "2026-12-27T12:26:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T11:54:24Z",
