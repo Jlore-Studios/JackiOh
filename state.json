@@ -34089,15 +34089,6 @@
       "failures": 0,
       "feedback_since": "2026-12-27T05:01:06Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-27T07:00:27Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCI red: rust (classify) says classicplus-031 (Fusion Lab) plays differently, unclaimed. Reproducing: base build /tmp/base-wt -> /tmp/base-target; head in CARGO_TARGET_DIR.\nLikely fix: claim it in the pending fragment + ruling/pending text, after finding why it diverges.\n\n## Log\n- building both binaries\n- base built (/tmp/base-target); head built; /tmp/cls/run.sh A..B records on head, checks on base\n- CAUSE: seed 94 step 193, Fusion Lab fuses into a Gellium; sole diff is transientDefs/<fused>/resource, intended. FIX: fragment plays classicplus-031. Next: rebuild head, patches check, classify --claims on a dangling commit with --head.\n- fragment edited; patches/spec/comments/fmt pass; running /tmp/cls/claims.sh (log claims.log) and tools+cards tests that read the fragment (/tmp/t.log)\n- classify --claims PASSES. left: fuzz --cards classicplus-031, tools tests, cleanup of /tmp/{base,head}-wt worktrees, report\n- fuzz gate 200 passes; tools tests pass; done, report only\n- pass 2: only finding is 7 rewrapped spots in c098_ice.rs; restoring them from base, then ice tests + fmt/comments/spec\n",
-        "provider": "claude-1",
-        "reason": "`claude-1` stops mid-call: 5-hour usage is 100%, at or over its 100% cap; it resets at 2026-12-27T10:00:00Z",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; B=1cf24c2be1dd74bff4cb4d6f5bc17420dc2e5b04; git diff -U1 $B...HEAD -- crates/cards/src/scripts/vainglorious/c098_ice.rs; git log --oneline -3; cat spec/rulings/R945500\u2026\n- Bash: {\"command\": \"B=1cf24c2be1dd74bff4cb4d6f5bc17420dc2e5b04; mkdir -p /tmp/f; for f in $(git diff --name-only $B...HEAD -- '*.rs'); do git show $B:$f > /tmp/f/b.rs; git show HEAD:$f > /tmp/f/h.rs; echo \\\u2026\n- said: The finding holds: `c098_ice.rs` is the only file whose rustfmt diffs dropped to 0. I'll restore those seven spots from the base text.\n- Bash: {\"command\": \"B=1cf24c2be1dd74bff4cb4d6f5bc17420dc2e5b04; F=crates/cards/src/scripts/vainglorious/c098_ice.rs\\necho \\\"- pass 2: only finding is 7 rewrapped spots in c098_ice.rs; restoring them from ba\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 10am (UTC)"
-      },
       "interruptions": 0,
       "issue": 9455,
       "kind": "review",
