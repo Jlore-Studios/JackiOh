@@ -35590,6 +35590,13 @@
     "9527": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:49:53Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line holds: one stylesheet block, one e2e spec and its helper, a small unit test and a README row; no engine, AI, cross-crate design or migration, about 5 files"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
