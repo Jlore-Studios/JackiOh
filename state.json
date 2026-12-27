@@ -36080,7 +36080,7 @@
     "what": "review #9538 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-27T06:06:24Z",
+    "at": "2026-12-27T06:15:28Z",
     "notes": [
       "#9505 is held for `claude-3` until 00:30 (it refused a call)",
       "#9498 is held for `claude-3` until 00:30 (it refused a call)",
@@ -36091,8 +36091,6 @@
       "#9522 is held for `claude-3` until 00:30 (it refused a call)",
       "#9526 is held for `claude-3` until 00:30 (it refused a call)",
       "#9527 is held for `claude-3` until 00:30 (it refused a call)",
-      "delivered build #9524 on claude-7 (run 52062383265): built",
-      "started review #9537 on claude-7 (run 52066914059)",
       "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-27T06:30:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9498 held for `claude-3` until 00:30 (it refused a call); #9505 held for `claude-3` until 00:30 (it refused a call); #9507 held for `claude-3` until 00:30 (it refused a call); #9511 held for `claude-3` until 00:30 (it refused a call); #9512 held for `claude-3` until 00:30 (it refused a call); #9521 held for `claude-3` until 00:30 (it refused a call); #9522 held for `claude-3` until 00:30 (it refused a call); #9526 held for `claude-3` until 00:30 (it refused a call); #9527 held for `claude-3` until 00:30 (it refused a call); not built yet, as work ahead of them edits the same files: #9522 behind #9536 (`spec/09-architecture/9.9-practice-ai.md`), until 01:35 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -36810,7 +36808,7 @@
     "52066914059": "2026-12-27T06:08:54Z",
     "52067495123": "2026-12-27T06:14:35Z"
   },
-  "loop_tick": "2026-12-27T06:06:24Z",
+  "loop_tick": "2026-12-27T06:15:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
