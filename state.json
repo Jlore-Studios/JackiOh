@@ -33000,10 +33000,8 @@
       "stop_requested": false
     },
     "9484": {
-      "action": "revise",
-      "asks": [
-        "c:8127346908"
-      ],
+      "action": "review",
+      "asks": [],
       "audit_tier": "strong",
       "audit_waits": "1f23f04fe257a88c48f953d3ebcae27a041d2425",
       "ci_early": true,
@@ -33041,7 +33039,7 @@
       },
       "interruptions": 0,
       "issue": 9257,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [
         {
           "claim": "The pinned checksum for 0135_battlegrounds_ranked.sql is stale: the renumbering merge edited two comment lines of the migration and carried over the pin of the old 0134 text, so `no_migration_a_database_applied_has_changed` fails and the required `rust` check goes red. Change the pin to \"64d82187\" (leave the migration file as it is) and run `cargo test -p jackioh-server --test server migrations_pinned`.",
@@ -33050,7 +33048,7 @@
           "where": "crates/server/tests/store/migrations_pinned.rs:148"
         }
       ],
-      "live": "revising",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_at": "2026-12-27T18:21:39Z",
       "pending_by": "squishy-squooby",
@@ -33062,7 +33060,7 @@
       "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52151584322",
+      "run_id": "pending:13533594-1798395962",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -33082,11 +33080,13 @@
         "run": "52138547879"
       },
       "source": "request",
-      "started_at": "2026-12-27T18:20:51Z",
+      "started_at": "2026-12-27T18:26:42Z",
       "stop_requested": false,
       "stopped_at": "2026-12-27T18:22:25Z",
       "stopped_by": "squishy-squooby",
-      "taken_asks": [],
+      "taken_asks": [
+        "c:8127346908"
+      ],
       "verdict_rounds": 4,
       "votes": {
         "approvals": [],
@@ -41189,9 +41189,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T18:25:49Z",
+    "at": "2026-12-27T18:26:42Z",
     "url": "",
-    "what": "review #9691 on claude-6"
+    "what": "review #9484 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T18:13:25Z",
