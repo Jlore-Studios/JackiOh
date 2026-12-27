@@ -38377,24 +38377,11 @@
     "what": "plan #9582 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T11:30:54Z",
+    "at": "2026-12-27T11:44:42Z",
     "notes": [
-      "#9576: `claude-3` can start again, so its hold is lifted",
-      "#9557: `claude-3` can start again, so its hold is lifted",
-      "#9526: `claude-3` can start again, so its hold is lifted",
-      "#9527: `claude-3` can start again, so its hold is lifted",
-      "#9532: `claude-3` can start again, so its hold is lifted",
-      "#9556: `claude-3` can start again, so its hold is lifted",
-      "#9558: `claude-3` can start again, so its hold is lifted",
-      "#9559: `claude-3` can start again, so its hold is lifted",
-      "#9563: `claude-3` can start again, so its hold is lifted",
-      "#9564: `claude-3` can start again, so its hold is lifted",
-      "#9565: `claude-3` can start again, so its hold is lifted",
-      "delivered review #9632 on claude-7 (run 52100623683): approved",
-      "started revise #9484 on claude-7 (run 52102710455)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9556 behind #9490 and #9551 (`crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json`), until 06:04 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (61 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #9625 on claude-3 (run 52102327870): planned",
+      "started plan #9582 on claude-3 (run 52103893417)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9556 behind #9490 and #9551 (`crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json`), until 06:04 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39114,7 +39101,7 @@
     "52103621347": "2026-12-27T11:45:42Z",
     "52103893417": "2026-12-27T11:48:07Z"
   },
-  "loop_tick": "2026-12-27T11:30:54Z",
+  "loop_tick": "2026-12-27T11:44:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
