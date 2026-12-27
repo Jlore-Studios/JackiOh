@@ -68659,6 +68659,10 @@
       "9739": {
         "at": "2026-12-27T23:13:18Z",
         "why": "Confirmed: with 3 mana Hard casts a lone Glowy Jelly Bean on an empty hand, and Hit Job on an empty board, on 3 of 3 seeds each. Plan: the last card's cast also ends the turn (R82), so check before search.rs:335 files the line; keep casts that make room in a full hand."
+      },
+      "9740": {
+        "at": "2026-12-27T23:13:21Z",
+        "why": "Confirmed: Brother Lar reads 7.85, then 6.40 once Equipped and 4.40 once Radiant, against 12.05 and 15.45 at the next decision; DeathPrice::is_for (evaluate.rs:382) needs the exact id and face. Plan: keep the grant, stat and controller checks, and build the fuse part first."
       }
     },
     "auto_approved": [
