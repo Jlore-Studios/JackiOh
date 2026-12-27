@@ -38407,7 +38407,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-27T13:03:24Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8124520430
     },
     "9590": {
       "action": "plan",
