@@ -34137,13 +34137,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [
+          "claude"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "4cc5cf5d063efc18e06cc69ae90fd4a520750baf",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "52074331454",
+            "tier": "strong"
+          }
+        ],
+        "sha": "52509066cbe52e44bcd40d56ecf35fab14dd0588",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8112243892
     },
