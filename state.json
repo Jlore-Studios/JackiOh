@@ -37742,12 +37742,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "queued_at": "2026-12-27T10:39:53Z",
-      "run_id": "52096389526",
+      "run_id": "pending:67fb0356-1798370517",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1645,
-      "started_at": "2026-12-27T10:40:59Z",
+      "started_at": "2026-12-27T11:22:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -38605,9 +38606,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T11:19:02Z",
+    "at": "2026-12-27T11:22:27Z",
     "url": "",
-    "what": "review #9632 on claude-7"
+    "what": "spot-check #9594 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T11:13:57Z",
@@ -65028,7 +65029,15 @@
         "n": 1645,
         "pr": 9594,
         "queued_at": "2026-12-27T11:20:51Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:67fb0356-1798370517",
         "sha": "09adfc350044f02599c678a928c1afb7799acb1c",
+        "started_at": "2026-12-27T11:22:27Z",
         "status": "queued",
         "title": "Patch: a phone's screen stays on during a live match, a queue wait and a Puzzle Rush, so it no longer locks and drops the player",
         "tries": 0
