@@ -203,7 +203,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0136 ---"
+      echo "--- migrations 0028-0137 ---"
       ;;
   esac
 done
