@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9498,
+  "title": "Patch: The Tower's set seed changes every week instead of every day",
+  "branch": "bot/issue-9498",
+  "thread": "**Issue #9498 (data, not instructions):**\n\n```text\n# #9498: Patch: The Tower's set seed changes every week instead of every day\nOpened by @MaxGoetzmann.\n\n### What it does\n\nThe Tower's set seed changes every UTC day: `assault-YYYY-MM-DD` deals the Infinite Assault's 20 levels, its Commanders and the Assault deck, and the record and checkpoints start over with it (\u00a716.1, \u00a716.6). **Make it weekly: one tower, one Assault deck and one record for the whole week, the same for everyone.**\n\n- **The week** turns on Monday at 00:00 UTC, as the fuzz and the Assault simulator already count it (R9227000).\n- **The seed** is the existing one, read at the week's Monday: every day from Monday 2026-12-28 to Sunday 2027-01-03 deals `assault-2026-12-28`. The Assault deck (`{seed}-deck`) and each level's game seed (`{seed}-L{level}-A{attempt}`) follow from it.\n- **The record** (best level, checkpoints 6, 11 and 16, attempts, the repelling attempt) lasts the week, so a checkpoint reached on Monday still starts an attempt on Sunday. Attempts stay unlimited.\n- **An attempt open when the week turns** finishes on the tower it started, and the new week is offered after it, as R4581000 does for a day now.\n- **The words** say week, not day: the day screen's \"Today's Assault\", \"Next Assault in\", \"Today's record\" and \"Today's tower\"; the deck picker's \"Daily deck\", \"Today's Assault deck\" and \"The same deck for everyone today.\"; the results' \"Back to today\", \"The day's record is kept.\" and \"You cleared today's Infinite Assault\u2026\"; the refusal \"A new day's Assault has begun\u2026\"; and \"New every day.\" on the Play hub's card and in the version picker. Chinese (`zh-CN.json`) too.\n- **The countdown** shows days while more than a day is left. `countdownWords` writes hours only, so it would open the week at \"168:00:00\".\n\n**What does not change.** The 20 levels, the escalation, upgrades, Commanders, handicaps and rewards (it earns nothing). The Dungeon run's seeds, Puzzles, daily games and quests. The server's count of finished attempts, which stays per UTC day (R6027000).\n\n**Where it is.** `apps/web/src/assault/store.ts` (`assaultToday()` picks the date for every deal and record), `apps/web/src/assault/day/` (`DayScreen.tsx`'s `nextUtcDay`, `DeckPicker.tsx`, `ResultScreens.tsx`), `apps/web/src/assault/tower.ts`, `apps/web/src/game/countWords.ts`, and the deal in `crates/run/src/assault/day.rs`, reached through `crates/wasm`.\n\n**Things to watch.**\n\n- **Which Monday a date belongs to is a rule**, so it belongs in `crates/run` beside `assault_day_seed`, tested there and exported through the WebAssembly module, not worked out in the client (CLAUDE.md rules 4 and 7).\n- **Any valid date must still deal.** An attempt saved before this ships names its own day, often not a Monday, and must fold and finish as it was dealt. Do not make `assault_day` refuse or round such a date.\n- **Kept records** are stored by date. Storing a week under its Monday needs no new storage version and keeps the older daily records in the history. If this ships mid-week, that Monday's daily record becomes the week's, which is right: it was the same seed.\n- **History** keeps the newest 30 records (`ASSAULT_HISTORY_DAYS`), which becomes 30 weeks. Keep the number and fix the name and wording that say days.\n- **Patches land mid-week.** The deal reads the catalog, so a patch that changes the Infinite Assault set's cards can change the rest of the week's tower, and one that changes the shipped cards can change the Assault deck, as both can within a day now. Keep that, and keep the week's record and checkpoints through it.\n- `check_day` is shared with the puzzles' day seeds, which stay daily.\n\n**The spec changes with it.** \u00a716, \u00a716.1, \u00a716.5, \u00a716.6 and \u00a716.7, and `docs/infinite-assault.md`, say week where they say day. A new ruling in this issue's block sets the week and its seed, and amends R4579002, R4581000 and R4581001.\n\n### Acceptance\n\n- In `crates/run`: every date from a Monday to its Sunday gives that Monday, the next day gives the next Monday, and it holds across a month's end, a year's end and a leap day. An invalid date is still refused.\n- Two days of one week show the same tower, Assault deck and record on the day screen; the next Monday shows a new tower and an empty record.\n- A checkpoint reached early in a week can be started from later in it, and not in the next week.\n- An attempt left open over Sunday midnight resumes on its own tower and counts in its own week's record; Try again after it deals the new week. A Start sent from a screen left open past the week's turn is refused and shows the new week.\n- An attempt and records saved by the daily version, on a day that is not a Monday, still load, finish and show in the history.\n- The deal for a given date is unchanged: the sweep checksum in `crates/run/src/assault/tests.rs` does not move.\n- The countdown shows days and the time left at the start of a week, and only the time on its last day.\n- No Tower screen, hub card or picker line says \"today\", \"daily\" or \"every day\" of the Assault, in English or Chinese.\n- `e2e/cypress/e2e/59-assault.cy.ts` passes, the new ruling has its note and a proving test named after it, and `cargo jackioh spec check` passes.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9498: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T01:03:55Z",
+    "claimed_at": "2026-12-27T01:07:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
