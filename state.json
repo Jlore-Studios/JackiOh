@@ -38384,7 +38384,7 @@
       "waiting_comment": 8124491726
     },
     "9587": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -38413,32 +38413,24 @@
         "reason": "planned on opus",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9587/apps/web/src/net/auth.ts\"}\n- Grep: {\"pattern\": \"emailRateLimited|couldn't send an email|send an email just now|email just now\", \"output_mode\": \"content\", \"glob\": \"!spec/history/**\"}\n- Bash: {\"command\": \"cat spec/rulings/R0192.md; ls .bot-plan.md; ls patches* docs | head -60; grep -rn \\\"googleEnabled\\\\|google\\\" apps/web/src --include=*.ts --include=*.tsx -il | head -40\"}\n- Bash: {\"command\": \"cd apps/web; cat src/routes/login.tsx; cat src/auth/OAuthButtons.tsx src/auth/GoogleButton.tsx\"}\n- Bash: {\"command\": \"cd apps/web; sed -n 225,300p src/net/auth-flows.test.ts; echo -----; sed -n 430,475p src/net/auth-flows.test.ts; echo ----; sed -n 545,610p src/net/auth-flows.test.ts; echo; echo -----; \u2026\n- Bash: {\"command\": \"cat apps/web/WRITING.md; grep -rn \\\"AUTH_MESSAGES\\\" apps/web/src e2e --include=*.ts --include=*.tsx -l; grep -rn \\\"signUp(\\\\|authMessageOf\\\\|new AuthError(\\\\\\\"emailRate\\\" apps/web/src --\u2026\n- tool error: Exit code 2 cat: apps/web/WRITING.md: No such file or directory grep: apps/web/src: No such file or directory grep: e2e: No such file or directory grep: apps/web/src: No such file or directory cat: d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9587; cat apps/web/WRITING.md; grep -rn \\\"AUTH_MESSAGES\\\" apps/web/src e2e --include=*.ts --include=*.tsx -l; grep -rn \\\"signUp(\\\\|authMessageOf\\\\|au\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9587; cat apps/web/src/auth/OAuthButtons.tsx; grep -n \\\"OAuthButtons\\\\|oauthProviders\\\\|googleClientId\\\\|signUpRefusedHere\\\\|inApp\\\\|setError\\\\|error\u2026\n- Bash: {\"command\": \"sed -n 380,405p apps/web/src/routes/login.tsx; echo ...; sed -n 900,1000p apps/web/src/routes/login.tsx; echo ...; sed -n 1210,1235p apps/web/src/routes/login.tsx; echo ...; sed -n 1495,\u2026\n- Bash: {\"command\": \"grep -n \\\"auth\\\\.ts\\\\|login\\\" apps/web/src/writing.test.ts apps/web/src/wording.test.ts apps/web/src/i18n/i18n.test.ts | head -20; grep -n \\\"it(\\\\\\\"\\\" apps/web/src/i18n/i18n.test.ts apps\u2026\n- Bash: {\"command\": \"sed -n 630,650p apps/web/src/routes/login.tsx; sed -n 774,853p apps/web/src/i18n/i18n.test.ts; sed -n 140,215p apps/web/src/routes/login-flows.test.tsx; grep -n \\\"text:\\\\|signup_with\\\\|c\u2026\n- Bash: {\"command\": \"sed -n 1,40p spec/rulings/R0666.md; grep -n \\\"mailer\\\\|429\\\\|rate limit\\\" spec/09*.md | cut -c1-300 | head -20; git log --all --oneline --grep=\\\"9587\\\\|email limit\\\" | head; grep -rn \\\"l\u2026\n- said: The wording fix is small, but no test checks that the sign-in messages have Chinese entries. I'm looking at that gap and at the existing resend and reset 429 coverage.\n- Bash: {\"command\": \"node -e '\\nconst fs=require(\\\"fs\\\");const s=fs.readFileSync(\\\"apps/web/src/net/auth.ts\\\",\\\"utf8\\\");const zh=JSON.parse(fs.readFileSync(\\\"apps/web/src/i18n/zh-CN.json\\\"));\\nconst b=s.slic\u2026\n- Bash: {\"command\": \"grep -n \\\"Google\\\" apps/web/src/writing.test.ts; cat > .bot-plan.md <<'EOF'\\n## Goal\\n\\nTwo corrections to the issue. `emailRateLimited` is not the sign-up case alone: the account page's\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-27T18:02:35Z",
-        "lifted": "2026-12-27T16:30:39Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:02:35Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T12:14:43Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-27T18:32:12Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T12:20:23Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T10:18:10Z",
       "requested_by": "jgoetzmann",
-      "run_id": "52106944278",
+      "run_id": "pending:b0dbc03c-1798396305",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T12:14:43Z",
+      "started_at": "2026-12-27T18:32:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8124493747
@@ -41269,9 +41261,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T18:26:42Z",
+    "at": "2026-12-27T18:32:12Z",
     "url": "",
-    "what": "review #9484 on claude-8"
+    "what": "build #9587 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T18:22:34Z",
