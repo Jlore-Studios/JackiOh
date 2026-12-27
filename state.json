@@ -63423,25 +63423,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9558": {
-        "at": "2026-12-27T09:50:36Z",
-        "why": "Confirmed: timed_pass (perf.rs:1439) times every seat and a waiting seat lists only Concede (reduce.rs:1095), so legal_actions' judged median is 5.1 us (p95 459) against a budget of 68. Measure the new budgets on GitHub's runners, as #4527 did, and say why the four rise."
-      },
-      "9559": {
-        "at": "2026-12-27T09:50:39Z",
-        "why": "Confirmed: fuzz.rs:535 is cfg!(test), left after #4105 moved the sweep to daily; the fuzz group ran in 74 s, 10.7 s at the fuzz's strides, one test failing as named. Keep every state in r180's handicapped stand-in (fuzz.rs:8159) too, and fix the README's 'every state under cargo test'."
-      },
-      "9560": {
-        "at": "2026-12-27T09:50:42Z",
-        "why": "Confirmed: the helper scan (acceptance.rs:3489) took 17.2 s and the steered test 14.3 s, 40 s of CPU; record_game (golden.rs:1069) hashes every step and steer.rs:96 then replays each game for its actions alone. Keep the rng draw order, proved by byte-identical recordings."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-26T09:42:16Z",
-      "2026-12-26T09:42:16Z",
-      "2026-12-26T09:42:16Z",
-      "2026-12-26T09:42:16Z",
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
@@ -63484,7 +63467,10 @@
       "2026-12-27T05:21:52Z",
       "2026-12-27T05:21:52Z",
       "2026-12-27T09:36:44Z",
-      "2026-12-27T09:36:44Z"
+      "2026-12-27T09:36:44Z",
+      "2026-12-27T09:50:44Z",
+      "2026-12-27T09:50:44Z",
+      "2026-12-27T09:50:44Z"
     ],
     "decided": [
       {
