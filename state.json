@@ -61476,6 +61476,10 @@
       "9525": {
         "at": "2026-12-27T05:15:47Z",
         "why": "RunCardFace (RunDisplay.tsx:93) has no inspect trigger, though R2617000 wants a held card read on every screen; no ruling chose otherwise. Plan for layers: the hover preview is z 60 (inspect.css:6), under the Your run dialog at 72. Put handlers on a wrapper so disabled cards open too."
+      },
+      "9526": {
+        "at": "2026-12-27T05:15:50Z",
+        "why": "ShopScreen's Leave follows the stock, deck and relics (TileScreens.tsx), and packs and extractions end the same way; #9514 pinned only the top. R3954000's sticky bar is the precedent. Use one class, not .dungeon-run-actions itself, which the campfire's top Gain max Health row shares."
       }
     },
     "auto_approved": [
