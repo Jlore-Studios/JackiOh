@@ -1,6 +1,6 @@
 // 59 — the Infinite Assault (issue #4585, part G of #4576; docs/infinite-assault.md IA7, IA10): on the e2e
-// build with no server, open `/assault`, take the day's Assault deck, Start, read level 1's briefing and
-// open its fight, win level 1, reach level 2's briefing, reload and find the day's record and the open
+// build with no server, open `/assault`, take the week's Assault deck, Start, read level 1's briefing and
+// open its fight, win level 1, reach level 2's briefing, reload and find the week's record and the open
 // attempt kept on the device, then abandon and find the attempt ended and the record standing.
 //
 // The win reaches the attempt the way a finished fight's report does (R4733000): the fight's
@@ -34,7 +34,7 @@ const ASSAULT = "/tower/infinite-assault";
 /** The worker loads the engine, the card scripts and the AI before the fight's first board. */
 const BOOT_TIMEOUT = 60_000;
 
-/** A fresh device's first attempt of the day. */
+/** A fresh device's first attempt of the week. */
 const FIRST_ATTEMPT = 1;
 const FIRST_LEVEL = 1;
 const SECOND_LEVEL = 2;
@@ -68,7 +68,7 @@ function storedAttempt(): Cypress.Chainable<StoredAttempt | null> {
   return stored<StoredAttempt>(ASSAULT_ATTEMPT_KEY);
 }
 
-/** The one day this device has played. */
+/** The one week this device has played. */
 function storedRecord(date: string): Cypress.Chainable<StoredRecord | undefined> {
   return stored<StoredRecords>(ASSAULT_RECORDS_KEY).then((records) => {
     expect(records?.v).to.equal(ASSAULT_STORAGE_VERSION);
@@ -125,12 +125,12 @@ function pressLowAndExpectTop(target: () => Cypress.Chainable<JQuery>, opened: (
   cy.window().its("scrollY").should("equal", 0);
 }
 
-describe("59 Infinite Assault — the day's deck through level 1, kept over a reload, then abandoned", () => {
+describe("59 Infinite Assault — the week's deck through level 1, kept over a reload, then abandoned", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
   });
 
-  it("starts on the day's deck, wins level 1, keeps the attempt over a reload and ends it on Abandon", () => {
+  it("starts on the week's deck, wins level 1, keeps the attempt over a reload and ends it on Abandon", () => {
     cy.visit(ASSAULT);
     // The page is a `display: contents` wrapper, which Cypress never counts as visible.
     cy.get(ts(assaultTestid.page), { timeout: BOOT_TIMEOUT }).should("exist");
@@ -153,7 +153,7 @@ describe("59 Infinite Assault — the day's deck through level 1, kept over a re
         cy.wrap(enemy).as("enemy");
       });
 
-    // The day's Assault deck, from level 1.
+    // The week's Assault deck, from level 1.
     cy.get(ts(assaultTestid.option("day", 0))).check();
     cy.get(ts(assaultTestid.startLevel(FIRST_LEVEL))).should("be.checked");
     cy.get(ts(assaultTestid.start)).click();
@@ -205,7 +205,7 @@ describe("59 Infinite Assault — the day's deck through level 1, kept over a re
       cy.wrap(date).as("date");
     });
 
-    // Abandon: the attempt ends, and the day's record stands.
+    // Abandon: the attempt ends, and the week's record stands.
     cy.get(ts(assaultTestid.briefing)).contains("button", "Abandon attempt").click();
     cy.get(ts(assaultTestid.briefing)).find('[role="alertdialog"]').contains("button", "Abandon attempt").click();
     cy.get(ts(assaultTestid.result)).should("be.visible").and("contain.text", "Attempt abandoned");
@@ -218,7 +218,7 @@ describe("59 Infinite Assault — the day's deck through level 1, kept over a re
     });
 
     // Back on the day screen, after a reload too: level 1 beaten, no attempt open, a new one may start.
-    cy.get(ts(assaultTestid.result)).contains("button", "Back to today").click();
+    cy.get(ts(assaultTestid.result)).contains("button", "Back to this week").click();
     cy.reload();
     cy.get(ts(assaultTestid.page), { timeout: BOOT_TIMEOUT }).should("exist");
     cy.get(ts(assaultTestid.record))
@@ -289,7 +289,7 @@ describe("59 Infinite Assault — the day's deck through level 1, kept over a re
     cy.get(ts(assaultTestid.briefing)).find('[role="alertdialog"]').contains("button", "Abandon attempt").click();
     cy.viewport(DESKTOP.width, DESKTOP.height);
     cy.get(ts(assaultTestid.result))
-      .contains("button", "Back to today")
+      .contains("button", "Back to this week")
       .should(($button) => {
         const button = must($button[0], "button");
         const panel = must(button.closest(".assault-panel"), "panel");

@@ -18,6 +18,7 @@ import {
   assaultPlaceholderContent,
   assaultRecord,
   assaultReduce,
+  assaultWeekStart,
   registeredCatalog,
   type ReplayInput,
 } from "./index.ts";
@@ -49,6 +50,9 @@ describe("assault WebAssembly exports", () => {
 
     expect(assaultDaySeed("2026-11-23")).toBe("assault-2026-11-23");
     expect(() => assaultDaySeed("invalid-date")).toThrow();
+    // R9498000: a week's days give its Monday, the date the mode deals.
+    expect(assaultWeekStart("2027-01-03")).toBe("2026-12-28");
+    expect(() => assaultWeekStart("invalid-date")).toThrow();
 
     const day = assaultDay("2026-11-23", content);
     expect(day.date).toBe("2026-11-23");

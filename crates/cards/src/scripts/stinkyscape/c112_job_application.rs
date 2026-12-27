@@ -1,6 +1,6 @@
 //! SPEC §8.10 Stinkyscape 112 Job Application (§2.4, §6.3 Quest stages, Hold beneath, Buff; §6.2 Death; §6.1
 //! Lucky; R64, R78, R81, R82, R384, R703, R1854000–R1854004, R1865000–R1865002, R4154204, R767000, R1438,
-//! R2476000, R3061000, R1884004). Stage 1's Activate sends a hand card as the resume (R1854001, R1865000); it
+//! R2476000, R3061000, R1884004, R9455000). Stage 1's Activate sends a hand card as the resume (R1854001, R1865000); it
 //! hears back (R1854004, R1865001). Stage 2 draws its goal (R1854002) and returns the held resume at (0)
 //! buffed. Stage 3 accepts or reapplies with rewards tripled (#112.1, R1865002). Death resummons it
 //! (R1865000). `script_v0_6_6h` keeps the harder terms for older replays (R4154204, R767000).
@@ -246,7 +246,7 @@ fn send(ctx: &mut EffectContext<'_>, waits: Waits) -> Vec<Effect> {
     let Some(resume) = instance_of(ctx, &TargetSpec::Chosen { index: None }) else {
         return vec![];
     };
-    let (turns, told) = if resume.def_id == IKWZKI {
+    let (turns, told) = if identity_of(&resume.def_id) == IKWZKI {
         (waits.longest, None)
     } else {
         let merit = merit_of(&*ctx.state, &resume);
@@ -1159,5 +1159,17 @@ mod tests {
         s.state_mut().rng_cursor = rng.cursor();
         s.play(&fused.id, json!({ "zone": 1 }));
         s.expect_in_zone(&fused, "gone"); // a Fused token's end (R11, R9157001)
+    }
+
+    #[test]
+    fn r9455000_a_fused_ikwzki_always_waits_longest() {
+        for seed in 0..10 {
+            let mut s = setup(&format!("ja-fused-ikwzki-{seed}"), false, &[IKWZKI]);
+            played(&mut s, None);
+            let resume = in_hand(&s, IKWZKI);
+            assert_ne!(s.fuse_in(resume.id.as_str(), MENACE).def_id, IKWZKI);
+            s.activate(ID, json!({ "ability": SEND, "targets": pick::id(&resume.id) }));
+            assert_eq!(wait(&s), LONGEST_WAIT, "seed {seed}");
+        }
     }
 }

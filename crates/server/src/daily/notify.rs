@@ -88,7 +88,9 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
         settings,
         subscriptions,
     } = read_account(app, &mut tx, profile_id, waiting).await?;
-    let opponents: IndexMap<String, String> = {
+    let mut plan = decide_notify(&input, now);
+    // Only the email names the opponents, so only it reads them.
+    let opponents: IndexMap<String, String> = if plan.email {
         let ids: Vec<String> = rows
             .iter()
             .flat_map(|row| [row.players.0.clone(), row.players.1.clone()])
@@ -105,8 +107,9 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
                 Some((row.match_id.clone(), people.get(other)?.username()))
             })
             .collect()
+    } else {
+        IndexMap::new()
     };
-    let mut plan = decide_notify(&input, now);
     let covered = (plan.email || plan.push).then(|| {
         plan.games
             .iter()
@@ -572,8 +575,9 @@ fn start(app: &Arc<App>) -> mpsc::Sender<String> {
     sender
 }
 
-/// After a move or a start: queues both players for the notifier's task and returns, so the answer
-/// never waits on a mail or push service (§9.13).
+/// After a start, or a move that passed: queues each of `profiles` for the notifier's task and returns,
+/// so the answer never waits on a mail or push service (§9.13). A start passes both players; a move only
+/// the accounts that gained it (R9531000).
 pub(crate) fn after_move(app: &Arc<App>, profiles: &[&str]) {
     app.daily.notifier.enqueue(app, profiles);
 }

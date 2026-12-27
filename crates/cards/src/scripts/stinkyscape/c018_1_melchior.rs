@@ -1,5 +1,5 @@
 //! S #18.1 MELCHIOR (SPEC §8.10 row S 18.1, §7; §6.1, §6.3, §10.6, R21, R62, R68, R384, R781005, R1839000,
-//! R1843000, R1866001, R3142001).
+//! R1843000, R1866001, R3142001, R9455000).
 //! Start of turn (R62): `vote_out` when the opponent has strictly more Units, as `active_units_of` counts
 //! them (a Dormant card is no Unit, R1839000; R1843000). Activate (R384, once a turn): each of its
 //! controller's Units draws its own `keywords` random combat keywords from R21's pool (R68's order,
@@ -318,6 +318,24 @@ mod tests {
             let melchior = melchior_id(&s);
             s.activate(melchior.as_str(), json!({ "ability": "keywords" }));
             s.expect_refused(|s| s.activate(melchior.as_str(), json!({ "ability": "keywords" })));
+        }
+    }
+
+    #[test]
+    fn r9455000_two_melchiors_one_fused_are_one_vote() {
+        for fused in [None, Some(1), Some(2)] {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": { "hand": [FILLER], "backrow": [MELCHIOR, MELCHIOR], "field": [VANILLA], "library": filler(4) },
+                "p2": { "hand": [FILLER], "field": [VANILLA, VANILLA], "library": filler(4) },
+            }));
+            if let Some(lane) = fused {
+                let copy = s.backrow(P1, lane).expect("a MELCHIOR").id;
+                s.fuse_in(copy.as_str(), MENACE);
+            }
+            s.end_turn();
+            let cast = s.last_events().iter().filter(|event| matches!(event, GameEvent::VoteCast { .. })).count();
+            assert_eq!(cast, 1, "fused: {fused:?}");
         }
     }
 }

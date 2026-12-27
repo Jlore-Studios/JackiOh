@@ -864,8 +864,9 @@ const DAILY_READ_ROUND_TRIPS: usize = 19;
 /// Those before the answer: 14, and the ping a returned connection takes, on either side.
 const DAILY_READ_ANSWERED_BY: usize = 15;
 
-/// The first player's mulligan in all, what it tells and the notifier's decisions included. 42 before #9414.
-const DAILY_MOVE_ROUND_TRIPS: usize = 39;
+/// The first player's mulligan in all, what it tells included. 42 before #9414, 39 before #9531 (R9531000):
+/// it passes the move to nobody, so no notifier decision follows it.
+const DAILY_MOVE_ROUND_TRIPS: usize = 25;
 
 /// Those before the answer: 20, and the ping likewise.
 const DAILY_MOVE_ANSWERED_BY: usize = 21;
@@ -973,6 +974,84 @@ async fn r9530000_pins_a_chat_message_whether_or_not_the_friend_is_online() {
     drop(tab);
     pool.close().await;
     admin.close().await;
+}
+
+/// Actions sent at most while looking for the card plays `r9531000_pins_a_mid_turn_play` counts.
+const MID_TURN_SEARCH_ACTIONS: usize = 60;
+
+/// A card played in the middle of a turn in all, what is queued behind its answer included. 39 before
+/// #9531 (R9531000), which decided for both players after it. No social socket is open here, so neither
+/// number counts a `social` frame's reads.
+const DAILY_MID_TURN_PLAY_ROUND_TRIPS: usize = 25;
+
+#[tokio::test]
+async fn r9531000_pins_a_mid_turn_play() {
+    let Some(url) = database_url() else { return };
+    jackioh_cards::register_all();
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = pg::pool_options(1, ping_after_idle()).connect_lazy_with(proxy.options(&url));
+    let app = app_over(&pool).await;
+    let (_, one) = active_user(&admin, &app).await;
+    let (_, two) = active_user(&admin, &app).await;
+    let seek = serde_json::json!({ "mode": "random", "perMoveDays": 3 });
+    assert_eq!(post(&app, "/api/daily/seeks", &one, seek.clone()).await.0, 201);
+    let (status, body) = post(&app, "/api/daily/seeks", &two, seek).await;
+    assert_eq!(status, 201, "{body}");
+    let game = format!("/api/daily/games/{}", body["matchId"].as_str().expect("paired at once"));
+
+    // The decks are dealt at random, so turns are played out until a card can be: the first such play
+    // prepares its statements, the second is counted.
+    let mut plays = 0;
+    let mut counted = None;
+    for step in 0..MID_TURN_SEARCH_ACTIONS {
+        let mut holder = None;
+        for token in [&one, &two] {
+            let (status, read) = get(&app, &game, token).await;
+            assert_eq!(status, 200, "{read}");
+            if read["hasMove"] == true {
+                holder = Some((token, read));
+                break;
+            }
+        }
+        idle(&app, &pool).await;
+        let (token, read) = holder.expect("a running game waits on a player");
+        let legal = read["legal"].as_array().expect("legal actions");
+        let of = |kind: &str| legal.iter().find(|action| action["type"] == kind);
+        let action = if of("mulligan").is_some() {
+            let keep: Vec<Value> = read["view"]["you"]["hand"]
+                .as_array()
+                .expect("a hand")
+                .iter()
+                .map(|card| card["instanceId"].clone())
+                .collect();
+            serde_json::json!({ "type": "mulligan", "keep": keep })
+        } else {
+            of("play")
+                .or_else(|| of("endTurn"))
+                .or_else(|| {
+                    let never = ["concede", "offerDraw", "setAutoEndTurn"];
+                    legal.iter().find(|action| never.iter().all(|kind| action["type"] != *kind))
+                })
+                .expect("an action to send")
+                .clone()
+        };
+        let played = action["type"] == "play";
+        let send = serde_json::json!({ "after": read["seq"], "nonce": format!("n{step}"), "action": action });
+        let at = proxy.ready();
+        let (status, after) = post(&app, &format!("{game}/actions"), token, send).await;
+        assert_eq!(status, 200, "{after}");
+        idle(&app, &pool).await;
+        if played && after["holds"] == read["holds"] {
+            plays += 1;
+            if plays == 2 {
+                counted = Some(proxy.ready() - at);
+                break;
+            }
+        }
+    }
+    let counted = counted.expect("two card plays that passed nothing");
+    assert_eq!(counted, DAILY_MID_TURN_PLAY_ROUND_TRIPS, "a mid-turn play");
 }
 
 /// Nothing is left behind an answer, and its connections are back.

@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use jackioh_engine::testkit::clear_overrides;
 use jackioh_run::puzzle::Tier;
 use jackioh_server::actor::ws_server::{SOCIAL_PATH, WATCH_PATH, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::api::http::account_key;
@@ -23,6 +24,7 @@ use jackioh_server::config::{
 use jackioh_server::db::store::ProfileStatus;
 use jackioh_server::puzzles::rush::RushKind;
 use jackioh_server::social::live::{TOO_MANY_TABS, push_social};
+use jackioh_shared::config::MS_PER_DAY;
 
 use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
@@ -30,6 +32,9 @@ use super::duos::{
 };
 use crate::support::common::{api, api_expect, app_with_accounts, mint_bot};
 use crate::support::deps::{add_user, empty_test_app, fake_auth, record_logs};
+use crate::support::engine::{
+    TEST_GLITCH_SWAP, TEST_GLITCH_VOID, TEST_LETHAL, fake_deck, install_test_cards,
+};
 use crate::support::puzzles::seed;
 use crate::support::store::{
     Account, account, befriend, fail_on, fake, q, record_calls, stop_failing, store, uuid,
@@ -1736,5 +1741,250 @@ mod r9530000_behind_the_answer {
         say(&app, &ana, &cy).await;
         assert_eq!(next_social(&bob_ws, from_bob).await["unread"], json!({ ana.id.clone(): 3 }));
         assert_eq!(next_social(&cy_ws, from_cy).await["unread"], json!({ ana.id.clone(): 1 }));
+    }
+}
+
+mod r9531000_who_a_daily_move_tells {
+    //! R9531000: an action's `social` frames go to the accounts it changed the move for, and to both players
+    //! when it ends the game.
+    use super::*;
+
+    /// Ana and Bob, a tab of each open, in the daily games they start.
+    struct Table {
+        app: Arc<App>,
+        players: [Account; 2],
+        tabs: [WsClient; 2],
+        _served: Served,
+    }
+
+    async fn both_tabs_open() -> Table {
+        install_test_cards();
+        let (app, players) = app_with_accounts(["Ana", "Bob"]).await;
+        befriend(&app, &players[0], &players[1]).await;
+        let served = serve(&app);
+        let tabs = [connected(&served, &players[0]).await, connected(&served, &players[1]).await];
+        Table { app, players, tabs, _served: served }
+    }
+
+    impl Table {
+        /// A game at its mulligan, both decks `extra` first and fillers; each of them has Quickdraw, so
+        /// the opening hand holds `extra`.
+        async fn game(&self, extra: &[&str]) -> String {
+            let [ana, bob] = &self.players;
+            let body = api_expect(
+                201,
+                &self.app,
+                "POST",
+                "/api/daily/challenges",
+                &ana.token,
+                json!({ "friendId": bob.id, "mode": "random", "perMoveDays": 3 }),
+            )
+            .await;
+            let challenge = body["id"].as_str().expect("a challenge id");
+            let accept = format!("/api/daily/challenges/{challenge}/accept");
+            let body =
+                api_expect(201, &self.app, "POST", &accept, &bob.token, json!({ "mode": "random" })).await;
+            let id = body["matchId"].as_str().expect("a match id").to_string();
+            let store = fake(&self.app);
+            let mut data = store.lock().await;
+            let row = data.tables.matches.iter_mut().find(|row| row.id == id).expect("the match row");
+            row.decks = (fake_deck(extra), fake_deck(extra));
+            drop(data);
+            id
+        }
+
+        async fn started(&self, extra: &[&str]) -> String {
+            let id = self.game(extra).await;
+            for player in 0..2 {
+                self.mulligan(player, &id).await;
+            }
+            id
+        }
+
+        async fn read(&self, player: usize, id: &str) -> Value {
+            let path = format!("/api/daily/games/{id}");
+            let body =
+                api_expect(200, &self.app, "GET", &path, &self.players[player].token, Value::Null).await;
+            self.app.daily.told.idle().await;
+            body
+        }
+
+        /// The player, 0 or 1, the game waits on.
+        async fn holder(&self, id: &str) -> usize {
+            usize::from(self.read(0, id).await["hasMove"] != true)
+        }
+
+        async fn act(&self, player: usize, id: &str, action: Value) -> Value {
+            let seq = self.read(player, id).await["seq"].as_i64().expect("a seq");
+            let path = format!("/api/daily/games/{id}/actions");
+            let body = json!({ "after": seq, "nonce": uuid::Uuid::new_v4().to_string(), "action": action });
+            api_expect(200, &self.app, "POST", &path, &self.players[player].token, body).await
+        }
+
+        async fn mulligan(&self, player: usize, id: &str) {
+            let game = self.read(player, id).await;
+            let hand = game["view"]["you"]["hand"].as_array().expect("a hand");
+            let keep: Vec<Value> = hand.iter().map(|card| card["instanceId"].clone()).collect();
+            self.act(player, id, json!({ "type": "mulligan", "keep": keep })).await;
+        }
+
+        /// Plays `def_id` from `player`'s hand.
+        async fn play(&self, player: usize, id: &str, def_id: &str) -> Value {
+            let game = self.read(player, id).await;
+            let card = game["view"]["you"]["hand"]
+                .as_array()
+                .and_then(|hand| hand.iter().find(|card| card["defId"] == def_id))
+                .unwrap_or_else(|| panic!("no {def_id} in hand: {game}"));
+            self.act(player, id, json!({ "type": "play", "instanceId": card["instanceId"] })).await
+        }
+
+        /// Both boards read, so nothing is left to mark (R4233000), and everything sent has arrived;
+        /// answers where each tab's frames stand.
+        async fn quiet(&self, id: &str) -> [usize; 2] {
+            for player in 0..2 {
+                self.read(player, id).await;
+            }
+            self.arrived().await;
+            [self.tabs[0].received(), self.tabs[1].received()]
+        }
+
+        async fn arrived(&self) {
+            self.app.daily.told.idle().await;
+            tokio::time::sleep(PROMPTLY).await;
+        }
+
+        /// The `dailyWaiting` of each `social` frame each tab was sent since `from`.
+        async fn counts(&self, from: [usize; 2]) -> [Vec<i64>; 2] {
+            self.arrived().await;
+            [0, 1].map(|player| {
+                self.tabs[player]
+                    .of_type_since(from[player], "social")
+                    .iter()
+                    .map(|frame| frame["dailyWaiting"].as_i64().expect("a count"))
+                    .collect()
+            })
+        }
+
+        /// Each tab was sent a frame since `from`, and every one of them counts no game waiting.
+        async fn both_told_none_waits(&self, from: [usize; 2], what: &str) {
+            for (player, counts) in self.counts(from).await.into_iter().enumerate() {
+                assert!(!counts.is_empty(), "{what}: player {player} was told nothing");
+                assert!(counts.iter().all(|count| *count == 0), "{what}: player {player}: {counts:?}");
+            }
+        }
+    }
+
+    /// `[mine, theirs]` by player, `player`'s first.
+    fn by_player<T>(player: usize, mine: T, theirs: T) -> [T; 2] {
+        if player == 0 { [mine, theirs] } else { [theirs, mine] }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_mid_turn_play_sends_neither_player_a_frame() {
+        let table = both_tabs_open().await;
+        let id = table.started(&[]).await;
+        let holder = table.holder(&id).await;
+        let game = table.read(holder, &id).await;
+        let held = game["view"]["you"]["hand"].as_array().expect("a hand");
+        let card = fake_deck(&[])
+            .into_iter()
+            .find(|def| held.iter().any(|card| card["defId"] == def.as_str()))
+            .expect("a filler in hand");
+        let from = table.quiet(&id).await;
+
+        let played = table.play(holder, &id, &card).await;
+        assert_eq!(played["holds"], game["holds"], "the play passed nothing: {played}");
+        table.arrived().await;
+        for ((tab, from), who) in table.tabs.iter().zip(from).zip(&table.players) {
+            assert_told_nothing(tab, from, &who.name).await;
+        }
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_an_ended_turn_sends_both_players_their_count() {
+        let table = both_tabs_open().await;
+        let id = table.started(&[]).await;
+        let holder = table.holder(&id).await;
+        let from = table.quiet(&id).await;
+
+        table.act(holder, &id, json!({ "type": "endTurn" })).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![0], vec![1]));
+        let next = 1 - holder;
+        let told = table.tabs[next].of_type_since(from[next], "notification");
+        assert_eq!(told.len(), 1, "{told:?}");
+        assert_eq!(told[0]["notification"]["kind"], "dailyMove", "{told:?}");
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_first_mulligan_tells_its_player_alone() {
+        let table = both_tabs_open().await;
+        let id = table.game(&[]).await;
+        let from = table.quiet(&id).await;
+
+        table.mulligan(0, &id).await;
+        assert_eq!(table.counts(from).await, [vec![0], vec![]]);
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_draw_offer_and_a_seat_swap_tell_both_accounts() {
+        let table = both_tabs_open().await;
+        let id = table.started(&[TEST_GLITCH_SWAP]).await;
+        let holder = table.holder(&id).await;
+        let other = 1 - holder;
+
+        let from = table.quiet(&id).await;
+        table.act(holder, &id, json!({ "type": "offerDraw" })).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![0], vec![1]), "the offer");
+
+        let from = table.quiet(&id).await;
+        table.act(other, &id, json!({ "type": "answerDraw", "accept": false })).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![1], vec![0]), "its refusal");
+
+        // R677: the seats trade, so the same seat is still to move and the other account holds it.
+        let from = table.quiet(&id).await;
+        table.play(holder, &id, TEST_GLITCH_SWAP).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![0], vec![1]), "the swap");
+        // Read after the count: opening a board marks its row and sends a frame of its own (R4233000).
+        assert_eq!(table.holder(&id).await, other, "the swap handed the move over");
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_concession_a_win_a_loss_on_time_and_a_void_tell_both() {
+        let table = both_tabs_open().await;
+
+        // Conceded by the player who does not hold the move.
+        let id = table.started(&[]).await;
+        let other = 1 - table.holder(&id).await;
+        let from = table.quiet(&id).await;
+        table.act(other, &id, json!({ "type": "concede" })).await;
+        table.both_told_none_waits(from, "a concession").await;
+
+        let id = table.started(&[TEST_LETHAL]).await;
+        let holder = table.holder(&id).await;
+        let from = table.quiet(&id).await;
+        let won = table.play(holder, &id, TEST_LETHAL).await;
+        assert_eq!(won["over"], true, "{won}");
+        table.both_told_none_waits(from, "a win").await;
+
+        // R679: a voided game writes no notice, so only its own end tells the player who was waiting.
+        let id = table.started(&[TEST_GLITCH_VOID]).await;
+        let holder = table.holder(&id).await;
+        let from = table.quiet(&id).await;
+        let voided = table.play(holder, &id, TEST_GLITCH_VOID).await;
+        assert_eq!(voided["over"], true, "{voided}");
+        table.both_told_none_waits(from, "a void").await;
+
+        let id = table.started(&[]).await;
+        let from = table.quiet(&id).await;
+        table.app.daily.set_offset(3 * MS_PER_DAY);
+        let swept =
+            jackioh_server::daily::notify::sweep(&table.app, table.app.daily.now()).await.expect("a sweep");
+        assert_eq!(swept.settled, 1);
+        table.both_told_none_waits(from, "a loss on time").await;
+        clear_overrides();
     }
 }

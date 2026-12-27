@@ -151,7 +151,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "assault/fight/FightScreen.tsx", english: "Level {level}", keys: ["level"] },
   { file: "assault/day/ResultScreens.tsx", english: "Level {level} beaten", keys: ["level"] },
   { file: "assault/day/ResultScreens.tsx", english: "The next enemy is waiting at level {level}.", keys: ["level"] },
-  { file: "assault/day/ResultScreens.tsx", english: "You cleared today's Infinite Assault in {turns} turns.", keys: ["turns"] },
+  { file: "assault/day/ResultScreens.tsx", english: "You cleared this week's Infinite Assault in {turns} turns.", keys: ["turns"] },
   // #8350: the tower's floors and its height readout.
   { file: "assault/day/Tower.tsx", english: "Level {level}: {enemy}", keys: ["level"] },
   { file: "assault/day/Tower.tsx", english: "Floor {floor} of {total}", keys: ["floor", "total"] },
@@ -232,7 +232,7 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "routes/account.tsx", english: "This season (ranked): {wins}–{losses}–{draws}", keys: ["wins", "losses", "draws"] },
   { file: "auth/codeInput.ts", english: "{count} try left this hour", keys: ["count"] },
   { file: "auth/codeInput.ts", english: "{count} tries left this hour", keys: ["count"] },
-  { file: "assault/day/ResultScreens.tsx", english: "You cleared today's Infinite Assault in {turns} turn.", keys: ["turns"] },
+  { file: "assault/day/ResultScreens.tsx", english: "You cleared this week's Infinite Assault in {turns} turn.", keys: ["turns"] },
   { file: "assault/day/ResultScreens.tsx", english: "Best: level {best} · Attempts: {attempts}", keys: ["best", "attempts"] },
   { file: "shop/StorefrontTopBar.tsx", english: "{total} unopened packs", keys: ["total"] },
   { file: "shop/CosmeticPacks.tsx", english: "{pack}: {count} unopened", keys: ["count"] },
@@ -396,8 +396,8 @@ describe("#6812 player-visible clocks and bracketed counts read in the reader's 
     expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("Level {level} beaten", { level: formatNumber(beaten) })')).toEqual([]);
     expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("The next enemy is waiting at level {level}.", { level: String(next) })')).toHaveLength(1);
     expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("The next enemy is waiting at level {level}.", { level: formatNumber(next) })')).toEqual([]);
-    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("You cleared today\'s Infinite Assault in {turns} turns.", { turns: String(turns) })')).toHaveLength(1);
-    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("You cleared today\'s Infinite Assault in {turns} turns.", { turns: formatNumber(turns) })')).toEqual([]);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("You cleared this week\'s Infinite Assault in {turns} turns.", { turns: String(turns) })')).toHaveLength(1);
+    expect(rawFixed("/x/assault/day/ResultScreens.tsx", 't("You cleared this week\'s Infinite Assault in {turns} turns.", { turns: formatNumber(turns) })')).toEqual([]);
     expect(rawFixed("/x/dungeon/map/RunScreen.tsx", 't("Level {level}", { level: String(artifact.level) })')).toHaveLength(1);
     expect(rawFixed("/x/dungeon/map/RunScreen.tsx", 't("Level {level}", { level: formatNumber(artifact.level) })')).toEqual([]);
     expect(rawFixed("/x/dungeon/fight/ArtifactTray.tsx", 't("Level {level}", { level: String(item.level) })')).toHaveLength(1);

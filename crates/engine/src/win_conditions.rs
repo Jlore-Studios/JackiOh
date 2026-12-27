@@ -4,6 +4,7 @@
 //! After `hero_check`, once the board settles (Meditative #8, #20): a hero at 0 loses, then a full
 //! tally removes, then a held win wins; two winners draw. A fleer holding another win wins by it.
 
+use crate::catalog::identity_of;
 use crate::config::VOTE_TALLY_SIZE;
 use crate::game_over::{end_game, end_game_won_by};
 use crate::layers::unit_view;
@@ -215,7 +216,7 @@ pub fn voted_out(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R1843000: a vote to remove `player` (`effects::vote_out`); a stale turn's tally restarts, and a
-/// definition that voted this turn adds nothing.
+/// card that voted this turn adds nothing, fused into or not (R9455000).
 pub fn cast_vote(sink: &mut EngineSink<'_>, player: PlayerId, ballot: Ballot) {
     if sink.state.result.is_some() {
         return;
@@ -231,7 +232,12 @@ pub fn cast_vote(sink: &mut EngineSink<'_>, player: PlayerId, ballot: Ballot) {
             ballots: Vec::new(),
         };
     }
-    if tally.ballots.iter().any(|cast| cast.def_id == ballot.def_id) {
+    let voter = identity_of(&ballot.def_id);
+    if tally
+        .ballots
+        .iter()
+        .any(|cast| identity_of(&cast.def_id) == voter)
+    {
         return;
     }
     tally.ballots.push(ballot.clone());

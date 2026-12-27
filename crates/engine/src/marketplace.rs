@@ -16,7 +16,9 @@
 //! Rolls and price moves draw from the match's rng in this file's order (§10.7); opening and rolling report
 //! nothing (R1853000).
 
-use crate::catalog::{def_of, find_def, made_by_a_rule, query_cost, registered_catalog, set_is_open};
+use crate::catalog::{
+    def_of, find_def, identity_of, made_by_a_rule, query_cost, registered_catalog, set_is_open,
+};
 use crate::config::{
     GLITCH_DEF_ID, HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKET_GLITCH_ODDS_DENOMINATOR,
     MARKET_GLITCH_STREAM, MARKETPLACE_ADDED_SET_LOT_COUNT, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE,
@@ -495,17 +497,19 @@ pub fn marketplace_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
 }
 
 /// R1853002: this Resource's or `paysCredits` card's (R4410000) quote this turn on its face; `None` while
-/// closed. R3548002: a Warhero Token always quotes the game-wide worth for the hand's braces.
+/// closed. R3548002: a Warhero Token always quotes the game-wide worth for the hand's braces. R9455000: one
+/// with a card fused into it quotes as itself.
 pub fn sell_quote(state: &GameState, card: &CardInstance) -> Option<i32> {
     if let Some(worth) = crate::warhero::worth_of(state, card) {
         return Some(worth);
     }
+    let sold = identity_of(&card.def_id);
     let quote = state
         .marketplace
         .as_ref()?
         .quotes
         .iter()
-        .find(|quote| quote.def_id == card.def_id)?;
+        .find(|quote| quote.def_id == sold)?;
     Some(if card.radiant { quote.radiant } else { quote.base })
 }
 
