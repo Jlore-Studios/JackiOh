@@ -11,6 +11,7 @@ use serde_json::Value;
 use crate::catalog::{ShippedCatalog, shipped_catalog, with_shipped};
 use crate::config::{Handicap, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS};
 use crate::state::{CreateGameOptions, GameState, LastBoardInput, create_recorded_game};
+use crate::subsystems::glitch::seat_played_by;
 use crate::view_for::view_for;
 use crate::wire::{
     Action, CardDefs, GameEvent, PerPlayerOpt, PlayerId, ReplayCheckpoints, ReplayOpen, ReplayPage,
@@ -997,6 +998,27 @@ pub fn under_checkpoints<T>(checkpoints: &ReplayCheckpoints, run: impl FnOnce() 
 /// step and REPLAY_CHECKPOINT_EVERY `reduce` calls; the next page starts at `from + steps.len()`. `reduces`
 /// counts them (a pure crate keeps no counter). R767000: under the checkpoints' catalog.
 pub fn replay_page(checkpoints: &ReplayCheckpoints, seat: PlayerId, from: usize, count: usize) -> ReplayPage {
+    page_as(checkpoints, |_| seat, from, count)
+}
+
+/// R768, R677: `replay_page` as the account that began in `home` saw it: from the seat it plays at `from`,
+/// ending before the first step it plays the other, where the next page starts.
+pub fn replay_page_from_home(
+    checkpoints: &ReplayCheckpoints,
+    home: PlayerId,
+    from: usize,
+    count: usize,
+) -> ReplayPage {
+    page_as(checkpoints, |state| seat_played_by(state, home), from, count)
+}
+
+/// A page under the checkpoints' catalog, seen from the seat `seat_at` reads off each state.
+fn page_as(
+    checkpoints: &ReplayCheckpoints,
+    seat_at: impl Fn(&GameState) -> PlayerId,
+    from: usize,
+    count: usize,
+) -> ReplayPage {
     if let Some(version) = &checkpoints.catalog_version
         && shipped_catalog(version).is_none()
     {
@@ -1006,11 +1028,16 @@ pub fn replay_page(checkpoints: &ReplayCheckpoints, seat: PlayerId, from: usize,
             reduces: 0,
         };
     }
-    under_checkpoints(checkpoints, || page_of(checkpoints, seat, from, count))
+    under_checkpoints(checkpoints, || page_of(checkpoints, seat_at, from, count))
 }
 
-/// `replay_page`'s walk.
-fn page_of(checkpoints: &ReplayCheckpoints, seat: PlayerId, from: usize, count: usize) -> ReplayPage {
+/// `page_as`'s walk; it ends at the first shown step whose seat is not the first one's.
+fn page_of(
+    checkpoints: &ReplayCheckpoints,
+    seat_at: impl Fn(&GameState) -> PlayerId,
+    from: usize,
+    count: usize,
+) -> ReplayPage {
     let total = checkpoints.accepted.len() + 1;
     let wanted = count.min(REPLAY_PAGE_STEPS).min(total.saturating_sub(from));
     let mut page = ReplayPage {
@@ -1022,8 +1049,13 @@ fn page_of(checkpoints: &ReplayCheckpoints, seat: PlayerId, from: usize, count: 
     let Some(mut state) = checkpoints.states.get(at / REPLAY_CHECKPOINT_EVERY).cloned() else {
         return page;
     };
+    let mut page_seat = None;
     while page.steps.len() < wanted {
         if at >= from {
+            let seat = seat_at(&state);
+            if *page_seat.get_or_insert(seat) != seat {
+                break;
+            }
             page.steps.push(ReplayStep {
                 step: at,
                 turn: state.turn,

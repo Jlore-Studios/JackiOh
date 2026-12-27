@@ -519,6 +519,11 @@ pub const RATING_WINDOW_FULL_AFTER_SECONDS: i64 =
 // §9.5: "Pairing runs on enqueue plus a sweeper every few seconds"; R108 fixes 3 s, so a ticket is rarely
 // left past its next widening.
 pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
+/// R9573000: how long, in ms, a queue join waits for its pairing sweep before it answers `open` and leaves the
+/// sweep to go on. One matchmaker beat. A client polls only once its join is answered, so this and one
+/// `SERIES_POLL_SECONDS` poll stay well under `QUEUE_TICKET_STALE_MS`, or the join's own wait would end its
+/// ticket. Server-only.
+pub const QUEUE_JOIN_WAIT_MS: i64 = 3_000;
 
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
 /// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`
@@ -1639,14 +1644,22 @@ pub const PUZZLE_POOL_TIER_MAX: i64 = 480;
 /// R9411000: an account's pick that finds fewer puzzles than this left to it, the picked one among them,
 /// marks the tier for the pool's next pass.
 pub const PUZZLE_POOL_ACCOUNT_LOW_WATER: i64 = 20;
-/// R8356003: puzzles generated at once, each a blocking job; one keeps a core and the solver's memory for
-/// the live matches.
+/// R8356003: puzzles generated at once, each a blocking job: one holds one thread and one solver's memory.
+/// What keeps the machine for live play is the pool's quiet check and its rest (R9576000).
 pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
 /// R8356003: the seeds one pass generates for a tier short of its low water or marked (R9411000), kept or
 /// refused, before the loop sleeps: the generator cannot aim at a bucket, so a pass never runs until one fills.
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
+/// R9576000: the most API requests in the last `PUZZLE_POOL_QUIET_MS` that leave the server quiet enough for
+/// the pool to generate; with one more its pass ends. One open tab's polling stays under it.
+pub const PUZZLE_POOL_QUIET_REQUESTS_MAX: usize = 5;
+/// R9576000: how far back the pool's quiet check counts requests.
+pub const PUZZLE_POOL_QUIET_MS: i64 = 5_000;
+/// R9576000: after each batch of seeds the pool rests this many times what generating it took, so generation
+/// runs at most one part in `1 + PUZZLE_GENERATE_REST_TIMES` of the time.
+pub const PUZZLE_GENERATE_REST_TIMES: u32 = 3;
 /// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest.
 pub const PUZZLE_PICK_SPREAD: i32 = 150;
 /// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.

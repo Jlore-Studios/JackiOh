@@ -1299,6 +1299,8 @@ pub async fn dispatch(app: &Arc<App>, routes: &[Route], request: Request) -> Res
         })
         .unwrap_or_default();
     let trusted_proxy_hops = app.env.trusted_proxy_hops;
+    // R9576000: a server answering requests is no time to generate puzzles.
+    app.puzzles.requests.note(now_ms());
 
     if parts.headers.contains_key("x-forwarded-for") {
         let entries = forwarded_entries(&parts.headers).len();

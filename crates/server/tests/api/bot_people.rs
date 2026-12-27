@@ -50,7 +50,8 @@ use jackioh_shared::ranked::glicko2::Glicko;
 use crate::api::bot_arena::{EARLIER_CARD, ENDED_CARDS, board, save_board, saved_board};
 use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, mint_bot};
 use crate::support::store::{
-    Account, account, advance, befriend, fail_on, fake_lock, from, q, record_calls, to_json, uuid,
+    Account, account, advance, befriend, fail_on, fake_lock, from, q, record_calls, stop_failing, to_json,
+    uuid,
 };
 
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
@@ -1487,6 +1488,19 @@ async fn r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call() {
         "playerSettings.get",
     ];
     assert_eq!(made, before);
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Open);
+}
+
+/// R9573000: a token's join shares the queue's sweep, whose failure is not the join's.
+#[tokio::test(start_paused = true)]
+async fn r9573000_a_tokens_join_is_answered_from_its_ticket_when_the_sweep_fails() {
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    fail_on(&app, "tickets.listOpen", "the queue cannot be read").await;
+    let (status, body) = bot_queue(&app, &bot, "ranked").await;
+    stop_failing(&app).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
     assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Open);
 }
 

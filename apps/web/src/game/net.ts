@@ -121,8 +121,9 @@ export const RECONNECT_JITTER = 0.25;
 export const SILENT_SOCKET_MS = WS_PING_INTERVAL_SECONDS * 1000;
 
 /**
- * R1441: how long a woken page waits for the answer to its probe (a `hello`, which the actor
- * answers with a full view) before it replaces the socket.
+ * R1441: how long a page waits for the answer to its probe (a `hello`, which the actor answers with a
+ * full view) before it replaces the socket. R9561000: also how long a sent action may hear nothing
+ * before that probe goes out.
  */
 export const WAKE_PROBE_MS = 5000;
 
@@ -287,6 +288,8 @@ export type WakeProbeOptions<S extends WakeProbeTarget> = {
 export type WakeProbe = {
   hear: () => void;
   cancel: () => void;
+  /** R9561000: an action just went out; probe if nothing is heard within `probeMs`. */
+  expectAnswer: () => void;
   listen: () => void;
   onWake: () => void;
   dispose: () => void;
@@ -294,7 +297,9 @@ export type WakeProbe = {
 
 /**
  * R1441: if the socket has been quiet past `silentMs` when the page wakes, sends a probe (`hello`).
- * If it does not answer within `probeMs`, replaces it.
+ * If it does not answer within `probeMs`, replaces it. R9561000: so does an action nothing was heard
+ * after for `probeMs`, however lately the socket spoke before it. The client calls `cancel` for every
+ * frame, which ends either wait.
  */
 export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOptions<S>): WakeProbe {
   const {
@@ -314,6 +319,8 @@ export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOpt
   let heardAt = 0;
   let heardWall = 0;
   let probe: unknown = null;
+  /** R9561000: the timer in `probe` is the wait after an action; no probe has gone out yet. */
+  let awaiting = false;
   let unwake: (() => void) | null = null;
   let unwatchNetwork: (() => void) | null = null;
 
@@ -327,15 +334,13 @@ export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOpt
   }
 
   function cancel(): void {
+    awaiting = false;
     if (probe === null) return;
     timers.clearTimeout(probe);
     probe = null;
   }
 
-  function onWake(): void {
-    const live = socket();
-    if (disabled() || live === null || probe !== null) return;
-    if (silentFor() <= silentMs) return;
+  function sendOrReplace(live: S): void {
     if (live.readyState !== OPEN) {
       replace(live);
       return;
@@ -349,6 +354,26 @@ export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOpt
     probe = timers.setTimeout(() => {
       probe = null;
       if (socket() === live) replace(live);
+    }, probeMs);
+  }
+
+  function onWake(): void {
+    const live = socket();
+    // R9561000: a waiting action does not hold the wake's probe back.
+    if (disabled() || live === null || (probe !== null && !awaiting)) return;
+    if (silentFor() <= silentMs) return;
+    cancel();
+    sendOrReplace(live);
+  }
+
+  function expectAnswer(): void {
+    const live = socket();
+    // R9561000: a wait or a probe already running is left as it is, so more taps never put it off.
+    if (disabled() || live === null || probe !== null) return;
+    awaiting = true;
+    probe = timers.setTimeout(() => {
+      cancel();
+      if (socket() === live) sendOrReplace(live);
     }, probeMs);
   }
 
@@ -366,7 +391,7 @@ export function createWakeProbe<S extends WakeProbeTarget>(options: WakeProbeOpt
     unwatchNetwork = null;
   }
 
-  return { hear, cancel, listen, onWake, dispose };
+  return { hear, cancel, expectAnswer, listen, onWake, dispose };
 }
 
 /**
@@ -1176,6 +1201,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         live.send(frame);
         // R6914000: remembered until an ack or an error frame answers it.
         pending.unanswered = nonce;
+        wakeProbe.expectAnswer();
       } catch {
         patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
       }
