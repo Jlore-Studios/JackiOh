@@ -359,15 +359,15 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Puzzle Box",
         segment: "puzzlebox",
-        cards: 20,
+        cards: 26,
         unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[],
         shared_tokens: &[],
         rarities: &[
             ("Common", 7),
-            ("Rare", 8),
-            ("Epic", 4),
+            ("Rare", 12),
+            ("Epic", 6),
             ("Legendary", 0),
             ("Mythic", 1),
         ],

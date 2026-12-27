@@ -24,10 +24,11 @@ pub const E2E_PUZZLES: usize = 8;
 const E2E_PUZZLE_SEEDS: usize = 200;
 const E2E_PUZZLE_JOBS: usize = 4;
 /// Their goals. A Survive seed takes over a minute.
-const E2E_PUZZLE_FAMILIES: [GoalFamily; 5] = [
+const E2E_PUZZLE_FAMILIES: [GoalFamily; 6] = [
     GoalFamily::Lethal,
     GoalFamily::Mirror,
     GoalFamily::ClearBoard,
+    GoalFamily::ClearAll,
     GoalFamily::ReachHealth,
     GoalFamily::Win,
 ];

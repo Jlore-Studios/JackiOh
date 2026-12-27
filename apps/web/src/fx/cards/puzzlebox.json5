@@ -21,4 +21,10 @@
   "puzzlebox-018": { death: { motif: "nova" } }, // Pressure Vessel
   "puzzlebox-019": { death: { motif: "bolt" } }, // Blood Idol
   "puzzlebox-020": { cast: { motif: "bolt" } }, // Short Fuse
+  "puzzlebox-021": { cast: { motif: "nova" }, trigger: { motif: "nova" }, aura: { look: "ember", scope: "zone" } }, // Fault Line
+  "puzzlebox-022": { cast: { motif: "conjure" }, activate: { motif: "snap" }, aura: { look: "void", scope: "zone" } }, // Guillotine
+  "puzzlebox-023": { cast: { motif: "mana" }, trigger: { motif: "tithe" }, aura: { look: "drift", scope: "zone" } }, // Death Toll
+  "puzzlebox-024": { death: { motif: "tether" } }, // Live Wire
+  "puzzlebox-025": { death: { motif: "vanish" } }, // Trapdoor
+  "puzzlebox-026": { death: { motif: "bless" } }, // War Drum
 }
