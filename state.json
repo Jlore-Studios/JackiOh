@@ -38834,6 +38834,13 @@
         "sha": "cabb8e874995af1db6d9f2554adbe2c2db930ee0",
         "tiers": {}
       }
+    },
+    "9636": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-27T11:04:20Z",
+      "issue": 9578,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
