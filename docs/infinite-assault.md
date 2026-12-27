@@ -28,12 +28,12 @@
 ## Contents
 
 - [IA0. The mode in one page](#ia0-the-mode-in-one-page)
-- [IA1. The day and its seed](#ia1-the-day-and-its-seed)
+- [IA1. The week and its seed](#ia1-the-week-and-its-seed)
 - [IA2. The levels and the escalation](#ia2-the-levels-and-the-escalation)
 - [IA3. The upgrades](#ia3-the-upgrades)
 - [IA4. Enemies, doctrines and Commanders](#ia4-enemies-doctrines-and-commanders)
 - [IA5. The player's deck](#ia5-the-players-deck)
-- [IA6. Attempts, checkpoints and the day's record](#ia6-attempts-checkpoints-and-the-days-record)
+- [IA6. Attempts, checkpoints and the week's record](#ia6-attempts-checkpoints-and-the-weeks-record)
 - [IA7. The screens](#ia7-the-screens)
 - [IA8. The AI](#ia8-the-ai)
 - [IA9. Where it lives](#ia9-where-it-lives)
@@ -49,43 +49,46 @@
 
 ## IA0. The mode in one page
 
-- **Every UTC day the Infinite Assault deals 20 levels**, each one game against the AI. Levels 5, 10, 15 and
-  20 are **Commanders**, the bosses. Everyone who plays on the same day and the same catalog version meets
-  the same enemies, decks and upgrades.
+- **Every week, from Monday 00:00 UTC, the Infinite Assault deals 20 levels**, each one game against the AI
+  (weekly since issue #9498, R9498000; the owner first asked for a day). Levels 5, 10, 15 and 20 are
+  **Commanders**, the bosses. Everyone who plays in the same week on the same catalog version meets the same
+  enemies, decks and upgrades.
 - **Every enemy deck is Infinite Assault cards**, the single-player set this plan adds (IA11): cards the
   Assault "generates" as it fights. A normal enemy plays one doctrine (an archetype of the set). A
   Commander plays its own signature cards on top of its doctrine.
-- **The Assault grows with every level, one escalation at a time, chosen by the day's seed:** either
+- **The Assault grows with every level, one escalation at a time, chosen by the week's seed:** either
   *stronger cards* (its deck's slots step up a rarity) or *an upgrade* (a bigger opening hand, a bigger
   deck, cards that start Radiant, buffed cards, more mana, more health, starting Armor, an extra draw).
   Escalations accumulate: level 14's enemy holds everything levels 2 to 14 added. A Commander level takes
   both kinds at once and brings its Commander's cards.
 - **The player brings one deck to an attempt:** a saved deck they built (the decks practice offers, [§9.9]),
-  a named practice deck, or **the day's Assault deck**, a random deck dealt from the day's seed and the same
-  for everyone.
+  a named practice deck, or **the week's Assault deck**, a random deck dealt from the week's seed and the
+  same for everyone.
 - **Win a level to reach the next; lose one and the attempt ends.** Beating a Commander sets a checkpoint:
-  a new attempt that day may start right after it (levels 6, 11 and 16). Attempts are unlimited.
-- **The day's record** is the highest level beaten, the checkpoints reached and the attempts started.
-  Beating level 20 *repels the Assault* for the day. Tomorrow the Assault is new.
+  a new attempt that week may start right after it (levels 6, 11 and 16). Attempts are unlimited.
+- **The week's record** is the highest level beaten, the checkpoints reached and the attempts started.
+  Beating level 20 *repels the Assault* for the week. Next week the Assault is new.
 - **It is a practice mode:** it plays in the browser's practice worker, needs no account, records nothing on
-  the server and earns nothing. The device keeps the records of the last `ASSAULT_HISTORY_DAYS` days.
+  the server and earns nothing. The device keeps the last `ASSAULT_HISTORY_WEEKS` records, one a week.
 - **It sits in the Play hub's solo group** beside Practice, Dungeon run and the Tutorial, as The Tower's
   first version, at `/tower/infinite-assault` (`/assault` redirects there).
 - **No card and no game rule knows about the Assault**, as no card knows about a dungeon run (§15): each
   level is an ordinary practice game whose setup the Assault writes (decks, handicaps and deck marks).
 
-## IA1. The day and its seed
+## IA1. The week and its seed
 
-- The day is a UTC date, `YYYY-MM-DD`, which the caller passes in (the pure crates read no clock, CLAUDE.md
-  rule 4). Its seed is `assault-YYYY-MM-DD` (`assault_day_seed`); any other date is refused.
-- The day's deal (`AssaultDay`) is a pure function of the date and the content: its 20 levels (IA2), each
-  with its enemy, deck, deck marks, handicap and escalations, and the day's Assault deck (IA5). The content
-  is the catalog's (`assault_catalog_content`), so a day folds under the catalog version it was dealt on,
-  as a dungeon run does (R3496000): the device keeps the version with the day's attempts.
+- The week turns on Monday at 00:00 UTC (R9498000). What the mode deals is the week's Monday,
+  `assault_week_start` of the UTC date the caller passes in (the pure crates read no clock, CLAUDE.md rule 4).
+  Its seed is `assault-YYYY-MM-DD` (`assault_day_seed`); any other date is refused. The deal takes any real
+  date and rounds none.
+- The deal (`AssaultDay`) is a pure function of the date and the content: its 20 levels (IA2), each
+  with its enemy, deck, deck marks, handicap and escalations, and the Assault deck (IA5). The content
+  is the catalog's (`assault_catalog_content`), so a deal folds under the catalog version it was dealt on,
+  as a dungeon run does (R3496000): the device keeps the version with the attempt.
 - A level's game seed is `{day seed}-L{level}-A{attempt}`: the same enemy, deck and upgrades on every
-  attempt that day, a fresh shuffle on each. Everyone's nth attempt at a level meets the same shuffle.
-- An attempt started before midnight UTC plays on its own day's deal after midnight, and its record is
-  that day's. The screen offers the new day only once no attempt of an earlier day is open.
+  attempt that week, a fresh shuffle on each. Everyone's nth attempt at a level meets the same shuffle.
+- An attempt started before the week turns plays on its own date's deal after it, and its record is
+  that week's. The screen offers the new week only once no attempt of an earlier one is open.
 
 ## IA2. The levels and the escalation
 
@@ -187,28 +190,28 @@ id, rank, doctrine and signature card (compile time, `include_str!`, CLAUDE.md r
   passes under L2, L3 and L6 against the catalog, with nothing banned; any other listed disabled with its
   reason.
 - **A named practice deck:** Human Vanguard, Blitz or Fortress (§9.9).
-- **The day's Assault deck:** dealt as practice's fresh random deck for a human is (R258's draw, `banned:
+- **The week's Assault deck:** dealt as practice's fresh random deck for a human is (R258's draw, `banned:
   []`, `build_ai_deck`), seeded `{day seed}-deck`, with no "More cards from" lean, so everyone's is the
-  same that day. It needs no account.
+  same that week. It needs no account.
 - The human plays `HUMAN_HANDICAP` at every level (no carried health, no artifacts), in seat P1, as a
   dungeon fight's human does. A deck is chosen per attempt and kept for the whole attempt. Its cards are
   shipped cards: no deck ever holds an Infinite Assault card (R1846001).
 
-## IA6. Attempts, checkpoints and the day's record
+## IA6. Attempts, checkpoints and the week's record
 
-- **An attempt** starts at level 1, or at a checkpoint the day's record holds: 6, 11 or 16, the levels
-  after a Commander beaten that day on any attempt. Its state is the setup (the day, the deck and its
+- **An attempt** starts at level 1, or at a checkpoint the week's record holds: 6, 11 or 16, the levels
+  after a Commander beaten that week on any attempt. Its state is the setup (the date, the deck and its
   source, the start level, the attempt's number), the level it stands on, its phase (`briefing`, `fight`,
   `lost`, `repelled`, `abandoned`), the levels it beat and its turns.
 - **A level:** the briefing shows the enemy (IA7); the player fights; a win moves to the next level's
   briefing, a loss or a draw at the turn cap ends the attempt `lost`. Beating level 20 ends it `repelled`.
   Abandoning ends it `abandoned`, asking first. Leaving mid-fight keeps the fight, which resumes on its
   turn when the attempt is opened again (as a dungeon fight does, R3476000).
-- **The attempt file** is the setup, the day's record at its start and the action log; `assault_fold`
+- **The attempt file** is the setup, the week's record at its start and the action log; `assault_fold`
   replays it and names the first refused step, as `run_fold` does. A refused action changes nothing.
-- **The day's record** (`AssaultRecord`): the highest level beaten, the checkpoints reached, the attempts
+- **The week's record** (`AssaultRecord`): the highest level beaten, the checkpoints reached, the attempts
   started and the attempt that first repelled the Assault, if any. `assault_record` folds a finished or
-  running attempt into it. The device keeps the last `ASSAULT_HISTORY_DAYS` (30) days.
+  running attempt into it. The device keeps the last `ASSAULT_HISTORY_WEEKS` (30) records.
 
 ## IA7. The screens
 
@@ -216,19 +219,19 @@ All in `apps/web/src/assault/`, at `/tower` (the version picker) and `/tower/inf
 words through translations (`apps/web/WRITING.md`), with its Chinese. `/assault` is kept and redirects (R8350001).
 
 - **The Play hub:** a card `assault` in the `solo` group, after Dungeon run: "The Tower", its line
-  "Climb a tower of AI-made bosses. New every day.", the minutes of one level, and the command menu's
+  "Climb a tower of AI-made bosses. New every week.", the minutes of one level, and the command menu's
   entry; both open `/tower`. It needs no account. Until the release (IA13, R) the card and the command entry are off behind
   `ASSAULT_OPEN` (false), and `/assault` is reachable only in a dev build and the e2e build.
 - **The version picker** (`/tower`): the versions as a list, each with its name and one line, shown with one
   version too (R8350000); picking the Infinite Assault opens its day screen.
-- **The day screen:** the day's date and the time to the next day; the tower of 20 floors, level 1 at the
+- **The day screen:** the week's date and the time to the next week (days and a clock while more than a day is left); the tower of 20 floors, level 1 at the
   foot and the summit at the top, each floor with its number, enemy name, doctrine mark and Commander badge
-  (a wider landing), those beaten today lit, the checkpoints flagged, a climber on the floor the player stands
+  (a wider landing), those beaten this week lit, the checkpoints flagged, a climber on the floor the player stands
   on next and a "Floor n of 20" readout;
   the Assault's strength at the next level to play (its upgrades and its deck's rarity mix); the deck
-  picker (saved, preset, the day's Assault deck, with the chosen deck's cards and curve as practice's
-  setup shows them); Start, from level 1 or the highest checkpoint reached; the day's record; and the
-  history of the last days.
+  picker (saved, preset, the week's Assault deck, with the chosen deck's cards and curve as practice's
+  setup shows them); Start, from level 1 or the highest checkpoint reached; the week's record; and the
+  history of earlier weeks.
 - **The briefing:** the level, the enemy and its doctrine's line, a Commander's name, art and card faces
   (its two cards are shown: a boss is fair when its threat is known), its upgrades with this level's new
   ones marked, its deck's size and rarity mix, and Fight.
@@ -239,7 +242,7 @@ words through translations (`apps/web/WRITING.md`), with its Chinese. `/assault`
   then the next level's briefing with what it adds; a loss shows the attempt's end, the record, the tower at
   the highest floor beaten with the checkpoint Try again starts from marked, and Try again (from the highest
   checkpoint) or Back.
-- **Repelled:** beating level 20 shows the day's victory, the attempt's turns, the record and the climber on
+- **Repelled:** beating level 20 shows the week's victory, the attempt's turns, the record and the climber on
   the summit.
 
 ## IA8. The AI
@@ -265,7 +268,7 @@ words through translations (`apps/web/WRITING.md`), with its Chinese. `/assault`
   its `Rng` use and its fight report (CLAUDE.md rule 4). Its numbers are in `crates/run/src/config.rs`
   (rule 9). Its content file is `crates/run/src/assault.json`. Its types export to
   `apps/web/src/wire/generated/` behind the `ts` feature, re-exported by `apps/web/src/wire/run.ts`.
-- **The day's Assault deck:** `jackioh-shared` (which takes the AI's deck draw), or wherever part A and
+- **The week's Assault deck:** `jackioh-shared` (which takes the AI's deck draw), or wherever part A and
   part B find the draw already reachable; the surface below names its export.
 - **The browser:** the WebAssembly module exports each entry point (JSON in, JSON out, as the `run_*`
   exports do), the practice worker plays the fights, and the device keeps the records.
@@ -287,14 +290,14 @@ Every part's "Done when" names its tests; together they hold the mode to this:
 - **Attempts:** a start at a checkpoint the record lacks is refused; a loss ends the attempt; a win moves on;
   level 20 repels; an ended attempt refuses every action; a refusal leaves the state unchanged.
 - **Difficulty:** `cargo jackioh assault-sim --days N` plays whole days with the AI in the player's seat at
-  R747000's skill on the day's Assault deck, and prints each level's win rate, turns and the Commanders'
+  R747000's skill on the date's Assault deck, and prints each level's win rate, turns and the Commanders'
   rates. A per-pull-request test holds wide bands at the tiny budget, as run-sim's does (§15.12): level 1
   clearly winnable, level 20 clearly hard, each Commander harder than the level before it. A deliberate
   retune moves the bands in the same patch.
 - **Cards:** each card's tests, base and Radiant (CLAUDE.md rule 6); `cargo jackioh fuzz --seeds 200
   --cards "Infinite Assault"`; the fused-pair and carried sweeps as every card meets them.
 - **The browser:** the web's unit tests for the store, the screens and the hub card; an e2e spec that
-  opens `/assault`, takes the day's Assault deck, starts level 1, wins it through the e2e build's hooks,
+  opens `/assault`, takes the week's Assault deck, starts level 1, wins it through the e2e build's hooks,
   reaches level 2's briefing, and finds the record kept after a reload.
 
 ## IA11. The set: Infinite Assault
@@ -762,6 +765,7 @@ named as the function, wrapped in `apps/web/src/wasm/index.ts` in camelCase as t
 
 ```rust
 pub fn assault_day_seed(date: &str) -> Result<String, String>;            // "2026-11-23" -> "assault-2026-11-23"
+pub fn assault_week_start(date: &str) -> Result<String, String>;          // "2026-11-29" -> "2026-11-23", the week's Monday
 pub fn assault_catalog_content(catalog: &CardDefs) -> AssaultContent;     // the set's cards by tag + assault.json
 pub fn assault_placeholder_content(catalog: &CardDefs) -> AssaultContent; // shipped stand-ins until the release
 pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, String>;
@@ -797,14 +801,14 @@ pub struct AssaultFightSetup { pub seed: String, pub human_deck: Vec<String>, pu
     pub enemy_deck: Vec<String>, pub enemy_handicap: Handicap, pub enemy_marks: Vec<DeckMark>, pub level: AssaultLevel }
 pub struct AssaultRecord { pub date: String, pub best: u8, pub checkpoints: Vec<u8>, pub attempts: u32, pub repelled_on: Option<u32> }
 pub struct AssaultFile { pub version: String, pub setup: AssaultSetup, pub record: AssaultRecord, pub actions: Vec<AssaultAction> }
-pub struct AssaultConstants { pub levels: u8, pub commander_levels: Vec<u8>, pub checkpoints: Vec<u8>, pub history_days: u32 }
+pub struct AssaultConstants { pub levels: u8, pub commander_levels: Vec<u8>, pub checkpoints: Vec<u8>, pub history_weeks: u32 }
 ```
 
 The WebAssembly module also exports `assault_content()` (the content the browser deals from:
-`assault_placeholder_content` until the release, then `assault_catalog_content`), `assault_content_at(version)`
-and `assault_day_deck(date)` (IA5). The web: routes `/tower` and `/tower/infinite-assault` (`paths.tower`, `paths.towerInfiniteAssault`; `/assault`, `paths.assault`, redirects); the device store's keys
+`assault_placeholder_content` until the release, then `assault_catalog_content`), `assault_content_at(version)`,
+`assault_day_deck(date)` (IA5) and `assault_week_start(date)` (IA1). The web: routes `/tower` and `/tower/infinite-assault` (`paths.tower`, `paths.towerInfiniteAssault`; `/assault`, `paths.assault`, redirects); the device store's keys
 `jackioh.assault.attempt` (the open attempt's file and its kept fight) and `jackioh.assault.records` (the
-days' records); `ASSAULT_OPEN` in `apps/web/src/assault/config.ts`; part D's
+weeks' records); `ASSAULT_OPEN` in `apps/web/src/assault/config.ts`; part D's
 `apps/web/src/assault/fight/FightScreen.tsx` exports `AssaultFightScreen({ state, day, onAction })`, which
 part C's page renders in the `fight` phase and which calls `onAction` with the `fightOver` action that
 `assaultFightReport` folds; the test ids, in `apps/web/src/assault/testids.ts`: `assault-page`,

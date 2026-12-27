@@ -1,4 +1,4 @@
-//! IA6: the attempt's state machine, the day's record and the fold ([[R4579002]]). A refused action
+//! IA6: the attempt's state machine, the week's record and the fold ([[R4579002]]). A refused action
 //! changes nothing, as a dungeon run's does.
 
 use jackioh_engine::catalog::registered_catalog;
@@ -16,8 +16,8 @@ use crate::config::{ASSAULT_COMMANDER_EXTRA_DRAWS, ASSAULT_LEVELS, ASSAULT_SET};
 use crate::fight::{VOIDED_FIGHT, fight_report};
 
 /// IA6: an attempt at its start: the setup checked against the day and the record. The deck is checked at
-/// create, as a dungeon run's is: an attempt lasts one day, so [[R3496000]]'s filtering is refused here
-/// instead ([[R4579002]]).
+/// create, as a dungeon run's is: a deck is chosen anew for each attempt, so there is nothing for
+/// [[R3496000]]'s filtering to do, and a card it refuses is refused here ([[R4579002]]).
 pub fn assault_create(
     setup: &AssaultSetup,
     record: &AssaultRecord,
@@ -34,7 +34,7 @@ pub fn assault_create(
     }
     if setup.attempt != record.attempts + 1 {
         return Err(format!(
-            "attempt {} does not follow the day's {} attempts",
+            "attempt {} does not follow the week's {} attempts",
             setup.attempt, record.attempts
         ));
     }
@@ -42,7 +42,7 @@ pub fn assault_create(
         && !(checkpoints().contains(&setup.start_level) && record.checkpoints.contains(&setup.start_level))
     {
         return Err(format!(
-            "level {} is no checkpoint reached today",
+            "level {} is no checkpoint reached this week",
             setup.start_level
         ));
     }
@@ -123,7 +123,7 @@ fn action_kind(action: &AssaultAction) -> &'static str {
     }
 }
 
-/// IA6: the day's record folded with an attempt, finished or running: the larger attempt number, the
+/// IA6: the week's record folded with an attempt, finished or running: the larger attempt number, the
 /// highest level beaten, each beaten Commander level below the top as its next level's checkpoint, and the
 /// smaller repelling attempt. Idempotent.
 pub fn assault_record(record: &AssaultRecord, state: &AssaultState) -> AssaultRecord {

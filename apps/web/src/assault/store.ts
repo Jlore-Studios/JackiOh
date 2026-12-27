@@ -1,4 +1,4 @@
-// The Infinite Assault's device store: one open, versioned attempt plus recent days' records. A fight in
+// The Infinite Assault's device store: one open, versioned attempt plus recent weeks' records. A fight in
 // progress is kept by the practice worker (R4582001). The module's rules decide every transition (rule 7).
 
 import { useMemo, useSyncExternalStore } from "react";
@@ -31,6 +31,7 @@ import {
   assaultFold,
   assaultRecord,
   assaultReduce,
+  assaultWeekStart,
   catalogVersion,
 } from "../wasm/index.ts";
 import { isCount, isRecord, isStringArray } from "../wire/json.ts";
@@ -98,8 +99,10 @@ type Core = {
   unkept: boolean;
 };
 
-function assaultToday(now: Date = new Date()): string {
-  return now.toISOString().slice(0, ASSAULT_DATE_FORMAT.length);
+/** R9498000: the date the mode deals now, the Monday of the week of this UTC day. A kept attempt keeps its
+ *  own date, whatever it is (R4581000). */
+function assaultThisWeek(now: Date = new Date()): string {
+  return assaultWeekStart(now.toISOString().slice(0, ASSAULT_DATE_FORMAT.length));
 }
 
 function isPositiveCount(value: unknown): value is number {
@@ -240,7 +243,7 @@ function trimRecords(
   records: Readonly<Record<string, AssaultRecord>>,
   constants: AssaultConstants,
 ): Record<string, AssaultRecord> {
-  const kept = Object.keys(records).sort().slice(-constants.historyDays);
+  const kept = Object.keys(records).sort().slice(-constants.historyWeeks);
   return Object.fromEntries(kept.map((date) => [date, records[date]]).filter((entry) => entry[1] !== undefined));
 }
 
@@ -257,7 +260,7 @@ function terminal(state: AssaultState): boolean {
   return state.phase === "lost" || state.phase === "repelled" || state.phase === "abandoned";
 }
 
-/** R4581000: folded on the content version and UTC day the attempt started on. */
+/** R4581000: folded on the content version and date the attempt started on. */
 function foldAttempt(file: AssaultFile, currentContent: AssaultContent): {
   content: AssaultContent;
   day: AssaultDay;
@@ -338,7 +341,7 @@ function loadCore(): Core {
     // R4733000: no attempt stands on the held fight.
     clearHeld();
   }
-  const date = assaultToday();
+  const date = assaultThisWeek();
   const day = assaultDay(date, currentContent);
   return {
     constants,
@@ -411,10 +414,11 @@ function startAttempt(start: AssaultStart): StatusLine | null {
   const from = current();
   // R711000: refusals are worded when drawn (`say`), so a language switch never leaves one stale.
   if (from.state !== null && !terminal(from.state)) return { say: () => t("Finish or abandon the attempt in progress first.") };
-  // R4581000: attempts are dealt on today's UTC day, so a Start left open past midnight is refused (#5005).
-  if (start.date !== assaultToday()) {
+  // R4581000: attempts are dealt on this week's Monday, so a Start left open past the week's turn is
+  // refused (#5005).
+  if (start.date !== assaultThisWeek()) {
     reloadCore();
-    return { say: () => t("A new day's Assault has begun. Look it over and start again.") };
+    return { say: () => t("A new week's Assault has begun. Look it over and start again.") };
   }
   try {
     // R4581000: the next attempt is dealt on the current content, whatever the finished one used.
@@ -447,12 +451,12 @@ function startAttempt(start: AssaultStart): StatusLine | null {
   }
 }
 
-/** R4581000: today's next attempt, from today's highest checkpoint (IA7), with the finished deck or today's. */
+/** R4581000: this week's next attempt, from its highest checkpoint (IA7), with the finished deck or the week's. */
 function tryAgain(): StatusLine | null {
   const from = current();
   if (from.state === null) return { say: () => t("No attempt is in progress.") };
   const { deck, source } = from.state.setup;
-  const date = assaultToday();
+  const date = assaultThisWeek();
   try {
     return startAttempt({
       date,
@@ -517,7 +521,7 @@ function dismissResult(): void {
   // R4733000: leaving a finished attempt's result keeps no hold for its fight.
   clearHeld();
   const content = assaultContent();
-  const date = assaultToday();
+  const date = assaultThisWeek();
   const day = assaultDay(date, content);
   commit({
     ...from,

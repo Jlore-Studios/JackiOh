@@ -102,33 +102,33 @@ it("chunkAt maps the Tower's paths and /assault to one chunk, and prefetch start
   expect(bindingFixtures.assaultContent).not.toHaveBeenCalled();
 });
 
-it("R4581000 Try again after midnight starts today's attempt on the current content", async () => {
+it("R4581000 Try again after the week turns starts the new week's attempt on the current content", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-23T00:05:00Z"));
+  vi.setSystemTime(new Date("2026-11-30T00:05:00Z"));
   const olderContent: AssaultContent = { ...CONTENT, doctrines: [] };
   bindingFixtures.assaultContentAt.mockReturnValue(olderContent);
   const lost: AssaultFile = {
     version: "an-older-catalog",
-    setup: { date: "2026-11-22", deck: ["core-003", "core-004"], source: "dayDeck", startLevel: 1, attempt: 1 },
-    record: { date: "2026-11-22", best: 4, checkpoints: [2, 4], attempts: 0, repelledOn: null },
+    setup: { date: "2026-11-29", deck: ["core-003", "core-004"], source: "dayDeck", startLevel: 1, attempt: 1 },
+    record: { date: "2026-11-29", best: 4, checkpoints: [2, 4], attempts: 0, repelledOn: null },
     actions: [{ kind: "fight" }, { kind: "fightOver", won: false, turns: 3 }],
   };
-  const today = { ...RECORD, date: "2026-11-23", checkpoints: [2], attempts: 2 };
+  const today = { ...RECORD, date: "2026-11-30", checkpoints: [2], attempts: 2 };
   window.localStorage.setItem(ASSAULT_ATTEMPT_KEY, JSON.stringify({ v: ASSAULT_STORAGE_VERSION, file: lost }));
   window.localStorage.setItem(ASSAULT_RECORDS_KEY, JSON.stringify({ v: ASSAULT_STORAGE_VERSION, days: { [today.date]: today } }));
   at(paths.towerInfiniteAssault);
   render(<App />);
 
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-  expect(bindingFixtures.assaultDay, "the lost attempt folded on its own day and content").toHaveBeenCalledWith("2026-11-22", olderContent);
+  expect(bindingFixtures.assaultDay, "the lost attempt folded on its own date and content").toHaveBeenCalledWith("2026-11-29", olderContent);
 
   expect(screen.getByTestId(assaultTestid.briefing)).toBeInTheDocument();
-  expect(bindingFixtures.assaultDay).toHaveBeenLastCalledWith("2026-11-23", CONTENT);
-  expect(bindingFixtures.assaultDayDeck).toHaveBeenLastCalledWith("2026-11-23");
+  expect(bindingFixtures.assaultDay).toHaveBeenLastCalledWith("2026-11-30", CONTENT);
+  expect(bindingFixtures.assaultDayDeck).toHaveBeenLastCalledWith("2026-11-30");
   const kept = JSON.parse(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY) ?? "null") as { file: AssaultFile };
   expect(kept.file).toEqual({
     version: catalogVersion(),
-    setup: { date: "2026-11-23", deck: ["core-001", "core-002"], source: "dayDeck", startLevel: 2, attempt: 3 },
+    setup: { date: "2026-11-30", deck: ["core-001", "core-002"], source: "dayDeck", startLevel: 2, attempt: 3 },
     record: today,
     actions: [],
   });

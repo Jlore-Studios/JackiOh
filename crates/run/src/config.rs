@@ -349,12 +349,12 @@ pub const ASSAULT_SET: SetName = SetName::InfiniteAssault;
 pub const ASSAULT_COMMANDER_TAG: Tag = Tag::Commander;
 /// IA1: the prefix of a day's seed (`assault_day_seed`).
 pub const ASSAULT_SEED_PREFIX: &str = "assault-";
-/// IA2: the Assault's levels a day; a strawman.
+/// IA2: the Assault's levels a deal; a strawman.
 pub const ASSAULT_LEVELS: u8 = 20;
 /// IA2: the Commander levels, ranks I to IV in order; a strawman.
 pub const ASSAULT_COMMANDER_LEVELS: [u8; 4] = [5, 10, 15, 20];
-/// IA6: the days of records the device keeps; a strawman.
-pub const ASSAULT_HISTORY_DAYS: u32 = 30;
+/// IA6: the weeks of records the device keeps, one record a week ([[R9498000]]); a strawman.
+pub const ASSAULT_HISTORY_WEEKS: u32 = 30;
 /// IA2: the resources every level starts from: Easy's, the human's opening draw included.
 pub const ASSAULT_BASE_HANDICAP: Handicap = AI_DIFFICULTY.easy;
 /// IA2: a normal level's hero health, `(base, per level)`; a strawman.

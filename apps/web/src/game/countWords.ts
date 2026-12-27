@@ -193,6 +193,12 @@ export function daysWord(days: number): string {
   return days === 1 ? t("{count} day", n) : t("{count} days", n);
 }
 
+/** A countdown of more than a day: its whole days, then the rest as a clock ("6 days, 23:59:59"). */
+export function daysAndTimeWord(days: number, time: string): string {
+  const n = { count: formatNumber(days), time };
+  return days === 1 ? t("{count} day, {time}", n) : t("{count} days, {time}", n);
+}
+
 /** #8362: the rated games a leaderboard still waits for. */
 export function moreRatedPuzzlesWord(count: number): string {
   const n = { count: formatNumber(count) };
@@ -261,8 +267,8 @@ export function copyNameWord(base: string, number: number): string {
 export function assaultTurnsWord(turns: number): string {
   const n = { turns: formatNumber(turns) };
   return turns === 1
-    ? t("You cleared today's Infinite Assault in {turns} turn.", n)
-    : t("You cleared today's Infinite Assault in {turns} turns.", n);
+    ? t("You cleared this week's Infinite Assault in {turns} turn.", n)
+    : t("You cleared this week's Infinite Assault in {turns} turns.", n);
 }
 
 export function copiesWord(count: number): string {

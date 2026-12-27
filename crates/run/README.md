@@ -105,19 +105,21 @@ cargo clippy -p jackioh-run --all-targets -- -D warnings
 
 ## The Infinite Assault
 
-The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6, module `src/assault/`; its rules are spec §16): a daily
+The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6, module `src/assault/`; its rules are spec §16): a weekly
 20-level gauntlet beside the dungeon run, sharing its seeds, its `Rng` use and its fight report.
-Every UTC day deals 20 levels, Commanders on 5, 10, 15 and 20, each one game against the AI.
+Every week deals 20 levels, Commanders on 5, 10, 15 and 20, each one game against the AI. The week turns
+on Monday, and its Monday is the date everything is dealt for (R9498000).
 
 | Function | Answers |
 | --- | --- |
-| `assault_day_seed(date)` | the day's seed (`assault-YYYY-MM-DD`), or why the date is refused (IA1) |
+| `assault_week_start(date)` | the Monday of `date`'s week, the date a caller deals today, or why the date is refused (IA1, R9498000) |
+| `assault_day_seed(date)` | the date's seed (`assault-YYYY-MM-DD`), or why the date is refused; any date deals, none is rounded (IA1) |
 | `assault_catalog_content(&CardDefs)` | the content the mode deals from: the set's cards by set and tag, with `src/assault.json`'s doctrines and Commanders (IA4) |
 | `assault_placeholder_content(&CardDefs)` | the content dealt until the release, a test fixture since: legal decks from shipped cards standing in for each doctrine, with `assault.json`'s twelve stand-in Commanders (IA4) |
-| `assault_day(date, &AssaultContent)` | the day's deal: its 20 levels, each with its enemy, doctrine, escalations, upgrades, slots, deck, marks and handicap (IA1, IA2, IA4) |
+| `assault_day(date, &AssaultContent)` | the date's deal: its 20 levels, each with its enemy, doctrine, escalations, upgrades, slots, deck, marks and handicap (IA1, IA2, IA4) |
 | `assault_create(&AssaultSetup, &AssaultRecord, &AssaultDay)` | an attempt at its start: the setup checked against the day and the record, or why it is refused (IA6) |
 | `assault_reduce(&AssaultState, &AssaultDay, &AssaultAction)` | the attempt after one action, or why it is refused, the state unchanged (IA6) |
-| `assault_record(&AssaultRecord, &AssaultState)` | the day's record folded with a finished or running attempt: attempts, best, checkpoints and the first repel (IA6) |
+| `assault_record(&AssaultRecord, &AssaultState)` | the week's record folded with a finished or running attempt: attempts, best, checkpoints and the first repel (IA6) |
 | `assault_fold(&AssaultFile, &AssaultDay)` | an attempt file replayed from its start, the error naming the first refused step (IA6) |
 | `assault_fight_setup(&AssaultState, &AssaultDay)` | in `Fight`, the game to start: its seed (`{day seed}-L{level}-A{attempt}`), both decks, the human's `HUMAN_HANDICAP`, the level's handicap and marks, and `enemy_sets`, the Assault's set when every enemy card is its (R4595000, R4597001) (IA6) |
 | `assault_fight_report(&ReplayInput, PlayerId)` | the `AssaultAction::FightOver` a finished game sends for that seat, folded from its record: a draw at the turn cap is a loss (IA6, IA15); a fight a Glitch voided is refused and dealt again from the same setup (R4999000) |
@@ -128,9 +130,9 @@ What the caller does:
 - **Content.** The browser deals from the catalog's content since the release (R4597000; the
   placeholder, `assault_placeholder_content`, before it): C1's set (`SetName::InfiniteAssault`), its
   `Commander` tag, and each doctrine by the tag its `assault.json` id names.
-- **Records.** Start a day's first record as `AssaultRecord { date, ..Default::default() }`, with
+- **Records.** Start a week's first record as `AssaultRecord { date, ..Default::default() }`, with
   no attempts yet. Fold the state into the record after create and after each action, with
-  `assault_record`. Keep the last `ASSAULT_HISTORY_DAYS` days on the device.
+  `assault_record`. Keep the last `ASSAULT_HISTORY_WEEKS` records on the device.
 - **Attempts.** An attempt starts at level 1 or at a checkpoint the record holds (6, 11 or 16),
   one higher than each beaten Commander. Its deck is chosen per attempt and kept for the whole
   attempt. Leave mid-fight keeps the fight, as a dungeon fight does.
