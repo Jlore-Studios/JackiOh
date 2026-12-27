@@ -37537,7 +37537,7 @@
       "waiting_comment": 8124509914
     },
     "9570": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-27T12:49:04Z",
@@ -37571,17 +37571,9 @@
         "reason": "planned on opus",
         "trail": "- said: Rating: hard. It changes the AI's decisions in `crates/ai/src/` (rule line 2).\n- Bash: {\"command\": \"ls -la .bot-plan.md; grep -n \\\"unit_worth\\\\|activation_price\\\\|can_swing\\\\|frozen\\\\|Frozen\\\" crates/ai/src/*.rs crates/ai/src/**/*.rs | sort -u | head -150\"}\n- Bash: {\"command\": \"sed -n 200,330p crates/ai/src/evaluate.rs; echo -----; sed -n 860,960p crates/ai/src/evaluate.rs; echo ----; sed -n 1300,1500p crates/ai/src/evaluate.rs\"}\n- Bash: {\"command\": \"cat crates/engine/src/freeze.rs | head -200; ls crates/ai/tests/ai spec/pending spec/rulings | grep -n \\\"R9570\\\\|9570\\\\|freeze\\\\|\\\\.rs\\\"; wc -l crates/ai/tests/ai/freeze.rs\"}\n- Bash: {\"command\": \"cat crates/ai/tests/ai/freeze.rs; cat spec/rulings/R1848000.md spec/rulings/R2246000.md spec/rulings/R9131001.md spec/rulings/R1174000.md; ls spec/pending | head; ls spec/rulings | tail \u2026\n- Bash: {\"command\": \"sed -n 1420,1475p crates/ai/src/config.rs; sed -n 1655,1760p crates/ai/src/config.rs; sed -n 1930,2110p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"sed -n 3070,3215p crates/ai/src/config.rs; sed -n 3785,4010p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"cat training/improve.md | head -260; grep -rn \\\"FROZEN_FOREVER\\\\|frozen_forever\\\\|freeze_forever\\\\|FreezeForever\\\\|freeze_unit_forever\\\" crates --include=*.rs | grep -v \\\"^crates/engine/\u2026\n- Bash: {\"command\": \"git log --oneline -40 --stat -- crates/ai/src/config.rs | grep -v \\\"^ .*changed\\\" | head -120; sed -n 165,190p crates/ai/README.md; cat .github/ci/*.toml | head -40; sed -n 4540,4635p cr\u2026\n- Bash: {\"command\": \"sed -n 6130,6460p crates/ai/src/evaluate.rs; sed -n 800,860p crates/ai/src/evaluate.rs; sed -n 2585,2655p crates/ai/src/evaluate.rs; sed -n 2890,2910p crates/ai/src/evaluate.rs; sed -n 2\u2026\n- Bash: {\"command\": \"grep -rn \\\"EvalWeights {\\\" crates --include=*.rs | head -40; grep -n -i \\\"tribute\\\" crates/ai/src/candidates.rs | head -60; grep -n -i \\\"with_keywords\\\\|counted_health\\\\|fragile_points\\\"\u2026\n- Bash: {\"command\": \"grep -rl \\\"2147483647\\\" crates apps/web/src e2e bot training --include=*.json --include=*.jsonl --include=*.ts --include=*.rs 2>/dev/null | grep -v node_modules| head; grep -n \\\"fn price\u2026\n- Bash: {\"command\": \"git show --stat 92145bf06 17b581a83 32553a89b | cat; ls spec/rulings | grep -c .; cat spec/pending/9413.md | head -30; grep -n \\\"9319\\\\|animating_attackers\\\" -r spec/09*.md spec/history/\u2026\n- Bash: {\"command\": \"grep -n \\\"miner\\\\|Miner\\\" crates/ai/tests/ai/activations.rs crates/ai/tests/ai/miners.rs | head -20; grep -rn \\\"AI_GATE_BUDGET\\\" crates/ai/tests/ai/*.rs | head -12; grep -n \\\"pub fn rebo\u2026\n- Bash: {\"command\": \"grep -n \\\"fn reborn_return\\\" -A32 crates/ai/src/evaluate.rs; grep -n \\\"Position::Def\\\" crates/engine/src/*.rs crates/engine/src/stats/*.rs 2>/dev/null | head -20; sed -n 1325,1345p crate\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nd=json.load(open('crates/cards/catalog.json')) if __import__('os').path.exists('crates/cards/catalog.json') else None\\nif d is None:\\n import glob;print(glo\u2026\n- Bash: {\"command\": \"pkill -f \\\"jackioh-tools\\\" ; pkill cargo; git status --short; sed -n 120,175p crates/ai/src/shadow_ban.rs; awk 'NR<=763 && /const .*:/{l=NR\\\": \\\"$0} END{print l}' crates/ai/src/shadow_ba\u2026\n- Bash: {\"command\": \"sed -n 1,60p docs/issues-and-patches.md | cut -c1-600; grep -n \\\"pending\\\\|fragment\\\" docs/issues-and-patches.md | cut -c1-300 | head -20; grep -n \\\"freeze\\\\|Frozen\\\" spec/09-architectur\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\nprint(type(d), list(d)[:5] if isinstance(d,dict) else len(d))\\ndef walk(o):\\n if isinstance(o,dict):\\n if 'i\u2026\n- Bash: {\"command\": \"git status --short; grep -n \\\"let w = \\\\|\\\\.\\\\.\\\\*w\\\\|\\\\.\\\\.w\\\" crates/ai/src/evaluate.rs | head; grep -n \\\"derive\\\" -A2 crates/ai/src/config.rs | grep -B1 \\\"struct EvalWeights\\\"; for f \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9570/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with one correction. Scaling only the two opening terms of `unit_worth_in` (Health and Ar\u2026\n- Bash: {\"command\": \"git status --short; grep -n \\\"features\\\\|testkit\\\" crates/ai/Cargo.toml; grep -n \\\"spec next\\\\|deal_taken: 0\\\\|R347\\\" spec/rulings/R0347.md | head -3\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9570/.bot-plan.md\", \"old_string\": \" If the crate's tests need the engine's testkit feature named, add `--features jackioh-engine\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule line 2: it changes the AI's evaluation, and so its decisions, in crates/ai/src/ (evaluate.rs, config.rs)\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-27T18:03:29Z",
-        "lifted": "2026-12-27T16:31:13Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:03:29Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-27T12:40:32Z",
       "owner_why": "it plans it",
@@ -37594,9 +37586,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-27T10:10:52Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52109984559",
+      "run_id": "pending:0f538fc9-1798398224",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T12:40:32Z",
+      "started_at": "2026-12-27T19:04:16Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -41491,9 +41483,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T19:01:40Z",
+    "at": "2026-12-27T19:04:16Z",
     "url": "",
-    "what": "build #9597 on claude-1"
+    "what": "build #9570 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T18:59:18Z",
