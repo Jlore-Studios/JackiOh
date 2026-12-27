@@ -1106,6 +1106,7 @@ describe("reconnect", () => {
     const h = harness();
     h.client.connect();
     h.socket().drop(WS_CLOSE_ADDRESS_FULL, "too many");
+    expect(h.client.snapshot().full).toBe("address");
     h.runTimers();
     h.socket().drop(1006);
     expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full: null });
