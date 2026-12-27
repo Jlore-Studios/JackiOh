@@ -35114,6 +35114,8 @@
       "suggestion": true
     },
     "9528": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T04:32:34Z",
@@ -35127,8 +35129,11 @@
         "trail": "ash: {\"command\": \"cat apps/web/src/daily/daily.css\", \"description\": \"Show daily stylesheet\"}\n- Bash: {\"command\": \"cat e2e/cypress/component/play-screen.cy.tsx\", \"description\": \"Show play screen component spec\"}\n- Bash: {\"command\": \"cat e2e/cypress/component/field-focus-zoom.cy.tsx; grep -n -B3 -A20 'play-screen\\\\|field-focus' e2e/scripts/spec-map.json | head -80\", \"description\": \"Show field focus spec and spec map\"}\n- Bash: {\"command\": \"cat apps/web/src/game/LeanSetPickerLazy.tsx; sed -n 60,200p apps/web/src/game/LeanNewest.tsx; cat apps/web/src/daily/DailyFields.tsx; cat apps/web/src/daily/NewDailyDialog.tsx\", \"descrip\u2026\n- Bash: {\"command\": \"cat apps/web/src/together/ChallengeDialog.tsx; grep -n 'random\\\\|Random\\\\|LeanSetPicker\\\\|LeanNewest\\\\|FormatPicker\\\\|leanSet\\\\|formatPick\\\\|testid' apps/web/src/routes/QueuePanel.tsx | \u2026\n- Bash: {\"command\": \"sed -n 100,275p apps/web/src/routes/QueuePanel.tsx; grep -rn 'queue-panel' apps/web/src --include=*.css | head; grep -rn 'together-dialog' apps/web/src --include=*.css | head; grep -n 't\u2026\n- Bash: {\"command\": \"cat e2e/cypress.config.ts | head -80; ls e2e/support; cat e2e/support/component.ts* 2>/dev/null | head -60; which google-chrome chrome chromium; grep -n '\\\"cypress\\\"' e2e/package.json\", \u2026\n- Bash: {\"command\": \"ls crates/shared/src; grep -rn 'inkyscape' crates/shared/src/*.rs | head -30; grep -rn 'leanSetOf\\\\|export function leanChoices\\\\|LEAN_NEWEST\\\\b' apps/web/src/wire packages 2>/dev/null |\u2026\n- Bash: {\"command\": \"grep -n -B2 -A45 'FORMAT_TABLE\\\\b.*=\\\\|pub fn format_row' crates/shared/src/formats.rs | head -90; grep -n 'LeanPick\\\\|leanChoices\\\\b' -A6 apps/web/src/wire/catalog.ts | head -30; grep -\u2026\n- Bash: {\"command\": \"cat apps/web/src/wire/formats.ts | sed -n 1,80p; grep -rn 'SHIPPED_SETS' apps/web/src/wire/catalog.ts | head -5; grep -rn -A8 'Stinkyscape' apps/web/src/wire/engineConfig.ts apps/web/src\u2026\n- Bash: {\"command\": \"sed -n '/component:/,$p' e2e/cypress.config.ts; grep -n 'spec-map\\\\|component\\\\b\\\\|it(' apps/web/src/net/e2e-smoke-selection.test.ts | head -40; grep -n 'sheet\\\\|drawer\\\\|bottom' apps/we\u2026\n- said: Notes are empty and no code has changed yet, so I'm building from the plan. First step is the component tests, run against today's CSS to confirm which cases fail.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json,re\\np='e2e/cypress/component/play-screen.cy.tsx'\\ns=open(p).read()\\n\\ns=s.replace('''// from fixtures. The page never scrolls: the hub's own region does, a\u2026\n- said: The WASM build is done. Now the run on today's CSS, with screenshots:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9499/e2e && E2E_ARTIFACTS=/home/runner/work/_temp/9499-before E2E_WINDOW_SIZE=1400,1000 timeout 580 pnpm exec cypress run --component --browser chrom\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9499 && python3 - <<'EOF'\\ndef rep(p, old, new):\\n s = open(p).read()\\n assert s.count(old) == 1, (p, old)\\n open(p, 'w').write(s.replace(old, new))\\\u2026\n- said: All 11 pass with the two rules. Next I'll check the 390\u00d7844 screenshots by eye.\n- Bash: {\"command\": \"cd /home/runner/work/_temp && find 9499-before 9499-after -name '*all-random-sheet-390*'\", \"description\": \"List sheet screenshots\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/9499-before/component/screenshots/play-screen.cy.tsx/9499-all-random-sheet-390x844.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/9499-after/component/screenshots/play-screen.cy.tsx/9499-all-random-sheet-390x844.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9499/apps/web/src && grep -n -B8 -A14 'FormatPicker$\\\\|<FormatPicker' together/ChallengeToast.tsx lobby/LobbyScreen.tsx practice/PracticeSetup.tsx; g\u2026\n- Bash: {\"command\": \"sed -n 205,240p daily/DailyRoute.tsx; sed -n 270,325p together/ChallengeToast.tsx; grep -n 'challenge-toast\\\\b\\\\|\\\\.challenge-toast\\\\|together-toast' -A10 together/together.css | head -7\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9499/e2e/cypress/component && grep -ln 'ChallengeToast\\\\|LobbyScreen\\\\|LobbyPanel\\\\|PracticeSetup\\\\|PracticeRoute\\\\|PracticePage' *.tsx; sed -n 1,140\u2026\n- said: The toast body is already a `minmax(0, 1fr)` column, so the class rule applies there. Now the existing component specs that mount these pickers or dialogs, plus typecheck, lint and the two web tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9499/e2e && E2E_ARTIFACTS=/home/runner/work/_temp/9499-other timeout 590 pnpm exec cypress run --component --browser chrome --spec cypress/component/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9499 && pnpm --dir apps/web exec vitest run src/net/e2e-smoke-selection.test.ts src/typography.test.ts 2>&1 | tail -20; echo \\\"--- typecheck\\\"; pnpm \u2026\n- said: Everything passes. One leftover to tidy: the assertion label in my helper is more convoluted than it needs to be.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/play-screen.cy.tsx'\\ns=open(p).read()\\nold=' const name = `${where}: ${part.className} \\\"${(part.querySelector(\\\"span\\\") ?? part).firstChild?.\u2026\n- Bash: {\"command\": \"cargo jackioh comments check >/dev/null 2>&1; echo \\\"comments exit $?\\\"; cargo jackioh patches check 2>&1 | tail -3; git status --short\", \"description\": \"Check comments and patches exit \u2026\n- Bash: {\"command\": \"set -u\\nT=/home/runner/work/_temp/9499-measure; mkdir -p $T\\ncp e2e/cypress/component/play-screen.cy.tsx $T/spec.bak; cp apps/web/src/game/leanNewest.css $T/lean.bak; cp apps/web/src/dai\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index('## State'); end=s.index('## Log')\\ns=s[:start]+'''## State\\nDONE. Tests, spec-map and the two CSS rules are in; che\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Format picker fits inside the All random sheet on a phone\"} --> The Format picker now stays inside the padding of the All random sheet, the new daily game dialog and the friend challenge dialog at 320 and 390 px. **A person still needs to attach the\u2026"
       },
       "issue": 9499,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T05:18:35Z",
         "from_run": "52057267423",
         "gates": [
           {
@@ -35250,7 +35255,11 @@
         "source": "build",
         "until": "2026-12-27T05:47:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-27T05:17:20Z",
+      "run_id": "pending:521b638c-1798348674",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17955893109,
@@ -35268,6 +35277,9 @@
         "provider": "claude-7",
         "run": "52057267423"
       },
+      "started_at": "2026-12-27T05:18:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35281,9 +35293,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T05:14:15Z",
+    "at": "2026-12-27T05:18:35Z",
     "url": "",
-    "what": "plan #9522 on claude-3"
+    "what": "review #9528 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T05:09:31Z",
