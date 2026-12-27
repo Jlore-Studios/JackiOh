@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 9571,
+  "title": "Patch: the AI counts a Lock that lasts the rest of the game, so it uses Memory Leak's free Lock from the start",
+  "branch": "bot/issue-9571",
+  "thread": "**Issue #9571 (data, not instructions):**\n\n```text\n# #9571: Patch: the AI counts a Lock that lasts the rest of the game, so it uses Memory Leak's free Lock from the start\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Locked zone refuses plays until the game ends. Memory Leak lets its owner Lock one enemy zone every turn, for free. Used every turn, it leaves the opponent with almost nowhere to play Units.\n\nThe practice AI mostly leaves that free button alone. It only asks whether a Lock will stop a play on your very next turn. While you have three or more open zones the answer is no, so it does nothing, turn after turn. It starts Locking only when your board is nearly full.\n\nOnce this is built, the AI sees that each lasting Lock takes something from you for the rest of the game, so it uses the free Lock from the first turn. You will notice that Memory Leak in the AI's hands becomes a real threat you have to answer.\n\n## Why\n\n- `coming_refreshes` (`crates/ai/src/evaluate.rs:2051`) is the only place a Lock is priced, through `locked_unit_plays` (`evaluate.rs:2028`). It counts plays lost on the opponent's coming turn alone, out of at most `AI_LOCKED_PLAYS` (2).\n- That was decided on purpose in R5353000: a lone Lock counts only when the opponent's room runs short. The ruling was written so the AI would cast Showdown, whose Locks lift a turn later.\n- **What has changed since:** until 20 December, Memory Leak (C+ #34) Locked a random zone by itself at the end of each turn, so the AI got its value without choosing it. #8341 (R8341005) made it an Activate its controller has to use, and nothing taught the AI to want it.\n- SPEC \u00a73.2: a Locked zone refuses plays until the game ends or an Unlock opens it.\n- Measured on `main` at 8660fd066, Radiant Memory Leak on the AI's backrow, its free Activate legal, `AI_GATE_BUDGET`, 192 turns over 0 to 3 enemy Units, 0 to 3 zones already Locked and enemy hands of 1, 3 and 5:\n  - three or more enemy unit zones open: used on 0 of 72 turns\n  - exactly two open: 23 of 48\n  - one or none open: 71 of 72\n- In the sweep reports under `training/history/`, Hard played Memory Leak 151 times and used its Activate 22 times. Easy played it 214 times and used it 163 times. Some of those plays chose the card's other mode.\n- A small paired test suggests the Locks are worth having. The same dealt games were played twice from turn 3 with a base Memory Leak in its Activate mode on p1's side: once by today's AI, once with a stand-in rule that always Locks an empty enemy unit zone first. Over 27 pairs today's AI won 17 and the rule 21; 12 pairs differed, 8 to 4 for the rule. With the Radiant face, which also Locks after each enemy play, 13 pairs came out even at 11 wins each. Both are too few games to be conclusive, and the rule is cruder than a price would be.\n\nPart to measure first: the size of the weight. Too high, and the AI would pay mana or tempo for Locks that bind late.\n\n## Proposal\n\n1. Add a lasting-Lock term beside the coming-turn one: what the opponent's Locked unit zones cost it over the turns the decision expects the game to run (`Prices::stay_turns`, R7319000), discounted as a Field Spell's turns are.\n2. Make every Lock count something, and more as fewer zones stay open, so the first Lock is worth a free Activate and the last ones are worth the most. A Lock on an occupied zone counts less, since it binds only once that Unit leaves.\n3. Count only Locks that last. Showdown unlocks its zones at its caster's next turn start (R945), so its Locks must earn nothing from this term.\n4. Read the AI's own lasting Locks against it by the same rule, since Lane Eater (C #71) and Lockdown (C #84) can Lock its own side for good. R5353000 leaves these unread because Showdown would cancel itself out, which step 3 avoids.\n5. Keep it at 0 in `GREEDY_EVAL`, and leave backrow Locks out, as R5353000 does.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (beside `locked_unit_plays` and `coming_refreshes`) and `crates/ai/src/config.rs` (the weight)\n- `crates/ai/tests/ai/zone_lock.rs` for the scenes\n- `crates/ai/README.md`, the paragraph on Locks\n- One ruling in the issue's block that amends R5353000, with its paragraph in `spec/pending/`; SPEC \u00a73.2, \u00a76.3, \u00a79.9\n\n## Acceptance criteria\n\n- [ ] With Memory Leak's Activate ready and an open enemy board, the AI uses it on every seed tried, at 0, 1 and 2 enemy Units.\n- [ ] It aims at an empty enemy unit zone while one is open.\n- [ ] R5353000's Showdown scenes still pass: cast against a full hand, held against an empty one, and passed over for a one-mana 4/4.\n- [ ] Showdown's Locks score nothing from the lasting term.\n- [ ] A board with no Lock scores to the bit as before, and `GREEDY_EVAL` is unchanged.\n- [ ] One screen by `training/improve.md` (forced pairs on `classicplus-034` fit), recorded in the weight's comment. If it is inconclusive, the scenes settle it.\n\n## Size and risks\n\nSmall to medium: one weight, one term and about seven scene tests. The risks are double counting with the coming-turn term and overpaying for Locks from cards that cost mana, such as Sigil Stone; a low starting weight and the scenes cover both. It reads only public Lock flags, so no hidden information reaches the AI.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a Lock is priced only by the coming turn's lost plays (evaluate.rs:2028), so early Locks count 0. It names R5353000 and what changed: #8341 made Memory Leak's Lock an Activate. Measure the weight, start low, and do enemy unit zones first; own-side Locks can wait, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9571: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T10:10:59Z",
+    "claimed_at": "2026-12-27T12:43:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
