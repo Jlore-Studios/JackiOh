@@ -9,7 +9,8 @@
 //! retention loop sweeps expired keys ([`sweep_expired`]); deleting an account takes its keys.
 //!
 //! An account's puzzle attempt (`POST /api/puzzles/attempts`, R9529000) is no spend and takes its key
-//! the same way, under the player's `puzzle_profiles` row lock in place of the economy lock.
+//! the same way, under the player's `puzzle_profiles` row lock in place of the economy lock; and a daily
+//! seek (`POST /api/daily/seeks`, R9566000) under the account's daily lock, answering 201 ([`keep_as`]).
 //!
 //! The body is kept only as a keyed hash ([`RequestKey::of`]) under `CODE_PEPPER`'s `:body` domain, so
 //! no invite code a redemption sent is kept, even hashed under the code's own domain.
@@ -28,8 +29,7 @@ use crate::economy::store::IdempotencyRow;
 /// are case-insensitive, and `http` keeps them lower case).
 pub const IDEMPOTENCY_KEY_HEADER: &str = "idempotency-key";
 
-/// The status a kept answer replays with: only a committed spend is kept, and every spend route
-/// answers a commit with 200.
+/// The status [`keep`]'s answers replay with: every spend route answers a commit with 200.
 const STORED_STATUS: u16 = 200;
 
 /// A spend's key as sent: the UUID, hyphenated and lower case, the route, and its body's keyed hash.
@@ -144,6 +144,17 @@ pub async fn keep<T: Serialize>(
     request: Option<&RequestKey>,
     answer: &T,
 ) -> Result<(), ApiError> {
+    keep_as(tx, profile_id, request, STORED_STATUS, answer).await
+}
+
+/// [`keep`] for a route whose commit answers another status than 200.
+pub async fn keep_as<T: Serialize>(
+    tx: &mut Tx<'_>,
+    profile_id: &str,
+    request: Option<&RequestKey>,
+    status: u16,
+    answer: &T,
+) -> Result<(), ApiError> {
     let Some(request) = request else {
         return Ok(());
     };
@@ -152,7 +163,7 @@ pub async fn keep<T: Serialize>(
         key: request.key.clone(),
         route: request.route.to_string(),
         body_hash: request.body_hash.clone(),
-        status: i64::from(STORED_STATUS),
+        status: i64::from(status),
         body: to_json(answer)?,
         created_at: crate::app::now_ms(),
     })

@@ -172,10 +172,13 @@ env:
   # nothing here runs a debugger, a panic still names its file and line, and the debuginfo was a
   # large share of compiling and linking the test binaries. Cargo.toml's own profiles are untouched.
   CARGO_PROFILE_TEST_DEBUG: "0"
-  # A checkout's `git fetch` now and then hangs with no byte sent until the job's time limit cancels it,
-  # and the run with it. git drops a transfer under 1000 bytes a second for 60 seconds, and
-  # actions/checkout fetches again (three tries).
-  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  # A checkout's `git fetch` (136 MB) takes 10 seconds, but 1 in 250 crawls at 240 to 875 KB a second for
+  # 3 to 9 minutes while the same runner's next downloads run at full speed (#9544). git drops a transfer
+  # under 1 MB a second for 60 seconds, and actions/checkout fetches again (three tries).
+  # A job whose checkout is `filter: blob:none`, and a step with a `git fetch` of its own, set 1000 for
+  # themselves: nothing tries those fetches again (git's for each file it reads, in the first), and
+  # dropping one fails the job.
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
   GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
@@ -261,6 +264,8 @@ jobs:
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
       fuzz_slice_shards: ${{ steps.matrix.outputs.fuzz_slice_shards }}
       probe_cards_shards: ${{ steps.matrix.outputs.probe_cards_shards }}
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
     steps:
       # Every commit and tree, for the diffs below, but no old file contents: the full history (about
       # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
@@ -909,6 +914,7 @@ jobs:
         if: ${{ steps.play.outputs.failed == 'true' }}
         name: the base
         env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000" # its own fetches, which nothing tries again (the top `env`)
           EVENT: ${{ github.event_name }}
           GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           BEFORE: ${{ github.event.before }}
@@ -974,6 +980,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
       CARGO_PROFILE_TEST_DEBUG: "0"
     strategy:
       fail-fast: false
@@ -1020,6 +1027,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
       CARGO_PROFILE_TEST_DEBUG: "0"
     strategy:
       fail-fast: false
@@ -1075,6 +1083,8 @@ jobs:
     if: ${{ needs.changes.outputs.full == 'true' && github.event_name == 'pull_request' && github.base_ref != '_production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
     steps:
       # Every commit, for the merge base and the diff, but no old file contents, as `changes` does
       # (#6041): the full history took up to four minutes here. `git worktree add` fetches the base's
@@ -1162,6 +1172,8 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
     steps:
       # Every commit, but no old file contents (#6041): classify reads a merge base, a diff's names and
       # the base's copy of each changed file, which git fetches as it reads them.
@@ -1987,51 +1999,27 @@ jobs:
           SCRIPT: ${{ matrix.script }}
         run: sh "$SCRIPT"
 
-  # The deploy rehearsal, in jobs that each finish under five minutes (#653, #873, #1223, #1556,
-  # #1709). Its image is built by buildx with its layer cache in GitHub's cache service, so an
-  # image whose Dockerfile and context have not changed is not compiled again. Every stage's layers
-  # are kept (mode=max): the Dockerfile's dependency layer (cargo-chef and `cargo chef cook`, about
-  # 1.2 GB) changes only with a manifest, Cargo.lock or the Dockerfile's `chef` stage, so a change
-  # to the sources alone reuses it. The build is the same Dockerfile and context either way
-  # (rehearse.sh's REHEARSAL_CACHE_FROM and _TO).
+  # The deploy rehearsal, in two jobs that each finish under eight minutes. Its image is built by buildx
+  # with its layer cache in GitHub's cache service, so an image whose Dockerfile and context have not
+  # changed is not compiled again. Every stage's layers are kept (mode=max): the Dockerfile's
+  # dependency layer (cargo-chef and `cargo chef cook`, about 1.2 GB) changes only with a manifest,
+  # Cargo.lock or the Dockerfile's `chef` stage, so a change to the sources alone reuses it. The build
+  # is the same Dockerfile and context either way (rehearse.sh's REHEARSAL_CACHE_FROM and _TO).
   #
-  # In one job the rehearsal took 7m21s (#653) and 7m03s (#873) when the dependency layer was
-  # rebuilt, and 7m14s on a push to main that changed only crates/tools (#1709): the workspace's
-  # crates, the server's thin-LTO binary and the boots. So each Dockerfile stage is a job of its
-  # own, which writes its layers to the cache for the next (rehearse.sh's REHEARSAL_STAGE):
-  # db-deploy-deps the dependencies (`deps`), db-deploy-crates the workspace's crates and the
-  # server's library on them (`crates`), and db-deploy-image the binary and the image (`image`),
-  # which it saves as the `deploy-image` artifact (REHEARSAL_SAVE_IMAGE), the one a deploy loads from
-  # the push-to-main run (scripts/server-image.sh): a push to main runs the rehearsal even when the
-  # merge queue's build of the commit already did (.github/ci/main_scope.py's ALWAYS). The first two write the
-  # cache on every run, pull requests included, so the next always finds it; layers the cache
-  # already holds are not uploaded again. db-deploy-image writes the whole image's layers only
-  # from main and staging, as the Rust cache is written. db-deploy-boot loads the image
-  # (REHEARSAL_LOAD_IMAGE) and boots it once per database shape (REHEARSAL_BOOT), one step each in
-  # one job (#6325; each took about half a minute, less than a job's setup): `migrate`, the first
-  # boot and the nothing-to-migrate second on one database, and `stale`, the stale CATALOG_VERSION
-  # boot on a fresh one.
-  db-deploy-deps:
-    name: db (deploy image deps)
-    needs: [changes, gate]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      # The cache service's URL and token, which only an action sees, for the script's buildx.
-      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
-      - name: the image's dependency stage
-        env:
-          REHEARSAL_DEPS_ONLY: "1"
-          REHEARSAL_CACHE_FROM: type=gha,scope=deploy-rehearsal
-          REHEARSAL_CACHE_TO: type=gha,mode=max,scope=deploy-rehearsal
-        run: sh crates/server/tests/deploy/rehearse.sh
-
+  # db-deploy-crates builds the Dockerfile up to its `crates` stage (the dependencies, then the
+  # workspace's crates and the server's library, rehearse.sh's REHEARSAL_STAGE) and writes its layers to
+  # the cache for the next job, pull requests included; layers the cache already holds are not
+  # uploaded again. db-deploy-boot builds the thin-LTO binary and the image on them (`image`; its layers
+  # are written only from main and staging, as the Rust cache is) and boots it once per database shape
+  # (REHEARSAL_BOOT), one step each (#6325): `migrate`, the first boot and the nothing-to-migrate second
+  # on one database, and `stale`, the stale CATALOG_VERSION boot on a fresh one. The booted image is the
+  # `deploy-image` artifact a deploy loads from the push-to-main run (scripts/server-image.sh): a push
+  # to main runs the rehearsal even when the merge queue's build of the commit already did
+  # (.github/ci/main_scope.py's ALWAYS). The dependencies and the boots were jobs of their own, which
+  # made this the last thing half of the Rust runs waited for (#9544).
   db-deploy-crates:
     name: db (deploy image crates)
-    needs: [changes, db-deploy-deps]
+    needs: [changes, gate]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2046,8 +2034,8 @@ jobs:
           REHEARSAL_CACHE_TO: type=gha,mode=max,scope=deploy-rehearsal
         run: sh crates/server/tests/deploy/rehearse.sh
 
-  db-deploy-image:
-    name: db (deploy image)
+  db-deploy-boot:
+    name: db (deploy rehearsal)
     needs: [changes, db-deploy-crates]
     if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
     runs-on: ubuntu-latest
@@ -2063,6 +2051,20 @@ jobs:
           REHEARSAL_CACHE_FROM: type=gha,scope=deploy-rehearsal
           REHEARSAL_CACHE_TO: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/_staging') && 'type=gha,mode=max,scope=deploy-rehearsal' || '' }}
         run: sh crates/server/tests/deploy/rehearse.sh
+      - name: pre-pull postgres
+        run: sh scripts/pull-image.sh postgres:16
+      - id: migrate
+        name: deploy rehearsal (migrate)
+        env:
+          REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
+          REHEARSAL_BOOT: migrate
+        run: sh crates/server/tests/deploy/rehearse.sh
+      - name: deploy rehearsal (stale)
+        if: ${{ !cancelled() && steps.migrate.outcome != 'skipped' }}
+        env:
+          REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
+          REHEARSAL_BOOT: stale
+        run: sh crates/server/tests/deploy/rehearse.sh
       - uses: actions/upload-artifact@v7
         with:
           name: deploy-image
@@ -2070,35 +2072,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  db-deploy-boot:
-    name: db (deploy rehearsal)
-    needs: [changes, db-deploy-image]
-    if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.db_deploy == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: deploy-image
-          path: ${{ runner.temp }}
-      - name: pre-pull postgres
-        run: sh scripts/pull-image.sh postgres:16
-      - name: deploy rehearsal (migrate)
-        env:
-          REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
-          REHEARSAL_BOOT: migrate
-        run: sh crates/server/tests/deploy/rehearse.sh
-      - name: deploy rehearsal (stale)
-        if: ${{ !cancelled() }}
-        env:
-          REHEARSAL_LOAD_IMAGE: ${{ runner.temp }}/deploy-image.tar
-          REHEARSAL_BOOT: stale
-        run: sh crates/server/tests/deploy/rehearse.sh
-
   db:
     name: db
-    needs: [changes, db-suite, db-deploy-deps, db-deploy-crates, db-deploy-image, db-deploy-boot]
+    needs: [changes, db-suite, db-deploy-crates, db-deploy-boot]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2110,12 +2086,10 @@ jobs:
           DB_DEPLOY: ${{ needs.changes.outputs.db_deploy }}
           SUITES: ${{ needs.db-suite.result }}
           SUITES_MATRIX: ${{ needs.changes.outputs.db_suites }}
-          DEPS: ${{ needs.db-deploy-deps.result }}
           CRATES: ${{ needs.db-deploy-crates.result }}
-          IMAGE: ${{ needs.db-deploy-image.result }}
           DEPLOY: ${{ needs.db-deploy-boot.result }}
         run: |
-          echo "full=$FULL db=$DB db_deploy=$DB_DEPLOY suites=$SUITES deploy-deps=$DEPS deploy-crates=$CRATES deploy-image=$IMAGE deploy=$DEPLOY"
+          echo "full=$FULL db=$DB db_deploy=$DB_DEPLOY suites=$SUITES deploy-crates=$CRATES deploy=$DEPLOY"
           if [ "$FULL" = false ] || [ "$DB" = false ]; then
             echo "nothing the db suites test changed (scripts/ci-scope.sh); super.yml runs them daily"
             exit 0
@@ -2132,9 +2106,7 @@ jobs:
             echo "nothing the deploy rehearsal tests changed (scripts/ci-scope.sh); super.yml runs it daily"
             exit 0
           fi
-          test "$DEPS" = success
           test "$CRATES" = success
-          test "$IMAGE" = success
           test "$DEPLOY" = success
 
   # ------------------------------------------------------------------------------------------------

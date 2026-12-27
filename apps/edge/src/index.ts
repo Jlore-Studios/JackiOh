@@ -11,6 +11,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { ALERT_WINDOW_MS } from "./alertConstants.ts";
 import { canTell, tell } from "./alerts.ts";
 import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
+import { ROBLOX_PROFILE_PATH, answersRobloxProfile, robloxProfile } from "./roblox.ts";
 import {
   AWAKE_PATH,
   DAILY_NEXT_PATH,
@@ -539,6 +540,8 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     withSecurityHeaders(answer.headers);
     return answer;
   }
+  // R9324004: no server route either, and wakes nothing.
+  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) return robloxProfile(request, env);
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
   if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))
     return notFound();

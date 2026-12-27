@@ -7,4 +7,10 @@
   "battlegrounds-026": { trigger: { motif: "bless" } }, // Plagiarized: Version History
   "battlegrounds-027": "none: it acts between combats, where no card effect plays", // Coupon Clipper
   "battlegrounds-028": "none: it acts between combats, where no card effect plays", // Exchange Student
+  "battlegrounds-039": { death: { motif: "conjure" } }, // Litter Runt
+  "battlegrounds-039-1": "none: vanilla", // Runt
+  "battlegrounds-040": "none: it acts in the shop, where no card effect plays", // Alpha's Understudy
+  "battlegrounds-041": { trigger: { motif: "radiance" } }, // Apex Committee
+  "battlegrounds-042": "none: it acts in the shop, where no card effect plays", // Salvage Tug
+  "battlegrounds-043": "none: what it does shows on the Starship as it launches", // Keel Layer
 }

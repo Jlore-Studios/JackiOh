@@ -40,7 +40,8 @@ use jackioh_server::db::store::{
 use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
-    LADDER_TOP, Ladder, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order, visible_rank,
+    LADDER_TOP, Ladder, PlacedCounts, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order,
+    visible_rank,
 };
 use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
@@ -1206,7 +1207,8 @@ mod codes {
         );
         assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now - 5)), Some(now));
         assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now + 1)), None);
-        assert_eq!(q!(harness, codes_count_attempts_by_ip(&ip_hash, now - 60_000)), 2);
+        // R9578000: the address's count leaves the redemption that worked out.
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip(&ip_hash, now - 60_000)), 1);
     }
 
     /// §9.8's watch: `accounts` counts distinct profiles; rows come back ordered by hash.
@@ -1455,6 +1457,31 @@ mod redeem {
         assert_eq!(status_of(harness, &profile.id).await, "pending");
     }
 
+    /// §9.4 step 3: a good redemption is not a guess, so it never counts against its address.
+    async fn r9578000_only_failed_attempts_count_against_an_ip_hash(harness: &StoreHarness) {
+        let code = mint(harness, json!({ "maxUses": 99 })).await;
+        let good = Some(code.code_hash.as_str());
+        let ip_hash = format!("ip-{}", id());
+        for n in 1..=25 {
+            let profile = pending_profile(harness, None).await;
+            assert_eq!(redeem_with(harness, &profile.id, good, &ip_hash).await, "ok", "redemption {n}");
+        }
+        for n in 1..=21 {
+            let profile = pending_profile(harness, None).await;
+            let missing = code_hash();
+            assert_eq!(
+                redeem_with(harness, &profile.id, Some(missing.as_str()), &ip_hash).await,
+                "invalid_code",
+                "failure {n}"
+            );
+        }
+
+        let next = pending_profile(harness, None).await;
+        assert_eq!(redeem_with(harness, &next.id, good, &ip_hash).await, "rate_limited_ip");
+        assert_eq!(status_of(harness, &next.id).await, "pending");
+        assert_eq!(uses_of(harness, &code.code_hash).await, 25);
+    }
+
     /// R4131000: the operator's pause; `api/codes.rs` mirrors it so no request reaches here.
     async fn refuses_every_redemption_while_the_database_s_redemption_switch_is_off(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
@@ -1538,6 +1565,7 @@ mod redeem {
         refuses_a_pending_account_whose_email_is_not_verified,
         rate_limits_a_profile_past_its_hourly_attempts_and_logs_nothing_more,
         rate_limits_an_ip_hash_past_its_hourly_attempts,
+        r9578000_only_failed_attempts_count_against_an_ip_hash,
         refuses_every_redemption_while_the_database_s_redemption_switch_is_off,
         bans_and_unbans_a_profile,
         answers_circuit_open_from_the_store_method_and_restores,
@@ -6839,7 +6867,7 @@ mod profiles_remove {
         assert!(q!(harness, tickets_open_for_profile(&gone.id)).is_none());
         assert!(q!(harness, rooms_get("QWERTZ")).is_none());
         assert_eq!(q!(harness, codes_count_attempts_by_profile(&gone.id, now - 60_000)), 0);
-        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-gone", now - 60_000)), 1);
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-gone", now - 60_000)), 1);
 
         assert_eq!(q!(harness, matches_actions(&match_id)).len(), 1);
         assert!(q!(harness, results_get_by_match(&match_id)).is_some());
@@ -7389,8 +7417,8 @@ mod purge_expired {
             j(&purged),
             json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
         );
-        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-old", 0)), 0);
-        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-new", 0)), 1);
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-old", 0)), 0);
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-new", 0)), 1);
         assert!(q!(harness, matches_actions(&old_match)).is_empty());
         assert_eq!(q!(harness, matches_actions(&recent_match)).len(), 1);
         assert_eq!(q!(harness, matches_actions(&live_match)).len(), 1);
@@ -8831,7 +8859,12 @@ mod social {
         let m3 = message(&a.id, &b.id, "gg?", now - 1_000);
         let m4 = message(&a.id, &c.id, "hey", now);
         for row in [&m1, &m2, &m3, &m4] {
-            q!(harness, chat_insert(row));
+            assert!(q!(harness, chat_insert(row)));
+        }
+        // R9566000: an id is one message's, whoever sends it again.
+        for again in [m1.clone(), ChatMessageRow { id: m1.id.clone(), ..message(&c.id, &a.id, "mine", now) }]
+        {
+            assert!(!q!(harness, chat_insert(&again)));
         }
         assert!(call!(harness, chat_insert(&message(&a.id, &b.id, "", now))).is_err());
         let too_long = "x".repeat(jackioh_server::config::CHAT_MAX_CHARS + 1);
@@ -10847,6 +10880,55 @@ mod economy {
         assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-new")), None);
     }
 
+    /// R9566000: what a claim answered is kept with its own settled seed, once, goes back with the
+    /// transaction that wrote it, and reads back as written.
+    async fn r9566000_a_practice_answer_is_kept_once_and_only_on_a_settled_seed(harness: &StoreHarness) {
+        let [owner, other] = pending_profiles(harness).await;
+        let now = harness.now();
+        let held: PracticeSeed = from(json!({
+            "seed": "seed-answered", "profileId": owner.id, "issuedAt": now, "claimedAt": null,
+            "setup": {
+                "difficulty": "easy", "humanSeat": "p1", "deck": { "kind": "random", "lean": null },
+                "lastBoard": [], "catalogVersion": "v-contract",
+            },
+        }));
+        q!(harness, economy_practice_seed_insert(&held));
+        let answer = json!({ "paid": true, "jlore": 5, "tracks": [{ "setId": "core", "levels": [] }] });
+        let keep = |profile_id: String, answer: Value| async move {
+            q!(harness, economy_practice_seed_answer(&profile_id, "seed-answered", &answer))
+        };
+        let kept = || async {
+            must(q!(harness, economy_practice_seed_get(&owner.id, "seed-answered")), "the seed")
+                .settled
+                .and_then(|settled| settled.answer)
+        };
+        assert!(!keep(owner.id.clone(), answer.clone()).await, "{}: an open seed", harness.name);
+        let claim = practice_claim();
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-answered", now, &claim)));
+        assert!(!keep(owner.id.clone(), answer.clone()).await, "{}: an unsettled claim", harness.name);
+        {
+            let mut t = harness.db.begin(None).await.expect("begin");
+            let paid = PracticeOutcome::Paid;
+            assert!(must(
+                t.economy_practice_seed_settle(&owner.id, "seed-answered", paid, now).await.ok(),
+                "ok"
+            ));
+            assert!(must(
+                t.economy_practice_seed_answer(&owner.id, "seed-answered", &answer).await.ok(),
+                "ok"
+            ));
+            // Dropped without a commit: the mark and the answer go together.
+        }
+        assert_eq!(kept().await, None);
+        let paid = PracticeOutcome::Paid;
+        assert!(q!(harness, economy_practice_seed_settle(&owner.id, "seed-answered", paid, now)));
+        assert_eq!(kept().await, None);
+        assert!(!keep(other.id.clone(), answer.clone()).await, "{}: another's seed", harness.name);
+        assert!(keep(owner.id.clone(), answer.clone()).await);
+        assert!(!keep(owner.id.clone(), json!({ "paid": false })).await, "{}: a second answer", harness.name);
+        assert_eq!(kept().await, Some(answer));
+    }
+
     /// R1483000: the day's `game` Jlore sums the profile's own `game` rows with `at` in the half-open
     /// window, with one reference's share beside it; a quest's, a track's, a pack's and another
     /// profile's rows are apart.
@@ -11212,7 +11294,7 @@ mod economy {
         let settled = must(held("seed-mine").await, "seed-mine");
         assert_eq!(
             (settled.claim, settled.settled),
-            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at }))
+            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at, answer: None }))
         );
         assert!(!q!(
             harness,
@@ -12184,6 +12266,7 @@ mod economy {
         r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses,
         r2379000_a_practice_seed_release_deletes_only_the_owners_unclaimed_seed,
         r2422000_a_practice_claim_is_kept_until_it_settles_once,
+        r9566000_a_practice_answer_is_kept_once_and_only_on_a_settled_seed,
         r4317001_the_practice_seeds_purge_deletes_every_accounts_lapsed_unclaimed_and_settled_seeds,
         r1827000_a_new_account_owns_no_portrait_until_one_is_granted_on_no_card,
         r2124000_an_idempotency_key_keeps_one_answer_per_account_and_sweeps,
@@ -13133,6 +13216,71 @@ mod dev_dashboard {
         assert!(q!(harness, admin_rating_grants_of(&dev.id)).is_empty());
     }
 
+    /// R606, #9579: the counts are the whole season's by the shared `counts`, for each rating: over bots
+    /// (R640000), a banned account (R3290000), a hand-set rating on each kind of server, rows still placing,
+    /// a rating level with another, ids left out, and the other ladder's rows.
+    async fn r606_the_placed_counts_are_the_whole_seasons(harness: &StoreHarness) {
+        let people: [Profile; 7] = active_profiles(harness).await;
+        let now = harness.now();
+        let season: Season = from(json!({ "id": "v9.9", "patchVersion": "v9.9.1", "startedAt": now }));
+        q!(harness, ranked_create_season(&season));
+        let row = |profile_id: &str, format: Ladder, ladder: Option<i32>| SeasonRank {
+            format,
+            games: 10,
+            ladder,
+            ..fresh_rank(&season.id, profile_id, now)
+        };
+        for (n, person) in people.iter().enumerate() {
+            // The last is still placing.
+            let ladder = (n < 6).then_some(20);
+            q!(harness, ranked_put_rank(&row(&person.id, Ladder::Constructed, ladder)));
+            let rating = 1000.0 + 100.0 * (n / 2) as f64;
+            q!(harness, profiles_set_glicko(&person.id, Ladder::Constructed, &glicko(rating)));
+            q!(harness, profiles_set_glicko(&person.id, Ladder::Random, &glicko(3000.0)));
+        }
+        q!(harness, ranked_put_rank(&row(&people[0].id, Ladder::Random, Some(20))));
+        q!(harness, profiles_set_status(&people[1].id, status("banned")));
+        q!(
+            harness,
+            admin_hand_set_keep(&HandSetRating {
+                profile_id: people[2].id.clone(),
+                ladder: Ladder::Constructed,
+                earned: glicko(1000.0),
+                set_at: now,
+            })
+        );
+        let bot = super::bots::new_bot(2, now - 1_000, 1000.0);
+        q!(harness, bots_create(&bot));
+        q!(harness, ranked_put_rank(&row(&bot.profile_id, Ladder::Constructed, Some(20))));
+
+        let out = vec![people[5].id.clone(), id(), String::new()];
+        for ladder in Ladder::ALL {
+            let whole = q!(harness, ranked_standings(&season.id, ladder));
+            for strict in [false, true] {
+                for excluding in [&[] as &[String], &out] {
+                    let placed: Vec<f64> = whole
+                        .iter()
+                        .filter(|standing| {
+                            standing.rank.ladder.is_some()
+                                && jackioh_server::ranked::board::counts(standing, strict)
+                                && !excluding.contains(&standing.rank.profile_id)
+                        })
+                        .map(|standing| standing.rating)
+                        .collect();
+                    let ratings = [1100.0, 1150.0];
+                    let counted =
+                        q!(harness, ranked_placed_counts(&season.id, ladder, ratings, excluding, strict));
+                    let expected = ratings.map(|rating| PlacedCounts::of(rating, &placed));
+                    assert_eq!(counted, expected, "{}: {ladder:?}, strict {strict}", harness.name);
+                }
+            }
+        }
+        let every =
+            q!(harness, ranked_placed_counts(&season.id, Ladder::Constructed, [1100.0, 1150.0], &[], false));
+        assert_eq!(every[0], PlacedCounts { total: 5, below: 1, level: 2 }, "{}", harness.name);
+        assert_eq!(every[1], PlacedCounts { total: 5, below: 3, level: 0 }, "{}", harness.name);
+    }
+
     async fn r3074001_standings_mark_a_hand_set_ladder(harness: &StoreHarness) {
         let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
@@ -13260,6 +13408,7 @@ mod dev_dashboard {
         audit_pages_by_since_and_until,
         r3074001_a_hand_set_rating_keeps_the_first_earned_one_and_clears_once,
         r3074001_standings_mark_a_hand_set_ladder,
+        r606_the_placed_counts_are_the_whole_seasons,
         r3074003_posts_are_kept_listed_and_taken_down_once,
     );
 }
@@ -17220,6 +17369,43 @@ mod r7862000_bot_people {
         }
     }
 
+    /// R608, R9579000: a noted peak keeps the better of the two and leaves the row's other fields as they
+    /// were; the token's own row, written from an older read, keeps it too.
+    async fn r7862004_a_tokens_noted_peak_keeps_the_best_and_nothing_else_moves(harness: &StoreHarness) {
+        let [owner] = active_profiles::<1>(harness).await;
+        let token = id();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        let season = "s-9579";
+        let row = PeopleRankRow {
+            rank: SeasonRank { games: 7, wins: 7, ladder: Some(100), ..fresh_rank(season, &token, 5) },
+            profile_id: owner.id.clone(),
+        };
+        let ladder = Ladder::Constructed;
+        q!(harness, bot_people_note_peak_jlorious(season, ladder, &token, 9));
+        assert_eq!(q!(harness, bot_people_rank_get(season, ladder, &token)), None, "{}", harness.name);
+        q!(harness, bot_people_rank_put(&row));
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, ladder, &token)),
+            Some(row.clone()),
+            "{}: no peak on either side stays none",
+            harness.name
+        );
+        let with_peak = |peak: i32| PeopleRankRow {
+            rank: SeasonRank { peak_jlorious: Some(peak), ..row.rank.clone() },
+            ..row.clone()
+        };
+        for (noted, kept) in [(9, 9), (4, 4), (30, 4)] {
+            q!(harness, bot_people_note_peak_jlorious(season, ladder, &token, noted));
+            let held = q!(harness, bot_people_rank_get(season, ladder, &token));
+            assert_eq!(held, Some(with_peak(kept)), "{}: {noted} noted", harness.name);
+        }
+        for (written, kept) in [(row.clone(), 4), (with_peak(12), 4), (with_peak(2), 2)] {
+            q!(harness, bot_people_rank_put(&written));
+            let held = q!(harness, bot_people_rank_get(season, ladder, &token));
+            assert_eq!(held, Some(with_peak(kept)), "{}", harness.name);
+        }
+    }
+
     async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
         let [owner, reporter] = active_profiles::<2>(harness).await;
         let (token, game, other_game) = (id(), id(), id());
@@ -17272,6 +17458,7 @@ mod r7862000_bot_people {
             harness.name
         );
         assert!(q!(harness, bot_challenges_of(&["not-a-uuid".to_string()])).is_empty(), "{}", harness.name);
+        assert!(q!(harness, bot_challenges_of(&[])).is_empty(), "{}", harness.name);
     }
 
     async fn r8982000_me_reads_names_the_bot_of_the_current_game(harness: &StoreHarness) {
@@ -17352,6 +17539,7 @@ mod r7862000_bot_people {
         r7862009_seat_bindings_and_ticket_terms_round_trip,
         r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
+        r7862004_a_tokens_noted_peak_keeps_the_best_and_nothing_else_moves,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,
     );

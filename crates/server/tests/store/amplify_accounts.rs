@@ -1,6 +1,7 @@
 //! #9323: `db::amplify::account_seen`, on the Amplify half alone: Supabase has no such table.
 
-use jackioh_server::db::amplify::{SeenAccount, account_seen};
+use jackioh_server::config::SECOND_FACTOR_PROOF_SECONDS;
+use jackioh_server::db::amplify::{Accounts, SeenAccount, account_seen};
 use jackioh_server::db::kind::query_text;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
@@ -188,5 +189,90 @@ async fn amplifys_data_api_can_read_write_and_call_nothing_of_ours() {
     .expect("the grants");
     assert!(tables > 50, "{tables} tables");
     assert_eq!(open, Vec::<String>::new());
+    pool.close().await;
+}
+
+/// What a deletion asks Amplify to remove (`auth::amplify`): its own id for our player.
+#[tokio::test]
+async fn r9324000_our_player_is_found_again_by_our_id() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    not_in_amplify(&url, "zOurs%").await;
+    let pool = emptied(&url).await;
+    let auth_id = "zOurs000000000000000000000000000";
+    in_amplify(&url, auth_id).await;
+    let accounts = Accounts::Pg(pool.clone());
+    let ours =
+        accounts.seen(&seen(auth_id, "ours@example.test", true)).await.expect("the write").expect("our id");
+    assert_eq!(accounts.auth_id_of(&ours).await.expect("the read").as_deref(), Some(auth_id));
+    let nobody = "00000000-0000-4000-8000-000000000000";
+    assert_eq!(accounts.auth_id_of(nobody).await.expect("the read"), None);
+    not_in_amplify(&url, "zOurs%").await;
+    assert_eq!(accounts.auth_id_of(&ours).await.expect("the read"), None, "deleted in Amplify");
+    pool.close().await;
+}
+
+/// R9324002's rows: a secret confirmed by its first code, each code good once, and all of it gone with the
+/// app or the account.
+#[tokio::test]
+async fn r9324002_a_proof_is_one_sessions_and_a_code_is_used_once() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    not_in_amplify(&url, "zApp%").await;
+    let pool = emptied(&url).await;
+    let auth_id = "zApp0000000000000000000000000000";
+    in_amplify(&url, auth_id).await;
+    let accounts = Accounts::Pg(pool.clone());
+    let user =
+        accounts.seen(&seen(auth_id, "app@example.test", true)).await.expect("the write").expect("our id");
+    let (one, two) = ([1u8; 32], [2u8; 32]);
+    let now = 1_800_000_000_000;
+    let state = async |session, now| {
+        let state = accounts.factor_state(&user, session, now).await.expect("the read");
+        (state.on, state.proved)
+    };
+
+    assert!(accounts.start_factor(&user, b"first").await.expect("the write"));
+    assert!(
+        accounts.start_factor(&user, b"second").await.expect("the write"),
+        "never confirmed, so replaced"
+    );
+    assert_eq!(state(&one, now).await, (false, false));
+    assert!(
+        !accounts.prove_factor(&user, b"first", 9, &one, now).await.expect("the write"),
+        "a replaced secret"
+    );
+    assert!(accounts.prove_factor(&user, b"second", 9, &one, now).await.expect("the write"));
+    assert_eq!((state(&one, now).await, state(&two, now).await), ((true, true), (true, false)));
+    assert!(!accounts.start_factor(&user, b"third").await.expect("the write"), "confirmed, so kept");
+    assert_eq!(accounts.factor_secret(&user).await.expect("the read").as_deref(), Some(&b"second"[..]));
+
+    let (first, second) = tokio::join!(
+        accounts.prove_factor(&user, b"second", 10, &two, now),
+        accounts.prove_factor(&user, b"second", 10, &two, now),
+    );
+    assert_ne!(first.expect("the write"), second.expect("the write"), "one use of a code, not two at once");
+
+    let later = now + SECOND_FACTOR_PROOF_SECONDS * 1000;
+    assert_eq!(state(&one, later).await, (true, false), "out of date");
+    assert!(accounts.prove_factor(&user, b"second", 11, &one, later).await.expect("the write"));
+    let kept: i64 = sqlx::query_scalar("select count(*) from app.session_proofs")
+        .fetch_one(&pool)
+        .await
+        .expect("a count");
+    assert_eq!(kept, 1, "the proofs out of date went");
+
+    accounts.remove_factor(&user).await.expect("the delete");
+    assert_eq!(state(&one, later).await, (false, false));
+    assert!(accounts.start_factor(&user, b"again").await.expect("the write"));
+    assert!(accounts.prove_factor(&user, b"again", 12, &one, later).await.expect("the write"));
+    not_in_amplify(&url, "zApp%").await;
+    let left: i64 = sqlx::query_scalar(
+        "select (select count(*) from app.second_factors) + (select count(*) from app.session_proofs)",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("a count");
+    assert_eq!(left, 0, "gone with the account");
     pool.close().await;
 }

@@ -17,6 +17,7 @@ import {
   type UnitView,
 } from "@jackioh/shared";
 
+import { pastVersionOf, versionedName } from "../cards/fused.ts";
 import { glitchInfo, isGlitch } from "../cards/glitch.ts";
 import { useKept } from "./useKept.ts";
 import type { RolledPower } from "../wire/generated/RolledPower.ts";
@@ -65,12 +66,13 @@ function buildLookup(defs: CardDefs): CardLookup {
 
 /**
  * R8688000: a definition the view hands over whole (`PendingOption.face`, a past version under its card's
- * id) read as a lookup reads one, so it is drawn with its own stats and text rather than the catalog's.
+ * id) read as a lookup reads one, so it is drawn with its own stats and text rather than the catalog's. R9534000: a
+ * past version's name ends with its version: its id's, or `past` where the view hands it over under its card's id.
  */
-export function infoOfDef(defId: string, def: CardDef, radiant: boolean): CardInfo {
+export function infoOfDef(defId: string, def: CardDef, radiant: boolean, past: string | null = pastVersionOf(defId)): CardInfo {
   const face = radiant ? def.radiant : def.base;
   const info: CardInfo = {
-    name: def.name,
+    name: past === null ? def.name : versionedName(def.name, past),
     // B2.7: a face with its own type is that type (Classic+ #22's Radiant Field Trap).
     type: face.type ?? def.type,
     // B3.4: the face's `{key}` numbers filled in with its printed values; a raw placeholder never shows.
@@ -86,9 +88,9 @@ export function infoOfDef(defId: string, def: CardDef, radiant: boolean): CardIn
 }
 
 /** `useCardInfo`, or the definition an option hands over whole (R8688000), which wins. */
-export function useOptionCardInfo(defId: string, radiant: boolean, face: CardDef | undefined): CardInfo {
+export function useOptionCardInfo(defId: string, radiant: boolean, face: CardDef | undefined, past?: string): CardInfo {
   const info = useCardInfo(defId, radiant);
-  return face === undefined ? info : infoOfDef(defId, face, radiant);
+  return face === undefined ? info : infoOfDef(defId, face, radiant, past ?? null);
 }
 
 /** What to show when no catalog is loaded: the def id, never a guess at a name. */

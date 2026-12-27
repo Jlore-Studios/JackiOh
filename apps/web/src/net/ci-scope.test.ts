@@ -905,6 +905,9 @@ describe("scripts/ci-scope.sh", () => {
   it("runs web, and nothing else, for infra/cloudflare.json, which the Worker's, the dashboard's and the deploy's config tests read", () => {
     expect(onFor("infra/cloudflare.json")).toEqual(["full", "web"]);
   });
+  it("#9324 runs web, and nothing else, for infra/amplify/amplify.jsonc, which the Worker's amplify.test.ts reads", () => {
+    expect(onFor("infra/amplify/amplify.jsonc")).toEqual(["full", "web"]);
+  });
   it("runs the server's group, and nothing else, for infra/supabase.json, which export_config.rs reads", () => {
     expect(onFor("infra/supabase.json")).toEqual(["full", "rust_server"]);
   });

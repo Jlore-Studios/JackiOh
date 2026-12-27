@@ -5,8 +5,9 @@ use std::future::Future;
 use std::pin::Pin;
 use std::task::Poll;
 
-use jackioh_server::config::STARTER_CARDS;
-use jackioh_server::db::store::{Db, MatchActionRow, Tx};
+use jackioh_server::config::{STARTER_CARDS, USERNAME_DEFAULT_BASE};
+use jackioh_server::db::store::{Db, MatchActionRow, Tx, UsernameClaim, UsernameClaimOutcome};
+use jackioh_server::username::username_key;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -1051,6 +1052,7 @@ mod concurrency {
     use jackioh_server::config::QUEST_REPLACES_PER_DAY;
     use jackioh_server::economy::quests::{ReplaceOutcome, quest_interval_ms, replace_quest, top_up_quests};
     use jackioh_server::economy::store::QuestGrant;
+    use sqlx::postgres::PgConnection;
 
     async fn claim_room(db: &Db, code: &str, guest: &str, match_id: String, at: i64) -> bool {
         once!(db, Some(guest), |tx| tx.rooms_claim(code, guest, &match_id, at))
@@ -1295,6 +1297,115 @@ mod concurrency {
             tx.commit().await?;
             Ok(won)
         })
+    }
+
+    /// A sign-up on `conn`, in whatever transaction it has open: the `Player#n` it was given.
+    async fn sign_up_on(conn: &mut PgConnection) -> i32 {
+        let id: uuid::Uuid = sqlx::query_scalar(jackioh_server::db::kind::query_text(
+            "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id",
+        ))
+        .bind(format!("{}@example.test", uuid()))
+        .fetch_one(&mut *conn)
+        .await
+        .expect("insert the auth user");
+        sqlx::query_scalar("select username_tag from public.profiles where id = $1")
+            .bind(id)
+            .fetch_one(conn)
+            .await
+            .expect("the new account's number")
+    }
+
+    fn player_claim(profile_id: &str, expected_tag: Option<i64>) -> UsernameClaim {
+        UsernameClaim {
+            profile_id: profile_id.to_string(),
+            base: USERNAME_DEFAULT_BASE.to_string(),
+            key: username_key(USERNAME_DEFAULT_BASE),
+            expected_tag,
+            at: now_ms(),
+            cooldown_ms: 0,
+        }
+    }
+
+    /// Bare `Player` held by the first account, which frees `#1`; answers the second account, `Player#2`.
+    async fn beside_a_bare_player(ctx: &Ctx) -> String {
+        let (first, second) = (ctx.active_profile().await, ctx.active_profile().await);
+        let bare = once!(ctx.db, Some(first.as_str()), |tx| tx
+            .profiles_claim_username(&player_claim(&first, None)))
+        .expect("profiles.claimUsername");
+        assert_eq!(bare, UsernameClaimOutcome::Claimed { tag: None });
+        second
+    }
+
+    #[tokio::test]
+    async fn r1434_many_sign_ups_at_once_get_different_numbers() {
+        const CONNECTIONS: u32 = 16;
+        const EACH: usize = 25;
+        let Some(ctx) = setup().await else { return };
+        let racing_pool = ctx.racing(CONNECTIONS).await;
+        let taken = join_all(
+            (0..CONNECTIONS)
+                .map(|_| async {
+                    let mut conn = racing_pool.acquire().await.expect("a connection");
+                    let mut tags = Vec::new();
+                    for _ in 0..EACH {
+                        tags.push(sign_up_on(&mut conn).await);
+                    }
+                    tags
+                })
+                .collect(),
+        )
+        .await;
+        let mut tags: Vec<i32> = taken.into_iter().flatten().collect();
+        tags.sort_unstable();
+        // Each number stepped over was being taken, so none is left out.
+        assert_eq!(tags, (1..=400).collect::<Vec<i32>>());
+        racing_pool.close().await;
+        ctx.finish().await;
+    }
+
+    #[tokio::test]
+    async fn r1434_a_claim_waits_for_the_sign_up_taking_its_number() {
+        let Some(ctx) = setup().await else { return };
+        let claimer = beside_a_bare_player(&ctx).await;
+        let racing_pool = ctx.racing(2).await;
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
+
+        let mut signing_up = racing_pool.begin().await.expect("a second connection");
+        assert_eq!(sign_up_on(&mut signing_up).await, 1);
+        let claim = tokio::spawn(async move {
+            once!(racing, Some(claimer.as_str()), |tx| tx
+                .profiles_claim_username(&player_claim(&claimer, Some(1))))
+        });
+        until_waiting(&ctx).await;
+        assert!(!claim.is_finished(), "the claim answered before the sign-up ended");
+        signing_up.commit().await.expect("the sign-up commits");
+
+        // `#2` is the claimer's own, so it is free to them.
+        let outcome = claim.await.expect("the claim's task").expect("the claim");
+        assert_eq!(outcome, UsernameClaimOutcome::Changed { tag: Some(2) });
+        racing_pool.close().await;
+        ctx.finish().await;
+    }
+
+    #[tokio::test]
+    async fn r1434_a_sign_up_steps_over_a_number_being_claimed() {
+        let Some(ctx) = setup().await else { return };
+        let claimer = beside_a_bare_player(&ctx).await;
+
+        let mut claiming = ctx.db.begin(Some(claimer.as_str())).await.expect("the claim's transaction");
+        let outcome = claiming
+            .profiles_claim_username(&player_claim(&claimer, Some(1)))
+            .await
+            .expect("profiles.claimUsername");
+        assert_eq!(outcome, UsernameClaimOutcome::Claimed { tag: Some(1) });
+
+        let mut signing_up = ctx.admin.begin().await.expect("a second connection");
+        sqlx::query("set local lock_timeout = '2s'").execute(&mut *signing_up).await.expect("lock_timeout");
+        // `#1` is being claimed, and `#2` is the claimer's until the claim commits.
+        assert_eq!(sign_up_on(&mut signing_up).await, 3);
+        signing_up.commit().await.expect("the sign-up commits beside the open claim");
+        claiming.commit().await.expect("the claim commits");
+        ctx.finish().await;
     }
 
     /// R9573000: so two claims of overlapping pairs meet at the same ticket first.

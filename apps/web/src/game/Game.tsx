@@ -234,6 +234,12 @@ export type GameProps = {
    * back link and a rank line (a match, a replay, a watch) opts in; the Duos board keeps its own bar.
    */
   phoneRailTop?: boolean;
+  /**
+   * R9625000: an upright phone's replay draws its transport under the board (`replay/ReplayPlayer.tsx`), so the
+   * control bar is the board's first row, holding `boardRail`, the log, ⋯ and the gear, and no End turn is drawn:
+   * a replay has no turn to end. The result chip then sits over the foot of the field.
+   */
+  transportBelow?: boolean;
   /** DR14 (#2706): route chrome drawn beside each hero, as `boardRail` is in the rail (a dungeon run's relics). */
   heroAside?: HeroAside;
   /** A route warning mounted in the board rail. */
@@ -364,6 +370,7 @@ export default function Game({
   turnNote,
   boardRail,
   phoneRailTop = false,
+  transportBelow = false,
   heroAside,
   boardNotice,
   emotes,
@@ -1148,7 +1155,10 @@ export default function Game({
       className="game"
       ref={attach}
       data-testid="game"
+      // R9586000: a board refuses the browser's page translation, on any path (a replay opens on `/replays`).
+      translate="no"
       data-rail-top={railTop ? "true" : undefined}
+      data-transport-below={transportBelow ? "true" : undefined}
       data-replay={replay ? "true" : undefined}
       data-lethal-hint={lethalShown ? "true" : undefined}
       data-viewer={shown.viewer}
@@ -1206,6 +1216,7 @@ export default function Game({
         turnNote={turnNote}
         chipHostRef={setChipHost}
         boardRail={railTop ? undefined : boardRail}
+        transportBelow={transportBelow}
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}
         showOfferDraw={showOfferDraw}

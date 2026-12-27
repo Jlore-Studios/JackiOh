@@ -10,9 +10,9 @@
 use indexmap::IndexMap;
 use jackioh_engine::state::{Slumber, StarshipMemory};
 use jackioh_engine::wire::{
-    AnimatedView, BackrowView, CardDef, CardElement, CardMark, CardType, CardView, CopiedTextView,
-    Enchantment, HeroicView, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag, TallyView, Tuning,
-    UnitView,
+    AnimatedView, AttacksView, BackrowView, CardDef, CardElement, CardMark, CardType, CardView,
+    CopiedTextView, Enchantment, HeroicView, Keyword, PlayerView, PreviewValue, QuestView, SideView, Tag,
+    TallyView, Tuning, UnitView,
 };
 use serde::{Deserialize, Serialize};
 
@@ -154,6 +154,9 @@ pub struct LiveCard {
     pub grants: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
+    pub attacks: Option<AttacksView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_reason: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -245,6 +248,7 @@ impl From<&UnitView> for LiveCard {
             frozen_forever: unit.frozen_forever,
             starship: unit.starship.clone(),
             grants: unit.grants.clone(),
+            attacks: unit.attacks,
             attack_reason: unit.attack_reason.clone(),
             switch_reason: unit.switch_reason.clone(),
             tallies: unit.tallies.clone(),
@@ -419,6 +423,7 @@ pub fn live_source(
     if unit {
         in_play.heroic = card.heroic.clone();
         in_play.grants = card.grants.clone().filter(|list| !list.is_empty());
+        in_play.attacks = card.attacks;
         in_play.attack_reason = card.attack_reason.clone();
         // R3821000: and why it cannot switch, said once where it repeats the attack reason.
         in_play.switch_reason = card
@@ -760,6 +765,7 @@ mod tests {
             "frozenForever": true,
             "starship": { "pieces": [] },
             "grants": ["g"],
+            "attacks": { "left": 1, "of": 2 },
             "attackReason": "why",
             "switchReason": "why not",
             "tallies": [{ "defId": "trainingground-031", "value": 1, "goal": 3 }],
@@ -776,6 +782,7 @@ mod tests {
             "frozenForever",
             "starship",
             "grants",
+            "attacks",
             "attackReason",
             "switchReason",
             "tallies",

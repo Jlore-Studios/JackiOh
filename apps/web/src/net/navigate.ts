@@ -501,14 +501,30 @@ export function isBoardPath(path: string): boolean {
   );
 }
 
+/** R9586000: the live screens, which refuse the browser's page translation. Every other path stays translatable. */
+export function isLivePath(path: string): boolean {
+  return (
+    isBoardPath(path) ||
+    seriesIdOf(path) !== null ||
+    lobbyCodeOf(path) !== null ||
+    (isPuzzlesPath(path) && path !== paths.puzzlesLeaderboards) ||
+    path === paths.dungeon ||
+    path === paths.assault ||
+    path === paths.tower ||
+    path === paths.towerInfiniteAssault ||
+    path === paths.fxGallery
+  );
+}
+
 // `/login` takes only exact expiry and reset tokens: a URL carries no destination, message or address (B35, R193).
 
-export type LoginReason = "expired";
+/** `passwordSaved`: a reset that signed nobody in (R9324005). */
+export type LoginReason = "expired" | "passwordSaved";
 export type LoginEntryMode = "forgot";
 
 export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode } = {}): string {
   const query = new URLSearchParams();
-  if (options.reason === "expired") query.set("reason", "expired");
+  if (options.reason !== undefined) query.set("reason", options.reason);
   if (options.mode === "forgot") query.set("mode", "forgot");
   const search = query.toString();
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
@@ -568,7 +584,8 @@ function queryValue(search: string, key: string): string | null {
 }
 
 export function loginReasonOf(search: string): LoginReason | null {
-  return queryValue(search, "reason") === "expired" ? "expired" : null;
+  const reason = queryValue(search, "reason");
+  return reason === "expired" || reason === "passwordSaved" ? reason : null;
 }
 
 export function loginModeOf(search: string): LoginEntryMode | null {

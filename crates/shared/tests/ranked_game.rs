@@ -6,7 +6,8 @@ use jackioh_engine::GameOverReason;
 use jackioh_shared::config::{JLORIOUS_SIZE, RATING_DEVIATION_START, STAKE_DOUBLE};
 use jackioh_shared::ranked::board::{SeasonStanding, record_of, standings_of};
 use jackioh_shared::ranked::game::{
-    PeakWrite, RankedSideInput, RateGameInput, RateSide, RatedReason, decide, promotions_since, result_of,
+    PeakWrite, RankedSideInput, RateGameInput, RateSide, RatedReason, decide, decide_among, promotions_since,
+    rated_sides, result_of,
 };
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO, rate_game_scored, widen_for_promotions};
 use jackioh_shared::ranked::ladder::{
@@ -431,4 +432,56 @@ fn r608_the_sides_and_the_bystanders_take_their_new_jlorious_peaks() {
     assert_eq!((peak("a"), peak("b")), (Some(1), Some(2)));
     let write = |id: &str, position: i32| PeakWrite { profile_id: id.to_owned(), position };
     assert_eq!(decision.peaks, vec![write("c", 3), write("e", 5)]);
+}
+
+/// R606, R608: a game decided from the sides' rows, Mythic Grape and up, and the counts of the rest is the game
+/// decided from the whole ladder: over ties with a side's new rating, bots, banned and hand-set rows, rows
+/// still placing, and both sides wherever they stand.
+#[test]
+fn r606_a_game_decided_from_counts_equals_one_decided_from_the_whole_ladder() {
+    use jackioh_shared::ranked::board::counts;
+    use jackioh_shared::ranked::ladder::{PlacedCounts, jlorious_floor};
+    let ladders =
+        [None, Some(0), Some(tier_bottom(2) + 3), Some(jlorious_floor() - 1), Some(jlorious_floor())];
+    for (case, (a_ladder, b_ladder)) in
+        ladders.iter().flat_map(|a| ladders.iter().map(move |b| (*a, *b))).enumerate()
+    {
+        for strict in [false, true] {
+            let sides = || (player("a", glicko(1500.0, 200.0)), player("b", glicko(1450.0, 120.0)));
+            let mut input = game(Vec::new(), sides(), Some((case % 2) as i32));
+            input.strict = strict;
+            let (_, after) = rated_sides(&input);
+            input.standings.push(standing("a", a_ladder, 1500.0));
+            input.standings.push(standing("b", b_ladder, 1450.0));
+            for n in 0..120_i32 {
+                let rating = match n % 6 {
+                    0 => after[0].rating,
+                    1 => after[1].rating,
+                    _ => 1200.0 + f64::from(n * 37 % 600),
+                };
+                let ladder = ladders[usize::try_from(n * 7 % 5).expect("an index")];
+                let mut row = standing(&format!("p-{n:03}"), ladder, rating);
+                row.bot = n % 11 == 0;
+                row.banned = n % 13 == 0;
+                row.hand_set = n % 7 == 0;
+                input.standings.push(row);
+            }
+            let whole = decide(&input);
+
+            let (shown, rest): (Vec<SeasonStanding>, Vec<SeasonStanding>) =
+                input.standings.iter().cloned().partition(|row| {
+                    ["a", "b"].contains(&row.rank.profile_id.as_str())
+                        || row.rank.ladder.is_some_and(|ladder| ladder >= jlorious_floor())
+                });
+            let placed: Vec<f64> = rest
+                .iter()
+                .filter(|row| row.rank.ladder.is_some() && counts(row, strict))
+                .map(|row| row.rating)
+                .collect();
+            assert!(placed.len() > 40, "premise: the cut leaves most placed rows out");
+            input.standings = shown;
+            let cut = decide_among(&input, &after.map(|glicko| PlacedCounts::of(glicko.rating, &placed)));
+            assert_eq!(cut, whole, "case {case}, strict {strict}");
+        }
+    }
 }
