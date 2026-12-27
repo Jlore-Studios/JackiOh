@@ -69,6 +69,10 @@ They answer the list's first version. The final one left those lines as they wer
     R2204000), and ships in the usual three waves: every card with the AI gated (#9663), the AI on at least 80% of
     the set (#9664), then the whole set with every shadow ban of any set removed (#9665).
 
+11. **It That Betrays steals 2 permanents** each time it attacks.
+12. **F2Per may hurt you.** Its pool keeps Swear Roll and Swear Loyalities, either of which can exile much of
+    your hand.
+
 ## VP3. Readings to confirm
 
 The list and the calls leave these open. The build takes them unless the designer says otherwise.
@@ -83,11 +87,7 @@ The list and the calls leave these open. The build takes them unless the designe
 - Dice of Doom's hit replaces the hand. The Terminus cards past a full hand burn, as they do today.
 - Worldspine Wurm, Vigor and It That Betrays are tokens, as every Other-Origins card in the game is. They lose (1)
   of cost at the end of each of your turns while they are in your hand.
-- F2Per draws from the (0) Cost cards that are not tokens, with random targets and choices. Swear Roll and Swear
-  Loyalities are among them, and either can exile much of your hand.
-
-## VP4. Still needed from the designer
-
-- **F2Per's stats.** The list prints none.
-- **How many permanents It That Betrays steals,** and who picks: "steal of your opponents permanents" leaves out
-  the number.
+- F2Per draws from the (0) Cost cards that are not tokens, with random targets and choices.
+- F2Per is 1/1, Radiant 2/2: the list prints no stats.
+- It That Betrays picks its 2 permanents at random, on both faces: the list gives its Radiant face only Rush and
+  its stats.
