@@ -37548,7 +37548,8 @@
       "started_at": "2026-12-27T12:51:57Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8124516228
     },
     "9573": {
       "action": "build",
