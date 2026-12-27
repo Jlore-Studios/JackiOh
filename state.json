@@ -40786,8 +40786,13 @@
     "what": "review #9666 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-27T15:52:29Z",
-    "notes": [],
+    "at": "2026-12-27T15:59:17Z",
+    "notes": [
+      "delivered review #9660 on claude-3 (run 52133014602): interrupted",
+      "delivered review #9656 on claude-3 (run 52127625858): interrupted",
+      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-27T16:30:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9559 held for `claude-3` until 10:30 (it refused a call); #9563 held for `claude-3` until 10:30 (it refused a call); #9564 held for `claude-3` until 10:30 (it refused a call); #9565 held for `claude-3` until 10:30 (it refused a call); #9568 held for `claude-3` until 10:30 (it refused a call); #9570 held for `claude-3` until 10:30 (it refused a call); #9571 held for `claude-3` until 10:30 (it refused a call); #9572 held for `claude-3` until 10:30 (it refused a call); #9583 held for `claude-3` until 10:30 (it refused a call); #9584 held for `claude-3` until 10:30 (it refused a call); #9586 held for `claude-3` until 10:30 (it refused a call); #9587 held for `claude-3` until 10:30 (it refused a call); #9589 held for `claude-3` until 10:30 (it refused a call); #9590 held for `claude-3` until 10:30 (it refused a call); #9591 held for `claude-3` until 10:30 (it refused a call); #9592 held for `claude-3` until 10:30 (it refused a call); #9597 held for `claude-3` until 10:30 (it refused a call); #9647 held for `claude-3` until 10:30 (it refused a call); #9656 held for `claude-3` until 10:30 (it refused a call); #9657 held for `claude-3` until 10:30 (it refused a call); #9660 held for `claude-3` until 10:30 (it refused a call); not built yet, as work ahead of them edits the same files: #9647 behind #9490, #9582 (being built now), #9625 (being built now), #9634 and #9648 (`crates/cards/README.md`, `apps/web/src/wasm/index.ts`, `apps/web/README.md` and 1 more), until 11:03 at most",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (60 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -41503,7 +41508,7 @@
     "52129945221": "2026-12-27T15:25:59Z",
     "52133960890": "2026-12-27T15:58:52Z"
   },
-  "loop_tick": "2026-12-27T15:52:29Z",
+  "loop_tick": "2026-12-27T15:59:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
