@@ -1388,7 +1388,8 @@ daily/DailyBadge.tsx     the count of games waiting on the player (the social re
                          the Play hub's Daily games
 daily/push.ts            this device's push subscription from GET /api/daily/settings's vapidPublicKey,
                          kept at POST /api/daily/push; dropped at sign-out (auth/signOut.ts)
-public/sw.js             the service worker: shows a push and opens its game; caches nothing
+public/sw.js             the service worker: shows a push and opens its game; caches nothing. Every push
+                         alerts, even over an unread one, and each address keeps one notification (#9523)
 public/manifest.webmanifest  the web app manifest, so iOS and iPadOS deliver web push once the site is
                          added to the Home Screen
 ```
