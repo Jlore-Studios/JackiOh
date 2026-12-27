@@ -41300,6 +41300,7 @@
       "queued_at": "2026-12-27T20:09:57Z",
       "run_id": "52164932889",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1675,
       "started_at": "2026-12-27T20:11:21Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68236,9 +68237,33 @@
         "title": "Patch: a browser that translates the page no longer breaks a lobby or a co-op game",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "82ed4f123055e61688a8018885ffcb6b857e5078",
+        "issue": 9563,
+        "merged_at": "2026-12-27T21:04:37Z",
+        "n": 1675,
+        "pr": 9706,
+        "queued_at": "2026-12-27T21:04:37Z",
+        "sha": "2c996bc4cd0e084e8dd13d15920b0ad46858bbe9",
+        "status": "queued",
+        "title": "Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in",
+        "tries": 0
       }
     ],
-    "count": 1674
+    "count": 1675
   },
   "statistics": {
     "at": "2026-12-27T20:54:15Z"
