@@ -61385,6 +61385,10 @@
       "9520": {
         "at": "2026-12-27T05:10:34Z",
         "why": "Confirmed: wasm/index.ts:168-174 races the whole download and compile against 10 s, and a retry restarts at byte 0; before #7680 the fetch had no limit. Keep #7891's stall tests, amend R9098000's 'ten-second wait is unchanged', and use the simpler headers-plus-total form if clone() slows the load."
+      },
+      "9521": {
+        "at": "2026-12-27T05:10:37Z",
+        "why": "Confirmed: engine.ts:916 queues all 4,164 manifest lines (26.4 MB) and engine.ts:347 keeps the bytes for the page's life. Small first: every hook line of shown cards, then a capped sweep. Compare `late` lines before and after on a throttled link, and raise the cap if they grow."
       }
     },
     "auto_approved": [
