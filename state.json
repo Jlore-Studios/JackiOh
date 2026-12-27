@@ -38824,7 +38824,7 @@
       "verdict_rounds": 0
     },
     "9597": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -38853,32 +38853,24 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cat .bot-plan.md 2>/dev/null | head -50; git grep -il -E \\\"chinese|zh-|i18n|translat\\\" -- . ':!*.json' ':!spec/history' | head -80; ls docs; head -c 3500 crates/cards/chinese-terms.json;\u2026\n- Bash: {\"command\": \"cat scripts/ci-scope.sh | head -150; grep -n \\\"docs/\\\" crates/scans/tests/*.rs | head -60\", \"description\": \"Show CI scope map and docs scans\"}\n- Bash: {\"command\": \"git log --all --oneline --grep=9595 | head; git grep -n -E \\\"9595|959[0-9]|960[0-9]\\\" -- . ':!*.json' ':!*.lock' | head; git grep -n -i \\\"chinese\\\" -- . ':!crates/cards/*.json' ':!spec/h\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nd=json.load(open('crates/cards/chinese-terms.json'))\\nfor k,v in d.items(): print(k,type(v).__name__,len(v))\\nfor k in list(d)[4:]: print(k,json.dumps(d[k],\u2026\n- Bash: {\"command\": \"sed -n 1805,1960p apps/web/README.md; echo =====; cat apps/web/WRITING.md; ls apps/web/src/i18n apps/web/src/locales 2>/dev/null; git ls-files | grep -iE \\\"i18n|locale|lang|\\\\.zh|chinese\u2026\n- Bash: {\"command\": \"git grep -n -i -E \\\"chinese|zh-CN|card-text\\\\.yaml\\\" -- docs crates/*/README.md crates/cards/build.rs crates/cards/src/*.rs crates/tools crates/scans spec ':!spec/history' .github script\u2026\n- Bash: {\"command\": \"git grep -n -i -E \\\"korean|turkish|pt-br|portugu|japanese|russian|hreflang|\\\\\\\"(fr|de|es|ja|ko|ru|tr|pl|it)\\\\\\\"\\\" -- . ':!*.json' ':!spec/history' ':!*.txt' ':!*.lock' ':!pnpm-lock.yaml'\u2026\n- Bash: {\"command\": \"cat apps/web/src/cards/chinese.ts | head -120; echo ======; cut -c1-300 crates/shared/src/face/chinese.rs | head -330; ls -la crates/shared/data; head -c 5000 crates/shared/data/zh-CN.js\u2026\n- Bash: {\"command\": \"sed -n 1,140p docs/ADDING_CARDS.md; grep -n \\\"card-text\\\" docs/*.md crates/cards/README.md crates/tools/README.md | cut -c1-400; head -60 crates/cards/card-text.yaml\", \"description\": \"Re\u2026\n- Bash: {\"command\": \"git branch -a | grep -E \\\"95[89]|96[0-9][0-9]\\\"; git log --all --oneline -30 | cat; git grep -n -i -E \\\"eight languages|more languages|localis|localiz|other languages|every language|anot\u2026\n- Bash: {\"command\": \"sed -n 475,560p crates/cards/README.md; ls spec/rulings | grep -E \\\"R9597|R1300|R1301|R1302|R1303|R0?711000|R9260002|R2511000\\\"; for r in 1300 1301 1302 1303 711000 2511000; do echo \\\"==\u2026\n- Bash: {\"command\": \"sed -n 599,760p crates/cards/tests/cross/chinese.rs; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/chinese.json'))\\ncat=json.load(open('crates/cards/catalog.json'))\\ncs=ca\u2026\n- Bash: {\"command\": \"D=$(mktemp -d); cd $D; for l in deDE frFR esES esMX ptBR ruRU jaJP koKR itIT plPL trTR; do echo \\\"$l $(curl -sL -m 60 -A 'generic-client' -o $l.json -w '%{http_code} %{size_download}' ht\u2026\n- tool error: Permission to use Bash with command D=$(mktemp -d); cd $D; for l in deDE frFR esES esMX ptBR ruRU jaJP koKR itIT plPL trTR; do echo \"$l $(curl -sL -m 60 -A 'generic-client' -o $l.json -w '%{http_code\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/chinese.json'))\\ncat=json.load(open('crates/cards/catalog.json'))\\nprint(type(cat), list(cat)[:5] if isinstance(cat,dict) els\u2026\n- tool error: Exit code 1 <class 'dict'> ['core-001', 'core-002', 'core-003', 'core-004', 'core-005'] Traceback (most recent call last): File \"<stdin>\", line 5, in <module> StopIteration\n- Bash: {\"command\": \"sed -n 1,60p apps/web/src/writing.test.ts | cut -c1-300; grep -n \\\"WRITING.md\\\\|ADDING_CARDS\\\" apps/web/src/writing.test.ts crates/scans/tests/acceptance.rs | cut -c1-250; grep -n \\\"docs\u2026\n- said: The outside lookup was refused, so I'm leaving it there. The plan will have the guide mark any Hearthstone word nobody has checked instead of presenting it as sourced. Next, the example cards.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/chinese.json'))\\ncat=json.load(open('crates/cards/catalog.json'))\\nfor i,e in cat.items():\\n if i.startswith(('core-0','class\u2026\n- Bash: {\"command\": \"sed -n 7015,7095p crates/scans/tests/acceptance.rs; sed -n 325,372p scripts/ci-scope.sh; sed -n 1,30p docs/architecture.md; git grep -n -E \\\"one\\\\||\\\\{[a-zA-Z]+\\\\|\\\" -- crates/cards/cata\u2026\n- said: The main trap for inflected languages is how a face finds terms and card names in its text, so I'm checking that before I settle the grammar rules.\n- Bash: {\"command\": \"ls crates/shared/src/face; grep -n \\\"chinese\\\\|zh_cn\\\\|Locale\\\" -r crates/shared/src/face/*.rs | grep -v \\\"^crates/shared/src/face/chinese.rs\\\" | cut -c1-220 | head -70; grep -n \\\"|one|\\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/chinese.json'));cat=json.load(open('crates/cards/catalog.json'))\\nfor i in ['core-002','core-051-1','classic-014','classic-01\u2026\n- Bash: {\"command\": \"sed -n 1,75p crates/shared/src/face/refs.rs; sed -n 300,325p crates/shared/src/face/model.rs; sed -n 478,515p crates/shared/src/face/model.rs; sed -n 340,400p crates/shared/src/face/tuni\u2026\n- Bash: {\"command\": \"ls -la .github/ISSUE_TEMPLATE; head -30 .github/ISSUE_TEMPLATE/*; git grep -n \\\"R5571000\\\\|wordmark\\\" -- apps/web/README.md | cut -c1-200 | head -5; python3 - <<'E'\\nimport json\\nd=json.\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9597/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue points at #9595 for the eight languages and for what stays English. No file in the tree holds eit\u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor i in('core-041','classic-026'): print(c[i]['type'],c[i].get('refs'),c[i]['base']['text'])\\\"; grep -n \\\"Fre\u2026\n- Bash: {\"command\": \"grep -n -E '^ \\\"(Core|Classic|Classic\\\\+|Meditative|Meditative\\\\+|Stinkyscape|Training Grounds|Infinite Assault|Vainglorious|Battlegrounds|KY|JackiOh)\\\":' apps/web/src/i18n/zh-CN.json; p\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-27T18:02:41Z",
-        "lifted": "2026-12-27T16:30:42Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:02:41Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T12:27:03Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-27T19:01:40Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T12:33:30Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-27T10:43:45Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "52108388616",
+      "run_id": "pending:f681c0d8-1798398070",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T12:27:03Z",
+      "started_at": "2026-12-27T19:01:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8124495678
@@ -41610,9 +41602,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T19:00:53Z",
+    "at": "2026-12-27T19:01:40Z",
     "url": "",
-    "what": "revise #9627 on claude-1"
+    "what": "build #9597 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-27T18:52:26Z",
