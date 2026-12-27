@@ -3,12 +3,15 @@
 // the `_production` branch by promote-production.yml. `env.staging` is staging: `jackioh-staging`, at
 // staging.jackioh.com behind Cloudflare Access, deployed from main by deploy-staging.yml.
 //
-// Each serves apps/web/dist as static assets, which no Worker code runs for, and sends `/api/*` and
-// `/ws/*` (`run_worker_first`) to apps/edge's Worker, which hands them to one container running
-// crates/server's image: the site and its server share an origin. It also sends the engine's module,
-// stored brotli-compressed (`/assets/*.wasm-*.br`, #3183), which the Worker serves from the `ASSETS`
-// binding with `Content-Encoding: br`. The custom domains and Access are
-// infra/cloudflare.json's; the server's secrets are set with `wrangler secret put` (apps/edge/README.md).
+// Each serves apps/web/dist as static assets, which no Worker code runs for but under `/assets/`,
+// `/fonts/` and `/audio/`, and sends `/api/*` and `/ws/*` (`run_worker_first`) to apps/edge's Worker,
+// which hands them to one container running crates/server's image: the site and its server share an
+// origin. The three folders are the ones public/_headers lets a browser keep a year: the Worker serves
+// them from the `ASSETS` binding and answers a missing file `no-store` (#9590), and labels the engine's
+// module, stored brotli-compressed (`/assets/*.wasm-*.br`, #3183), with `Content-Encoding: br`. No
+// narrower rule may stand beside `/assets/*`: wrangler refuses to deploy a redundant one. The custom
+// domains and Access are infra/cloudflare.json's; the server's secrets are set with `wrangler secret put`
+// (apps/edge/README.md).
 //
 // `containers`, `durable_objects` and `vars` are not inherited by a named environment, so staging
 // repeats them. apps/edge/src/config.test.ts and apps/web/src/net/cloudflare-config.test.ts hold this
@@ -25,9 +28,9 @@
   "assets": {
     "directory": "./apps/web/dist",
     "not_found_handling": "404-page",
-    // #3183: the Worker serves the engine's module, the stored brotli file, with its Content-Encoding.
+    // #9590, #3183: the Worker serves these folders' files from this binding.
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/ws/*", "/assets/*.wasm-*.br"]
+    "run_worker_first": ["/api/*", "/ws/*", "/assets/*", "/fonts/*", "/audio/*"]
   },
   // One instance (the server holds every live match in memory, so every request must reach the same
   // one), `standard-1` (1/2 vCPU, 4 GiB), placed in eastern North America beside Supabase's us-east-2.
@@ -85,7 +88,7 @@
         "directory": "./apps/web/dist",
         "not_found_handling": "404-page",
         "binding": "ASSETS",
-        "run_worker_first": ["/api/*", "/ws/*", "/assets/*.wasm-*.br"]
+        "run_worker_first": ["/api/*", "/ws/*", "/assets/*", "/fonts/*", "/audio/*"]
       },
       "containers": [
         {
