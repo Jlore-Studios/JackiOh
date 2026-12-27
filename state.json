@@ -35337,6 +35337,8 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9543,
+          9542,
           9536,
           9498
         ],
@@ -35345,6 +35347,7 @@
         ],
         "ends": "2026-12-27T07:35:17Z",
         "paths": [
+          "apps/web/README.md",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-27T05:35:17Z"
