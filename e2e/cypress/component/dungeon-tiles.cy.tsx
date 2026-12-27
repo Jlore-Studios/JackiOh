@@ -3,10 +3,12 @@
 // at 390x844 under a finger, and measures the control under each action in both languages.
 // R1581000 (#9508): at a phone's and a desktop's size, the screens between fights are one screen, so the HUD and
 // the refusal stay in view while the body under them scrolls, and the map still opens where the player stands.
+// R2617000: a card's preview draws over the Your run dialog, and a disabled card's pointer reaches its wrapper.
 
 import type { RunContent, RunNode, RunPhase, RunState } from "@jackioh/run";
 
 import { loadCardTables } from "../../../apps/web/src/cards/chinese.ts";
+import { INSPECT_FACE, INSPECT_HOVER } from "../../../apps/web/src/cards/inspect/testids.ts";
 import { EMPTY_RUN_STATS } from "../../../apps/web/src/dungeon/emptyStats.ts";
 import { RunScreen } from "../../../apps/web/src/dungeon/map/RunScreen.tsx";
 import { dungeonMapTestid } from "../../../apps/web/src/dungeon/map/testids.ts";
@@ -338,3 +340,41 @@ for (const size of ONE_SCREEN_SIZES) {
     });
   });
 }
+
+describe("R2617000 a run card's preview on a phone", () => {
+  it("R2617000 a card's preview draws over the Your run dialog", () => {
+    mountRun(PHONE, dungeonAt(CARD_STOCK));
+    cy.get(ts(dungeonMapTestid.yourRun)).click();
+    cy.get(ts(dungeonMapTestid.panelCard(0))).trigger("pointerover", {
+      eventConstructor: "PointerEvent",
+      pointerType: "mouse",
+      pointerId: 1,
+      isPrimary: true,
+    });
+    cy.get(ts(INSPECT_HOVER)).then(($preview) => {
+      // The preview takes no pointer, so `elementFromPoint` would pass through it: give it one to read the stack.
+      $preview.css("pointer-events", "auto");
+    });
+    cy.document().should((doc) => {
+      const face = one(doc, `${ts(INSPECT_HOVER)} ${ts(INSPECT_FACE)}`).getBoundingClientRect();
+      const x = face.left + face.width / 2;
+      const y = face.top + face.height / 2;
+      const panel = one(doc, ".dungeon-run-panel").getBoundingClientRect();
+      expect(x > panel.left && x < panel.right && y > panel.top && y < panel.bottom, "over the dialog").to.eq(true);
+      expect(doc.elementFromPoint(x, y)?.closest(ts(INSPECT_HOVER)) ?? null, "the preview is on top").not.to.eq(null);
+    });
+  });
+
+  it("R2617000 a disabled card's pointer reaches its wrapper", () => {
+    mountRun(PHONE, dungeonAt(CARD_STOCK, { coins: 0, tickets: 0 }));
+    cy.get(ts(dungeonMapTestid.shopAction("remove"))).click();
+    cy.get(ts(dungeonMapTestid.shopRemove(0))).should("be.disabled").scrollIntoView();
+    cy.document().should((doc) => {
+      const button = one(doc, ts(dungeonMapTestid.shopRemove(0)));
+      const box = button.getBoundingClientRect();
+      const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      expect(hit, "what the pointer hits").to.eq(button.parentElement);
+      expect(button.parentElement?.getBoundingClientRect().width, "the wrapper's width").to.be.closeTo(box.width, EDGE_SLACK_PX);
+    });
+  });
+});

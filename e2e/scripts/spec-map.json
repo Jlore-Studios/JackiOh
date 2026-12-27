@@ -1100,6 +1100,7 @@
       "apps/web/src/",
       "apps/web/src/auth/tavern.css",
       "apps/web/src/cards/",
+      "apps/web/src/cards/inspect/",
       "apps/web/src/dungeon/",
       "apps/web/src/dungeon/map/",
       "apps/web/src/game/deckbuilder/",
