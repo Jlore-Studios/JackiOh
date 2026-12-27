@@ -325,7 +325,7 @@ jobs:
     runs-on: ubuntu-latest
     # An hour, for the rare deploy whose server image neither the registry nor CI has: a release
     # build of crates/server/Dockerfile on CI's layer cache, which compiles the workspace's crates and
-    # the thin-LTO link at least (CI's deploy rehearsal splits the same build into three jobs). Then
+    # the thin-LTO link at least (CI's deploy rehearsal splits the same build into two jobs). Then
     # the web's build, the image's upload, and the wait for the server (LIVE_SECONDS). Twice as long
     # again for a deploy that rolls back (#6018): the card statistics' check before the deploy and
     # after it, and the rollback's own build and wait.

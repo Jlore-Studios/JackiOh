@@ -25,8 +25,8 @@ const NONE: readonly StateBadgeKind[] = [];
 /** E21: what a pile's depth badge says, a backrow pile's as a unit pile's (game/Card.tsx). */
 export const PILE_WORDS = "Cards buried under this pile";
 
-/** R2647000: the states no face draws, rarely relevant in combat; the inspect state notes still list them (StateNotes.tsx). */
-const NOT_ON_FACES: readonly StateBadgeKind[] = ["created"];
+/** R2647000, R9534001: the states no face draws, rarely relevant in combat; the inspect state notes still list them (StateNotes.tsx). */
+const NOT_ON_FACES: readonly StateBadgeKind[] = ["created", "past"];
 
 /** #2437: the Temporary badge's disc, the fuchsia of a last count's aura (marks.ts), for cardstate.css. */
 const TEMPORARY_DISC = {

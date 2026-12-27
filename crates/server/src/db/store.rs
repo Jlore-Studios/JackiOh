@@ -31,7 +31,7 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, RankTier, SeasonRank, VisibleRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, RankTier, SeasonRank, VisibleRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::render_username;
 
@@ -1912,6 +1912,12 @@ impl Tx<'_> {
         dispatch!(self, profiles_get_many(profile_ids))
     }
 
+    /// `profiles_get_many`, each row locked to the transaction's end in id order (R9579000), so two ranked
+    /// results that share a player run in turn, the second reading what the first wrote.
+    pub async fn profiles_lock_many(&mut self, profile_ids: &[String]) -> StoreResult<Vec<Profile>> {
+        dispatch!(self, profiles_lock_many(profile_ids))
+    }
+
     /// R1443: by key and tag (unique, R1434), for a sign-in by username.
     pub async fn profiles_get_by_username(
         &mut self,
@@ -2072,8 +2078,9 @@ impl Tx<'_> {
         dispatch!(self, codes_oldest_attempt_at_by_profile(profile_id, since))
     }
 
-    pub async fn codes_count_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
-        dispatch!(self, codes_count_attempts_by_ip(ip_hash, since))
+    /// §9.4 step 3 (R9578000): the attempts from this IP hash that did not redeem a code.
+    pub async fn codes_count_failed_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
+        dispatch!(self, codes_count_failed_attempts_by_ip(ip_hash, since))
     }
 
     /// §9.8: per IP hash with an attempt since `since`, its distinct accounts and attempts; only the
@@ -2474,11 +2481,21 @@ impl Tx<'_> {
 
     // ranked
 
-    /// Serializes season opens: `open_season_in_tx` takes it before reading `ranked_seasons()`, so racing
-    /// opens, even of different ids, run in turn and the second sees the first's row (never soft-resetting
-    /// off an older snapshot). Held to the transaction's end; a no-op where one process owns the store.
+    /// Serializes season opens: `open_season_in_tx` takes it once the season is found missing and reads
+    /// `ranked_seasons()` again under it, so racing opens, even of different ids, run in turn and the second
+    /// sees the first's row (never soft-resetting off an older snapshot). It also waits for every ranked
+    /// result being saved (`ranked_share_seasons`). Held to the transaction's end; a no-op where one process
+    /// owns the store.
     pub async fn ranked_lock_seasons(&mut self) -> StoreResult<()> {
         dispatch!(self, ranked_lock_seasons())
+    }
+
+    /// R9579000: a ranked result's half of that lock, shared, so results never wait on each other, only on a
+    /// season being opened, whose reset would otherwise overwrite a rating saved beside it. It also gives
+    /// every later lock wait of the transaction `RANKED_LOCK_TIMEOUT_MS`. Taken only once the season exists:
+    /// two holders that then asked for the exclusive lock would deadlock.
+    pub async fn ranked_share_seasons(&mut self) -> StoreResult<()> {
+        dispatch!(self, ranked_share_seasons())
     }
 
     /// Oldest first.
@@ -2524,6 +2541,23 @@ impl Tx<'_> {
         dispatch!(
             self,
             ranked_standings_subset(season_id, ladder, profile_ids, min_ladder)
+        )
+    }
+
+    /// R606: how each of `ratings` compares to the season's placed rows on `ladder` that
+    /// `ranked::board::counts` keeps, those of `excluding` left out: what `ranked_standings_subset` did not
+    /// return, counted in the database.
+    pub async fn ranked_placed_counts(
+        &mut self,
+        season_id: &str,
+        ladder: Ladder,
+        ratings: [f64; 2],
+        excluding: &[String],
+        strict: bool,
+    ) -> StoreResult<[PlacedCounts; 2]> {
+        dispatch!(
+            self,
+            ranked_placed_counts(season_id, ladder, ratings, excluding, strict)
         )
     }
 

@@ -19,7 +19,9 @@ use jackioh_server::config::{
 use jackioh_server::db::store::{BotRating, MatchRow, SeriesRow, StoreError};
 use jackioh_server::ranked::board::{record_of, standings_of};
 use jackioh_server::ranked::glicko2::START_GLICKO;
-use jackioh_server::ranked::ladder::{Ladder, RankTier, SeasonRank, fresh_rank, jlorious_order, tier_bottom};
+use jackioh_server::ranked::ladder::{
+    Ladder, RankTier, SeasonRank, fresh_rank, jlorious_order, percentile_of, target_ladder, tier_bottom,
+};
 use jackioh_server::ranked::season::season_id_of;
 
 use crate::support::deps::{add_user, call, test_app};
@@ -648,6 +650,39 @@ mod r608_jlorious_through_the_server {
         assert_eq!(listed["you"], a_rank);
         assert_eq!(board(&app, B).await["you"], b_rank);
     }
+}
+
+/// R606, #9579: a rated game counts the ladder in the store and never reads it whole, and its last placement
+/// lands where the whole ladder calls for.
+#[tokio::test(start_paused = true)]
+async fn r606_rating_a_game_skips_the_whole_season() {
+    let app = test_app().await;
+    let field: Vec<f64> = (0..9).map(|n| 700.0 + 100.0 * f64::from(n)).collect();
+    for (n, rating) in field.iter().enumerate() {
+        seed_placed(&app, &format!("field-{n}"), *rating, tier_bottom(1), json!({})).await;
+    }
+    for profile_id in [A, B] {
+        seed_profile(&app, json!({ "id": profile_id })).await;
+    }
+    put_rank(
+        &app,
+        merged(
+            to_json(&fresh_rank(&season(), A, 0)),
+            json!({ "games": RANK_PLACEMENT_GAMES - 1, "losses": RANK_PLACEMENT_GAMES - 1 }),
+        ),
+    )
+    .await;
+    fake_lock(&app).await.on_call = Some(Arc::new(|called: &str| {
+        if called == "ranked.standings" {
+            Err(StoreError::Other("a rated game read the whole season".to_string()))
+        } else {
+            Ok(())
+        }
+    }));
+    let row = rate(&app, game("m-1", [player(A), player(B)], Some(0), 1)).await;
+    let after = row["sides"][0]["after"]["rating"].as_f64().expect("a rating");
+    // B is still placing, so A stands among the field alone.
+    assert_eq!(ladder_of(&app, A).await, i64::from(target_ladder(&percentile_of(after, &field))));
 }
 
 // R640000 ladder bots on the ladder
