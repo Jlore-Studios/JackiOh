@@ -1213,6 +1213,12 @@
       "lines": [
         "/harness stop"
       ]
+    },
+    "c:8124707619": {
+      "at": "2026-12-27T16:14:00Z",
+      "lines": [
+        "/harness stop"
+      ]
     }
   },
   "items": {
