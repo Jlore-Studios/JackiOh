@@ -1,6 +1,6 @@
 //! Every rules constant (BUILD §2); the engine hard-codes none. SPEC §11's "decide" rows (R1, R2, R4, R5,
 //! R14, R26, R39) flip here; one played at one value only (R1, R9, R14, R36, R39) is asserted at compile time
-//! where played, and `crates/tools/tests/acceptance.rs` fails on one no code reads.
+//! where played, and `crates/scans/tests/acceptance.rs` fails on one no code reads.
 //!
 //! From `config.ts` (SURFACE §6.4), TS's other numbers (research A §4, rule 9) and the training lanes' gate
 //! (SURFACE §14.2); TS constant objects are `pub const` structs (SURFACE §4.2). Game quantities are `i32`
