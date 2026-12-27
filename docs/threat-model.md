@@ -106,7 +106,7 @@ subscriptions; a player's safety from harassment.
 | A spend run twice by a retry | `Idempotency-Key` per account, body kept as an HMAC (R2124000, `economy/idempotency.rs`) | none known |
 | Racing two spends | One economy request at a time per account (R1301003, R2378000) | none known |
 | Farming | Every roll and grant is the server's; `JLORE_GAMES_DAILY_CAP` a day; a server game is paid from the server's own log, a practice game only once replayed (R1483000, §9.8) | Multi-accounting is watched for by IP-hash clusters only (§9.8; `cli/invite_clusters.rs`) |
-| A dev account granting itself | Dev tools need the account in `DEV_PROFILE_IDS`; every dev and admin action writes an `admin_actions` row (R3074000) | On production, `/api/dev/*` needs the list alone, not `aal2` (R3074000): a dev's stolen password can grant that dev's own account |
+| A dev account granting itself | Dev tools need the account in `DEV_PROFILE_IDS`; every dev and admin action writes an `admin_actions` row (R3074000) | A dev account needs no authenticator app (R9324009), so a dev's stolen password reaches every dev and admin route on an account that has none |
 
 ## 5. The edge, the Worker and the hosts
 
@@ -168,7 +168,7 @@ Each is a gap from the tables above. The ones #2629 already lists are marked wit
   when to rotate are in [incident-runbook.md](incident-runbook.md), Rotating each key; who runs the admin
   CLI against production is in its Banning an account.
 - Production answers at its workers.dev address outside the zone's WAF and flood rule.
-- `/api/dev/*` on production does not ask for `aal2`.
+- No dev or admin route asks for a two-step code; an account that set one up owes it at sign-in (R9324009).
 - No alert on a chat report or an admin action.
 - No maintenance switch: see the runbook's "Put the site in a safe state".
 - No per-player data export.

@@ -8,7 +8,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use jackioh_server::auth::amplify::Admin;
 use jackioh_server::aws::{AwsKey, Signer};
-use jackioh_server::db::copy::{Copied, copy};
+use jackioh_server::db::copy::{Copied, copy, parse_keep};
 use jackioh_server::db::kind::DatabaseKind;
 use jackioh_server::db::migrate::migrate_as;
 use jackioh_server::seal::EngineKeys;
@@ -117,8 +117,15 @@ impl Pair {
         pair
     }
 
+    /// The copy, keeping both of `players`.
     async fn copy(&self, label: &str) -> anyhow::Result<Option<Copied>> {
-        copy(&options(&self.from), &options(&self.to), &self.admin, &EngineKeys::default(), label).await
+        self.copy_keeping(&[ALICE, BOB], label).await
+    }
+
+    async fn copy_keeping(&self, keep: &[&str], label: &str) -> anyhow::Result<Option<Copied>> {
+        let keep = parse_keep(&keep.join(", "))?;
+        copy(&options(&self.from), &options(&self.to), &self.admin, &EngineKeys::default(), &keep, label)
+            .await
     }
 
     async fn close(self, url: &str) {
@@ -167,6 +174,7 @@ fn players() -> String {
              values ('{MATCH}', 'live', '{ALICE}', '{BOB}', '["a"]', '["b"]', 'core-1', now(), '\x00ff5c');
            update public.profiles set current_match_id = '{MATCH}' where id in ('{ALICE}', '{BOB}');
            update public.profiles set display_name = E'tab\t back\\slash\nline é' where id = '{ALICE}';
+           update public.profiles set status = 'active' where kind = 'human';
            update app.settings set value = to_jsonb(7) where key = 'launch_quantity';"#
     )
 }
@@ -267,12 +275,12 @@ async fn r9324007_a_copy_that_cannot_be_whole_leaves_amplify_as_it_was() {
             "alter table auth.users add column banned_until timestamptz;
              update auth.users set banned_until = now() + interval '1 day' where email = 'bob@example.test'",
             "update auth.users set banned_until = null",
-            "1 banned",
+            "1 are banned",
         ),
         (
             "update auth.users set email = null where email = 'bob@example.test'",
             "update auth.users set email = 'bob@example.test' where email is null",
-            "1 accounts with no address",
+            "1 of the accounts to keep have no address",
         ),
     ] {
         run(&pair.from, broken).await;
@@ -284,6 +292,79 @@ async fn r9324007_a_copy_that_cannot_be_whole_leaves_amplify_as_it_was() {
         run(&pair.from, mended).await;
     }
     assert!(pair.copy(FIRST).await.expect("mended").is_some());
+    pair.close(&url).await;
+}
+
+const CAROL: &str = "ca401000-0000-4000-8000-000000000005";
+
+/// The owner's call of 2026-12-27: only the accounts named move, and the statistics move whole.
+#[tokio::test]
+async fn r9324008_a_player_not_kept_leaves_what_a_deleted_one_does_and_a_kept_one_can_play() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    let pair = Pair::new(&url).await;
+    let finished = "c0de0000-0000-4000-8000-000000000006";
+    run(&pair.from, &players()).await;
+    run(
+        &pair.from,
+        &format!(
+            "insert into public.matches (id, status, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
+                                         catalog_version, ceiling_at, seed)
+               values ('{finished}', 'over', '{ALICE}', '{BOB}', '[\"a\"]', '[\"b\"]', 'core-1', now(), '\\x00');
+             insert into public.admin_actions (profile_id, route, request, before_value, after_value, at)
+               values ('{BOB}', 'GET /api/admin/audit', '{{}}', '{{}}', '{{}}', now());"
+        ),
+    )
+    .await;
+    let statistics =
+        ["public.card_totals", "public.card_tallies", "public.card_rollups", "public.game_records"];
+
+    for wrong in ["", " , ", "alice@example.test"] {
+        let refused = parse_keep(wrong).expect_err("no list").to_string();
+        assert!(refused.starts_with("COPY_KEEP_ACCOUNTS") && !refused.contains("alice"), "{refused}");
+    }
+    let refused =
+        pair.copy_keeping(&[ALICE, BOT], FIRST).await.expect_err("a bot has no account").to_string();
+    assert!(refused.contains(&format!("no account {BOT}")), "{refused}");
+
+    // Carol waits on her invite code, and no screen has made her a player yet.
+    run(
+        &pair.from,
+        &format!(
+            "insert into auth.users (id, email, email_confirmed_at) values ('{CAROL}', 'carol@example.test', now());
+             delete from public.profiles where id = '{CAROL}'"
+        ),
+    )
+    .await;
+    let keep = [ALICE, CAROL];
+    let copied = pair.copy_keeping(&keep, FIRST).await.expect("the copy").expect("one was due");
+    assert_eq!(copied.accounts, 2);
+    let players =
+        "select string_agg(concat_ws(' ', id, kind, status), '; ' order by id) from public.profiles";
+    assert_eq!(
+        text(&pair.to, players).await,
+        format!("{ALICE} human active; {BOT} bot pending; {CAROL} human active")
+    );
+    let matches = "select string_agg(concat_ws(' ', id, status, p1_profile_id, p2_profile_id), '; ')
+                     from public.matches";
+    assert_eq!(text(&pair.to, matches).await, format!("{finished} over {ALICE}"));
+    let playing = format!("select current_match_id::text from public.profiles where id = '{ALICE}'");
+    assert_eq!(text(&pair.to, &playing).await, "", "her unfinished game left with its other player");
+    assert_eq!(text(&pair.to, "select count(*)::text from public.admin_actions").await, "1");
+    for table in statistics {
+        assert_eq!(text(&pair.to, &rows_of(table)).await, text(&pair.from, &rows_of(table)).await, "{table}");
+    }
+    let made = "select string_agg(concat_ws(' ', id, email, \"emailVerified\"), '; ' order by email) from auth.\"user\"";
+    assert_eq!(
+        text(&pair.managed, made).await,
+        format!("{ALICE} alice@example.test t; {CAROL} carol@example.test t")
+    );
+    assert_eq!(text(&pair.to, LEFT_OPEN).await, text(&pair.from, LEFT_OPEN).await);
+    assert_eq!(
+        text(&pair.from, "select count(*)::text from public.profiles").await,
+        "3",
+        "Supabase keeps all"
+    );
     pair.close(&url).await;
 }
 

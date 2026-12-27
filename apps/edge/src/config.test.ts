@@ -171,8 +171,8 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     if (worker.vars.DATABASE_KIND !== "amplify") expect(worker.vars.COPY_SUPABASE_DATA).toBe("");
   });
 
-  it("#9323 keeps the server on Supabase until a person moves it, and production knows no Amplify address", () => {
-    expect(worker.vars.DATABASE_KIND).toBe("");
+  it("#9323 runs staging on Amplify, and production on Supabase until a person promotes it, knowing no Amplify address", () => {
+    expect(worker.vars.DATABASE_KIND).toBe(label === "production" ? "" : "amplify");
     const { AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION } = worker.vars;
     if (label === "production") {
       expect([AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION]).toEqual(
