@@ -32974,10 +32974,8 @@
       "stop_requested": false
     },
     "9484": {
-      "action": "revise",
-      "asks": [
-        "c:8124955059"
-      ],
+      "action": "review",
+      "asks": [],
       "audit_tier": "",
       "audit_waits": "1f23f04fe257a88c48f953d3ebcae27a041d2425",
       "ci_early": true,
@@ -33006,19 +33004,19 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9257,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-27T16:26:02Z",
       "requested_by": "squishy-squooby",
       "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52135844207",
+      "run_id": "pending:2618254c-1798388770",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -33038,11 +33036,13 @@
         "run": "52113162299"
       },
       "source": "conflict",
-      "started_at": "2026-12-27T16:13:26Z",
+      "started_at": "2026-12-27T16:26:48Z",
       "stop_requested": false,
       "stopped_at": "2026-12-27T16:14:05Z",
       "stopped_by": "squishy-squooby",
-      "taken_asks": [],
+      "taken_asks": [
+        "c:8124955059"
+      ],
       "verdict_rounds": 4,
       "votes": {
         "approvals": [
@@ -41225,9 +41225,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T16:18:53Z",
+    "at": "2026-12-27T16:26:48Z",
     "url": "",
-    "what": "spot-check #9642 on claude-7"
+    "what": "review #9484 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T16:11:18Z",
