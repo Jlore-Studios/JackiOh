@@ -69,7 +69,9 @@
     // #9323: empty is Supabase, where production stays until it is promoted to Amplify (#8149, part 6).
     "DATABASE_KIND": "",
     "AMPLIFY_DATABASE_URL": "",
-    "AWS_REGION": ""
+    "AWS_REGION": "",
+    "AMPLIFY_BACKEND_URL": "",
+    "AMPLIFY_BACKEND_PUBLISHABLE_KEY": ""
   },
   "env": {
     "staging": {
@@ -111,10 +113,13 @@
         "DEV_STRICT": "off",
         // R8150003, as production's.
         "DEV_TOTALS_URL": "",
-        // #9323: `amplify` moves the server to the address below, and empty moves it back to Supabase.
+        // #9323: `amplify` moves the server to the addresses below, sign-in with it, and empty moves it back
+        // to Supabase. Amplify also needs the publishable key (#9324), without which the server won't boot.
         "DATABASE_KIND": "",
         "AMPLIFY_DATABASE_URL": "postgres://amplify_admin@source-upload-9fd179--jackioh.db.amplify.app:5432/amplify",
-        "AWS_REGION": "us-east-2"
+        "AWS_REGION": "us-east-2",
+        "AMPLIFY_BACKEND_URL": "https://source-upload-9fd179--jackioh.backend.amplify.app",
+        "AMPLIFY_BACKEND_PUBLISHABLE_KEY": ""
       }
     }
   }

@@ -169,8 +169,15 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
 
   it("#9323 keeps the server on Supabase until a person moves it, and production knows no Amplify address", () => {
     expect(worker.vars.DATABASE_KIND).toBe("");
-    if (label === "production") expect([worker.vars.AMPLIFY_DATABASE_URL, worker.vars.AWS_REGION]).toEqual(["", ""]);
-    else expect(new URL(worker.vars.AMPLIFY_DATABASE_URL ?? "").password).toBe("");
+    const { AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AWS_REGION } = worker.vars;
+    if (label === "production") {
+      expect([AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AWS_REGION]).toEqual(["", "", ""]);
+    } else {
+      const database = new URL(AMPLIFY_DATABASE_URL ?? "");
+      expect(database.password).toBe("");
+      // #9324: accounts and the rows that name them are one backend's.
+      expect(new URL(AMPLIFY_BACKEND_URL ?? "").host).toBe(database.hostname.replace(".db.", ".backend."));
+    }
   });
 
   it("R9249050 opens Battlegrounds on staging and keeps it closed in production", () => {

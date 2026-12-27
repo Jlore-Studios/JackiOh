@@ -1,6 +1,6 @@
 //! #9323: `db::amplify::account_seen`, on the Amplify half alone: Supabase has no such table.
 
-use jackioh_server::db::amplify::{SeenAccount, account_seen};
+use jackioh_server::db::amplify::{Accounts, SeenAccount, account_seen};
 use jackioh_server::db::kind::query_text;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 
@@ -188,5 +188,25 @@ async fn amplifys_data_api_can_read_write_and_call_nothing_of_ours() {
     .expect("the grants");
     assert!(tables > 50, "{tables} tables");
     assert_eq!(open, Vec::<String>::new());
+    pool.close().await;
+}
+
+/// What a deletion asks Amplify to remove (`auth::amplify`): its own id for our player.
+#[tokio::test]
+async fn r9324000_our_player_is_found_again_by_our_id() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    not_in_amplify(&url, "zOurs%").await;
+    let pool = emptied(&url).await;
+    let auth_id = "zOurs000000000000000000000000000";
+    in_amplify(&url, auth_id).await;
+    let accounts = Accounts::Pg(pool.clone());
+    let ours =
+        accounts.seen(&seen(auth_id, "ours@example.test", true)).await.expect("the write").expect("our id");
+    assert_eq!(accounts.auth_id_of(&ours).await.expect("the read").as_deref(), Some(auth_id));
+    let nobody = "00000000-0000-4000-8000-000000000000";
+    assert_eq!(accounts.auth_id_of(nobody).await.expect("the read"), None);
+    not_in_amplify(&url, "zOurs%").await;
+    assert_eq!(accounts.auth_id_of(&ours).await.expect("the read"), None, "deleted in Amplify");
     pool.close().await;
 }

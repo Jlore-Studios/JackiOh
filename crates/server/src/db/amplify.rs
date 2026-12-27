@@ -1,5 +1,8 @@
 //! Amplify only (#9323): an account's row in `app.auth_users`.
 
+use std::sync::Mutex;
+
+use indexmap::IndexMap;
 use sqlx::{PgPool, Row as _};
 
 use crate::db::store::StoreError;
@@ -63,6 +66,52 @@ pub async fn account_seen(pool: &PgPool, account: &SeenAccount) -> Result<Option
         }
         Err(error) => Err(StoreError::Db(error)),
     }
+}
+
+/// Where the sign-in check finds our uuid for an account (`auth::amplify`): the table, or a test's stand-in
+/// for it, which `Db::Fake` has no place for.
+pub enum Accounts {
+    Pg(PgPool),
+    /// Our uuid by Amplify's id.
+    Held(Mutex<IndexMap<String, String>>),
+}
+
+impl Accounts {
+    /// `account_seen`.
+    pub async fn seen(&self, account: &SeenAccount) -> Result<Option<String>, StoreError> {
+        match self {
+            Accounts::Pg(pool) => account_seen(pool, account).await,
+            Accounts::Held(held) => Ok(lock(held).get(&account.auth_id).cloned()),
+        }
+    }
+
+    /// Amplify's id for the account that is `user_id` to us.
+    pub async fn auth_id_of(&self, user_id: &str) -> Result<Option<String>, StoreError> {
+        match self {
+            Accounts::Pg(pool) => {
+                sqlx::query_scalar("select auth_id from app.auth_users where id::text = $1")
+                    .bind(user_id)
+                    .fetch_optional(pool)
+                    .await
+                    .map_err(StoreError::Db)
+            }
+            Accounts::Held(held) => Ok(lock(held)
+                .iter()
+                .find(|(_, ours)| *ours == user_id)
+                .map(|(auth_id, _)| auth_id.clone())),
+        }
+    }
+
+    /// The table's own row goes by its key, once Amplify deletes the account.
+    pub fn forget(&self, user_id: &str) {
+        if let Accounts::Held(held) = self {
+            lock(held).retain(|_, ours| ours != user_id);
+        }
+    }
+}
+
+fn lock(held: &Mutex<IndexMap<String, String>>) -> std::sync::MutexGuard<'_, IndexMap<String, String>> {
+    held.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 #[cfg(test)]

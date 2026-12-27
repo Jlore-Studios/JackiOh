@@ -303,6 +303,11 @@ pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// R3209000: how long R194's in-request session check (and tier 3's lookup by token) waits before the
 /// provider counts as unreachable. The sign-in grant keeps `AUTH_PROVIDER_TIMEOUT_SECONDS`. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
+/// R9324000: how long after Amplify last called a session live its player is still known while Amplify does
+/// not answer. A session it was never asked about waits for an answer. Server-only.
+pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;
+/// The longest session token Amplify is asked about, several times what one takes. Server-only.
+pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
 // ---- The sign-in key set (SPEC §9.2, R1144000) ----
 // Asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed refetch keeps
 // serving the last good set for at most `JWKS_STALE_MAX_MS` past its age, retried at most once per

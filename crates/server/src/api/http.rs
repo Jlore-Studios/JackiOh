@@ -22,7 +22,7 @@ use serde_json::{Map, Value, json};
 
 use crate::api::auth::ME_PATH;
 use crate::app::{App, Handler, Route};
-use crate::auth::AuthUser;
+use crate::auth::{AuthError, AuthUser};
 use crate::bot_api::{Via, bot_forbidden};
 use crate::config::{
     API_MAX_BODY_BYTES, API_REJECTION_ALERT_THRESHOLD, API_REJECTION_ALERT_WINDOW_MS,
@@ -889,6 +889,10 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
     };
     let user = match app.auth.verify(&token).await {
         Ok(user) => user,
+        // R9324000: a 401 would sign the player out.
+        Err(AuthError::Unavailable(message)) => {
+            return Err(ApiError::new(ApiErrorCode::Unavailable, message));
+        }
         Err(_) => return Err(ApiError::new(ApiErrorCode::Unauthorized, "sign in first")),
     };
 

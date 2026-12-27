@@ -37,6 +37,7 @@ use crate::api::http::{
 };
 use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
+use crate::auth::AuthError;
 use crate::bot_api::seat::SeatDriver;
 use crate::config::{
     DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_FORBIDDEN,
@@ -456,8 +457,13 @@ pub(crate) async fn authenticate_upgrade(
         return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
     };
 
-    let Ok(user) = app.auth.verify(&token).await else {
-        return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
+    let user = match app.auth.verify(&token).await {
+        Ok(user) => user,
+        // R9324000: the client dials again after this code, and signs out on the next.
+        Err(AuthError::Unavailable(message)) => {
+            return Err(UpgradeFailure::refused(WS_CLOSE.internal, &message));
+        }
+        Err(_) => return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first")),
     };
 
     // SPEC §11 R2478000: the upgrade is one request against the account's R109 budget.
