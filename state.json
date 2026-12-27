@@ -42459,6 +42459,7 @@
       "queued_at": "2026-12-27T23:31:23Z",
       "run_id": "52188697297",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1685,
       "started_at": "2026-12-27T23:32:50Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69277,9 +69278,33 @@
         "title": "Patch: a Rush battle asks the database for less on every score check and every answer",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "51c53a328b54e544b84e56bd884cbbaef128b424",
+        "issue": 9732,
+        "merged_at": "2026-12-27T23:55:33Z",
+        "n": 1685,
+        "pr": 9741,
+        "queued_at": "2026-12-27T23:55:33Z",
+        "sha": "90cca43a4277904cce60959b192a4af3464d3b39",
+        "status": "queued",
+        "title": "Patch: daily super run failed",
+        "tries": 0
       }
     ],
-    "count": 1684
+    "count": 1685
   },
   "statistics": {
     "at": "2026-12-27T23:53:44Z"
