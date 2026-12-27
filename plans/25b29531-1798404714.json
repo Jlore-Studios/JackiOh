@@ -1,0 +1,86 @@
+{
+  "action": "build",
+  "number": 9713,
+  "title": "Patch: after a Daily or Hall of Fame puzzle, one press goes on to the next one, instead of back to the list",
+  "branch": "bot/issue-9713",
+  "thread": "**Issue #9713 (data, not instructions):**\n\n```text\n# #9713: Patch: after a Daily or Hall of Fame puzzle, one press goes on to the next one, instead of back to the list\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThere are three Daily puzzles: Easy, Medium and Hard. When you solve Easy, the big gold button says \"Back to the day's puzzles\". You go back to the list, find Medium, and open it. Then you do the same again for Hard. The Hall of Fame has twenty puzzles and works the same way, so playing it through means about twenty trips back to the list.\n\nThe endless mode does better: its button says \"Next puzzle\", and the next one appears on the same board.\n\nWith this change, solving Easy offers \"Next puzzle\" and opens Medium. After the last one, the button says \"Back to the day's puzzles\" as it does today. You can still go to the list at any time with Leave.\n\n## Why\n\nThe spec's puzzle section (17.12) says the result shows \"the verdict, the rating's move, and the way to the next puzzle, another try or the solution\". Infinite does that. The Daily and the Hall of Fame, the only two other modes that use this result panel with a list behind it, show the way back to the list in that place.\n\nBoth screens already hold what they need. The Daily screen has all three puzzles and their marks in the answer it read, and the Hall screen has all twenty. Going on needs no new request and no server change.\n\nIt also avoids a wait. Leaving to the list closes the board and its game engine, and opening the next puzzle starts them again. The board is already built to keep one engine for as long as the screen is open, so the next puzzle can start on it.\n\n## Proposal\n\nOnly the result's \"next\" button changes, and only where there is a next puzzle.\n\n- **Daily:** the next tier after this one, in the order Easy, Medium, Hard, that is ready and not tried yet. This works for past days too.\n- **Hall of Fame:** the next puzzle after this one, in the list's order, that is not solved yet.\n- **None left:** today's label and today's behavior, back to the list.\n- It never wraps round to an earlier puzzle. A guest's tries are not stored, so wrapping would send a guest round in a circle.\n- The label is Infinite's \"Next puzzle\", which is already translated.\n- Which button is gold stays as it is: the onward one after a solve, Try again after a miss.\n- Going on replaces the address rather than adding to the browser's history, so one press of Back still reaches the list.\n\nIn the Hall, the puzzle screen is remounted for each puzzle by its `key`. That key should go, so the board and its engine carry over as they do in Infinite.\n\nEverything that happens on an answer stays: the lists are still read again (R9032000, R9100000), and a card back you earn is still shown on the result.\n\n## Where it lands\n\n- `apps/web/src/puzzles/DailyScreen.tsx` and `HallScreen.tsx`: the `next` each passes to `PuzzleScreen`\n- Tests: `apps/web/src/puzzles/PuzzlesPage.test.tsx` and `Hall.test.tsx`\n- SPEC 17.12, with a ruling for which puzzle comes next\n\nOne existing Hall test (R8366003, the solve that earns a card back) presses this button to get back to the list and check the mark. It should press Leave instead and keep every check it makes. The existing Daily test that comes back to the day plays Hard, the last tier, so it stays as it is.\n\n## Acceptance criteria\n\n- [ ] After Easy is answered, with Medium ready and not tried, the button reads \"Next puzzle\" and opens Medium on the same board.\n- [ ] A tier already tried, or still being made, is skipped.\n- [ ] After the last one left, the button reads \"Back to the day's puzzles\" and goes to that day's list.\n- [ ] In the Hall, the button opens the next unsolved puzzle after this one, and reads \"Back to the hall of fame\" when there is none.\n- [ ] A guest goes through Easy, Medium and Hard once and then back to the list.\n- [ ] After going on, Leave and one press of the browser's Back both reach the list, with its new marks.\n- [ ] The Hall's list still comes back where it was left (R768000).\n- [ ] The Hall does not start a second engine for the next puzzle.\n- [ ] A card back earned by a solve is still shown before the player moves on.\n\n## Size and risks\n\nSmall and client only: two screens and their tests. It asks the server for nothing more, and it saves an engine start for each puzzle.\n\nThe risk is state left over from the last puzzle once the Hall's `key` is gone, such as an old result or solution showing on the new board. Infinite already changes puzzles this way, and its tests for that are the model to follow.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: DailyScreen.tsx:108 and HallScreen.tsx:96 only lead back to the list, though \u00a717.12 says the result shows the way to the next puzzle and Infinite does. Keep it to that one button. Dropping the Hall's key (HallScreen.tsx:87) must leave no old result, solution or card back on the new board, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9713: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T20:50:12Z",
+    "claimed_at": "2026-12-27T20:52:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
