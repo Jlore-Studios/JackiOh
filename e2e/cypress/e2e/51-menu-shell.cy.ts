@@ -4,6 +4,7 @@
 // Escape, a press outside (its ✕ at 600 px and under) and Back; Chrome's `CloseWatcher` makes Back no close request
 // on a computer (R2127000), so Back is pressed on a page loaded without it. `--expose shots=1` also shoots Home, Play
 // and Collection (`3728-<screen>-<size>.png`, `E2E_WINDOW_SIZE` in e2e/README.md); pull requests take none (#4485).
+// It also holds what `/` downloads before it is idle or pressed (R9647000), which only a real browser loads.
 // In SMOKE. Networked: needs `E2E=1 cargo run --release -p jackioh-server`.
 
 import { landingTestid } from "../../../apps/web/src/auth/testids.ts";
@@ -51,6 +52,14 @@ const SHOT_SCREENS = [
   { screen: "collection", path: routes.collection, root: COLLECTION_SCREEN },
 ] as const;
 
+/** R9647000: what `/` leaves for later, by its file's name: the engine's module, the sound tables, the Chinese card table. */
+const HELD_BACK = { engine: /jackioh_wasm_bg/u, sounds: /\/soundTables[-.]/u, chinese: /\/chinese-terms/u } as const;
+
+/** How often the page has asked for a file. */
+function fetchesOf(win: Cypress.AUTWindow, file: RegExp): number {
+  return win.performance.getEntriesByType("resource").filter((entry) => file.test(entry.name)).length;
+}
+
 function openDrawer(): void {
   navItem(friendsTestid.button).click();
   cy.get(ts(friendsTestid.panel), { timeout: timeouts.view }).should("be.visible");
@@ -69,6 +78,33 @@ function withoutCloseWatcher(win: Cypress.AUTWindow): void {
 describe("51 — the menus' shell (issue #3728)", () => {
   before(() => {
     for (const account of SIGNED_IN) cy.freeAccount(account());
+  });
+
+  it("R9647000 / fetches no engine, sound tables or Chinese chunk before idle or intent, and Play fetches the engine once", () => {
+    let asked = 0;
+    cy.visitAs(accounts.p1(), routes.landing(), {
+      onBeforeLoad: (win) => {
+        // A page that never goes idle, so only intent can start the engine. The app asks once it has painted.
+        win.requestIdleCallback = () => {
+          asked += 1;
+          return asked;
+        };
+      },
+    });
+    cy.get(ts(landingTestid.play), { timeout: timeouts.view }).should("be.visible");
+    cy.wrap(null).should(() => {
+      expect(asked, "the boot is waiting for idle").to.be.greaterThan(0);
+    });
+    cy.window().then((win) => {
+      for (const [name, file] of Object.entries(HELD_BACK)) expect(fetchesOf(win, file), name).to.eq(0);
+    });
+
+    cy.get(ts(landingTestid.play)).click();
+    cy.location("pathname").should("eq", routes.play());
+    cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
+    cy.window().then((win) => {
+      expect(fetchesOf(win, HELD_BACK.engine), "one download in all").to.eq(1);
+    });
   });
 
   for (const [index, size] of MENU_SIZES.entries()) {

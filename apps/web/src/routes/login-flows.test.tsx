@@ -394,6 +394,91 @@ describe("B25 B26 refusals", () => {
     expect(bodyText()).not.toContain(PROVIDER_MSG);
   });
 
+  async function signUpRefusedWith(providers: string, code: string): Promise<HTMLElement> {
+    vi.stubEnv("VITE_AUTH_OAUTH_PROVIDERS", providers);
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
+    provider({ "/auth/v1/signup": { status: 429, body: { error_code: code, msg: PROVIDER_MSG } } });
+    render(<LoginRoute />);
+    toSignUp();
+    setField(loginTestid.email, EMAIL);
+    setField(loginTestid.password, PASSWORD);
+    submitForm();
+    return screen.findByTestId(loginTestid.error);
+  }
+
+  function offered(): (string | null)[] {
+    return screen.queryAllByTestId(loginTestid.oauth).map((button) => button.getAttribute("data-provider"));
+  }
+
+  it("R192 a sign-up over the email limit names Google and the hour when Google is offered", async () => {
+    const error = await signUpRefusedWith("google,custom:roblox", "over_email_send_rate_limit");
+    expect(error.textContent).toBe(AUTH_NOTICES.signUpEmailLimitedGoogle);
+    expect(error.textContent).toMatch(/Google/u);
+    expect(error.textContent).toMatch(/up to an hour/u);
+    expect(offered()).toContain("google");
+    expect(bodyText()).not.toContain(PROVIDER_MSG);
+  });
+
+  it.each([
+    ["no provider", ""],
+    ["Roblox alone", "custom:roblox"],
+  ])("R192 a sign-up over the email limit names the hour and no Google when Google is not offered: %s", async (_name, providers) => {
+    const error = await signUpRefusedWith(providers, "over_email_send_rate_limit");
+    expect(error.textContent).toBe(AUTH_MESSAGES.emailRateLimited);
+    expect(error.textContent).toMatch(/up to an hour/u);
+    expect(error.textContent).not.toMatch(/Google/u);
+    expect(offered()).not.toContain("google");
+  });
+
+  it("R192 a sign-up over the request limit still says a few minutes, with Google offered", async () => {
+    const error = await signUpRefusedWith("google", "over_request_rate_limit");
+    expect(error.textContent).toBe(AUTH_MESSAGES.rateLimited);
+    expect(error.textContent).toMatch(/a few minutes/u);
+  });
+
+  it.each([
+    ["resend", "/auth/v1/resend", AUTH_NOTICES.resendSent],
+    ["reset", "/auth/v1/recover", AUTH_NOTICES.resetSent],
+  ] as const)(
+    "R192 a %s over the email limit reads as one that was sent, with Google offered",
+    async (kind, path, sent) => {
+      vi.stubEnv("VITE_AUTH_OAUTH_PROVIDERS", "google");
+      vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "");
+      const notices: string[] = [];
+      for (const answer of [
+        { status: 200, body: {} },
+        { status: 429, body: { error_code: "over_email_send_rate_limit", msg: PROVIDER_MSG } },
+      ]) {
+        cleanup();
+        window.localStorage.clear();
+        const calls = provider({
+          // An unconfirmed address reads as wrong credentials (R160), which is what offers the resend.
+          "/auth/v1/token": { status: 400, body: { error_code: "invalid_credentials" } },
+          [path]: answer,
+        });
+        render(<LoginRoute />);
+        if (kind === "resend") {
+          setField(loginTestid.email, EMAIL);
+          setField(loginTestid.password, PASSWORD);
+          submitForm();
+          fireEvent.click(await screen.findByTestId(loginTestid.resend));
+        } else {
+          fireEvent.click(screen.getByTestId(loginTestid.forgot));
+          setField(loginTestid.email, EMAIL);
+          submitForm();
+        }
+        await waitFor(() => {
+          expect(bodyText()).toContain(sent);
+        });
+        expect(callsTo(calls, path)).toHaveLength(1);
+        expect(screen.queryByTestId(loginTestid.error)).toBeNull();
+        notices.push(screen.getByTestId(loginTestid.notice).textContent ?? "");
+      }
+      expect(new Set(notices).size).toBe(1);
+      expect(notices[0]).not.toMatch(/Google|hour/u);
+    },
+  );
+
   it("B25 a weak password at sign-up reads the weakPassword sentence", async () => {
     provider({ "/auth/v1/signup": { status: 422, body: { error_code: "weak_password", msg: PROVIDER_MSG } } });
     render(<LoginRoute />);

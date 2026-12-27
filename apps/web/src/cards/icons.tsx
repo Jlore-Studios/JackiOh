@@ -20,6 +20,7 @@ export type IconName =
   | "castOnDraw"
   | "target"
   | "cog"
+  | "chains"
   | "trade"
   | "altar"
   | "stein"
@@ -116,6 +117,15 @@ const COG = `<svg xmlns='${SVG_NS}' viewBox='0 0 64 64'>
 <circle cx='32' cy='32' r='6' fill='none' stroke='#e8ecf8' stroke-width='3.5'/>
 </svg>`;
 
+// R9686000: two linked rings of a chain (Bind).
+const CHAINS = `<svg xmlns='${SVG_NS}' viewBox='0 0 64 64'>
+<circle cx='32' cy='32' r='30' fill='#101522' stroke='#e8ecf8' stroke-width='3'/>
+<g fill='none' stroke='#e8ecf8' stroke-width='5' transform='rotate(-45 32 32)'>
+<rect x='11' y='24' width='24' height='16' rx='8'/>
+<rect x='29' y='24' width='24' height='16' rx='8'/>
+</g>
+</svg>`;
+
 // #2269: two opposing horizontal arrows, the Tradable swap mark (R1838000), drawn as the badges are.
 const TRADE = `<svg xmlns='${SVG_NS}' viewBox='0 0 64 64'>
 <circle cx='32' cy='32' r='30' fill='#101522' stroke='#e8ecf8' stroke-width='3'/>
@@ -166,6 +176,7 @@ const ICON_URI: Readonly<Record<IconName, string>> = {
   castOnDraw: dataUri(CAST_ON_DRAW),
   target: dataUri(TARGET),
   cog: dataUri(COG),
+  chains: dataUri(CHAINS),
   trade: dataUri(TRADE),
   altar: dataUri(ALTAR),
   stein: dataUri(STEIN),

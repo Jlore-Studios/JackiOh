@@ -785,6 +785,10 @@ pub struct CostRule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub from_opponents_deck: Option<bool>,
+    /// R9686005 (VG #178): reaches only this card, by its identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub def_id: Option<String>,
 }
 
 /// What a player modifier does, discriminated on `kind` (TS: the union half of `PlayerModifier`).
@@ -1460,6 +1464,11 @@ pub struct TurnLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attackers: Option<Vec<String>>,
+    /// R9686002: the Units summoned to this side this turn, in order, gone ones included
+    /// (`play_rules::note_summoned`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub summoned_units: Option<Vec<String>>,
 }
 
 /// `PlayerState.hero`.
@@ -1977,6 +1986,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub subdued: Option<i32>,
+    /// R9652003: Starships launched, in a game that counts them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub launches: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2806,6 +2819,7 @@ pub fn create_player_state() -> PlayerState {
         once_a_game: None,
         unlucky: None,
         subdued: None,
+        launches: None,
     }
 }
 

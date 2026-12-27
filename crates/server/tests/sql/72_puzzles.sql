@@ -183,8 +183,8 @@ begin
 end $$;
 rollback;
 
--- 0137 the same.
-\echo '### R9689006: 0137 retires the generated puzzles older than version 8, of every tier, and nothing else ###'
+-- 0138 the same.
+\echo '### R9689006: 0138 retires the generated puzzles older than version 8, of every tier, and nothing else ###'
 begin;
 insert into public.puzzles (id, kind, tier, goal, seed, rating, deviation, volatility, catalog_version,
                             generator_version, policy_version, position, created_at, day, daily_tier)
@@ -196,8 +196,8 @@ values
   ('r9689-daily', 'daily', 'hard', '{"kind":"lethal"}', 't5', 1800, 350, 0.06, 'v1', 7, 'v1', '{"seed":"s"}', 1, '2026-12-21', 'hard'),
   ('r9689-gone', 'generated', 'easy', '{"kind":"mirror"}', 't6', 700, 350, 0.06, 'v1', 4, 'v1', '{"seed":"s"}', 1, null, null);
 update public.puzzles set retired_at = 7, retired_reason = 'earlier_patch' where id = 'r9689-gone';
-\i /tmp/0137_retire_short_puzzles.sql
-\i /tmp/0137_retire_short_puzzles.sql
+\i /tmp/0138_retire_short_puzzles.sql
+\i /tmp/0138_retire_short_puzzles.sql
 do $$
 declare
   got text;
@@ -205,11 +205,11 @@ begin
   select string_agg(id || ' ' || coalesce(retired_reason, 'served'), ', ' order by id) into got
     from public.puzzles where id like 'r9689-%';
   if got is distinct from 'r9689-daily served, r9689-easy rules_changed, r9689-gone earlier_patch, r9689-hard rules_changed, r9689-medium rules_changed, r9689-new served' then
-    raise exception 'FAIL (R9689006): 0137 left [%]', got;
+    raise exception 'FAIL (R9689006): 0138 left [%]', got;
   end if;
   if (select retired_at from public.puzzles where id = 'r9689-gone') <> 7 then
-    raise exception 'FAIL (R9689006): 0137 retired a retired puzzle again';
+    raise exception 'FAIL (R9689006): 0138 retired a retired puzzle again';
   end if;
-  raise notice 'OK (R9689006): 0137 retires the generated puzzles older than version 8, once, and leaves the rest';
+  raise notice 'OK (R9689006): 0138 retires the generated puzzles older than version 8, once, and leaves the rest';
 end $$;
 rollback;

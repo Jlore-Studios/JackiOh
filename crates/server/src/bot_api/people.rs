@@ -128,7 +128,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
     let _hold = app.queue_presence.hold(&token_id);
     crate::api::queue::enqueue_ticket(app, &profile, &choice, None, None, &terms).await?;
     // R9573000: whatever the sweep did, or still does, the ticket's own row answers.
-    crate::api::queue::sweep_for_join(app).await;
+    crate::api::queue::sweep_for_join::<crate::api::queue::CardQueue>(app).await;
     ok_of(&ticket_view(app, &owner_id, &token_id).await?)
 }
 

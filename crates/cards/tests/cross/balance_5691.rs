@@ -54,8 +54,8 @@ fn r5691005_the_new_stats() {
         ("stinkyscapeplus-124", [3, 9, 6, 18]),
         ("meditativeplus-010", [2, 1, 4, 2]),
         ("stinkyscapeplus-122", [2, 7, 4, 14]),
-        // Issue #8566 made Omura 4/12, Radiant 8/36, from 5/15 and 10/30.
-        ("stinkyscapeplus-125", [4, 12, 8, 36]),
+        // Issue #9686 made Omura 3/12, Radiant 6/24, from issue #8566's 4/12 and 8/36.
+        ("stinkyscapeplus-125", [3, 12, 6, 24]),
         ("felinorsvshumans-108", [6, 8, 12, 16]),
         // Issue #8566 made Tutorial Master 3/8, Radiant 6/16.
         ("traininggrounds-038", [3, 8, 6, 16]),
@@ -73,7 +73,7 @@ fn r5691005_the_new_numbers() {
     jackioh_cards::register_all();
     assert_eq!(number("stinkyscapeplus-122", "heal"), (2, 4), "Quad");
     assert_eq!(number("stinkyscapeplus-122", "damage"), (2, 4), "Quad");
-    assert_eq!(number("stinkyscapeplus-125", "damage"), (10, 20), "Omura");
+    assert_eq!(number("stinkyscapeplus-125", "damage"), (9, 18), "Omura");
     assert_eq!(number("stinkyscape-003", "damage"), (12, 12), "Meteor");
     assert_eq!(number("stinkyscapeplus-038", "damage2"), (1, 2), "Arc");
     assert_eq!(number("meditative-065", "keywords"), (4, 8), "Keymaster Keenus");
@@ -81,9 +81,8 @@ fn r5691005_the_new_numbers() {
 
 #[test]
 fn r5691005_sei_and_omura_print_their_lower_armor() {
-    // Issue #8566 lowered Omura's Armor again, to 4, Radiant 8.
     jackioh_cards::register_all();
-    for (id, armor) in [("stinkyscapeplus-124", (2, 4)), ("stinkyscapeplus-125", (4, 8))] {
+    for (id, armor) in [("stinkyscapeplus-124", (2, 4)), ("stinkyscapeplus-125", (3, 6))] {
         let def = card_def(id);
         let printed = (numbered(&def.base, KeywordKind::Armor), numbered(&def.radiant, KeywordKind::Armor));
         assert_eq!(printed, (Some(armor.0), Some(armor.1)), "{id}");

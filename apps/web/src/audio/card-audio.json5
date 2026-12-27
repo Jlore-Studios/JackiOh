@@ -1251,7 +1251,7 @@
     },
     "classic-084": { // Lockdown
       cast: { voice: "sapi-bureaucrat", effect: ["snapWind", "metalClank", "ringTail"] },
-      activate: { voice: "sapi-bureaucrat", effect: "crumble" },
+      whenever: { effect: "lockRelease" },
     },
     "classic-085": { // King Wagtoggle
       play: { voice: "sapi-critter" },
@@ -4634,7 +4634,7 @@
       cast: { voice: "sapi-mystic", effect: ["calmWind", "wave", "hushTail"] },
       delayed: { voice: "sapi-mystic", effect: "gong" },
     },
-    "stinkyscapeplus-080": { // The Last Voyage
+    "stinkyscapeplus-080": { // No Turning Back
       cast: { voice: "sapi-giant", effect: ["dreadWind", "jetZoom", "ringTail"] },
       delayed: { voice: "sapi-giant", effect: "engineRev" },
     },
@@ -7309,7 +7309,7 @@
       attack: { voice: "hero" },
       death: { voice: "hero" },
     },
-    "vainglorious-097": { // Deathstalker Dario
+    "vainglorious-097": { // Apex Predator Dario
       play: { voice: "whisper" },
       attack: { voice: "whisper" },
       death: { voice: "whisper" },
@@ -7319,7 +7319,7 @@
       attack: { voice: "brute" },
       death: { voice: "brute" },
     },
-    "vainglorious-097-2": { // build-a-companion
+    "vainglorious-097-2": { // Mimicked Deathstalker
       cast: { voice: "hustler" },
     },
     "vainglorious-098": { // ICE
@@ -7421,6 +7421,11 @@
       play: { voice: "hero" },
       attack: { voice: "hero" },
       death: { voice: "hero" },
+    },
+    "vainglorious-123-1": { // Guard Protector
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
     },
     "vainglorious-124": { // Songbird
       play: { voice: "diva" },

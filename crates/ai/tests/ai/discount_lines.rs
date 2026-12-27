@@ -4,6 +4,7 @@
 //! played a listed Unit whose Cry or Aura cheapened them, R8152000: or KY's Patented Log 2 Utility's Aura.
 
 use jackioh_ai::*;
+use jackioh_engine::catalog::identity_of;
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, act, budget_counter, ids, register_cards, scenario, trace};
@@ -11,6 +12,7 @@ use super::support::{AI, act, budget_counter, ids, register_cards, scenario, tra
 const OVERCLOCK: &str = "infiniteassault-072";
 const MENACE: &str = "core-019"; // (3) Unit 9/9 Taunt
 const VANILLA: &str = "core-008"; // (1) Unit 4/4
+const COIN: &str = "core-t-coin";
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
 
 #[test]
@@ -120,10 +122,31 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
     #[test]
     fn r5419001_a_beam_one_line_wide_tries_every_pick_of_half_true_craft_a_cards_first_discover() {
         let s = craft_on("r5224002");
-        let state = s.state();
-        let craft = s.card(HALF_TRUE).id.clone();
-        let cast_body: ActionBody = json_as(json!({ "type": "play", "instanceId": craft }));
-        let offered: IndexSet<String> = answers(&act(state, AI, cast_body))
+        tries_every_first_pick(s.state(), &s.card(HALF_TRUE).id);
+    }
+
+    #[test]
+    fn r9157000_every_pick_of_a_half_true_craft_a_card_with_a_card_fused_in_is_tried() {
+        let mut s = craft_on("r5224002");
+        let craft = s.fuse_in(HALF_TRUE, COIN);
+        let asked = act(s.state(), AI, cast_of(&craft.id));
+        let prompt = asked.pending.as_ref().expect("its first Discover");
+        assert_eq!(
+            prompt.resume.def_id, craft.def_id,
+            "the prompt carries the fused id"
+        );
+        assert_ne!(craft.def_id, HALF_TRUE);
+        assert_eq!(identity_of(&prompt.resume.def_id), HALF_TRUE);
+        tries_every_first_pick(s.state(), &craft.id);
+    }
+
+    fn cast_of(craft: &str) -> ActionBody {
+        json_as(json!({ "type": "play", "instanceId": craft }))
+    }
+
+    /// A beam one line wide searches past each answer of the first Discover of `craft`.
+    fn tries_every_first_pick(state: &GameState, craft: &str) {
+        let offered: IndexSet<String> = answers(&act(state, AI, cast_of(craft)))
             .iter()
             .map(action_key)
             .collect();
@@ -136,7 +159,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         let tried: IndexSet<String> = lines
             .iter()
             .filter(|line| {
-                matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if *instance_id == craft)
+                matches!(line.actions.first(), Some(ActionBody::Play { instance_id, .. }) if instance_id == craft)
             })
             .filter_map(|line| match (line.actions.get(1), line.actions.get(2)) {
                 (Some(first @ ActionBody::Answer { .. }), Some(ActionBody::Answer { .. })) => {
@@ -193,16 +216,15 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
     /// An answer of Discover 2, what holding its fused card scores, and the better of that and playing it.
     type Scored = (ActionBody, f64, f64);
 
-    /// Discover 2 on `seed`, each answer scored as `best_auto_answer` scores it, or `None` if not three
-    /// answers each fusing a card below its printed cost with a play.
-    fn discover_2_on(seed: &str) -> Option<(GameState, Vec<Scored>)> {
-        let s = craft_on(seed);
-        let craft = s.card(HALF_TRUE).id.clone();
-        let cast = act(
-            s.state(),
-            AI,
-            json_as::<ActionBody>(json!({ "type": "play", "instanceId": craft })),
-        );
+    /// Discover 2 on `seed` of the Craft a Card with `food` fused in, each answer scored as `best_auto_answer`
+    /// scores it, or `None` if not three answers each fusing a card below its printed cost with a play.
+    fn discover_2_on(seed: &str, food: Option<&str>) -> Option<(GameState, Vec<Scored>)> {
+        let mut s = craft_on(seed);
+        let craft = match food {
+            Some(food) => s.fuse_in(HALF_TRUE, food).id,
+            None => s.card(HALF_TRUE).id.clone(),
+        };
+        let cast = act(s.state(), AI, cast_of(&craft));
         let first = answers(&cast).into_iter().next()?;
         let second = act(&cast, AI, first);
         let mut scored = Vec::new();
@@ -246,13 +268,22 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
     /// #848: searched, not pinned, since the pool probe's rotation (R380) moves every Discover.
     #[test]
     fn r5419002_an_auto_answer_takes_the_discover_whose_fused_card_plays_best() {
+        takes_the_discover_that_plays_best(None);
+    }
+
+    #[test]
+    fn r9157000_an_auto_answer_plays_a_fused_half_true_craft_a_cards_card() {
+        takes_the_discover_that_plays_best(Some(COIN));
+    }
+
+    fn takes_the_discover_that_plays_best(food: Option<&str>) {
         let seed = seed_where("r5419002", |seed| {
-            discover_2_on(seed).is_some_and(|(_, scored)| {
+            discover_2_on(seed, food).is_some_and(|(_, scored)| {
                 action_key(&best_by(&scored, |entry| entry.1))
                     != action_key(&best_by(&scored, |entry| entry.2))
             })
         });
-        let (second, scored) = discover_2_on(&seed).expect("the searched deal");
+        let (second, scored) = discover_2_on(&seed, food).expect("the searched deal");
         let best = best_by(&scored, |entry| entry.2);
         let expected = self_def_ids(Some(&second), &added(&second, &act(&second, AI, &best)).def_id);
         let (reached, _) =
@@ -373,16 +404,20 @@ mod a_miner_is_kept_for_its_use_r5679001 {
     const PRECISION: &str = "stinkyscapeplusplus-013";
     const STRIP: &str = "stinkyscapeplusplus-016";
 
-    /// A one-line beam's lines at 4 crystals, and whether one plays `miner`, then a Resource its use brought.
-    fn plays_on_from(miner: &str) -> (bool, Vec<Vec<String>>) {
+    /// A one-line beam's lines at 4 crystals, and whether one plays `miner`, then a Resource its use brought;
+    /// `food` is fused into `miner` first.
+    fn plays_on_from(miner: &str, food: Option<&str>) -> (bool, Vec<Vec<String>>) {
         register_cards();
-        let s = scenario(json!({
+        let mut s = scenario(json!({
             "seed": "r5679001", "active": AI, "turn": 9,
             "p1": { "hand": [miner, MENACE, VANILLA], "mana": 4, "library": DECK },
             "p2": { "hand": ["core-011"], "library": DECK },
         }));
+        let played = match food {
+            Some(food) => s.fuse_in(miner, food).id,
+            None => s.card(miner).id.clone(),
+        };
         let state = s.state();
-        let played = s.card(miner).id.clone();
         let held = ids(&state.players[AI].hand);
         let narrow = SearchBudget {
             beam_width: 1,
@@ -404,13 +439,19 @@ mod a_miner_is_kept_for_its_use_r5679001 {
 
     #[test]
     fn r5679001_a_beam_one_line_wide_plays_a_precision_miners_pick_past_its_discover() {
-        let (uses_its_pick, keys) = plays_on_from(PRECISION);
+        let (uses_its_pick, keys) = plays_on_from(PRECISION, None);
+        assert!(uses_its_pick, "{keys:?}");
+    }
+
+    #[test]
+    fn r9157000_a_beam_one_line_wide_plays_a_precision_miners_pick_with_a_card_fused_in() {
+        let (uses_its_pick, keys) = plays_on_from(PRECISION, Some(COIN));
         assert!(uses_its_pick, "{keys:?}");
     }
 
     #[test]
     fn r5679001_a_beam_one_line_wide_plays_a_resource_a_strip_miner_gained() {
-        let (uses_its_pick, keys) = plays_on_from(STRIP);
+        let (uses_its_pick, keys) = plays_on_from(STRIP, None);
         assert!(uses_its_pick, "{keys:?}");
     }
 }
@@ -430,10 +471,13 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
         }))
     }
 
-    /// A one-line beam's lines, and whether one plays the Launcher and then uses it.
-    fn plays_and_uses(hand: Value) -> (bool, Vec<Vec<String>>) {
-        let s = board(hand, 4);
-        let launcher = s.card(LAUNCHER).id.clone();
+    /// A one-line beam's lines, and whether one plays the Launcher, `food` fused into it, and then uses it.
+    fn plays_and_uses(hand: Value, food: Option<&str>) -> (bool, Vec<Vec<String>>) {
+        let mut s = board(hand, 4);
+        let launcher = match food {
+            Some(food) => s.fuse_in(LAUNCHER, food).id,
+            None => s.card(LAUNCHER).id.clone(),
+        };
         let narrow = SearchBudget {
             beam_width: 1,
             ..AI_BUDGET
@@ -479,7 +523,13 @@ mod a_mineral_launcher_is_kept_for_its_use_r6340000 {
 
     #[test]
     fn r6340000_a_beam_one_line_wide_plays_a_mineral_launcher_and_uses_it() {
-        let (uses, keys) = plays_and_uses(json!([LAUNCHER, MENACE, VANILLA]));
+        let (uses, keys) = plays_and_uses(json!([LAUNCHER, MENACE, VANILLA]), None);
+        assert!(uses, "{keys:?}");
+    }
+
+    #[test]
+    fn r9157000_a_beam_one_line_wide_uses_a_mineral_launcher_with_a_card_fused_in() {
+        let (uses, keys) = plays_and_uses(json!([LAUNCHER, MENACE, VANILLA]), Some(COIN));
         assert!(uses, "{keys:?}");
     }
 }
@@ -494,7 +544,8 @@ mod a_resource_miner_is_kept_for_its_use_r6402000 {
     const ICE_MK5: &str = "stinkyscapeplusplus-018";
 
     /// A one-line beam's lines at 4 crystals beside the Menace and the 4/4, and whether one plays `miner`
-    /// (on its Radiant face when `radiant`), then a Resource its use brought.
+    /// (on its Radiant face when `radiant`), then a Resource its use brought;
+    /// `food` is fused into `miner` first.
     fn plays_on_from(miner: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
         register_cards();
         let s = scenario(json!({

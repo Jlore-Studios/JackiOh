@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0137: the puzzles generated before version 8 are retired
+-- Migration 0138: the puzzles generated before version 8 are retired
 -- (SPEC §17.8; R9689006; issue #9689)
 -- ============================================================================
 -- Version 8 of the puzzle generator deals longer puzzles at every tier
@@ -10,7 +10,7 @@
 -- counted for all stay. A Daily puzzle keeps its day, and the Hall of Fame's
 -- are replaced by the server as it starts (R8366000).
 --
--- Apply order: 0001 (profiles) -> ... -> 0136 -> 0137 (this file).
+-- Apply order: 0001 (profiles) -> ... -> 0137 -> 0138 (this file).
 -- Safe to re-apply: it touches only puzzles not retired yet.
 -- ============================================================================
 

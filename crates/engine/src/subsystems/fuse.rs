@@ -1230,6 +1230,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 freezes_damaged: flags(|f| f.freezes_damaged),
                 // R7759003.
                 counts_subdued: flags(|f| f.counts_subdued),
+                counts_launches: flags(|f| f.counts_launches),
+                counts_summons: flags(|f| f.counts_summons),
                 damage_pool: sum_defined(defined.iter().map(|f| f.damage_pool)),
                 counters_ranged: numbers(|f| f.counters_ranged),
                 counters_ranged_all: flags(|f| f.counters_ranged_all),

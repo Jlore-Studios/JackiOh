@@ -102,7 +102,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   },
   // C #20 The Power to Punish; the Radiant's third option destroys all enemy Units.
   "classic-020": {
-    "deal damage": { label: "Deal damage", detail: "Deal Pierce damage to a target." },
+    "deal damage": { label: "Deal damage", detail: "Deal damage to a target." },
     "opponent discards": { label: "Opponent discards", detail: "Your opponent discards at random from their hand." },
     "destroy a Unit at the start of your next turn": { label: "Doom a Unit", detail: "Choose a Unit. It is destroyed at the start of your next turn." },
     "destroy all enemy Units at the start of your next turn": { label: "Doom enemy Units", detail: "Every enemy Unit is destroyed at the start of your next turn." },
@@ -308,6 +308,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "Mimicked Shadowreaper": { label: "Mimicked Shadowreaper", detail: "Add a Radiant Mimicked Shadowreaper to your hand." },
     "Mimicked The Hollow": { label: "Mimicked The Hollow", detail: "Add a Radiant Mimicked The Hollow to your hand." },
     "Mimicked Bloodreaver": { label: "Mimicked Bloodreaver", detail: "Add a Radiant Mimicked Bloodreaver to your hand." },
+    "Mimicked Deathstalker": { label: "Mimicked Deathstalker", detail: "Add a Radiant Mimicked Deathstalker to your hand." },
   },
   // VG #127 Silvernail: the enemy row its tripwire crosses.
   "vainglorious-127": {
@@ -328,11 +329,16 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "Payday Loan": { label: "Payday Loan", detail: "Set your max mana to {mana}. Lose a max mana at the end of each of your turns." },
   },
   "vainglorious-191": {
-    None: { label: "None", detail: "Infuse none of your hero's Health: 4/8, Armor 2. Its Activate casts Rupture Cascade or Halcyon Missiles." },
-    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health, lost on its Death: 6/14, Armor 5, Immune to Spells. Its Activate casts both." },
-    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 8/20, Armor 7, Immune to Spells. Its Activate casts both, twice a turn." },
+    None: { label: "None", detail: "Infuse none of your hero's Health: 4/8. Its Activate casts Rupture Cascade or Halcyon Missiles." },
+    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health, lost on its Death: 6/14, Immune to Spells. Its Activate casts both." },
+    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 8/20, Immune to Spells. Its Activate casts both, twice a turn." },
     "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast Rupture Cascade." },
     "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast Halcyon Missiles." },
+  },
+  // VG #215.7 Fimbulwinter's base second Activate (R9686010); the Radiant's does both, with no choice.
+  "vainglorious-215-7": {
+    Permafrost: { label: "Permafrost", detail: "Transform {cards|random card|random cards} in your opponent's hand into Permafrost." },
+    Coldsnap: { label: "Coldsnap", detail: "Cast Coldsnap for your opponent." },
   },
   "vainglorious-216": {
     mine: { label: "Scout Mine", detail: "Summon a Scout Mine." },
@@ -540,9 +546,9 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
     "Crowdsourced Help": { label: "Crowdsourced Help", detail: "Summon a Wardrum Blob. Something is a little off with it." },
   },
   "vainglorious-191": {
-    None: { label: "None", detail: "Infuse none of your hero's Health: 8/16, Armor 4. Its Activate casts a Radiant Rupture Cascade or a Radiant Halcyon Missiles." },
-    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health, lost on its Death: 12/28, Armor 10, Immune to Spells. Its Activate casts both, Radiant." },
-    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 16/40, Armor 14, Immune to Spells. Its Activate casts both, Radiant, twice a turn." },
+    None: { label: "None", detail: "Infuse none of your hero's Health: 8/16. Its Activate casts a Radiant Rupture Cascade or a Radiant Halcyon Missiles." },
+    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health, lost on its Death: 12/28, Immune to Spells. Its Activate casts both, Radiant." },
+    All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 16/40, Immune to Spells. Its Activate casts both, Radiant, twice a turn." },
     "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast a Radiant Rupture Cascade." },
     "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast a Radiant Halcyon Missiles." },
   },

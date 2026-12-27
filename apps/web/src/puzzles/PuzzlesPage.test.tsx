@@ -837,6 +837,133 @@ describe("the Daily puzzle", () => {
   });
 });
 
+describe("R9713000 going on from a Daily result", () => {
+  type Marks = Partial<Record<PickedTier, "solved" | "failed" | "unmade">>;
+
+  /** A day as `marks` has it, any day asked for, whose tiers are marked solved as an account answers them. */
+  function day(marks: Marks = {}): StubServer {
+    const solved = new Set<string>();
+    return serve({
+      "GET /api/puzzles/daily": (call) => ({
+        status: 200,
+        body: {
+          day: call.query.get("day") ?? DAY,
+          puzzles: PICKED_TIERS.map((tier) => {
+            const mark = marks[tier];
+            if (mark === "unmade") return slot(tier, "unattempted", false);
+            return slot(tier, call.headers.authorization !== undefined && solved.has(`daily-${tier}`) ? "solved" : (mark ?? "unattempted"));
+          }),
+        },
+      }),
+      "POST /api/puzzles/attempts": (call) => {
+        solved.add((call.body as { puzzleId: string }).puzzleId);
+        return { status: 200, body: answered() };
+      },
+    });
+  }
+
+  /** Answers the puzzle on the board, and returns its result's onward button. */
+  async function answer(): Promise<HTMLElement> {
+    const result = await submit();
+    await waitFor(() => {
+      expect(result).toHaveAttribute("data-sent", "answered");
+    });
+    await settle();
+    return screen.getByTestId(puzzlesTestid.next);
+  }
+
+  async function onBoard(tier: PickedTier): Promise<void> {
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", `daily-${tier}`);
+    });
+  }
+
+  const address = (): string => window.location.pathname + window.location.search;
+
+  it("R9713000 after Easy the result's button opens Medium on the same board, and one Back reaches the marked list", async () => {
+    day();
+    const host = open("/puzzles/daily");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
+    const next = await answer();
+    expect(next).toHaveTextContent("Next puzzle");
+    const board = screen.getByTestId(puzzlesTestid.board);
+    fireEvent.click(next);
+    await onBoard("medium");
+    expect(address()).toBe("/puzzles/daily?tier=medium");
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+
+    fireEvent.click(await answer());
+    await onBoard("hard");
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(host.started()).toEqual(["daily-easy", "daily-medium", "daily-hard"]);
+    await pressBack();
+    expect(address()).toBe("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("easy"))).toHaveAttribute("data-state", "solved");
+    expect(screen.getByTestId(puzzlesTestid.dailyTier("medium"))).toHaveAttribute("data-state", "solved");
+    expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toHaveAttribute("data-state", "unattempted");
+  });
+
+  it.each<[string, Marks]>([
+    ["solved", { medium: "solved" }],
+    ["missed", { medium: "failed" }],
+    ["still being made", { medium: "unmade" }],
+  ])("R9713000 a tier %s is skipped", async (_why, marks) => {
+    day(marks);
+    open("/puzzles/daily?tier=easy");
+    const next = await answer();
+    expect(next).toHaveTextContent("Next puzzle");
+    fireEvent.click(next);
+    await onBoard("hard");
+    expect(address()).toBe("/puzzles/daily?tier=hard");
+  });
+
+  it("R9713000 with every later tier tried the result leads back to the list", async () => {
+    day({ medium: "failed", hard: "solved" });
+    open("/puzzles/daily?tier=easy");
+    const next = await answer();
+    expect(next).toHaveTextContent("Back to the day's puzzles");
+    fireEvent.click(next);
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    expect(address()).toBe("/puzzles/daily");
+  });
+
+  it("R9713000 a past day goes on within that day, and its last tier leads back to its list", async () => {
+    day();
+    open("/puzzles/daily?day=2026-12-22&tier=medium");
+    fireEvent.click(await answer());
+    await onBoard("hard");
+    expect(address()).toBe("/puzzles/daily?day=2026-12-22&tier=hard");
+    const last = await answer();
+    expect(last, "Easy is still to try, and is not gone back to").toHaveTextContent("Back to the day's puzzles");
+    fireEvent.click(last);
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    expect(address()).toBe("/puzzles/daily?day=2026-12-22");
+  });
+
+  it("R9713000 a guest goes through the day once and then back to the list", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = day();
+    const host = open("/puzzles/daily");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
+    for (const tier of ["medium", "hard"] as const) {
+      const next = await answer();
+      expect(next).toHaveTextContent("Next puzzle");
+      fireEvent.click(next);
+      await onBoard(tier);
+    }
+    const last = await answer();
+    expect(last).toHaveTextContent("Back to the day's puzzles");
+    expect(host.started()).toEqual(["daily-easy", "daily-medium", "daily-hard"]);
+    expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(1);
+    fireEvent.click(last);
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    for (const tier of PICKED_TIERS) expect(screen.getByTestId(puzzlesTestid.dailyTier(tier))).toHaveAttribute("data-state", "unattempted");
+  });
+});
+
 describe("R9110000 leaving a puzzle with nothing to lose", () => {
   it.each([
     ["Infinite", "/puzzles/infinite", "/puzzles"],

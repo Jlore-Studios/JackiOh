@@ -1,0 +1,92 @@
+/* R9686000: the chains around a Bound hand card. Card.tsx draws the elements and this file is their look;
+   none of it is a rule, since the engine puts the Bind and its turns on the view (CLAUDE.md rule 7).
+
+   A chain runs around the card's edge and two cross it, held by a padlock with the turns left, over a dim
+   film: "locked" reads by shape as well as by color. Nothing moves, so it needs no reduced-motion form. The
+   film and the chains take no pointer; the padlock does, for its tooltip, and a click or drag on it reaches
+   the card it sits in. */
+
+.bound-chains {
+  --bound-link: var(--pal-slate-400);
+  --bound-hole: var(--pal-slate-900);
+
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--pal-slate-900) 38%, transparent);
+}
+
+.bound-chains-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* One chain is three strokes of one path: its shadow, its links, and the hole in each link. */
+.bound-chains-shadow {
+  stroke: color-mix(in srgb, var(--bound-hole) 80%, transparent);
+  stroke-width: 9;
+}
+
+.bound-chains-link {
+  stroke: var(--bound-link);
+  stroke-width: 7;
+  stroke-dasharray: 5 9;
+}
+
+.bound-chains-hole {
+  stroke: var(--bound-hole);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 9;
+}
+
+.bound-chains-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--pal-slate-100);
+  border-radius: var(--radius-card-brittle);
+  background: var(--pal-slate-700);
+  color: var(--pal-slate-100);
+  font-weight: var(--weight-heavy);
+  line-height: 1;
+  pointer-events: auto;
+}
+
+/* The shackle. */
+.bound-chains-lock::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 22%;
+  width: 56%;
+  height: 46%;
+  border: 3px solid var(--pal-slate-100);
+  border-bottom: 0;
+  border-radius: var(--radius-art-arch);
+}
+
+/* ...but only where its card takes the pointer (animations.css `[data-animating]`, fx.css `[data-fx-concealed]`). */
+:is([data-animating], [data-fx-concealed], .fx-layer) .bound-chains-lock {
+  pointer-events: none;
+}
+
+.bound-chains-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -147,7 +147,8 @@ const PINNED: &[(&str, &str)] = &[
     ("0134_redeem_ip_counts_failures.sql", "01bee205"),
     ("0135_practice_answers.sql", "59b16f5d"),
     ("0136_username_number_locks.sql", "78e4a933"),
-    ("0137_retire_short_puzzles.sql", "b83d7dd8"),
+    ("0137_battlegrounds_ranked.sql", "b7cca373"),
+    ("0138_retire_short_puzzles.sql", "89b6cbb9"),
 ];
 
 /// `PINNED[name]`.
@@ -317,8 +318,8 @@ fn r9269005_migration_0131_retires_only_the_generated_hard_puzzles_before_versio
 
 /// `tests/sql/72_puzzles.sql` applies it over rows of each kind on a real Postgres.
 #[test]
-fn r9689006_migration_0137_retires_the_generated_puzzles_before_version_8() {
-    let name = "0137_retire_short_puzzles.sql";
+fn r9689006_migration_0138_retires_the_generated_puzzles_before_version_8() {
+    let name = "0138_retire_short_puzzles.sql";
     let (_, sql) = MIGRATIONS.iter().find(|(held, _)| *held == name).expect("the runner carries it");
     let statements: String =
         sql.lines().filter(|line| !line.starts_with("--")).collect::<Vec<_>>().join("\n");

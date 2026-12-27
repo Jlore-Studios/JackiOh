@@ -44,7 +44,8 @@ const TRUNCATE: &str = "truncate
   public.trios, public.decks,
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
-  public.battlegrounds_lobbies, public.battlegrounds_games,
+  public.battlegrounds_lobbies, public.battlegrounds_games, public.battlegrounds_ratings,
+  public.battlegrounds_tickets,
   public.code_attempts, public.invite_codes, public.profiles, auth.users
   restart identity cascade";
 
@@ -1600,6 +1601,7 @@ mod concurrency {
             saved_at: now,
             ended_at: None,
             voided: false,
+            ranked: false,
             seats: people
                 .iter()
                 .map(|id| BgSeatRow { profile_id: Some(id.clone()), ..BgSeatRow::default() })
@@ -2073,22 +2075,31 @@ mod r5717000_sealed_at_rest {
 
         // The boot without the old key refuses, naming it; with it, it re-seals the seed the old key sealed.
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        let refused =
-            check_sealing_keys(&mut tx, &EngineKeys::new(Some(new), Vec::new()).expect("the new key"))
-                .await
-                .expect_err("a value under a key it does not hold");
+        let refused = check_sealing_keys(
+            &mut tx,
+            jackioh_server::db::kind::current(),
+            &EngineKeys::new(Some(new), Vec::new()).expect("the new key"),
+        )
+        .await
+        .expect_err("a value under a key it does not hold");
         assert!(refused.to_string().contains("ENGINE_SECRET_KEYS_OLD"), "{refused}");
         drop(tx);
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        check_sealing_keys(&mut tx, &rotated).await.expect("the old key is held");
+        check_sealing_keys(&mut tx, jackioh_server::db::kind::current(), &rotated)
+            .await
+            .expect("the old key is held");
         tx.commit().await.expect("the re-seal commits");
         let (seed, _) = raw(&ctx, &match_id).await;
         assert_eq!(sealed_key_id(&seed), rotated.current_id());
         // Now the old key may go.
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        check_sealing_keys(&mut tx, &EngineKeys::new(Some(new), Vec::new()).expect("the new key"))
-            .await
-            .expect("no value names the old key");
+        check_sealing_keys(
+            &mut tx,
+            jackioh_server::db::kind::current(),
+            &EngineKeys::new(Some(new), Vec::new()).expect("the new key"),
+        )
+        .await
+        .expect("no value names the old key");
         drop(tx);
         let new_only = Db::Pg(ctx.pool.clone(), keys(new, Vec::new()));
         let row =
@@ -2112,6 +2123,7 @@ mod r5717000_sealed_at_rest {
             saved_at: now_ms(),
             ended_at: None,
             voided: false,
+            ranked: false,
             seats: vec![BgSeatRow { bot: true, ..BgSeatRow::default() }],
         };
         let before = Db::Pg(ctx.pool.clone(), keys(old, Vec::new()));
@@ -2129,7 +2141,9 @@ mod r5717000_sealed_at_rest {
 
         let rotated = keys(new, vec![old]);
         let mut tx = ctx.admin.begin().await.expect("a transaction");
-        check_sealing_keys(&mut tx, &rotated).await.expect("the old key is held");
+        check_sealing_keys(&mut tx, jackioh_server::db::kind::current(), &rotated)
+            .await
+            .expect("the old key is held");
         tx.commit().await.expect("the re-seal commits");
         assert_eq!(sealed_key_id(&sealed().await), rotated.current_id());
         let new_only = Db::Pg(ctx.pool.clone(), keys(new, Vec::new()));

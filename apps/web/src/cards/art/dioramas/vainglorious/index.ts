@@ -13,6 +13,7 @@ import { DIORAMA_MECHANIC_BREAK_V2 } from "./mechanicBreakV2.ts";
 import { DIORAMA_MECHANIC_BREAK_V3 } from "./mechanicBreakV3.ts";
 import { DIORAMA_MIHO } from "./miho.ts";
 import { DIORAMA_MIMICKED_BLOODREAVER } from "./mimickedBloodreaver.ts";
+import { DIORAMA_MIMICKED_DEATHSTALKER } from "./mimickedDeathstalker.ts";
 import { DIORAMA_MIMICKED_ELEMENTAL } from "./mimickedElemental.ts";
 import { DIORAMA_MIMICKED_FROST_LICH } from "./mimickedFrostLich.ts";
 import { DIORAMA_MIMICKED_SHADOWREAPER } from "./mimickedShadowreaper.ts";
@@ -47,6 +48,7 @@ export const VAINGLORIOUS_DIORAMAS: readonly Diorama[] = [
   DIORAMA_HEROS_JOURNEY,
   DIORAMA_THE_LAST_HERO,
   DIORAMA_HEIR_OF_THE_LAST_LIGHT,
+  DIORAMA_MIMICKED_DEATHSTALKER,
   DIORAMA_MYTHIC_TRACE,
   DIORAMA_DEAL_WITH_THE_DEVIL,
   DIORAMA_RANKED_LOBBY,

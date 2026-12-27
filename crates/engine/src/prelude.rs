@@ -52,7 +52,10 @@ pub use crate::numbers::*;
 pub use crate::origin::*;
 pub use crate::params::*;
 pub use crate::plague::*;
-pub use crate::play_rules::{PlayReplacement, pit_first_two_units, second_unit_play, units_played_this_turn};
+pub use crate::play_rules::{
+    PlayReplacement, pit_first_two_summoned, pit_first_two_units, second_unit_play, units_played_this_turn,
+    units_summoned_this_turn,
+};
 pub use crate::preview::{
     NOTHING_REMEMBERED, card_preview, count_of, count_preview, met_preview, number_preview, plays_preview,
 };
@@ -91,7 +94,7 @@ pub use crate::slumber::{is_slumbering, slumber_turns_of, when_this_awakens};
 pub use crate::play_counts::{face_up_play_before, mana_discounted_this_game, played_this_game_from_set};
 pub use crate::starship::{
     STARSHIP_LAUNCH_ABILITY, building_a_ship, dormant_starship_of, dormant_starships_of, hand_launch_cost,
-    hull_def_of, is_dormant_starship, is_launched_starship, is_starship_piece, launch_cost,
+    hull_def_of, is_dormant_starship, is_launched_starship, is_starship_piece, launch_cost, launch_count,
     launched_starship_of, starship_pieces_of, when_launched,
 };
 pub use crate::state::*;

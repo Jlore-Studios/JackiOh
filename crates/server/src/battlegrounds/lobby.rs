@@ -648,6 +648,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         .flatten()
         .map(|seat| match seat {
             BgLobbySeat::Bot(strength) => bots.next().map(|name| Player::Bot {
+                profile_id: None,
                 name,
                 strength: *strength,
             }),

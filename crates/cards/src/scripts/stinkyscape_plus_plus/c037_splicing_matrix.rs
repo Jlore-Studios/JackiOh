@@ -82,8 +82,8 @@ mod tests {
     }
 
     #[test]
-    fn its_faces_are_2_2_and_4_4_tradable_starship_piece() {
-        for (radiant, size) in [(false, 2), (true, 4)] {
+    fn its_faces_are_5_4_and_10_8_tradable_starship_piece() {
+        for (radiant, attack, health) in [(false, 5, 4), (true, 10, 8)] {
             let mut s = scenario(json!({
                 "seed": "splicing-matrix-faces",
                 "p1": {
@@ -94,7 +94,7 @@ mod tests {
                 "p2": idle(),
             }));
             let matrix = s.unit_at(P1, 1).id;
-            s.expect_stats(matrix.as_str(), json!({ "attack": size, "health": size }));
+            s.expect_stats(matrix.as_str(), json!({ "attack": attack, "health": health }));
             assert_eq!(
                 keyword_names(&s, &matrix),
                 ["Starship Piece", "Tradable"],
@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn r767000_the_script_kept_before_issue_6216_summons_fresh_splicing_matrices() {
         crate::under_kept(ID, script_before_6216(), || {
-            for (radiant, count, size) in [(false, 1, 2), (true, 2, 4)] {
+            for (radiant, count, attack, health) in [(false, 1, 5, 4), (true, 2, 10, 8)] {
                 let (mut s, ship) = fused("splicing-matrix-launch", radiant);
                 launch_starship(&mut s, &ship);
                 let made = matrices(&s);
@@ -176,7 +176,7 @@ mod tests {
                 for matrix in &made {
                     assert_eq!(matrix.radiant, radiant);
                     assert_ne!(matrix.id, ship, "a fresh Splicing Matrix, not the Starship");
-                    s.expect_stats(matrix.id.as_str(), json!({ "attack": size, "health": size }));
+                    s.expect_stats(matrix.id.as_str(), json!({ "attack": attack, "health": health }));
                 }
                 let launched = launched_starship_of(s.state(), P1).map(|launched| launched.id.clone());
                 assert_eq!(launched, Some(ship), "the Starship stays");

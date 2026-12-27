@@ -569,7 +569,7 @@
     {
       "id": "Disciple",
       "label": "Disciple",
-      "rule": "Helps its Heroic card become Mighty, or helps it further if it is already Mighty in your hand or on your field. \"Add X to your hand\" takes X from your deck or graveyard first",
+      "rule": "Disciple of X means Cry: Add a new X to your hand, a Radiant X from a Radiant Disciple. X is a Heroic card",
       "section": "§6.3",
       "aliases": [
         "Disciples"
@@ -851,6 +851,15 @@
       "section": "§6.3",
       "aliases": [],
       "row": "Overload X"
+    },
+    {
+      "id": "Bind",
+      "label": "Bind",
+      "rule": "A Bound card is chained in your hand and can't be played until its turns run out",
+      "section": "§6.3",
+      "aliases": [
+        "Bound"
+      ]
     },
     {
       "id": "Radiant",

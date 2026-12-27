@@ -146,6 +146,8 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
     }
     let random_reset = reports.pop();
     let reset = reports.pop();
+    // Boxed: every start that may open a season carries this future.
+    let battlegrounds = Box::pin(crate::battlegrounds::ratings::reset_season(t)).await?;
     log_info(
         "season.opened",
         json!({
@@ -153,6 +155,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
             "patchVersion": deps.patch_version,
             "reset": serde_json::to_value(&reset).unwrap_or(Value::Null),
             "randomReset": serde_json::to_value(&random_reset).unwrap_or(Value::Null),
+            "battlegroundsReset": serde_json::to_value(&battlegrounds).unwrap_or(Value::Null),
         }),
     );
     Ok(OpenedSeason {

@@ -9,7 +9,7 @@
 //!   (R2249000), else onto the lane-3 unit zone, never the Black Hole's lane (R6300000); the copy fuses at
 //!   once, so no check sees it at 0/0. A Fuse never makes it a piece (R1852001).
 //! - **The launch.** While Dormant, its one ability is the engine's launch (`STARSHIP_LAUNCH_COST`,
-//!   R1852006); any hull's awakening launches it: a random name (R1852004), `starshipLaunched`, fused Cries
+//!   R1852006, R9652000); any hull's awakening launches it: a random name (R1852004), `starshipLaunched`, fused Cries
 //!   as a triggered Cry's (R467), then "When launched" (R1852003). No keyword: the layers read its tag as
 //!   Flying and Ranged (R3038000, R3038001).
 //! - **The exile.** A Stack card played onto it is exiled before it resolves (R1852007), the one exception to
@@ -21,8 +21,8 @@
 //! (D14).
 
 use crate::config::{
-    DORMANT_STARSHIP_DEF_ID, STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER, STARSHIP_LAUNCH_COST,
-    STARSHIP_LAUNCH_USES, STARSHIP_NAMES,
+    DORMANT_STARSHIP_DEF_ID, STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER, STARSHIP_LAUNCH_USES,
+    STARSHIP_NAMES,
 };
 use crate::script::{ActivationCost, ActivationDecl, ActivationUses, EngineSink, TriggerDef, hook};
 use crate::state::{
@@ -90,7 +90,7 @@ pub fn is_launched_starship(card: &CardInstance) -> bool {
 }
 
 /// R1852000, R1852005: `player`'s Dormant Starships in lane order, buried or not (R1839003); R3539000 (S+ #80
-/// The Last Voyage): a random launch's pool.
+/// No Turning Back): a random launch's pool.
 pub fn dormant_starships_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     // R2249000: in the backrow, or beneath a pile there, too.
@@ -518,14 +518,14 @@ fn least_launch_mod(state: &GameState, player: PlayerId) -> Option<i32> {
         .min()
 }
 
-/// R1852006: `player`'s launch cost: the least "launch costs (N)", else `STARSHIP_LAUNCH_COST`, at least 0.
+/// R1852006: `player`'s launch cost: the least "launch costs (N)", else `standard_launch_cost`, at least 0.
 pub fn launch_cost(state: &GameState, player: PlayerId) -> i32 {
     least_launch_mod(state, player)
-        .unwrap_or(STARSHIP_LAUNCH_COST)
+        .unwrap_or_else(crate::catalog::standard_launch_cost)
         .max(0)
 }
 
-/// R3539000 (S+ #155 The Far Vagabond, S+ #80 The Last Voyage): `card`'s hand launch cost: its maker's
+/// R3539000 (S+ #155 The Far Vagabond, S+ #80 No Turning Back): `card`'s hand launch cost: its maker's
 /// `StarshipMemory.price` or a lower "launch costs (N)", none for `no_hand_launch`, else `launch_cost`.
 pub fn hand_launch_cost(state: &GameState, card: &CardInstance) -> Option<i32> {
     let own = card.starship.as_ref().and_then(|memory| memory.price);
@@ -636,8 +636,32 @@ pub fn launch(sink: &mut EngineSink<'_>, instance_id: &str) {
         pieces,
     };
     sink.events.push(event);
+    note_launch(sink.state, controller);
     if let Some(launched) = find_instance(sink.state, instance_id).cloned() {
         crate::cry_trigger::trigger_cry_of(sink, &launched, controller);
+    }
+}
+
+/// R9652003: whether the game counts launches: once one is, or while a card in it reads the count.
+fn counts_launches(state: &GameState) -> bool {
+    state.players.p1.launches.is_some()
+        || state.players.p2.launches.is_some()
+        || crate::state::every_instance(state).any(|card| {
+            let scripts = crate::scripts::scripts_ref(state, &card.def_id);
+            [&scripts.base, &scripts.radiant]
+                .into_iter()
+                .any(|script| script.flags().counts_launches == Some(true))
+        })
+}
+
+/// R9652003.
+pub fn launch_count(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player].launches.unwrap_or(0)
+}
+
+fn note_launch(state: &mut GameState, player: PlayerId) {
+    if counts_launches(state) {
+        state.players[player].launches = Some(launch_count(state, player) + 1);
     }
 }
 

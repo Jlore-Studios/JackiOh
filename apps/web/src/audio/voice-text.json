@@ -1093,8 +1093,7 @@
       ]
     },
     "classic-084": {
-      "cast": "Nobody in, nobody out.",
-      "activate": "Lockdown lifted."
+      "cast": "Nobody in, nobody out."
     },
     "classic-085": {
       "play": "You no take candle! Bow to king!",
@@ -7771,6 +7770,11 @@
       "play": "Guard, form ranks!",
       "attack": "Forward, march!",
       "death": "Hold them, lads."
+    },
+    "vainglorious-123-1": {
+      "play": "Behind my shield!",
+      "attack": "Shields, forward!",
+      "death": "Line broken."
     },
     "vainglorious-124": {
       "play": "Tweet tweet!",

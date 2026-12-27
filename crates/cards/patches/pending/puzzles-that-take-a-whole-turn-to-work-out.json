@@ -1,7 +1,7 @@
 {
   "title": "Puzzles that take a whole turn to work out",
   "sources": "#9689",
-  "notes": "R9689000 to R9689006: a lab deals Lethal, Clear board and the new Clear all at every tier and proves the length of the shortest answer. Six cards, #21 to #26, join the held Puzzle Box set (R9689002), so no deck or pack changes. visual for their art recipes under apps/web/src/cards/ (R2529000). Fifteen Hall of Fame puzzles are replaced; migration 0137 retires the stored generated puzzles (R9689006).",
+  "notes": "R9689000 to R9689006: a lab deals Lethal, Clear board and the new Clear all at every tier and proves the length of the shortest answer. Six cards, #21 to #26, join the held Puzzle Box set (R9689002), so no deck or pack changes. visual for their art recipes under apps/web/src/cards/ (R2529000). Fifteen Hall of Fame puzzles are replaced; migration 0138 retires the stored generated puzzles (R9689006).",
   "player": {
     "title": "Longer, stranger puzzles",
     "new": [

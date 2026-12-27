@@ -3196,7 +3196,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     #[test]
     fn i19_the_board_sweeps_of_s_plus_78_to_81_exile_dormant_cards_lawfully() {
         let voyage = scenario(json!({
-            "p1": { "hand": [VOYAGE], "mana": 5, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [VOYAGE], "mana": 10, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         swept(voyage, PlayerId::P1, 1, |s| {
@@ -3225,7 +3225,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(doomsayer, PlayerId::P1, 2, |s| {
             s.end_turn();
         });
-        // C #57 Echo running The Last Voyage (R399, R546).
+        // C #57 Echo running No Turning Back (R399, R546).
         let mut echo = scenario(json!({
             "p1": { "hand": [ECHO], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
@@ -3266,8 +3266,10 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
             .collect()
     }
 
-    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16).
-    const LOWERED_PRICES: &[(&str, i32)] = &[("felinorsvshumans-016-1", 2)];
+    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16);
+    /// VG #187 and #219 cost more than ten crystals until the game has gone on for some turns.
+    const LOWERED_PRICES: &[(&str, i32)] =
+        &[("felinorsvshumans-016-1", 2), ("vainglorious-187", 10), ("vainglorious-219", 10)];
 
     /// Spells played only with another card in the hand to aim at: S++ #25 Jelly Bean Crumb makes a (1) Cost or less
     /// one Radiant and is not playable with none (R5685001), so a plain (1) stand-in is held beside it.

@@ -2011,7 +2011,7 @@ fn r8395000_a_heroic_face_keeps_its_other_lines() {
         "Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy."
     );
     let viola = printed("vainglorious-054", true, Locale::En);
-    assert!(viola.text.full.contains("\nCry: Become Immune until your next turn."), "{}", viola.text.full);
+    assert!(viola.text.full.contains("\nCry: Add a Harmony Note, a Discord Note"), "{}", viola.text.full);
     assert!(viola.text.full.contains("\nMighty: Discard your deck.\n"), "{}", viola.text.full);
     let plain = printed("core-001", false, Locale::En);
     assert!(heroic_options_of(&plain).is_empty());
@@ -2413,7 +2413,7 @@ fn named_cards(spans: &[Span]) -> Vec<(String, String, bool)> {
         .collect()
 }
 
-/// R9650000: VG #81's Radiant face shortens three of its four names, and each is a reference still.
+/// R9650000: VG #81's Radiant face shortens four of its five names, and each is a reference still.
 #[test]
 fn r9650000_a_shortened_name_is_a_reference_to_the_card_it_stands_for() {
     let named = |id: &str, radiant: bool, locale: Locale| {
@@ -2427,6 +2427,7 @@ fn r9650000_a_shortened_name_is_a_reference_to_the_card_it_stands_for() {
             is("Shadowreaper", "vainglorious-081-3", true),
             is("The Hollow", "vainglorious-081-4", true),
             is("Bloodreaver", "vainglorious-081-5", true),
+            is("Deathstalker", "vainglorious-097-2", true),
         ],
         "each is the Radiant token its whole text says"
     );
@@ -2436,8 +2437,8 @@ fn r9650000_a_shortened_name_is_a_reference_to_the_card_it_stands_for() {
         "a whole name later in the list is Radiant too"
     );
     assert_eq!(
-        named("vainglorious-123", false, Locale::ZhCn).last(),
-        Some(&is("绵羊", "core-t-sheep", false)),
+        named("felinorsvshumans-074", true, Locale::ZhCn).last(),
+        Some(&is("至尊伊乐", "felinorsvshumans-074-1", true)),
         "a Chinese short name is one too"
     );
 }

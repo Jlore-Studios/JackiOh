@@ -2,8 +2,9 @@
 //! R2657000, R767000, R5113000). Quickdraw (`StaticFlags.quickdraw`): it starts in the opening hand.
 //! Immutable, so nothing tunes it and its numbers are printed constants here (R386); Untributable (R1220).
 //! Can't Defend keeps it out of Defense Position. Activate, once a turn (R9131015): `gain_market_credits`
-//! of 15 (Radiant 30) for its controller and 10 for the opponent, the first gain opening the Marketplace.
-//! Death: each gains 10000, on both faces. `script_before_9131` keeps the three modes and the Death's 100 (200).
+//! of 20 (Radiant 40; 15 and 30 in `script_before_9686`) for its controller and 10 for the opponent, the
+//! first gain opening the Marketplace. Death: each gains 10000, on both faces. `script_before_9131` keeps the
+//! three modes and the Death's 100 (200).
 
 use jackioh_engine::effects::gain_market_credits;
 use jackioh_engine::prelude::*;
@@ -11,8 +12,10 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "stinkyscape-116";
 
 const CREDITS: &str = "credits";
-const OWN_CREDITS: i32 = 15;
-const RADIANT_OWN_CREDITS: i32 = 30;
+const OWN_CREDITS: i32 = 20;
+const RADIANT_OWN_CREDITS: i32 = 40;
+const OWN_CREDITS_BEFORE_9686: i32 = 15;
+const RADIANT_OWN_CREDITS_BEFORE_9686: i32 = 30;
 const OPPONENT_CREDITS: i32 = 10;
 const DEATH_CREDITS: i32 = 10_000;
 const CREDIT_MODES: [(&str, i32); 3] = [("5 Credits", 5), ("10 Credits", 10), ("15 Credits", 15)];
@@ -92,6 +95,13 @@ pub fn script() -> CardScripts {
     }
 }
 
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(credits(OWN_CREDITS_BEFORE_9686), DEATH_CREDITS),
+        radiant: face(credits(RADIANT_OWN_CREDITS_BEFORE_9686), DEATH_CREDITS),
+    }
+}
+
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(credits_before_9131(false), DEATH_CREDITS_BEFORE_9131),
@@ -110,7 +120,7 @@ mod tests {
     use jackioh_engine::effects::{destroy, summon};
     use crate::testing::*;
 
-    use super::{CREDITS, ID, script, script_before_9131};
+    use super::{CREDITS, ID, script, script_before_9131, script_before_9686};
 
     const TURTINATOR: &str = "classic-021"; // Turtinator: Tribute another Unit; deal damage equal to its attack.
 
@@ -218,8 +228,13 @@ mod tests {
     }
 
     #[test]
-    fn r9131015_its_activate_gives_you_15_and_radiant_30_and_your_opponent_10_once_a_turn() {
-        for (radiant, own) in [(false, 15), (true, 30)] {
+    fn r9131015_its_activate_gives_you_20_and_radiant_40_and_your_opponent_10_once_a_turn() {
+        gives(20, 40);
+        crate::under_kept(ID, script_before_9686(), || gives(15, 30));
+    }
+
+    fn gives(base: i32, radiant: i32) {
+        for (radiant, own) in [(false, base), (true, radiant)] {
             let mut s = landed(radiant, json!({}));
             activate(&mut s);
             assert_eq!(credits(&s), (own, 10), "radiant {radiant}");
@@ -326,10 +341,10 @@ mod tests {
     }
 
     #[test]
-    fn radiant_has_armor_30() {
+    fn radiant_has_armor_15() {
         let s = landed(true, json!({}));
         let base = s.unit_at(P1, 2);
         let stats = s.stats(&base);
-        assert_eq!((stats.attack, stats.health, stats.armor), (0, 40, 30));
+        assert_eq!((stats.attack, stats.health, stats.armor), (0, 40, 15));
     }
 }

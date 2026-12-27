@@ -289,7 +289,7 @@ As many puzzles as the player can solve in five minutes, each harder than the la
 - **The execution** ([[R9269003]]). A solved Submit plays a volley from the solver's hero at the enemy's, which shatters, before the result shows; reduced motion or effects off plays none. A Rush does not wait for it.
 - **Loading** ([[R9337000]]): the hub, the lists, the pickers and the leaderboards draw without the engine or the board; a puzzle waits for both on its setup screen, which offers Try again and Leave if a download fails. A Rush is not started, nor the battle queue joined, until both are in.
 - **The solution** ([[R8360003]]) is played on the board a move at a time, from the opening.
-- **The Daily puzzle's screen** ([[R8360002]]) has the day's three with their marks, the streak, and the days before it, read again once a try is answered ([[R9032000]]).
+- **The Daily puzzle's screen** ([[R8360002]]) has the day's three with their marks, the streak, and the days before it, read again once a try is answered ([[R9032000]]). A result goes on to the day's next tier still to try, and after the last back to the day ([[R9713000]]).
 - **While a screen loads** ([[R9218000]]), a line waiting on the player's numbers keeps its room, and the Daily puzzle and the Hall of Fame show a skeleton.
 - **Puzzle Rush** ([[R8361000]]) picks one of the four with the player's bests, then plays the run its address names: the server's countdown, the score and the strikes beside the board, each Submit sent at once and the next puzzle dealt with the answer. Its end gives the score, the strikes and the best, and offers another. A run reached again is read from the server ([[R9032000]]). Leaving while the run is unfinished asks first ([[R9110000]]).
 - **A Rush battle** ([[R8361001]]) is reached from the rated queue's screen or a friend's challenge ([[R8361002]]). It shows its countdown, the same board with both sides' scores and strikes, read every `RUSH_BATTLE_POLL_MS`, then who won, what decided it and a rated battle's rating move. A rated battle's end searches for another opponent at one press. Leaving before the player's own run or the battle is over asks first ([[R9110000]]).
@@ -357,7 +357,7 @@ Every puzzle of the Hall of Fame ([[§17.14]]) is open from the start, to play i
 - **A solve** ([[R8366001]]), sent through `POST /api/puzzles/attempts` in mode `hall`, moves no rating. The first counts once toward the Hall of Fame and once toward puzzles solved ([[§17.8]]), in the tier whose band the puzzle's rating is in.
 - **The solution** ([[R8366002]]) is shown only to a player who has solved the puzzle.
 - **The card backs** ([[R8366003]]). `HALL_OF_FAME_REWARD_SOLVES` solves earn the earned-only card backs Proof by Construction and Q.E.D. ([[§14.2]]), each granted in the transaction that settles the solve, or on the player's next read if it was earned before it could be granted.
-- **The screen** has a tile per puzzle with its title, rating and solved mark, a bar to each card back beside the back itself, and a card back just earned shown when it is granted. An account's answered try reads the hall again behind the board ([[R9100000]]).
+- **The screen** has a tile per puzzle with its title, rating and solved mark, a bar to each card back beside the back itself, and a card back just earned shown when it is granted. An account's answered try reads the hall again behind the board ([[R9100000]]). A result goes on to the next unsolved puzzle after this one, or back to the list when there is none ([[R9713000]]).
 
 ### 17.16 What is built
 
