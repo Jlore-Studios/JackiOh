@@ -41197,12 +41197,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-27T19:09:40Z",
-      "run_id": "52157923193",
+      "run_id": "pending:42cbee3b-1798402806",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1670,
-      "started_at": "2026-12-27T19:12:47Z",
+      "started_at": "2026-12-27T20:20:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41769,9 +41770,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T20:11:21Z",
+    "at": "2026-12-27T20:20:45Z",
     "url": "",
-    "what": "review #9706 on claude-6"
+    "what": "spot-check #9696 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T20:11:32Z",
@@ -68173,7 +68174,15 @@
         "n": 1670,
         "pr": 9696,
         "queued_at": "2026-12-27T20:00:02Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:42cbee3b-1798402806",
         "sha": "6be21399b476e0f89cc91a45c7c493f77dfb9f46",
+        "started_at": "2026-12-27T20:20:45Z",
         "status": "queued",
         "title": "Patch: a browser that translates the page no longer breaks a lobby or a co-op game",
         "tries": 0
