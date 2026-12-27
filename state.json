@@ -35132,12 +35132,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T04:20:32Z",
-      "run_id": "52056152221",
+      "run_id": "pending:e0570c67-1798353229",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1630,
-      "started_at": "2026-12-27T04:21:44Z",
+      "started_at": "2026-12-27T06:34:30Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36027,9 +36028,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T06:33:36Z",
+    "at": "2026-12-27T06:34:30Z",
     "url": "",
-    "what": "build #9498 on claude-3"
+    "what": "spot-check #9516 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T06:22:37Z",
@@ -62444,7 +62445,15 @@
         "n": 1630,
         "pr": 9516,
         "queued_at": "2026-12-27T06:02:01Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:e0570c67-1798353229",
         "sha": "1526422ff1cbf6de561f6f33544e64c29a46ce75",
+        "started_at": "2026-12-27T06:34:30Z",
         "status": "queued",
         "title": "Patch: Unit name plates stop blurring the art behind them, so a full board costs a phone less to draw",
         "tries": 0
