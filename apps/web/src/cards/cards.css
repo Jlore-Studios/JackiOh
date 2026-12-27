@@ -2193,12 +2193,12 @@
 }
 
 /* R3339000: a normal Common-to-Epic Unit keeps its name plate, smaller and translucent: its art already runs up to the frame
-   (#3341), under the plate, so the window grows as the plate shrinks. */
+   (#3341), under the plate, so the window grows as the plate shrinks. #9509: it blurs nothing: it is always shown, on
+   most Units, and the browser redraws a blur whenever the board moves. Its fill alone keeps the name readable. */
 .cf[data-layout="minion"] .card-name.card-name-compact-translucent {
   height: calc(var(--mf-plate) * 0.82);
   line-height: calc(var(--mf-plate) * 0.82);
-  background: rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(4px);
+  background: rgb(0 0 0 / 0.62);
   box-shadow:
     0 0.4cqh 0.8cqh rgb(0 0 0 / 0.35),
     inset 0 0.3cqh 0 color-mix(in srgb, var(--pal-white) 15%, transparent);
