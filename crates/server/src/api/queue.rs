@@ -1696,7 +1696,7 @@ impl SweptQueue for CardQueue {
     }
 
     async fn sweep(app: Arc<App>) -> Result<SweepReport, ApiError> {
-        try_pair(&app).await
+        Box::pin(try_pair(&app)).await
     }
 }
 
@@ -1728,9 +1728,8 @@ async fn run_sweeps<Q: SweptQueue>(app: Arc<App>) {
             }
             std::mem::take(&mut state.asked)
         };
-        let sweep_app = Arc::clone(&app);
         // Its own task: a panic ends this sweep alone, and whoever waits is answered.
-        let answer = match tokio::spawn(async move { Box::pin(Q::sweep(sweep_app)).await }).await {
+        let answer = match tokio::spawn(Q::sweep(Arc::clone(&app))).await {
             Ok(swept) => swept.map(Arc::new),
             Err(error) => Err(ApiError::internal(format!("the sweep stopped: {error}"))),
         };
