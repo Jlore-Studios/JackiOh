@@ -1194,14 +1194,17 @@ time), so of requests at once only those that fit are written (#3842).
 
 **What a request costs.** A read is one transaction for the game and what the answer shows beside it
 (`daily::games::read_stored`: the opponent's profile, the caller's other games), and an action one more
-(`daily::games::write`). What either tells (the feed's rows, the read marks, both players' social frames) is
-queued for one task behind the answer, in order (`daily::told`, `DAILY_TOLD_QUEUE` deep, R8852000); the shutdown
-drain waits for it. `tests/store/round_trips.rs` pins the round trips.
+(`daily::games::write`). What either tells (the feed's rows, the read marks, `social` frames) is queued for one
+task behind the answer, in order (`daily::told`, `DAILY_TOLD_QUEUE` deep, R8852000); the shutdown drain waits for
+it. An action sends a frame only to the accounts it changed the move for, or to both players when it ended the
+game, besides those a row or a mark is for (R9531000), so a card played mid-turn queues no telling of its own and
+no notifier decision. `tests/store/round_trips.rs` pins the round trips.
 
 **Telling a player.** What to send is `jackioh_shared::notify::decide_notify`'s (a game newly waiting, and
 once `DAILY_REMINDER_HOURS` before a deadline; an email at most every `DAILY_EMAIL_MIN_GAP_HOURS`, and none
-to an account with the setting off or no address). The sweep decides for every player a game waits on, and
-each move decides for both players. A move is answered first: `daily::notify::after_move` queues both players for
+to an account with the setting off or no address). The sweep decides for every player a game waits on; a move
+decides for the account it passed to (`daily::games::passed`, R9531000), and a game's start for both players. A
+move is answered first: `daily::notify::after_move` queues that account for
 one task (`NotifyQueue`, `DAILY_NOTIFY_QUEUE` deep, a profile already waiting is not queued twice) that decides
 for each in turn, so a slow mail or push service never holds a move; a profile the full queue refused, or the
 server dropped at a stop, is decided for by the next sweep (#3856). An email goes through Resend under
