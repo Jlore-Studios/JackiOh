@@ -38458,6 +38458,18 @@
     "9590": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9688,
+          9484
+        ],
+        "building": [],
+        "ends": "2026-12-27T22:34:34Z",
+        "paths": [
+          "docs/architecture.md"
+        ],
+        "since": "2026-12-27T20:34:34Z"
+      },
       "handoff": {
         "at": "2026-12-27T12:58:12Z",
         "family": "claude",
