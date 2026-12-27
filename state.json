@@ -40512,9 +40512,11 @@
         "by": "`claude` (strong)",
         "sha": "37846d514f8d02ffa6994e3d5d41762a4d3434e6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T14:42:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-27T15:57:04Z",
         "family": "claude",
@@ -40524,6 +40526,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 9558,
       "kind": "review",
       "live": "reviewing",
