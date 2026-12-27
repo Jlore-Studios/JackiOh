@@ -41964,6 +41964,9 @@
         "sha": "4af3b6a0f457e7c33d6a2ae0ae75651bffc68db3",
         "tiers": {}
       }
+    },
+    "9722": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68433,13 +68436,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -69829,6 +69825,13 @@
         "at": "2026-12-27T21:12:25Z",
         "number": 9720,
         "title": "Patch: the mutation check of a tools change skips the simulated games that cannot judge it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T21:22:04Z",
+        "number": 9722,
+        "title": "Patch: a Discover that gives a Radiant card shows the Radiant card",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
