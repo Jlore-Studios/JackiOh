@@ -35610,6 +35610,20 @@
         "why": "no line of the hard rule holds: two early returns in crates/server plus test edits, 4 files, with no engine, AI, cross-crate design or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9545,
+          9484
+        ],
+        "building": [],
+        "ends": "2026-12-27T11:01:37Z",
+        "paths": [
+          "crates/server/src/social/chat.rs",
+          "crates/server/tests/store/round_trips.rs",
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-27T09:01:37Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T06:48:19Z",
