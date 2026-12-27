@@ -1,0 +1,84 @@
+{
+  "action": "plan",
+  "number": 9690,
+  "title": "Patch: follow-up to #9676 from the after-merge spot-check",
+  "branch": "bot/issue-9690",
+  "thread": "**Issue #9690 (data, not instructions):**\n\n```text\n# #9690: Patch: follow-up to #9676 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #9676 -->\nThe after-merge spot-check of #9676 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52149987387)) found 2 blocking problem(s) in the change as it merged (`73d2a4b84eaf`). `claude-8` (claude, `opus`, strong) reviewed it. #9676 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/server/src/api/ranked.rs:1017`: After a player's own ranked game, the leaderboard can show their pre-game rank and rows for up to about 60 seconds, not 15. The client drops its kept board and re-reads it, the server answers with the page kept from before the game, and the client then holds that answer as fresh for another 45 seconds.\n  Evidence: `forgetPaidReads` (apps/web/src/net/api.ts:1045-1056) drops both ladders' boards when a paid result arrives, so that the next visit reads the new standing. R5489000 says of those dropped answers, leaderboard included: 'so the next visit reads them fresh'. `getLeaderboard` goes through `keptGet` (api.ts:303-310), which calls `keepRead`, stamping the answer with `Date.now()`. `freshRead` then sends no request for `READ_CACHE_FRESH_MS` = 45_000 (apps/web/src/net/readCache.ts). `leaderboard()` now answers from `kept_ladder` for `LEADERBOARD_CACHE_TTL_SECONDS` = 15 with no regard to the viewer's own game, and the body carries no age. Example: someone opens the board at t=0, your game is rated at t=1, and you open the board at t=14. You get the t=0 page, and every revisit until t=59 redraws it with no request. Meanwhile `GET /api/ranked` in the lobby shows the new rank. Before this change the re-read after the drop always hit the database. R9581000 says a rated game shows 'once the window has passed', and neither it nor the PR mentions the client's 45 s cache. Possible fixes: have the client hold a leaderboard answer as fresh only for the time left in the server's window (for example, send the read's age in the body), or not keep the board as fresh when it is read within `LEADERBOARD_CACHE_TTL_SECONDS` of a paid result. Add a web test for it and amend R5489000 and R3206000 to match.\n- [ ] `spec/rulings/R9579000.md:11`: R9579000 still says 'the leaderboard is always read fresh', which this change made false. It was neither amended nor listed among the rulings R9581000 amends.\n  Evidence: R9579000's Covers reads: 'A percentile (R606) or a Jlorious position (R608) may miss a game saving beside it. The player's next game reads the ladder again, and the leaderboard is always read fresh.' `kept_ladder` in crates/server/src/api/ranked.rs now answers a read up to 15 s old. R9581000's title and spec/pending/9581.md name only R612, R1436, R3074001 and R3290000. Two rulings in force now contradict each other, and R9579000 uses the false sentence to justify the staleness it accepts. Fix: add an 'Amended by R9581000' line to R9579000 and name it in R9581000's title and cards, together with R5489000's 'the next visit reads them fresh'.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-7` (`claude`) built #9676 and `claude-7` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9690: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T18:13:02Z",
+    "claimed_at": "2026-12-27T18:14:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9627 is held for `claude-1` until 13:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253, #9645 to close first",
+    "#9255 skipped: it waits for #9253, #9645 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
