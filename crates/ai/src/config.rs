@@ -1793,6 +1793,10 @@ pub struct EvalWeights {
     /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
     /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
     pub enemy_zone_lock: f64,
+    /// R9571000: the crystals a turn the seat's opponent loses with its whole unit row Locked for good
+    /// (`evaluate::lasting_locks`), scaled by `next_turn_mana` and the turns the decision expects, each at
+    /// `stay_turn_share` of the one before. The seat's own side is never read.
+    pub enemy_lasting_lock: f64,
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
@@ -2236,6 +2240,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned (Meditative #98 Showdown, IA #125
     // Zone Lock, S #3 Meteor). Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
+    // R9571000 (issue #9571): 0.5, the lowest tried whose half passes zone_lock.rs's scenes too (0.25 to 4.0
+    // all pass, 0 fails). Forced pairs (stats --force classicplus-034, games 1-40), the holder 65.0% -> 70.0%,
+    // paired +0.050 (-0.048 to +0.148), 4 decided (3-1), 23 diverged vs control 5f70d301c: inconclusive
+    // (R4319000), so the scenes settle it. 0 turns it off (GREEDY_EVAL).
+    enemy_lasting_lock: 0.5,
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
@@ -2284,6 +2293,21 @@ const _: () = assert!(AI_EVAL.price_aura >= 0.0 && AI_EVAL.waiting_discount >= 0
 /// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
 pub const AI_LOCKED_PLAYS: i32 = 2;
 const _: () = assert!(AI_LOCKED_PLAYS >= 1);
+
+/// R9571000 (issue #9571): the share of an empty zone's lasting Lock that one on a filled zone counts
+/// (`evaluate::lasting_locks`), since it binds only once what stands there leaves. Start at 0.5.
+pub const AI_FILLED_LOCK_SHARE: f64 = 0.5;
+const _: () = assert!(AI_FILLED_LOCK_SHARE >= 0.0 && AI_FILLED_LOCK_SHARE <= 1.0);
+const _: () = assert!(AI_EVAL.enemy_lasting_lock >= 0.0);
+
+/// R945, R9571000: the resume step of the delay that lifts Meditative #98 Showdown's Locks, and the key of
+/// its data listing their zones (`UNLOCK_STEP` in `scripts/meditative/`'s card file).
+pub const AI_LIFT_STEP: &str = "unlock";
+pub const AI_LIFT_ZONES_KEY: &str = "zones";
+
+/// R7777001, R9571000: the memory key under which VG #126 Entrench lists the unit lanes its Death Unlocks
+/// (`LOCKED_KEY` in its card file); a fused ingredient's is this, `@` and its path (R102).
+pub const AI_ENTRENCH_LOCKED_KEY: &str = "entrenchLocked";
 
 /// R5413000 (issue #5413): the fewest crystals an infinite-mana card is read to free a side
 /// (`evaluate::infinite_mana_freed`), one unseen card's price (`AI_EVAL.opponent_hand_cost`): an empty
@@ -3211,6 +3235,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
+    enemy_lasting_lock: 0.0,
     max_mana_upkeep: 0.0,
     deal_taken: 0.0,
     lasting_max_mana: 0.0,
@@ -3906,6 +3931,7 @@ mod tests {
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
+            enemy_lasting_lock,
             max_mana_upkeep,
             deal_taken,
             lasting_max_mana,
@@ -4026,6 +4052,7 @@ mod tests {
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(enemy_lasting_lock, 0.0, "enemy_lasting_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
         assert_eq!(deal_taken, 0.0, "deal_taken");
         assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
