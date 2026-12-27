@@ -42278,6 +42278,13 @@
     "9739": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T23:24:01Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2: it changes the AI's search in crates/ai/src (the beam and fill_turn drop a Spell cast that did nothing)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
