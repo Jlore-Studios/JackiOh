@@ -391,6 +391,11 @@ fn accepts_stack(state: &GameState, slot: &ZoneSlot) -> bool {
     crate::zones::accepts_stack_card(state, slot, Default::default())
 }
 
+/// R391, R9699000: `accepts_stack`, or a zone its own Tribute empties, a big Unit's span among them.
+fn takes_stack_play(state: &GameState, slot: &ZoneSlot, tributes: &[String]) -> bool {
+    accepts_stack(state, slot) || freed_by_tribute(state, slot, tributes)
+}
+
 /// R1081000: a face-up Flexible Unit (Flying grants it, R3543000) may take a backrow zone (§10.4); R3828000:
 /// only if played as a Unit.
 fn flies(state: &GameState, card: &CardInstance) -> bool {
@@ -419,7 +424,7 @@ fn flying_takes_backrow(
         return false;
     }
     if plays_on_stack(state, card) {
-        accepts_stack(state, slot) && !holds_carrier(state, slot)
+        takes_stack_play(state, slot, tributes) && !holds_carrier(state, slot)
     } else {
         crate::zones::is_open(state, slot) || freed_by_tribute(state, slot, tributes)
     }
@@ -627,7 +632,7 @@ fn legal_zones_unbound(
         .into_iter()
         .filter(|slot| {
             if stack {
-                accepts_stack(state, slot)
+                takes_stack_play(state, slot, tributes)
             } else {
                 crate::zones::is_open(state, slot)
                     || freed_by_tribute(state, slot, tributes)
@@ -2951,7 +2956,7 @@ fn refuse_zone(
         return refuse(format!("there is no {row} zone {}", zone.lane));
     }
 
-    // §6.2 Stack waives only occupancy; `accepts_stack` still refuses Locked or reserved zones (R64).
+    // §6.2 Stack waives only occupancy; `takes_stack_play` still refuses Locked or reserved zones (R64).
     let slot = ZoneSlot {
         player,
         row: zone.row,
@@ -2959,7 +2964,7 @@ fn refuse_zone(
     };
     // R391: a zone its own Tribute empties is open.
     let takes_it = if plays_on_stack(state, card) {
-        accepts_stack(state, &slot)
+        takes_stack_play(state, &slot, tributes)
     } else {
         crate::zones::is_open(state, slot)
             || freed_by_tribute(state, &slot, tributes)

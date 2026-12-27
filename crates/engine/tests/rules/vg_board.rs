@@ -19,13 +19,15 @@ const WIDE: &str = "vg-board-wide";
 const PAWN: &str = "vg-board-pawn";
 /// A 1/1 with Stack.
 const STACKER: &str = "vg-board-stacker";
+/// A 1/1 with Stack and Tribute 1.
+const PAYER: &str = "vg-board-payer";
 /// A 1/1 Equip that leaves its host a Field Spell with Animated on your turn.
 const BLADE: &str = "vg-board-blade";
 
 fn unit(index: u32, id: &str, attack: i32, health: i32) -> CardDef {
     let keywords = match id {
         BLADE => json!([{ "kind": "Equip" }]),
-        STACKER => json!([{ "kind": "Stack" }]),
+        STACKER | PAYER => json!([{ "kind": "Stack" }]),
         _ => json!([]),
     };
     let face = json!({ "attack": attack, "health": health, "keywords": keywords, "text": id });
@@ -52,6 +54,7 @@ fn register() {
         unit(5865291, PAWN, 1, 1),
         unit(5865292, BLADE, 1, 1),
         unit(5865293, STACKER, 1, 1),
+        unit(5865294, PAYER, 1, 1),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -62,6 +65,11 @@ fn register() {
         ..Script::default()
     };
     scripts.insert(WIDE.into(), both(wide));
+    let payer = Script {
+        static_flags: Some(json_as(json!({ "tribute": 1 }))),
+        ..Script::default()
+    };
+    scripts.insert(PAYER.into(), both(payer));
     let blade = Script {
         fused_into: Some(hook(|_ctx| {
             vec![become_animated_field_spell(json_as(json!({ "of": "self" })))]
@@ -174,6 +182,51 @@ mod r9699000_nothing_stacks_onto_a_wide_unit {
         s.play(stacker.as_str(), json!({ "zone": 4 }));
         assert_eq!(s.unit(P1, 4).map(|top| top.id), Some(stacker));
         assert_eq!(s.unit(P1, 1).map(|top| top.id), Some(wide));
+    }
+
+    /// R391: its own Tribute of the wide Unit empties all three zones, so it may enter any of them.
+    #[test]
+    fn r9699000_a_stack_card_that_tributes_the_wide_unit_enters_any_zone_it_filled() {
+        let (mut s, wide) = wide_in_lane_one("vg-board-tribute");
+        let pawn = s.unit(P1, 4).expect("the PAWN in lane 4").id;
+        let state = s.state_mut();
+        let payer = new_instance(state, PAYER, P1, Zone::Hand { player: P1 });
+        let id = payer.id.clone();
+        state.players[P1].hand.push(payer);
+
+        let paid_by = |tribute: &String| -> Vec<i32> {
+            let mut lanes: Vec<i32> = s
+                .plays_of(&id)
+                .into_iter()
+                .filter_map(|action| match action {
+                    ActionBody::Play {
+                        zone: Some(zone),
+                        tributes: Some(tributes),
+                        ..
+                    } if tributes == vec![tribute.clone()] => Some(zone.lane),
+                    _ => None,
+                })
+                .collect();
+            lanes.sort();
+            lanes
+        };
+        assert_eq!(paid_by(&wide), vec![1, 2, 3, 4, 5]);
+        assert_eq!(
+            paid_by(&pawn),
+            vec![4, 5],
+            "the wide Unit still stands in lanes 1 to 3"
+        );
+        for lane in [1, 2, 3] {
+            s.expect_refused(|s| s.play(id.as_str(), json!({ "zone": lane, "tributes": [pawn.clone()] })));
+        }
+
+        s.play(id.as_str(), json!({ "zone": 3, "tributes": [wide.clone()] }));
+        assert_eq!(s.unit(P1, 3).map(|top| top.id), Some(id));
+        assert!(s.state().players[P1].graveyard.iter().any(|card| card.id == wide));
+        assert!(
+            is_open(s.state(), slot(P1, Row::Units, 1)),
+            "lane 1 is open again"
+        );
     }
 
     #[test]
