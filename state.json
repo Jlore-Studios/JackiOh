@@ -36470,10 +36470,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [],
-        "sha": "96ebd0855f7f15fe5799979f32e78872af552cea",
+        "sha": "4a9ac70dbf6663e8c505c08a7358cb0beef44199",
         "tiers": {}
       }
     },
