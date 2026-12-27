@@ -37,6 +37,7 @@ pub fn craft_card(args: CraftCardArgs) -> Effect {
         let def = compile_crafted_def(&args.recipe);
         if !ctx.sink.state.transient_defs.contains_key(&def.id) {
             ctx.sink.state.transient_defs.insert(def.id.clone(), def.clone());
+            crate::texts::note_text(ctx.sink.state, &def.id);
         }
         let player = ctx.controller;
         let mut card = new_instance(&mut *ctx.sink.state, &def.id, player, Zone::Hand { player });
@@ -86,6 +87,7 @@ pub fn offer_crafted_items(args: OfferCraftedItemsArgs) -> Effect {
             let def = compile_crafted_def(&recipe);
             if !ctx.sink.state.transient_defs.contains_key(&def.id) {
                 ctx.sink.state.transient_defs.insert(def.id.clone(), def.clone());
+                crate::texts::note_text(ctx.sink.state, &def.id);
             }
             options.push(PromptOption {
                 key: format!("mode:{}", def.id),

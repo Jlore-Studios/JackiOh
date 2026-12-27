@@ -51,6 +51,7 @@ pub fn credit_bonus_percent_of(state: &GameState, player: PlayerId) -> i32 {
     crate::items::declared_flags(
         state,
         player,
+        crate::texts::Feature::credit_bonus_percent,
         |flags| flags.credit_bonus_percent,
         CREDIT_BONUS_KEY,
     )
@@ -72,7 +73,7 @@ pub fn boosted_credits(state: &GameState, player: PlayerId, amount: i32) -> i32 
 pub fn market_shape_for(state: &GameState, player: PlayerId) -> MarketShape {
     let mut merged = MarketShape::default();
     for side in [player, opponent_of(player)] {
-        for card in crate::damage::acting_texts_of(state, side) {
+        for card in crate::damage::acting_texts_with(state, side, crate::texts::Feature::market_shape) {
             let Some(shape) = crate::scripts::flags_of(state, card).market_shape.clone() else {
                 continue;
             };

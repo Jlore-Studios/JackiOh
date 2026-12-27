@@ -24,6 +24,7 @@ import {
   NOT_FOUND_HAND,
   PAGE_TEXT,
   PUBLIC_PAGES,
+  SIGNED_IN_FILE,
   listedPages,
   VERSION_FILE,
   connectSources,
@@ -221,7 +222,12 @@ describe("the static pages", () => {
       expect(head.split(".static-body{display:none}"), path).toHaveLength(2);
       expect(head.split("<noscript><style>.static-body{display:block}</style></noscript>"), path).toHaveLength(2);
       const classes = [...(doc.getElementById("root")?.children ?? [])].map((child) => child.className);
-      expect(classes, path).toEqual(path === paths.landing ? ["landing tavern", "static-body"] : ["static-body"]);
+      expect(classes, path).toEqual(path === paths.landing ? ["menu-shell"] : ["static-body"]);
+      // R9506000: `/`'s text sits in the frame's column, after the hero.
+      if (path === paths.landing) {
+        const column = [...(doc.querySelector("#root .menu-shell__main")?.children ?? [])].map((child) => child.className);
+        expect(column, path).toEqual(["landing tavern", "static-body"]);
+      }
     }
   });
 
@@ -458,6 +464,52 @@ describe("the static pages", () => {
       ["Almanac", "/almanac"],
       ["Patch notes", "/patch-notes"],
     ]);
+  });
+
+  it("R9506000 the home page's static frame is the shell's, its rail empty", () => {
+    const { doc } = real()(paths.landing);
+    expect([...doc.querySelectorAll("#root > .menu-shell > *")].map((el) => [el.tagName, el.className])).toEqual([
+      ["MAIN", "menu-shell__main"],
+      ["DIV", "menu-shell__nav"],
+    ]);
+    const rail = doc.querySelector("#root .menu-shell__nav");
+    expect(rail?.getAttribute("aria-hidden")).toBe("true");
+    expect(rail?.childNodes).toHaveLength(0);
+    expect(doc.querySelector("#root .landing-hero > header.landing-topbar")?.childNodes).toHaveLength(0);
+    // No copy of the shell's icons, and no test id a spec could press before the client has started.
+    expect(doc.querySelectorAll("#root svg, #root [data-testid]")).toHaveLength(0);
+  });
+
+  it("R9506000 the static home page still links Practice, out of sight", () => {
+    const { doc } = real()(paths.landing);
+    const links = [...doc.querySelectorAll(`#root a[href="${paths.practice}"]`)];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link.closest(".static-body"), link.outerHTML).not.toBeNull();
+    expect(links.map((link) => norm(link.parentElement?.textContent))).toContain(
+      "Play against the AI. No account needed. Pick a difficulty and play.",
+    );
+  });
+
+  it("R9506000 the signed-in page has the home page's head and no hero", () => {
+    const outDir = writeAll({}, []);
+    expect(SIGNED_IN_FILE).toBe("signed-in/index.html");
+    const doc = new DOMParser().parseFromString(readFileSync(join(outDir, SIGNED_IN_FILE), "utf8"), "text/html");
+    const home = read(outDir, paths.landing).doc;
+    /** The head's tags that name and preview the page. */
+    const preview = (of: Document): string[] =>
+      [...of.head.querySelectorAll('title, meta, link[rel="canonical"], link[rel="alternate"]')].map((el) => el.outerHTML);
+    expect(preview(doc)).toEqual(preview(home));
+    for (const selector of ['meta[property="og:title"]', 'meta[property="og:image"]', 'meta[name="twitter:card"]']) {
+      expect(doc.head.querySelector(selector), selector).not.toBeNull();
+    }
+    expect(attr(doc, 'link[rel="canonical"]', "href")).toBe(`${SITE_ORIGIN}/`);
+    expect(doc.querySelector('meta[name="robots"]')).toBeNull();
+    expect(jsonLd(doc)).toEqual([]);
+    expect(doc.querySelector('script[type="module"]')?.getAttribute("src")).toBe(versionEntryOf(TEMPLATE));
+    expect(doc.head.innerHTML).toContain(".static-body{display:none}");
+    expect([...(doc.getElementById("root")?.children ?? [])].map((child) => child.className)).toEqual(["static-body"]);
+    expect(doc.querySelector(".landing")).toBeNull();
+    expect(doc.querySelector("#root .static-body a")?.getAttribute("href")).toBe("/");
   });
 
   it("give every public page text of its own beyond its title and description", () => {
@@ -1098,7 +1150,7 @@ describe("R9232000 the Chinese pages", () => {
   it("R9232000 gives the home page its Chinese title and hero, no VideoGame or WebSite data, and links to the other Chinese pages", () => {
     const doc = parse(zhHtml(paths.landing));
     expect(doc.title).toBe("JackiOh：浏览器里的 1v1 卡牌对战游戏");
-    expect(doc.querySelector("#root .landing-cta--primary")?.getAttribute("href")).toBe("/zh-cn/practice");
+    expect(doc.querySelector("#root .landing-cta--primary")?.getAttribute("href")).toBe("/zh-cn/play");
     expect(jsonLd(doc)).toEqual([]);
     const links = [...doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual(
@@ -1112,6 +1164,15 @@ describe("R9232000 the Chinese pages", () => {
     expect(crumbs?.map((crumb) => [crumb.name, crumb.item])).toEqual([
       ["首页", `${SITE_ORIGIN}/zh-cn`],
       ["练习模式", `${SITE_ORIGIN}/zh-cn/practice`],
+    ]);
+  });
+
+  it("R9506000 the Chinese hero has the three doors in Chinese", () => {
+    const doors = [...parse(zhHtml(paths.landing)).querySelectorAll("#root a.landing-cta")];
+    expect(doors.map((door) => [door.textContent, door.getAttribute("href")])).toEqual([
+      ["开始游戏", "/zh-cn/play"],
+      ["收藏", "/collection"],
+      ["商店", "/shop"],
     ]);
   });
 

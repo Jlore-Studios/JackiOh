@@ -7,6 +7,7 @@
 use crate::config::TRIGGER_EXTRA_NONE;
 use crate::script::{HookArgs, Script, TriggerExtraHook};
 use crate::state::GameState;
+use crate::texts::Feature;
 use crate::wire::PlayerId;
 
 /// Which hooks a multiplier reaches.
@@ -27,6 +28,18 @@ pub enum Multiplied {
 }
 
 impl Multiplied {
+    /// `hook_of`'s field.
+    fn feature(self) -> Feature {
+        match self {
+            Multiplied::TurnHooks => Feature::turn_hook_extra,
+            Multiplied::CryAndDeath => Feature::cry_death_extra,
+            Multiplied::Deaths => Feature::death_extra,
+            Multiplied::Reborns => Feature::reborn_extra,
+            Multiplied::Evolutions => Feature::evolve_extra,
+            Multiplied::HandBuffs => Feature::hand_buff_extra,
+        }
+    }
+
     fn hook_of(self, script: &Script) -> Option<&TriggerExtraHook> {
         match self {
             Multiplied::TurnHooks => script.turn_hook_extra.as_ref(),
@@ -42,7 +55,8 @@ impl Multiplied {
 /// R820: the highest extra runs a card acting on `player`'s side gives (`zones::acting_on`: backrow Units,
 /// R1081000, R1824000; not face-down, R1487000), else `TRIGGER_EXTRA_NONE`.
 pub fn extra_runs(state: &GameState, player: PlayerId, kind: Multiplied) -> i32 {
-    let cards = crate::zones::acting_on(state, player, crate::zones::StandingAt::AmongUnits);
+    let standing = crate::zones::StandingAt::AmongUnits;
+    let cards = crate::zones::acting_with(state, player, standing, kind.feature());
     let mut highest = TRIGGER_EXTRA_NONE;
     for card in cards {
         if crate::preview::lasting_text_off(state, card) {

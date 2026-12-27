@@ -355,7 +355,7 @@ pub fn uses_allowed_now(state: &GameState, card: &CardInstance, decl: &Activatio
 
 /// R8566009: the extra uses `player`'s auras grant.
 fn activate_uses_aura(state: &GameState, player: PlayerId) -> i32 {
-    crate::damage::acting_texts_of(state, player)
+    crate::damage::acting_texts_with(state, player, crate::texts::Feature::activate_uses_aura)
         .iter()
         .flat_map(|acting| {
             crate::scripts::texts_of(state, acting)

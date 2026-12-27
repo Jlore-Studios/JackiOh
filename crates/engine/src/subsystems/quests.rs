@@ -20,6 +20,7 @@ use crate::params::params_view;
 use crate::script::{Effect, EffectContext, EngineSink};
 use crate::state::{CardInstance, GameState, active_first, find_instance, find_instance_mut};
 use crate::stays::moves_in;
+use crate::texts::Feature;
 use crate::wire::{
     CardType, FaceKind, GameEvent, GameEventType, PlayerId, QuestItemView, QuestOpenView, QuestStageState,
     QuestStageView, QuestView, Row, Tag, ZoneName, fill_text, opponent_of,
@@ -68,6 +69,11 @@ pub fn quest_goal_of(quest: &QuestDef) -> i32 {
 
 /// The running face's tree (none if Vanilla, R115; SURFACE §6.6); R1854000: stages use their compiled book.
 pub fn quest_book_of(state: &GameState, card: &CardInstance) -> Option<QuestBook> {
+    if !crate::scripts::read_text(state, card, |text| {
+        text.has(Feature::quests) || text.has(Feature::stages)
+    }) {
+        return None;
+    }
     let script = crate::scripts::script_of(state, card);
     if let Some(book) = script.quests.as_ref() {
         return Some(book.clone());
@@ -682,6 +688,9 @@ pub(crate) fn complete_this_quest_now(ctx: &mut EffectContext<'_>) {
 
 /// Quest cards on the field in R68's order.
 fn quest_cards_in_order(state: &GameState) -> Vec<CardInstance> {
+    if !state.may_have(Feature::quests) && !state.may_have(Feature::stages) {
+        return Vec::new();
+    }
     let sides = active_first(state);
     let mut out: Vec<CardInstance> = Vec::new();
     for player in sides {

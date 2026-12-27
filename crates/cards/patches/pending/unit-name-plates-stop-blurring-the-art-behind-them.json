@@ -1,0 +1,18 @@
+{
+  "title": "Unit name plates stop blurring the art behind them",
+  "sources": "#9509",
+  "notes": "R3339000, R2529000: the name plate that always shows on a Unit no longer blurs the art under it, and its fill goes from 0.55 to 0.62 black. No card's data or play changes, so no card is claimed; the plate's stylesheet is under apps/web/src/cards/, hence visual.",
+  "player": {
+    "title": "Plainer name strips",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "The name strip on a Unit on the board is a little darker and no longer blurs the art behind it.",
+      "The tutorial's lesson bar no longer blurs what is behind it."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
