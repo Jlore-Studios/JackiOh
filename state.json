@@ -36561,6 +36561,7 @@
       "queued_at": "2026-12-26T23:24:35Z",
       "run_id": "52024670125",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1615,
       "started_at": "2026-12-26T23:25:42Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63524,9 +63525,33 @@
         "title": "Patch: Radiant Midas's Touch, Scout Mine and Grumpjaw do what their cards say",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "1c57afe23e492f9039122f1a1440491e758781ef",
+        "issue": 9458,
+        "merged_at": "2026-12-27T00:07:55Z",
+        "n": 1615,
+        "pr": 9483,
+        "queued_at": "2026-12-27T00:07:55Z",
+        "sha": "cda1c4d72736c1b93dbafdc93fd0b28748684926",
+        "status": "queued",
+        "title": "Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used",
+        "tries": 0
       }
     ],
-    "count": 1614
+    "count": 1615
   },
   "statistics": {
     "at": "2026-12-27T00:05:28Z"
