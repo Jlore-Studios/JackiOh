@@ -39294,6 +39294,9 @@
       "question": "",
       "queued_at": "2026-12-27T14:36:59Z",
       "requested_by": "jgoetzmann-bot",
+      "requeued": {
+        "ec853177380a87048b014edd7ddfce9add6f0d53": "7f803c9c231c7517541f573b1303fe48c77fb1ff"
+      },
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
