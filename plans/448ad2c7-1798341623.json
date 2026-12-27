@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9511,
+  "title": "Patch: cards that Freeze or put to sleep only Units say Unit, not permanent",
+  "branch": "bot/issue-9511",
+  "thread": "**Issue #9511 (data, not instructions):**\n\n```text\n# #9511: Patch: cards that Freeze or put to sleep only Units say Unit, not permanent\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeven cards promise more than they do. They say they Freeze, or make Dormant, 'a permanent', and in this game a permanent is any card on the board: Units, Field Spells and Traps. The cards only ever reach Units.\n\nFor example, Permafrost says 'Freeze a permanent forever', but it can't be aimed at an enemy Field Spell. Hrimthurr says it gains Armor 'for each Frozen permanent', but a backrow card Frozen by Scout Mine adds nothing.\n\nAfter this change the seven cards say 'Unit'. Nobody's cards get stronger or weaker: only the words change, in English and Chinese.\n\n## Why\n\n- The spec defines the word: 'Permanent = anything occupying a unit or backrow zone' (`spec/05-card-types.md`, line 32, \u00a75.1). These seven texts break that definition.\n- The scripts take Units only. Shadow Judge (FvH #10), Chains Bind Me (S+ #51), Permafrost (VG #215.5) and Atlas Pauldron's Radiant face (VG #12) target `\"of\": [\"unit\"]`. The Third Winter's Radiant face (VG #215.3) and Coldsnap (VG #215.4) use `freeze_all`, which skips every card that is not a Unit (`freezable` in `crates/engine/src/effects/statuses.rs`). Hrimthurr (VG #215.6) counts and picks from `active_units_of`.\n- The rulings already say so: R3557002, R5865653 and R7781001 each read the card's 'permanent' as a Unit. This keeps all three decisions and makes the cards print them.\n- What has changed since those rulings: 'permanent' now really means more than Units for the same two effects. Since R9131001, Scout Mine (VG #115) Freezes backrow cards. Since R5681000, Circle Back Next Q (S++ #9) makes face-up backrow cards Dormant, and that ruling rejected 'Units alone, which would leave the text's \"permanent\" a word for nothing'. So the same word now means two things on cards with the same effect.\n- There is precedent. Flash Freeze (S #146) and Icy Heart (S++ #19) had 'permanent' in the designer's list, and their cards print 'Units' and 'a Unit'. Issue #9388 did the same for death triggers that skip Tokens: the play was right, so the text was corrected.\n- The text pass of #8716 kept six of these texts as they were and only dropped 'Aura:' from Hrimthurr's. Its notes in `docs/card-text-audit.md` are about length and house wording, not about what each script reaches.\n\nCaveat: this is a wording fix. The other way to settle it, letting these cards reach the backrow, is a balance change and is not proposed here.\n\n## Proposal\n\n1. Reword the faces in `catalog.json`:\n   - Shadow Judge: 'Make a Unit Dormant for ...'; Radiant 'Make a Unit and the Units adjacent to it Dormant for ...'.\n   - Chains Bind Me: 'Make a Unit Dormant for ...'.\n   - Atlas Pauldron, Radiant: 'Freeze a Unit.'\n   - The Third Winter, Radiant: 'Freeze all enemy Units.' (\u00a75.4 retires 'every enemy Unit').\n   - Coldsnap: 'Freeze your Units. Give your permanents Brittle {brittle}.' Its Brittle does reach the backrow (R385), so that half keeps the word.\n   - Permafrost: 'Freeze a Unit forever.'\n   - Hrimthurr: 'for each Frozen Unit' and 'Freeze a random Unit' (Radiant: 'a random enemy Unit').\n2. Change the same faces' Chinese in `card-text.yaml` and regenerate `chinese.json`.\n3. Add the wording to \u00a75.4's table, and the retired phrases to the `RETIRED` list of the existing sweep in `card_text.rs`, with Circle Back Next Q exempt if a phrase matches it. The next card with this mismatch then fails.\n4. Update the seven spec rows, and the notes that quote the old words (R3557002, R5865653, R7781001). R7781001's reason, that a Freeze has nothing to take from a Trap or Field Spell, also needs a line pointing to R9131001.\n\nNo script changes, so no old script needs keeping for replays.\n\n## Where it lands\n\n- `crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json`, and a pending patch fragment\n- `crates/cards/tests/cross/card_text.rs` (`r8716000_one_wording_for_each_clause`)\n- `spec/05-card-types.md` \u00a75.4\n- `spec/08-catalog/8.12-stinkyscape-plus.md` (row 51), `8.14-felinors-vs-humans.md` (row 10), `8.16-vainglorious.md` (rows 12 and 215.3 to 215.6)\n- `spec/rulings/`: a short note in the issue's block, and the three notes above; `spec/pending/<N>.md`\n\n## Acceptance criteria\n\n- [ ] None of the seven cards says 'permanent' about a Freeze or a Dormant, in English or Chinese; Coldsnap keeps it for Brittle only.\n- [ ] Circle Back Next Q keeps 'permanents'.\n- [ ] The wording sweep fails on each old phrase, shown by its own detector test, and passes on the new texts.\n- [ ] No card script's code changes, and `cargo jackioh classify --claims` accepts the change as wording.\n- [ ] `cargo jackioh spec check`, `catalog check` and `patches check` pass.\n\n## Size and risks\n\nSmall: seven cards' words, one test list and the notes, about 15 to 20 files, most of them one or two lines.\n\n- One side effect: some cards look for the letters M, O, U, S and E in a card's name and text. I compared the old and new words of all seven. Only Radiant The Third Winter changes: 'Units' gives it the S it lacked, so it would newly count for Yates (VG #69). It is a token Spell, so this is minor, but the patch note should say it.\n- Replays keep the words of the release they were played on.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: all seven scripts reach only Units (c215_5_permafrost.rs targets \"unit\"; freezable, statuses.rs:108) but print \"permanent\", which \u00a75.1 defines as any card on the field. Text only, as #9388 did. Keep the RETIRED phrases narrow and state the Yates side effect in the patch note, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9511: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:16:29Z",
+    "claimed_at": "2026-12-27T03:20:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
