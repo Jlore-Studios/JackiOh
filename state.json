@@ -1237,6 +1237,12 @@
       "lines": [
         "/harness review strong"
       ]
+    },
+    "c:8127287235": {
+      "at": "2026-12-27T18:22:20Z",
+      "lines": [
+        "/harness stop"
+      ]
     }
   },
   "items": {
