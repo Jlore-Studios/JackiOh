@@ -175,6 +175,7 @@ pub fn register_all() {
         jackioh_engine::catalog::register_past_versions(jackioh_engine::catalog::PastVersions {
             ids: history::past_ids,
             def: history::past_def,
+            defs: history::own_past_defs,
             kept: history::past_scripts,
             record: history::record_at,
             lists: history::card_lists_at,
