@@ -40837,13 +40837,32 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/server/README.md"
+          ],
+          "from": "e017d380e50062c3d75e574ef640ccc0dcb0ab99",
+          "main": "079b9de747fa191ab8ad39a944caf41da3935c63"
+        },
         "rejections": [],
-        "reviews": [],
-        "sha": "e017d380e50062c3d75e574ef640ccc0dcb0ab99",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "52174082880",
+            "tier": "strong"
+          }
+        ],
+        "sha": "341d1d2afebd88b753ae2e7024a49a43ae513c08",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9690": {
