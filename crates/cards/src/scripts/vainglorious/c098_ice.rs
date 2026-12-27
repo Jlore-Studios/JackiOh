@@ -78,20 +78,14 @@ mod tests {
         s.events()[since..]
             .iter()
             .filter_map(|event| match event {
-                GameEvent::Summoned { def_id, .. } | GameEvent::AddedToHand { def_id, .. } => {
-                    Some(def_id.clone())
-                }
+                GameEvent::Summoned { def_id, .. } | GameEvent::AddedToHand { def_id, .. } => Some(def_id.clone()),
                 _ => None,
             })
             .collect()
     }
 
     fn an_ice(s: &Scenario) -> String {
-        s.hand(P1)
-            .into_iter()
-            .find(|card| card.def_id == ID)
-            .expect("an ICE in hand")
-            .id
+        s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("an ICE in hand").id
     }
 
     #[test]
@@ -111,10 +105,7 @@ mod tests {
         let ice = an_ice(&s);
         s.play(ice.as_str(), json!({}));
         let log = s.state().players[P1].game_log.clone().expect("a log");
-        assert_eq!(
-            log.play_before_last.map(|play| play.def_id),
-            Some(CLASSIC_UNIT.to_string())
-        );
+        assert_eq!(log.play_before_last.map(|play| play.def_id), Some(CLASSIC_UNIT.to_string()));
     }
 
     #[test]
@@ -162,11 +153,7 @@ mod tests {
                     continue;
                 }
                 units += 1;
-                assert!(
-                    landed.contains(&slot.def_id),
-                    "seed {n}: {} was not summoned: {landed:?}",
-                    slot.def_id
-                );
+                assert!(landed.contains(&slot.def_id), "seed {n}: {} was not summoned: {landed:?}", slot.def_id);
             }
         }
         assert!(units > 0, "no pack of {SEEDS} held a Unit");
@@ -211,15 +198,8 @@ mod tests {
         // R7769021: a bump of 29 forces every pity rarity in.
         for n in 0..4 {
             let rarities = pack_with_pity(true, 29, n);
-            for rarity in [
-                PrintedRarity::Epic,
-                PrintedRarity::Legendary,
-                PrintedRarity::Mythic,
-            ] {
-                assert!(
-                    rarities.contains(&rarity),
-                    "seed {n}: no {rarity:?} in {rarities:?}"
-                );
+            for rarity in [PrintedRarity::Epic, PrintedRarity::Legendary, PrintedRarity::Mythic] {
+                assert!(rarities.contains(&rarity), "seed {n}: no {rarity:?} in {rarities:?}");
             }
         }
     }
@@ -298,10 +278,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = seated(radiant, json!([CLASSIC_UNIT]));
             s.play(CLASSIC_UNIT, json!({ "zone": 1 }));
-            assert_eq!(
-                braced_in_hand(&s, P1, ID),
-                "the set of the last card you played {Classic}"
-            );
+            assert_eq!(braced_in_hand(&s, P1, ID), "the set of the last card you played {Classic}");
             let ice = an_ice(&s);
             s.play(ice.as_str(), json!({}));
             let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
@@ -313,10 +290,7 @@ mod tests {
     fn r9023000_with_no_play_it_names_core_and_once_spent_nothing() {
         for radiant in [false, true] {
             let mut s = seated(radiant, json!([]));
-            assert_eq!(
-                braced_in_hand(&s, P1, ID),
-                "the set of the last card you played {Core}"
-            );
+            assert_eq!(braced_in_hand(&s, P1, ID), "the set of the last card you played {Core}");
             let ice = an_ice(&s);
             s.play(ice.as_str(), json!({}));
             let second = new_instance(s.state_mut(), ID, P1, Zone::Hand { player: P1 });
