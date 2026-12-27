@@ -39443,6 +39443,13 @@
         "sha": "ab45726a7f32c45b169169e87bfff4aee5c085f7",
         "tiers": {}
       }
+    },
+    "9641": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T11:27:18Z",
+      "issue": 9580,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
