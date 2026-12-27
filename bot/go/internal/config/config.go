@@ -540,12 +540,9 @@ type AutoApprove struct {
 }
 
 // SuggestionClasses are the classes a survey files each suggestion under (`prompts/suggest.md`,
-// #1409). `suggestions.priorities` maps a class to the `priority:*` level it opens with; a class it
-// leaves out (`feature`) opens with none.
+// #1409). A class says what a suggestion is about and sets no priority (#9620).
 var SuggestionClasses = []string{"fuzz", "checks", "telemetry", "refactor", "ai", "fairness", "security",
 	"data", "polish", "feature"}
-
-var PriorityLevels = []string{"high", "medium", "low"}
 
 type Gate struct {
 	Name           string
@@ -650,7 +647,6 @@ type Config struct {
 	// SuggestionsSpareLanes: the spare lanes (`plan.Spare`) a survey waits for (#3659): lanes free on
 	// subscriptions that may start a build or a plan now, with nothing queued they can start.
 	SuggestionsSpareLanes int
-	SuggestionPriorities  map[string]string
 	// SuggestionAreas: the parts of the repository a survey keeps to (#4026), one survey each at a
 	// time. None: one survey, of everything.
 	SuggestionAreas []SuggestionArea
