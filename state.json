@@ -35056,8 +35056,12 @@
     "what": "suggestions (ai) on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-27T03:58:57Z",
-    "notes": [],
+    "at": "2026-12-27T04:05:36Z",
+    "notes": [
+      "started suggest on claude-1 (run 52054624041)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9498 behind #9475, #9484, #9490 and #9510 (being built now) (`crates/run/README.md`, `apps/web/src/i18n/zh-CN.json`, `crates/run/src/config.rs` and 2 more), until 22:14 at most; #9499 behind #9505 (`e2e/scripts/spec-map.json`), until 22:14 at most; #9507 behind #9505 (`e2e/scripts/spec-map.json`), until 23:43 at most; #9511 behind #9475 and #9490 (`crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json` and 1 more), until Sun 00:04 at most; #9512 behind #9475 and #9490 (`crates/cards/card-text.yaml`, `crates/cards/chinese.json`, `apps/web/src/i18n/zh-CN.json`), until Sun 00:05 at most",
+      "pruned 1 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -35774,7 +35778,7 @@
     "52054029757": "2026-12-27T04:01:21Z",
     "52054624041": "2026-12-27T04:07:05Z"
   },
-  "loop_tick": "2026-12-27T03:58:57Z",
+  "loop_tick": "2026-12-27T04:05:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
