@@ -42363,6 +42363,8 @@
       "taken_asks": []
     },
     "9741": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T22:27:00Z",
@@ -42376,8 +42378,11 @@
         "trail": "- Bash: {\"command\": \"python3 - <<'E'\\np='e2e/support/tasks/legibility.ts'\\ns=open(p).read()\\ns=s.replace('''import { VERSIONS_SCHEME } from \\\"../../../apps/web/src/wire/engineConfig.ts\\\";\\n''','''import type\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vite preview --port 5173 --strictPort\", \"description\": \"Serve the built e2e client\", \"timeout\": 3000000, \"run_in_background\": true}\n- Bash: {\"command\": \"curl -sI localhost:5173/replays | head -1; pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/64-legibility.cy.ts' > /tmp/cy-fix.log 2>&1; echo \\\"exit $?\\\"; grep -aE \\\"\\\u2026\n- tool error: Permission to use Bash with command curl -sI localhost:5173/replays has been denied.\n- said: This denial names only the `curl` probe. It isn't needed, since Cypress checks the server itself, so I'm dropping it and running just the job's replay command.\n- Bash: {\"command\": \"pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/64-legibility.cy.ts' > /tmp/cy-fix.log 2>&1; echo \\\"exit $?\\\"; grep -aE \\\"\\u2713|\\u2714|[0-9]+\\\\) |recall|AssertionErr\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Typecheck the web with a larger heap\", \"timeout\": 59\u2026\n- said: All 11 tests in spec 64 pass. To show the fix is what does it, I'll put the old task file back for a moment and rerun both the spec and the new unit test.\n- Bash: {\"command\": \"F=e2e/support/tasks/legibility.ts; cp $F /tmp/fixed.ts; git show HEAD:$F > $F\\n(cd apps/web && pnpm exec vitest run src/net/e2e-legibility-clip.test.ts 2>&1 | grep -aE \\\"\\u2717|\\u00d7|\\u\u2026\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -5; cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -3; cargo test -p jackioh-scans 2>&1 | grep -E\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> This fixes `e2e (7/8)`, the only job that failed in the daily super run. **Cause.** The client did not get harder to read; the benchmark's answer key went stale. #9674 renamed `stinkyscapeplus-080` from \"The Last Voyage\" to \"No\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> This fixes `e2e (7/8)`, the only job that failed in the daily super run. **Cause.** The client did not get harder to read; the benchmark's answer key went stale. #9674 renamed `stinkyscapeplus-080` from \"The Last Voyage\" to \"No\u2026"
       },
       "issue": 9732,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T23:32:50Z",
         "from_run": "52181103821",
         "gates": [
           {
@@ -42496,7 +42501,11 @@
         "source": "build",
         "until": "2026-12-28T00:01:23Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T23:31:23Z",
+      "run_id": "pending:c2c72274-1798414331",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18006673266,
@@ -42514,6 +42523,9 @@
         "provider": "claude-6",
         "run": "52181103821"
       },
+      "started_at": "2026-12-27T23:32:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42527,9 +42539,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T23:25:10Z",
+    "at": "2026-12-27T23:32:50Z",
     "url": "",
-    "what": "plan #9740 on claude-3"
+    "what": "review #9741 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T23:25:30Z",
