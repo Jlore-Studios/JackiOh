@@ -34757,12 +34757,9 @@
       "file_wait": {
         "behind": [
           9490,
-          9475,
-          9498
+          9475
         ],
-        "building": [
-          9498
-        ],
+        "building": [],
         "ends": "2026-12-27T06:05:00Z",
         "paths": [
           "crates/cards/card-text.yaml",
