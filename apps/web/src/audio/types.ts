@@ -1,6 +1,6 @@
 // Shared audio types (docs/polish/2-sound.md, Surface): a cross-slice boundary, do not rename or reshape.
 
-import type { VoiceEmoteId } from "@jackioh/shared";
+import type { SetName, VoiceEmoteId } from "@jackioh/shared";
 
 import type { AnomalyCode } from "../cards/anomalies.ts";
 import type { PlayTier, PlayType } from "../game/damageFeel.ts";
@@ -360,6 +360,13 @@ export type SoundSink = {
   playEffect(defId: string, hook: CardHook, delayMs?: number): boolean;
 };
 
+/** R9521000: what a view tells the background sweep (voiceData.ts `shownCardsOfView`). */
+export type ShownCards = {
+  shown: readonly string[];
+  next: readonly string[];
+  sets: readonly SetName[];
+};
+
 export type AudioEngine = SoundSink & {
   /** R655: the viewer's Unit picked up to attack: its `attack` hook. Refused within PICKUP_MIN_GAP_MS; else cuts the last. */
   playPickup(defId: string): boolean;
@@ -368,6 +375,11 @@ export type AudioEngine = SoundSink & {
   unlock(): void;
   /** Held while busy (the newest call only) and skipped while muted or with voice lines off. */
   preloadVoices(keys: readonly VoiceKey[]): void;
+  /**
+   * R9521000: the cards a view names, the next ones a library holds and the sets in play, for the sweep.
+   * Always recorded (locked, muted and busy too); the sweep fetches them when it may run.
+   */
+  showCards(cards: ShownCards): void;
   /** true while the board animates; background voice prefetch waits, a line to play never does (B58). */
   setBusy(busy: boolean): void;
   /** Accepted cues, oldest first, at most LOG_LIMIT. */

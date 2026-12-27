@@ -1443,7 +1443,8 @@ src/practice/
                       catalog version, hash, in IndexedDB `jackioh.practice` (memory in jsdom), and a dungeon
                       run's fight and an Infinite Assault fight each in a slot of its own (R3476000, R4582001),
                       and the last PRACTICE_REPLAYS_KEPT finished free games (R768), each appended to
-                      what is stored in one transaction, so two tabs keep both (R8808000)
+                      what is stored in one transaction, so two tabs keep both (R8808000). A connection the
+                      browser drops is reopened, and only what no transaction completed is written (R9522000)
   resume.ts           the page's half (R668): only the setup it chose, in localStorage
                       `jackioh.practice.game`, try/catch, marked `saved` once left with Save and leave (R765)
   todaysDeal.ts       today's deal (R2882000): the UTC day's seed daily-YYYY-MM-DD and seat, on a random deck
@@ -1736,7 +1737,9 @@ flavour text: `voice-lines.test.ts` enforces the word limits (four words for eve
 `census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
 word for word (#5192). At runtime a file
 missing from the manifest falls back to the browser's `speechSynthesis`, with the voice's `web`
-pitch and rate. The sound tables load with the first sound, not with the page. Each voice line is
+pitch and rate. The sound tables load with the first sound, not with the page. The client fetches ahead
+every line of the cards a view has named, then unseen cards' `play` and `cast` lines up to
+`VOICE_PREFETCH_MAX_BYTES` (R9521000), and any other line as it is spoken. Each voice line is
 fetched under its manifest hash (`/audio/voice/<key>.m4a?v=<hash>`), so Cloudflare caches it for a
 year (`/audio/*`, #4393) and a returning player's browser keeps it without conditional requests.
 

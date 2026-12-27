@@ -2,6 +2,8 @@
 // step costing at most REPLAY_CHECKPOINT_EVERY `reduce` calls; a rejected action is no step; another
 // catalog version or final hash is refused.
 //
+// R677 (#9567): from a home seat, a page is the seat that account plays and ends before a seat swap.
+//
 // R767000 (#767): a game on a shipped version the build carries replays under its cards and kept
 // scripts; any other version is still `earlier_patch`.
 
@@ -11,7 +13,10 @@ use jackioh_engine::config::{REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS};
 use jackioh_engine::testkit::PlayerId::P1;
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{RandomGame, play_random_game, setup_catalog};
+use crate::rules::fixtures::catalog::vanilla_deck;
+use crate::rules::fixtures::harness::{
+    RandomGame, both, new_game, play_random_game, play_random_game_from, setup_catalog,
+};
 use crate::rules::fixtures::scripts::scripts as fixture_scripts;
 
 /// The build's and the games' catalog version.
@@ -169,6 +174,140 @@ fn r768_a_step_or_a_page_costs_at_most_the_checkpoint_spacing() {
     }
     let capped = replay_page(&checkpoints, P1, 0, 3 * REPLAY_PAGE_STEPS);
     assert!(capped.steps.len() <= REPLAY_PAGE_STEPS);
+}
+
+const SWAP_SEEDS: [&str; 2] = ["replay-swap-4", "replay-swap-6"];
+
+/// The fixture Units whose Cry swaps the seats, as Glitch does (R677).
+const SWAPS: [&str; 3] = ["fx-1", "fx-2", "fx-21"];
+
+fn play_swap_game(seed: &str) -> RandomGame {
+    let state = begin_game(&new_game(seed, None)).state;
+    let swap = both(Script {
+        cry: Some(hook(|_ctx| {
+            vec![Effect::new("fx-swap", |ctx| {
+                ctx.sink.state.seat_swaps = Some(ctx.sink.state.seat_swaps.unwrap_or(0) + 1);
+            })]
+        })),
+        ..Script::default()
+    });
+    let mut scripts = registered_scripts().clone();
+    for id in SWAPS {
+        scripts.insert(id.to_string(), swap.clone());
+    }
+    register_scripts(scripts);
+    let decks = (vanilla_deck(DECK_SIZE, 1), vanilla_deck(DECK_SIZE, 21));
+    play_random_game_from(state, seed, decks)
+}
+
+/// Every page of `live` from both home seats against a plain replay of its log. Returns whether p1's account
+/// plays p1 at each step.
+fn assert_pages_from_home(seed: &str, live: &RandomGame) -> Vec<bool> {
+    let (steps, checkpoints) = opened(
+        &replay_input(seed, &live.decks, live.log.clone()),
+        &hash_state(&live.state),
+    );
+    let mut plain: Vec<[ReplayStep; 2]> = Vec::new();
+    let mut unswapped: Vec<bool> = Vec::new();
+    each_step(seed, &live.decks, &live.log, |step, state| {
+        plain.push(PLAYER_IDS.map(|seat| ReplayStep {
+            step,
+            turn: state.turn,
+            view: view_for(state, seat),
+        }));
+        unswapped.push(seat_played_by(state, P1) == P1);
+    });
+    assert_eq!(plain.len(), steps, "{seed}");
+
+    for (home_at, home) in PLAYER_IDS.into_iter().enumerate() {
+        for from in 0..steps {
+            let seat_at = if unswapped[from] { home_at } else { 1 - home_at };
+            // The budget: 15 `reduce` calls to the next kept state, which is free, and one past it.
+            let past_kept = from % REPLAY_CHECKPOINT_EVERY;
+            let reach = match past_kept {
+                0 => REPLAY_PAGE_STEPS,
+                _ => REPLAY_PAGE_STEPS.min(REPLAY_CHECKPOINT_EVERY + 2 - past_kept),
+            };
+            for count in [0, 3, 3 * REPLAY_PAGE_STEPS] {
+                let kept = unswapped[from..]
+                    .iter()
+                    .take(count)
+                    .take_while(|now| **now == unswapped[from])
+                    .count();
+                let page = replay_page_from_home(&checkpoints, home, from, count);
+                let at = format!("{seed} {home} page {from}+{count}");
+                assert_eq!(page.from, from, "{at}");
+                assert!(page.reduces <= REPLAY_CHECKPOINT_EVERY, "{at}");
+                assert_eq!(page.steps.len(), kept.min(reach), "{at}");
+                for (offset, step) in page.steps.iter().enumerate() {
+                    assert_eq!(
+                        *step,
+                        plain[from + offset][seat_at],
+                        "{at} step {}",
+                        from + offset
+                    );
+                }
+            }
+        }
+        let past = replay_page_from_home(&checkpoints, home, steps, 1);
+        assert!(past.steps.is_empty(), "{seed} {home}");
+        assert_eq!(past.reduces, 0, "{seed} {home}");
+    }
+    unswapped
+}
+
+#[test]
+fn r768_r677_a_page_from_a_home_seat_ends_before_a_seat_swap() {
+    let seed = "replay-home-0";
+    let live = play_random_game(seed, None);
+    assert!(assert_pages_from_home(seed, &live).iter().all(|at| *at));
+
+    // Where the games swap: inside a page, on a kept state, on the way to a page's start, twice in a page.
+    let [mut inside, mut on_kept, mut before_start, mut twice] = [false; 4];
+    for seed in SWAP_SEEDS {
+        let live = play_swap_game(seed);
+        let unswapped = assert_pages_from_home(seed, &live);
+        let swaps: Vec<usize> = (1..unswapped.len())
+            .filter(|step| unswapped[*step] != unswapped[step - 1])
+            .collect();
+        for (i, swap) in swaps.iter().enumerate() {
+            let past_kept = swap % REPLAY_CHECKPOINT_EVERY;
+            inside |= past_kept != 0;
+            on_kept |= past_kept == 0;
+            before_start |= (1..REPLAY_CHECKPOINT_EVERY - 1).contains(&past_kept)
+                && unswapped.get(swap + 1) == Some(&unswapped[*swap]);
+            twice |= swaps
+                .get(i + 1)
+                .is_some_and(|next| next - swap < REPLAY_PAGE_STEPS - 1);
+        }
+        clear_overrides();
+    }
+    assert!(
+        inside && on_kept && before_start && twice,
+        "a case is not covered"
+    );
+}
+
+#[test]
+fn r768_a_full_page_from_a_checkpoint_from_a_home_seat_costs_15_reduces() {
+    let seed = "replay-steps-4";
+    let live = play_random_game(seed, None);
+    let (steps, checkpoints) = opened(
+        &replay_input(seed, &live.decks, live.log.clone()),
+        &hash_state(&live.state),
+    );
+    let full: Vec<usize> = (0..steps)
+        .step_by(REPLAY_CHECKPOINT_EVERY)
+        .filter(|from| from + REPLAY_PAGE_STEPS <= steps)
+        .collect();
+    assert!(full.len() > 1, "the game is too short to test checkpoints");
+    for home in PLAYER_IDS {
+        for from in &full {
+            let page = replay_page_from_home(&checkpoints, home, *from, REPLAY_PAGE_STEPS);
+            assert_eq!(page.steps.len(), REPLAY_PAGE_STEPS, "{home} page {from}");
+            assert_eq!(page.reduces, 15, "{home} page {from}");
+        }
+    }
 }
 
 #[test]
@@ -404,15 +543,20 @@ fn r767000_a_page_of_checkpoints_on_an_uncarried_version_has_no_step() {
     else {
         panic!("a game on a carried version was refused");
     };
-    assert!(
-        !replay_page(&checkpoints, P1, 1, REPLAY_PAGE_STEPS)
-            .steps
-            .is_empty()
+    let page = replay_page(&checkpoints, P1, 1, REPLAY_PAGE_STEPS);
+    assert!(!page.steps.is_empty());
+    assert_eq!(
+        replay_page_from_home(&checkpoints, P1, 1, REPLAY_PAGE_STEPS),
+        page
     );
     checkpoints.catalog_version = Some("v-gone".to_string());
-    let page = replay_page(&checkpoints, P1, 1, REPLAY_PAGE_STEPS);
-    assert!(page.steps.is_empty());
-    assert_eq!(page.reduces, 0);
+    for page in [
+        replay_page(&checkpoints, P1, 1, REPLAY_PAGE_STEPS),
+        replay_page_from_home(&checkpoints, P1, 1, REPLAY_PAGE_STEPS),
+    ] {
+        assert!(page.steps.is_empty());
+        assert_eq!(page.reduces, 0);
+    }
     clear_overrides();
 }
 
