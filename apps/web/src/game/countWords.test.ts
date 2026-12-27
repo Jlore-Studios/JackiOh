@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { inLanguage } from "../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { cardsWord } from "./countWords.ts";
+import { cardsWord, pileLabelWord } from "./countWords.ts";
 
 describe("cardsWord (#7903)", () => {
   it("is singular for one and plural for the rest", () => {
@@ -27,5 +28,12 @@ describe("cardsWord (#7903)", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("pileLabelWord", () => {
+  it("R9596000 lowers the pile's order by the reader's own letters", () => {
+    expect(pileLabelWord("Your library", 2, "Order hidden")).toBe("Your library: 2 cards, order hidden. Show them");
+    expect(inLanguage("tr", {}, () => pileLabelWord("Deste", 2, "Isı İle Sıralı"))).toBe("Deste: 2 cards, ısı ile sıralı. Show them");
   });
 });

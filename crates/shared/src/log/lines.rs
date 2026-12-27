@@ -20,7 +20,7 @@ use crate::face::types::Span;
 use super::chaos::chaos_effect_name;
 use super::curve::curve_equation;
 use super::names::{Names, find_card};
-use super::say::{Part, capitalised, capitalised_spans, plain_words, sentence, signed};
+use super::say::{self, Part, plain_words, sentence, signed};
 
 fn p<T: Into<Part>>(name: &'static str, value: T) -> (&'static str, Part) {
     (name, value.into())
@@ -305,7 +305,8 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
     let w = names.words;
     let view = names.view;
     let s = |english: &str, parts: Vec<(&'static str, Part)>| sentence(w, english, &parts);
-    let cap = capitalised_spans;
+    let cap = |spans: Vec<Span>| say::capitalised_spans(w, spans);
+    let capitalised = |text: &str| say::capitalised(w, text);
     let hidden = |id: &str| id == HIDDEN_CARD;
     // R2783001: the keyword behind the event, if any.
     let by = |text: Vec<Span>, via: Option<KeywordKind>| match via {

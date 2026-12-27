@@ -29,7 +29,7 @@ use crate::face::types::{DefMap, Locale, RichText, Span};
 use crate::face::words::Words;
 
 use names::{Names, announced_aims};
-use say::rich;
+use say::{opening_capital, plain_words, rich};
 
 pub const GAP_EVENT: &str = "gap";
 
@@ -106,6 +106,9 @@ pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
             let own: Vec<Span> = lines::describe(&names, event, aims)?;
             let spans = match &english {
                 Some(english) if missed.get() => lines::describe(english, event, aims)?,
+                Some(_) if !names.opens_with_card(event, &plain_words(&own)) => {
+                    opening_capital(words.locale, own)
+                }
                 _ => own,
             };
             Some(LogLine {

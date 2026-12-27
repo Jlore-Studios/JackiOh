@@ -483,6 +483,42 @@ fn r9596000_a_line_reads_in_one_language_whole() {
     assert_eq!(read[3], english[3], "no words for `your hero`");
 }
 
+/// The line opens with a capital by the language's own letters; its words elsewhere, and a card's name, stay as written.
+#[test]
+fn r9596000_a_line_opens_with_a_capital_of_the_readers_language() {
+    let view = board(json!([
+        { "type": "damage", "sourceId": null, "targetId": "hero-p1", "amount": 3, "combat": true },
+        { "type": "healthSet", "player": "p1", "health": 5 },
+        { "type": "damage", "sourceId": null, "targetId": "u1", "amount": 3, "combat": true },
+        { "type": "damage", "sourceId": "u1", "targetId": "hero-p1", "amount": 3, "combat": false },
+    ]));
+    let read = |tag: &str, hero: &str, your: &str| -> Vec<String> {
+        let file = json!({
+            "locale": tag,
+            "sentences": {
+                "your hero": hero,
+                "your": your,
+                "{target} took {amount} damage in combat": "{target}: {amount}",
+                "{source} dealt {amount} damage to {target}": "{source} > {target}: {amount}",
+                "{whose} hero's Health was set to {health}": "la vida de {whose} es {health}"
+            },
+            "cards": { "core-032": { "name": "iKedi" } }
+        });
+        let language = Language::parse(&file.to_string()).expect("a language");
+        let locale = serde_json::from_value(json!(tag)).expect("a locale");
+        let call = LogCall::View { view: Box::new(view.clone()), locale };
+        let LogAnswer::Lines { lines } = apply_in(&call, Some(&language)) else { panic!("not lines") };
+        lines.into_iter().flatten().map(|line| line.text.full).collect()
+    };
+    assert_eq!(
+        read("es", "tu héroe", "a ti"),
+        ["Tu héroe: 3", "La vida de a ti es 5", "iKedi: 3", "iKedi > tu héroe: 3"]
+    );
+    assert_eq!(read("tr", "ihtiyar", "senin")[0], "İhtiyar: 3");
+    assert_eq!(read("vi", "đại", "của")[0], "Đại: 3");
+    assert_eq!(said(&view, Locale::En)[0], "Your hero took 3 damage in combat");
+}
+
 #[test]
 fn a_card_the_view_shows_in_chinese_is_named_in_chinese_whichever_field_the_event_names_it_by() {
     let chinese = chinese_name_of("meditative-023");

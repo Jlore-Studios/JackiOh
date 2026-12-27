@@ -3,6 +3,7 @@
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{BackrowView, CardDef, GameEvent, PlayerId, PlayerView, QuestView, SideView};
+use serde_json::Value;
 
 use crate::face::chinese::shown_name;
 use crate::face::live::{HIDDEN_CARD, NamedCard};
@@ -184,6 +185,24 @@ impl<'a> Names<'a> {
             words,
             defs,
             remembered: public_names(&view.events),
+        }
+    }
+
+    /// R9596000: whether `line` opens with the name of a card `event` holds the id of, which keeps the letters
+    /// its card prints.
+    pub fn opens_with_card(&self, event: &GameEvent, line: &str) -> bool {
+        serde_json::to_value(event).is_ok_and(|event| self.names_opening(&event, line))
+    }
+
+    fn names_opening(&self, value: &Value, line: &str) -> bool {
+        match value {
+            Value::String(id) if id != HIDDEN_CARD => {
+                let def_id = self.def_id_of(id).unwrap_or_else(|| id.clone());
+                self.definition(&def_id).is_some() && line.starts_with(&self.name(&def_id, false))
+            }
+            Value::Array(items) => items.iter().any(|item| self.names_opening(item, line)),
+            Value::Object(fields) => fields.values().any(|field| self.names_opening(field, line)),
+            _ => false,
         }
     }
 
