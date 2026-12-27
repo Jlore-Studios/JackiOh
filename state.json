@@ -33616,6 +33616,8 @@
       }
     },
     "9494": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T23:45:34Z",
@@ -33629,8 +33631,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; grep -n \\\"fn unread_params\\\\|fn code_words\\\\|fn live_played_type_off_definition_sites\\\\|fn enclosing_fn_name\\\\|fn r8854001\\\\|fn r783005\\\\|fn read_code\\\\|is\u2026\n- Bash: {\"command\": \"sed -n 990,1175p crates/tools/tests/acceptance.rs; sed -n 4400,4450p crates/tools/tests/acceptance.rs; sed -n 4700,4935p crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"echo \\\"## Log\\n- building the acceptance test binary to time the two tests before editing\\\" >> .bot-notes.md && time cargo test -p jackioh-tools --test acceptance --no-run 2>&1 | tail -5\u2026\n- Bash: {\"command\": \"echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; for t in r783005_no_live_card_script_types_a_play_off_its_definition r8854001_every_declared_number_is_read_by_its_script_or_the_engine; do c\u2026\n- Bash: {\"command\": \"cp crates/tools/tests/acceptance.rs \\\"$RUNNER_TEMP/acceptance.orig.rs\\\" && python3 -I - <<'EOF'\\np = \\\"crates/tools/tests/acceptance.rs\\\"\\ns = open(p).read()\\n\\ndef sub(old, new, count=1\u2026\n- said: The old and new scans return the same 77 rows on the real tree. Next I'm removing the temporary copy and timing both tests again.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\"crates/tools/tests/acceptance.rs\\\"\\ns = open(p).read()\\na = s.index(\\\"fn unread_params_old(\\\")\\nb = s.index(\\\"/// R8854001: a number no script reads\\\", a)\\ns \u2026\n- said: After the edit, run alone: R783005 takes 0.32 s (was 36.67 s) and R8854001 takes 1.61 s (was 244.58 s). Now the whole test file and the lint checks.\n- Bash: {\"command\": \"echo \\\"- old==new, 77 rows; temp copy removed. after: r783005 0.32s, r8854001 1.61s. running whole file + fmt/clippy/spec/comments checks\\\" >> .bot-notes.md\\ncargo test -p jackioh-tools \u2026\n- Bash: {\"command\": \"echo \\\"- whole acceptance file 186 passed (35.3s); fmt, clippy -p jackioh-tools, spec/comments/patches checks ok. DONE, report only.\\\" >> .bot-notes.md; git diff --stat\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the check that every number on a card is used takes 3 seconds instead of 4 and a half minutes\"} --> Two slow scans in `crates/tools/tests/acceptance.rs` no longer repeat work. Neither check changes what it accepts or refuses, and this is the only file t\u2026"
       },
       "issue": 9460,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T00:42:58Z",
         "from_run": "52026891585",
         "gates": [
           {
@@ -33749,7 +33754,11 @@
         "source": "build",
         "until": "2026-12-27T01:11:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T00:41:51Z",
+      "run_id": "pending:edf60271-1798332150",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17945615549,
@@ -33767,6 +33776,9 @@
         "provider": "claude-8",
         "run": "52026891585"
       },
+      "started_at": "2026-12-27T00:42:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33780,9 +33792,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T00:02:44Z",
+    "at": "2026-12-27T00:42:58Z",
     "url": "",
-    "what": "plan #9489 on claude-3"
+    "what": "review #9494 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T00:38:58Z",
