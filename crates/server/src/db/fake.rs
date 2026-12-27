@@ -5163,7 +5163,7 @@ pub fn rooms_release(f: &mut FakeTx<'_>, code: &str) -> Result<bool, StoreError>
 // chat (B53)
 
 /// `chat_messages`' check holds the body to 1..`CHAT_MAX_CHARS` characters (`char_length`).
-pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     call(f, "chat.insert")?;
     let length = row.body.chars().count();
     if length == 0 || length > CHAT_MAX_CHARS {
@@ -5173,13 +5173,10 @@ pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<(), Store
     }
     let messages = &mut f.tables().social.chat_messages;
     if messages.iter().any(|existing| existing.id == row.id) {
-        return Err(StoreError::from(format!(
-            "chat_messages.id is unique: {}",
-            row.id
-        )));
+        return Ok(false);
     }
     messages.push(row.clone());
-    Ok(())
+    Ok(true)
 }
 
 pub fn chat_get(f: &mut FakeTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {

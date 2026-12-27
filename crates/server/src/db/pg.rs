@@ -9457,15 +9457,16 @@ pub async fn rooms_release(t: &mut PgTx<'_>, code: &str) -> Result<bool, StoreEr
 
 // chat (B53)
 
-pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+/// An insert of an id another transaction is writing waits for it, then finds it taken.
+pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     run_as(t, Some(row.from_profile.as_str())).await?;
-    sqlx::query(concat!(
+    let done = sqlx::query(concat!(
         "insert into public.chat_messages (id, from_profile, to_profile, body, created_at, read_at)
          values ($1::uuid, $2::uuid, $3::uuid, $4::text, ",
         ts!("$5"),
         ", ",
         nullable_ts!("$6"),
-        ")"
+        ") on conflict (id) do nothing"
     ))
     .bind(row.id.as_str())
     .bind(row.from_profile.as_str())
@@ -9476,7 +9477,7 @@ pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), S
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(())
+    Ok(done.rows_affected() == 1)
 }
 
 pub async fn chat_get(t: &mut PgTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {
