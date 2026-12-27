@@ -37269,6 +37269,13 @@
     "9566": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T11:53:05Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "rule 4: it adds a database migration (a new nullable column on public.practice_seeds, crates/server/migrations/0134), and the change must never pay a practice claim twice"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
