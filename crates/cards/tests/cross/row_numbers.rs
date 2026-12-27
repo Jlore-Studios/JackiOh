@@ -448,7 +448,7 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-109",
-        "the cell names the 12/22 and the Radiant cast without the Tribute 3 and the (1) less; they live in the Base cell",
+        "the cell names the 12/22 and the Radiant cast without the Tribute 2; it lives in the Base cell",
     ),
     (
         "stinkyscape-111",

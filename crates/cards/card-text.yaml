@@ -6562,8 +6562,8 @@ stinkyscape-109: # xxFreshJack
     hit: Get clipped, noob!
   zh:
     name: xxFreshJack
-    base: "献祭2\n战吼：施放一张来自游戏代码中任意位置的随机BUSTED牌。"
-    radiant: "献祭2\n战吼：从游戏代码中的任意位置发现一张光辉BUSTED牌，并施放它。"
+    base: "献祭2\n战吼：随机施放最近两个大版本中胜率最高的10张牌之一。"
+    radiant: "献祭2\n战吼：从最近两个大版本中胜率最高的10张牌中发现一张光辉牌，并施放它。"
 stinkyscape-110: # iKwzki
   flavour: Hasn't blinked in four hours, and hasn't lost a round in four years.
   voice:

@@ -807,6 +807,7 @@ target/release/jackioh-server stats-export --claims --out=claims.jsonl      # ho
 cargo jackioh stats report live.jsonl --json                                # the same figures with no database
 target/release/jackioh-server stats-cards --window > window.json            # every card over its own window, off the totals (R1367000)
 target/release/jackioh-server stats-cards --versions                         # every deck card's play versions with their figures, as GET /api/stats/versions sends them; --json writes the table (R4675001)
+target/release/jackioh-server stats-cards --versions --past-lines --json    # the play versions of the two major lines before the newest, cut to them, tokens' too: what `cargo jackioh winrates --top` ranks (R9533000)
 DATABASE_URL=… target/release/jackioh-server stats-seed --dir stats/   # a database's development totals, written to a new statistics directory (R8150001)
 target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:2026-12-17:v0.8.8 day.jsonl   # stats-import --totals-only into the directory (R8150002)
 DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)

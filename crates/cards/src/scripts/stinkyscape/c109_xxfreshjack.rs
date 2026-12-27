@@ -1,28 +1,59 @@
 //! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453,
-//! R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000, R1846000, R1846001, R5691002).
-//! Tribute is the play validator's, read off `staticFlags.tribute`; until #9280 it was lowered 1 per Float of
-//! its owner while it waited in hand, never in the deck, never below 0 (`float_lowers_tribute`). Cry: the pool is
-//! every card of the shipped and single-player sets, current or past, that is S tier of record and Busted,
-//! each judged by its own version's record and kept lists. Base casts one at random (`cast_random`): free, a
-//! play for every rule, every choice random. Radiant Discovers one of three and casts it Radiant with its
-//! caster's choices (`cast_new`).
+//! R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000, R1846000, R1846001, R5691002,
+//! R9533000, R9533001). Tribute is the play validator's, read off `staticFlags.tribute`; until #9280 it was
+//! lowered 1 per Float of its owner while it waited in hand, never in the deck, never below 0
+//! (`float_lowers_tribute`). Cry: the pool is the 10 cards, tokens included, with the highest adjusted win
+//! rates of the last two major lines, each as it stood then (`top_win_rate_ids`). Base casts one at random
+//! (`cast_random`): free, a play for every rule, every choice random. Radiant Discovers one of three and casts
+//! it Radiant with its caster's choices (`cast_new`).
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
+
+use crate::top_win_rates::top_win_rate_ids;
 
 pub const ID: &str = "stinkyscape-109";
 
 /// The resume step the Radiant Discover's answer comes back to (§10.6).
 const PICKED: &str = "picked";
 
-/// R5559000: a card of any set, current or past, that is S tier of record and Busted.
+const PROMPT: &str = "xxFreshJack: Discover a Radiant card to cast";
+/// Through #9533, when the card printed BUSTED.
+const PROMPT_BEFORE_9533: &str = "xxFreshJack: Discover a Radiant BUSTED card to cast";
+
+/// R9533000: the ten of the game's own version (R9533001).
+fn top_ten() -> CatalogQueryArgs {
+    named_alone(&top_win_rate_ids(catalog_version()))
+}
+
+/// The pool of exactly `ids`: a card's id names its past versions too (R3538002), so they are left out.
+fn named_alone(ids: &[String]) -> CatalogQueryArgs {
+    let others: Vec<String> = ids
+        .iter()
+        .filter(|id| split_past_id(id).is_none())
+        .flat_map(|id| past_ids_of(id))
+        .collect();
+    json_as(json!({ "defId": ids, "excludeDefId": others, "past": "also" }))
+}
+
+/// R5559000: a card of any set, current or past, that is S tier of record and Busted; the kept script's.
+/// Typed, as `busted_anywhere_tier_only` is: a query spelled `"tier"` would have each refresh of the record
+/// claim this card (`reads_win_rate_record`), which reads it only in old games.
 fn busted_anywhere() -> CatalogQueryArgs {
-    json_as(json!({ "tier": "S", "complexity": "Busted", "everySet": true, "past": "also" }))
+    CatalogQueryArgs {
+        complexity: Some(OneOrMany::One(Complexity::Busted)),
+        ..busted_anywhere_tier_only()
+    }
 }
 
 /// R3538005: the pool as it stood with S tier alone; the kept script's.
 fn busted_anywhere_tier_only() -> CatalogQueryArgs {
-    json_as(json!({ "tier": "S", "everySet": true, "past": "also" }))
+    CatalogQueryArgs {
+        tier: Some(OneOrMany::One(CardTier::S)),
+        every_set: Some(true),
+        past: Some(PastPool::Also),
+        ..CatalogQueryArgs::default()
+    }
 }
 
 /// "Tribute 2" (R101, R366: printed, declared nowhere), as before issue #5691.
@@ -45,16 +76,21 @@ fn tributed_on(mut scripts: CardScripts, tribute: i32, float: bool) -> CardScrip
 }
 
 pub fn script() -> CardScripts {
-    tributed_on(script_now(), TRIBUTE, false)
+    tributed_on(casting_from(top_ten, PROMPT), TRIBUTE, false)
+}
+
+/// R767000: before #9533, the S tier and Busted pool.
+pub fn script_before_9533() -> CardScripts {
+    tributed_on(casting_from(busted_anywhere, PROMPT_BEFORE_9533), TRIBUTE, false)
 }
 
 pub fn script_before_9280() -> CardScripts {
-    tributed_on(script_now(), TRIBUTE_BEFORE_9280, true)
+    tributed_on(casting_from(busted_anywhere, PROMPT_BEFORE_9533), TRIBUTE_BEFORE_9280, true)
 }
 
 /// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
-    tributed_on(script_now(), TRIBUTE, true)
+    tributed_on(casting_from(busted_anywhere, PROMPT_BEFORE_9533), TRIBUTE, true)
 }
 
 /// R767000, R5559000: v0.6.9o through v0.7.2c, before #5559, Tribute 2 with the Float line on the
@@ -68,50 +104,18 @@ pub fn script_v0_6_9n() -> CardScripts {
     tributed_on(script_v0_6_6h(), TRIBUTE_V0_6_9G, false)
 }
 
-fn script_now() -> CardScripts {
-    CardScripts {
-        base: Script {
-            cry: Some(hook(|_ctx| {
-                vec![cast_random(CastRandomArgs {
-                    query: CastRandomQuery::Fixed(Box::new(busted_anywhere())),
-                    count: None,
-                    radiant: None,
-                    target_enemies: None,
-                    afterward: None,
-                })]
-            })),
-            ..Script::default()
-        },
-        radiant: Script {
-            cry: Some(hook(|_ctx| {
-                vec![discover_from_catalog(json_as(json!({
-                    "step": PICKED,
-                    "query": { "tier": "S", "complexity": "Busted", "everySet": true, "past": "also" },
-                    "prompt": "xxFreshJack: Discover a Radiant BUSTED card to cast",
-                })))]
-            })),
-            resume: IndexMap::from([(
-                PICKED,
-                hook(|ctx| {
-                    let Some(picked) = chosen_options(ctx).into_iter().next() else {
-                        return vec![];
-                    };
-                    vec![cast_new(json_as(json!({ "def": picked, "radiant": true })))]
-                }),
-            )]),
-            ..Script::default()
-        },
-    }
+/// R767000: through v0.6.6h, no Tribute and the tier-only pool.
+pub fn script_v0_6_6h() -> CardScripts {
+    casting_from(busted_anywhere_tier_only, PROMPT_BEFORE_9533)
 }
 
-/// R767000: through v0.6.6h, no Tribute and the tier-only pool, frozen, never parameterized with
-/// `script_now`.
-pub fn script_v0_6_6h() -> CardScripts {
+/// Both faces' Cry on `pool`, read as it runs, so a fold reads its own version's.
+fn casting_from(pool: fn() -> CatalogQueryArgs, prompt: &'static str) -> CardScripts {
     CardScripts {
         base: Script {
-            cry: Some(hook(|_ctx| {
+            cry: Some(hook(move |_ctx| {
                 vec![cast_random(CastRandomArgs {
-                    query: CastRandomQuery::Fixed(Box::new(busted_anywhere_tier_only())),
+                    query: CastRandomQuery::Fixed(Box::new(pool())),
                     count: None,
                     radiant: None,
                     target_enemies: None,
@@ -121,12 +125,13 @@ pub fn script_v0_6_6h() -> CardScripts {
             ..Script::default()
         },
         radiant: Script {
-            cry: Some(hook(|_ctx| {
-                vec![discover_from_catalog(json_as(json!({
-                    "step": PICKED,
-                    "query": { "tier": "S", "everySet": true, "past": "also" },
-                    "prompt": "xxFreshJack: Discover a Radiant BUSTED card to cast",
-                })))]
+            cry: Some(hook(move |_ctx| {
+                vec![discover_from_catalog(DiscoverFromCatalogArgs {
+                    step: PICKED.to_string(),
+                    query: Some(pool()),
+                    prompt: Some(prompt.to_string()),
+                    ..DiscoverFromCatalogArgs::default()
+                })]
             })),
             resume: IndexMap::from([(
                 PICKED,
@@ -232,8 +237,93 @@ mod tests {
         options
     }
 
+    /// R9533000: exactly the ten, tokens and past versions among them, unshifted by the pool probe.
+    #[test]
+    fn r9533000_the_pool_is_exactly_the_ten() {
+        crate::register_all();
+        let mut ten = top_win_rate_ids(crate::CATALOG_VERSION);
+        let mut pool: Vec<String> =
+            with_pool_shift(0, || query(&top_ten()).iter().map(|def| def.id.clone()).collect());
+        ten.sort();
+        pool.sort();
+        assert_eq!(pool, ten);
+        assert!(!pool.iter().any(|id| past_card_of(id) == ID), "never itself");
+        assert!(pool.iter().any(|id| crate::card_def(id).token), "tokens included");
+    }
+
+    /// R9533000: a current card named does not bring its past versions along.
+    #[test]
+    fn r9533000_a_card_named_is_itself_alone_and_a_past_version_named_is_that_one() {
+        crate::register_all();
+        let past = past_ids_of(ID).first().cloned().expect("a past xxFreshJack");
+        for named in [ID.to_string(), past] {
+            let pool: Vec<String> = with_pool_shift(0, || {
+                query(&named_alone(std::slice::from_ref(&named))).iter().map(|def| def.id.clone()).collect()
+            });
+            assert_eq!(pool, vec![named]);
+        }
+    }
+
+    #[test]
+    fn r9533000_base_casts_one_of_the_ten_free_at_random() {
+        crate::register_all();
+        let ten = top_win_rate_ids(crate::CATALOG_VERSION);
+        let run = |seed: &str| {
+            let mut s = board(false, seed);
+            let from = s.events().len();
+            s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+            assert!(s.state().pending.is_none(), "a random cast asks nothing (R452)");
+            cast_since(&s, from).into_iter().next().expect("a cast")
+        };
+        let mut seen: Vec<String> = Vec::new();
+        for n in 0..12 {
+            let seed = format!("xxfreshjack-ten-{n}");
+            let (def_id, radiant, paid) = run(&seed);
+            assert!(ten.contains(&def_id), "{def_id}");
+            assert_eq!((radiant, paid), (false, 0), "{def_id}: free, and a play (R70)");
+            assert_eq!(run(&seed).0, def_id, "the seed decides");
+            seen.push(def_id);
+        }
+        assert!(seen.iter().any(|def_id| *def_id != seen[0]), "{seen:?}");
+    }
+
+    #[test]
+    fn r9533000_radiant_discovers_three_of_the_ten_and_casts_the_pick_radiant() {
+        crate::register_all();
+        let ten = top_win_rate_ids(crate::CATALOG_VERSION);
+        let mut s = board(true, "xxfreshjack-ten-radiant");
+        s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+        let options = discovered(&s);
+        assert_eq!(options.len(), DISCOVER_OPTIONS as usize);
+        assert!(options.iter().all(|def_id| ten.contains(def_id)), "{options:?}");
+        let from = s.events().len();
+        s.answer(json!(options[0].clone()));
+        while let Some(prompt) = s.state().pending.clone() {
+            s.answer(json!(prompt.options[0].key));
+        }
+        let cast = cast_since(&s, from);
+        assert_eq!(cast.first(), Some(&(options[0].clone(), true, 0)), "{cast:?}");
+    }
+
+    /// R9533001: a game of a version before the table folds on the S tier and Busted pool.
+    #[test]
+    fn r9533001_a_fold_before_issue_9533_casts_from_the_old_pool() {
+        let query_of = |scripts: CardScripts| {
+            crate::under_kept(ID, scripts, || {
+                let mut s = board(false, "xxfreshjack-fold-9533");
+                let from = s.events().len();
+                s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+                past_card_of(&cast_since(&s, from)[0].0).to_string()
+            })
+        };
+        assert_eq!(query_of(script_before_9533()), YATES);
+        let kept = crate::history::past_scripts(&format!("{ID}@v0.10.0l"));
+        assert!(kept.is_some(), "the version before the table keeps its script");
+    }
+
     #[test]
     fn r3538005_base_casts_an_s_tier_card_or_past_version_never_itself() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         let run = || {
             let mut s = board(false, "xxfreshjack");
@@ -250,6 +340,7 @@ mod tests {
         assert!(!radiant);
         assert_eq!(*paid, 0, "free, and a play (R70)");
         assert_eq!(run(), cast);
+        });
     }
 
     #[test]
@@ -270,6 +361,7 @@ mod tests {
 
     #[test]
     fn r3538005_radiant_discovers_one_and_casts_the_past_version_picked() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         // The first option is a past version under the found seed, proving a past version plays when
         // picked. Searched, so a pool rotation still finds one.
@@ -301,6 +393,7 @@ mod tests {
         }
         let cast = cast_since(&s, from);
         assert_eq!(cast.first(), Some(&(options[0].clone(), true, 0)), "{cast:?}");
+        });
     }
 
     #[test]
@@ -481,6 +574,7 @@ mod tests {
 
     #[test]
     fn r5559000_an_s_tier_card_of_101_lines_casts_and_of_100_does_not() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         register_win_rates(table(vec![(VANILLA, 800, 1000)]));
         register_past_defs(vec![]);
@@ -508,10 +602,12 @@ mod tests {
         assert_no_prompt(&s);
         assert!(cast_since(&s, from).is_empty(), "an empty pool casts nothing");
         clear_overrides();
+        });
     }
 
     #[test]
     fn r5559000_an_a_tier_card_of_101_lines_casts_nothing() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         register_win_rates(table(vec![(VANILLA, 550, 1000)]));
         register_past_defs(vec![]);
@@ -526,6 +622,7 @@ mod tests {
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
         assert!(s.state().pending.is_none(), "an empty pool opens no Discover");
         clear_overrides();
+        });
     }
 
     /// A crafted past version of Mr Vanilla, judged by its own version "v9" on both counts.
@@ -558,6 +655,7 @@ mod tests {
 
     #[test]
     fn r5559000_a_past_version_s_tier_and_busted_in_its_own_version_casts() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         let past = crafted_past();
         register_win_rates(table(vec![(past.as_str(), 800, 1000)]));
@@ -579,10 +677,12 @@ mod tests {
         }
         assert_eq!(cast_since(&s, from), vec![(past, true, 0)], "cast Radiant (E12, R453)");
         clear_overrides();
+        });
     }
 
     #[test]
     fn r5559000_a_past_version_busted_today_but_not_in_its_own_list_does_not_cast() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         let past = crafted_past();
         register_win_rates(table(vec![(past.as_str(), 800, 1000)]));
@@ -601,6 +701,7 @@ mod tests {
         s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
         assert!(s.state().pending.is_none(), "an empty pool opens no Discover");
         clear_overrides();
+        });
     }
 
     const YATES: &str = "stinkyscapeplus-004";
@@ -627,6 +728,7 @@ mod tests {
 
     #[test]
     fn r5559000_base_casts_a_past_yates_and_radiant_offers_all_three() {
+        crate::under_kept(ID, script_before_9533(), || {
         crate::register_all();
         for seed in ["xxfreshjack-yates-1", "xxfreshjack-yates-2"] {
             let mut s = board(false, seed);
@@ -650,6 +752,7 @@ mod tests {
             YATES_VERSIONS.iter().map(ToString::to_string).collect::<Vec<_>>(),
             "the Discover offers only cards that meet both conditions"
         );
+        });
     }
 
     #[test]

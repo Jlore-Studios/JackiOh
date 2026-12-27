@@ -414,6 +414,43 @@ fn newest_major_start(history: &[PatchStep]) -> usize {
         .unwrap_or(0)
 }
 
+/// R9533000: each version, closed ones too, cut to the `lines` major lines before `history`'s newest, one
+/// cut spanning them all; fewer when the history holds fewer.
+pub fn past_line_versions(versions: &[PlayVersion], history: &[PatchStep], lines: usize) -> Vec<PlayVersion> {
+    let majors: Vec<usize> = history
+        .iter()
+        .enumerate()
+        .filter(|(_, step)| step.tier == PatchTier::Major)
+        .map(|(at, _)| at)
+        .collect();
+    let Some((&newest, before)) = majors.split_last() else {
+        return Vec::new();
+    };
+    let from = before[before.len().saturating_sub(lines)..]
+        .first()
+        .copied()
+        .unwrap_or(newest);
+    let held: IndexSet<&str> = history[from..newest]
+        .iter()
+        .map(|step| step.version.as_str())
+        .collect();
+    versions
+        .iter()
+        .filter_map(|version| {
+            let cut: Vec<String> = version
+                .versions
+                .iter()
+                .filter(|shipped| held.contains(shipped.as_str()))
+                .cloned()
+                .collect();
+            (!cut.is_empty()).then(|| PlayVersion {
+                versions: cut,
+                ..version.clone()
+            })
+        })
+        .collect()
+}
+
 /// R6008000: the versions `history` ships before its newest major's line; no major, none.
 pub fn versions_before_newest_major(history: &[PatchStep]) -> IndexSet<&str> {
     history[..newest_major_start(history)]
@@ -1164,6 +1201,46 @@ mod tests {
 
     fn ids(versions: &[PlayVersion]) -> Vec<&str> {
         versions.iter().map(|version| version.id.as_str()).collect()
+    }
+
+    /// R9533000: closed versions too, each cut to the lines asked for; the newest line is never one.
+    #[test]
+    fn r9533000_the_past_lines_are_the_majors_before_the_newest_and_hold_closed_versions() {
+        let mut history = two_majors();
+        history.push(shipped("v5", PatchTier::Major));
+        let read = |history: &[PatchStep], lines: usize| -> Vec<(String, Vec<String>)> {
+            past_line_versions(&line_versions(), history, lines)
+                .into_iter()
+                .map(|version| (version.id, version.versions))
+                .collect()
+        };
+        let row = |id: &str, versions: &[&str]| -> (String, Vec<String>) {
+            (id.to_string(), versions.iter().map(ToString::to_string).collect())
+        };
+        let newer = [
+            row("core-001~v1", &["v3", "v3b", "v4"]),
+            row("core-002~v2", &["v3", "v3b", "v4"]),
+            row("core-003~v3b", &["v3b", "v4"]),
+            row("core-004~v2", &["v3"]),
+        ];
+        assert_eq!(read(&history, 1), newer);
+        let both = [
+            row("core-001~v1", &["v1", "v1b", "v2", "v3", "v3b", "v4"]),
+            row("core-002~v1", &["v1", "v1b"]),
+            row("core-002~v2", &["v2", "v3", "v3b", "v4"]),
+            row("core-003~v3b", &["v3b", "v4"]),
+            row("core-004~v2", &["v2", "v3"]),
+        ];
+        assert_eq!(read(&history, 2), both);
+        assert_eq!(read(&history, 9), both, "no more lines than the history holds");
+        let older = [
+            row("core-001~v1", &["v1", "v1b", "v2"]),
+            row("core-002~v1", &["v1", "v1b"]),
+            row("core-002~v2", &["v2"]),
+            row("core-004~v2", &["v2"]),
+        ];
+        assert_eq!(read(&two_majors(), 2), older, "the newest line is left out");
+        assert!(read(&[], 2).is_empty());
     }
 
     // R5040000: each live version cut to the newest major's line: games, first version, patches and field off
