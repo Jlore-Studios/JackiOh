@@ -40840,24 +40840,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "52155878315",
-            "tier": "strong"
-          }
-        ],
+        "reviews": [],
         "sha": "e017d380e50062c3d75e574ef640ccc0dcb0ab99",
-        "tiers": {
-          "claude": "strong"
-        }
+        "tiers": {}
       }
     },
     "9690": {
