@@ -40866,6 +40866,26 @@
     "9684": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9648,
+          9490,
+          9647
+        ],
+        "building": [
+          9647
+        ],
+        "ends": "2026-12-27T21:13:27Z",
+        "paths": [
+          "crates/wasm/core/src/lib.rs",
+          "apps/web/src/cards/chinese.ts",
+          "apps/web/src/wasm/index.ts",
+          "crates/cards/src/lib.rs",
+          "apps/web/src/audio/engine.ts",
+          "apps/web/src/wasm/index.test.ts"
+        ],
+        "since": "2026-12-27T19:13:27Z"
+      },
       "handoff": {
         "at": "2026-12-27T17:26:06Z",
         "family": "claude",
