@@ -1977,6 +1977,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub subdued: Option<i32>,
+    /// R9652003: Starships launched, in a game that counts them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub launches: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2806,6 +2810,7 @@ pub fn create_player_state() -> PlayerState {
         once_a_game: None,
         unlucky: None,
         subdued: None,
+        launches: None,
     }
 }
 

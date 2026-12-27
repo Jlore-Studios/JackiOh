@@ -342,6 +342,21 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(value("GIT_HTTP_LOW_SPEED_LIMIT"), 2_000_000)
         self.assertLessEqual(value("GIT_HTTP_LOW_SPEED_TIME"), 60)
 
+    def test_a_job_that_fetches_files_as_it_reads_them_waits_out_a_crawl(self):
+        # #9661's floor failed `rust (base build)` (run 52149824192) and `rust (classify)` (run 52144202257)
+        # in `git checkout`: actions/checkout tries its own fetch again, never the ones git makes for a
+        # `blob:none` checkout's files.
+        jobs = re.split(r"\n(?=  [a-z][a-z0-9-]*:\n)", self.text[self.text.index("\njobs:\n"):])
+        lazy = [job for job in jobs if "\n          filter: blob:none\n" in job]
+        self.assertGreaterEqual(len(lazy), 5)
+        for job in lazy:
+            self.assertRegex(job, r'\n      GIT_HTTP_LOW_SPEED_LIMIT: "1000"', job[:40])
+        steps = [step for step in re.split(r"\n(?=      - )", self.text)
+                 if re.search(r"^\s+(run: )?git fetch ", step, re.M)]
+        self.assertTrue(steps)
+        for step in steps:
+            self.assertRegex(step, r'\n          GIT_HTTP_LOW_SPEED_LIMIT: "1000"', step[:60])
+
     def test_a_push_the_queue_built_does_not_wait_at_the_runner_gate(self):
         # #6039: the gate's environment is empty for a push whose scope came from the queue's build,
         # and stays for a pull request and for any other push.

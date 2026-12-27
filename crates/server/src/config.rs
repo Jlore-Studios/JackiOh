@@ -1359,6 +1359,8 @@ pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
 /// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
+/// R9257003: the rows a page of the leaderboard holds.
+pub const BG_BOARD_PAGE: usize = 50;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is

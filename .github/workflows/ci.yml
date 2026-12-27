@@ -175,6 +175,9 @@ env:
   # A checkout's `git fetch` (136 MB) takes 10 seconds, but 1 in 250 crawls at 240 to 875 KB a second for
   # 3 to 9 minutes while the same runner's next downloads run at full speed (#9544). git drops a transfer
   # under 1 MB a second for 60 seconds, and actions/checkout fetches again (three tries).
+  # A job whose checkout is `filter: blob:none`, and a step with a `git fetch` of its own, set 1000 for
+  # themselves: nothing tries those fetches again (git's for each file it reads, in the first), and
+  # dropping one fails the job.
   GIT_HTTP_LOW_SPEED_LIMIT: "1000000"
   GIT_HTTP_LOW_SPEED_TIME: "60"
 
@@ -261,6 +264,8 @@ jobs:
       e2e_smoke_shards: ${{ steps.matrix.outputs.e2e_smoke_shards }}
       fuzz_slice_shards: ${{ steps.matrix.outputs.fuzz_slice_shards }}
       probe_cards_shards: ${{ steps.matrix.outputs.probe_cards_shards }}
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
     steps:
       # Every commit and tree, for the diffs below, but no old file contents: the full history (about
       # 1.6 GB) took 3m50s of this job's five minutes and ran past them on a slow day (#5712). A blob a
@@ -909,6 +914,7 @@ jobs:
         if: ${{ steps.play.outputs.failed == 'true' }}
         name: the base
         env:
+          GIT_HTTP_LOW_SPEED_LIMIT: "1000" # its own fetches, which nothing tries again (the top `env`)
           EVENT: ${{ github.event_name }}
           GROUP_BASE: ${{ github.event.merge_group.base_sha }}
           BEFORE: ${{ github.event.before }}
@@ -974,6 +980,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
       CARGO_PROFILE_TEST_DEBUG: "0"
     strategy:
       fail-fast: false
@@ -1020,6 +1027,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
       CARGO_PROFILE_TEST_DEBUG: "0"
     strategy:
       fail-fast: false
@@ -1075,6 +1083,8 @@ jobs:
     if: ${{ needs.changes.outputs.full == 'true' && github.event_name == 'pull_request' && github.base_ref != '_production' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
     steps:
       # Every commit, for the merge base and the diff, but no old file contents, as `changes` does
       # (#6041): the full history took up to four minutes here. `git worktree add` fetches the base's
@@ -1162,6 +1172,8 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: "1000" # fetches files as it reads them (the top `env`)
     steps:
       # Every commit, but no old file contents (#6041): classify reads a merge base, a diff's names and
       # the base's copy of each changed file, which git fetches as it reads them.

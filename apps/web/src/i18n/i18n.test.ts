@@ -16,6 +16,7 @@ import { drawnInChinese } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
+import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
 import { Flavour, showsEasterEgg } from "../cards/inspect/Flavour.tsx";
 import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
@@ -848,6 +849,11 @@ describe("R711000 internationalisation and reader language", () => {
       for (const value of [augment.name, augment.text]) fed.push({ table: "bgContent", value });
     }
     for (const value of battlegroundsRefusals()) fed.push({ table: "battlegrounds refusals", value });
+    // R192: the two sentences for a mailer over its limit, which `/login` and the email change hold in state. Only
+    // these two of the auth tables: others are filled with a number and are translated through a `{count}` key.
+    for (const value of [AUTH_MESSAGES.emailRateLimited, AUTH_NOTICES.signUpEmailLimitedGoogle]) {
+      fed.push({ table: "net/auth.ts", value });
+    }
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);

@@ -44,7 +44,8 @@ const TRUNCATE: &str = "truncate
   public.trios, public.decks,
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
-  public.battlegrounds_lobbies, public.battlegrounds_games,
+  public.battlegrounds_lobbies, public.battlegrounds_games, public.battlegrounds_ratings,
+  public.battlegrounds_tickets,
   public.code_attempts, public.invite_codes, public.profiles, auth.users
   restart identity cascade";
 
@@ -1600,6 +1601,7 @@ mod concurrency {
             saved_at: now,
             ended_at: None,
             voided: false,
+            ranked: false,
             seats: people
                 .iter()
                 .map(|id| BgSeatRow { profile_id: Some(id.clone()), ..BgSeatRow::default() })
@@ -2112,6 +2114,7 @@ mod r5717000_sealed_at_rest {
             saved_at: now_ms(),
             ended_at: None,
             voided: false,
+            ranked: false,
             seats: vec![BgSeatRow { bot: true, ..BgSeatRow::default() }],
         };
         let before = Db::Pg(ctx.pool.clone(), keys(old, Vec::new()));

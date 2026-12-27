@@ -826,6 +826,9 @@ pub struct StaticFlags {
     /// holding such a card keeps (`freeze::note_subdued`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_subdued: Option<bool>,
+    /// R9652003 (S+ #80): reads `starship::launch_count`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counts_launches: Option<bool>,
     /// R3550004: "The first N damage allies would take per turn is nullified", N the declared `pool`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_pool: Option<i32>,

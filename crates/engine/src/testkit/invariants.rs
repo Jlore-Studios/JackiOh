@@ -1757,6 +1757,21 @@ const LANE_TAKERS: [(&str, &str); 2] = [
     ("stinkyscapeplus-078", "R4508004"),
 ];
 
+/// I21, R9157006: VG #106 Lyra's Heroic option that raises a bulwark over the 8 zones around her (R8846000).
+const BRIGHT_BULWARK: &str = "brightBulwark";
+
+/// I21, R9157006: two different zones touch, corners included, on the board's four rows as the table shows them
+/// (R8846000).
+fn touches(one: (PlayerId, Row, i32), other: (PlayerId, Row, i32)) -> bool {
+    let depth = |(player, row, _): (PlayerId, Row, i32)| match (player, row) {
+        (PlayerId::P1, Row::Backrow) => 0_i32,
+        (PlayerId::P1, Row::Units) => 1,
+        (PlayerId::P2, Row::Units) => 2,
+        (PlayerId::P2, Row::Backrow) => 3,
+    };
+    one != other && (one.2 - other.2).abs() <= 1 && (depth(one) - depth(other)).abs() <= 1
+}
+
 /// I21: whether `card`'s running list is a Spell's: its face (its own now, else the record's) printed as a
 /// Spell. A face-down card runs as a Trap (M #99's row, R3806000): set as its list ended (`face_down`), as
 /// the step began (`set`) or ends, announced or fired in it (`fired`, R4599002). Never
@@ -1909,6 +1924,8 @@ fn immune_reach_findings(
             )
         })
         .collect();
+    // R9157006: where each card that arrived or moved in the step stands.
+    let mut arrived: IndexMap<&str, (PlayerId, Row, i32)> = IndexMap::new();
     // R5865909: each aura card's zone, followed through the step's moves on the field.
     let mut slots: IndexMap<&str, (PlayerId, Row, i32)> = step
         .aura_slots
@@ -1937,6 +1954,30 @@ fn immune_reach_findings(
             && let Some(at) = slots.get_mut(moved)
         {
             *at = slot;
+        }
+        if let Some((moved, slot)) = field_move_to(event) {
+            arrived.insert(moved, slot);
+        }
+        if let GameEvent::HeroicOption {
+            instance_id, option, ..
+        } = event
+            && option == BRIGHT_BULWARK
+        {
+            // R9157006: a bulwark raised in the step, spent or fallen before it ends.
+            let anchor = arrived.get(instance_id.as_str()).copied().or_else(|| {
+                let card = find_instance(after, instance_id)?;
+                crate::zones::slot_of(after, card).map(|slot| (slot.player, slot.row, slot.lane))
+            });
+            released.extend(
+                step.marks
+                    .iter()
+                    .filter(|(_, mark)| {
+                        anchor
+                            .zip(mark.slot)
+                            .is_some_and(|(at, slot)| touches(at, (slot.player, slot.row, slot.lane)))
+                    })
+                    .map(|(id, _)| id.as_str()),
+            );
         }
         if let GameEvent::HookResolving { source_id, .. } = event {
             for (_, zones) in walls.iter().filter(|(anchor, _)| anchor == source_id) {
