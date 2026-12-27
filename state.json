@@ -39862,12 +39862,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T13:35:18Z",
-      "run_id": "52116629381",
+      "run_id": "pending:56faf9e1-1798380447",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1655,
-      "started_at": "2026-12-27T13:36:35Z",
+      "started_at": "2026-12-27T14:08:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39894,9 +39895,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T13:54:26Z",
+    "at": "2026-12-27T14:08:12Z",
     "url": "",
-    "what": "build #9556 on claude-3"
+    "what": "spot-check #9644 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T14:04:38Z",
@@ -66297,7 +66298,15 @@
         "n": 1655,
         "pr": 9644,
         "queued_at": "2026-12-27T14:06:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:56faf9e1-1798380447",
         "sha": "5e20655474227d52ed3b16a60bcaa5e824418d24",
+        "started_at": "2026-12-27T14:08:12Z",
         "status": "queued",
         "title": "Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view",
         "tries": 0
