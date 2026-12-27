@@ -4,6 +4,7 @@
 //!
 //! The state cache (`STATE_CACHE`): the bodies keep the few states they parsed or produced last, each under
 //! its exact JSON text. A text that differs by one byte is parsed, so the answer never depends on the cache.
+//! The content cache (`CONTENT_CACHE`) keeps the dungeon run's `RunContent`s the same way.
 //!
 //! Errors are `String`s, each module's own failure. The clock is the caller's (`ai_decide` takes `now_ms`),
 //! so this crate reads none (CLAUDE.md rule 4, SURFACE §3).
@@ -12,6 +13,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::str::FromStr;
 use std::sync::OnceLock;
+use std::thread::LocalKey;
 
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::{
@@ -55,19 +57,27 @@ pub fn player(text: &str) -> Result<PlayerId, String> {
 /// from it, and a second game's.
 const STATE_CACHE: usize = 4;
 
+/// How many run contents the cache keeps: a run kept from an older catalog version folds on that version's
+/// content while the start screen and the stats page read today's (R3496000).
+const CONTENT_CACHE: usize = 2;
+
+/// Parsed values, each under the text it was parsed from, most recently used first.
+type Kept<T> = RefCell<Vec<(String, Rc<T>)>>;
+
 thread_local! {
-    /// Most recently used first. WebAssembly runs one thread, so `thread_local!` avoids a `static mut`.
-    static STATES: RefCell<Vec<(String, Rc<GameState>)>> = const { RefCell::new(Vec::new()) };
+    /// WebAssembly runs one thread, so `thread_local!` avoids a `static mut`.
+    static STATES: Kept<GameState> = const { RefCell::new(Vec::new()) };
+    static CONTENTS: Kept<RunContent> = const { RefCell::new(Vec::new()) };
 }
 
-fn cached_state(state_json: &str) -> Option<Rc<GameState>> {
-    STATES.with(|states| {
-        let mut states = states.borrow_mut();
-        let at = states.iter().position(|(text, _)| same_text(text, state_json))?;
-        let entry = states.remove(at);
-        let state = Rc::clone(&entry.1);
-        states.insert(0, entry);
-        Some(state)
+fn cached<T>(list: &'static LocalKey<Kept<T>>, text: &str) -> Option<Rc<T>> {
+    list.with(|entries| {
+        let mut entries = entries.borrow_mut();
+        let at = entries.iter().position(|(known, _)| same_text(known, text))?;
+        let entry = entries.remove(at);
+        let value = Rc::clone(&entry.1);
+        entries.insert(0, entry);
+        Some(value)
     })
 }
 
@@ -85,13 +95,30 @@ fn same_text(a: &str, b: &str) -> bool {
         && left.1 == right.1
 }
 
-fn remember(text: String, state: Rc<GameState>) {
-    STATES.with(|states| {
-        let mut states = states.borrow_mut();
-        states.retain(|(known, _)| *known != text);
-        states.insert(0, (text, state));
-        states.truncate(STATE_CACHE);
+fn remember<T>(list: &'static LocalKey<Kept<T>>, limit: usize, text: String, value: Rc<T>) {
+    list.with(|entries| {
+        let mut entries = entries.borrow_mut();
+        entries.retain(|(known, _)| *known != text);
+        entries.insert(0, (text, value));
+        entries.truncate(limit);
     });
+}
+
+/// The value kept under `text`, or `text` parsed and then kept; a text that does not parse is not kept.
+/// `what` and `part` name it in the refusal: `"<what>: the <part>: …"`.
+fn kept_or_parsed<T: DeserializeOwned>(
+    list: &'static LocalKey<Kept<T>>,
+    limit: usize,
+    what: &str,
+    part: &str,
+    text: &str,
+) -> Result<Rc<T>, String> {
+    if let Some(value) = cached(list, text) {
+        return Ok(value);
+    }
+    let value: Rc<T> = Rc::new(parse(&format!("{what}: the {part}"), text)?);
+    remember(list, limit, text.to_owned(), Rc::clone(&value));
+    Ok(value)
 }
 
 /// How `apps/web/src/wasm/index.ts` wraps a state's JSON, `["\u{a0}",<state>]`: the no-break space moves
@@ -110,17 +137,16 @@ fn unwrapped(state_json: &str) -> &str {
 
 fn state_of(what: &str, state_json: &str) -> Result<Rc<GameState>, String> {
     let state_json = unwrapped(state_json);
-    if let Some(state) = cached_state(state_json) {
-        return Ok(state);
-    }
-    let state: Rc<GameState> = Rc::new(parse(&format!("{what}: the state"), state_json)?);
-    remember(state_json.to_owned(), Rc::clone(&state));
-    Ok(state)
+    kept_or_parsed(&STATES, STATE_CACHE, what, "state", state_json)
+}
+
+fn content_of(what: &str, content_json: &str) -> Result<Rc<RunContent>, String> {
+    kept_or_parsed(&CONTENTS, CONTENT_CACHE, what, "content", content_json)
 }
 
 fn returned_state(state: GameState) -> Result<String, String> {
     let text = to_json(&state)?;
-    remember(text.clone(), Rc::new(state));
+    remember(&STATES, STATE_CACHE, text.clone(), Rc::new(state));
     Ok(text)
 }
 
@@ -218,7 +244,7 @@ pub fn run_content_at(version_json: &str) -> Result<String, String> {
 pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, String> {
     let setup: RunSetup = parse("runCheckSetup: the setup", setup_json)?;
     let unlocks: RunUnlocks = parse("runCheckSetup: the unlocks", unlocks_json)?;
-    let content: RunContent = parse("runCheckSetup: the content", content_json)?;
+    let content = content_of("runCheckSetup", content_json)?;
     to_json(&jackioh_run::run_check_setup(&setup, &unlocks, &content).err())
 }
 
@@ -226,39 +252,39 @@ pub fn run_check_setup(setup_json: &str, unlocks_json: &str, content_json: &str)
 pub fn run_slot_fill(starter_json: &str, level_json: &str, content_json: &str) -> Result<String, String> {
     let starter: Vec<String> = parse("runSlotFill: the starter", starter_json)?;
     let level: usize = parse("runSlotFill: the level", level_json)?;
-    let content: RunContent = parse("runSlotFill: the content", content_json)?;
+    let content = content_of("runSlotFill", content_json)?;
     to_json(&jackioh_run::run_slot_fill(&starter, level, &content))
 }
 
 pub fn run_create(setup_json: &str, unlocks_json: &str, content_json: &str) -> Result<String, String> {
     let setup: RunSetup = parse("runCreate: the setup", setup_json)?;
     let unlocks: RunUnlocks = parse("runCreate: the unlocks", unlocks_json)?;
-    let content: RunContent = parse("runCreate: the content", content_json)?;
+    let content = content_of("runCreate", content_json)?;
     outcome("state", jackioh_run::run_create(&setup, &unlocks, &content))
 }
 
 pub fn run_reduce(state_json: &str, content_json: &str, action_json: &str) -> Result<String, String> {
     let state: RunState = parse("runReduce: the state", state_json)?;
-    let content: RunContent = parse("runReduce: the content", content_json)?;
+    let content = content_of("runReduce", content_json)?;
     let action: RunAction = parse("runReduce: the action", action_json)?;
     outcome("state", jackioh_run::run_reduce(&state, &content, &action))
 }
 
 pub fn run_fold(file_json: &str, content_json: &str) -> Result<String, String> {
     let file: RunFile = parse("runFold: the file", file_json)?;
-    let content: RunContent = parse("runFold: the content", content_json)?;
+    let content = content_of("runFold", content_json)?;
     outcome("state", jackioh_run::run_fold(&file, &content))
 }
 
 pub fn run_fight_setup(state_json: &str, content_json: &str) -> Result<String, String> {
     let state: RunState = parse("runFightSetup: the state", state_json)?;
-    let content: RunContent = parse("runFightSetup: the content", content_json)?;
+    let content = content_of("runFightSetup", content_json)?;
     to_json(&jackioh_run::run_fight_setup(&state, &content))
 }
 
 pub fn run_score(state_json: &str, content_json: &str) -> Result<String, String> {
     let state: RunState = parse("runScore: the state", state_json)?;
-    let content: RunContent = parse("runScore: the content", content_json)?;
+    let content = content_of("runScore", content_json)?;
     to_json(&jackioh_run::run_score(&state, &content))
 }
 
@@ -269,13 +295,13 @@ pub fn run_embers(score_json: &str) -> Result<String, String> {
 
 pub fn run_max_hp(state_json: &str, content_json: &str) -> Result<String, String> {
     let state: RunState = parse("runMaxHp: the state", state_json)?;
-    let content: RunContent = parse("runMaxHp: the content", content_json)?;
+    let content = content_of("runMaxHp", content_json)?;
     to_json(&jackioh_run::run_max_hp(&state, &content))
 }
 
 pub fn run_shop_prices(state_json: &str, content_json: &str) -> Result<String, String> {
     let state: RunState = parse("runShopPrices: the state", state_json)?;
-    let content: RunContent = parse("runShopPrices: the content", content_json)?;
+    let content = content_of("runShopPrices", content_json)?;
     to_json(&jackioh_run::run_shop_prices(&state, &content))
 }
 
@@ -1239,6 +1265,108 @@ mod run_body_tests {
     struct StateAnswer {
         state: Option<RunState>,
         error: Option<String>,
+    }
+
+    /// The text of a content whose only entry is one starter card, so texts that differ are cheap to make.
+    fn small_content(starter: &str) -> String {
+        json_of(&RunContent {
+            pool: Vec::new(),
+            starter_access: vec![starter.to_owned()],
+            enemies: Vec::new(),
+            passives: Vec::new(),
+            events: Vec::new(),
+            curses: Vec::new(),
+        })
+    }
+
+    /// The bindings that take a content.
+    const CONTENT_BINDINGS: [&str; 9] = [
+        "runCheckSetup",
+        "runSlotFill",
+        "runCreate",
+        "runReduce",
+        "runFold",
+        "runFightSetup",
+        "runScore",
+        "runMaxHp",
+        "runShopPrices",
+    ];
+
+    /// The body behind `binding`, answering `content_json` beside valid other arguments.
+    fn run_body(binding: &str, content_json: &str) -> Result<String, String> {
+        let content = content();
+        let setup = json_of(&setup(&content));
+        let unlocks = json_of(&unlocks());
+        let state = json_of(&state(&content));
+        match binding {
+            "runCheckSetup" => run_check_setup(&setup, &unlocks, content_json),
+            "runSlotFill" => run_slot_fill(&json_of(&content.starter_access), "1", content_json),
+            "runCreate" => run_create(&setup, &unlocks, content_json),
+            "runReduce" => run_reduce(&state, content_json, &json_of(&RunAction::Go { col: 0 })),
+            "runFold" => {
+                let file = format!(r#"{{"setup":{setup},"unlocks":{unlocks},"log":[]}}"#);
+                run_fold(&file, content_json)
+            }
+            "runFightSetup" => run_fight_setup(&state, content_json),
+            "runScore" => run_score(&state, content_json),
+            "runMaxHp" => run_max_hp(&state, content_json),
+            "runShopPrices" => run_shop_prices(&state, content_json),
+            other => panic!("{other} takes no content"),
+        }
+    }
+
+    fn kept_texts() -> Vec<String> {
+        CONTENTS.with(|entries| entries.borrow().iter().map(|(text, _)| text.clone()).collect())
+    }
+
+    /// The content cache: two contents stay kept, and a third drops the least recently used one.
+    #[test]
+    fn a_content_handed_back_is_the_one_kept_under_its_text() {
+        let [a, b, c] = ["core-001", "core-002", "core-003"].map(small_content);
+        let first = content_of("test", &a).unwrap();
+        assert!(Rc::ptr_eq(&first, &content_of("test", &a).unwrap()));
+        let second = content_of("test", &b).unwrap();
+        assert!(Rc::ptr_eq(&first, &content_of("test", &a).unwrap()));
+        content_of("test", &c).unwrap();
+        assert_eq!(kept_texts(), [c, a.clone()]);
+        assert!(Rc::ptr_eq(&first, &content_of("test", &a).unwrap()));
+        assert!(!Rc::ptr_eq(&second, &content_of("test", &b).unwrap()));
+    }
+
+    #[test]
+    fn a_content_one_byte_off_is_parsed_not_matched() {
+        let [a, b] = ["core-001", "core-002"].map(small_content);
+        let differing = a.bytes().zip(b.bytes()).filter(|(x, y)| x != y).count();
+        assert_eq!((a.len(), differing), (b.len(), 1));
+        assert_eq!(content_of("test", &a).unwrap().starter_access, ["core-001"]);
+        assert_eq!(content_of("test", &b).unwrap().starter_access, ["core-002"]);
+    }
+
+    #[test]
+    fn a_malformed_content_is_refused_by_every_run_body_and_never_kept() {
+        let good = small_content("core-001");
+        let kept = content_of("test", &good).unwrap();
+        for malformed in ["not json", "{}"] {
+            let refusal = serde_json::from_str::<RunContent>(malformed).unwrap_err();
+            for binding in CONTENT_BINDINGS {
+                let answer = run_body(binding, malformed);
+                assert_eq!(answer, Err(format!("{binding}: the content: {refusal}")));
+            }
+        }
+        assert_eq!(kept_texts(), [good.as_str()]);
+        assert!(Rc::ptr_eq(&kept, &content_of("test", &good).unwrap()));
+    }
+
+    #[test]
+    fn every_run_body_reads_its_content_through_the_cache() {
+        // Trailing spaces make a new text of the same content for each body.
+        let text = run_content().unwrap();
+        for (at, binding) in CONTENT_BINDINGS.into_iter().enumerate() {
+            let own = format!("{text}{}", " ".repeat(at + 1));
+            let answer = run_body(binding, &own);
+            assert!(answer.is_ok(), "{binding}: {answer:?}");
+            assert!(kept_texts().contains(&own), "{binding}");
+        }
     }
 
     #[test]

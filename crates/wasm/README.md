@@ -110,6 +110,8 @@ cargo build -p jackioh-wasm --release --target wasm32-unknown-unknown
 
 `crates/wasm/core` (`jackioh-wasm-core`) holds the JSON helpers, the state cache, the setup check and
 every binding's work as `Result<String, String>` (or `Result<bool | (), String>`) functions;
-`src/lib.rs` keeps only the wasm-bindgen wrappers, the panic hook and the clock. The C module that
+`src/lib.rs` keeps only the wasm-bindgen wrappers, the panic hook and the clock. Beside the state cache, a content
+cache keeps the last two dungeon-run `RunContent`s parsed, each under its exact text (#9462), and
+`apps/web/src/wasm/index.ts` writes each content object's text once. The C module that
 also wrapped them for a Roblox port (#3093, #2898) was removed on the owner's call (#6052); git
 history keeps it for a port that starts again.
