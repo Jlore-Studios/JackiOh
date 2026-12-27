@@ -59799,41 +59799,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T11:31:52Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d1023464dee0e2a676bdddf79745658136c09eb6",
-        "issue": 7956,
-        "merged_at": "2026-12-17T11:09:28Z",
-        "n": 1140,
-        "pr": 8025,
-        "queued_at": "2026-12-17T11:09:28Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50041658853",
-        "sha": "91cfd8981bf420e7d399f97222238e19edbee3eb",
-        "started_at": "2026-12-17T11:24:32Z",
-        "status": "done",
-        "title": "Patch: the socket-per-address count stops keying servers by their memory address",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-2",
           "tier": "medium"
         },
@@ -63316,7 +63281,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T09:05:57Z",
         "every": 5,
+        "findings": 0,
         "head": "520ce4386910f2bf54a774555b3dbd96bf21fec9",
         "issue": 9498,
         "merged_at": "2026-12-27T08:50:12Z",
@@ -63329,12 +63296,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:3dac23bb-1798362035",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52085021908",
         "sha": "63a05717dedd18dc2c9e70b36cbac59ed5fbee37",
         "started_at": "2026-12-27T09:00:55Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: The Tower's set seed changes every week instead of every day",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1641
