@@ -63452,6 +63452,10 @@
       "9563": {
         "at": "2026-12-27T09:56:11Z",
         "why": "Confirmed: fire() sets no further timer (net/gate.ts:375) and settleAccount returns the old account (gate.ts:337), so a failed renewal waits for a focus or visibility event, against R194's promise. /play ignores the 401 (play.tsx:405). Keep the 10 s floor, and stop on a refusal."
+      },
+      "9564": {
+        "at": "2026-12-27T09:56:13Z",
+        "why": "Confirmed: a failed boot load keeps English with no notice or retry (i18n.ts:454-456), and no ruling rejects a retry. Chrome 159 fetched a failed import again at the same address; other browsers are untested. Keep the tries few, save nothing, and let a later language choice win."
       }
     },
     "auto_approved": [
