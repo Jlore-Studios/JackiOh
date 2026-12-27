@@ -203,6 +203,7 @@ fn bg8_delivery_window_brings_a_radiant_in_four_rounds() {
 fn bg8_sore_loser_pays_for_a_loss_and_finds_a_unit_each_third() {
     let mut lobby = holding("bg-aug-sore-loser");
     lobby.field_strong(1);
+    lobby.seat_mut(0).health = 1000;
     for (loss, finds) in [(1, 0), (2, 0), (3, 1)] {
         lobby.end();
         lobby.end();

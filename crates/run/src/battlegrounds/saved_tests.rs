@@ -80,7 +80,7 @@ fn a_fight_saved_without_its_parts_still_loads() {
 }
 
 #[test]
-fn an_older_save_reads_a_find_as_one_for_the_hand() {
+fn r9255004_an_older_save_reads_a_find_as_one_for_the_hand() {
     let mut lobby = Lobby::new("older-find", 2);
     lobby.give(0, "bg-runt");
     lobby.with(|table| {

@@ -263,14 +263,8 @@ fn bg7_bg8_heroes_and_augments_are_enough_to_offer() {
         BgAugmentTier::Gold,
         BgAugmentTier::Prismatic,
     ] {
-        assert!(
-            content
-                .augments
-                .values()
-                .filter(|augment| augment.tier == tier)
-                .count()
-                >= 6
-        );
+        let of_tier = content.augments.values().filter(|augment| augment.tier == tier);
+        assert_eq!(of_tier.count(), 12, "{tier:?}");
     }
     for augment in content.augments.values() {
         let id = &augment.id;

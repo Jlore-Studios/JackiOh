@@ -68,4 +68,8 @@ fielded: BgFielded | null,
 /**
  * Set as it goes out, or wins.
  */
-place: number | null, };
+place: number | null, 
+/**
+ * The uids of the Units it fielded that died in its last combat, the first to fall first.
+ */
+fallen: Array<number>, };

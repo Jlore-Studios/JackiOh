@@ -50,4 +50,8 @@ completes?: boolean,
 /**
  * The Unit it ate and brings back (R9253004).
  */
-eaten?: BgMeal, };
+eaten?: BgMeal, 
+/**
+ * Without its entry's text, keywords among it (R9255002).
+ */
+vanilla?: boolean, };
