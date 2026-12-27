@@ -61525,7 +61525,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9517": {
+        "at": "2026-12-27T04:28:40Z",
+        "why": "Confirmed: marked_enemy_worth (evaluate.rs:2086) prices a steal and a destroy alike at an untuned 0.5 (config.rs:2075); the sweeps show Hard playing Tanyay on 9 of 223 turns. Measure 1.0 against 1.5 first, and pay the steal share only for as many Units as open zones can take."
+      }
+    },
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
