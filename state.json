@@ -34693,11 +34693,11 @@
     "what": "plan #9508 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T03:01:16Z",
+    "at": "2026-12-27T03:09:16Z",
     "notes": [
-      "started suggest on claude-1 (run 52047967814)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9498 behind #9475, #9484, #9490 and #9504 (`e2e/README.md`, `crates/run/README.md`, `apps/web/src/i18n/zh-CN.json` and 1 more), until 22:14 at most; #9499 behind #9505 (`e2e/scripts/spec-map.json`), until 22:14 at most",
-      "pruned 1 plan file(s) older than 7 days"
+      "#9509: typed it Task",
+      "#9508: typed it Task",
+      "#9507: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35416,7 +35416,7 @@
     "52048385380": "2026-12-27T03:06:27Z",
     "52048460755": "2026-12-27T03:07:11Z"
   },
-  "loop_tick": "2026-12-27T03:01:16Z",
+  "loop_tick": "2026-12-27T03:09:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
