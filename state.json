@@ -34781,7 +34781,7 @@
       "taken_asks": []
     },
     "9511": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-27T03:26:09Z",
@@ -34819,32 +34819,24 @@
         "reason": "planned on opus",
         "trail": "- said: Difficulty looks medium: catalog wording, one test list and notes, no engine or AI code. I'm checking the details now.\n- Bash: {\"command\": \"ls -la .bot-plan.md 2>/dev/null; grep -n -i \\\"permanent\\\" crates/cards/catalog.json | cut -c1-600; echo; grep -n \\\"fn r8716000\\\\|RETIRED\\\\|fn .*retired\\\" -r crates/cards/tests crates/too\u2026\n- Bash: {\"command\": \"for r in 3557002 5865653 7781001 9131001 5681000 8716000 0385; do echo \\\"== $r\\\"; cat spec/rulings/R$r.md; done; git grep -n \\\"5\\\\.4\\\" spec/05-card-types.md | head; ls spec/pending | hea\u2026\n- Bash: {\"command\": \"grep -n -i \\\"\\u6c38\\u4e45\\\\|\\u573a\\u4e0a\\u7684\\u724c\\\\|permanent\\\" crates/cards/card-text.yaml | cut -c1-300 | head -80; git grep -n -i -E \\\"Freeze a permanent|a permanent Dormant|Frozen\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ndef walk(o):\\n if isinstance(o,dict):\\n if 'id' in o and 'base' in o: yield o\\n else:\\n for v in o.values():\u2026\n- Bash: {\"command\": \"sed -n 1,400p crates/cards/tests/cross/card_text.rs\"}\n- Bash: {\"command\": \"sed -n 110,215p spec/05-card-types.md; git show --stat $(git log --format=%h --grep='#9388' | tail -1) | head -60\"}\n- Bash: {\"command\": \"git grep -n -i -E \\\"Freeze (a|all|your|every|random)[a-z ]* permanent|permanents? (and [a-z ]*)?(adjacent to it )?Dormant|Frozen permanent|Dormant a permanent|Freeze every enemy|freeze.{\u2026\n- Bash: {\"command\": \"grep -n \\\"r8716000\\\\|r9388\\\\|retired\\\\|every \\\\(enemy\\\\|Unit\\\\)\\\" -i crates/cards/tests/cross/card_text.rs | cut -c1-200; grep -n -E \\\"vainglorious-(012|215-[3-6])|felinorsvshumans-010|s\u2026\n- Bash: {\"command\": \"git show 876b044f79 -- crates/cards/patches crates/cards/tests spec/pending crates/shared | head -330; ls -d crates/cards/patches/*pending* patches 2>/dev/null; git ls-files | grep -i pe\u2026\n- Bash: {\"command\": \"sed -n 335,341p spec/07-tokens.md; sed -n 174p spec/08-catalog/8.12-stinkyscape-plus.md; sed -n 16p spec/08-catalog/8.14-felinors-vs-humans.md; sed -n '23p;263,266p' spec/08-catalog/8.16\u2026\n- Bash: {\"command\": \"sed -n 2360,2545p crates/cards/tests/cross/card_text.rs; sed -n 2660,2752p crates/cards/tests/cross/card_text.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nz=json.load(open('crates/cards/chinese.json'))\\ndef walk(o):\\n if isinstance(o,dict):\\n if 'id' in o and \u2026\n- Bash: {\"command\": \"grep -n -i \\\"text\\\" crates/tools/src/classify*.rs crates/tools/src/classify/*.rs 2>/dev/null | cut -c1-220 | head -70; grep -n -i \\\"loc\\\\b\\\" crates/tools/README.md docs/ADDING_CARDS.md |\u2026\n- tool error: Exit code 2 crates/tools/src/classify.rs:34:use anyhow::{Context, Result, bail}; crates/tools/src/classify.rs:45:use crate::golden::{record_seeds, text_at}; crates/tools/src/classify.rs:328: let code\u2026\n- Bash: {\"command\": \"ls crates/cards/patches/pending; grep -n -i \\\"slug\\\\|file name\\\\|filename\\\\|text\\\\b\\\" docs/issues-and-patches.md | cut -c1-330 | head -30; grep -n \\\"\\u6c38\\u4e45\\\" crates/cards/*terms*.j\u2026\n- Bash: {\"command\": \"sed -n 180,260p crates/cards/src/scripts/stinkyscape_plus/c004_profe_yates.rs; sed -n 1,75p crates/cards/src/scripts/stinkyscape_plus/c004_1_profe_yates_prime.rs; cat spec/rulings/R77590\u2026\n- Bash: {\"command\": \"sed -n 700,790p crates/tools/src/claims.rs; grep -n \\\"///\\\\|bail\\\\|format!(\\\" crates/tools/src/claims.rs | cut -c1-230 | head -90; grep -n \\\"INDEX\\\" crates/tools/src/spec*.rs crates/tool\u2026\n- Bash: {\"command\": \"head -4 crates/cards/src/scripts/felinors_vs_humans/c010*.rs crates/cards/src/scripts/stinkyscape_plus/c051*.rs crates/cards/src/scripts/vainglorious/c215_[3456]*.rs; head -8 crates/card\u2026\n- Bash: {\"command\": \"git grep -n -i -E \\\"permanent\\\" -- $(git grep -l -E \\\"FvH #10\\\\b|FvH #10[^0-9.]|VG #12\\\\b|VG #215|S\\\\+ #51\\\\b\\\" -- spec/rulings) | grep -i -E \\\"freez|frozen|dormant|as a unit|is a unit\\\"\u2026\n- Bash: {\"command\": \"sed -n 30,40p crates/cards/tests/cross/radiant_standard.rs | cut -c1-420; sed -n 700,712p apps/web/src/cards/quest.test.tsx; git grep -n -E \\\"07-tokens\\\" -- crates/tools/src crates/cards\u2026\n- Bash: {\"command\": \"head -20 crates/tools/ruling-notes-unrewritten.txt; git grep -n \\\"unrewritten\\\" -- crates/tools/src spec/README.md crates/tools/README.md docs CLAUDE.md | cut -c1-300; wc -c spec/rulings\u2026\n- Bash: {\"command\": \"sed -n 250,330p spec/README.md | cut -c1-500; grep -n -i \\\"adding a ruling\\\" -A45 spec/README.md | cut -c1-600 | head -80; wc -c spec/05-card-types.md spec/07-tokens.md spec/08-catalog/8\u2026\n- Bash: {\"command\": \"sed -n 2036,2135p crates/tools/src/spec.rs; sed -n 86p spec/README.md | cut -c500-3000; wc -m spec/rulings/R3557002.md; python3 - <<'E'\\nt=open('spec/rulings/R3557002.md').read(); b=t.sp\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts; for f in felinors_vs_humans/c010_shadow_judge.rs vainglorious/c012_atlas_pauldron.rs; do echo $f; grep '^//!' $f; grep -oE \\\"fn (r[0-9]+_)+\\\" $f | sort -u; d\u2026\n- Bash: {\"command\": \"git grep -n \\\"player\\\" -- crates/tools/src/claims.rs crates/tools/src/classify.rs crates/tools/src/patches.rs crates/tools/src/patches/*.rs | grep -i \\\"text\\\\|changes\\\\|balance\\\\|note\\\" \u2026\n- Bash: {\"command\": \"sed -n 1,60p crates/shared/Cargo.toml | grep -n -A3 \\\"\\\\[\\\\[test\\\"; grep -n -A3 \\\"\\\\[\\\\[test\\\" crates/tools/Cargo.toml crates/cards/Cargo.toml; grep -rn \\\"mod face\\\\|mod card_text\\\\|mod \u2026\n- Bash: {\"command\": \"sed -i 's/`cargo test -p jackioh-shared --test face` (the/`cargo test -p jackioh-shared --test shared face::` (the/' .bot-plan.md; grep -n \\\"face::\\\\|two reason\\\" .bot-plan.md; ls crates\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: no engine rules, AI, cross-crate design or migration; it rewords seven cards, extends one test list and updates notes, 17 files in all\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-27T07:44:54Z",
-        "lifted": "2026-12-27T06:32:20Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T05:44:54Z",
-        "until": "2026-12-27T06:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T03:20:55Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-27T07:00:47Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T03:26:12Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-27T03:16:29Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52049925971",
+      "run_id": "pending:a4b343ff-1798354819",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T03:20:55Z",
+      "started_at": "2026-12-27T07:00:47Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -36404,9 +36396,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T07:00:06Z",
+    "at": "2026-12-27T07:00:47Z",
     "url": "",
-    "what": "revise #9475 on claude-8"
+    "what": "build #9511 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T06:50:28Z",
