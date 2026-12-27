@@ -41721,10 +41721,13 @@
         ],
         "building": [],
         "ends": "2026-12-27T23:53:06Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T23:55:37Z",
         "paths": [
           "scripts/ci-scope.sh"
         ],
-        "since": "2026-12-27T21:53:06Z"
+        "since": "2026-12-27T21:53:06Z",
+        "why": "it waited 120 minutes behind #9648, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
