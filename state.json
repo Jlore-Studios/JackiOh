@@ -37005,6 +37005,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9559": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63466,13 +63469,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -64862,6 +64858,13 @@
         "at": "2026-12-27T09:50:46Z",
         "number": 9558,
         "title": "Patch: the engine's speed check times the seat that can act, so a slower list of moves or attack forecast can fail it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T09:50:53Z",
+        "number": 9559,
+        "title": "Patch: the fuzz's own unit tests check a game as often as the fuzz does, so they finish in 11 seconds instead of 75",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
