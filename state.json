@@ -62217,13 +62217,6 @@
         "why": "approved by itself: no one voted on it"
       },
       {
-        "at": "2026-12-27T03:11:37Z",
-        "number": 9510,
-        "title": "Patch: the browser's engine gets a faster memory allocator, so the practice AI decides sooner",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
         "at": "2026-12-27T03:16:27Z",
         "number": 9511,
         "title": "Patch: cards that Freeze or put to sleep only Units say Unit, not permanent",
@@ -62978,15 +62971,16 @@
         "title": "Patch: the AI counts a Unit it is about to steal as a gain, so it plays Tanyay and K-Pop Fanatic on busy turns",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T04:29:26Z",
+        "number": 9510,
+        "title": "Patch: the browser's engine gets a faster memory allocator, so the practice AI decides sooner",
+        "verdict": "came to nothing",
+        "why": "its builder found that nothing needed changing"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
@@ -64180,6 +64174,12 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-27T04:29:26Z",
+        "number": 9510,
+        "title": "Patch: the browser's engine gets a faster memory allocator, so the practice AI decides sooner",
+        "why": "its builder found that nothing needed changing"
       }
     ],
     "idle_since": null,
