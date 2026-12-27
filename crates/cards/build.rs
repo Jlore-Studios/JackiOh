@@ -27,16 +27,19 @@
 //! size cap, `apps/web/src/wasm/size.test.ts`).
 //!
 //! R767000, R388: `$OUT_DIR/history.json` holds
-//! `{ order, patches, winRates, cardLists, versions, aliases, marked, fragments }` for replays and
-//! `GET /api/catalog/:version`. `order` is every shipped version, oldest first; each of `versions`
-//! has the catalog ids its snapshot (the fold of `patches/deltas/`, R5268000) lacks (`absent`), an
-//! index into `patches` per id whose entry differs (`changed`), and indexes into `winRates` for its
-//! win-rate table (R1329000) and its records (`records`, R3882000) and into `cardLists` for its BUSTED
-//! and complicated lists (R2173000). Each patch is `{ set, unset }`: the snapshot's top-level keys
+//! `{ order, versions, cards, aliases, marked, fragments }` for replays and `GET /api/catalog/:version`.
+//! `order` is every shipped version, oldest first; each of `versions` has indexes into
+//! `history_win_rates.json` for its win-rate table (R1329000) and its records (`records`, R3882000) and
+//! into `history_card_lists.json` for its BUSTED and complicated lists (R2173000). `cards` holds, for each
+//! catalog id a snapshot (the fold of `patches/deltas/`, R5268000) lacks or holds differently, the places
+//! where that changes: `[[at, place], …]`, `at` into `versions`, and `place`, which holds until the next, an
+//! index into `history_patches.json`, `null` for `catalog.json`'s own entry or `ABSENT` for no entry. A card
+//! no version changes adds nothing, so the file grows with the changes, not with cards times versions.
+//! Each patch is `{ set, unset }`: the snapshot's top-level keys
 //! whose value differs, and the keys only `catalog.json` has. R4779000: `fragments` holds, by version,
 //! the stem of the pending fragment `patches ship` recorded, which a kept script's key names. `aliases` and
 //! `marked` are the version retcon's maps (R1371000, R2532000).
-//! `src/history.rs` reads it.
+//! `src/history.rs` reads each file on its own, the first time something in it is asked for.
 //!
 //! The browser's module (`wasm32`) carries only the versions from `BROWSER_CARRIED_FROM` on: it folds
 //! only practice games, with the setup the worker keeps from those builds.
@@ -185,8 +188,9 @@ fn main() {
         .as_object()
         .unwrap_or_else(|| panic!("{}: not a JSON object", catalog_path.display()));
     let browser = std::env::var("CARGO_CFG_TARGET_ARCH").is_ok_and(|arch| arch == "wasm32");
-    let history = history_json(&patches_dir, catalog, browser.then_some(BROWSER_CARRIED_FROM));
-    std::fs::write(out_dir.join("history.json"), history).expect("write history.json");
+    for (name, value) in history_files(&patches_dir, catalog, browser.then_some(BROWSER_CARRIED_FROM)) {
+        std::fs::write(out_dir.join(name), value.to_string()).unwrap_or_else(|e| panic!("write {name}: {e}"));
+    }
     std::fs::write(out_dir.join("deltas.rs"), deltas_rs(&patches_dir)).expect("write deltas.rs");
 
     // R1183004: every card's code block.
@@ -420,12 +424,15 @@ fn read_json(path: &Path) -> serde_json::Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// R767000: `$OUT_DIR/history.json` (the header), from `from` on when given.
-fn history_json(
+/// `history.json`'s place of a card its version lacks (the header).
+const ABSENT: i64 = -1;
+
+/// R767000: `$OUT_DIR/history.json` and the tables it indexes (the header), from `from` on when given.
+fn history_files(
     patches_dir: &Path,
     catalog: &serde_json::Map<String, serde_json::Value>,
     from: Option<&str>,
-) -> String {
+) -> [(&'static str, serde_json::Value); 4] {
     let list = patches_dir.join("patches.json");
     let shipped = read_json(&list);
     let shipped = shipped
@@ -457,6 +464,7 @@ fn history_json(
     let mut card_lists: Vec<serde_json::Value> = Vec::new();
     let mut seen_lists: BTreeMap<String, usize> = BTreeMap::new();
     let mut carried: Vec<serde_json::Value> = Vec::new();
+    let mut cards: BTreeMap<&str, Vec<(usize, Option<i64>)>> = BTreeMap::new();
     let first = from.map_or(0, |from| {
         versions
             .iter()
@@ -480,12 +488,15 @@ fn history_json(
     let win_rates = table_map(&patches_dir.join("win_rates"));
     let card_metrics = table_map(&patches_dir.join("card_metrics"));
     let mut folded = serde_json::Map::new();
+    // The ids whose entry may have moved since the last carried version: every one before the first.
+    let mut moved: BTreeSet<&str> = catalog.keys().map(String::as_str).collect();
     for (step, version) in versions.iter().enumerate() {
         let path = patches_dir.join("deltas").join(format!("{version}.json"));
         let delta = read_json(&path);
         if let Some(unset) = delta.get("unset").and_then(|unset| unset.as_array()) {
             for id in unset.iter().filter_map(|id| id.as_str()) {
                 folded.remove(id);
+                moved.extend(catalog.get_key_value(id).map(|(id, _)| id.as_str()));
             }
         }
         let set = delta
@@ -499,32 +510,33 @@ fn history_json(
                 path.display()
             );
             folded.insert(id.clone(), entry.clone());
+            moved.extend(catalog.get_key_value(id).map(|(id, _)| id.as_str()));
         }
         if step < first {
             continue;
         }
-        let snapshot = &folded;
-        let absent: Vec<&String> = catalog
-            .keys()
-            .filter(|id| !folded.contains_key(id.as_str()))
-            .collect();
-        let mut changed = serde_json::Map::new();
-        for (id, old) in snapshot {
-            let Some(now) = catalog.get(id) else {
-                continue;
+        for id in std::mem::take(&mut moved) {
+            let now = &catalog[id];
+            let place = match folded.get(id) {
+                None => Some(ABSENT),
+                Some(old) if old == now => None,
+                Some(old) => {
+                    let patch = def_patch(old, now)
+                        .unwrap_or_else(|| panic!("{}: \"{id}\" is not a JSON object", path.display()));
+                    let at = *seen.entry(patch.to_string()).or_insert(patches.len());
+                    if at == patches.len() {
+                        patches.push(patch);
+                    }
+                    Some(i64::try_from(at).expect("a patch's index"))
+                }
             };
-            if old == now {
-                continue;
+            // Before its first place a card stands as `catalog.json` has it.
+            let places = cards.entry(id).or_default();
+            if places.last().and_then(|&(_, last)| last) != place {
+                places.push((carried.len(), place));
             }
-            let patch = def_patch(old, now)
-                .unwrap_or_else(|| panic!("{}: \"{id}\" is not a JSON object", path.display()));
-            let at = *seen.entry(patch.to_string()).or_insert(patches.len());
-            if at == patches.len() {
-                patches.push(patch);
-            }
-            changed.insert(id.clone(), serde_json::Value::from(at));
         }
-        let mut entry = serde_json::json!({ "version": version, "absent": absent, "changed": changed });
+        let mut entry = serde_json::json!({ "version": version });
         let table_path = table_file(&win_rates, &patches_dir.join("win_rates"), version);
         if table_path.exists() {
             let table = read_json(&table_path);
@@ -566,17 +578,21 @@ fn history_json(
     } else {
         (serde_json::json!({}), serde_json::json!({}))
     };
-    serde_json::json!({
+    cards.retain(|_, places| !places.is_empty());
+    let history = serde_json::json!({
         "order": versions,
-        "patches": patches,
-        "winRates": tables,
-        "cardLists": card_lists,
         "versions": carried,
+        "cards": cards,
         "aliases": aliases,
         "marked": marked,
         "fragments": fragments,
-    })
-    .to_string()
+    });
+    [
+        ("history.json", history),
+        ("history_patches.json", patches.into()),
+        ("history_win_rates.json", tables.into()),
+        ("history_card_lists.json", card_lists.into()),
+    ]
 }
 
 /// R5268001: a table folder's `versions.json`, version to file stem; none is empty.
