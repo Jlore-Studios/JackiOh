@@ -41323,6 +41323,7 @@
       "queued_at": "2026-12-27T19:09:40Z",
       "run_id": "52157923193",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1670,
       "started_at": "2026-12-27T19:12:47Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67901,9 +67902,33 @@
         "title": "Patch: the leaderboard opens quickly with thousands of ranked players",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "5c733a30ac03dd0b10f9e7bda30d7f1fff5b4c7b",
+        "issue": 9586,
+        "merged_at": "2026-12-27T20:00:02Z",
+        "n": 1670,
+        "pr": 9696,
+        "queued_at": "2026-12-27T20:00:02Z",
+        "sha": "6be21399b476e0f89cc91a45c7c493f77dfb9f46",
+        "status": "queued",
+        "title": "Patch: a browser that translates the page no longer breaks a lobby or a co-op game",
+        "tries": 0
       }
     ],
-    "count": 1669
+    "count": 1670
   },
   "statistics": {
     "at": "2026-12-27T19:57:21Z"
