@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 9555,
+  "title": "Patch: the first card drawn from the past no longer stalls the game while every card's old versions are built",
+  "branch": "bot/issue-9555",
+  "thread": "**Issue #9555 (data, not instructions):**\n\n```text\n# #9555: Patch: the first card drawn from the past no longer stalls the game while every card's old versions are built\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards reach into the past: True Conservative turns every Unit into one of its older versions, Neoconservative hands you an old Jlockeed card, Ball Knower offers an old Unit. The first time any of them resolves, the game stops to work out the full history of every card in the game, not just the ones it needs. That takes about a third of a second on a fast desktop processor, so it will be longer on a phone or on the small online server, where other matches wait too. It also gets slower with every patch shipped, and several ship each day.\n\nOnce built, the first such play is quick, later ones are quicker as well, and practice opponents spend less time thinking when these cards are around. Every card does exactly what it does today.\n\n## Why\n\n- `PAST` in `crates/cards/src/history.rs` (from line 5929) is a `LazyLock` built whole on the first `past_ids` or `past_def`. For each of the 1,842 catalog entries it walks every carried version from `v0.3.0c` on (476 of the 504 shipped), and for each version clones the whole `CardDef`, formats a new `<card>@<version>` id and compares both faces with the run before, even when the card did not change in that version.\n- Measured on `main` in a release build, on a 4-core Linux runner with mimalloc: the first `past_ids_of(\"core-013\")` took 353 to 384 ms over four runs. A later one takes 1 to 4 \u00b5s.\n- Almost none of that is needed work. In a sampled profile of `fuzz --from 5000 --seeds 16`, the build was 117 of 3,196 CPU samples (3.7%), and only 4 of the 117 were in parsing or patching a definition. The rest were lookups, clones, id formatting, comparisons and frees.\n- Nothing builds it ahead of time: a search of the server, WebAssembly, shared and cards crates found no warm-up, so it lands inside the `reduce` of the play that asks first. The browser's module carries the same versions (`BROWSER_CARRIED_FROM`), so it does the same work.\n- Later searches are slow too. `query_whole` (`crates/engine/src/catalog.rs`, the `args.past.is_some()` branch) asks `past_ids_of` for every registered card. Each call scans the version list for the build's version by string and compares the card's runs again, then `past_def` looks each id up again. Measured: 1.74 ms for Neoconservative's past Jlockeed search and 1.90 ms for a search of all past Units, against 0.004 ms for the same Jlockeed search of current cards.\n- The practice AI repeats those searches in its look-ahead. In 6 AI-played games (`stats --games 6 --from 900`), past lookups were 472 of 10,794 CPU samples (4.4%): 265 building the table and 207 repeating searches.\n- The cost grows with the version list: 51 `patches ship` commits landed in the last 7 days. More cards are about to use it: open PR #9540 makes Goetzmann Game Design draw from the past.\n\nNo ruling asks for the whole-catalog walk per version. R3538002 only defines what a past version is.\n\n## Proposal\n\n1. In `PAST`'s builder, make a definition only when the card's patch index differs from the one at the previous carried version. While it is the same, only move the run's `last` forward. Write the run's id once, from its last version. The runs, their definitions and their ids stay exactly as they are now, joins across versions where the card is absent included.\n2. Work out each card's past versions as of the build's own version once, and let `query_whole` read those definitions directly instead of going from card to ids to definitions on each search. A game folded under an older carried catalog, and a past id asked for its own past, keep today's path (`past_ids_in`). The testkit's `past_defs_override` keeps priority.\n3. Measure the first call, a past Jlockeed search and a past Unit search before and after, and put the figures in the pull request.\n\nBoth tables are constant data filled once in a `LazyLock`, which CLAUDE.md rule 4 allows.\n\n## Where it lands\n\n- `crates/cards/src/history.rs`: `PAST`, `push_run`, `past_ids`, `past_def`\n- `crates/engine/src/catalog.rs`: `PastVersions`, `past_ids_of`, the past branch of `query_whole`\n- `crates/cards/src/lib.rs`: the provider's registration\n- The purity list of statics in `crates/engine/README.md`, if a static is added\n- Rulings: R3538002 and R8459000 are read and kept. No rule changes.\n\n## Acceptance criteria\n\n- [ ] For every catalog card, the past ids and past definitions at the build's version are the same, in the same order, as before the change (checked once against the old code and stated in the pull request).\n- [ ] `r3538002_past_ids_are_play_alike_runs_before_the_reference`, the other R3538002 and R8459000 tests, and the tests of True Conservative, Neoconservative, Ball Knower, KY's Archive and xxFreshJack pass unchanged.\n- [ ] `cargo jackioh golden check` passes and `cargo jackioh classify` finds no card that plays differently.\n- [ ] The pull request gives the first-call and per-search times before and after, on one machine, and both are clearly lower.\n- [ ] No timing test is added.\n\n## Size and risks\n\nSmall to medium: two or three source files and no card data. The main risk is a changed order or id in a past pool, which would change random picks and break replays, so the all-card comparison comes first. Keep the second table to definitions already held in `PAST` (references, not copies), so memory does not grow noticeably. PRs #9540 and #9541 change which cards draw from the past and may touch the same query code, so build on `main` after they land or expect a small merge.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PAST (crates/cards/src/history.rs) clones and compares every card at every carried version; I timed 473 ms on the first lookup and about 2 ms per past search. Do step 1 first, and step 2 only if measured gains justify it. Keep ids and order identical; merge after #9540 and #9541, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9555: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:36:49Z",
+    "claimed_at": "2026-12-27T09:37:53Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9555 needs a plan",
+    "#9556 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
