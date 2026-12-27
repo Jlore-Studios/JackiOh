@@ -13,4 +13,12 @@ plain?: boolean,
 /**
  * Has a Cry.
  */
-cry?: boolean, };
+cry?: boolean, 
+/**
+ * Has a tribe.
+ */
+tribal?: boolean, 
+/**
+ * Is no Token.
+ */
+noToken?: boolean, };

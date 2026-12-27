@@ -62,4 +62,16 @@ memory?: { [key in string]: number },
 /**
  * The cards it was Equipped with (R9252000).
  */
-worn?: Array<BgWorn>, eaten?: BgMeal, };
+worn?: Array<BgWorn>, eaten?: BgMeal, 
+/**
+ * The entry id of the tavern spell it brings when it dies (`BgEffect::Will`).
+ */
+will?: string, 
+/**
+ * A shop's Unit kept for the next shop, and what it will cost less there (`BgEffect::Keep`).
+ */
+kept?: number, 
+/**
+ * What it costs less in this shop.
+ */
+less?: number, };

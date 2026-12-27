@@ -11,6 +11,7 @@ import type { BgShop } from "./BgShop";
 import type { BgShopCounts } from "./BgShopCounts";
 import type { BgStanding } from "./BgStanding";
 import type { BgTribe } from "./BgTribe";
+import type { WarbandCast } from "./WarbandCast";
 
 export type BgSeat = { name: string, bot: number | null, 
 /**
@@ -68,4 +69,12 @@ fielded: BgFielded | null,
 /**
  * Set as it goes out, or wins.
  */
-place: number | null, };
+place: number | null, 
+/**
+ * The uids of the Units it fielded that died in its last combat, the first to fall first.
+ */
+fallen: Array<number>, 
+/**
+ * The Spells its warband opens with (`BgEffect::Opening`): written only on the copy a warband is built from.
+ */
+opening: Array<WarbandCast>, };

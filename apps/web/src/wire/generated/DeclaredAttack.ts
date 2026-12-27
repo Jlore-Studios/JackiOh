@@ -45,4 +45,8 @@ redirected?: true,
 /**
  * MD-D20, R1123: after that combat's state check, a fresh copy of each Unit it destroyed.
  */
-copiesFor?: PlayerId, };
+copiesFor?: PlayerId, 
+/**
+ * R9254007: the card its attacker becomes once the attack is over.
+ */
+becomes?: string, };
