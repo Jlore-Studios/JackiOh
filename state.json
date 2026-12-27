@@ -61748,24 +61748,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9529": {
-        "at": "2026-12-27T05:21:42Z",
-        "why": "Confirmed: settle rates a try only when !prior.attempted (puzzles/mod.rs:966), so Send it again after a lost answer reads as a later try, with no rating move or card back shown. No ruling says what a resend answers. Keep it to this one route, reusing idempotency.rs."
-      },
-      "9530": {
-        "at": "2026-12-27T05:21:45Z",
-        "why": "Confirmed: chat send awaits the friend's whole snapshot after its commit (social/chat.rs:169), though the answer uses none of it; R8852000 already chose the reverse for daily moves. The saving is unmeasured, so measure first, and keep it to one small queue in social/live.rs."
-      },
-      "9531": {
-        "at": "2026-12-27T05:21:47Z",
-        "why": "Confirmed: every daily action tells both players and queues both notifier decisions (daily/games.rs:992, 1010), though a mid-turn play keeps the same hold. The client rereads only when dailyWaiting changes. Measure first, and compare holds by key as feed_notices does, by account."
-      },
-      "9532": {
-        "at": "2026-12-27T05:21:50Z",
-        "why": "Confirmed: unread_counts always calls friends_of, only to filter the counts (social/chat.rs:181), and challenges_of queries even for no ids (bot_api/people_store.rs:591). Two early returns change no answer. Keep it to those and one round-trip pin for a quiet account."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
@@ -61807,7 +61790,11 @@
       "2026-12-27T05:15:55Z",
       "2026-12-27T05:15:55Z",
       "2026-12-27T05:15:55Z",
-      "2026-12-27T05:15:55Z"
+      "2026-12-27T05:15:55Z",
+      "2026-12-27T05:21:52Z",
+      "2026-12-27T05:21:52Z",
+      "2026-12-27T05:21:52Z",
+      "2026-12-27T05:21:52Z"
     ],
     "decided": [
       {
