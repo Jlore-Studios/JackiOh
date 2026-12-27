@@ -32742,9 +32742,11 @@
         "by": "`claude` (strong)",
         "sha": "4ddb9ebeb9491d616afded808dc061a88c700703"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T17:57:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-27T02:50:00Z",
         "family": "claude",
@@ -32754,6 +32756,7 @@
         "reason": "the run's time budget is spent",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git status --short | grep -E '^(U|.U|AA)'; git grep -nE '^(<<<<<<<|=======|>>>>>>>|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|)' -- crates apps spec docs scripts e2e | head -30\"}\n- Bash: {\"command\": \"git diff -- crates/tools/tests/acceptance.rs | head -150; git diff --stat | tail -5\"}\n- Bash: {\"command\": \"sed -n 1025,1125p crates/tools/tests/acceptance.rs; echo ======; git diff ac86ad102 ec3b65b05 -- crates/tools/tests/acceptance.rs; echo =====; git log --oneline -5 75400fb1b0e9 -- crates\u2026\n- Bash: {\"command\": \"ls -d target 2>/dev/null && du -sh target; git status --short | grep -c .; cat .git; git worktree list | head\"}\n- said: `main` precomputes the module map by key lookup, but the branch keys it by path. The lookup therefore needs a stem index, because taking either side alone would be wrong.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\ns,n=re.subn(r'<<<<<<< HEAD\\\\n.*?=======\\\\n(.*?)>>>>>>> [0-9a-f]+\\\\n',r'\\\\1',s,flags=re.S)\\nassert n==1\u2026\n- Bash: {\"command\": \"echo \\\"- pass 4: acceptance 186 ok, fmt ok; running in parallel: run-crate tests, clippy (own target dir /tmp/clippy-9475), tools checks, web typecheck\\\" >> .bot-notes.md\\nnproc; free -g\u2026\n- Bash: {\"command\": \"L=$(mktemp -d /tmp/p4b.XXXX)\\n( cd apps/web && timeout 500 pnpm exec vitest run --maxWorkers=2 src/battlegrounds src/fx/cards/coverage.test.ts src/fx/cards/tables.test.ts src/routes/dev/\u2026\n- Bash: {\"command\": \"echo \\\"- pass 4: run tests 579 ok, clippy ok, tools checks ok; web fight-screen tests fail on (suspected) stale wasm: rebuilding wasm + rerunning, card tests alongside\\\" >> .bot-notes.md\u2026\n- Bash: {\"command\": \"echo \\\"- pass 4: web 202 ok on fresh wasm (stale was the cause); last: cards --test cards + --lib battlegrounds, then report\\\" >> .bot-notes.md\\nL=/tmp/p4c; echo \\\"worktree age min: $(( \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9475 && echo \\\"- pass 4: DONE, report. Card suites did not finish compiling in time on the merged tree (clippy on that crate is clean); left to the h\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds cards: the rest of the Plagiarized and the tribeless Units\"} --> Closes #9252 This adds the 18 Plagiarized and tribeless Units the first pool left out, plus Sentient Cat Ears and the Equip rule it needs. None is dropped. The set stays held\u2026"
       },
+      "interruptions": 0,
       "issue": 9252,
       "kind": "review",
       "live": "reviewing",
