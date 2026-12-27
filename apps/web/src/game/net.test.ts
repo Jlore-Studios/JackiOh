@@ -21,6 +21,7 @@ import {
   RECONNECT_DELAYS_MS,
   REFUSAL_CLOSE_CODES,
   VOIDED_CLOSE_CODE,
+  WAKE_PROBE_MS,
   awaitsYou,
   createMatchClient,
   pageWake,
@@ -2011,6 +2012,148 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     h.socket().deliver({ type: "view", view: baseView() });
     expect(h.client.snapshot().error).toBeNull();
     expect(h.client.snapshot().errorCode).toBeNull();
+  });
+});
+
+describe("R9561000 a move nothing answers", () => {
+  /** An open socket that has delivered a view and just sent `concede`. */
+  function moved(): Harness {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: baseView() });
+    h.client.send({ type: "concede" });
+    return h;
+  }
+
+  const hellos = (socket: FakeSocket): number => socket.frames().filter((frame) => frame["type"] === "hello").length;
+
+  it("R9561000 a move nothing answers sends one hello, then replaces the socket and says it may not have gone through", () => {
+    const h = moved();
+    const old = h.socket();
+    expect(h.delays()).toEqual([WAKE_PROBE_MS]);
+    expect(hellos(old)).toBe(1);
+
+    h.runTimers();
+    expect(hellos(old)).toBe(2);
+    expect(h.sockets).toHaveLength(1);
+    expect(h.delays()).toEqual([WAKE_PROBE_MS, WAKE_PROBE_MS]);
+    expect(h.client.snapshot().error).toBeNull();
+
+    h.runTimers();
+    expect(old.closedWith).toEqual({ code: 1000, reason: "replaced" });
+    expect(h.sockets).toHaveLength(2);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.socket().frames().map((frame) => frame["type"])).toEqual(["hello"]);
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: ACTION_UNCONFIRMED_ERROR });
+    expect(h.pending()).toBe(0);
+  });
+
+  it("R9561000 an ack, an error or any other frame in time sends no probe", () => {
+    const answers = [
+      (nonce: string): unknown => ({ type: "ack", nonce, seq: 1 }),
+      (nonce: string): unknown => ({ type: "error", code: "illegal_action", message: "not your turn", nonce }),
+      (): unknown => ({ type: "view", view: baseView() }),
+      (): unknown => ({ type: "clock", now: 1, clocks: { turnDeadline: null, promptDeadline: null, graceDeadline: { p1: null, p2: null }, ceilingAt: 9 } }),
+      (): unknown => ({ type: "a frame this client does not know" }),
+    ];
+    for (const answer of answers) {
+      const h = moved();
+      const nonce = (h.socket().frames().at(-1) as { nonce?: string; action?: { nonce: string } }).action?.nonce;
+      h.socket().deliver(answer(nonce ?? ""));
+      expect(h.pending()).toBe(0);
+      h.runTimers();
+      expect(hellos(h.socket())).toBe(1);
+      expect(h.sockets).toHaveLength(1);
+    }
+  });
+
+  it("R9561000 an answer after the probe but before its deadline keeps the socket", () => {
+    const h = moved();
+    h.runTimers();
+    expect(h.pending()).toBe(1);
+    h.socket().deliver({ type: "view", view: baseView() });
+
+    expect(h.pending()).toBe(0);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
+    expect(h.socket().closedWith).toBeNull();
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: null });
+  });
+
+  it("R9561000 a second move does not restart the wait, and one made during the probe arms nothing", () => {
+    const h = moved();
+    h.client.send({ type: "concede" });
+    expect(h.delays()).toEqual([WAKE_PROBE_MS]);
+    expect(h.pending()).toBe(1);
+
+    h.runTimers();
+    h.client.send({ type: "concede" });
+    expect(h.delays()).toEqual([WAKE_PROBE_MS, WAKE_PROBE_MS]);
+    expect(h.pending()).toBe(1);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+  });
+
+  it("R9561000 a page wake past the silence probes at once while a move waits", () => {
+    const h = moved();
+    // A wake within the silence leaves the wait running.
+    h.wake();
+    expect(hellos(h.socket())).toBe(1);
+    expect(h.pending()).toBe(1);
+
+    h.now(SILENCE_MS + 1);
+    h.wake();
+    expect(hellos(h.socket())).toBe(2);
+    expect(h.pending()).toBe(1);
+    h.wake();
+    expect(hellos(h.socket())).toBe(2);
+
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+    expect(h.client.snapshot().error).toBe(ACTION_UNCONFIRMED_ERROR);
+  });
+
+  it("R9561000 a close, a voided or finished match, a taken seat and a refusal leave no timer", () => {
+    const codes = [VOIDED_CLOSE_CODE, MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE, ...REFUSAL_CLOSE_CODES];
+    const endings: [string, (h: Harness) => void][] = [
+      ["close()", (h) => h.client.close()],
+      ...codes.map((code): [string, (h: Harness) => void] => [String(code), (h) => h.socket().drop(code)]),
+    ];
+    for (const [name, end] of endings) {
+      for (const stage of ["the wait", "the probe"]) {
+        const h = moved();
+        if (stage === "the probe") h.runTimers();
+        expect(h.pending()).toBe(1);
+        end(h);
+        expect(h.pending(), `${name} during ${stage}`).toBe(0);
+        h.runTimers();
+        expect(h.sockets, `${name} during ${stage}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("R9561000 a move that threw or was made offline arms nothing", () => {
+    const threw = connected();
+    threw.socket().refuseSends = true;
+    threw.client.send({ type: "concede" });
+    expect(threw.pending()).toBe(0);
+
+    const offline = connected();
+    offline.socket().readyState = 3;
+    offline.client.send({ type: "concede" });
+    expect(offline.pending()).toBe(0);
+  });
+
+  it("R9561000 a socket already closing when the wait ends is replaced at once", () => {
+    const h = moved();
+    const old = h.socket();
+    old.readyState = 2;
+    h.runTimers();
+    expect(hellos(old)).toBe(1);
+    expect(old.closedWith).toEqual({ code: 1000, reason: "replaced" });
+    expect(h.sockets).toHaveLength(2);
+    expect(h.pending()).toBe(0);
   });
 });
 

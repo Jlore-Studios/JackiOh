@@ -252,6 +252,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
    * R1441: the page woke. A socket may die unreported (network change, sleep) while the browser answers the
    * server's pings unseen, so one not heard from lately is asked for `hello` (§9.5) and replaced if nothing
    * comes within `WAKE_PROBE_MS`; a healthy one answers, so a tab switch never flashes the teammate's grace.
+   * R9561000: an action that hears nothing for `WAKE_PROBE_MS` is checked the same way, the page awake or not.
    */
   const wakeProbe = createWakeProbe({
     socket: () => socket,
@@ -477,6 +478,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         current.send(JSON.stringify({ type: "action", nonce, body }));
         // R6914000: remembered until an ack or an error frame answers it.
         pending.unanswered = nonce;
+        wakeProbe.expectAnswer();
       } catch {
         patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
       }
