@@ -38185,6 +38185,13 @@
       "queued_at": "2026-12-27T11:09:52Z",
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
+    },
+    "9627": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T10:05:41Z",
+      "issue": 9560,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
