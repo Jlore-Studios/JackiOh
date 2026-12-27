@@ -16,12 +16,9 @@
 //! fight is data; an unclean fight or a file that does not fold is a fault, which exits 1 and names the
 //! command that plays its day again.
 //!
-//! For each skill it prints, level by level, the fights played and won, the turns, the player's HP left
-//! and the enemy's; then each Commander's fights and wins; then each upgrade's effect: the fights at the
-//! levels where some day holds it, won with it and won without it at those same levels (R4583000). The
-//! AI plays better or worse than a person would, so the table is a guide to tuning the strawmen (IA2,
-//! IA3), not a target. Only the daily test reads a clock, for its week's days (R9227000); each day's
-//! results are kept in date order, so the output is the same on any thread count.
+//! For each skill it prints the fights by level and by Commander, then each upgrade's effect: the fights at the
+//! levels where some day holds it, won with it and without it (R4583000). The AI plays better or worse than a
+//! person would, so the table is a guide to tuning the strawmen (IA2, IA3), not a target.
 //!
 //! A pull request's tests hold the difficulty to wide bands on `BAND_DAYS` days (R4583000): level 1
 //! clearly winnable, level 20 clearly hard, and each Commander harder than the level before it. A

@@ -21,7 +21,7 @@ use jackioh_scans::{is_identifier, rust_sources, without_line_comments, without_
 use serde_json::Value;
 
 #[path = "support.rs"]
-mod support;
+pub mod support;
 
 use support::{jackioh, scratch};
 

@@ -3,8 +3,8 @@
 //! card's whole entry on one line. `LAYOUTS` names each file, or folder of files, and the depth of its
 //! records; every writer of those files uses the same depth (`patches_io::write_records`,
 //! `js::stringify_records`, `gen-voice.mjs` through `json-layout.mjs`). Without `--check` it rewrites every
-//! file not yet laid out; with it, it names each and fails, which `crates/scans/tests/acceptance.rs` runs
-//! on the tree. Only white space outside strings changes.
+//! file not yet laid out; with it, it names each and fails, which `crates/tools/tests/tree.rs` runs on
+//! the tree. Only white space outside strings changes.
 
 use std::fs;
 use std::path::{Path, PathBuf};

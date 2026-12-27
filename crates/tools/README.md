@@ -66,15 +66,12 @@ rule 4), and it hands them the clock as a callback where they need one.
 | `selfplay --games N [--from K] --seed <base> --out <dir>` | `selfplay.rs` | #1006: self-play game logs, which `classify` plays on the base's build and the head's (R1365000). This build's AI plays itself at `AI_GATE_BUDGET` on games `K..K+N−1` (seed `<base>:<n>`) of a development run's deals (R258), through the arena's play path, on rayon's threads; one JSON line per game in game order (seed, decks, log, final hash, result, turns, catalog version, commit) to `<dir>/selfplay-<base>-<K>-<last>.jsonl`, byte-identical whatever the thread count (R1006001). A base naming a training gate's hold-out deals or the dev set (`improve-dev`) is refused (R1006002); a faulted game carries `faults` (R1489000) |
 | `agent` | `agent.rs` | this build's AI over JSON lines on stdin and stdout (`info`, `decide`, `miss`, `quit`); a `decide` with `"verbose":true` also answers the decision's `reason`, `line` and `stats`, which the referee sets (R1489000); `miss` answers the build's skill miss, which the referee asks of a `bin:` seat when its skill roll misses, and `info`'s `skillMiss` says the build has it (R7673000) |
 
-`tests/acceptance.rs` holds this table to the built `jackioh` (#1720), read off each command's `-h` page: each code span in a row's first cell is read as a command line, so every subcommand and `--flag` it names must be the CLI's and a value list after a flag clap lists values for (`--lane improve|unban`) may name only those; and every command, flag and listed value of the CLI must be in some row. Placeholders (`N`, `<path>`, `[ids…]`) are not checked, and `patches` parses its own arguments, so only its name is.
+`tests/tree.rs` holds this table to the built `jackioh` (#1720), read off each command's `-h` page: each code span in a row's first cell is read as a command line, so every subcommand and `--flag` it names must be the CLI's and a value list after a flag clap lists values for (`--lane improve|unban`) may name only those; and every command, flag and listed value of the CLI must be in some row. Placeholders (`N`, `<path>`, `[ids…]`) are not checked, and `patches` parses its own arguments, so only its name is.
 
 `battlegrounds sim` also lists each fight that hit the attack cap or got stuck, with its Units; these are no faults.
 
-The tools' tests need `shellcheck`, as `comments.rs`'s go_* tests need `go`: `tests/acceptance.rs`'s
-`shell_scripts_pass_shellcheck` runs it at warning level over every tracked shell script outside `bot/`,
-`.github/`, `.harness/` and `.squishy/` except `scripts/mutants.sh` (#6298), and
-`shellcheck_skip_list_has_no_clean_script` fails while a skipped script comes out clean, so the
-exemption is removed instead of going stale (#6701).
+The tools' tests need `go`: `comments.rs`'s go_* tests run its Go half. The repository's text scans, which need
+`shellcheck`, are `crates/scans`.
 
 ```
 cargo jackioh --help

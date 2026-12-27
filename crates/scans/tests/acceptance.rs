@@ -1444,6 +1444,22 @@ fn workspace_packages(metadata: &Value) -> Vec<Package> {
         .collect()
 }
 
+/// The scans run on every change in a CI job that compiles nothing else, so a JackiOh crate linked here
+/// would put that crate's build back in front of every pull request (#9544).
+#[test]
+fn scans_links_no_jackioh_crate() {
+    let packages = workspace_packages(&metadata());
+    let scans = packages
+        .iter()
+        .find(|package| package.dir == "crates/scans")
+        .expect("crates/scans");
+    assert_eq!(
+        scans.deps,
+        Vec::<String>::new(),
+        "crates/scans links a crate of this workspace"
+    );
+}
+
 fn metadata() -> Value {
     let out = Command::new(env!("CARGO"))
         .args(["metadata", "--no-deps", "--format-version", "1", "--offline"])
@@ -1615,13 +1631,13 @@ fn ci_scope_narrows_a_patches_ship_to_the_groups_that_read_what_it_writes() {
             "rust_cards",
             "rust_server",
             "rust_tools_wasm",
-            "rust_sims",
-            // On for every diff past the skip list (#6039).
+            // On for every diff past the skip list (#6039, #9544).
+            "scans",
             "jackioh_build",
             "jackioh_checks"
         ]
     );
-    for name in ["e2e", "web", "db_deploy", "rust_ai_slow", "clippy"] {
+    for name in ["e2e", "web", "db_deploy", "rust_ai_slow", "rust_sims", "clippy"] {
         assert!(!line_is(&lines, name), "{name}");
     }
 }
@@ -1836,6 +1852,13 @@ fn ts_sources(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Files a crate's tests read that a `jackioh` command CI runs for every diff checks too, so a change to
+/// one alone runs no test group for it (#9544).
+const CHECKED_BY_COMMAND: &[&str] = &[
+    // `jackioh patches check` reads it with the same `read_technical` (crates/tools/src/technical.rs).
+    "crates/cards/patches/technical.json",
+];
+
 #[test]
 fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
     let root = repo();
@@ -1890,6 +1913,9 @@ fn ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it() {
                     return;
                 }
                 found.push(path.clone());
+                if CHECKED_BY_COMMAND.contains(&path.as_str()) {
+                    return;
+                }
                 let check = if root.join(&path).is_dir() {
                     format!("{path}/lib.rs")
                 } else {
@@ -5717,46 +5743,6 @@ fn table_e2e_citation_problems(readme: &str, e2e_dir: &Path) -> Vec<String> {
     problems
 }
 
-/// Cited e2e spec numbers whose files `scripts/ci-scope.sh` leaves `rust_tools_wasm` off for (#4449):
-/// renaming a cited spec, or deleting its command call, must still run `rust (test tools, wasm)`.
-fn cited_specs_missing_tools_scope(readme: &str, e2e_dir: &Path) -> Vec<String> {
-    let mut problems = Vec::new();
-    let rows: Vec<&str> = readme
-        .lines()
-        .skip_while(|line| !line.starts_with("| Command |"))
-        .skip(2)
-        .take_while(|line| line.starts_with('|'))
-        .collect();
-
-    let mut seen: Vec<String> = Vec::new();
-    for row in rows {
-        let cells = split_table_row(row);
-        if cells.len() < 3 {
-            continue;
-        }
-        let does_cell = cells[2..].join("|");
-        for number in parse_e2e_spec_citations(&does_cell) {
-            if seen.contains(&number) {
-                continue;
-            }
-            seen.push(number.clone());
-            for path in e2e_spec_files(e2e_dir, &number) {
-                let rel = path
-                    .strip_prefix(repo())
-                    .unwrap_or(&path)
-                    .to_string_lossy()
-                    .replace('\\', "/");
-                if !line_is(&scope_of(&[rel.as_str()]), "rust_tools_wasm") {
-                    problems.push(format!(
-                        "row cites e2e spec {number}, but scripts/ci-scope.sh leaves rust_tools_wasm off for {rel}: name its file in the crate map (#4449)"
-                    ));
-                }
-            }
-        }
-    }
-    problems
-}
-
 #[test]
 fn readme_the_command_table_cites_existing_e2e_specs_that_use_the_command() {
     let readme = fs::read_to_string(repo().join("crates/tools/README.md")).expect("the tools README");
@@ -5764,37 +5750,6 @@ fn readme_the_command_table_cites_existing_e2e_specs_that_use_the_command() {
     assert!(
         problems.is_empty(),
         "crates/tools/README.md's command table cites stale, missing or unused e2e specs (#4287): {problems:#?}"
-    );
-}
-
-#[test]
-fn readme_cited_e2e_specs_scope_the_tools_group() {
-    let e2e_dir = repo().join("e2e/cypress/e2e");
-    let readme = fs::read_to_string(repo().join("crates/tools/README.md")).expect("the tools README");
-    let problems = cited_specs_missing_tools_scope(&readme, &e2e_dir);
-    assert!(
-        problems.is_empty(),
-        "a cited e2e spec's file leaves rust_tools_wasm off in scripts/ci-scope.sh (#4449): {problems:#?}"
-    );
-
-    let cited = "\
-| Command | Module | Does |
-| --- | --- | --- |
-| `replay` | `replay.rs` | e2e specs 01 and 13 check the browser's hash with it. |
-";
-    let problems = cited_specs_missing_tools_scope(cited, &e2e_dir);
-    assert!(problems.is_empty(), "unexpected problems: {problems:#?}");
-
-    let unmapped = "\
-| Command | Module | Does |
-| --- | --- | --- |
-| `replay` | `replay.rs` | e2e spec 02 checks the browser's hash with it. |
-";
-    assert_eq!(
-        cited_specs_missing_tools_scope(unmapped, &e2e_dir),
-        [
-            "row cites e2e spec 02, but scripts/ci-scope.sh leaves rust_tools_wasm off for e2e/cypress/e2e/02-prompts.cy.ts: name its file in the crate map (#4449)"
-        ]
     );
 }
 
@@ -8662,8 +8617,7 @@ const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".sq
 /// The scripts shellcheck flags, so `shell_scripts_pass_shellcheck` leaves them out (#6157,
 /// #6701). None is left: `scripts/mutants-runner.sh` (#6701) and `scripts/mutants.sh` now pass
 /// and the gate below covers every script. The list stays, empty, for the next exemption.
-/// `scripts/ci-scope.sh` runs `rust_tools_wasm` for each anyway: these tests read them,
-/// so none may join its skip list (#7244).
+/// These tests read each of them, so none may join `scripts/ci-scope.sh`'s skip list (#7244).
 const SHELLCHECK_SKIPPED: &[&str] = &[];
 
 /// The `shellcheck --severity=warning` invocation both shellcheck tests share (#6701).
@@ -8879,8 +8833,8 @@ fn ci_scope_skip_listed(paths: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// Every script the shellcheck tests read runs the tools group, so none may sit on its skip
-/// list, or their diffs print `full=false` and skip them (#7244). `SHELLCHECK_SKIPPED` counts
+/// No script the shellcheck tests read may sit on `scripts/ci-scope.sh`'s skip list, or its diff
+/// prints `full=false` and skips them (#7244). `SHELLCHECK_SKIPPED` counts
 /// too: that list exempts them from shellcheck, not from the scope.
 #[test]
 fn shellcheck_covered_scripts_are_not_skip_listed() {
@@ -10904,7 +10858,10 @@ fn oneshot_enclosing_fn(before: &str) -> &str {
 /// in the helper or the allowlist, never in a third copy. Only `support.rs` (the shared
 /// runner's definition, not a copy) is carved out by name.
 fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
-    if Path::new(path).file_name().is_some_and(|name| name == "support.rs") {
+    if Path::new(path)
+        .file_name()
+        .is_some_and(|name| name == "support.rs")
+    {
         return Vec::new();
     }
     let has_marker = text.contains("#[path = \"support.rs\"]");

@@ -14,40 +14,11 @@
 //!      once, from the restored checkpoint (#9389).
 //!   4. FAILURE DETAIL: every card id in the failing seed's two decks is named in the report.
 //!
-//! At every step, INVARIANTS: every invariant `testkit::invariants` lists holds on every applicable state or action
-//! (stage "invariant"). Only the costly I6 (§10.8), I8 (§4.1, §4.2, §6.3, §10.2, §10.5) and I14 (§10.2)
-//! are sampled, by their strides (I14 also at setup); I13, I15 and the AI's concealed copy (the hand and
-//! backrow cards it blanks against the hidden set, R222, R686, R4592003, R1714000, #7583) ride I6's. The ones
-//! this file's reports name:
-//! - I9: wire against state, each 1v1 hero's health against a tally of the events that move it (§10.3), and
-//!   a `cardAnnounced` zone against the zone its `summoned` names (§10.5 steps 3 and 4, R227).
-//! - I11: no Unit token outside play (R11). I12: switches and declared attacks shadowed (R49, R636).
-//! - I13: a hand or graveyard card with no listed play has a `playReason` (§10.8, R979000, R2975000).
-//!   I15: an Activate ability a view shows is `usable` exactly when listed (§10.8, R384, R3061000).
-//! - I16: each card's zone, owner and controller against its pile or slot; resets of R78, R766 (§3.2).
-//! - I17 (§4.5): a settled state holds no unit dead but R69's or R3539003's, none in Defense Position
-//!   that step 1 switches out (R2179000, R2657000, R3543002, R1849006), no 1v1 hero at 0 that can lose;
-//!   every state no mana or card damage below 0 and no `damage` of 0 (R63).
-//! - I18: each plain attack held to its seat's forecast (R3100000, R4111000); the summary's `forecast
-//!   attacks judged:` (`--json`'s `forecastJudged`) shows a filter that judges nothing.
-//! - I19, I21, I23 (played path, I14's branches, each Duos duel): a Dormant card is untouched until it
-//!   wakes (§6.1, R1839000); a Spell changes no Unit Immune to Spells (§6.1, R4453000); nothing changes
-//!   an Immutable card's text, by the keyword or by Indestructible on a Unit card (R23, R386, R4353000,
-//!   R4609000).
-//! - I20: each field card's `damage` against the `damage` and `healed` events (§4.4, §10.3, R78). I22:
-//!   every random `target` draw, listed declaration and open prompt against what its source may aim at
-//!   (R450, R452, R1200, R1839000, R4353002, R3554003); played path and each Duos duel.
-//! - I24 (played path, I14's branches, each Duos duel): an option captioned as a lane or zone has a place
-//!   (R5718000).
-//! - I25, I27: no listed play names a zone in an open Black Hole's lane (I25, R3554000) or in the slashed
-//!   void lane (I27, R3554002).
-//! - I26, I28 ride I17's state check: a settled board holds no live card in an open Black Hole's lane (I26,
-//!   R3554000, R4524000, R7905000) and no card at all in the slashed void lane (I28, R3554002).
-//! - I29 (played path, I14's branches, each Duos duel): a card lying on a unit zone, no Unit, is no
-//!   attacker or target, takes no combat damage and switches no position (R4665000, §3.2).
-//! - I30 rides I17's state check: no settled card's keywords carry both Lucky and Unlucky (R6554000).
-//! - I31 (settled states): every discarded Cast on Discard card owes its free cast, and no cast out of a
-//!   discard that never happened appears, but for the lawful skips (R5865010, R459, R2533000, R452, R11).
+//! At every step, INVARIANTS: every invariant `testkit::invariants` lists, where each is described, holds on
+//! every applicable state or action (stage "invariant"). Only the costly I6, I8 and I14 are sampled, by their
+//! strides (I14 also at setup); I13, I15 and the AI's concealed copy (R222, R686, R4592003, R1714000, #7583)
+//! ride I6's. The summary's `forecast attacks judged:` (`--json`'s `forecastJudged`) shows an I18 filter that
+//! judges nothing.
 //!
 //! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
 //! largest number on any card instance and the instances in play; a seed fails in the "growth" stage
@@ -77,11 +48,8 @@
 //!
 //! # The handicapped wave
 //!
-//! Practice gives the AI's seat a handicap: a 25- or 30-card deck (R184), one more crystal up to a higher
-//! cap (R181), an extra opening card (R182), and at Hard a second start-of-turn draw with its own
-//! cast-on-draw chain, hand-cap check and fatigue step (R183). This wave plays the same games with one
-//! seat handicapped, rotating by seed over Medium and Hard and over both seats, through the gate's own
-//! loop and checks (`GameSetup`, `run_seed`), its log folding back, handicaps included, to the live hash.
+//! The same games with one seat given practice's handicap (R181 to R184), rotating by seed over Medium and
+//! Hard and over both seats, through the gate's own loop and checks (`GameSetup`, `run_seed`).
 //!
 //! # Starting states (#1503)
 //!
@@ -92,11 +60,9 @@
 //!
 //! # Dungeon-fight starts (#3283)
 //!
-//! A dungeon fight starts its game as no other does (`crates/run/src/fight.rs`, `run_fight_setup`): cards
-//! begin Radiant or Buffed (R2702000), heroes have a health of their own and may hold Armor (R290,
-//! R2922000), seats may open with extra cards or crystals (R182, R181, R2922001), a deck may hold other
-//! than `DECK_SIZE` cards (R184). On `RUN_START_SHARE` of seeds, in both 1v1 waves, the game starts as
-//! that: `StartKind::Run`. The seed is checked first, from a `run-start-` stream of its own, so every
+//! On `RUN_START_SHARE` of seeds, in both 1v1 waves, the game starts as a dungeon fight does
+//! (`crates/run/src/fight.rs`, `run_fight_setup`; `StartKind::Run`): marked cards, heroes with a health and
+//! Armor of their own, extra opening cards or crystals, a deck of any size. The seed is checked first, from a `run-start-` stream of its own, so every
 //! other seed draws the start it always drew, and a `Run` seed draws no board. Its decks come from the
 //! `run-start-decks-` stream (`GameSetup::decks`): `RUN_START_DECK_MIN` to `RUN_START_DECK_MAX` cards
 //! each, at least as many as `--cards` forces. Its handicaps and `deckMarks` come from the
@@ -143,23 +109,18 @@
 //! wave or cards, plays as before.
 //!
 //! Then the Radiant rotation (`play_radiant_rotation`): `CHANGED_RADIANT_DEALS_PER_CARD` games for each
-//! changed card, at most `CHANGED_RADIANT_MAX_SEEDS` seeds, widened past the cap, each a dungeon-fight
-//! start with the cards
-//! forced into both decks and the forced indices (first in each deck) pinned Radiant through `deckMarks`
-//! (`GameSetup::radiant`) after the start's own draws, so no stream moves. It fails the gate as the wave
-//! does; its `reproduce:` line ends in `--radiant`, which `--cards` takes to pin those cards for one
-//! seed. Which dealt cards resolved Radiant is printed (`resolved Radiant: …; never: …`) and
-//! never fails the gate: the random policy may not play a card in a few games.
+//! changed card, at most `CHANGED_RADIANT_MAX_SEEDS` seeds, each a dungeon-fight start with the cards forced
+//! into both decks and pinned Radiant through `deckMarks` (`GameSetup::radiant`) after the start's own draws, so
+//! no stream moves. Its `reproduce:` line ends in `--radiant`, which `--cards` takes. Which dealt cards resolved
+//! Radiant is printed and never fails the gate: the random policy may not play a card in a few games.
 //!
 //! Then the changed-Duos rotation (#4369): `CHANGED_DUOS_DEALS_PER_CARD` Duos games for each changed card,
-//! at most `CHANGED_DUOS_MAX_SEEDS` seeds, the cards forced into all four seats' decks, widened past the
-//! cap, through the Duos
-//! wave's checks with their own summary and coverage line. It fails the gate as the wave does; its
-//! `reproduce:` line names `--duos --cards …`.
+//! at most `CHANGED_DUOS_MAX_SEEDS` seeds, the cards forced into all four seats' decks, through the Duos wave's
+//! checks (`reproduce:` names `--duos --cards …`).
 //!
 //! Then the changed-handicap rotation (#8655): `CHANGED_HANDICAP_DEALS_PER_CARD` games for each changed
-//! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave, tiers and seats
-//! rotating as there; its `reproduce:` line names `--handicap --cards …`.
+//! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave (`reproduce:` names
+//! `--handicap --cards …`). Each of the three widens its window past its cap and fails the gate as the wave does.
 //!
 //! # The daily run's size (#3113, R6079000)
 //!

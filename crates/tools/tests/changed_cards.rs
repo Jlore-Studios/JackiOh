@@ -4,6 +4,7 @@
 use std::path::Path;
 use std::process::Command;
 
+use jackioh_scans::TempRepo;
 use serde_json::{Map, Value};
 
 #[path = "support.rs"]

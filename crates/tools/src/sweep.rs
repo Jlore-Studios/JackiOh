@@ -30,11 +30,8 @@
 //!                                                  played it: one JSON line, as --pass2 prints it
 //! ```
 //!
-//! The report names each error or timeout flag's first failing game (its seed and first error) and each
-//! suspect's, for replay: triage only, read by no flag or ban. `--replay` plays one from the report alone,
-//! a pass-2 game too: its at-risk list is the report's At risk section, its keep-out list the tree's
-//! `SHADOW_BAN` rows banned for `error` or `timeout` and the Pass 1 flags table's such ids, through the
-//! sweep's own calls (`play_pass1`, `play_pass2`). It warns when the checkout is not the report's `Tree:`.
+//! The report names each error or timeout flag's first failing game and each suspect's, for `--replay`: triage
+//! only, read by no flag or ban. It warns when the checkout is not the report's `Tree:`.
 //!
 //! Pass 2 needs every slice's pass 1 first (the at-risk list is the whole sweep's); a slice writes each
 //! line as it lands, so one cut short keeps what it finished: rerun the rest. Tooling, so it may read the
