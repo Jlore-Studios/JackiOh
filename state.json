@@ -32963,10 +32963,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-27T08:33:41Z",
-        "built_by": "claude-6",
-        "by": "`claude` (strong) twice",
-        "sha": "c5da0695f3a8405f17efe376055fe6fcf6487645"
+        "at": "2026-12-27T11:01:13Z",
+        "built_by": "claude-8",
+        "by": "`claude` (strong)",
+        "sha": "59e7579d121c0fdfcbf9f18160ccfa442d359f90"
       },
       "cross_rounds": 0,
       "died": 0,
