@@ -68374,6 +68374,10 @@
       "9723": {
         "at": "2026-12-27T21:21:53Z",
         "why": "Confirmed: Wax Rager's Death has a stop condition neither face prints (c010_wax_rager.rs:13), and neither Warp Disruptor states R7167002's limit; do all the wording in one change, give each long description the whole card on both faces, and leave out any wider sweep of other cards."
+      },
+      "9724": {
+        "at": "2026-12-27T21:21:57Z",
+        "why": "Confirmed: a copied state drops its text index (texts.rs:233), so reduce.rs:882 rebuilds it every search step, and testkit adds assert_texts_whole there; measure each part alone on the gather build, keep only what pays, and keep the check in debug builds and on the fuzz's real moves."
       }
     },
     "auto_approved": [
