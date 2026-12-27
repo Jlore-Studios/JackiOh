@@ -3,25 +3,14 @@
 
 import type { ReactElement } from "react";
 
-import { CATALOG } from "@jackioh/cards";
 import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
-import { CardArt } from "../cards/art/CardArt.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { bgTestid } from "./testids.ts";
-
-/** The hero's portrait: its card's art in an oval. */
-export function HeroPortrait({ hero }: { hero: string | undefined }): ReactElement {
-  const def = CATALOG[hero === undefined ? "" : (bgContent().heroes[hero]?.def ?? "")];
-  return (
-    <span className="bg-portrait" aria-hidden="true">
-      {def !== undefined && <CardArt defId={def.id} radiant={false} tags={def.tags} type={def.type} shape="oval" name={def.name} />}
-    </span>
-  );
-}
 
 /** A seat's name as the viewer reads it. */
 export function seatName(view: BgView, seat: number): string {

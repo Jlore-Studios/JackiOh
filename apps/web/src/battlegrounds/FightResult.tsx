@@ -11,7 +11,8 @@ import { readerName } from "../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
-import { HeroPortrait, Standings, seatName } from "./Standings.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
+import { Standings, seatName } from "./Standings.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 

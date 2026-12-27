@@ -6,14 +6,14 @@
 
 import type { CSSProperties, ReactElement } from "react";
 
-import type { PortraitId } from "@jackioh/shared";
+import type { CardDef, PortraitId } from "@jackioh/shared";
 
 import { CardArt } from "../cards/art/CardArt.tsx";
 import { MOTION_LOOP_COSTS } from "../cards/constants.ts";
 import { useLoopMotion } from "../cards/cosmetics.ts";
 import { REST_LOOP_RANK } from "../cards/motionSlots.ts";
 import { PORTRAIT_BREATH_MS, PORTRAIT_MOTE_DRIFT_MS, PORTRAIT_MOTE_PHASES } from "./config.ts";
-import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitPhaseDelayMs } from "./portraitLook.ts";
+import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitPhaseDelayMs, type PortraitLook, type PortraitMote } from "./portraitLook.ts";
 import { portraitDefs } from "./portraits.ts";
 import "./portrait.css";
 
@@ -31,8 +31,35 @@ export function PortraitArt({
   budgeted?: boolean;
 }): ReactElement {
   const moving = useLoopMotion(budgeted, REST_LOOP_RANK, PORTRAIT_LOOPS, "portrait");
-  const { defId, def } = portraitDefs()[portrait];
-  const look = PORTRAIT_LOOKS[portrait];
+  return (
+    <PortraitFrame
+      id={portrait}
+      def={portraitDefs()[portrait].def}
+      look={PORTRAIT_LOOKS[portrait]}
+      motes={PORTRAIT_MOTES[portrait]}
+      className={className}
+      motion={budgeted ? (moving ? "on" : "held") : undefined}
+    />
+  );
+}
+
+/** Any card's art in the portraits' frame, a character of the roster's or not. */
+export function PortraitFrame({
+  id,
+  def,
+  look,
+  motes,
+  className,
+  motion,
+}: {
+  id: string;
+  def: CardDef;
+  look: PortraitLook;
+  motes: readonly PortraitMote[];
+  className?: string | undefined;
+  /** R5389000: whether the idle plays; left out, it does. */
+  motion?: "on" | "held" | undefined;
+}): ReactElement {
   const style = {
     "--portrait-ground-1": look.ground[0],
     "--portrait-ground-2": look.ground[1],
@@ -45,13 +72,13 @@ export function PortraitArt({
   return (
     <span
       className={className === undefined ? "portrait-art" : `portrait-art ${className}`}
-      data-portrait-art={portrait}
-      data-loop-motion={budgeted ? (moving ? "on" : "held") : undefined}
+      data-portrait-art={id}
+      data-loop-motion={motion}
       aria-hidden="true"
       style={style}
     >
       <CardArt
-        defId={defId}
+        defId={def.id}
         radiant={false}
         tags={def.tags}
         type={def.type}
@@ -62,7 +89,7 @@ export function PortraitArt({
       <span className="portrait-art-breath" />
       <span className="portrait-art-motes">
         {Array.from({ length: PORTRAIT_MOTE_PHASES }, (_unused, phase) => phase).map((phase) => {
-          const group = PORTRAIT_MOTES[portrait].filter((mote) => mote.phase === phase);
+          const group = motes.filter((mote) => mote.phase === phase);
           if (group.length === 0) return null;
           return (
             <span
@@ -73,7 +100,7 @@ export function PortraitArt({
               {group.map((mote) => (
                 <span
                   // The motes are a fixed list per portrait, so the index is a stable key.
-                  key={PORTRAIT_MOTES[portrait].indexOf(mote)}
+                  key={motes.indexOf(mote)}
                   className="portrait-art-mote"
                   style={
                     {
