@@ -40987,11 +40987,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-27T18:13:02Z",
+        "at": "2026-12-27T18:28:01Z",
         "difficulty": "medium",
-        "provider": "claude-8",
+        "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #9676, a medium change"
+        "why": "no line of the rule holds: one client function (getLeaderboard), its tests and spec notes; no engine, AI, migration, wire or cross-crate change, 9 files"
       },
       "failures": 0,
       "forced": false,
