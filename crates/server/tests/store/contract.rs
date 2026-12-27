@@ -8859,7 +8859,12 @@ mod social {
         let m3 = message(&a.id, &b.id, "gg?", now - 1_000);
         let m4 = message(&a.id, &c.id, "hey", now);
         for row in [&m1, &m2, &m3, &m4] {
-            q!(harness, chat_insert(row));
+            assert!(q!(harness, chat_insert(row)));
+        }
+        // R9566000: an id is one message's, whoever sends it again.
+        for again in [m1.clone(), ChatMessageRow { id: m1.id.clone(), ..message(&c.id, &a.id, "mine", now) }]
+        {
+            assert!(!q!(harness, chat_insert(&again)));
         }
         assert!(call!(harness, chat_insert(&message(&a.id, &b.id, "", now))).is_err());
         let too_long = "x".repeat(jackioh_server::config::CHAT_MAX_CHARS + 1);
@@ -10875,6 +10880,55 @@ mod economy {
         assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-new")), None);
     }
 
+    /// R9566000: what a claim answered is kept with its own settled seed, once, goes back with the
+    /// transaction that wrote it, and reads back as written.
+    async fn r9566000_a_practice_answer_is_kept_once_and_only_on_a_settled_seed(harness: &StoreHarness) {
+        let [owner, other] = pending_profiles(harness).await;
+        let now = harness.now();
+        let held: PracticeSeed = from(json!({
+            "seed": "seed-answered", "profileId": owner.id, "issuedAt": now, "claimedAt": null,
+            "setup": {
+                "difficulty": "easy", "humanSeat": "p1", "deck": { "kind": "random", "lean": null },
+                "lastBoard": [], "catalogVersion": "v-contract",
+            },
+        }));
+        q!(harness, economy_practice_seed_insert(&held));
+        let answer = json!({ "paid": true, "jlore": 5, "tracks": [{ "setId": "core", "levels": [] }] });
+        let keep = |profile_id: String, answer: Value| async move {
+            q!(harness, economy_practice_seed_answer(&profile_id, "seed-answered", &answer))
+        };
+        let kept = || async {
+            must(q!(harness, economy_practice_seed_get(&owner.id, "seed-answered")), "the seed")
+                .settled
+                .and_then(|settled| settled.answer)
+        };
+        assert!(!keep(owner.id.clone(), answer.clone()).await, "{}: an open seed", harness.name);
+        let claim = practice_claim();
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-answered", now, &claim)));
+        assert!(!keep(owner.id.clone(), answer.clone()).await, "{}: an unsettled claim", harness.name);
+        {
+            let mut t = harness.db.begin(None).await.expect("begin");
+            let paid = PracticeOutcome::Paid;
+            assert!(must(
+                t.economy_practice_seed_settle(&owner.id, "seed-answered", paid, now).await.ok(),
+                "ok"
+            ));
+            assert!(must(
+                t.economy_practice_seed_answer(&owner.id, "seed-answered", &answer).await.ok(),
+                "ok"
+            ));
+            // Dropped without a commit: the mark and the answer go together.
+        }
+        assert_eq!(kept().await, None);
+        let paid = PracticeOutcome::Paid;
+        assert!(q!(harness, economy_practice_seed_settle(&owner.id, "seed-answered", paid, now)));
+        assert_eq!(kept().await, None);
+        assert!(!keep(other.id.clone(), answer.clone()).await, "{}: another's seed", harness.name);
+        assert!(keep(owner.id.clone(), answer.clone()).await);
+        assert!(!keep(owner.id.clone(), json!({ "paid": false })).await, "{}: a second answer", harness.name);
+        assert_eq!(kept().await, Some(answer));
+    }
+
     /// R1483000: the day's `game` Jlore sums the profile's own `game` rows with `at` in the half-open
     /// window, with one reference's share beside it; a quest's, a track's, a pack's and another
     /// profile's rows are apart.
@@ -11240,7 +11294,7 @@ mod economy {
         let settled = must(held("seed-mine").await, "seed-mine");
         assert_eq!(
             (settled.claim, settled.settled),
-            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at }))
+            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at, answer: None }))
         );
         assert!(!q!(
             harness,
@@ -12212,6 +12266,7 @@ mod economy {
         r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses,
         r2379000_a_practice_seed_release_deletes_only_the_owners_unclaimed_seed,
         r2422000_a_practice_claim_is_kept_until_it_settles_once,
+        r9566000_a_practice_answer_is_kept_once_and_only_on_a_settled_seed,
         r4317001_the_practice_seeds_purge_deletes_every_accounts_lapsed_unclaimed_and_settled_seeds,
         r1827000_a_new_account_owns_no_portrait_until_one_is_granted_on_no_card,
         r2124000_an_idempotency_key_keeps_one_answer_per_account_and_sweeps,

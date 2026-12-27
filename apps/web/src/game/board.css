@@ -4423,6 +4423,79 @@ button.modifier-badge[data-open="true"] {
   .game[data-rail-top="true"] .board-rail--top :is(.series-banner, .match-watchers, .modifier-list) {
     flex: none;
   }
+
+  /* R9625000: a replay's transport stands under the board (replay.css), so the control bar is the board's first
+     row: Back, the title, then the log, ⋯ and the gear. */
+  .game[data-transport-below="true"] > .board {
+    grid-template-rows: auto auto 1fr auto auto;
+    /* No step between the rows: the field's four take what the transport's two left (a card no smaller than a
+       live match's at 390x844). */
+    gap: 0;
+    /* The transport under the board pads the bottom inset. */
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+    /* The budget above, less what End turn's bar took and the strip's and the transport's rows. */
+    --card-h: clamp(44px, calc((100cqh - 302px) / 5.24), 94px);
+  }
+
+  .game[data-transport-below="true"] > .board > .control-bar {
+    grid-row: 1;
+    flex-wrap: nowrap;
+  }
+
+  .game[data-transport-below="true"] > .board > :is(.seat-opponent, .hand-opponent) {
+    grid-row: 2;
+  }
+
+  .game[data-transport-below="true"] > .board > .field {
+    grid-row: 3;
+  }
+
+  .game[data-transport-below="true"] > .board > .seat-you {
+    grid-row: 4;
+  }
+
+  .game[data-transport-below="true"] > .board > .hand-you {
+    grid-row: 5;
+  }
+
+  .game[data-transport-below="true"] .control-bar > .board-rail {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /* The page header's pull on what follows it (index.css) would drop Back below the row's other buttons. */
+  .game[data-transport-below="true"] .control-bar .screen-nav {
+    margin: 0;
+  }
+
+  /* The menu opens down from the top row. */
+  .game[data-transport-below="true"] .board .control-bar .match-menu {
+    top: calc(100% + 6px);
+    bottom: auto;
+    max-height: min(60vh, 440px);
+    max-height: min(60dvh, 440px);
+  }
+
+  /* The log opens under the top row: out of flow, its box is the rows below. */
+  .game[data-transport-below="true"] > .board[data-log="open"] > .log {
+    top: 0;
+    grid-row: 2 / -1;
+  }
+
+  /* The result chip's place, with no End turn to draw it over: out of flow at the field's foot. */
+  .game[data-transport-below="true"] .turn-over--field {
+    top: auto;
+    right: var(--space-5);
+    bottom: var(--space-2);
+    left: var(--space-5);
+    height: 56px;
+  }
 }
 
 /* A narrow phone, 360 to 380 px wide (#552): the one row of controls has 30 px less than at 390x844,

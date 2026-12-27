@@ -263,15 +263,35 @@ pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKi
     exertion_unspent_in(&AuraTable::lazy(state), unit, kind)
 }
 
+/// R636: the attacks `spent` counts this turn; only a repeat writes `attacks`.
+pub(crate) fn attacks_made(spent: &crate::state::Exertion) -> i32 {
+    spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 })
+}
+
+/// R9659001: the attacks left and the attacks a turn of a Unit with more than one, for the view. Off its
+/// controller's turn it reads what the next one gives (§4.1); a Dormant Unit has none to show.
+pub fn several_attacks_in(auras: &AuraTable<'_>, unit: &CardInstance) -> Option<crate::wire::AttacksView> {
+    let of = attacks_per_turn_in(auras, unit);
+    if of <= 1 || unit.slumber.is_some() {
+        return None;
+    }
+    let left = if auras.state().active != unit.controller {
+        of
+    } else if exertion_unspent_in(auras, unit, ExertionKind::Attack) {
+        attacks_left_in(auras, unit)
+    } else {
+        0
+    };
+    Some(crate::wire::AttacksView { left, of })
+}
+
 /// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
 /// Windfury lost after its second attack leaves none, not minus one).
 pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
     if unit.memory.get(ATTACKS_ENDED_TURN_KEY) == Some(&Value::from(auras.state().turn)) {
         return 0;
     }
-    let spent = &unit.exertion;
-    let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
-    (attacks_per_turn_in(auras, unit) - attacks).max(0)
+    (attacks_per_turn_in(auras, unit) - attacks_made(&unit.exertion)).max(0)
 }
 
 pub const ATTACKS_ENDED_TURN_KEY: &str = "attacksEndedTurn";
@@ -1412,7 +1432,7 @@ pub fn run_owed_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// The player's attack, §4.2 steps 1 to 5, or its Windfast substitute's (R1202). `state.declared_attack`
 /// (§6.3, R44) is set before `traps::run_trap_window` (§2.2) offers it in R68's order. A paused window (R117)
 /// owes combat behind its traps, which must pre-empt the damage (R113).
-/// R5865208: an Activate Attack's cost spends one of the card's attacks, as `spend_attack` does (R636), counted
+/// R5865208: an Alt-Attack's cost spends one of the card's attacks, as `spend_attack` does (R636), counted
 /// toward no attack limit: it declares no attack.
 pub fn spend_attack_cost(state: &mut GameState, id: &str) {
     if let Some(live) = find_instance_mut(state, id) {

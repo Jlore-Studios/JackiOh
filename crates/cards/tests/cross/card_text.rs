@@ -69,6 +69,7 @@ pub(super) const LABELS: &[&str] = &[
     "Activate 5:",
     "Activate 6:",
     "Activate ♾️:",
+    "Alt-Attack:",
     "Cast on draw:",
     "Quest:",
 ];

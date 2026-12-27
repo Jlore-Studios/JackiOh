@@ -377,8 +377,8 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
         {/* R4747000: the icons run in the face's sorted order, with the face's words (`keywordWords` follows `face.keywords`). */}
         {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} foldOpens={foldOpens} />}
 
-        {/* R8394000 */}
-        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords)} />}
+        {/* R8394000, R9659001 */}
+        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords, unit.attacks)} />}
 
         {/* #2435, R1839000: a Dormant card greyed and bound, under the state rail (DormantSeal.tsx). */}
         {dormant === undefined ? null : <DormantSeal />}

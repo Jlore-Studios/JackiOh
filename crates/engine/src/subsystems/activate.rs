@@ -325,7 +325,7 @@ pub fn ability_uses_this_turn(state: &GameState, card: &CardInstance, ability: &
 /// B3.2 rules 1, 7, 9: uses per turn: "Activate N" N tuned within 1 (R386) and `ACTIVATE_UNLIMITED_CAP`
 /// (R884000), "Activate ♾️" the cap.
 pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
-    // R5865208: an Activate Attack is bounded by the attacks it spends.
+    // R5865208: an Alt-Attack is bounded by the attacks it spends.
     if crate::items::is_attack_ability(decl) {
         return ACTIVATE_UNLIMITED_CAP;
     }
@@ -725,7 +725,7 @@ fn why_ability_unusable(
         )));
     }
 
-    // R5865208: an Activate Attack needs an attack it may declare now.
+    // R5865208: an Alt-Attack needs an attack it may declare now.
     if crate::items::is_attack_ability(decl) {
         crate::combat::why_cannot_declare(state, card)?;
     }
@@ -1149,7 +1149,7 @@ fn pay_costs(
     tributes: &[String],
 ) {
     let cost = decl.cost.unwrap_or_default();
-    // R5865208: an Activate Attack spends one of the card's attacks.
+    // R5865208: an Alt-Attack spends one of the card's attacks.
     if cost.attack == Some(true) {
         crate::combat::spend_attack_cost(sink.state, &card.id);
     }
@@ -1423,7 +1423,7 @@ pub fn activate_ability(
 
 // The view (§10.8)
 
-/// What the view's `usesLeft` shows, `None` for ♾️. R5865208: an Activate Attack shows the attacks its Unit
+/// What the view's `usesLeft` shows, `None` for ♾️. R5865208: an Alt-Attack shows the attacks its Unit
 /// has left, none once a switch took them (R49), and no more than its own uses, which a spending run takes
 /// with no attack (R2521003).
 fn uses_left_shown(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> Option<i32> {

@@ -600,6 +600,8 @@ describe("R711000 internationalisation and reader language", () => {
     // in place of the run's id where it is drawn (#9310). A reworded one falls back to English.
     const REFUSALS: Record<string, readonly string[]> = {
       "api/http.rs": ["a new server is taking over; try again"],
+      // R9577001: why a live board's socket was turned away.
+      "config.rs": ["too many tabs or devices are connected to your account", "too many players are connected from your network"],
       "social/friends.rs": [
         "too many friend requests; try again later",
         "no player has that username",

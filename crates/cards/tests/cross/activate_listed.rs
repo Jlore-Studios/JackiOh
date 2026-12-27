@@ -380,9 +380,8 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
         if !set_ships(def.set) {
             continue;
         }
-        if (def.base.text.contains("Activate") || def.radiant.text.contains("Activate"))
-            && !NAMES_AN_ACTIVATE.contains(&id.as_str())
-        {
+        let has = |text: &str| text.contains("Activate") || text.contains("Alt-Attack");
+        if (has(&def.base.text) || has(&def.radiant.text)) && !NAMES_AN_ACTIVATE.contains(&id.as_str()) {
             by_text.push(id.clone());
         }
         if ENGINE_ACTIVATES.contains(&id.as_str())
@@ -401,10 +400,10 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
     assert_eq!(by_script, covered, "a script's Activate does not match its card's text");
 }
 
-/// R5865208: every catalog face with an Activate Attack, found by script so that a new card is held to it,
+/// R5865208: every catalog face with an Alt-Attack, found by script so that a new card is held to it,
 /// sets in progress too: its button counts the Unit's attacks, never the engine's cap on uses.
 #[test]
-fn r5865208_every_activate_attack_in_the_catalog_shows_the_attacks_its_unit_has() {
+fn r5865208_every_alt_attack_in_the_catalog_shows_the_attacks_its_unit_has() {
     jackioh_cards::register_all();
     let scripts = jackioh_cards::scripts_of();
     let mut found: Vec<&str> = Vec::new();
@@ -435,7 +434,7 @@ fn r5865208_every_activate_attack_in_the_catalog_shows_the_attacks_its_unit_has(
         }
     }
     for id in ["vainglorious-004-4", "vainglorious-035", "vainglorious-063", "vainglorious-172"] {
-        assert!(found.contains(&id), "{id} has an Activate Attack: {found:?}");
+        assert!(found.contains(&id), "{id} has an Alt-Attack: {found:?}");
     }
 }
 
