@@ -2,6 +2,7 @@
 //! codes itself, because Amplify asks for one after a password alone. The codes are RFC 6238's, as every
 //! authenticator app makes them: SHA-1, six digits, thirty seconds.
 
+use qrcodegen::{QrCode, QrCodeEcc};
 use ring::hmac;
 use ring::rand::{SecureRandom as _, SystemRandom};
 use subtle::ConstantTimeEq as _;
@@ -16,6 +17,8 @@ use crate::seal::SECOND_FACTOR_SECRET;
 
 const BASE32: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const BASE32_BITS: u32 = 5;
+/// The blank modules a scanner needs around a QR code (ISO/IEC 18004).
+const QR_QUIET_MODULES: i32 = 4;
 
 /// Whether an account has an app on, and whether this session has proved a code from it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +32,8 @@ pub struct FactorState {
 pub struct Enrolment {
     pub secret: String,
     pub uri: String,
+    /// `uri` as an SVG image.
+    pub qr: String,
 }
 
 /// Holds a secret, so it names nothing.
@@ -109,10 +114,27 @@ fn enrolment(secret: &[u8], user: &AuthUser) -> Enrolment {
     uri.query_pairs_mut()
         .append_pair("secret", &secret)
         .append_pair("issuer", SECOND_FACTOR_ISSUER);
-    Enrolment {
-        secret,
-        uri: uri.into(),
+    let uri = String::from(uri);
+    let qr = qr_svg(&uri);
+    Enrolment { secret, uri, qr }
+}
+
+/// `text` as a QR code, one SVG path on white. Empty for a text too long for one, which leaves the secret to type.
+fn qr_svg(text: &str) -> String {
+    let Ok(code) = QrCode::encode_text(text, QrCodeEcc::Medium) else {
+        return String::new();
+    };
+    let side = code.size() + 2 * QR_QUIET_MODULES;
+    let mut dark = String::new();
+    for y in 0..code.size() {
+        for x in (0..code.size()).filter(|x| code.get_module(*x, y)) {
+            let (left, top) = (x + QR_QUIET_MODULES, y + QR_QUIET_MODULES);
+            dark.push_str(&format!("M{left} {top}h1v1h-1z"));
+        }
     }
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {side} {side}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h{side}v{side}H0z"/><path d="{dark}"/></svg>"##
+    )
 }
 
 fn unavailable(event: &'static str, reason: impl std::fmt::Display) -> FactorError {
@@ -294,5 +316,22 @@ mod tests {
             "otpauth://totp/JackiOh:a&b%3Fc@example.test?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=JackiOh"
         );
         assert!(!format!("{made:?}").contains("GEZD"));
+    }
+
+    #[test]
+    fn the_qr_code_is_drawn_module_by_module_with_its_quiet_edge() {
+        let text = "otpauth://totp/JackiOh:a@example.test?secret=GEZDGNBV&issuer=JackiOh";
+        let code = QrCode::encode_text(text, QrCodeEcc::Medium).expect("short enough");
+        let svg = qr_svg(text);
+        let side = code.size() + 2 * QR_QUIET_MODULES;
+        assert!(svg.starts_with("<svg ") && svg.contains(&format!("viewBox=\"0 0 {side} {side}\"")));
+        let dark: usize = (0..code.size())
+            .map(|y| (0..code.size()).filter(|x| code.get_module(*x, y)).count())
+            .sum();
+        assert_eq!(svg.matches("h1v1h-1z").count(), dark);
+        // The finder pattern's first module, inside the quiet edge.
+        assert!(svg.contains(&format!("M{QR_QUIET_MODULES} {QR_QUIET_MODULES}h1")));
+        assert!(!svg.contains("otpauth"));
+        assert_eq!(qr_svg(&"x".repeat(5_000)), "");
     }
 }

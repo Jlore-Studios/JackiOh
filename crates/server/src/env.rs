@@ -224,6 +224,9 @@ impl std::error::Error for EnvError {}
 pub const PUBLIC_ENV_VARS: &[&str] = &[
     "VITE_SUPABASE_URL",
     "VITE_SUPABASE_PUBLISHABLE_KEY",
+    // R9324005: the Amplify backend the client signs in with, and its publishable key.
+    "VITE_AMPLIFY_BACKEND_URL",
+    "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY",
     "VITE_SERVER_HTTP_URL",
     "VITE_SERVER_WS_URL",
     // The address the bundle is served from, which its canonical links and sitemap name.

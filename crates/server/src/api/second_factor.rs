@@ -54,7 +54,10 @@ pub async fn get_state(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
     let (auth, token) = asked(app, &req)?;
     let made = auth.start_factor(&token).await.map_err(refusal)?;
-    Ok(json(201, json!({ "secret": made.secret, "uri": made.uri })))
+    Ok(json(
+        201,
+        json!({ "secret": made.secret, "uri": made.uri, "qr": made.qr }),
+    ))
 }
 
 /// `POST /api/auth/second-factor/prove` `{ code }`.

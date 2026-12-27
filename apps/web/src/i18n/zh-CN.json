@@ -779,6 +779,8 @@
   "Check the new address for a confirmation link. If your current address gets one too, open both. Your email changes once the change is confirmed; until then, sign in with your current one.": "请查收新地址收到的确认链接。如果当前地址也收到了一封，请两封都打开。确认后你的邮箱才会更改；在此之前，请继续使用当前邮箱登录。",
   "Your new email address is confirmed. Sign in with it to continue.": "你的新邮箱地址已确认。请使用它登录以继续。",
   "Your session ended. Sign in again to continue.": "你的登录已结束。请重新登录以继续。",
+  "Your new password is saved. Sign in with it to continue.": "新密码已保存。请用它登录以继续。",
+  "If that address has a confirmed account, an email with a sign-in code is on its way. Type the code below. If one went out in the last minute, from any device, this one can't: wait a minute, then ask again.": "如果该地址有已确认的账户，一封带有登录验证码的邮件已在路上。请在下方输入验证码。如果最近一分钟内已从任何设备发送过邮件，这次将无法发送：请等待一分钟后再申请。",
   "If you just created this account, open the confirmation link we emailed first.": "如果你刚创建了此账户，请先打开我们发给你的确认链接。",
   "Checking your link…": "正在检查你的链接…",
   "This is taking a while. The server may be waking up, which can take up to a minute. Your link is still being checked, so keep this page open.": "耗时较长。服务器可能正在唤醒，最多需要一分钟。你的链接仍在检查中，请保持此页面打开。",

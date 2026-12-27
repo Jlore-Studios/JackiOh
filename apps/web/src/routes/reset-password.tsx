@@ -27,6 +27,7 @@ import {
   sessionNearExpiry,
   updatePassword,
 } from "../net/auth.ts";
+import { isResetSession } from "../net/amplifyAuth.ts";
 import { loginPath, navigate, paths } from "../net/navigate.ts";
 import { forgetPendingAddresses, readSession, writeSession, type Session } from "../net/session.ts";
 import { BackLink } from "./nav.tsx";
@@ -210,6 +211,13 @@ export default function ResetPasswordRoute(): ReactElement {
     setLeaving(null);
     save(password)
       .then((session) => {
+        if (isResetSession(session)) {
+          // R9324005: the link was a password's, never a session's.
+          releaseRecoverySession();
+          forgetPendingAddresses();
+          navigate(loginPath({ reason: "passwordSaved" }));
+          return;
+        }
         const kept = adoptSession(session);
         releaseRecoverySession();
         forgetPendingAddresses();
