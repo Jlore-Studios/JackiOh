@@ -179,7 +179,7 @@ fn main() {
         Some(Value::String(s)) if s == "colon" => "Some(ShortForm::Colon)".to_string(),
         Some(Value::String(s)) if s == "clamp" => "Some(ShortForm::Clamp)".to_string(),
         Some(Value::Object(written)) => format!(
-            "Some(ShortForm::Written {{ en: {}, zh: {} }})",
+            "Some(ShortForm::Written {{ en: {}, zh: {}, names: {} }})",
             lit(written
                 .get("en")
                 .and_then(Value::as_str)
@@ -187,7 +187,8 @@ fn main() {
             written
                 .get("zh")
                 .and_then(Value::as_str)
-                .map_or_else(|| "None".to_string(), |zh| format!("Some({})", lit(zh)))
+                .map_or_else(|| "None".to_string(), |zh| format!("Some({})", lit(zh))),
+            written.get("names").map_or_else(|| "&[]".to_string(), pairs)
         ),
         Some(other) => panic!("not a short form: {other}"),
     };
