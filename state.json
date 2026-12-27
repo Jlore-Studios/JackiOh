@@ -35039,6 +35039,13 @@
     "9522": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T05:26:05Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one client source file (apps/web/src/practice/saveStore.ts), its test, the IndexedDB fake and a ruling; no engine rules, AI, cross-crate design or migration, and about 7 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
