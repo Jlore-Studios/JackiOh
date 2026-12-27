@@ -314,6 +314,41 @@ describe("R2972000 the run map links back to the Play menu", () => {
   });
 });
 
+describe("R1581000 a run's screen is one screen", () => {
+  const SHOP: RunPhase = { phase: "shop", stock: [] };
+
+  it("R1581000 a new phase opens the run's body at its top", () => {
+    const { rerender } = render(<RunScreen dungeon={fakeDungeon(runWith(SHOP)).dungeon} />);
+    const body = screen.getByTestId(dungeonMapTestid.body);
+    body.scrollTop = 120;
+    // A purchase leaves the phase as it was, so the list stays where the player had it.
+    rerender(<RunScreen dungeon={fakeDungeon(runWith(SHOP, { coins: 1 })).dungeon} />);
+    expect(body.scrollTop).toBe(120);
+    rerender(<RunScreen dungeon={fakeDungeon(runWith({ phase: "campfire" })).dungeon} />);
+    expect(screen.getByTestId(dungeonMapTestid.body).scrollTop).toBe(0);
+  });
+
+  it("R1581000 the map's scroll to the current node comes after the reset", () => {
+    const calls: unknown[] = [];
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: Element): void {
+      calls.push(this);
+    };
+    const toTop = vi.spyOn(window, "scrollTo").mockImplementation(() => {
+      calls.push(window);
+    });
+    try {
+      const { rerender } = render(<RunScreen dungeon={fakeDungeon(runWith(SHOP)).dungeon} />);
+      calls.length = 0;
+      rerender(<RunScreen dungeon={fakeDungeon(runWith({ phase: "map" })).dungeon} />);
+      expect(calls).toEqual([window, screen.getByTestId(dungeonMapTestid.mapNode(0, 0))]);
+    } finally {
+      toTop.mockRestore();
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+});
+
 describe("B27 the map shows the whole map and only the nodes the one stood on leads to go", () => {
   it("B27 R3583000 shows the whole map and only sends go for a node the one stood on leads to", () => {
     const { dungeon, act } = fakeDungeon(runWith({ phase: "map" }));
