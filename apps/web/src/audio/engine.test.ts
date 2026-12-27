@@ -12,10 +12,13 @@ import {
   GAIN_SMOOTHING_S,
   HIDDEN_DEF_ID,
   LOG_LIMIT,
+  MUSIC_DUCK_ATTACK_TC_S,
   MUSIC_DUCK_GAIN,
+  MUSIC_DUCK_RELEASE_TC_S,
   MUSIC_DUCK_SFX,
   PICKUP_MIN_GAP_MS,
   QUIET_SFX_GAIN,
+  RAPID_SFX,
   SCOPE_CLOSE_FADE_S,
   SFX_MAX_VOICES,
   SFX_RETRIGGER_MS,
@@ -54,19 +57,20 @@ import {
 } from "./engine.ts";
 import { FetchTimeoutError } from "../net/fetchWithTimeout.ts";
 import { LIMITER } from "./mix.ts";
-import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
-import { SFX, SFX_IDS } from "./sfx.ts";
+import { resetAudioSettingsForTests, subscribeAudioSettings, writeAudioSettings } from "./settings.ts";
+import { SFX, SFX_IDS, type SfxRecipe, type SfxSpec } from "./sfx.ts";
 import { setPieceBed } from "./setPieceBeds.ts";
 import {
+  FakeAudio,
   FakeClock,
   FakeFetch,
   fakeContextFactory,
   fakeSpeech,
   settle,
-  type FakeAudio,
   type FakeContextFactory,
   type FakeNode,
   type FakeSpeech,
+  type ParamEvent,
 } from "./test/fakeAudio.ts";
 import { deferSoundTablesForTests, setSoundTablesForTests, type SoundTables } from "./soundTablesLoader.ts";
 import { deferSfxForTests, setSfxForTests } from "./sfxLoader.ts";
@@ -238,6 +242,32 @@ function lastVoice(r: Rig): VoiceCue | undefined {
 /** Buffer sources that have been started and can be heard through the voice bus. */
 function voiceSources(audio: FakeAudio, voiceBus: FakeNode): FakeNode[] {
   return audio.startedSources().filter((n) => n.kind === "bufferSource" && audio.reaches(n, voiceBus));
+}
+
+/** The gain the music bus plays through, which a dip lowers (R631). */
+function musicDuckOf(r: Rig, audio: FakeAudio): FakeNode {
+  const music = audio.nodeOf(must(r.engine.musicOutput(), "the music bus").input);
+  return must(
+    music.connections.find((c): c is FakeNode => "kind" in c && c.kind === "gain"),
+    "the music duck",
+  );
+}
+
+/** What was scheduled on a gain, in order, without the values written directly. */
+const scheduled = (node: FakeNode): ParamEvent[] => node.param("gain").events.filter((e) => e.method !== "value");
+const cancelled = (time: number): ParamEvent => ({ method: "cancelScheduledValues", time });
+const toward = (value: number, time: number, timeConstant: number): ParamEvent => ({ method: "setTargetAtTime", value, time, timeConstant });
+const dipped = (time: number): ParamEvent => toward(MUSIC_DUCK_GAIN, time, MUSIC_DUCK_ATTACK_TC_S);
+const lifted = (time: number): ParamEvent => toward(1, time, MUSIC_DUCK_RELEASE_TC_S);
+
+/** Loads recipes that build no node and each last `seconds`, so a cue's end is exact; call it before `rig`. */
+function flatRecipes(seconds = 0.5): { recipe: Mock<SfxRecipe>; renderSfx: Mock<typeof sfxRecipes.renderSfx> } {
+  const recipe = vi.fn<SfxRecipe>(() => seconds);
+  const renderSfx = vi.fn<typeof sfxRecipes.renderSfx>(() => seconds);
+  const flat: Partial<Record<SfxId, SfxSpec>> = {};
+  for (const id of SFX_IDS) flat[id] = { ...SFX[id], recipe };
+  setSfxForTests({ ...sfxRecipes, SFX: { ...SFX, ...flat }, renderSfx });
+  return { recipe, renderSfx };
 }
 
 beforeEach(() => {
@@ -1301,6 +1331,13 @@ describe("B11 preloadVoices", () => {
 
     await settle();
     expect(r.fetch.urls()).toHaveLength(VOICE_PRELOAD_MAX);
+  });
+
+  it("B11 unlock fetches a held preload inside the gesture, before anything it awaits", () => {
+    const r = rig();
+    r.engine.preloadVoices(["core-004-play"]);
+    r.engine.unlock();
+    expect(r.fetch.urls()).toEqual([url("core-004-play")]);
   });
 
   it("B11 a muted locked preload is dropped, not held: unlock fetches nothing", async () => {
@@ -2858,6 +2895,226 @@ describe("R655 a card's effect and a Unit picked up to attack", () => {
     expect(calls, "the effect's pitch alone").toBe(1);
   });
 
+  /* What an effect asks of its recipe, and when each guard lets go */
+
+  it("R655 an effect's recipe gets its bank entry's params, its own start and its pitch, and its cue is let go after its grace", () => {
+    const { renderSfx } = flatRecipes();
+    const r = rig({ engine: { lines: SEQ_LINES, manifest: FX_MANIFEST, random: () => 0.5 } });
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    writeAudioSettings({ duckMusic: true });
+    audio.currentTime = 3;
+    const before = audio.nodes.length;
+
+    expect(r.engine.playEffect("core-091", "whenever", 250)).toBe(true);
+
+    const second = 250 + 500 + EFFECT_SEQUENCE_GAP_MS;
+    const cues = cueGains(audio, bus.sfx, before);
+    expect(cues).toHaveLength(2);
+    expect(effectEntries(r).map((e) => e.delayMs)).toEqual([250, second]);
+    expect(renderSfx.mock.calls.map(([sfx, , , , params, pitch]) => [sfx, params, pitch])).toEqual([
+      ["impact", { amount: 8 }, 0.5],
+      ["death", {}, 2],
+    ]);
+    renderSfx.mock.calls.forEach(([, context, out, at], i) => {
+      expect(context).toBe(audio.context);
+      expect(audio.nodeOf(out)).toBe(cues[i]);
+      expect(at).toBeCloseTo(3 + must([250, second][i], "its delay") / 1000, 9);
+    });
+    expect(scheduled(musicDuckOf(r, audio)).slice(0, 3)).toEqual([cancelled(3.25), dipped(3.25), lifted(3.75)]);
+    expect(must(scheduled(musicDuckOf(r, audio)).at(-1), "the last lift")).toMatchObject({ value: 1, time: 3 + (second + 500) / 1000 });
+
+    tick(r, 250 + 500 + DISCONNECT_GRACE_MS - 1);
+    expect(cues.map((cue) => cue.disconnects)).toEqual([0, 0]);
+    tick(r, 1);
+    expect(cues.map((cue) => cue.disconnects)).toEqual([1, 0]);
+    tick(r, second - 250);
+    expect(cues.map((cue) => cue.disconnects)).toEqual([1, 1]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R655 effects and sounds share SFX_MAX_VOICES, each effect counted until its own end", () => {
+    flatRecipes();
+    const names = Array.from({ length: SFX_MAX_VOICES }, (_, i) => `effect${String(i)}`);
+    const lines: CardAudioTable = {
+      ...FX_LINES,
+      effects: { ...FX_LINES.effects, ...Object.fromEntries(names.map((name) => [name, { sfx: "impact" as const, pitch: 1, gain: 1 }])) },
+      cards: { ...FX_LINES.cards, "core-091": { kind: "unit", whenever: { effect: names } } },
+    };
+    const r = fxRig({ lines });
+    unlocked(r);
+
+    expect(r.engine.playEffect("core-091", "whenever", 1_000)).toBe(true);
+    expect(r.engine.playSfx("draw"), "no voice left for a sound").toBe(false);
+    expect(r.engine.playEffect("core-066", "play"), "nor for an effect").toBe(false);
+    tick(r, 1_499);
+    expect(r.engine.playEffect("core-066", "play"), "the first ends at 1500 ms").toBe(false);
+    tick(r, 1);
+    expect(r.engine.playEffect("core-066", "play")).toBe(true);
+    expect(effectEntries(r)).toHaveLength(SFX_MAX_VOICES + 1);
+  });
+
+  it("R5633000 a scope that closes leaves alone the sounds and effects that have already ended", () => {
+    flatRecipes();
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const before = audio.nodes.length;
+    const board = r.engine.scope();
+    expect(board.playSfx("draw")).toBe(true);
+    expect(board.playEffect("core-066", "play")).toBe(true);
+    const cues = cueGains(audio, bus.sfx, before);
+    expect(cues).toHaveLength(2);
+
+    tick(r, 500 + DISCONNECT_GRACE_MS);
+    board.close();
+    for (const cue of cues) expect(scheduled(cue)).toEqual([]);
+  });
+
+  it("B1 R655 before unlock() an effect and a pick-up are refused and log nothing", () => {
+    const r = fxRig();
+    expect(r.engine.playEffect("core-066", "play")).toBe(false);
+    expect(r.engine.playPickup("core-066")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+  });
+
+  it("R655 a hook with no effect is refused on a stopped context too", () => {
+    const r = rig({
+      factory: fakeContextFactory({ state: "suspended", resumeMode: "stay" }),
+      engine: { lines: FX_LINES, manifest: FX_MANIFEST },
+    });
+    unlocked(r);
+    expect(r.engine.playEffect("core-008", "play")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+  });
+
+  it("R655 an effect whose recipe throws is refused, and so is a pick-up whose random does", () => {
+    const { renderSfx } = flatRecipes();
+    renderSfx.mockImplementation(() => {
+      throw new Error("the recipe failed");
+    });
+    const r = rig({
+      engine: {
+        lines: SEQ_LINES,
+        manifest: FX_MANIFEST,
+        random: () => {
+          throw new Error("no random");
+        },
+      },
+    });
+    unlocked(r);
+    expect(r.engine.playPickup("core-091"), "its pool draws").toBe(false);
+    const r2 = fxRig();
+    unlocked(r2);
+    expect(r2.engine.playEffect("core-066", "play")).toBe(false);
+    expect([...r.engine.log(), ...r2.engine.log()]).toEqual([]);
+  });
+
+  it("#4428 an effect asked for after the recipes failed to load is refused, and fetches them again for the next", async () => {
+    const deferred = deferSfxForTests();
+    const r = fxRig();
+    unlocked(r);
+    deferred.reject(new Error("offline"));
+    await settle();
+
+    expect(r.engine.playEffect("core-066", "play")).toBe(false);
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(r.engine.playEffect("core-066", "play")).toBe(true);
+  });
+
+  it("R655 a later pick-up drops what the last one's effect had scheduled and fades it over VOICE_FADE_S", () => {
+    flatRecipes();
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    audio.currentTime = 3;
+    const before = audio.nodes.length;
+    expect(r.engine.playPickup("core-066")).toBe(true);
+    const [first] = cueGains(audio, bus.sfx, before);
+    tick(r, 500);
+    expect(r.engine.playPickup("core-066")).toBe(true);
+    expect(scheduled(must(first, "the first pick-up's effect"))).toEqual([cancelled(3.5), toward(0, 3.5, VOICE_FADE_S / 3)]);
+  });
+
+  it("R655 a page's first pick-up plays however early it comes", () => {
+    const r = fxRig({ now: () => PICKUP_MIN_GAP_MS / 2 });
+    unlocked(r);
+    expect(r.engine.playPickup("core-066")).toBe(true);
+  });
+
+  it("R655 a pick-up nobody would hear holds no gap: the sentinel with a file, a line alone with Voice lines off", () => {
+    const manifest: VoiceManifest = { ...FX_MANIFEST, files: { ...FX_MANIFEST.files, [`${HIDDEN_DEF_ID}-attack`]: FILE } };
+    const r = rig({ engine: { lines: SEQ_LINES, manifest, random: () => 0.5 } });
+    unlocked(r);
+    expect(r.engine.playPickup(HIDDEN_DEF_ID)).toBe(false);
+    writeAudioSettings({ voiceOn: false });
+    expect(r.engine.playPickup("core-091")).toBe(false);
+    expect(r.engine.playPickup("core-066"), "no gap held").toBe(true);
+  });
+
+  it("#4130 a pick-up before the manifest lands is refused, its effect too", () => {
+    deferSoundTablesForTests();
+    const r = fxRig({ manifest: undefined });
+    unlocked(r);
+    writeAudioSettings({ voiceOn: false });
+    expect(r.engine.playPickup("core-066")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+  });
+
+  it("R655 a recording whose line the table does not name still plays on a pick-up", async () => {
+    const manifest: VoiceManifest = { ...FX_MANIFEST, files: { ...FX_MANIFEST.files, "core-008-attack": FILE } };
+    const r = fxRig({ manifest });
+    unlocked(r);
+    expect(r.engine.playPickup("core-008")).toBe(true);
+    await settle();
+    expect(voiceEntries(r)).toMatchObject([{ defId: "core-008", line: "attack", delayMs: 0, outcome: "file" }]);
+  });
+
+  it("R655 a pick-up that is only an effect leaves a play line speaking", async () => {
+    const r = fxRig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.playPickup("core-066")).toBe(true);
+    expect(must(voiceSources(audio, bus.voice)[0], "the play line").stopTime).toBeNull();
+    expect(r.engine.speaking()).toBe(true);
+  });
+
+  it("R655 a pick-up that is only an effect hands the last pick-up's channel to the waiting line, or tells its listeners it is free", async () => {
+    const r = fxRig();
+    unlocked(r);
+    const heard = vi.fn();
+    r.engine.subscribeSpeaking(heard);
+    expect(r.engine.playPickup("core-004")).toBe(true);
+    await settle();
+    expect(r.engine.playVoice("core-008", "play", 0)).toBe(true);
+    await elapse(r, PICKUP_MIN_GAP_MS);
+    expect(r.engine.playPickup("core-066")).toBe(true);
+    await settle();
+    expect(lastVoice(r), "the waiting line took the channel").toMatchObject({ defId: "core-008", outcome: "file" });
+    expect(heard, "no flicker").toHaveBeenCalledTimes(1);
+
+    const alone = fxRig();
+    unlocked(alone);
+    const told = vi.fn();
+    expect(alone.engine.playPickup("core-004")).toBe(true);
+    await settle();
+    await elapse(alone, PICKUP_MIN_GAP_MS);
+    alone.engine.subscribeSpeaking(told);
+    expect(alone.engine.playPickup("core-066")).toBe(true);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it("R655 a pick-up whose effect was just heard, with no line, is refused", () => {
+    const r = fxRig();
+    unlocked(r);
+    expect(r.engine.playEffect("core-066", "attack")).toBe(true);
+    expect(r.engine.playPickup("core-066")).toBe(false);
+    expect(effectEntries(r)).toHaveLength(1);
+  });
+
   it("R5633000 a pick-up through a board's scope: its speaking line fades out on close and speaking() turns false", async () => {
     const r = fxRig();
     const audio = unlocked(r);
@@ -3778,5 +4035,390 @@ describe("dispose: the engine lets go of everything it holds", () => {
     }
     expect(broken.engine.contextsCreated()).toBe(1);
     expect(outputs(broken.engine), "no mix").toEqual([null, null, null]);
+  });
+});
+
+// #9684: what each path schedules, exactly, and what the context's edges leave behind
+describe("the graph's schedule, event by event", () => {
+  it("B4 one settings write moves all five buses from now, over GAIN_SMOOTHING_S", () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const bus = buses(audio);
+    const music = audio.nodeOf(must(r.engine.musicOutput(), "the music bus").input);
+    const crowd = audio.nodeOf(must(r.engine.crowdOutput(), "the crowd bus").crowd);
+    audio.currentTime = 3;
+    writeAudioSettings({ master: 0.25, sfx: 0.5, crowd: 0.75, voice: 0.125, music: 0.625 });
+    expect([bus.master, bus.sfx, crowd, bus.voice, music].map(scheduled)).toEqual(
+      [0.25, 0.5, 0.75, 0.125, 0.625].map((level) => [toward(level, 3, GAIN_SMOOTHING_S)]),
+    );
+  });
+
+  it("B4 an engine disposed while a settings change is told schedules nothing for it", () => {
+    const r = rig();
+    // Subscribed first, so told first.
+    const off = subscribeAudioSettings(() => {
+      r.engine.dispose();
+    });
+    const { master } = buses(unlocked(r));
+    writeAudioSettings({ master: 0.2 });
+    off();
+    expect(scheduled(master)).toEqual([]);
+  });
+
+  it("B2 a gesture on a stopped context starts one silent frame at the destination, let go once it ends; on a running one nothing", () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const frames = (): FakeNode[] => audio.nodesOf("bufferSource");
+    expect(frames()).toHaveLength(1);
+    const frame = must(frames()[0], "the silent frame");
+    expect(frame.connections).toEqual([audio.destination]);
+    expect(frame.startTime).toBe(0);
+    expect(frame.buffer?.length).toBe(1);
+    expect(frame.disconnects).toBe(0);
+    audio.advance(1);
+    expect(frame.disconnects).toBe(1);
+
+    r.engine.unlock();
+    expect(frames()).toHaveLength(1);
+    expect(audio.resume).toHaveBeenCalledTimes(1);
+    expect(r.engine.contextsCreated()).toBe(1);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("R631 a sting dips the music from its own start to its end, an overlapping one holds the later end, and duckMusic off dips nothing", () => {
+    flatRecipes();
+    const r = rig();
+    const audio = unlocked(r);
+    audio.currentTime = 3;
+    const duck = musicDuckOf(r, audio);
+    writeAudioSettings({ duckMusic: false });
+    expect(r.engine.playSfx("defeat")).toBe(true);
+    expect(scheduled(duck)).toEqual([]);
+
+    writeAudioSettings({ duckMusic: true });
+    expect(r.engine.playSfx("victory", undefined, 250)).toBe(true);
+    expect(scheduled(duck)).toEqual([cancelled(3.25), dipped(3.25), lifted(3.75)]);
+    expect(r.engine.playSfx("trapSting")).toBe(true);
+    expect(scheduled(duck).slice(3)).toEqual([cancelled(3), dipped(3), lifted(3.75)]);
+  });
+
+  it("R669 a delayed line dips the effects over its own span, and a cut lifts them at once", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const { sfxDuck } = buses(audio);
+    audio.currentTime = 3;
+    expect(r.engine.playVoice("core-004", "play", 500)).toBe(true);
+    await settle();
+    expect(scheduled(sfxDuck)).toEqual([
+      cancelled(3.5),
+      toward(SFX_VOICE_DUCK_GAIN, 3.5, SFX_DUCK_ATTACK_TC_S),
+      toward(1, 4.5, SFX_DUCK_RELEASE_TC_S),
+    ]);
+    await elapse(r, 750);
+    writeAudioSettings({ voiceOn: false });
+    expect(scheduled(sfxDuck).slice(3)).toEqual([cancelled(3.75), toward(1, 3.75, SFX_DUCK_RELEASE_TC_S)]);
+  });
+
+  it("R669 a line cut while it is still loading booked no dip, so it lifts none", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const { sfxDuck } = buses(audio);
+    writeAudioSettings({ duckMusic: true });
+    r.fetch.mode = "hang";
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    writeAudioSettings({ voiceOn: false });
+    expect(lastVoice(r)?.outcome).toBe("dropped");
+    expect(scheduled(sfxDuck)).toEqual([]);
+    expect(scheduled(musicDuckOf(r, audio))).toEqual([]);
+  });
+
+  /** Plays a sting of `stingS`, then a one-second line over it, and cuts the line after `cutMs`: what the cut schedules. */
+  async function cutOver(stingS: number, stingDelayMs: number, cutMs: number): Promise<ParamEvent[]> {
+    flatRecipes(stingS);
+    const r = rig();
+    const audio = unlocked(r);
+    writeAudioSettings({ duckMusic: true, voiceOn: true });
+    audio.currentTime = 3;
+    const duck = musicDuckOf(r, audio);
+    expect(r.engine.playSfx("victory", undefined, stingDelayMs)).toBe(true);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    await elapse(r, cutMs);
+    const before = scheduled(duck).length;
+    writeAudioSettings({ voiceOn: false });
+    return scheduled(duck).slice(before);
+  }
+
+  it("R631 a line cut under a sting due later lifts the music now and dips it again for the sting", async () => {
+    expect(await cutOver(0.5, 2_000, 500)).toEqual([cancelled(3.5), lifted(3.5), dipped(5), lifted(5.5)]);
+  });
+
+  it("R631 a line cut under a sting still sounding holds the music down until the sting ends", async () => {
+    expect(await cutOver(0.75, 0, 500)).toEqual([cancelled(3.5), dipped(3.5), lifted(3.75)]);
+  });
+
+  it("R631 a line cut once the sting has ended, at its very end or later, only lifts the music", async () => {
+    expect(await cutOver(0.5, 0, 500), "at its end").toEqual([cancelled(3.5), lifted(3.5)]);
+    expect(await cutOver(0.5, 0, 750), "after it").toEqual([cancelled(3.75), lifted(3.75)]);
+  });
+
+  it("R631 a cut-in's line lifts the music at its own end, not the replaced line's, or at the end of a sting due after it", async () => {
+    for (const sting of [false, true]) {
+      flatRecipes();
+      const r = rig();
+      const audio = unlocked(r);
+      writeAudioSettings({ duckMusic: true });
+      audio.currentTime = 3;
+      if (sting) expect(r.engine.playSfx("victory", undefined, 2_000)).toBe(true);
+      // Spoken, so it books VOICE_SPEECH_MAX_MS; the line that cuts in lasts one second.
+      expect(r.engine.playVoice("core-005", "cast", 0)).toBe(true);
+      expect(r.speech.spoken).toHaveLength(1);
+      expect(r.engine.playVoice("core-008", "play", 0, VOICE_PRIORITY.react)).toBe(true);
+      await settle();
+      expect(scheduled(musicDuckOf(r, audio)).slice(-3)).toEqual([cancelled(3), dipped(3), lifted(sting ? 5.5 : 4)]);
+    }
+  });
+
+  it("R669 a pan of 0 or no number adds no panner; one past the edge is held at the edge, and its panner goes with the cue", () => {
+    flatRecipes();
+    const r = rig();
+    const audio = unlocked(r);
+    expect(r.engine.playSfx("draw", { pan: 0 })).toBe(true);
+    expect(r.engine.playSfx("play", { pan: Number.NaN })).toBe(true);
+    expect(audio.nodesOf("stereoPanner")).toEqual([]);
+    expect(r.engine.playSfx("impact", { pan: 5 })).toBe(true);
+    expect(r.engine.playSfx("death", { pan: -5 })).toBe(true);
+    const panners = audio.nodesOf("stereoPanner");
+    expect(panners.map((n) => n.param("pan").settled())).toEqual([1, -1]);
+    tick(r, 500 + DISCONNECT_GRACE_MS - 1);
+    expect(panners.map((n) => n.disconnects)).toEqual([0, 0]);
+    tick(r, 1);
+    expect(panners.map((n) => n.disconnects)).toEqual([1, 1]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("B5 a sound's recipe gets the context, its cue, its start and its params, and the cue is let go after its grace", () => {
+    const { recipe } = flatRecipes();
+    const r = rig();
+    const audio = unlocked(r);
+    const { sfx } = buses(audio);
+    audio.currentTime = 3;
+    const before = audio.nodes.length;
+    expect(r.engine.playSfx("impact", { amount: 4 }, 250)).toBe(true);
+    expect(r.engine.playSfx("draw")).toBe(true);
+    expect(r.engine.log()).toEqual([
+      { kind: "sfx", id: "impact", params: { amount: 4 }, delayMs: 250, atMs: 10_000 },
+      { kind: "sfx", id: "draw", delayMs: 0, atMs: 10_000 },
+    ]);
+
+    const cues = audio.nodes.slice(before);
+    expect(cues.map((n) => n.connections)).toEqual([[sfx], [sfx]]);
+    expect(recipe.mock.calls.map(([, , at, params]) => [at, params])).toEqual([[3.25, { amount: 4 }], [3, {}]]);
+    recipe.mock.calls.forEach(([context, out], i) => {
+      expect(context).toBe(audio.context);
+      expect(audio.nodeOf(out)).toBe(cues[i]);
+    });
+    tick(r, 250 + 500 + DISCONNECT_GRACE_MS - 1);
+    expect(cues.map((n) => n.disconnects)).toEqual([0, 1]);
+    tick(r, 1);
+    expect(cues.map((n) => n.disconnects)).toEqual([1, 1]);
+  });
+
+  it("B46 a sound on a stopped context is logged suspended, with its params only when it has them", () => {
+    const r = rig({ factory: fakeContextFactory({ state: "suspended", resumeMode: "stay" }) });
+    unlocked(r);
+    expect(r.engine.playSfx("impact", { amount: 4 }, 250)).toBe(true);
+    expect(r.engine.playSfx("draw")).toBe(true);
+    expect(r.engine.log()).toEqual([
+      { kind: "sfx", id: "impact", params: { amount: 4 }, delayMs: 250, atMs: 10_000, suspended: true },
+      { kind: "sfx", id: "draw", delayMs: 0, atMs: 10_000, suspended: true },
+    ]);
+  });
+});
+
+describe("what a sound's guards read", () => {
+  it("B6 a voice is free the moment its sound ends, and a rapid tap sounds with none free", () => {
+    flatRecipes();
+    const r = rig();
+    unlocked(r);
+    const ids = SFX_IDS.filter((id) => !RAPID_SFX.has(id));
+    for (const id of ids.slice(0, SFX_MAX_VOICES)) expect(r.engine.playSfx(id), id).toBe(true);
+    const extra = must(ids[SFX_MAX_VOICES], "one id beyond the cap");
+    expect(r.engine.playSfx("sand"), "a rapid tap").toBe(true);
+    tick(r, 499);
+    expect(r.engine.playSfx(extra)).toBe(false);
+    tick(r, 1);
+    expect(r.engine.playSfx(extra)).toBe(true);
+  });
+
+  it("R3334000 a scheduled sound sent later for the same moment is refused", () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playSfx("starshipDock", { amount: 1 }, 100)).toBe(true);
+    tick(r, 100);
+    expect(r.engine.playSfx("starshipDock", { amount: 2 }, 0)).toBe(false);
+  });
+
+  it("R506 the alarm's beats sent together each sound at their own second; the same sounds sent plainly do not", () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playSfx("heartbeat", undefined, 0, { alarm: true })).toBe(true);
+    expect(r.engine.playSfx("heartbeat", undefined, 1_000, { alarm: true })).toBe(true);
+    expect(r.engine.playSfx("heartbeat", undefined, 1_000, { alarm: true }), "one beat, one sound").toBe(false);
+
+    expect(r.engine.playSfx("clockTick", undefined, 0, { alarm: false })).toBe(true);
+    expect(r.engine.playSfx("clockTick", undefined, 1_000, { alarm: false })).toBe(false);
+  });
+
+  it("B5 a sound whose recipe throws is refused and not logged", () => {
+    const { recipe } = flatRecipes();
+    recipe.mockImplementation(() => {
+      throw new Error("the recipe failed");
+    });
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playSfx("draw")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+  });
+
+  it("#4428 a sound asked for after the recipes failed to load is skipped, and fetches them again for the next", async () => {
+    const deferred = deferSfxForTests();
+    const r = rig();
+    unlocked(r);
+    deferred.reject(new Error("offline"));
+    await settle();
+    expect(r.engine.playSfx("draw")).toBe(false);
+    await vi.dynamicImportSettled();
+    await settle();
+    expect(r.engine.playSfx("draw")).toBe(true);
+  });
+
+  it("dispose: a context still closing takes no sound", () => {
+    const r = rig();
+    const audio = unlocked(r);
+    audio.close.mockImplementation(() => new Promise<void>(() => {}));
+    r.engine.dispose();
+    expect(audio.state).toBe("running");
+    expect(r.engine.playSfx("draw")).toBe(false);
+    expect(r.engine.log()).toEqual([]);
+  });
+});
+
+describe("contexts that fail, close or come back", () => {
+  it("B3 a page whose AudioContext constructor throws is unsupported, and no later gesture tries it again", () => {
+    const create = vi.fn((): AudioContext => {
+      throw new Error("no audio device");
+    });
+    const r = rig({ engine: { createContext: create } });
+    expect(() => r.engine.unlock()).not.toThrow();
+    expect(r.engine.state()).toBe("unsupported");
+    r.engine.unlock();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(r.engine.contextsCreated()).toBe(0);
+  });
+
+  it("background: a context that closed before its mix was built is replaced on the next gesture", () => {
+    // The first refuses the reverb's buffer, so it has no mix and no settings subscription.
+    const contexts = [new FakeAudio({ sampleRate: 1_000 }), new FakeAudio()];
+    const [first] = contexts;
+    const r = rig({ engine: { createContext: () => must(contexts.shift(), "a context").context } });
+    expect(() => r.engine.unlock()).toThrow();
+    must(first, "the first context").state = "closed";
+    r.engine.unlock();
+    expect(r.engine.contextsCreated()).toBe(2);
+    expect(r.engine.playSfx("draw")).toBe(true);
+  });
+
+  it("background: a context the OS closed takes its lines, dips, buffers and settings subscription with it", async () => {
+    const r = rig();
+    const old = unlocked(r);
+    writeAudioSettings({ duckMusic: true });
+    old.currentTime = 100;
+    expect(r.engine.playSfx("victory")).toBe(true);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.engine.playVoice("core-008", "play", 0)).toBe(true);
+    old.state = "closed";
+
+    r.engine.unlock();
+    expect(r.engine.speaking()).toBe(false);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "dropped"]);
+    const audio = r.factory.last();
+    expect(audio).not.toBe(old);
+    const oldMaster = scheduled(buses(old).master).length;
+    writeAudioSettings({ master: 0.25 });
+    expect(scheduled(buses(old).master)).toHaveLength(oldMaster);
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(audio.decodeCalls, "decoded again, for the new context").toHaveLength(1);
+    expect(r.fetch.urls().filter((u) => u === url("core-004-play")), "from the bytes it kept").toHaveLength(1);
+    expect(scheduled(musicDuckOf(r, audio))).toEqual([cancelled(0), dipped(0), lifted(1)]);
+    expect(audio.violations).toEqual([]);
+  });
+
+  it("background: coming back to a context the OS closed builds a new one at once and tells the state listeners; a live one is kept", async () => {
+    const r = rig();
+    const heard = vi.fn();
+    r.engine.subscribeState(heard);
+    r.life.fire();
+    expect(heard, "told while still locked").toHaveBeenCalledTimes(1);
+    expect(r.factory.create).not.toHaveBeenCalled();
+
+    const audio = unlocked(r);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    heard.mockClear();
+    r.life.fire();
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(r.engine.contextsCreated()).toBe(1);
+    expect(r.engine.speaking(), "its line plays on").toBe(true);
+
+    audio.state = "closed";
+    r.life.fire();
+    expect(r.engine.contextsCreated()).toBe(2);
+    expect(r.engine.state()).toBe("suspended");
+    expect(r.engine.speaking(), "the dead context's line is gone").toBe(false);
+  });
+
+  it("background: a line left waiting when the channel freed under a hidden page starts when the page is back", async () => {
+    const r = rig();
+    unlocked(r);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    await elapse(r, 500);
+    expect(r.engine.playVoice("core-008", "play", 0)).toBe(true);
+    // Hidden without its event yet: the line ends, and nothing takes the channel.
+    r.page.visibility = "hidden";
+    await elapse(r, 600);
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "pending"]);
+    r.page.visibility = "visible";
+    r.life.fire();
+    await settle();
+    expect(voiceEntries(r).map((e) => e.outcome)).toEqual(["file", "file"]);
+  });
+
+  it("dispose: a page event that still arrives builds no context", () => {
+    const listeners: (() => void)[] = [];
+    const r = rig({
+      engine: { lifecycle: { visible: () => true, subscribe: (listener) => { listeners.push(listener); return () => {}; } } },
+    });
+    unlocked(r);
+    r.engine.dispose();
+    for (const listener of listeners) listener();
+    expect(listeners).toHaveLength(1);
+    expect(r.factory.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("a state listener that throws stops no other", () => {
+    const r = rig();
+    const heard = vi.fn();
+    r.engine.subscribeState(() => {
+      throw new Error("a listener failed");
+    });
+    r.engine.subscribeState(heard);
+    r.life.fire();
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

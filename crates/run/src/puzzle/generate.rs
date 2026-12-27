@@ -139,7 +139,7 @@ pub(super) struct ChainChecks {
     pub(super) near_misses: u32,
 }
 
-fn profile(tier: Tier) -> Profile {
+pub(super) fn profile(tier: Tier) -> Profile {
     let base = |cards, distractors| Profile {
         cards,
         distractors,
@@ -373,10 +373,10 @@ pub(super) fn deals_on(dealt: u32, nodes: u64, max_nodes: u64) -> bool {
     dealt < GENERATOR_MAX_CANDIDATES && nodes < max_nodes
 }
 
-struct Spent {
-    nodes: u64,
+pub(super) struct Spent {
+    pub(super) nodes: u64,
     /// The nodes one search may walk.
-    search_nodes: u64,
+    pub(super) search_nodes: u64,
 }
 
 impl Spent {
@@ -461,7 +461,7 @@ fn candidate(
     }
     let (goal, position, report, dealt) = if tier == Tier::Easy {
         let mut dealt = deal(pool, profile, family, rng, seed)?;
-        let (goal, position) = set_goal(dealt.position.clone(), family, tier, rng, spent)?;
+        let (goal, position) = set_goal(dealt.position.clone(), family, rng, spent)?;
         let report = spent.solve(&position, Some(goal))?;
         dealt.position = position.clone();
         (goal, position, report, dealt)
@@ -645,43 +645,38 @@ fn within(order: OrderShare, max: u32) -> bool {
     order.won * PERCENT.unsigned_abs() <= max * order.tried
 }
 
+/// `deal` serves Easy alone: its solution fills neither the lanes nor, with its distractors, the hand.
+const _: () = assert!(
+    EASY_SOLUTION_CARDS.1 <= UNIT_ZONES as usize
+        && EASY_SOLUTION_CARDS.1 + EASY_DISTRACTORS.1 <= HAND_CAP as usize
+        && EASY_DISTRACTORS.1 <= 1
+);
+
 struct Placed<'p, 'c> {
     hand: Vec<&'p Card<'c>>,
     field: Vec<&'p Card<'c>>,
     cost: i32,
-    hand_room: usize,
     field_percent: i32,
 }
 
 impl<'p, 'c> Placed<'p, 'c> {
-    fn field_room(&self) -> bool {
-        self.field.len() < UNIT_ZONES as usize
-    }
-
-    /// A hand Unit needs a free lane to be played into.
-    fn hand_takes(&self, card: &Card) -> bool {
-        let lanes = self.field.len() + self.hand.iter().filter(|held| held.unit).count();
-        self.hand.len() < self.hand_room
-            && self.cost + card.cost <= PUZZLE_MANA_MAX
-            && (!card.unit || lanes < UNIT_ZONES as usize)
+    fn affords(&self, card: &Card) -> bool {
+        self.cost + card.cost <= PUZZLE_MANA_MAX
     }
 
     fn fits(&self, card: &Card) -> bool {
-        (card.unit && self.field_room()) || self.hand_takes(card)
+        card.unit || self.affords(card)
     }
 
-    fn place(&mut self, card: &'p Card<'c>, rng: &mut Rng) -> bool {
-        if card.unit && self.field_room() && rng.int(PERCENT) < self.field_percent {
-            self.field.push(card);
-        } else if self.hand_takes(card) {
+    /// A card that `fits`: one the mana does not pay for is a Unit, so it stands on the field.
+    fn place(&mut self, card: &'p Card<'c>, rng: &mut Rng) {
+        let stands = card.unit && rng.int(PERCENT) < self.field_percent;
+        if !stands && self.affords(card) {
             self.cost += card.cost;
             self.hand.push(card);
-        } else if card.unit && self.field_room() {
-            self.field.push(card);
         } else {
-            return false;
+            self.field.push(card);
         }
-        true
     }
 }
 
@@ -728,8 +723,8 @@ fn field_entry(def_id: &str, lane: i32) -> FieldSetup {
     })
 }
 
-/// R8354000: the dealer.
-fn deal(
+/// R8354000: the dealer, Easy's.
+pub(super) fn deal(
     pool: &[Card],
     profile: Profile,
     family: GoalFamily,
@@ -743,16 +738,12 @@ fn deal(
     if family == GoalFamily::Win {
         return deal_win(&fair, profile, rng, seed);
     }
-    let count = between(rng, profile.cards).min(UNIT_ZONES as usize + profile.hand_max);
+    let count = between(rng, profile.cards);
     let distractors = between(rng, profile.distractors);
-    let hand_room = (HAND_CAP as usize)
-        .saturating_sub(distractors)
-        .min(profile.hand_max);
     let mut dealt = Placed {
         hand: Vec::new(),
         field: Vec::new(),
         cost: 0,
-        hand_room,
         field_percent: profile.field_percent,
     };
     let mut marks: BTreeSet<String> = BTreeSet::new();
@@ -768,17 +759,14 @@ fn deal(
     for (none, cards) in firsts {
         let fits: Vec<&Card> = cards.into_iter().filter(|card| dealt.fits(card)).collect();
         let card = *rng.pick(&fits).ok_or(none)?;
-        if !dealt.place(card, rng) {
-            return Err("the first card does not fit");
-        }
+        dealt.place(card, rng);
         marks.extend(card.marks.iter().cloned());
     }
     while dealt.hand.len() + dealt.field.len() < count {
         let fits: Vec<&Card> = fair.iter().copied().filter(|card| dealt.fits(card)).collect();
         let card = pick_weighted(rng, &fits, &marks).ok_or("no pool card fits the solution")?;
-        if dealt.place(card, rng) {
-            marks.extend(card.marks.iter().cloned());
-        }
+        dealt.place(card, rng);
+        marks.extend(card.marks.iter().cloned());
     }
     let Placed {
         hand, field, cost, ..
@@ -821,13 +809,8 @@ fn deal(
     }
     let priced: Vec<&Card> = fair.iter().copied().filter(|card| card.cost > 0).collect();
     let mut extra: Vec<&Card> = Vec::new();
-    for at in 0..distractors.min(HAND_CAP as usize - hand.len()) {
-        let card = if at % 2 == 0 {
-            pick_weighted(rng, &priced, &marks)
-        } else {
-            rng.pick(&priced).copied()
-        };
-        extra.push(card.ok_or("the pool holds no distractor")?);
+    for _ in 0..distractors {
+        extra.push(pick_weighted(rng, &priced, &marks).ok_or("the pool holds no distractor")?);
     }
     let draws = solution
         .iter()
@@ -884,8 +867,13 @@ fn deal(
 /// R8354000: Win's deal. A Unit that wins on its death once its side holds nothing else (Coda Aeterna) stands
 /// alone on the field, ready; the hand holds the rest of the tier's fewest solution cards, damage spells that
 /// draw and summon nothing, all to be cast; the mana pays for all of them; the enemy holds a Unit whose Attack
-/// kills it.
-fn deal_win(fair: &[&Card], profile: Profile, rng: &mut Rng, seed: &str) -> Result<Dealt, &'static str> {
+/// kills it. `set_goal` sets that side's health.
+pub(super) fn deal_win(
+    fair: &[&Card],
+    profile: Profile,
+    rng: &mut Rng,
+    seed: &str,
+) -> Result<Dealt, &'static str> {
     let winners: Vec<&Card> = fair
         .iter()
         .copied()
@@ -958,7 +946,6 @@ fn deal_win(fair: &[&Card], profile: Profile, rng: &mut Rng, seed: &str) -> Resu
                     .map(|(card, lane)| field_entry(&card.def.id, *lane))
                     .collect(),
             ),
-            health: Some(PUZZLE_DEAL_HEALTH),
             ..SideSetup::default()
         },
     };
@@ -969,12 +956,8 @@ fn deal_win(fair: &[&Card], profile: Profile, rng: &mut Rng, seed: &str) -> Resu
 }
 
 /// R8354001: Easy's slack.
-fn slack(tier: Tier, rng: &mut Rng) -> i32 {
-    if tier == Tier::Easy {
-        rng.int(EASY_GOAL_SLACK + 1)
-    } else {
-        0
-    }
+pub(super) fn slack(rng: &mut Rng) -> i32 {
+    rng.int(EASY_GOAL_SLACK + 1)
 }
 
 fn in_bounds(health: i32) -> Result<i32, &'static str> {
@@ -985,11 +968,10 @@ fn in_bounds(health: i32) -> Result<i32, &'static str> {
     }
 }
 
-/// R8354001: the goal set at the optimum.
-fn set_goal(
+/// R8354001: an Easy goal, set at the optimum less its slack.
+pub(super) fn set_goal(
     mut position: GamePosition,
     family: GoalFamily,
-    tier: Tier,
     rng: &mut Rng,
     spent: &mut Spent,
 ) -> Result<(Goal, GamePosition), &'static str> {
@@ -999,11 +981,10 @@ fn set_goal(
             let mut measure = position.clone();
             measure.p2.health = Some(PUZZLE_HEALTH_MAX);
             let most = best(&spent.solve(&measure, None)?)?.enemy_damage;
-            let armor = position.p2.armor.unwrap_or(0);
-            if most - armor < 1 {
+            if most < 1 {
                 return Err("no line damages the enemy hero");
             }
-            position.p2.health = Some(in_bounds((most - armor - slack(tier, rng)).max(1))?);
+            position.p2.health = Some(in_bounds((most - slack(rng)).max(1))?);
             Ok((Goal::Lethal, position))
         }
         GoalFamily::Survive => {
@@ -1014,7 +995,7 @@ fn set_goal(
             if least < 1 {
                 return Err("some line lets no damage through");
             }
-            position.p1.health = Some(in_bounds(least + 1 + slack(tier, rng))?);
+            position.p1.health = Some(in_bounds(least + 1 + slack(rng))?);
             Ok((Goal::Survive, position))
         }
         GoalFamily::ReachHealth => {
@@ -1023,7 +1004,7 @@ fn set_goal(
             if most <= start {
                 return Err("no line heals the solver's hero");
             }
-            let n = (most - slack(tier, rng)).max(start + 1);
+            let n = (most - slack(rng)).max(start + 1);
             Ok((Goal::ReachHealth { n }, position))
         }
         GoalFamily::ClearBoard => {

@@ -15,8 +15,8 @@ use crate::rules::fixtures::harness::{
     sink_for, slot,
 };
 use crate::rules::fixtures::meditative_riders::{
-    GRANT_KEY, LOG_LANE, RIDER_SCRIPTS, bearer, book, closed_mic, ear, fuser, granter, log_card, mind, notes,
-    open_mic, riders_catalog, waiting,
+    GRANT_KEY, LOG_LANE, RIDER_SCRIPTS, TELL_KEY, bearer, book, closed_mic, ear, fuser, granter, log_card,
+    mind, notes, open_mic, riders_catalog, teller, waiting,
 };
 
 fn register() {
@@ -292,6 +292,48 @@ fn r1107_granted_death_runs_after_own_for_controller_at_death() {
     let mut sink = sink_for(&mut state);
     state_check(&mut sink);
     assert_eq!(notes(sink.state), vec!["own".to_string(), "granted".to_string()]);
+}
+
+/// What `teller`'s grant notes as its bearer dies, granted with `grant` over its key.
+fn told(seed: &str, grant: Value) -> Vec<String> {
+    let mut state = playing(seed);
+    let target = put_at(&mut state, &mind.id, slot(P1, Row::Units, 1));
+    let mut args = grant;
+    args["instanceId"] = json!(target.id);
+    args["grant"] = json!(TELL_KEY);
+    run(&mut state, grant_ability(json_as(args)));
+    live_mut(&mut state, &target.id).marked_destroyed = Some(true);
+    let mut sink = sink_for(&mut state);
+    state_check(&mut sink);
+    notes(sink.state)
+}
+
+/// R5696000: the running Death's granter is the card that granted it, on the face it granted with, not its bearer.
+#[test]
+fn r5696000_a_granted_death_names_its_granter() {
+    let teller_id = &teller.id;
+    assert_eq!(
+        told("told-by", json!({ "params": { "told": 9 } })),
+        vec![format!("{teller_id} base 9")]
+    );
+    assert_eq!(
+        told(
+            "told-by-radiant",
+            json!({ "radiant": true, "params": { "told": 9 } })
+        ),
+        vec![format!("{teller_id} radiant 9")]
+    );
+}
+
+/// R5696000 (ME-GRANT): a grant that carries no number for a key reads the granter's face, by that key.
+#[test]
+fn r5696000_a_grant_without_numbers_reads_its_granters_face() {
+    let teller_id = &teller.id;
+    assert_eq!(told("face", json!({})), vec![format!("{teller_id} base 3")]);
+    assert_eq!(
+        told("face-radiant", json!({ "radiant": true })),
+        vec![format!("{teller_id} radiant 5")]
+    );
 }
 
 /// R1107 (MD-D13): a copy and a Vanilla keep the grant.

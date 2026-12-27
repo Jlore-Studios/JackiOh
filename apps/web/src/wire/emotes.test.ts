@@ -2,7 +2,7 @@
 // engine's `SEAT_EMOTE_LIMITS` (CLAUDE.md rule 9) and the pure predicates over it. One `it` per rule,
 // with the engine config's own numbers.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   EMOTE_COOLDOWN_MS,
@@ -105,6 +105,22 @@ describe("portraits", () => {
     expect(isPortraitId(null)).toBe(false);
   });
 
+  // The module is imported afresh inside the test: a mutant of a module-level value is on only by then.
+  it("R641 names each portrait's card and voice", async () => {
+    vi.resetModules();
+    const { DEFAULT_PORTRAIT, PORTRAITS } = await import("./emotes.ts");
+    expect(DEFAULT_PORTRAIT).toBe("vanilla");
+    expect(Object.keys(PORTRAITS)).toEqual([...PORTRAIT_IDS]);
+    expect(PORTRAITS).toEqual({
+      vanilla: { cardName: "Mr. Vanilla", flavour: "Flat, polite, unbothered" },
+      gary: { cardName: "Gary the Gambler", flavour: "Fast-talking card sharp" },
+      timmy: { cardName: "Tempo Timmy", flavour: "Hyper, rushed" },
+      dfender: { cardName: "Big D-fender", flavour: "Low, steady bodyguard" },
+      felinors: { cardName: "Duplicating Felinors", flavour: "Two cats talking at once" },
+      shredder: { cardName: "Jlockeed Shredder-10", flavour: "Robot, all caps" },
+    });
+  });
+
   it("reads a saved null as the default portrait", () => {
     expect(portraitOrDefault(null)).toBe(DEFAULT_PORTRAIT);
     expect(portraitOrDefault(undefined)).toBe(DEFAULT_PORTRAIT);
@@ -119,8 +135,11 @@ describe("portraits", () => {
 });
 
 describe("seat limits", () => {
-  it("is the engine config's three numbers", () => {
-    expect(SEAT_EMOTE_LIMITS).toEqual({
+  it("is the engine config's three numbers", async () => {
+    vi.resetModules();
+    const fresh = await import("./emotes.ts");
+    expect(fresh.SEAT_EMOTE_LIMITS).toEqual(SEAT_EMOTE_LIMITS);
+    expect(fresh.SEAT_EMOTE_LIMITS).toEqual({
       cooldownMs: EMOTE_COOLDOWN_MS,
       windowMs: EMOTE_WINDOW_MS,
       windowMax: EMOTE_WINDOW_MAX,

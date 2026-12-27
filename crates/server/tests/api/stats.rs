@@ -5290,6 +5290,9 @@ mod r4676000_extended_stats {
         assert_eq!(field("uses"), [&Value::Null, &json!(2.0), &json!(1.0)]);
         assert_eq!(field("options"), [&Value::Null, &json!(["deal damage"]), &json!(["opponent discards"])]);
         assert_eq!(activated[0]["label"], json!("Never activated"));
+        // An ability used with an option reads by the option, not by the ability's words.
+        assert_eq!(activated[1]["label"], json!("deal damage"));
+        assert_eq!(activated[2]["label"], json!("opponent discards"));
         // Never using it is no choice to read the others against, nor one with a tier.
         assert_eq!((&activated[0]["tier"], &activated[0]["adjustedWinRate"]), (&Value::Null, &Value::Null));
         let rate = |at: usize| activated[at]["adjustedWinRate"].as_f64().expect("a rate");

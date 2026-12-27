@@ -26,7 +26,7 @@
 //
 // Pure: no DOM, no React, no state of its own.
 
-import type { ActionBody, PlayerView } from "@jackioh/shared";
+import type { ActionBody, CardView, PlayerView } from "@jackioh/shared";
 import { RANDOM_ATTACK_TARGET } from "@jackioh/engine/config";
 
 import {
@@ -113,12 +113,17 @@ function dropSetFor(view: PlayerView, legal: readonly ActionBody[], lifted: Inte
   return highlightFor(view, legal, lifted).glow ?? new Set<string>();
 }
 
+/** The viewer's own hand card, as the view shows it. */
+function heldCard(view: PlayerView, instanceId: string): CardView | undefined {
+  const hand = view.you.hand;
+  return Array.isArray(hand) ? hand.find((card) => card.instanceId === instanceId) : undefined;
+}
+
 /** R5705000: what `legal` and the view say of this hand card's Trade, read and never decided (CLAUDE.md rule 7). */
 function tradeDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId: string): TradeDrop | undefined {
   const action = legal.find((body): body is TradeBody => body.type === "trade" && body.instanceId === instanceId);
   if (action !== undefined) return { action };
-  const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
-  const reason = hand.find((card) => card.instanceId === instanceId)?.tradeReason;
+  const reason = heldCard(view, instanceId)?.tradeReason;
   return reason === undefined ? undefined : { reason };
 }
 
@@ -126,8 +131,7 @@ function tradeDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId
 function disenchantDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId: string): DisenchantDrop | undefined {
   const action = legal.find((body): body is DisenchantBody => body.type === "disenchant" && body.instanceId === instanceId);
   if (action !== undefined) return { action };
-  const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
-  const reason = hand.find((card) => card.instanceId === instanceId)?.disenchantReason;
+  const reason = heldCard(view, instanceId)?.disenchantReason;
   return reason === undefined ? undefined : { reason };
 }
 

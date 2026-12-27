@@ -960,11 +960,8 @@ fn card_variants(app: &App, report: &WindowedReport, id: &str, face: StatsFace) 
             uses: row.uses_per_game(face),
             key: row.key,
             games: i64::from(figures.games),
-            share: if played > 0 {
-                round_share(f64::from(seen.games) / f64::from(played))
-            } else {
-                0.0
-            },
+            // A choice's games are among the card's plays, so `played` is no less than them here.
+            share: round_share(f64::from(seen.games) / f64::from(played.max(1))),
             adjusted_win_rate: figures.adjusted.map(|(rate, _)| rate),
             adjusted_low: figures.adjusted.map(|(_, (low, _))| low),
             adjusted_high: figures.adjusted.map(|(_, (_, high))| high),

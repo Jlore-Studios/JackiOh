@@ -250,6 +250,8 @@ type VoiceLine = {
 
 type VoiceChannel = {
   line: VoiceLine;
+  /** The context and mix it plays on: teardownClosed frees the channel before it drops them. */
+  graph: Graph;
   phase: "loading" | "waiting" | "playing" | "speaking";
   /** now() when it took the channel, in ms. */
   since: number;
@@ -259,14 +261,20 @@ type VoiceChannel = {
   stop: (() => void) | null;
   /** R5633000: VOICE_FADE_S, or SCOPE_CLOSE_FADE_S on scope close. */
   fadeS: number;
-  /** The music dip this line booked (R631), null until it books one or once it is lifted. */
+  /** The music dip this line booked (R631), null until it books one. */
   musicDip: Dip | null;
-  /** Whether this line holds the effects' dip (R669); cleared once it is lifted. */
+  /** Whether this line holds the effects' dip (R669). */
   sfxDipped: boolean;
 };
 
-/** A music dip's span in context seconds; `duck` keeps the live ones so a lift can rebuild the rest. */
-type Dip = { start: number; end: number };
+/**
+ * A music dip's span in context seconds; `duck` keeps the live ones so a lift can rebuild the rest.
+ * `orphan`: its line was replaced by a cut-in, so it holds only until the new line books its own.
+ */
+type Dip = { start: number; end: number; orphan: boolean };
+
+/** A context and the mix built on it. */
+type Graph = { ctx: AudioContext; buses: Mix };
 
 /** The concrete browser engine exposes the crowd bus; generic test sinks remain plain AudioEngine. */
 export type MatchFeelAudioEngine = AudioEngine & {
@@ -317,11 +325,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         item.scope,
       );
     }
-    if (heldPreload !== null) {
-      const held = heldPreload;
-      heldPreload = null;
-      preloadVoices(held);
-    }
+    runHeldPreload();
   }
 
   function setSfx(recipes: SfxRecipes): void {
@@ -334,9 +338,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   void loadSfx().catch(() => {});
 
   let ctx: AudioContext | null = null;
-  let buses: Mix | null = null;
+  /** `ctx` and its mix; null while there is no context, or its mix could not be built. */
+  let graph: Graph | null = null;
   let created = 0;
-  let broken = false;
+  /** No Web Audio on this page, or its constructor threw. */
+  let broken = factory === null;
   let disposed = false;
   let unsubscribe: (() => void) | null = null;
 
@@ -364,9 +370,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   /** The live music dips: a voice line's, a sting's, a card effect's. */
   // Stryker disable next-line ArrayDeclaration: duck() filters it before any read
   let musicDips: Dip[] = [];
-  /** Music dips of lines a cut-in replaced: kept until the new line books its own, then dropped. */
-  // Stryker disable next-line ArrayDeclaration: dropOrphanDips recomputes the same duckUntil
-  let orphanDips: Dip[] = [];
   /** R669: the context time the effects' duck under a voice line lets go at. */
   let sfxDuckUntil = 0;
   let waiting: VoiceLine[] = [];
@@ -414,7 +417,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   /* state */
 
   function state(): AudioState {
-    if (factory === null || broken) return "unsupported";
+    if (broken) return "unsupported";
     if (disposed) return "closed";
     if (ctx === null) return "locked";
     const s: string = ctx.state;
@@ -425,13 +428,14 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /** Only a running context advances its clock, so only then may anything be scheduled on it. */
   function running(): boolean {
-    return ctx !== null && ctx.state === "running";
+    return state() === "running";
   }
 
   /* graph */
 
-  function applySettings(s: AudioSettings): void {
-    if (ctx === null || buses === null || disposed) return;
+  function applySettings({ ctx, buses }: Graph, s: AudioSettings): void {
+    // The store tells a copy of its subscribers, so one told earlier may have disposed the engine.
+    if (disposed) return;
     const levels = mixLevels(s);
     const t = ctx.currentTime;
     buses.master.gain.setTargetAtTime(levels.master, t, GAIN_SMOOTHING_S);
@@ -473,18 +477,18 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   function createFresh(): void {
-    const make = factory;
-    if (make === null) return;
     try {
-      ctx = make();
+      // unlock() stops at `broken` without a factory, and a closed context came from one.
+      ctx = factory!();
     } catch {
       broken = true;
       ctx = null;
       return;
     }
     created += 1;
-    buses = buildMix(ctx, readAudioSettings());
-    unsubscribe = subscribeAudioSettings(applySettings);
+    const fresh: Graph = { ctx, buses: buildMix(ctx, readAudioSettings()) };
+    graph = fresh;
+    unsubscribe = subscribeAudioSettings((s) => applySettings(fresh, s));
     notifyState();
   }
 
@@ -494,30 +498,29 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     unsubscribe = null;
     silenceVoice();
     duckUntil = 0;
+    // Stryker disable next-line ArrayDeclaration: duck() filters it before any read
     musicDips = [];
-    orphanDips = [];
     sfxDuckUntil = 0;
+    // Stryker disable next-line ArrayDeclaration: filtered before every count
     sfxEnds = [];
     // The decoded voice buffers belong to the dead context; the compressed bytes stay cached.
     decoded.clear();
     ctx = null;
-    buses = null;
+    graph = null;
   }
 
   function unlock(): void {
-    if (factory === null || broken || disposed) return;
+    if (broken || disposed) return;
     void loadSoundTables().then(onTablesLoaded).catch(() => {});
     // #4428: the first gesture is the backstop that starts the recipes no earlier kick did.
     void loadSfx().then(setSfx).catch(() => {});
     if (ctx !== null && ctx.state === "closed") teardownClosed();
     if (ctx === null) createFresh();
+    // The constructor threw.
+    if (ctx === null) return;
     // A view that arrived while locked held its voice keys (B1); fetch them now a context exists.
-    if (ctx !== null && heldPreload !== null) {
-      const held = heldPreload;
-      heldPreload = null;
-      preloadVoices(held);
-    }
-    if (ctx === null || ctx.state === "running") return;
+    runHeldPreload();
+    if (ctx.state === "running") return;
     try {
       void ctx.resume().then(notifyState, () => {});
     } catch {
@@ -526,14 +529,14 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     playSilentFrame(ctx);
   }
 
-  function onLifecycle(): void {
+  function onLifecycle(page: LifecyclePort): void {
     try {
       if (disposed) return;
-      if (lifecycle === null || !lifecycle.visible()) {
+      if (!page.visible()) {
         silenceVoice();
         return;
       }
-      if (factory !== null && ctx !== null && ctx.state === "closed") {
+      if (ctx !== null && ctx.state === "closed") {
         teardownClosed();
         createFresh();
       }
@@ -545,12 +548,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   /** R631: dips the music bus for `lengthS` from `startAt`; overlapping ducks hold until the last ends. */
-  function duck(startAt: number, lengthS: number): Dip | null {
-    if (ctx === null || buses === null || !readAudioSettings().duckMusic) return null;
+  function duck({ ctx, buses }: Graph, startAt: number, lengthS: number): Dip | null {
+    if (!readAudioSettings().duckMusic) return null;
     const gain = buses.musicDuck.gain;
     const now0 = ctx.currentTime;
     const t = Math.max(now0, startAt);
-    const dip: Dip = { start: t, end: t + lengthS };
+    const dip: Dip = { start: t, end: t + lengthS, orphan: false };
+    // Stryker disable next-line MethodExpression,ConditionalExpression,EqualityOperator: this only bounds the list, as an ended dip left in it is filtered by liftDips and outbid in duckUntil's max (a live one dropped: the ArrowFunction mutant, which the R631 sting tests kill)
     musicDips = musicDips.filter((d) => d.end > now0);
     musicDips.push(dip);
     duckUntil = Math.max(duckUntil, dip.end);
@@ -562,10 +566,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /** R631: the new line of a cut-in has booked its own dip, so the cut line's no longer holds the music down. */
   function dropOrphanDips(): void {
-    if (orphanDips.length === 0) return;
-    const gone = orphanDips;
-    orphanDips = [];
-    musicDips = musicDips.filter((d) => !gone.includes(d));
+    musicDips = musicDips.filter((d) => !d.orphan);
     duckUntil = musicDips.reduce((m, d) => Math.max(m, d.end), 0);
   }
 
@@ -575,23 +576,18 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
    * (a sting, a card effect) still needs, and not at all while one is due.
    */
   function liftDips(ch: VoiceChannel): void {
-    const c = ctx;
-    const b = buses;
+    const { ctx, buses } = ch.graph;
     const own = ch.musicDip;
-    const hadSfx = ch.sfxDipped;
-    ch.musicDip = null;
-    ch.sfxDipped = false;
-    if (c === null || b === null) return;
-    const t = c.currentTime;
-    if (hadSfx) {
-      const gain = b.sfxDuck.gain;
+    const t = ctx.currentTime;
+    if (ch.sfxDipped) {
+      const gain = buses.sfxDuck.gain;
       gain.cancelScheduledValues(t);
       gain.setTargetAtTime(1, t, SFX_DUCK_RELEASE_TC_S);
       sfxDuckUntil = t;
     }
     if (own === null) return;
     musicDips = musicDips.filter((d) => d !== own && d.end > t);
-    const gain = b.musicDuck.gain;
+    const gain = buses.musicDuck.gain;
     gain.cancelScheduledValues(t);
     const first = musicDips.reduce((m, d) => Math.min(m, d.start), Infinity);
     if (musicDips.length === 0) {
@@ -609,8 +605,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   /** R669: dips the effects for a voice line's `lengthS` from `startAt`, held as `duck` holds. */
-  function duckSfx(startAt: number, lengthS: number): void {
-    if (ctx === null || buses === null) return;
+  function duckSfx({ ctx, buses }: Graph, startAt: number, lengthS: number): void {
     const gain = buses.sfxDuck.gain;
     const t = Math.max(ctx.currentTime, startAt);
     sfxDuckUntil = Math.max(sfxDuckUntil, t + lengthS);
@@ -619,13 +614,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     gain.setTargetAtTime(1, sfxDuckUntil, SFX_DUCK_RELEASE_TC_S);
   }
 
-  function sfxInput(c: AudioContext, b: Mix, pan: number | undefined): { input: AudioNode; extra: AudioNode | null } {
-    if (pan === undefined || pan === 0 || !Number.isFinite(pan)) {
-      return { input: b.sfx, extra: null };
+  function sfxInput({ ctx, buses }: Graph, pan: number): { input: AudioNode; extra: AudioNode | null } {
+    if (pan === 0 || !Number.isFinite(pan)) {
+      return { input: buses.sfx, extra: null };
     }
-    const panner = c.createStereoPanner();
+    const panner = ctx.createStereoPanner();
     panner.pan.value = Math.max(-1, Math.min(1, pan));
-    panner.connect(b.sfx);
+    panner.connect(buses.sfx);
     return { input: panner, extra: panner };
   }
 
@@ -633,13 +628,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   function pushLog(entry: PlayedCue): void {
     entries.push(entry);
-    if (entries.length > LOG_LIMIT) entries.splice(0, entries.length - LOG_LIMIT);
+    // Below the limit the count is negative, which removes nothing.
+    entries.splice(0, entries.length - LOG_LIMIT);
   }
 
   function setOutcome(line: VoiceLine, outcome: VoiceOutcome): void {
     const next: VoiceEntry = { ...line.entry, outcome };
-    const index = entries.indexOf(line.entry);
-    if (index >= 0) entries[index] = next;
+    entries = entries.map((entry) => (entry === line.entry ? next : entry));
     line.entry = next;
   }
 
@@ -647,12 +642,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   // #4682: the hidden-tab carve-out is caller-scoped, not id-scoped, so a set-piece bed's
   // `clockTick` through the director stays silent while hidden.
-  function accepting(alarm?: boolean): boolean {
-    if (ctx === null || buses === null || disposed) return false;
-    if (ctx.state === "closed") return false;
-    if (readAudioSettings().muted) return false;
-    if (visibility() === "hidden" && !alarm) return false;
-    return true;
+  /** The live context and mix while cues are accepted, else null. */
+  function accepting(alarm?: boolean): Graph | null {
+    if (graph === null || disposed) return null;
+    if (graph.ctx.state === "closed") return null;
+    if (readAudioSettings().muted) return null;
+    if (visibility() === "hidden" && !alarm) return null;
+    return graph;
   }
 
   /* sfx */
@@ -665,7 +661,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     scope: ScopeRec | null = null,
   ): boolean {
     try {
-      if (!accepting(options?.alarm) || ctx === null || buses === null) return false;
+      const live = accepting(options?.alarm);
+      if (live === null) return false;
       // #4428: before the recipes land the cue is skipped, not queued: an sfx is timed to an
       // animation, so sounding late is worse than silence.
       const recipes = loadedSfx;
@@ -686,35 +683,37 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         return true;
       }
 
-      // A field tap is a fidget surface: every tap sounds, even faster than the retrigger guard.
       const rapid = RAPID_SFX.has(id);
       // R3334000: a run's scheduled sound is guarded at the time it sounds; every other at the time it is sent.
       // R506: the alarm's beats may be sent two at once while hidden, each delayed to its second, so
       // they are guarded when each sounds; caller-scoped like #4682, others keep the send-time guard.
       const sounds = SCHEDULED_SFX.has(id) || options?.alarm === true || options?.guardWhenSounding === true ? t + delay : t;
-      const last = lastSfxAt.get(id);
-      if (!rapid && last !== undefined && Math.abs(sounds - last) < SFX_RETRIGGER_MS) return false;
+      // NaN, for an id never guarded, is within no window.
+      const last = lastSfxAt.get(id) ?? Number.NaN;
+      if (Math.abs(sounds - last) < SFX_RETRIGGER_MS) return false;
       sfxEnds = sfxEnds.filter((end) => end > t);
       if (!rapid && sfxEnds.length >= SFX_MAX_VOICES) return false;
 
+      const { ctx } = live;
       const cue = ctx.createGain();
       cue.gain.value = spec.gain * (params?.quiet === true ? QUIET_SFX_GAIN : 1) * trimOf(params);
       // R5633000: a scope's cues are tracked so close() can ramp the ones still sounding to silence.
       if (scope !== null) scope.cues.add(cue);
-      const { input, extra } = sfxInput(ctx, buses, params?.pan);
+      const { input, extra } = sfxInput(live, params?.pan ?? 0);
       cue.connect(input);
       const lengthMs = spec.recipe(ctx, cue, ctx.currentTime + delay / 1000, params ?? {}) * 1000;
 
+      // A field tap is a fidget surface: every tap sounds, even faster than the retrigger guard, and
+      // its short voices stay out of the gameplay polyphony budget.
       if (!rapid) {
         lastSfxAt.set(id, sounds);
-        // A field tap's short voices stay out of the gameplay polyphony budget.
         sfxEnds.push(t + delay + lengthMs);
       }
-      if (MUSIC_DUCK_SFX.includes(id) && sfxHeard()) duck(ctx.currentTime + delay / 1000, lengthMs / 1000);
+      if (MUSIC_DUCK_SFX.includes(id) && sfxHeard()) duck(live, ctx.currentTime + delay / 1000, lengthMs / 1000);
       later(delay + lengthMs + DISCONNECT_GRACE_MS, () => {
-        cue.disconnect();
-        extra?.disconnect();
         scope?.cues.delete(cue);
+        extra?.disconnect();
+        cue.disconnect();
       });
       pushLog(logged());
       return true;
@@ -736,13 +735,18 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     scope: ScopeRec | null = null,
   ): GainNode[] | null | false {
     try {
-      if (!accepting() || ctx === null || buses === null) return false;
-      if (defId === HIDDEN_DEF_ID) return false;
+      const live = accepting();
+      if (live === null) return false;
       const recipes = loadedSfx;
-      if (loadedLines === null || recipes === null) {
-        if (recipes === null) void loadSfx().then(setSfx).catch(() => {});
+      if (
+        recipes === null ||
+        // Stryker disable next-line ConditionalExpression: false is equivalent, as effectsFor(null) throws into the catch, which refuses it too
+        loadedLines === null
+      ) {
+        void loadSfx().then(setSfx).catch(() => {});
         return false;
       }
+      // None for the hidden sentinel (voiceData.ts's entryFor).
       const found = effectsFor(loadedLines, defId, hook);
       const first = found[0];
       if (first === undefined) return false;
@@ -754,14 +758,14 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         return null;
       }
 
-      const last = lastEffectAt.get(first.name);
-      if (last !== undefined && t - last < SFX_RETRIGGER_MS) return false;
+      const last = lastEffectAt.get(first.name) ?? Number.NaN;
+      if (t - last < SFX_RETRIGGER_MS) return false;
       sfxEnds = sfxEnds.filter((end) => end > t);
       if (sfxEnds.length >= SFX_MAX_VOICES) return false;
 
-      const cues: GainNode[] = [];
+      const { ctx, buses } = live;
       let at = delay;
-      for (const { name, effect } of found) {
+      return found.map(({ name, effect }) => {
         const cue = ctx.createGain();
         cue.gain.value = recipes.SFX[effect.sfx].gain * effect.gain;
         // R5633000: tracked like playSfx's cues, so the scope that booked them can silence them.
@@ -773,16 +777,15 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
         lastEffectAt.set(name, t);
         sfxEnds.push(t + at + lengthMs);
-        if (sfxHeard()) duck(startAt, lengthMs / 1000);
+        if (sfxHeard()) duck(live, startAt, lengthMs / 1000);
         later(at + lengthMs + DISCONNECT_GRACE_MS, () => {
-          cue.disconnect();
           scope?.cues.delete(cue);
+          cue.disconnect();
         });
         pushLog(logged(name, at));
-        cues.push(cue);
         at += Math.round(lengthMs) + EFFECT_SEQUENCE_GAP_MS;
-      }
-      return cues;
+        return cue;
+      });
     } catch {
       return false;
     }
@@ -793,8 +796,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   /** Fades out a pick-up's effects (their sources run on, silent, to their own ends). */
-  function fadeEffect(cues: readonly GainNode[]): void {
-    if (ctx === null) return;
+  function fadeEffect({ ctx }: Graph, cues: readonly GainNode[]): void {
     const t = ctx.currentTime;
     for (const cue of cues) {
       try {
@@ -808,9 +810,16 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   function playPickup(defId: string, scope: ScopeRec | null = null): boolean {
     try {
-      if (!accepting() || ctx === null) return false;
+      const live = accepting();
+      if (live === null) return false;
       if (defId === HIDDEN_DEF_ID) return false;
-      if (loadedLines === null || loadedManifest === null) return false;
+      if (
+        loadedManifest === null ||
+        // Stryker disable next-line ConditionalExpression: false is equivalent, as effectsFor(null) throws into the catch, which refuses it too
+        loadedLines === null
+      ) {
+        return false;
+      }
       const hasEffect = effectsFor(loadedLines, defId, "attack").length > 0;
       // R5188000: one line of an attack pool, by the engine's own cosmetic random (a single line draws nothing).
       const line = pickLine(loadedLines, defId, "attack", random) ?? "attack";
@@ -823,7 +832,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       lastPickupAt = t;
 
       // The last pick-up's effect fades; its line goes unless this one's cuts in (no `speaking` flicker).
-      if (pickupEffect !== null) fadeEffect(pickupEffect);
+      if (pickupEffect !== null) fadeEffect(live, pickupEffect);
       pickupEffect = null;
       if (!hasLine && channel !== null && channel.line.priority === VOICE_PRIORITY.pickup) {
         cut(channel);
@@ -832,7 +841,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
 
       const effect = hasEffect ? startEffect(defId, "attack", 0, scope) : false;
-      if (effect !== false && effect !== null) pickupEffect = effect;
+      if (effect !== false) pickupEffect = effect;
       const voiced =
         hasLine && requestVoice(defId, line, hasEffect ? CARD_EFFECT_DELAY_MS : 0, VOICE_PRIORITY.pickup, scope);
       return effect !== false || voiced;
@@ -1088,10 +1097,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   function cut(ch: VoiceChannel, keepDips = false): void {
     if (channel !== ch) return;
     if (!keepDips) liftDips(ch);
-    else if (ch.musicDip !== null) {
-      orphanDips.push(ch.musicDip);
-      ch.musicDip = null;
-    }
+    else if (ch.musicDip !== null) ch.musicDip.orphan = true;
     // Not `setChannel`: `begin` or `silenceVoice` reports next, so a cut-in never flickers `speaking`.
     channel = null;
     if (ch.phase === "loading" || ch.phase === "waiting") setOutcome(ch.line, "dropped");
@@ -1118,7 +1124,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   /** The waiting line to start next: the most important, then the oldest; stale ones are dropped. */
   function startNext(): void {
     // A hidden-page timer must not take the channel; the visible pass pumps the queue.
-    if (!accepting()) return;
+    if (accepting() === null) return;
     if (channel !== null || waiting.length === 0) return;
     const t = now();
     const fresh: VoiceLine[] = [];
@@ -1151,12 +1157,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       speech.cancel();
     };
     setOutcome(ch.line, "speech");
-    if (ctx !== null) {
-      dropOrphanDips();
-      ch.musicDip = duck(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
-      duckSfx(ctx.currentTime, VOICE_SPEECH_MAX_MS / 1000);
-      ch.sfxDipped = true;
-    }
+    const startAt = ch.graph.ctx.currentTime;
+    dropOrphanDips();
+    ch.musicDip = duck(ch.graph, startAt, VOICE_SPEECH_MAX_MS / 1000);
+    duckSfx(ch.graph, startAt, VOICE_SPEECH_MAX_MS / 1000);
+    ch.sfxDipped = true;
     later(VOICE_SPEECH_MAX_MS, () => release(ch));
     const volume = Math.min(1, Math.max(0, settings.master * settings.voice));
     try {
@@ -1177,19 +1182,14 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   function startFile(ch: VoiceChannel, buffer: AudioBuffer): void {
-    const c = ctx;
-    const b = buses;
-    if (c === null || b === null) {
-      finish(ch, "failed");
-      return;
-    }
+    const { ctx: c, buses } = ch.graph;
     const line = ch.line;
     const source = c.createBufferSource();
     source.buffer = buffer;
     const trim = c.createGain();
     trim.gain.value = line.spoken?.persona.gain ?? 1;
     source.connect(trim);
-    trim.connect(b.voice);
+    trim.connect(buses.voice);
     const span = audibleSpan(buffer);
     const startAt = Math.max(c.currentTime, line.requestCtxTime + line.delayMs / 1000);
     const lengthMs = Math.max(0, (startAt - c.currentTime) * 1000) + span.lengthS * 1000;
@@ -1211,8 +1211,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     };
     source.start(startAt, span.offsetS, span.lengthS);
     dropOrphanDips();
-    ch.musicDip = duck(startAt, span.lengthS);
-    duckSfx(startAt, span.lengthS);
+    ch.musicDip = duck(ch.graph, startAt, span.lengthS);
+    duckSfx(ch.graph, startAt, span.lengthS);
     ch.sfxDipped = true;
     setOutcome(line, "file");
     later(lengthMs, () => release(ch));
@@ -1238,9 +1238,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   function begin(line: VoiceLine): void {
-    if (!accepting()) return;
+    const live = accepting();
+    if (live === null) return;
     const ch: VoiceChannel = {
       line,
+      graph: live,
       phase: line.hasFile ? "loading" : "waiting",
       since: now(),
       until: null,
@@ -1353,18 +1355,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     scope: ScopeRec | null,
   ): boolean {
     try {
-      if (
-        !accepting() ||
-        // Stryker disable next-line ConditionalExpression: accepting() is already false while ctx is null; this narrows ctx for TypeScript
-        ctx === null
-      ) {
-        return false;
-      }
+      if (accepting() === null) return false;
       if (!voiceWanted()) return false;
       if (defId === HIDDEN_DEF_ID) return false;
       const delay = delayMs ?? 0;
       const rank = priority ?? VOICE_PRIORITY.play;
-      return queueOrPlayVoice(defId, lineKind, delay, rank, now(), ctx.currentTime, scope);
+      // accepting() holds a context.
+      return queueOrPlayVoice(defId, lineKind, delay, rank, now(), ctx!.currentTime, scope);
     } catch {
       return false;
     }
@@ -1405,15 +1402,20 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
   }
 
+  /** Runs the preload that was held, if any; preloadVoices holds it again while it still cannot run. */
+  function runHeldPreload(): void {
+    const held = heldPreload;
+    heldPreload = null;
+    // Stryker disable next-line ConditionalExpression: true is equivalent, as preloadVoices(null) throws inside its own try before it changes anything (false: the B58 held-preload tests)
+    if (held !== null) preloadVoices(held);
+  }
+
   function setBusy(next: boolean): void {
     try {
       if (busy === next) return;
       busy = next;
       if (busy || disposed) return;
-      const held = heldPreload;
-      heldPreload = null;
-      // Stryker disable next-line ConditionalExpression: true is equivalent, as preloadVoices(null) throws inside its own try before it changes anything (false: the B58 held-preload tests)
-      if (held !== null) preloadVoices(held);
+      runHeldPreload();
       pumpPrefetch();
     } catch {
       // Background loading is best effort.
@@ -1535,7 +1537,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
   }
 
-  const unsubscribeLifecycle = lifecycle?.subscribe(onLifecycle) ?? null;
+  const unsubscribeLifecycle = lifecycle?.subscribe(() => onLifecycle(lifecycle)) ?? null;
 
   return {
     state,
@@ -1562,30 +1564,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       };
     },
     musicOutput: () =>
-      buses === null ||
-      disposed ||
-      // Stryker disable next-line ConditionalExpression: ctx is null only while buses is too (createFresh sets ctx before buses, teardownClosed clears both); this narrows ctx for TypeScript
-      ctx === null
-        ? null
-        : { context: ctx, input: buses.music },
+      graph === null || disposed ? null : { context: graph.ctx, input: graph.buses.music },
     // R3332002, R4512000: closed while the page is hidden.
     sfxOutput: () =>
-      buses === null ||
-      disposed ||
-      visibility() === "hidden" ||
-      // Stryker disable next-line ConditionalExpression: as in musicOutput
-      ctx === null
-        ? null
-        : { context: ctx, input: buses.sfx },
+      graph === null || disposed || visibility() === "hidden" ? null : { context: graph.ctx, input: graph.buses.sfx },
     // R4512000: closed while the page is hidden.
     crowdOutput: () =>
-      buses === null ||
-      disposed ||
-      visibility() === "hidden" ||
-      // Stryker disable next-line ConditionalExpression: as in musicOutput
-      ctx === null
-        ? null
-        : { context: ctx, crowd: buses.crowd },
+      graph === null || disposed || visibility() === "hidden" ? null : { context: graph.ctx, crowd: graph.buses.crowd },
     subscribeState: (listener) => {
       stateListeners.add(listener);
       return () => {

@@ -58,7 +58,7 @@ export const maskSplit: Entrance = ({ D, tgt, intensity: i, view, landing, leadM
   // He rushes a step toward the enemy's half: his zone's top edge on the viewer's side, its foot on the other.
   const ahead = tid(tgt, side === "opponent" ? FOOT : BROW);
   return [
-    figureCue("maskSplit", at, figureTint(look), lead, D - lead + TIMING.splitTailMs, side === undefined ? {} : { side }),
+    figureCue("maskSplit", at, figureTint(look), lead, D - lead + TIMING.splitTailMs, { side }),
     raysCue(D, "holy", at, pour),
     { ...tunedBurst(i, look.particle, at, "area", pour, TUNING.crack), colors: look.colors },
     ringCue(D, look.particle, at, slam),
@@ -88,10 +88,12 @@ export const breakerPrime: CardRecipe = (event, p, play) => {
     const from = standingAt(p, play);
     cues.push(figureCue("chalkWave", from, figureTint(look), 0, p.D + TIMING.waveTailMs, { side: sideOf(p.view, play.player) }), ringCue(p.D, look.particle, from, 0));
   }
-  // R202: a card no view places (face down, or hidden) crumbles at its owner's pile, as its row would draw it.
-  const card = event.instanceId === HIDDEN_ID ? null : locateInstance(p.view, event.instanceId);
+  // R202: a card no view places (face down, or hidden: no card on the board or in the hand carries the hidden id) crumbles at its owner's pile, as
+  // its row would draw it.
+  const card = locateInstance(p.view, event.instanceId);
   if (card === null) {
     const pile = targetFor(event, p.view);
+    // Stryker disable next-line ConditionalExpression: TypeScript's narrowing; the `destroyed` and `exiled` rows (animations.ts) answer the card or its owner's pile, never null
     if (pile !== null) cues.push({ ...tunedBurst(i, look.particle, tid(pile), "point", 0, TUNING.crumble), colors: look.colors });
     return { cues, row: "replace" };
   }
@@ -104,7 +106,8 @@ export const breakerPrime: CardRecipe = (event, p, play) => {
 export const breakerPrimeFixture: RecipeFixture = (view, _instanceId, player) => {
   const set: GameEvent = { type: "summoned", player, instanceId: HIDDEN_ID, defId: HIDDEN_ID, row: "backrow", lane: FIXTURE_TRAP_LANE };
   const foe = (player === view.viewer ? view.opponent : view.you).units.find((unit) => unit !== null);
-  if (foe === undefined || foe === null) return [set];
+  // `find` answers a Unit or undefined, never one of the empty zones' nulls it skips.
+  if (foe === undefined) return [set];
   return [
     set,
     { type: "destroyed", instanceId: foe.instanceId, defId: foe.defId, owner: foe.owner, controller: foe.controller, attack: foe.attack, maxHealth: foe.maxHealth, killerId: null },

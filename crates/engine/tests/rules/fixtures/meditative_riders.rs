@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use serde_json::{Value, json};
 
 use jackioh_engine::effects::{fuse_generated, gain_mana, grant_ability};
+use jackioh_engine::grants::{grant_param, granter_of};
 use jackioh_engine::testkit::*;
 
 /// A (0) 2/2 Core Common Unit `rider-<name>` (Radiant doubled), `extra` over it.
@@ -186,6 +187,36 @@ pub static granter: LazyLock<CardDef> = LazyLock::new(|| {
 
 pub const GRANT_KEY: &str = "rider-granter#noteDeath";
 
+/// Two numbers and the grant `rider-teller#tell`, which notes its granter and its face's `told`.
+pub static teller: LazyLock<CardDef> = LazyLock::new(|| {
+    def(
+        "teller",
+        4210,
+        json!({
+            "params": [
+                { "key": "other", "base": 7, "radiant": 8, "better": "up" },
+                { "key": "told", "base": 3, "radiant": 5, "better": "up" },
+            ],
+        }),
+    )
+});
+
+pub const TELL_KEY: &str = "rider-teller#tell";
+
+fn teller_script() -> Script {
+    Script {
+        grants: IndexMap::from([(
+            "tell",
+            hook(|ctx| {
+                let (from, radiant) = granter_of(ctx).unwrap_or_default();
+                let face = if radiant { "radiant" } else { "base" };
+                vec![note(format!("{from} {face} {}", grant_param(ctx, "told")))]
+            }),
+        )]),
+        ..Script::default()
+    }
+}
+
 fn granter_script() -> Script {
     Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
@@ -307,6 +338,13 @@ pub static RIDER_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
                 radiant: granter_script(),
             },
         ),
+        (
+            teller.id.clone(),
+            CardScripts {
+                base: teller_script(),
+                radiant: teller_script(),
+            },
+        ),
         (book.id.clone(), plain()),
         (mind.id.clone(), plain()),
         (
@@ -336,6 +374,7 @@ pub fn riders_catalog(base: CardDefs) -> CardDefs {
         &bearer,
         &waiting,
         &granter,
+        &teller,
         &book,
         &mind,
         &fuser,

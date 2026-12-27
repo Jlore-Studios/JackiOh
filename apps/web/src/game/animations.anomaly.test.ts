@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import type { FxBigMoments } from "../fx/settings.ts";
 import {
+  ANIMATIONS,
   ANOMALY_LAND_MS,
   ANOMALY_RIFT_HOLD_MS,
   ANOMALY_SET_PIECE,
@@ -124,6 +125,26 @@ describe("R3337003 an Anomaly's rift entry", () => {
     const theirs = planEntries(events, { ...view, viewer: "p2", you: view.opponent, opponent: view.you }, false, createPlayTracker()).find((entry) => entry.rift !== undefined);
     expect(theirs?.rift?.side).toBe("opponent");
     expect(theirs?.rift?.landings[0]?.zone).toBe(testid.zone("opponent", "units", 2));
+  });
+
+  it("R3337003 with Big moments off the rift holds nothing, and the burst budget never squeezes it", () => {
+    const { view, a, b } = board();
+    const waits = new Map<string, number>();
+    const queue = createAnimationQueue({
+      reducedMotion: false,
+      burstBudgetMs: 300,
+      schedule: (run) => {
+        run();
+      },
+      settings: () => ({ speed: 1, motion: "system", intensity: "normal", bigMoments: "off" }),
+      setPieceOf: anomalyClaim,
+    });
+    queue.subscribeSignals((signal) => {
+      if (signal.kind === "start") waits.set(signal.entry.type, signal.entry.durationMs);
+    });
+    queue.enqueue(cast("AL", a, b), view);
+    expect(waits.get("boardReplaced")).toBe(ANOMALY_LAND_MS);
+    expect(waits.get("cardPlayed")).toBeLessThan(ANIMATIONS.cardPlayed.durationMs);
   });
 
   it("R5189001 a landing card's startOfGame and entersHand markers leave its rift whole; a Cry still ends it", () => {

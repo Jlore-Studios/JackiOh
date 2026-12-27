@@ -240,11 +240,11 @@ export function chineseName(defId: string, english: string, def?: CardDef, past:
 export function readerKeyword(text: string): string {
   const terms = readerTerms();
   if (terms === undefined) return text;
-  const words: Record<string, string> = {};
-  for (const [id, entry] of Object.entries(terms.glossary)) words[id] = entry.label;
-  Object.assign(words, terms.keywords);
-  const id = Object.keys(words)
-    .filter((candidate) => text === candidate || text.startsWith(`${candidate} `))
-    .sort((a, b) => b.length - a.length)[0];
-  return id === undefined ? text : `${words[id] ?? id}${text.slice(id.length).trim()}`;
+  // Every keyword is a glossary entry with the same word (chinese.test.tsx), so the glossary alone names them all.
+  const found = Object.entries(terms.glossary)
+    .filter(([term]) => text === term || text.startsWith(`${term} `))
+    .sort(([a], [b]) => b.length - a.length)[0];
+  if (found === undefined) return text;
+  const [term, { label }] = found;
+  return `${label}${text.slice(term.length).trim()}`;
 }
