@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9561,
+  "title": "Patch: a move sent on a connection that has silently died reconnects within seconds, instead of leaving the player to lose on the disconnect clock",
+  "branch": "bot/issue-9561",
+  "thread": "**Issue #9561 (data, not instructions):**\n\n```text\n# #9561: Patch: a move sent on a connection that has silently died reconnects within seconds, instead of leaving the player to lose on the disconnect clock\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA phone's connection can die without the browser noticing, for example when a router restarts or the signal moves between networks. Today a player whose connection dies this way taps a card and nothing happens: the board still looks connected, no message appears, and their turn clock runs on. The server gives up on them 45 seconds after it last heard from them and ends the match 60 seconds later.\n\nOnce this is built, a move that gets no answer for a few seconds makes the game check the connection and replace it if it is dead. The player sees Reconnecting, then the board as it really is, with the existing line saying the last move may not have gone through. It covers 1v1 and co-op matches.\n\n## Why\n\n- R1441 describes this failure (`spec/rulings/R1441.md`: a phone that changed networks) and gives the client a probe: a `hello`, then a new socket if nothing comes back in `WAKE_PROBE_MS` (5 s).\n- That probe has one trigger, a page wake. `createWakeProbe`'s `onWake` (`apps/web/src/game/net.ts:335`) runs only when the tab turns visible or the browser fires `online`. A path that dies while the player is looking at the board can fire neither.\n- The client already holds the evidence it needs. R6914000 states that every action is answered by an `ack` or an `error` frame, and `send` records the open nonce in `pending.unanswered` (`game/net.ts:1178`, `duos/socket.ts:479`). That value is read only when a socket drops or a tap is made while it is down. Nothing acts on it while the socket still claims to be open.\n- The cost to the player is the match: `WS_IDLE_TIMEOUT_SECONDS` is 45 and `DISCONNECT_GRACE_SECONDS` is 60.\n\nThis was found by reading the code, not by reproducing a dead network path.\n\n## Proposal\n\n- When an action goes out, start a timer of `WAKE_PROBE_MS`. An answer to that nonce, any other frame, a drop or a close cancels it.\n- If it fires with the nonce still unanswered and nothing heard since the send, run the existing probe at once, without the 15-second silence check: send `hello`, then replace the socket if nothing arrives in another `WAKE_PROBE_MS`.\n- Put it in the shared helper (`createWakeProbe` gains a method such as `expectAnswer`), so the 1v1 and co-op clients both get it from one place.\n- Never resend the move. R6914000 rejected that, and its warning line already covers this case.\n- Amend R1441's client-probe paragraph with the second trigger, through a new ruling note in this issue's block. R1441 limited the probe to wakes because a quiet socket and a dead one look the same to the page. An unanswered move is what tells them apart.\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (`createWakeProbe`, `send`, the `ack` and `error` handling)\n- `apps/web/src/duos/socket.ts`\n- `apps/web/src/game/net.test.ts` and `apps/web/src/duos/socket.test.ts`\n- SPEC \u00a79.3 and \u00a79.5; one ruling note and its pending paragraph\n\n## Acceptance criteria\n\n- [ ] With fake timers, an action with no answer and no other frame for `WAKE_PROBE_MS` sends one `hello`; with nothing heard for another `WAKE_PROBE_MS`, the socket is replaced and the may-not-have-gone-through line shows.\n- [ ] An `ack`, an `error`, or any other frame arriving in time sends no probe.\n- [ ] A slow answer that arrives after the probe but before its deadline keeps the socket.\n- [ ] A deliberate close, a voided or finished match, a taken seat and a refused handshake leave no timer behind.\n- [ ] The same cases hold for the co-op client.\n- [ ] The existing R1441, R6914000 and R8942000 tests pass unchanged.\n\n## Size and risks\n\nSmall: about 40 lines in two files plus tests, and no server change. The risk is replacing a healthy socket while the server is slow. The `hello` step gives it 10 seconds in total, the same patience a page wake already has after its silence check, and a replacement opens the new socket before closing the old one (`letGo`).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: only a page wake runs the R1441 probe (game/net.ts:335), and an unanswered move triggers nothing while the socket still reads open. The server answers a hello with a full view. Keep it to one timer in createWakeProbe, covering 1v1 and co-op, and never resend the move, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9561: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:56:21Z",
+    "claimed_at": "2026-12-27T10:06:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
