@@ -34362,8 +34362,10 @@
     "what": "review #9501 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-27T01:27:47Z",
-    "notes": [],
+    "at": "2026-12-27T01:34:16Z",
+    "notes": [
+      "#9438: auto-merge is off and it is out of the merge queue, so `bot:merging` is off"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -35078,7 +35080,7 @@
     "52036556629": "2026-12-27T01:14:01Z",
     "52037985619": "2026-12-27T01:27:14Z"
   },
-  "loop_tick": "2026-12-27T01:27:47Z",
+  "loop_tick": "2026-12-27T01:34:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
