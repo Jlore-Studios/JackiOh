@@ -41389,13 +41389,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "eb7f4f3ba28c50981b26865eb63a254c28126adb",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "52166677971",
+            "tier": "strong"
+          }
+        ],
+        "sha": "becbc9d03ca1fdeba175431ccaa601947420fd3c",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9709": {
