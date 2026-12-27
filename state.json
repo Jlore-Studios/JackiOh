@@ -36858,6 +36858,13 @@
       "failures": 0,
       "feedback_since": "2026-12-27T08:28:25Z",
       "forced": false,
+      "hold": {
+        "ends": "2026-12-27T12:30:28Z",
+        "owner": "claude-3",
+        "since": "2026-12-27T10:30:28Z",
+        "until": "2026-12-27T11:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "issue": 9521,
       "kind": "revise",
