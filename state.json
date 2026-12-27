@@ -37365,6 +37365,23 @@
       "requested_by": "jgoetzmann",
       "run_id": "52093950318",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "plan",
+        "artifact": 17969824313,
+        "artifact_bytes": 587627,
+        "artifact_name": "work",
+        "at": "2026-12-27T10:29:05Z",
+        "bytes": 775920,
+        "cwd": "/home/runner/work/_temp/work/item-9575",
+        "ended": "interrupted: `claude-3` reached its usage limit",
+        "head": "8bd702532eb5f2a764374efb4c0973b57659153a",
+        "id": "f5b33a96-66a0-4a9d-9e33-68514f1739e3",
+        "kind": "plan",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-9575",
+        "provider": "claude-3",
+        "run": "52093950318"
+      },
       "started_at": "2026-12-27T10:19:33Z",
       "stop_requested": false,
       "taken_asks": []
