@@ -3,9 +3,14 @@
   // CloudShell with `aws amplifygen3 deploy --env staging`. apps/edge/src/amplify.test.ts holds it to the
   // server's and the pages' settings.
   //
-  // There is no root `backend.auth` on purpose: an environment without a block of its own would take the
-  // root's, and so trust whatever pages the root trusts. An `auth` block replaces every default.
+  // The root `backend` says the app has one, and holds no `auth` on purpose: an environment without a block of
+  // its own would take the root's, and so trust whatever pages the root trusts. An `auth` block replaces every
+  // default.
   "name": "jackioh",
+  // `deploy` refuses a backend with no site beside it, so public/ holds a placeholder page. The site itself is
+  // Cloudflare's.
+  "deploy": { "install": "true", "build": "true", "output_directory": "public" },
+  "backend": {},
   "env": {
     "production": {},
     "preview": {},
