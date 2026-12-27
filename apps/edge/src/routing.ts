@@ -499,6 +499,9 @@ export const SERVER_SECRETS = [
   // #5724: the HS256 secret Supabase signs sign-in tokens with, the key that holds if every curve is broken.
   "SUPABASE_JWT_SECRET",
   "DATABASE_URL",
+  // #9580: the most connections the server's Postgres pool holds. Optional, and no secret: kept with
+  // them so a change needs no commit.
+  "DATABASE_POOL_MAX",
   "CODE_PEPPER",
   "CREATE_ISSUES_TOKEN",
   "DEV_PROFILE_IDS",

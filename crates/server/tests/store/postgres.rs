@@ -1237,6 +1237,116 @@ mod concurrency {
         ctx.finish().await;
     }
 
+    /// Two open tickets, the higher id written first, so a scan of the table meets it first: `(lower, higher)`.
+    async fn two_tickets(ctx: &Ctx) -> (String, String) {
+        let mut ids = [uuid(), uuid()];
+        ids.sort();
+        let [lower, higher] = ids;
+        for id in [&higher, &lower] {
+            let profile_id = ctx.active_profile().await;
+            let ticket = json!({
+                "id": id,
+                "profileId": profile_id,
+                "rating": 1000,
+                "mode": "bo1",
+                "deck": deck_of(0),
+                "trio": null,
+                "catalogVersion": CATALOG_VERSION,
+                "enqueuedAt": now_ms(),
+                "status": "open",
+                "matchId": null,
+            });
+            once!(ctx.db, Some(profile_id.as_str()), |tx| tx.tickets_insert(&de(ticket.clone())))
+                .expect("tickets.insert");
+        }
+        (lower, higher)
+    }
+
+    const LOCK_TICKET: &str = "select id from public.tickets where id = $1 for update";
+
+    /// Resolves once a connection waits for a lock another holds.
+    async fn until_waiting(ctx: &Ctx) {
+        for _ in 0..200 {
+            let waiting: i64 = sqlx::query_scalar(
+                "select count(*) from pg_stat_activity
+                  where datname = current_database() and wait_event_type = 'Lock'",
+            )
+            .fetch_one(&ctx.admin)
+            .await
+            .expect("pg_stat_activity");
+            if waiting > 0 {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        panic!("nothing waits for a lock");
+    }
+
+    /// The claim of `(higher, lower)` on a connection of its own.
+    fn claiming(
+        db: &Db,
+        lower: &str,
+        higher: &str,
+    ) -> tokio::task::JoinHandle<Result<bool, jackioh_server::db::store::StoreError>> {
+        let (db, lower, higher) = (db.clone(), lower.to_string(), higher.to_string());
+        tokio::spawn(async move {
+            let mut tx = db.begin(None).await?;
+            let won = tx.tickets_claim_pair(&higher, &lower, &uuid(), now_ms()).await?;
+            tx.commit().await?;
+            Ok(won)
+        })
+    }
+
+    /// R9573000: so two claims of overlapping pairs meet at the same ticket first.
+    #[tokio::test]
+    async fn r9573000_a_pair_claim_locks_the_lower_id_first() {
+        let Some(ctx) = setup().await else { return };
+        let (lower, higher) = two_tickets(&ctx).await;
+        let racing_pool = ctx.racing(2).await;
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
+
+        let mut holder = racing_pool.begin().await.expect("a second connection");
+        sqlx::query(LOCK_TICKET).bind(uid(&lower)).execute(&mut *holder).await.expect("the lower ticket");
+        let claim = claiming(&racing, &lower, &higher);
+        until_waiting(&ctx).await;
+        sqlx::query("select id from public.tickets where id = $1 for update nowait")
+            .bind(uid(&higher))
+            .execute(&mut *holder)
+            .await
+            .expect("the waiting claim holds no lock on the higher ticket");
+        holder.commit().await.expect("the holder lets go");
+
+        assert!(claim.await.expect("the claim's task").expect("the claim"), "neither ticket was taken");
+        racing_pool.close().await;
+        ctx.finish().await;
+    }
+
+    #[tokio::test]
+    async fn r9573000_a_deadlocked_claim_is_named_as_one() {
+        let Some(ctx) = setup().await else { return };
+        let (lower, higher) = two_tickets(&ctx).await;
+        let racing_pool = ctx.racing(2).await;
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
+
+        let mut rival = racing_pool.begin().await.expect("a second connection");
+        sqlx::query(LOCK_TICKET).bind(uid(&higher)).execute(&mut *rival).await.expect("the higher ticket");
+        let claim = claiming(&racing, &lower, &higher);
+        until_waiting(&ctx).await;
+        // The claim has waited longer, so its `deadlock_timeout` ends first and Postgres cancels it.
+        sqlx::query(LOCK_TICKET)
+            .bind(uid(&lower))
+            .execute(&mut *rival)
+            .await
+            .expect("the rival gets the lower ticket");
+        let lost = claim.await.expect("the claim's task");
+        assert!(matches!(lost, Err(jackioh_server::db::store::StoreError::Deadlock)), "{lost:?}");
+        rival.rollback().await.expect("the rival lets go");
+
+        assert!(claim_pair(&racing, &lower, &higher, uuid()).await, "both tickets are still open");
+        racing_pool.close().await;
+        ctx.finish().await;
+    }
+
     #[tokio::test]
     async fn lets_only_one_of_two_simultaneous_redemptions_consume_the_last_use() {
         let Some(ctx) = setup().await else { return };

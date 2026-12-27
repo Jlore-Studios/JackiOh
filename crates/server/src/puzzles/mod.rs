@@ -320,11 +320,14 @@ impl PickQuery {
 }
 
 /// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers, the
-/// puzzles it has checked, the tiers an account is running out of and the Daily puzzles it is making.
+/// puzzles it has checked, the tiers an account is running out of, the requests lately answered and the Daily
+/// puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
     /// What `puzzles.pool` makes puzzles with (R8356003).
     pub pool_generator: pool::Generator,
+    /// R9576000: the newest API requests, which tell the pool a busy server.
+    pub(crate) requests: pool::RecentRequests,
     pub verifications: tokio::sync::Semaphore,
     pub guest_serves: RateLimiter,
     pub guest_attempts: RateLimiter,
@@ -374,6 +377,7 @@ impl PuzzleState {
         PuzzleState {
             open: AtomicBool::new(open),
             pool_generator,
+            requests: pool::RecentRequests::default(),
             verifications: tokio::sync::Semaphore::new(PUZZLE_VERIFY_CONCURRENCY),
             guest_serves: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),
             guest_attempts: create_rate_limiter(PUZZLE_GUEST_PER_HOUR, MS_PER_HOUR),

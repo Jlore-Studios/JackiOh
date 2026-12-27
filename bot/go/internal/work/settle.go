@@ -148,9 +148,7 @@ func (x *Worker) settleMain(approved string) *finalStep {
 	takes := x.mergeDriver(main)
 	conflicts := x.Wt.Merge(main, x.Who)
 	x.mergirafSettled(takes, conflicts)
-	x.BaseSHA = main
-	x.BaseWt = nil // the checks red on `main` are `main`'s new self's now
-	x.BaseGateCache = pyjson.New()
+	x.takeBase(main)
 	outcome := "merged; git settled every conflict"
 	if len(conflicts) > 0 {
 		outcome = fmt.Sprintf("conflicts in %d file(s): %s", len(conflicts), strings.Join(upTo(conflicts, 5), ", "))
