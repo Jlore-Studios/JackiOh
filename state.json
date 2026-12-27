@@ -40784,6 +40784,8 @@
       }
     },
     "9668": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T15:04:45Z",
@@ -40797,8 +40799,11 @@
         "trail": "a\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9582/apps/web/src/lazy-parts.test.ts\", \"content\": \"// #9582: a lazy part whose code does not arrive throws where it is drawn, and with no error bounda\u2026\n- Bash: {\"command\": \"pnpm test src/lazy-parts.test.ts 2>&1 | tail -30\", \"timeout\": 600000}\n- said: The scan timed out: it parses every source. A text prefilter is the cheap fix, with no change to the timeout.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='src/lazy-parts.test.ts'\\ns=open(p).read()\\nstart=s.index('function scan(): Draw[] {')\\nend=s.index('const rows = ')\\ns=s[:start]+'''/** Only a file with one of thes\u2026\n- Bash: {\"command\": \"grep -n \\\"export function useLeaveGuard\\\" -A45 src/net/navigate.ts; cat src/game/ConfirmLeaveMatch.tsx | sed -n 1,80p; grep -n \\\"useLeaveGuard\\\\|ConfirmLeaveMatch\\\\|leaveMatchTestid\\\" -A\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9582/apps/web/src/together/friendsPanelLoadFailed.test.tsx\", \"content\": \"// #9582: the Friends drawer is a lazy chunk, whose import fails on a weak co\u2026\n- Bash: {\"command\": \"pnpm test src/together/friendsPanelLoadFailed.test.tsx src/lazy-parts.test.ts src/net/update.test.ts 2>&1 | grep -v \\\"^$\\\" | grep -v \\\"^ *at \\\" | tail -80\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"loadFailed\\\" src/auth/testids.ts\"}\n- Bash: {\"command\": \"sed -i 's/expect(screen.queryByTestId(shellTestid.loadFailed)).toBeNull();/\\\\/\\\\/ The screen boundary'\\\"'\\\"'s panel; `shellTestid.loadFailed` is also the panel'\\\"'\\\"'s own `LoadFailed`.\\\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='src/together/friendsPanelLoadFailed.test.tsx'\\ns=open(p).read()\\ns=s.replace(''' expect(screen.getByTestId(\\\"hero-you\\\")).toBeInTheDocument();\\n expect(screen.query\u2026\n- said: Confirmed: with the boundary taken out of `FriendsButton.tsx`, the scan and all five panel tests fail, and the file is restored. Now the ruling, its \u00a711 paragraph and the README.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9582 && cat spec/pending/9576.md | head -20; ls spec/rulings | grep \\\"R9582\\\\|R457\\\\|R961\\\" | head; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md; \u2026\n- Bash: {\"command\": \"sed -n 60,76p spec/README.md; cat spec/rulings/R9576000.md; cat spec/rulings/R7364000.md | head -20; cargo jackioh spec next 9582 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat > spec/rulings/R9582000.md <<'EOF'\\n---\\nid: R9582000\\ntitle: \\\"A panel whose code fails to load on an outdated build offers the reload, and never makes it over a board (issue #9582)\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/10-engine-guide/10.10-client-rendering.md'\\nlines=open(p).read().split('\\\\n')\\ni=72\\nassert '[[R7364000]]' in lines[i]\\nj=i+1\\nwhile lines[j]!='': j+=1\\nlines[\u2026\n- said: The spec check and the repository scans pass. Now typecheck, lint and the neighboring web tests.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | grep -v \\\"^$\\\" | tail -15; pnpm exec eslint apps/web 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9582/apps/web && pnpm test src/together/FriendsButton.test.tsx src/inbox/inboxPanelLoadFailed.test.tsx src/routes/shell-load-failed.test.tsx src/net/\u2026\n- said: The 32 test files pass. One of typecheck or eslint ran out of memory, so I'm running them separately to see which.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9582 && pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo typecheck=$?; grep \\\"error TS\\\\|Aborted\\\\|^\\\\$ \\\" /tmp/tc.log | head; grep -n '\\\"typec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9582 && pnpm exec eslint apps/web/src/together apps/web/src/failed apps/web/src/lazy-parts.test.ts apps/web/src/net/update.ts apps/web/src/net/update\u2026\n- said: Eslint is clean on the changed paths. `tsc` ran out of memory at Node's default heap, so I'm checking what CI gives it.\n- Bash: {\"command\": \"sed -n 1435,1465p .github/workflows/ci.yml; grep -n \\\"max-old-space\\\" .github/workflows/ci.yml | head\"}\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo typecheck=$?; grep \\\"error TS\\\\|Aborted\\\" /tmp/tc.log | head -20; pnpm exec eslint apps/web \u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (build pass, 2026-12-27)\\n\\nDONE: implemented as planned (PanelErrorBoundary, FriendsButton, buildOutdated, testids, zh-CN, tests, lazy-parts sca\u2026\n- Bash: {\"command\": \"sed -n 1,60p bot/web-gate.mjs; wc -l /tmp/gate.log; grep \\\"\\u00d7\\\" /tmp/gate.log | head -20\"}\n- Bash: {\"command\": \"until grep -q \\\"Test Files\\\\|web-gate: .*took\\\\|^gate=\\\" /tmp/gate.log; do sleep 15; done 2>/dev/null; grep \\\"\\u00d7\\\\|Tests \\\\|Test Files\\\\|FAIL\\\\|took\\\" /tmp/gate.log | head -30\", \"tim\u2026\n- said: The web gate finished with 11,866 tests passing and one failing, `play.test.tsx` \"R9562000 with storage blocked\u2026\". I'm checking whether my change causes it.\n- Bash: {\"command\": \"grep -B3 -A40 \\\"FAIL .*play.test.tsx\\\" /tmp/gate.log | head -60; grep -n \\\"R9562000 with storage blocked\\\" -A40 apps/web/src/routes/play.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9582/apps/web && for i in 1 2 3; do pnpm exec vitest run --project web src/routes/play.test.tsx 2>&1 | grep \\\"\\u00d7\\\\|Tests \\\\|Received\\\\|Expected\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9582 && cargo jackioh comments check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -3; cargo fmt --check && echo fmt ok; git status --short\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Left: web-gate run, then the report.\\\",\\\"web-gat\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Friends panel that fails to load no longer blanks the site or your live match\"} --> A Friends panel whose code fails to download now fails on its own, and the menu or match underneath stays up. The panel says \"Your friends didn't load.\" with **Try aga\u2026"
       },
       "issue": 9582,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T16:09:15Z",
         "from_run": "52127284814",
         "gates": [
           {
@@ -40917,7 +40922,11 @@
         "source": "build",
         "until": "2026-12-27T16:37:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T16:07:53Z",
+      "run_id": "pending:dea3895d-1798387713",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17986141241,
@@ -40935,6 +40944,9 @@
         "provider": "claude-6",
         "run": "52127284814"
       },
+      "started_at": "2026-12-27T16:09:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40948,9 +40960,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T15:58:33Z",
+    "at": "2026-12-27T16:09:15Z",
     "url": "",
-    "what": "review #9666 on claude-6"
+    "what": "review #9668 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T15:59:17Z",
