@@ -36434,14 +36434,8 @@
     "what": "revise #9545 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-27T07:31:35Z",
-    "notes": [
-      "#9501: approved and green, so its strikes are cleared",
-      "delivered review #9543 on claude-7 (run 52075085451): reviewed",
-      "started revise #9545 on claude-7 (run 52075694321)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-27T10:00:00Z; it can start a build or a plan again in 2h 25m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9522 behind #9498 (being built now) (`spec/09-architecture/9.9-practice-ai.md`), until 01:35 at most",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2026-12-27T07:40:35Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -37156,7 +37150,7 @@
     "52075444627": "2026-12-27T07:31:18Z",
     "52075694321": "2026-12-27T07:33:42Z"
   },
-  "loop_tick": "2026-12-27T07:31:35Z",
+  "loop_tick": "2026-12-27T07:40:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
