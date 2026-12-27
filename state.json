@@ -41290,6 +41290,8 @@
       }
     },
     "9692": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T16:50:36Z",
@@ -41303,8 +41305,11 @@
         "trail": "- Bash: {\"command\": \"sed -n 1,30p .bot-notes.md | cut -c1-300; grep -n \\\"## State\\\" -A25 .bot-notes.md | cut -c1-400; grep -n -i \\\"heroic\\\\|stay\\\\b\\\\|stays\\\\b\\\\|I32\\\" crates/engine/src/testkit/invariants.rs \u2026\n- Bash: {\"command\": \"cat scripts/findings.py; cat crates/tools/fuzz-corpus/README.md; ls crates/tools/fuzz-corpus | tail -5; grep -n \\\"findings\\\" crates/tools/tests/triage.rs\"}\n- Bash: {\"command\": \"(cargo jackioh fuzz --from 15724 --seeds 1 --handicap) 2>&1 | grep -v Compiling | cut -c1-6000 | tail -80\", \"timeout\": 600000}\n- said: The seed reproduces on `main`. Next I'll save the report's inputs and read the monitor code at the same time.\n- Bash: {\"command\": \"cargo jackioh fuzz --from 15724 --seeds 1 --handicap > /tmp/f15724.log 2>&1; grep -n '\\\"start\\\"\\\\|\\\"handicap\\\\|\\\"endings\\\"\\\\|\\\"format\\\"\\\\|\\\"handicaps\\\"\\\\|I32\\\\|\\\"handicapped\\\"' /tmp/f157\u2026\n- Bash: {\"command\": \"sed -n 95,122p crates/engine/src/testkit/invariants.rs; echo -----; sed -n 5820,5975p crates/engine/src/testkit/invariants.rs; echo -----; sed -n 6240,6560p crates/engine/src/testkit/inv\u2026\n- Bash: {\"command\": \"grep -n \\\"fn i32_\\\\|fn r5865\\\\|Speller\\\\|speller\\\\|fn .*heroic\\\\|mouse\\\" crates/engine/src/testkit/invariants.rs; sed -n 495,620p crates/tools/tests/triage.rs; cat crates/engine/src/hero\u2026\n- Bash: {\"command\": \"sed -n 330,420p crates/engine/src/heroic.rs; grep -n \\\"pub fn flags_of\\\" -B4 -A25 crates/engine/src/scripts.rs; sed -n 95,165p crates/engine/src/hand_order.rs; sed -n 40,95p crates/engin\u2026\n- Bash: {\"command\": \"sed -n 9270,9545p crates/engine/src/testkit/invariants.rs; echo ------; sed -n 9588,9900p crates/engine/src/testkit/invariants.rs; echo -----; sed -n 10330,10380p crates/engine/src/testk\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,re\\nt=open('/tmp/f15724.log').read()\\nd=[re.search(r'seed 15724 %s deck: (.*)'%p,t).group(1).split(', ') for p in('p1','p2')]\\nprint([len(x) for x in d])\\nr=\u2026\n- said: The new record fails before the fix, as it should. Next come the fix and its tests.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(''' terms: Option<StayTe\u2026\n- said: The filter was compiling every engine test binary, but all the `i32_` tests are in the lib, so I'll target `--lib`. The debug and release profiles build side by side, so I'll run them together.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p\\npython3 - <<'E'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\na='\\\"type\\\": \\\"drawn\\\", \\\"player\\\": \\\"p1\\\", \\\"instanceId\\\": speller'\\nassert s\u2026\n- Bash: {\"command\": \"grep \\\"FAILED\\\\|panicked\\\\|test result\\\\|^error\\\" -A3 /tmp/i32.log | tail -30; tail -2 /tmp/triage.log /tmp/rel.log| cut -c1-300; for f in a b c; do tail -n2 /tmp/$f.log | cut -c1-300; d\u2026\n- said: All 29 `i32_` tests pass, and the release build is done. The fuzz runs are under way, so I'll run the quick release-binary gates alongside them.\n- Bash: {\"command\": \"for c in \\\"catalog check\\\" \\\"patches check\\\" \\\"spec check\\\" \\\"comments check\\\"; do (cargo jackioh $c > \\\"/tmp/g-${c% *}.log\\\" 2>&1; echo \\\"$c exit $?\\\") & done; (cargo fmt --check; echo \u2026\n- Bash: {\"command\": \"git diff scripts crates/engine | head -110; ls .github/ci; ls patches crates/cards/patches 2>/dev/null | head; git log -3 --stat --format=%s -- crates/engine/src/testkit/invariants.rs | \u2026\n- Bash: {\"command\": \"(cd bot && env -u HARNESS_HOME -u HARNESS_DRY_RUN python3 -m unittest tests.test_findings 2>&1 | tail -4) &\\ntimeout 560 sh -c 'while ps aux | grep -q \\\"[c]argo test -p jackioh-tools --t\u2026\n- said: `failures.py` reads the wave from the report's own lines, and `seeds_log` writes a plain wave. I'll look at how the handicap test builds its log.\n- Bash: {\"command\": \"sed -n 150,170p crates/tools/tests/triage.rs; grep -n \\\"handicap\\\" scripts/failures.py crates/tools/tests/triage.rs | head -20; tail -n 3 /tmp/a.log | cut -c1-200; grep -n \\\"Reproduce\\\" \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/tests/triage.rs'\\ns=open(p).read()\\na=''' let log = seeds_log(&[(\\\"I32\\\", \\\"15724\\\")]);\\n'''\\nassert s.count(a)==1\\ns=s.replace(a,''' let log = bucket(\\n\u2026\n- Bash: {\"command\": \"timeout 570 sh -c 'until grep -q ALLDONE /tmp/checks.out; do sleep 3; done'; cat /tmp/checks.out; grep \\\"test result\\\\|^error\\\\|panicked\\\" -A3 /tmp/triage.log /tmp/triage-old.log /tmp/li\u2026\n- Bash: {\"command\": \"F=crates/engine/src/testkit/invariants.rs; cp $F /tmp/inv.fixed\\nT=\\\"cargo test -p jackioh-engine --features testkit --lib i32_\\\"\\nsed -i 's/stay.turned = true;/stay.turned = false;/' $F\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans > /tmp/scans.log 2>&1; echo scans $?; grep \\\"test result\\\\|FAILED\\\" /tmp/scans.log\\ncargo jackioh spec check 2>&1 | tail -n 1; cargo jackioh comments check 2>\u2026\n- said: Both mutation builds hit my 250 s limit while compiling, so they prove nothing yet. I'll put both mutants behind a temporary runtime switch, which takes one build, and run them side by side.\n- Bash: {\"command\": \"cat > /tmp/mut.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9657\\nF=crates/engine/src/testkit/invariants.rs\\ncp /tmp/inv.fixed $F\\nsed -i 's/stay.turned = true;/match std::env::var(\\\"M\u2026\n- Bash: {\"command\": \"timeout 580 sh -c 'until grep -qs ALLDONE /tmp/mut.out; do sleep 2; done'; cat /tmp/mut.out; grep \\\"\\\\.\\\\.\\\\. FAILED\\\\|test result\\\" /tmp/m0.log /tmp/m1.log /tmp/m2.log; cmp /tmp/inv.fix\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> `fuzz (5/7)` failed on one seed, `cargo jackioh fuzz --from 15724 --seeds 1 --handicap`. The finding was an error in the fuzz monitor's I32 check, not in the engine, so no game rule changes. The report also lost th\u2026"
       },
       "issue": 9657,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T18:37:16Z",
         "from_run": "52140450489",
         "gates": [
           {
@@ -41431,7 +41436,11 @@
         "source": "build",
         "until": "2026-12-27T19:06:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T18:36:01Z",
+      "run_id": "pending:667b655d-1798396611",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17993212980,
@@ -41449,6 +41458,9 @@
         "provider": "claude-3",
         "run": "52140450489"
       },
+      "started_at": "2026-12-27T18:37:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41462,9 +41474,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T18:32:12Z",
+    "at": "2026-12-27T18:37:16Z",
     "url": "",
-    "what": "build #9587 on claude-8"
+    "what": "review #9692 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T18:22:34Z",
