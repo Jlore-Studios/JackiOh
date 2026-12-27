@@ -34738,6 +34738,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9512": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61207,13 +61210,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -62603,6 +62599,13 @@
         "at": "2026-12-27T03:16:27Z",
         "number": 9511,
         "title": "Patch: cards that Freeze or put to sleep only Units say Unit, not permanent",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T03:16:36Z",
+        "number": 9512,
+        "title": "Patch: Chinese cards use one word for each rules term, the one their glossary shows",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
