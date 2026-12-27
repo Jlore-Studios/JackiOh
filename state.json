@@ -34996,9 +34996,10 @@
     "what": "suggestions (ui) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-27T04:50:14Z",
+    "at": "2026-12-27T04:58:36Z",
     "notes": [
-      "#9501 is held for `claude-1` until 23:00 (5-hour usage is 95%, too close to its 100% cap to start a long run (it starts under 90%))"
+      "#9501 is held for `claude-1` until 23:00 (5-hour usage is 95%, too close to its 100% cap to start a long run (it starts under 90%))",
+      "runner gate: started 0 of 1 waiting run(s); run 52059751972 on bot/issue-9257: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35717,7 +35718,7 @@
     "52060072543": "2026-12-27T05:01:16Z",
     "52060165312": "2026-12-27T05:02:08Z"
   },
-  "loop_tick": "2026-12-27T04:50:14Z",
+  "loop_tick": "2026-12-27T04:58:36Z",
   "machine_disk": {
     "issue": null,
     "reading": {
