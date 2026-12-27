@@ -31699,16 +31699,29 @@
         ],
         "builder": "claude",
         "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/run/README.md",
+            "crates/run/src/battlegrounds/lobby_tests.rs",
+            "crates/run/src/battlegrounds/view.rs",
+            "crates/server/tests/actor/battlegrounds.rs",
+            "crates/shared/src/host/battlegrounds.rs",
+            "spec/18-battlegrounds.md"
+          ],
+          "from": "2b2db5886f4f86a0c0afd0a302c4a7cc0088f6bb",
+          "main": "9e3e9fc3412a496dc27231f7c2b317b3f4649f9d"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "51990840694",
+            "run": "52021835405",
             "tier": "strong"
           }
         ],
-        "sha": "2b2db5886f4f86a0c0afd0a302c4a7cc0088f6bb",
+        "sha": "0e125616fe1b9f8790f27d0d635cbbd6cc98f0f8",
         "tiers": {
           "claude": "strong"
         }
