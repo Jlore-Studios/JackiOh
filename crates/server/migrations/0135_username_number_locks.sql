@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0134: a new account locks only the number it takes
+-- Migration 0135: a new account locks only the number it takes
 -- (SPEC §9.4; R1434; issue #9588)
 -- ============================================================================
 -- 0028's app.assign_default_username() took one lock, on the key `player`, for
@@ -30,7 +30,7 @@
 --
 -- The trigger is 0028's, unchanged.
 --
--- Apply order: 0028 (usernames) -> ... -> 0133 -> 0134 (this file).
+-- Apply order: 0028 (usernames) -> ... -> 0134 -> 0135 (this file).
 -- Safe to re-apply: create-or-replace, comment-on and revoke are idempotent.
 -- ============================================================================
 

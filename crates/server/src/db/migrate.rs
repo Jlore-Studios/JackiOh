@@ -545,8 +545,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0133_battlegrounds_lobbies.sql"),
     ),
     (
-        "0134_username_number_locks.sql",
-        include_str!("../../migrations/0134_username_number_locks.sql"),
+        "0134_redeem_ip_counts_failures.sql",
+        include_str!("../../migrations/0134_redeem_ip_counts_failures.sql"),
+    ),
+    (
+        "0135_username_number_locks.sql",
+        include_str!("../../migrations/0135_username_number_locks.sql"),
     ),
 ];
 

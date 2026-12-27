@@ -219,7 +219,7 @@ do $$
 declare
   fresh    constant uuid := 'c1500000-0000-4000-8000-000000000041';
   -- The server's lock on the key player (USERNAME_LOCK_SQL in src/db/pg.rs, bound with 'player'),
-  -- which every sign-up waited for before 0134, and its lock on the number, bound with 'player#<n>'.
+  -- which every sign-up waited for before 0135, and its lock on the number, bound with 'player#<n>'.
   key_lock constant bigint := hashtextextended('jackioh.username:' || 'player', 0);
   k        bigint;
   expected int;
@@ -664,12 +664,12 @@ begin
   perform public.dblink_exec('check10_beside', 'set lock_timeout = 2000');
 
   perform public.dblink_exec('check10_open', 'begin');
-  perform public.dblink_exec('check10_open', format(signup, open_id, 'open-0134@example.test'));
+  perform public.dblink_exec('check10_open', format(signup, open_id, 'open-0135@example.test'));
   select n into open_n from public.dblink('check10_open', format(tag_of, open_id)) as t(n int);
 
   -- Its own transaction, committed when the call returns; a wait ends in lock_not_available.
   begin
-    perform public.dblink_exec('check10_beside', format(signup, beside, 'beside-0134@example.test'));
+    perform public.dblink_exec('check10_beside', format(signup, beside, 'beside-0135@example.test'));
   exception when lock_not_available then
     raise exception 'FAIL (CHECK 10): a sign-up waited for the one left open';
   end;
@@ -682,7 +682,7 @@ begin
   end if;
 
   perform public.dblink_exec('check10_open', 'rollback');
-  perform public.dblink_exec('check10_beside', format(signup, later, 'later-0134@example.test'));
+  perform public.dblink_exec('check10_beside', format(signup, later, 'later-0135@example.test'));
   select username_tag into later_n from public.profiles where id = later;
   if later_n is distinct from open_n then
     raise exception 'FAIL (CHECK 10): after Player#% rolled back the next sign-up is Player#%', open_n, later_n;

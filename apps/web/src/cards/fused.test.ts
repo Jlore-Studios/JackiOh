@@ -6,7 +6,10 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef, CardDefs } from "@jackioh/shared";
 
 import { docked, fusedDef, fusedInto } from "../test/fixtures.ts";
-import { DORMANT_STARSHIP_ID, fusedParts, identityOf } from "./fused.ts";
+import { DORMANT_STARSHIP_ID, fusedParts, identityOf, pastVersionOf } from "./fused.ts";
+import { artSubjectOf } from "./art/fusedArt.ts";
+import { flavorOf } from "./flavor.ts";
+import { lookIdOf } from "./lookOf.ts";
 import { def } from "../test/catalog.ts";
 
 const BEAM = "stinkyscape-050";
@@ -18,6 +21,27 @@ function resolver(...fused: readonly CardDef[]): (id: string) => CardDef | undef
   const defs: CardDefs = { ...CATALOG, ...Object.fromEntries(fused.map((fusion) => [fusion.id, fusion])) };
   return (id) => defs[id];
 }
+
+describe("R9534002: a past version's look", () => {
+  const PAST = `${HOST}@v0.6.7b`;
+
+  it("R9534002 a past version, alone or fused into, wears its card's picture and flavor", () => {
+    for (const id of [PAST, `t-3:${BEAM}+${PAST}*!`]) {
+      expect(identityOf(id)).toBe(HOST);
+      expect(pastVersionOf(id)).toBe("v0.6.7b");
+      const subject = artSubjectOf({ defId: id, name: "An older name", tags: [] }, resolver());
+      expect(subject).toEqual({ defId: HOST, name: def(HOST).name, tags: def(HOST).tags });
+    }
+    expect(lookIdOf(PAST)).toBe(HOST);
+    expect(flavorOf({ id: PAST }, CATALOG)).toBe(def(HOST).flavor);
+  });
+
+  it("R9534002 a current card, and cards fused together, are no past version", () => {
+    expect(pastVersionOf(HOST)).toBeNull();
+    expect(pastVersionOf(`t-1:${BEAM}+${PAST}`)).toBeNull();
+    expect(identityOf(`t-1:${BEAM}+${PAST}`)).toBe(`t-1:${BEAM}+${PAST}`);
+  });
+});
 
 describe("R3045000: a fused definition's parts", () => {
   it("R3045000 the Dormant Starship's id is the catalog's", () => {

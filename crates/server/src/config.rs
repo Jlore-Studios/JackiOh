@@ -346,7 +346,8 @@ pub const TERMS_VERSION: &str = "2026-12-24/2026-12-20";
 // §9.4 step 2: "reject if this profile made more than 5 attempts in the last hour": `attempts > 5`, never
 // `>= 5`. The count is taken before the attempt is logged, so the SEVENTH is the first refused.
 pub const CODE_ATTEMPTS_PER_PROFILE_PER_HOUR: i64 = 5;
-// §9.4 step 3: "reject if this IP hash made more than 20": `> 20`, not `>= 20`.
+// §9.4 step 3: "reject if this IP hash made more than 20 failed attempts": `> 20`, not `>= 20`, and a
+// redemption that worked never counts (R9578000).
 pub const CODE_ATTEMPTS_PER_IP_PER_HOUR: i64 = 20;
 /// §9.4: the rolling window both attempt limits above are counted over, in seconds.
 pub const CODE_ATTEMPT_WINDOW_SECONDS: i64 = 3600;
@@ -698,6 +699,10 @@ pub const OPEN_MATCH_REAP_GRACE_SECONDS: i64 = 5 * 60;
 /// insert hits `results_pkey` and reruns the write, which returns the winner's row or, if the winner
 /// rolled back, lands this one. Three losses in a row is a storm (R263).
 pub const RESULT_WRITE_ATTEMPTS: usize = 3;
+/// R9579000: how long a ranked result waits for any one lock another transaction holds before it fails and
+/// gives its connection back (`Tx::ranked_share_seasons`). Under the pool's 10 s checkout wait, so a request
+/// queued behind it gets the connection first; the match actor's tries (R1437) write the result later.
+pub const RANKED_LOCK_TIMEOUT_MS: i64 = 5_000;
 /// R1437: how many times the match actor tries to write a finished game's result
 /// (`api::results::record_result`) before it lets go of the match. A failed try leaves the match `live`;
 /// three outlast a store blip, the R1437 rebuild an outage.

@@ -110,7 +110,7 @@ declare
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
   -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109, 0110, 0112,
-  -- 0113, 0114, 0115 and 0116.
+  -- 0113, 0114, 0115, 0116 and 0134.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
@@ -888,7 +888,7 @@ declare
     -- 0018: the one write path for a player's settings (R633, R634), DEFINER and service_role's
     -- alone for the same reason (02's R633 block asserts a client cannot call it).
     ['merge_player_settings',       'definer'],
-    -- 0028 and 0134, R1434: the BEFORE INSERT trigger that names a new profile the lowest free Player#n,
+    -- 0028 and 0135, R1434: the BEFORE INSERT trigger that names a new profile the lowest free Player#n,
     -- DEFINER for handle_new_user's reason: it reads every profile's username whichever role
     -- inserts the row (15 CHECK 8 asserts no client role may attach it to a table of its own).
     ['assign_default_username',     'definer'],
