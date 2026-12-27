@@ -23,7 +23,7 @@
 #   - the server's image: scripts/server-image.sh names it by its inputs and pushes it to Cloudflare's
 #     registry once (`jackioh-server`, the repository production's deploy reads too), so a commit
 #     that changes nothing the image is built from builds and pushes nothing. A new image comes from
-#     the CI run's `deploy-image` artifact, which `db (deploy image)` built from the same Dockerfile;
+#     the CI run's `deploy-image` artifact, which `db (deploy rehearsal)` built from the same Dockerfile;
 #     only without it is it built, on CI's layer cache. After a checked deploy, `prune` drops the
 #     registry's tags past the newest few.
 #   - the WASM module: the production build (`JACKIOH_WASM_PREVIEW=0`, as apps/web's
@@ -95,7 +95,7 @@ env:
   REHEARSE_STATS_PATH: /api/rehearse
   # The cache key's prefix for the production build of the WASM module, shared with
   # promote-production.yml's deploy job (the same module), and the layer cache CI's deploy image
-  # jobs write, which a server image built here reads.
+  # job writes, which a server image built here reads.
   WASM_CACHE: wasm-player-v1
   IMAGE_CACHE_FROM: type=gha,scope=deploy-rehearsal
 

@@ -102,7 +102,11 @@ equipped?: EquippedFace,
  * R3337001: the code of the board an Anomaly Found! in play holds (its label, R2247000), whose picture
  * its art draws; absent otherwise.
  */
-anomaly?: string, created: boolean, createdBy?: string, loc: number | null, 
+anomaly?: string, created: boolean, createdBy?: string, 
+/**
+ * R9534000: the version a past card is, which `name` ends with; absent on a card that is up to date.
+ */
+past?: string, loc: number | null, 
 /**
  * R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
  */
