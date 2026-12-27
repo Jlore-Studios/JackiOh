@@ -3,14 +3,18 @@
 //! game's end rates is `tests/actor/battlegrounds.rs`'s.
 
 use std::collections::BTreeSet;
-use std::sync::Arc;
+use std::pin::Pin;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
+use tokio::sync::OwnedMutexGuard;
+use tokio::task::JoinHandle;
 
 use jackioh_run::config::BG_SEATS_MAX;
 use jackioh_server::api::queue::{fallback_seconds, run_matchmaker};
 use jackioh_server::api::ranked::{SeasonDeps, open_season_in_tx};
-use jackioh_server::app::{App, now_ms};
+use jackioh_server::app::{App, all_started, now_ms};
 use jackioh_server::battlegrounds::queue::sweep;
 use jackioh_server::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
 use jackioh_server::battlegrounds::registry::registry;
@@ -18,17 +22,20 @@ use jackioh_server::battlegrounds::store::BgGameRow;
 use jackioh_server::battlegrounds::{Player, careers, start_game};
 use jackioh_server::config::{
     BG_BOARD_PAGE, BG_LIVE_GAMES_MAX, BOT_FALLBACK_MAX_SECONDS, BOT_VS_BOT_MIN_GAP_SECONDS,
-    MATCHMAKER_SWEEP_INTERVAL_SECONDS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START,
-    RATING_START, SEASON_RESET_STRENGTH,
+    MATCHMAKER_SWEEP_INTERVAL_SECONDS, QUEUE_JOIN_WAIT_MS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
+    RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
 };
-use jackioh_server::db::store::NewBot;
+use jackioh_server::db::fake::FakeData;
+use jackioh_server::db::store::{NewBot, StoreError};
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::BG_BOT_REST_SECONDS;
 use jackioh_shared::ranked::glicko2::START_GLICKO;
 
 use super::battlegrounds_lobbies::{all_ready, filled, live_game, started};
 use crate::support::deps::{TestAppOptions, call, test_app_with};
-use crate::support::store::{Account, account, fake_lock, from, q, uuid};
+use crate::support::store::{
+    Account, account, advance, fake, fake_lock, from, q, sleep_settled, slow_store, uuid,
+};
 
 const QUEUE: &str = "/api/battlegrounds/queue";
 const BOARD: &str = "/api/battlegrounds/leaderboard";
@@ -392,6 +399,188 @@ async fn r9257000_a_silent_busy_or_banned_players_ticket_starts_nothing() {
     tokio::time::sleep(std::time::Duration::from_millis(QUEUE_TICKET_STALE_MS as u64)).await;
     sweep(&app).await.expect("a sweep");
     assert!(waiting(&app).await.is_empty() && games(&app).await.is_empty());
+}
+
+const PAST_THE_WINDOW_MS: i64 = QUEUE_TICKET_STALE_MS + 1;
+
+type Asked = JoinHandle<(u16, Value)>;
+
+fn spawn_ask(app: &Arc<App>, method: &'static str, path: &'static str, who: &Account) -> Asked {
+    let (app, who) = (Arc::clone(app), who.clone());
+    tokio::spawn(async move { ask(&app, method, path, &who).await })
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9574000_a_slow_join_keeps_its_battlegrounds_ticket() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    me(&app, who).await;
+    advance(1).await;
+    let began = now_ms();
+    // The store goes quiet for longer than a window once the join was heard, before its ticket is in.
+    let store = fake_lock(&app).await;
+    let join = spawn_ask(&app, "POST", QUEUE, who);
+    sleep_settled(0).await;
+    let id = who.id.clone();
+    let heard = move |app: &App| app.queue_presence.last_heard(&id) == Some(began);
+    let slow = tokio::spawn(slow_store(Arc::clone(&app), heard, PAST_THE_WINDOW_MS));
+    sleep_settled(0).await;
+    drop(store);
+    let (status, body) = join.await.expect("the join");
+    slow.await.expect("the slow store");
+    assert_eq!(status, 200, "{body}");
+    assert!(now_ms() - began > QUEUE_TICKET_STALE_MS && app.queue_presence.expiry_due(now_ms()));
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&who.id), "its own sweep keeps it");
+    assert_eq!(app.queue_presence.last_heard(&who.id), Some(now_ms()), "heard as the answer left");
+
+    advance(QUEUE_TICKET_STALE_MS).await;
+    sweep(&app).await.expect("a sweep");
+    assert_eq!(waiting(&app).await.len(), 1);
+    advance(1).await;
+    sweep(&app).await.expect("a sweep");
+    assert!(waiting(&app).await.is_empty(), "gone a window after the answer");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9574000_a_poll_waiting_for_the_store_keeps_its_battlegrounds_ticket() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    bots(&app, 12).await;
+    ticket(&app, &who.id, 1000.0, 0).await;
+    me(&app, who).await;
+    let store = fake_lock(&app).await;
+    advance(PAST_THE_WINDOW_MS).await;
+    // The sweep first: the store's lock is fair, so a poll served before it would be heard in time.
+    let sweeping = tokio::spawn({
+        let app = Arc::clone(&app);
+        async move { sweep(&app).await }
+    });
+    sleep_settled(0).await;
+    let poll = spawn_ask(&app, "GET", ME, who);
+    sleep_settled(0).await;
+    drop(store);
+    sweeping.await.expect("the sweep").expect("a sweep");
+    let (status, own) = poll.await.expect("the poll");
+    assert_eq!((status, &own["battlegroundsQueued"]), (200, &json!(true)), "{own}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9574000_a_battlegrounds_ticket_heard_just_before_the_drop_stays() {
+    let app = open_app().await;
+    let people = people(&app, 2).await;
+    for who in &people {
+        ticket(&app, &who.id, 1000.0, 0).await;
+    }
+    advance(PAST_THE_WINDOW_MS).await;
+    let (weak, back) = (Arc::downgrade(&app), people[1].id.clone());
+    let fences = Arc::new(AtomicUsize::new(0));
+    let fenced = Arc::clone(&fences);
+    fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+        // Both were judged silent by the time the drop begins with its fence.
+        if method == "seats.fence" {
+            fenced.fetch_add(1, Ordering::SeqCst);
+            weak.upgrade().expect("the app").queue_presence.touch(&back, now_ms());
+        }
+        Ok(())
+    }));
+    sweep(&app).await.expect("a sweep");
+    assert_eq!(fences.load(Ordering::SeqCst), 1);
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&people[1].id));
+    assert_eq!(app.queue_presence.last_heard(&people[1].id), Some(now_ms()));
+}
+
+/// Counts the reads of the queue, each a sweep's.
+async fn count_sweeps(app: &App) -> Arc<AtomicUsize> {
+    let sweeps = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&sweeps);
+    fake_lock(app).await.on_call = Some(Arc::new(move |method: &str| {
+        if method == "battlegrounds.tickets" {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }
+        Ok(())
+    }));
+    sweeps
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9573000_battlegrounds_joins_share_one_sweep() {
+    let app = open_app().await;
+    let people = people(&app, 24).await;
+    let sweeps = count_sweeps(&app).await;
+    // Every join waits for the store before any goes on, so they alternate a transaction at a time.
+    let store = fake_lock(&app).await;
+    let joins: Vec<Asked> = people.iter().map(|who| spawn_ask(&app, "POST", QUEUE, who)).collect();
+    sleep_settled(0).await;
+    drop(store);
+    for join in joins {
+        let (status, body) = join.await.expect("a join");
+        assert_eq!(status, 200, "{body}");
+    }
+    all_started(&app).await;
+    let sweeps = sweeps.load(Ordering::SeqCst);
+    assert!(sweeps <= 3, "{sweeps} sweeps for {} joins", people.len());
+    assert_eq!((games(&app).await.len(), waiting(&app).await.len()), (3, 0));
+}
+
+/// A place in the queue for the fake store's lock.
+type Turn = Pin<Box<dyn Future<Output = OwnedMutexGuard<FakeData>> + Send>>;
+
+#[tokio::test(start_paused = true)]
+async fn r9573000_a_battlegrounds_join_waits_no_longer_than_its_cap_and_its_sweep_goes_on() {
+    let app = open_app().await;
+    let people = people(&app, 8).await;
+    for who in &people[1..] {
+        ticket(&app, &who.id, 1000.0, 0).await;
+    }
+    // As the sweep reads the queue the test gets in line for the store's fair lock, and then keeps the store
+    // from the sweep's next transaction.
+    let store = Arc::downgrade(&fake(&app));
+    let turn: Arc<Mutex<Option<Turn>>> = Arc::default();
+    let queued = Arc::clone(&turn);
+    fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+        let mut turn = queued.lock().expect("the turn");
+        if method == "battlegrounds.tickets" && turn.is_none() {
+            let mut next: Turn = Box::pin(store.upgrade().expect("the store").lock_owned());
+            let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+            assert!(next.as_mut().poll(&mut cx).is_pending(), "the sweep's transaction holds the lock");
+            *turn = Some(next);
+        }
+        Ok(())
+    }));
+    let since = tokio::time::Instant::now();
+    let answer = ask(&app, "POST", QUEUE, &people[0]).await;
+    assert!(since.elapsed() <= std::time::Duration::from_millis(QUEUE_JOIN_WAIT_MS as u64 + 1));
+    assert_eq!(answer, (200, json!({ "matched": false, "gameId": null })));
+    let next = turn.lock().expect("the turn").take().expect("a sweep");
+    let held = next.await;
+    assert!(held.tables.battlegrounds.games.is_empty());
+    drop(held);
+    fake_lock(&app).await.on_call = None;
+    all_started(&app).await;
+    assert_eq!((games(&app).await.len(), waiting(&app).await.len()), (1, 0));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9573000_a_failed_or_panicking_battlegrounds_sweep_fails_no_join() {
+    for panics in [false, true] {
+        let app = open_app().await;
+        let people = people(&app, 8).await;
+        for who in &people[2..] {
+            ticket(&app, &who.id, 1000.0, 0).await;
+        }
+        let reads = AtomicUsize::new(0);
+        fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+            if method == "battlegrounds.tickets" && reads.fetch_add(1, Ordering::SeqCst) == 0 {
+                assert!(!panics, "the sweep panics, as the test asks");
+                return Err(StoreError::Other("the queue cannot be read".to_string()));
+            }
+            Ok(())
+        }));
+        let first = ask(&app, "POST", QUEUE, &people[0]).await;
+        assert_eq!(first, (200, json!({ "matched": false, "gameId": null })), "panics {panics}");
+        let (status, body) = ask(&app, "POST", QUEUE, &people[1]).await;
+        assert_eq!((status, &body["matched"]), (200, &json!(true)), "panics {panics}: {body}");
+    }
 }
 
 /// The switch is read at boot, so the server that closes the mode finds the tickets the last one took.

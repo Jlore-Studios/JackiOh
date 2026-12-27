@@ -18,13 +18,29 @@ use crate::api::collection::caller_profile;
 use crate::api::crypto::system_ids;
 use crate::api::decks::{assert_free_to_play, in_game};
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
-use crate::api::queue::fallback_seconds;
+use crate::api::queue::{JoinSweep, QueueSweeps, SweptQueue, fallback_seconds, sweep_for_join};
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::ranked_store::BgTicketRow;
 use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
-use crate::config::{MS_PER_SECOND, QUEUE_TICKET_STALE_MS, rating_window};
+use crate::config::{MS_PER_SECOND, rating_window};
 use crate::db::store::{ProfileStatus, StoreError};
+
+/// This queue, its sweeps shared as the card queue's are (R9573000).
+pub(crate) struct RankedQueue;
+
+impl SweptQueue for RankedQueue {
+    type Report = ();
+    const FAILED: &'static str = "battlegrounds.queue_failed";
+
+    fn sweeps(app: &App) -> &QueueSweeps<()> {
+        &app.battlegrounds_sweeps
+    }
+
+    async fn sweep(app: Arc<App>) -> Result<(), ApiError> {
+        sweep(&app).await
+    }
+}
 
 fn already_queued(ticket_id: &str) -> ApiError {
     ApiError::with_details(
@@ -34,8 +50,9 @@ fn already_queued(ticket_id: &str) -> ApiError {
     )
 }
 
-/// `POST /api/battlegrounds/queue`: `200 { matched, gameId }`. A lobby the ticket completes starts in the
-/// request; any other tells its people through `GET /api/auth/me`, whose polls keep a ticket (R897000).
+/// `POST /api/battlegrounds/queue`: `200 { matched, gameId }`. A lobby the ticket completes starts while the
+/// request waits, `QUEUE_JOIN_WAIT_MS` at most (R9573000); any other tells its people through `GET /api/auth/me`,
+/// whose polls keep a ticket (R897000).
 pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
@@ -69,12 +86,10 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(already_queued(&ticket_id));
     }
     tracing::info!(event = "battlegrounds.queued", profileId = %profile.id);
-    // On its own task, as the card queue's (R5418000): a request cut off midway leaves each lobby whole.
-    let sweep_app = Arc::clone(app);
-    crate::app::spawn_start(app, async move { sweep(&sweep_app).await })
-        .await
-        .map_err(|error| ApiError::internal(format!("the sweep stopped: {error}")))??;
-    let game_id = crate::battlegrounds::live_game_of(app, &profile.id).await?;
+    let game_id = match sweep_for_join::<RankedQueue>(app).await {
+        JoinSweep::Ended(_) => crate::battlegrounds::live_game_of(app, &profile.id).await?,
+        JoinSweep::Running => None,
+    };
     Ok(json(
         200,
         json!({ "matched": game_id.is_some(), "gameId": game_id }),
@@ -132,21 +147,29 @@ pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreErr
         .collect())
 }
 
-/// Takes tickets that may not play out of the queue, under the seat epoch's fence (R1523000): a server a newer
-/// one has fenced leaves them to that one's sweep.
-async fn expel(app: &App, profile_ids: &[String], why: &'static str) -> Result<(), StoreError> {
-    if profile_ids.is_empty() {
+/// Takes these tickets out of the queue, those `still` holds of just before the write (R9574000), under the seat
+/// epoch's fence (R1523000): a server a newer one has fenced leaves them to that one's sweep.
+async fn expel(
+    app: &App,
+    tickets: &[BgTicketRow],
+    why: &'static str,
+    still: impl Fn(&BgTicketRow) -> bool,
+) -> Result<(), StoreError> {
+    if tickets.is_empty() {
         return Ok(());
     }
     let dropped = one_tx!(app.db, |t| {
         t.seats_fence(app.seats.epoch()).await?;
-        t.battlegrounds_tickets_drop(profile_ids).await?
+        let gone: Vec<&BgTicketRow> = tickets.iter().filter(|ticket| still(ticket)).collect();
+        let ids: Vec<String> = gone.iter().map(|ticket| ticket.id.clone()).collect();
+        t.battlegrounds_tickets_take(&ids).await?;
+        gone
     });
     match dropped {
-        Ok(_) => {
-            for profile_id in profile_ids {
-                app.queue_presence.forget(profile_id);
-                tracing::info!(event = "battlegrounds.expelled", profileId = %profile_id, why = why);
+        Ok(gone) => {
+            for ticket in gone {
+                app.queue_presence.forget(&ticket.profile_id);
+                tracing::info!(event = "battlegrounds.expelled", profileId = %ticket.profile_id, why = why);
             }
             Ok(())
         }
@@ -177,38 +200,20 @@ async fn read_queue(app: &App, now: i64) -> Result<(Vec<BgTicketRow>, IndexMap<S
         .collect();
     tx.commit().await?;
 
-    // R897000, as the card queue has it: nobody unheard of is seated, and none is dropped before this server
-    // has listened for a whole window.
+    // R897000, R9574000, as the card queue has it: nobody unheard of is seated, and none is dropped before this
+    // server has listened for a whole window (R8775000).
     let silent = |ticket: &BgTicketRow| {
-        let heard = app
-            .queue_presence
-            .last_heard(&ticket.profile_id)
-            .unwrap_or(ticket.enqueued_at);
-        now - heard > QUEUE_TICKET_STALE_MS
+        app.queue_presence
+            .stale(&ticket.profile_id, ticket.enqueued_at, now)
     };
-    let may_not =
-        |ticket: &BgTicketRow| busy.contains(&ticket.profile_id) || !names.contains_key(&ticket.profile_id);
-    let owners_of = |which: &dyn Fn(&BgTicketRow) -> bool| -> Vec<String> {
-        queued
-            .iter()
-            .filter(|ticket| which(ticket))
-            .map(|ticket| ticket.profile_id.clone())
-            .collect()
-    };
-    expel(app, &owners_of(&may_not), "may not play").await?;
+    let (barred, free): (Vec<_>, Vec<_>) = queued
+        .into_iter()
+        .partition(|ticket| busy.contains(&ticket.profile_id) || !names.contains_key(&ticket.profile_id));
+    let (quiet, ready): (Vec<_>, Vec<_>) = free.into_iter().partition(silent);
+    expel(app, &barred, "may not play", |_| true).await?;
     if app.queue_presence.expiry_due(now) {
-        expel(
-            app,
-            &owners_of(&|ticket| silent(ticket) && !may_not(ticket)),
-            "silent",
-        )
-        .await?;
+        expel(app, &quiet, "silent", silent).await?;
     }
-    let ready = queued
-        .iter()
-        .filter(|ticket| !silent(ticket) && !may_not(ticket))
-        .cloned()
-        .collect();
     Ok((ready, names))
 }
 
@@ -243,8 +248,7 @@ async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bot
 /// hold its owner out of the card queue, or seat them the day the mode opens again.
 async fn empty(app: &App) -> Result<(), StoreError> {
     let held = one_tx!(app.db, |t| t.battlegrounds_tickets().await?)?;
-    let owners: Vec<String> = held.into_iter().map(|ticket| ticket.profile_id).collect();
-    expel(app, &owners, "closed").await
+    expel(app, &held, "closed", |_| true).await
 }
 
 /// One pass over the queue: every lobby of people there is, then, with `LADDER_BOTS` on, one filled with bots for

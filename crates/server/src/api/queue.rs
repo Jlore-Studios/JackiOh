@@ -275,7 +275,7 @@ impl QueuePresence {
     /// R897000, R9574000: whether `key`, whose ticket was enqueued at `enqueued_at`, has no request in flight
     /// and has been silent for longer than `QUEUE_TICKET_STALE_MS`. One never heard from gets `enqueued_at`'s
     /// grace.
-    fn stale(&self, key: &str, enqueued_at: i64, now: i64) -> bool {
+    pub(crate) fn stale(&self, key: &str, enqueued_at: i64, now: i64) -> bool {
         let seen = self.seen();
         let heard = seen.heard.get(key).copied().unwrap_or(enqueued_at);
         !seen.holds(key, now) && now - heard > QUEUE_TICKET_STALE_MS
@@ -1650,44 +1650,78 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
 }
 
 /// What a sweep answers everyone who asked for it (R9573000).
-type SweepAnswer = Result<Arc<SweepReport>, ApiError>;
+type SweepAnswer<R> = Result<Arc<R>, ApiError>;
 
-/// R9573000: the process's pairing sweeps, one at a time. One per `App`.
-#[derive(Default)]
-pub struct QueueSweeps {
-    state: Mutex<SweepState>,
+/// R9573000: the process's sweeps of one queue, one at a time. One a queue per `App`.
+pub struct QueueSweeps<R = SweepReport> {
+    state: Mutex<SweepState<R>>,
 }
 
-#[derive(Default)]
-struct SweepState {
+struct SweepState<R> {
     /// A runner ([`run_sweeps`]) is at work, so it takes whoever asks next.
     running: bool,
     /// Who asked since the last sweep began.
-    asked: Vec<oneshot::Sender<SweepAnswer>>,
+    asked: Vec<oneshot::Sender<SweepAnswer<R>>>,
+}
+
+impl<R> Default for QueueSweeps<R> {
+    fn default() -> QueueSweeps<R> {
+        QueueSweeps {
+            state: Mutex::new(SweepState {
+                running: false,
+                asked: Vec::new(),
+            }),
+        }
+    }
+}
+
+/// A queue whose joins and beat share its sweeps (R9573000).
+pub(crate) trait SweptQueue: 'static {
+    type Report: Send + Sync + 'static;
+    /// The event a failed sweep is logged as.
+    const FAILED: &'static str;
+    fn sweeps(app: &App) -> &QueueSweeps<Self::Report>;
+    fn sweep(app: Arc<App>) -> impl Future<Output = Result<Self::Report, ApiError>> + Send;
+}
+
+/// The card game's queue.
+pub(crate) struct CardQueue;
+
+impl SweptQueue for CardQueue {
+    type Report = SweepReport;
+    const FAILED: &'static str = "queue.sweep_failed";
+
+    fn sweeps(app: &App) -> &QueueSweeps {
+        &app.queue_sweeps
+    }
+
+    async fn sweep(app: Arc<App>) -> Result<SweepReport, ApiError> {
+        try_pair(&app).await
+    }
 }
 
 /// R9573000: asks for a sweep that begins after this call, so one that reads every ticket already inserted. A
 /// sweep already running may have read the queue before, so it does not answer; whoever asks while it runs
 /// shares the next. R5418000: the sweeps run on a task of their own, so they go on when nobody waits any more
 /// (a request cut off, the loop aborted) and the shutdown drain waits for them.
-fn ask_sweep(app: &Arc<App>) -> oneshot::Receiver<SweepAnswer> {
+fn ask_sweep<Q: SweptQueue>(app: &Arc<App>) -> oneshot::Receiver<SweepAnswer<Q::Report>> {
     let (asked, answer) = oneshot::channel();
     let start = {
-        let mut state = lock(&app.queue_sweeps.state);
+        let mut state = lock(&Q::sweeps(app).state);
         state.asked.push(asked);
         !std::mem::replace(&mut state.running, true)
     };
     if start {
-        crate::app::spawn_start(app, run_sweeps(Arc::clone(app)));
+        crate::app::spawn_start(app, run_sweeps::<Q>(Arc::clone(app)));
     }
     answer
 }
 
 /// Sweeps until nobody has asked for another.
-async fn run_sweeps(app: Arc<App>) {
+async fn run_sweeps<Q: SweptQueue>(app: Arc<App>) {
     loop {
         let asked = {
-            let mut state = lock(&app.queue_sweeps.state);
+            let mut state = lock(&Q::sweeps(&app).state);
             if state.asked.is_empty() {
                 state.running = false;
                 return;
@@ -1696,12 +1730,12 @@ async fn run_sweeps(app: Arc<App>) {
         };
         let sweep_app = Arc::clone(&app);
         // Its own task: a panic ends this sweep alone, and whoever waits is answered.
-        let answer = match tokio::spawn(async move { Box::pin(try_pair(&sweep_app)).await }).await {
+        let answer = match tokio::spawn(async move { Box::pin(Q::sweep(sweep_app)).await }).await {
             Ok(swept) => swept.map(Arc::new),
             Err(error) => Err(ApiError::internal(format!("the sweep stopped: {error}"))),
         };
         if let Err(error) = &answer {
-            tracing::warn!(event = "queue.sweep_failed", message = %error.message);
+            tracing::warn!(event = Q::FAILED, message = %error.message);
         }
         for waiting in asked {
             // One cut off has stopped listening.
@@ -1711,25 +1745,25 @@ async fn run_sweeps(app: Arc<App>) {
 }
 
 /// R9573000: [`ask_sweep`], awaited to its end.
-async fn shared_sweep(app: &Arc<App>) -> SweepAnswer {
-    ask_sweep(app)
+async fn shared_sweep<Q: SweptQueue>(app: &Arc<App>) -> SweepAnswer<Q::Report> {
+    ask_sweep::<Q>(app)
         .await
         .unwrap_or_else(|_| Err(ApiError::internal("the sweep stopped")))
 }
 
 /// What a join learned of its sweep.
-pub(crate) enum JoinSweep {
+pub(crate) enum JoinSweep<R> {
     /// It ended; its report, or none when it failed.
-    Ended(Option<Arc<SweepReport>>),
+    Ended(Option<Arc<R>>),
     /// It still runs, `QUEUE_JOIN_WAIT_MS` on.
     Running,
 }
 
 /// R9573000: the sweep a join runs, waited for at most `QUEUE_JOIN_WAIT_MS`. A sweep that failed is logged by
 /// its runner and is not the join's failure: the ticket is queued.
-pub(crate) async fn sweep_for_join(app: &Arc<App>) -> JoinSweep {
+pub(crate) async fn sweep_for_join<Q: SweptQueue>(app: &Arc<App>) -> JoinSweep<Q::Report> {
     let wait = Duration::from_millis(QUEUE_JOIN_WAIT_MS as u64);
-    match tokio::time::timeout(wait, shared_sweep(app)).await {
+    match tokio::time::timeout(wait, shared_sweep::<Q>(app)).await {
         Ok(answer) => JoinSweep::Ended(answer.ok()),
         Err(_) => JoinSweep::Running,
     }
@@ -1747,7 +1781,7 @@ pub async fn run_matchmaker(app: Arc<App>) {
         if let Err(error) = crate::bots::pool::release_stale_starts(&app, now_ms()).await {
             tracing::warn!(event = "bots.start.release_failed", message = %error);
         }
-        if let Err(error) = failing.track(shared_sweep(&app).await) {
+        if let Err(error) = failing.track(shared_sweep::<CardQueue>(&app).await) {
             tracing::warn!(event = "matchmaker.sweep_failed", message = %error.message);
         }
         // R7861005: the arena's queue, paired or filled by a house bot on the same beat.
@@ -1757,9 +1791,8 @@ pub async fn run_matchmaker(app: Arc<App>) {
             tracing::warn!(event = "arena.sweep_failed", message = %error.message);
         }
         // R9257000: Battlegrounds' queue, emptied while the mode is closed, and then its bots' own games (R9257002).
-        if let Err(error) = Box::pin(crate::battlegrounds::queue::sweep(&app)).await {
-            tracing::warn!(event = "battlegrounds.queue_failed", message = %error.message);
-        }
+        // Its runner logs a failed sweep.
+        let _ = shared_sweep::<crate::battlegrounds::queue::RankedQueue>(&app).await;
         crate::battlegrounds::careers::kick_off(&app);
         // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and only
         // with the queue empty.
@@ -1809,7 +1842,7 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
             }),
         )
     };
-    let report = match sweep_for_join(app).await {
+    let report = match sweep_for_join::<CardQueue>(app).await {
         JoinSweep::Ended(report) => report,
         // R9573000: `open` unread. A ticket claimed by now may name a game that is not live yet (R5351000); the
         // waiting client's poll finds it once it is.
