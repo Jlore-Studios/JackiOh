@@ -61393,6 +61393,10 @@
       "9522": {
         "at": "2026-12-27T05:10:39Z",
         "why": "Confirmed: saveStore.ts:149 opens the database once and each write's catch (180, 192, 204, 225) drops the save, so a closed connection loses every later one. Keep it to one reopen path, and never rewrite a run fight the page cleared itself (clearStoredRunFight, dungeon/store.ts:656, 733)."
+      },
+      "9523": {
+        "at": "2026-12-27T05:10:42Z",
+        "why": "Confirmed: sw.js:35 sets tag: url with no renotify, and push_payload (daily/notify.rs:417) reuses /daily/<game> or /daily, so a new turn silently replaces an unread alert. \u00a79.13 sends a push only when one is due, so none are added. Keep the sw.js test to the push and the tap."
       }
     },
     "auto_approved": [
