@@ -40426,6 +40426,7 @@
           }
         ],
         "head": "37846d514f8d02ffa6994e3d5d41762a4d3434e6",
+        "interruptions": 1,
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-3",
