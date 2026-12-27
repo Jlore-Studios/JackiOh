@@ -57813,41 +57813,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T05:29:09Z",
-        "every": 5,
-        "findings": 0,
-        "head": "728c1aa973138587ff5a469d37edf91482d1a76b",
-        "issue": 7916,
-        "merged_at": "2026-12-17T05:18:54Z",
-        "n": 1125,
-        "pr": 7941,
-        "queued_at": "2026-12-17T05:18:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49982744123",
-        "sha": "e391448739341c306ad232ad9541c49ad3ffd003",
-        "started_at": "2026-12-17T05:19:32Z",
-        "status": "done",
-        "title": "Patch: daily \"your move\" pushes go out together, so one slow device never holds up the rest",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-1",
@@ -61332,7 +61297,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T03:42:14Z",
         "every": 5,
+        "findings": 0,
         "head": "abdd3d50556b450fbc21e426a4b16d2efb357400",
         "issue": 9461,
         "merged_at": "2026-12-27T03:05:36Z",
@@ -61345,12 +61312,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:186a9993-1798342664",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52051734270",
         "sha": "df394bc9365c2a192e86ce30c306d8ec813d6afc",
         "started_at": "2026-12-27T03:38:15Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1625
