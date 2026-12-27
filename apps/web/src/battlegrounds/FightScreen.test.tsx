@@ -4,6 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import * as clientErrors from "../net/clientErrors.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
@@ -12,7 +13,7 @@ import { COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
 import { playbackOf } from "./playback.ts";
 import { BattlegroundsContext } from "./store.ts";
-import { everyFight, fightWhere, playedLobby, someFights, testStore, type TestStore, type Watched } from "./test/fixtures.ts";
+import { everyFight, fightFrom, fightWhere, playedLobby, shopView, someFights, testStore, type TestStore, type Watched } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 /** Played as the file loads, for all of its tests. */
@@ -156,6 +157,29 @@ describe("the fight on screen", () => {
     expect(screen.queryByTestId(bgTestid.next)).toBeNull();
     wait(COMBAT_SEEN_MS * 2);
     expect(store.nexts()).toBe(0);
+  });
+
+  it("R9253000 a Starship that launched is on the board, in its side's backrow", () => {
+    const fight = fightFrom({
+      seed: "ship",
+      p1: { units: [{ card: "battlegrounds-028", lane: 1 }] },
+      p2: { units: [{ card: "core-008", lane: 1, stats: { attack: 9, health: 3 } }] },
+    });
+    const playback = playbackOf(fight);
+    const backrow = playback.kind === "steps" ? (playback.views.at(-1)?.you.backrow ?? []) : [];
+    const lane = backrow.findIndex((card) => card !== null) + 1;
+    const entry = backrow[lane - 1];
+    if (entry?.faceDown !== false || entry.unit === undefined) throw new Error("no Starship in the backrow");
+    const { attack, health } = entry.unit;
+    show({ view: everyFight()[0]?.view ?? shopView(), fight });
+    const steps = Number(at(bgTestid.battle).dataset["steps"]);
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && at(bgTestid.battle).dataset["step"] !== String(steps - 1); ms += TICK_MS) {
+      wait(TICK_MS);
+    }
+    const ship = at(testid.card(entry.instanceId));
+    expect(ship.closest(`[data-testid="${testid.zone("you", "backrow", lane)}"]`)).not.toBeNull();
+    expect(ship.querySelector(".stat-attack")?.getAttribute("data-attack")).toBe(String(attack));
+    expect(ship.querySelector(".stat-health")?.getAttribute("data-health")).toBe(String(health));
   });
 
   it("R9261000 the enemy's face-down Traps are named nowhere on the page", () => {
