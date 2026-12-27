@@ -33896,6 +33896,8 @@
           9510
         ],
         "ends": "2026-12-27T04:14:21Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T04:15:01Z",
         "paths": [
           "apps/web/static-pages.ts",
           "crates/run/README.md",
@@ -33904,7 +33906,8 @@
           "crates/wasm/src/lib.rs",
           "crates/wasm/README.md"
         ],
-        "since": "2026-12-27T02:14:21Z"
+        "since": "2026-12-27T02:14:21Z",
+        "why": "it waited 120 minutes behind #9475, #9484, #9490, #9510 and #9515, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
