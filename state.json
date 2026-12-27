@@ -68217,7 +68217,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9712": {
+        "at": "2026-12-27T20:49:48Z",
+        "why": "Confirmed: DayScreen.tsx:173 draws Start below a 28rem tower and the deck picker, and StartScreen.tsx:409 below the whole card browser. Reuse RunFinish, its CSS unchanged. Also cover the one screen it misses, RunOverScreen.tsx:121, where Start a new run sits under 27 statistics rows."
+      }
+    },
     "auto_approved": [
       "2026-12-26T10:26:10Z",
       "2026-12-26T10:26:10Z",
