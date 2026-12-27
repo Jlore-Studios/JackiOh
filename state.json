@@ -32978,7 +32978,7 @@
     "9484": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "audit_waits": "1f23f04fe257a88c48f953d3ebcae27a041d2425",
       "ci_early": true,
       "ci_fixed_head": "59e7579d121c0fdfcbf9f18160ccfa442d359f90",
@@ -32998,7 +32998,7 @@
         "by": "`claude` (strong)",
         "sha": "1f23f04fe257a88c48f953d3ebcae27a041d2425"
       },
-      "cross_rounds": 0,
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -33006,14 +33006,21 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9257,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The pinned checksum for 0135_battlegrounds_ranked.sql is stale: the renumbering merge edited two comment lines of the migration and carried over the pin of the old 0134 text, so `no_migration_a_database_applied_has_changed` fails and the required `rust` check goes red. Change the pin to \"64d82187\" (leave the migration file as it is) and run `cargo test -p jackioh-server --test server migrations_pinned`.",
+          "evidence": "I computed migrate.rs's `checksum` (FNV-1a 32 over UTF-16 units) on every pinned file. All match their pins except 0135, pinned 978e9a71 and computed 64d82187. The pre-merge file `HEAD^1:crates/server/migrations/0134_battlegrounds_ranked.sql` hashes to 978e9a71. The merge commit 02c7b324c changed its lines 2 and 19 (\"0134\" to \"0135\") and kept the hash. The test compares each file's checksum with its pin and asserts there is no difference.",
+          "severity": "blocking",
+          "where": "crates/server/tests/store/migrations_pinned.rs:148"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-27T16:26:02Z",
+      "queued_at": "2026-12-27T16:34:00Z",
       "requested_by": "squishy-squooby",
       "review_floor": "",
       "review_notes": "",
@@ -33037,7 +33044,7 @@
         "provider": "claude-7",
         "run": "52113162299"
       },
-      "source": "conflict",
+      "source": "cross-review",
       "started_at": "2026-12-27T16:26:48Z",
       "stop_requested": false,
       "stopped_at": "2026-12-27T16:14:05Z",
