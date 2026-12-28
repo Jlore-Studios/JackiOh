@@ -176,6 +176,7 @@ import {
 } from "./versions.ts";
 import { ProficiencyStamp } from "./ProficiencyStamp.tsx";
 import { useCardStamp } from "./stamps.ts";
+import { TierGem } from "./TierGem.tsx";
 
 import "./cards.css";
 import "./setmark.css";
@@ -588,9 +589,7 @@ function CardFace({
           {shopTier === undefined ? (
             face.cost.text
           ) : (
-            <span role="img" aria-label={t("Tier {tier}", { tier: formatNumber(shopTier) })}>
-              {formatNumber(shopTier)}
-            </span>
+            <TierGem tier={shopTier} />
           )}
           {shopTier === undefined && face.cost.alt !== null && <EmbiggenedCost cost={face.cost.alt} />}
         </span>

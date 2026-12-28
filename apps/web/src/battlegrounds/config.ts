@@ -13,6 +13,9 @@ export const CLOCK_URGENT_SECONDS = 10;
 /** A phase's deadline told again more than this much later is its clock started again (R9256002), not a slow answer. */
 export const CLOCK_RESTART_MS = 3000;
 
+/** The rounds whose shop draws the hints that a glow says as well; after them they are said to a screen reader alone. */
+export const HINTED_ROUNDS = 1;
+
 /** How long a Radiant copy that was just fused shows it. */
 export const FUSED_SHOWN_MS = 2400;
 
@@ -41,3 +44,31 @@ export const END_READ_ATTEMPTS = 10;
 
 /** The heroes Yours lists, best first (#9263). */
 export const BEST_HEROES_SHOWN = 5;
+
+/** The gap between a mark and the note that stands beside it. */
+export const NOTE_GAP_PX = 8;
+
+/**
+ * #9950: how long each thing that happens in the shop is shown, in ms at the player's effects speed. All of it is drawn
+ * over the table by copies that take no press, so none of it holds up a tap.
+ */
+export const SHOP_MOTION_MS = {
+  /** One card of a new shop coming down, and the wait before the next one's. */
+  deal: 260,
+  dealStep: 45,
+  /** What a refresh takes away. */
+  clear: 180,
+  /** A card to where it now stands: bought, played or moved. */
+  carry: 280,
+  /** A sold card into the tavern, and the coin it pays on its way out. */
+  sell: 300,
+  coin: 380,
+  /** A spell cast, up off the table. */
+  cast: 420,
+  /** The tavern's new star. */
+  star: 700,
+  /** A Radiant copy: its copies gather, it shows itself, and it goes to the hand. */
+  gather: 380,
+  shine: 760,
+  land: 320,
+} as const;

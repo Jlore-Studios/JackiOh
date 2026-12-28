@@ -73,6 +73,7 @@ import { useCardSettings } from "./settings.ts";
 import { ShipyardIdle } from "./ShipyardIdle.tsx";
 import { VERSION_SET_SHOWCASE_ID, artPictureOf } from "./versions.ts";
 import { useCardStamp } from "./stamps.ts";
+import { TierGem } from "./TierGem.tsx";
 
 import "./cards.css";
 import "./setmark.css";
@@ -308,9 +309,15 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
           </span>
         )}
 
-        <span className="cost-gem" data-cost={face.cost.value} data-tone={face.cost.tone} data-digits={costDigits(face.cost.text)}>
-          {face.cost.text}
-        </span>
+        {face.tier === undefined ? (
+          <span className="cost-gem" data-cost={face.cost.value} data-tone={face.cost.tone} data-digits={costDigits(face.cost.text)}>
+            {face.cost.text}
+          </span>
+        ) : (
+          <span className="cost-gem" data-tier={face.tier}>
+            <TierGem tier={face.tier} />
+          </span>
+        )}
 
         {face.element != null && (
           <span className="cf-element" data-testid="card-element" title={t("Element {element}", { element: t(face.element) })}>
