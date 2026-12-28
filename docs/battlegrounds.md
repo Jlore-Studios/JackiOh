@@ -160,12 +160,13 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
 ## BG8. Augments
 
 - Offered at the start of rounds **3, 6 and 9**: pick 1 of 3. Each option can be swapped once, free. An option
-  you have seen never comes back in that game.
+  you have picked never comes back in that game, and one you have seen only when its tier has nothing new left.
 - Three tiers, **Silver, Gold, Prismatic**. One sequence of three tiers is drawn a game and is the same for the
-  whole lobby, so nobody loses to luck of the tier; the options differ per player.
+  whole lobby, so nobody loses to luck of the tier; the options differ per player. A swap keeps the tier: Gold for Gold, always.
 - Weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
-- An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
+- An offer's three options are of three different categories, and economy never stands beside streak, unless that leaves
+  its tier with nothing new to show ([R9249008](../spec/rulings/R9249008.md) has the order). From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 
@@ -175,6 +176,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
+- **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
+  first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
 - The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
@@ -280,12 +283,10 @@ Opening production is a part of its own, and it waits for the owner's word. It i
    `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
 4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
 
-Before it, on staging: measure the server's real delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts. The load
-test ran on guesses, and a ranked game's end is some 300 round trips one after another (R9258005), which its last two players
-wait out before they see their places: 1.0 s at 3 ms, 4.1 s at 12 ms, and 6.7 s at the 22 ms that a boot of production's old database
-came to at most. If the measured delay times 300 is over 2 s, fewer round trips come before the opening: in the transaction that ends the
-game (`crates/server/src/battlegrounds/records.rs`), one statement of many rows for the ratings, the statistics and the pay each, in place
-of one statement a row.
+The server's delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts, was measured on 2026-12-28: 28 to
+59 ms over five starts of staging and 15 ms at one start of production. A ranked game's last two players see their places once its end is
+saved, which is 12 round trips, up to 21 on a connection that has not saved one yet and two to four more for every 25th game (R10009000). The load test
+measured 0.7 s at 30 ms and 1.3 s at 60 ms. It was 150 to 270 round trips before issue #10009, some 9 to 16 s at 59 ms.
 
 ## BG18. The parts
 
@@ -294,7 +295,7 @@ them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
 
 ## BG20. Parity with All random and Best of 1
 

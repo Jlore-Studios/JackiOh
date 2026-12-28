@@ -74,18 +74,20 @@
     "name": "Jilliax",
     "def": "core-056",
     "tier": 4,
-    "attack": 3,
-    "health": 3,
-    "text": "Rush, Taunt, Lifesteal, Divine Shield",
-    "radiantText": "Rush, Taunt, Lifesteal, Divine Shield, Reborn"
+    "attack": 5,
+    "health": 5,
+    "text": "Taunt, Divine Shield",
+    "radiantText": "Taunt, Divine Shield, Reborn"
   },
   {
     "id": "bg-nurse-cleaver",
     "name": "Nurse Cleaver",
     "def": "classic-073",
     "tier": 4,
-    "attack": 3,
-    "health": 5
+    "attack": 4,
+    "health": 5,
+    "extraKeywords": [{ "kind": "Charge" }],
+    "text": "Charge, Cleave"
   },
   {
     "id": "bg-4-mana-7-7",

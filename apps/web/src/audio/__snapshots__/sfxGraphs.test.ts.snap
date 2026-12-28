@@ -1454,6 +1454,24 @@ exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by e
   gain: set 0.000000 @0.012000; linear 0.380000 @0.016000; exponential 0.000100 @0.300000"
 `;
 
+exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by ear > B14 coin: every node, wire, start, stop and automation as recorded 1`] = `
+"length 0.320000
+#0 oscillator sine start 0.000000 stop 0.220000 -> #3
+  frequency: set 1568.000000 @0.000000
+#1 oscillator sine start 0.000000 stop 0.220000 -> #2
+  frequency: set 4327.680000 @0.000000
+#2 gain -> #0.frequency
+  gain: set 900.000000 @0.000000; exponential 45.000000 @0.220000
+#3 gain -> out
+  gain: set 0.000000 @0.000000; linear 0.300000 @0.002000; exponential 0.000100 @0.220000
+#4 bufferSource loop buffer 44100 start 0.000000 stop 0.020000 -> #6
+#5 gain -> out
+  gain: set 0.000000 @0.000000; set 0.000000 @0.000000; linear 0.500000 @0.001000; exponential 0.000100 @0.020000
+#6 biquad bandpass -> #5
+  frequency: set 5200.000000 @0.000000
+  Q: set 2.000000 @0.000000"
+`;
+
 exports[`B14 R3405001 R3407001 each recipe builds the graph it was tuned to by ear > B14 coinCheer: every node, wire, start, stop and automation as recorded 1`] = `
 "length 1.400000
 #0 bufferSource loop buffer 44100 start 0.000000 stop 0.010000 -> #2
