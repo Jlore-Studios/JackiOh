@@ -39912,6 +39912,7 @@
     "9843": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
       "audit_waits": "7b194a2f85e31728e232b02fec79ee46c77d78e6",
       "cleared": {
         "approver": {
@@ -39925,6 +39926,7 @@
         "by": "`claude` (strong)",
         "sha": "7b194a2f85e31728e232b02fec79ee46c77d78e6"
       },
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -39932,12 +39934,26 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9598,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The dragged card's ghost still clips Thai and Vietnamese marks: its name and rules text keep tight line heights with no --line-floor inside overflow:hidden boxes, although the issue asks for no clipped marks and R9598000 says no mark is cut.",
+          "evidence": ".drag-ghost sets line-height 1.15 (line 186), which .drag-ghost-name inherits with overflow:hidden and max-height:3.45em (line 382, three lines at 1.15). .drag-ghost-text sets line-height 1.2 (line 297) with overflow:hidden and a 4-line clamp. fonts.css in this PR states the need as 1.3 for vi and 1.5 for th, and the PR's README rule says such line heights are written max(<number>, var(--line-floor, 0)). The PR edited .drag-ghost-name's word-break and left its height. .bg-hint (apps/web/src/battlegrounds/battlegrounds.css:359, line-height 1.15, overflow:hidden, 3-line clamp, text from t()) has the same fault. Fix: use max(1.15, var(--line-floor, 0)) and max(1.2, var(--line-floor, 0)), make the name's max-height calc(3em * max(1.15, var(--line-floor, 0))), do the same for .bg-hint, and add a check that fails on a tight unfloored line-height in a rule that also clips. languages.cy.tsx asserts line heights only on .card-name and .card-text inside a card face, so nothing covers this today.",
+          "severity": "blocking",
+          "where": "apps/web/src/game/drag/drag.css:186"
+        },
+        {
+          "claim": "A card flagged Chinese is still drawn with no lang in two places outside a face, a target or tribute prompt's list and the drag ghost, so a Japanese or Traditional Chinese reader gets their own letter shapes there instead of the Simplified ones.",
+          "evidence": "ListOption (Prompt.tsx:1215-1220) prints nameOf(defId, info, isFlagged(props.item), ...), which is drawnName's Chinese name when the option is flagged, in a button with no lang; it is rendered for picker.chrome target and tribute (line 1891). The PR's stated reason for leaving Prompt.tsx unchanged, that prompt captions never hold a card's name, is true of CardOption's caption but not of ListOption. DragGhost (apps/web/src/game/drag/DragLayer.tsx:953-954) prints face.name and face.text.full of a hand card, Chinese when the card is flagged, also with no lang. The issue asks that lang and the font stacks pick the right shapes 'a flagged Simplified card (R1301) included', and R9598000 says a flagged card is marked for every reader. Fix: wrap the name part of ListOption in a span with lang={flaggedLang(isFlagged(props.item))}, leaving the ' \u2014 where' part in the reader's language, set lang={flaggedLang(face?.chinese)} on the ghost's name and text, and extend the R9598000 R1301 test to both.",
+          "severity": "blocking",
+          "where": "apps/web/src/game/Prompt.tsx:1215"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-28T09:37:04Z",
+      "queued_at": "2026-12-28T09:50:22Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52267915486",
@@ -39959,6 +39975,7 @@
         "provider": "claude-8",
         "run": "52254687318"
       },
+      "source": "cross-review",
       "started_at": "2026-12-28T09:38:23Z",
       "stop_requested": false,
       "taken_asks": [],
