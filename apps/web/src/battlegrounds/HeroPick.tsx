@@ -28,7 +28,7 @@ export function HeroPick(): ReactElement {
     <div className="bg-pick" data-testid={bgTestid.heroPick}>
       <header className="bg-pick__head">
         <PageTitle>{picked === undefined ? t("Pick your hero") : t("Waiting for the others")}</PageTitle>
-        <ShopClock deadline={deadline} />
+        <ShopClock deadline={deadline} owed={picked === undefined} />
         <WayOut />
       </header>
       <p className="bg-pick__note" role="status">

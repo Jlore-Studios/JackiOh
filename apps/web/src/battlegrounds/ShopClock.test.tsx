@@ -1,162 +1,115 @@
-// #9823: the shop clock warns like the match clock in its last seconds (R439, R506), with one
-// buzz per phase (R6125000). The watcher stays silent: a watcher loses nothing, so WatchClock
-// wires no alarm and no haptics.
-
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// #9823: the shop's last seconds warn as a turn clock's do (R439, R506), with one buzz a phase (R6125000). A watcher
+// loses nothing when time runs out, so the watcher's clock stays silent.
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setAudioEngineForTests } from "../audio/engine.ts";
-import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
-import type { AudioEngine } from "../audio/types.ts";
-import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
-import { HAPTIC_PATTERNS, resetSharedHapticsForTests, HAPTIC_MIN_GAP_MS } from "../haptics/haptics.ts";
-import { resetHapticsSettingsForTests } from "../haptics/settings.ts";
-import { resetLocaleForTests } from "../i18n/i18n.ts";
-import { setReducedMotion } from "../test/setup.ts";
-import { watchClockOf, WatchClock } from "../together/WatchClock.tsx";
+import type { BgView } from "@jackioh/run";
+
+import { writeAudioSettings } from "../audio/settings.ts";
+import { pass, TEN_TICKS, watchAlarm, type AlarmWatch } from "../test/deadlineAlarm.ts";
+import { setVisibility } from "../test/setup.ts";
 import { watchTestid } from "../together/testids.ts";
-import { ShopClock } from "./ShopClock.tsx";
+import { WatchClock, watchClockOf } from "../together/WatchClock.tsx";
+import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
+import { BattlegroundsContext } from "./store.ts";
+import { shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
-const NOW = 1_700_000_000_000;
-
-function recordingEngine(): AudioEngine & { beats: [string, number | undefined, number | undefined][] } {
-  const beats: [string, number | undefined, number | undefined][] = [];
-  const fake = {
-    beats,
-    state: () => "running" as const,
-    playSfx: (id: string, params?: { amount?: number }, delayMs?: number) => {
-      beats.push([id, params?.amount, delayMs]);
-      return true;
-    },
-  };
-  return fake as unknown as AudioEngine & { beats: [string, number | undefined, number | undefined][] };
-}
-
-/** A touch device with vibration, so the buzz can land. */
-function device(): ReturnType<typeof vi.fn<(pattern: number[]) => boolean>> {
-  const vibrate = vi.fn((_pattern: number[]) => true);
-  Object.defineProperty(navigator, "vibrate", { configurable: true, value: vibrate });
-  vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: q === COARSE_POINTER_QUERY, media: q }) as MediaQueryList);
-  return vibrate;
-}
+let alarm: AlarmWatch;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.setSystemTime(NOW);
-  localStorage.clear();
-  resetAudioSettingsForTests();
-  resetHapticsSettingsForTests();
-  resetSharedHapticsForTests();
+  alarm = watchAlarm();
 });
 
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
+  alarm.restore();
   vi.useRealTimers();
-  setAudioEngineForTests(null);
-  localStorage.clear();
-  resetAudioSettingsForTests();
-  resetHapticsSettingsForTests();
-  resetSharedHapticsForTests();
-  resetLocaleForTests();
-  setReducedMotion(false);
-  Reflect.deleteProperty(navigator, "vibrate");
 });
 
-describe("R506 the shop's last 10 s schedule the same beats as a turn clock's last 10 s", () => {
-  it("R506 a 10-second shop countdown ticks ten times, sharper every second, then stops at 0", () => {
-    const engine = recordingEngine();
-    setAudioEngineForTests(engine);
-    const view = render(<ShopClock deadline={NOW + 10_500} />);
-    expect(screen.getByTestId(bgTestid.clock)).toHaveTextContent("11");
-    for (let ms = 10_250; ms >= 0; ms -= 250) {
-      view.rerender(<ShopClock deadline={NOW + ms} />);
-    }
-    expect(engine.beats.map(([id]) => id)).toEqual(Array(10).fill("clockTick"));
-    expect(engine.beats.map(([, amount]) => amount)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(engine.beats.map(([, , delay]) => delay)).toEqual(Array(10).fill(250));
+/** The screen on `view`, its phase ending in `ms`. */
+function show(view: BgView, ms: number): TestStore {
+  const store = testStore(view);
+  store.set({ deadline: Date.now() + ms });
+  render(
+    <BattlegroundsContext.Provider value={store}>
+      <BattlegroundsScreen />
+    </BattlegroundsContext.Provider>,
+  );
+  return store;
+}
+
+const heroView = (): BgView => ({ ...shopView({ heroOffer: ["bg-hero-gary", "bg-hero-ky"] }), phase: "hero", round: 0, seats: shopView().seats.map(({ hero: _hero, ...seat }) => seat) });
+
+describe("the shop clock's warning", () => {
+  it("R506 ticks once for each of the shop's last 10 seconds, sharper every second", async () => {
+    show(shopView(), 10_500);
+    expect(screen.getByTestId(bgTestid.clock).dataset["urgent"]).toBeUndefined();
+    await pass(11_000);
     expect(screen.getByTestId(bgTestid.clock).dataset["urgent"]).toBe("true");
+    expect(alarm.beats()).toEqual(TEN_TICKS);
+    expect(alarm.vibrate).toHaveBeenCalledTimes(1);
   });
 
-  it("R506 the shop stays silent when the player's sound is off, and with no deadline", () => {
-    const engine = recordingEngine();
-    setAudioEngineForTests(engine);
+  it("R506 ticks in a hidden tab too", async () => {
+    show(shopView(), 11_500);
+    setVisibility("hidden");
+    await pass(12_000, 1_000);
+    expect(alarm.beats()).toEqual(TEN_TICKS);
+  });
+
+  it("R506 is silent when the player's sound is off, and with no deadline", async () => {
     writeAudioSettings({ muted: true });
-    const view = render(<ShopClock deadline={NOW + 10_500} />);
-    for (let ms = 10_250; ms >= 0; ms -= 250) {
-      view.rerender(<ShopClock deadline={NOW + ms} />);
-    }
-    expect(engine.beats).toEqual([]);
-
-    view.unmount();
-    const silent = render(<ShopClock deadline={null} />);
-    expect(silent.queryByTestId(bgTestid.clock)).toBeNull();
-    expect(engine.beats).toEqual([]);
+    const store = show(shopView(), 10_500);
+    await pass(5_000);
+    writeAudioSettings({ muted: false });
+    act(() => {
+      store.set({ deadline: null });
+    });
+    await pass(5_000);
+    expect(screen.queryByTestId(bgTestid.clock)).toBeNull();
+    expect(alarm.beats()).toEqual([]);
   });
 
-  it("R506 leaving the shop cuts its beat: unmounting stops what a mounted clock keeps scheduling", () => {
-    const engine = recordingEngine();
-    setAudioEngineForTests(engine);
-    const view = render(<ShopClock deadline={NOW + 8_000} />);
-    expect(engine.beats).toEqual([["clockTick", 3, 0]]);
-    vi.setSystemTime(NOW + 1_000);
+  it("R6125000 buzzes once a shop, however the view changes, and again in the next round's", async () => {
+    const view = shopView();
+    const store = show(view, 10_500);
+    await pass(2_000);
     act(() => {
-      vi.advanceTimersByTime(1_000);
+      store.set({ view: { ...view, own: { ...view.own, gold: 0 } } });
     });
-    expect(engine.beats.length).toBeGreaterThan(1);
-    const scheduled = engine.beats.length;
-    view.unmount();
-    vi.setSystemTime(NOW + 6_000);
+    await pass(3_000);
+    expect(alarm.vibrate).toHaveBeenCalledTimes(1);
     act(() => {
-      vi.advanceTimersByTime(5_000);
+      store.set({ view: { ...view, round: view.round + 1 }, deadline: Date.now() + 9_000 });
     });
-    expect(engine.beats).toHaveLength(scheduled);
+    await pass(3_000);
+    expect(alarm.vibrate).toHaveBeenCalledTimes(2);
   });
-});
 
-describe("R6125000 the shop buzz fires at most once per phase", () => {
-  it("R6125000 crossing into the last 10 s buzzes once, and a new phase buzzes again", () => {
-    const vibrate = device();
-    const view = render(<ShopClock deadline={NOW + 10_500} />);
-    view.rerender(<ShopClock deadline={NOW + 9_800} />);
-    expect(vibrate).toHaveBeenCalledTimes(1);
-    expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
-    for (const ms of [9_600, 5_000, 5_000, 1_000]) view.rerender(<ShopClock deadline={NOW + ms} />);
-    expect(vibrate).toHaveBeenCalledTimes(1);
-
-    // The phase ends: a null deadline resets the memory, and time passes before the next phase.
-    view.rerender(<ShopClock deadline={null} />);
+  it("R268 warns in the hero pick until a hero is picked", async () => {
+    const view = heroView();
+    const store = show(view, 8_500);
+    await pass(2_000);
+    const before = alarm.beats().length;
+    expect(before).toBeGreaterThan(0);
     act(() => {
-      vi.advanceTimersByTime(HAPTIC_MIN_GAP_MS * 2);
+      store.set({ view: { ...view, seats: view.seats.map((seat, index) => (index === view.seat ? { ...seat, hero: "bg-hero-gary" } : seat)) } });
     });
-    view.rerender(<ShopClock deadline={Date.now() + 9_000} />);
-    expect(vibrate).toHaveBeenCalledTimes(2);
+    await pass(7_000);
+    expect(screen.getByTestId(bgTestid.clock)).toBeInTheDocument();
+    expect(alarm.beats()).toHaveLength(before);
   });
 });
 
-describe("audit the watcher stays silent", () => {
-  it("audit WatchClock renders across its countdown with no playSfx call", () => {
-    const engine = recordingEngine();
-    setAudioEngineForTests(engine);
-    const view = render(<WatchClock reading={watchClockOf(12_000)} />);
+describe("the audit of the other clocks", () => {
+  it("the watcher's clock runs out in silence, since a watcher loses nothing", async () => {
+    render(<WatchClock reading={watchClockOf(12_000)} />);
+    await pass(12_000);
     expect(screen.getByTestId(watchTestid.clock)).toBeInTheDocument();
-    vi.setSystemTime(NOW + 5_000);
-    act(() => {
-      vi.advanceTimersByTime(5_000);
-    });
-    expect(engine.beats).toEqual([]);
-    view.unmount();
-  });
-
-  it("audit WatchClock wires no alarm and no haptics", () => {
-    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../together/WatchClock.tsx"), "utf8");
-    expect(src).not.toMatch(/from ["']\.\.\/(audio|haptics)\//);
-    expect(src).not.toContain("useTurnClockAlarm(");
-    expect(src).not.toContain("useRopeBuzz(");
+    expect(alarm.beats()).toEqual([]);
+    expect(alarm.vibrate).not.toHaveBeenCalled();
   });
 });
