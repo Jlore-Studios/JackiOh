@@ -37056,6 +37056,13 @@
     "9772": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T02:58:52Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 2, the AI: the change is a decision knob in crates/ai/src/config.rs (AI_SKILL_MISS_TEMPERATURE), kept or reverted on a paired skill screen"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
