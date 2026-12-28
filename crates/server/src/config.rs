@@ -474,6 +474,8 @@ pub const POOL_MIN_CONNECTIONS: u32 = 2;
 /// How often `pg::heartbeat` pings the warm connections: under `POOL_PING_AFTER_IDLE_MS`, so none is pinged
 /// at checkout, and under the idle timeout, which never retires one.
 pub const POOL_HEARTBEAT_MS: i64 = 4_000;
+/// The pings whose median `pg::round_trip` answers, odd so one of them is it.
+pub const POOL_ROUND_TRIP_PINGS: usize = 9;
 const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_FLOOR);
 const _: () = assert!(POOL_MAX_FLOOR <= POOL_MAX_DEFAULT && POOL_MAX_DEFAULT <= POOL_MAX_CEILING);
 

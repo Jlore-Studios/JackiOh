@@ -370,7 +370,7 @@ JackiOh-Production.
   `db.pool.waited` when a request waits `POOL_WAIT_WARN_MS` (half a second) or longer for one, at most
   once a minute, with `suppressed` counting the other long waits since the last line. To raise it, `wrangler
   secret put DATABASE_POOL_MAX` on that Worker (a whole number from 5 to 100), then redeploy, as for any
-  secret; the boot logs the size in `db.pool.opened`. The database has its own limit: `DATABASE_URL` is
+  secret; the boot logs the size in `db.pool.opened`, and the database's delay in `db.round_trip` (`medianMs`) seconds later. The database has its own limit: `DATABASE_URL` is
   Supabase's **session** pooler, where each open connection holds a database connection, and two servers
   overlap during a deploy, so twice the value, with whatever else connects, must fit under the pooler's
   limit. Read that limit in the project's Supabase dashboard before raising it. A value the server

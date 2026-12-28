@@ -2181,9 +2181,10 @@ node crates/server/tests/load/battlegrounds.mjs --ranked 5 --custom 5 --duels 10
 
 `--ranked` counts lobbies of eight people, `--custom` ones of one person and seven bots, and `--ranked 0 --custom 0` is
 what the duels feel alone. The first games are rushed to every stage of a game before anything is measured, about a minute.
-It prints the server's CPU and memory, and the median, 95th and 99th percentile and most of: an action until its `ack`
-(refused ones apart), everyone's last Ready until the fights are there (`fights`: all four are made and the lobby is
-saved), until the next shop, and until the end of a ranked game, whose ratings, statistics and pay are written first.
+It prints the server's CPU and memory, the database's delay as the server itself measured it (`db.round_trip`), and the
+median, 95th and 99th percentile and most of: an action until its `ack` (refused ones apart), everyone's last Ready
+until the fights are there (`fights`: all four are made and the lobby is saved), until the next shop, and until the end
+of a ranked game, whose ratings, statistics and pay are written first.
 `--flood 10` adds a lobby of eight people who each freeze and unfreeze their shop ten times a second, at round 8 and on
 (R9265002). `--pace 4` plays the lobbies four times as fast, so 50 of them, `BG_LIVE_GAMES_MAX`, load it as 200 would. What it
 measured is in R9258005. Nothing else that is busy may run beside it.

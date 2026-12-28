@@ -8072,6 +8072,28 @@ fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
     assert!(battlegrounds_undisclosed("", silent));
 }
 
+/// R9265001: whether the mode's patch note stands in the wrong place: it waits in `held` while production is
+/// closed and leaves it in the change that opens it.
+fn battlegrounds_note_misplaced(wrangler: &str, held: bool) -> bool {
+    let closed = production_battlegrounds(wrangler) == Some("off");
+    closed != held
+}
+
+#[test]
+fn r9265001_the_patch_note_waits_for_the_switch() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let held = root.join("crates/cards/patches/held/battlegrounds.json").exists();
+    assert!(
+        !battlegrounds_note_misplaced(&wrangler, held),
+        "the change that turns production's BATTLEGROUNDS on moves crates/cards/patches/held/battlegrounds.json to patches/pending/, and no other does (docs/battlegrounds.md BG17, R9265001)"
+    );
+    let on = "  \"vars\": {\n    \"BATTLEGROUNDS\": \"on\"\n  },\n  \"env\": {\n";
+    let off = on.replace("\"on\"", "\"off\"");
+    assert!(battlegrounds_note_misplaced(on, true) && !battlegrounds_note_misplaced(on, false));
+    assert!(battlegrounds_note_misplaced(&off, false) && !battlegrounds_note_misplaced(&off, true));
+}
+
 #[test]
 fn dungeon_the_table_scan_reads_each_rows_first_cell() {
     let section = "| Constant | What | Where |\n| --- | --- | --- |\n| `RUN_A` | One | [[§15.1]] |\n| `RUN_B` | Two, see `RUN_A` | [[§15.2]] |\nProse naming `RUN_C`.\n";
