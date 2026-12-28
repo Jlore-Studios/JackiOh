@@ -40353,6 +40353,13 @@
     "9853": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:28:09Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "rule line 2: it tunes the AI's mulligan decisions in crates/ai/src/, each value kept only on its own paired deal screen"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
