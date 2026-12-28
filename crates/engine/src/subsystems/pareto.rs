@@ -1,8 +1,7 @@
 //! ME-PARETO (docs/meditative-set.md M5, MD-D28–MD-D30, R1125, R1126): the judge of "the AI optimal move" and
-//! the Cane's attack. The judge is §10.7's scorer (`subsystems::scorer`) on the AI's value of a position
-//! (R9991000), its verdict in the action's log row, so server, WASM and replay agree (R9991001); it scores plays
-//! from the concealed view, its verdict in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks cards it would call optimal
-//! (`pareto_hint_ids`), so hinted plays never set off an opposing Pareto Optimality.
+//! the Cane's attack. The judge is §10.7's scorer (`subsystems::scorer`) from the concealed view, its verdict
+//! in the action's log row (R9991001) and in no view (§10.8). R1844001 (Stinkyscape #147, #147.2): the hint marks
+//! the cards it would call optimal (`pareto_hint_ids`), so none sets off an opposing Pareto Optimality.
 
 use std::borrow::Cow;
 
@@ -177,7 +176,6 @@ fn optimal_of(scored: &[(String, Scored)]) -> Vec<String> {
 /// True when `instance_id` is among the optimal plays (R9991002) or was never scored, so no trigger fires
 /// unearned.
 pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> bool {
-    // A dry run judges no play: its verdict would read a judgement inside a judgement.
     if crate::subsystems::scorer::dry_running(state) {
         return true;
     }

@@ -1,12 +1,10 @@
-//! The autopilot (Meditative+ #18 Cognitive Offloading, MP5, R1183002, R1183003), by §10.7's judge,
-//! the practice AI's own evaluation (R9991000).
+//! The autopilot (Meditative+ #18 Cognitive Offloading, MP5, R1183002, R1183003), by §10.7's judge
+//! (R9991000).
 //!
 //! `reduce::end_due_turns` takes `choose`'s action while `due`, until the turn ends, the other player owes
 //! one or `AUTOPILOT_MAX_ACTIONS` (then a timeout's, R79). `choose` is pure: candidates are tried on the
-//! concealed copy (R222, R1714000) on the dry run's seed (§9.3). Three steps: (1) their prompt: the best of
-//! the first `AUTOPILOT_ANSWERS_TRIED` answers; (2) the best play or attack, when it beats leaving the board as
-//! it is (`Outcome::worth_taking`); (3) end the turn. No activation, switch,
-//! emote, draw offer or concession.
+//! concealed copy (R222, R1714000) on the dry run's seed (§9.3). Three steps: (1) their prompt's best answer;
+//! (2) the best play or attack, if `Outcome::worth_taking`; (3) end the turn.
 //!
 //! R1844000 (Stinkyscape #46, #47): as an aura, engaged each turn (`engage_aura`), reread each step
 //! (`aura_reach`); a count takes R456's actions, not answers, then hands the turn back
@@ -152,7 +150,6 @@ struct Outcome {
 }
 
 impl Outcome {
-    /// Better than leaving the board as it is, at `standing`.
     fn worth_taking(self, standing: f64) -> bool {
         self.won || self.lethal || self.value > standing
     }

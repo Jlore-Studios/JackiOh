@@ -78,7 +78,7 @@ pub fn deal_perfect_hand(
     count: usize,
 ) -> Vec<Scored> {
     let radiant = options.radiant == Some(true);
-    // R9991000: judged at the mana the Refresh leaves, which is what the hand will be played with.
+    // R9991000: judged at the mana the Refresh leaves.
     let mut full = state.clone();
     crate::mana::refresh_some_mana(&mut full.players[viewer], i32::MAX);
     let mut ranked = rank_perfect_hand(&full, viewer, options);

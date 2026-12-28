@@ -1,7 +1,6 @@
 //! The Zephyrs scorer (SPEC §10.7's scorer bullet, R29, §8 #97; BUILD M3-T7).
 //!
-//! Each ranking pins a pool and state, never a weight: what a position is worth is the AI's `evaluate`
-//! (R9991000), so these hold what any good judge says.
+//! Each ranking pins what any good judge says (R9991000), never a weight.
 //! The pool is every shipped set (R1446), read off `SHIPPED_SETS`.
 
 use std::cmp::Ordering;
@@ -430,8 +429,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         assert!(!reduce(&state, &end).state.searched.0);
     }
 
-    /// Issue #9991: a card that kills one enemy Unit and leaves another is worth more than a body that answers
-    /// nothing.
+    /// Issue #9991: killing one enemy Unit of two beats a body that answers nothing.
     #[test]
     fn r9991000_a_card_that_kills_one_enemy_unit_of_two_beats_a_body_that_answers_none() {
         let mut state = game("scorer-partial-clear", &[wall()]);
@@ -451,7 +449,6 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         assert!(ranked.iter().all(|entry| entry.priority == ScorePriority::Value));
         assert!(ranked.is_sorted_by(|a, b| a.score >= b.score));
         let order = scored_ids(&ranked);
-        // A bigger body beats a smaller, and Charge the same body without; a card that does nothing is last.
         assert!(index_of(&order, BIG_BODY) < index_of(&order, CHARGER));
         assert!(index_of(&order, CHARGER) < index_of(&order, VANILLA));
         assert!(index_of(&order, REBORNER) < index_of(&order, VANILLA));

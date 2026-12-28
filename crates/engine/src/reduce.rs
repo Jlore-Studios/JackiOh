@@ -679,7 +679,7 @@ fn puzzle_policy_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
     let counted = turn_action_counted(sink.state, action);
     if let Err(error) = apply_action(sink, action) {
-        // R9991001: a fold is refused the same step, so what it asked stays asked.
+        // R9991001: what a refused step asked stays asked.
         let judged = std::mem::take(&mut sink.state.judged);
         *sink.state = saved;
         sink.state.judged = judged;
@@ -765,7 +765,7 @@ fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
     let counted = turn_action_counted(sink.state, action);
     if let Err(error) = apply_action(sink, action) {
-        // R9991001: a fold is refused the same step, so what it asked stays asked.
+        // R9991001: what a refused step asked stays asked.
         let judged = std::mem::take(&mut sink.state.judged);
         *sink.state = saved;
         sink.state.judged = judged;

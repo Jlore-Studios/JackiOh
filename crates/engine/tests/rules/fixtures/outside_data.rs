@@ -124,7 +124,6 @@ pub static OUTSIDE_DATA_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
             both(Script {
                 cry: Some(hook(|_ctx| {
                     vec![
-                        // Worth playing, so the autopilot does (R9991000).
                         damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 3 }))),
                         choose_mode(json_as(json!({
                             "options": ["left", "right"],

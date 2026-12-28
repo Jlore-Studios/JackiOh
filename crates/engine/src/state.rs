@@ -2332,7 +2332,7 @@ pub struct GameState {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub searched: SearchedWorld,
-    /// R9991001: what the judge decided in the action in flight, or in the last one.
+    /// R9991001: what the judge decided.
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub judged: crate::subsystems::judge::JudgeTape,

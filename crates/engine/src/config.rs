@@ -1483,12 +1483,10 @@ pub const SCORER_DRY_RUN_PLAYS: usize = 8;
 /// (`subsystems::scorer::dry_runs_in`): the hundred or so steps `AI_SEARCH.expensive_def_nodes` charges.
 pub const SCORER_SEARCH_SAMPLE: usize = 200;
 
-/// R9991000: as `SCORER_SEARCH_SAMPLE`, for a ranking inside a dry run, which tries no play and so only needs a
-/// card of about the worth the real one would find.
+/// R9991000: `SCORER_SEARCH_SAMPLE`, for a ranking inside a dry run.
 pub const SCORER_NESTED_SAMPLE: usize = 40;
 
-/// R9991002: how far below the best play a play may be and still be Pareto Optimal, in the judge's points, of
-/// which a hero's health point is worth about one (`AI_EVAL`).
+/// R9991002: how far below the best play one is still Pareto Optimal, in the judge's points (`AI_EVAL`).
 pub const PARETO_CLOSE: f64 = 5.0;
 
 /// R753: Life Tap's draw (Radiant: from each deck) and self-damage (`subsystems::hero_power`).

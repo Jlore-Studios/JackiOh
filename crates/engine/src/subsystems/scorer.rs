@@ -1,9 +1,8 @@
 //! The Zephrys scorer (SPEC §10.7, R29, §8 #97): ranks every shipped non-token definition but Zephrys (R1446)
 //! for the Discover's top `DISCOVER_OPTIONS`.
 //!
-//! §10.7's order (R9991000): a card that wins or leaves a lethal board this turn, then the judge's value
-//! (`subsystems::judge`) of the best position the card gives: held, or played as one of the plays the dry run
-//! tries. The engine reads the lethal itself, a fact; what a position is worth is the judge's alone.
+//! §10.7's order (R9991000): a win or a lethal board this turn, then the judge's value of the best position the
+//! card gives, held or played.
 //!
 //! Pure in (state, viewer) for R29 and §9.3's replay: the dry run uses its own seed, on a copy where cards
 //! §9.1 hides are inert stand-ins and unreadable records are dropped (R222, R1714000).
@@ -58,7 +57,6 @@ pub struct Scored {
 }
 
 impl Scored {
-    /// Better first; equals by neither.
     pub fn against(&self, other: &Scored) -> Ordering {
         other
             .priority
@@ -194,11 +192,10 @@ fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> boo
 
 // The dry run (§10.7)
 
-/// What playing a candidate did, over the plays tried.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct DryRun {
     pub lethal: bool,
-    /// The judge's best value of a position a play left; `None` when no play went through.
+    /// The best position a play left; `None` when none went through.
     pub best: Option<f64>,
 }
 
@@ -398,7 +395,6 @@ pub fn dry_run_base(state: &GameState, viewer: PlayerId) -> Option<GameState> {
 pub fn concealed_copy(state: &GameState, viewer: PlayerId) -> GameState {
     let mut base = state.clone();
     base.applied = Vec::new();
-    // R9991001: a try is no part of the action it is made in.
     base.judged = Default::default();
     // R222: nor may a try foresee what the game would draw.
     base.seed = DRY_RUN_SEED.to_string();
@@ -608,7 +604,6 @@ fn forget_hidden_records(state: &GameState, base: &mut GameState, viewer: Player
     }
 }
 
-/// One candidate's score, as a ranking of it alone.
 pub fn score_def(
     state: &GameState,
     viewer: PlayerId,
