@@ -43442,11 +43442,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T14:20:59Z",
+        "at": "2026-12-28T16:25:43Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 2 'The AI: its decisions or its search (crates/ai/src/)' decides it because the fix is refill pricing in crates/ai/src/evaluate.rs/config.rs"
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule 2, the AI: the fix changes how `crates/ai/src/evaluate.rs` prices held cards, which changes the AI's decisions"
       },
       "failures": 0,
       "forced": false,
