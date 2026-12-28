@@ -35239,6 +35239,13 @@
     "9724": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T00:46:26Z",
+        "difficulty": "hard",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule line 1: it changes the resolution loop and state in crates/engine/src (reduce.rs, texts.rs, state.rs), on the path every AI search step takes"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
