@@ -60,8 +60,9 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function mount(view: BgView, fight: BgFightView | null = null): TestStore {
+function mount(view: BgView, fight: BgFightView | null = null, givenMs: number | null = null): TestStore {
   const store = testStore(view, fight);
+  store.set({ deadline: givenMs === null ? null : Date.now() + givenMs });
   render(
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen />
@@ -208,20 +209,22 @@ describe("R9967003 what is fetched for the shop", () => {
   });
 });
 
-/** Plays `watched` to its end; what was said, with the moments its steps ended. */
-function watch({ view, fight }: Watched): { ends: number[] } {
-  mount(view, fight);
+/**
+ * Plays `watched` to its end in `givenMs`; what was said, with the moments its steps ended. The clock lets the page's
+ * own work in between: a board that never hears it is busy ends its step over the line that holds it.
+ */
+async function watch({ view, fight }: Watched, givenMs: number): Promise<{ ends: number[] }> {
+  mount(view, fight, givenMs);
   const ends: number[] = [];
-  let step = "";
-  for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000; ms += 50) {
-    const board = document.querySelector<HTMLElement>("[data-step][data-steps]");
-    if (board === null) break;
-    if (board.dataset["step"] !== step) {
-      step = board.dataset["step"] ?? "";
-      ends.push(performance.now());
-    }
-    wait(50);
+  // To the ms, as each step is drawn: a line may start just after one.
+  const steps = new MutationObserver(() => ends.push(performance.now()));
+  steps.observe(document.body, { subtree: true, attributeFilter: ["data-step"] });
+  for (let ms = 0; ms < givenMs && document.querySelector("[data-step]") !== null; ms += 50) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50);
+    });
   }
+  steps.disconnect();
   ends.push(performance.now());
   return { ends };
 }
@@ -234,17 +237,21 @@ function namedIn({ fight }: Watched): Set<string> {
   return new Set(names.map((name) => lookIdOf(name.split('"')[3] ?? "")));
 }
 
+const HURRIED_MS = 10_000;
+
 describe("the lines of a fight", () => {
-  it("R9967000 no two overlap, no hidden card speaks, an attack's line ends near its step, and the last blow speaks", () => {
+  it("R9967000 no two overlap, no hidden card speaks, an attack's line ends near its step, and the last blow speaks", async () => {
     let attacks = 0;
     let endings = 0;
     const fights = someFights().filter(({ fight }) => fight.result.attacks > 2).slice(0, 8);
     expect(fights.length).toBeGreaterThan(3);
-    for (const [at, watched] of fights.entries()) {
+    // At its ease, and with so little time that its steps are shorter than their lines.
+    const watches = [bgConstants().combatSecondsMax * 1000, HURRIED_MS].flatMap((givenMs) => fights.map((watched) => ({ watched, givenMs })));
+    for (const [at, { watched, givenMs }] of watches.entries()) {
       seeded(at + 1);
       talking = talkingEngine();
       setAudioEngineForTests(talking.engine);
-      const { ends } = watch(watched);
+      const { ends } = await watch(watched, givenMs);
       const named = namedIn(watched);
       expect(talking.overlaps).toEqual([]);
       for (const { defId, line, priority, at: from, ends: until } of talking.heard) {
@@ -257,13 +264,13 @@ describe("the lines of a fight", () => {
         }
         attacks += 1;
         const stepEnd = ends.find((end) => end > from) ?? Infinity;
-        expect(until, `${defId} ${line}`).toBeLessThanOrEqual(stepEnd + LINE_TRAIL_MS + 100);
+        expect(until, `${defId} ${line}`).toBeLessThanOrEqual(stepEnd + LINE_TRAIL_MS);
       }
       cleanup();
     }
     expect(attacks).toBeGreaterThan(0);
     expect(endings).toBeGreaterThan(0);
-    expect(endings).toBeLessThanOrEqual(fights.length);
+    expect(endings).toBeLessThanOrEqual(watches.length);
   }, 120_000);
 
   it("R9967000 a muted game says nothing, in the shop or in a fight", () => {
