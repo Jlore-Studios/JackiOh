@@ -61,7 +61,7 @@ describe("what happened in the shop", () => {
     expect(does({ type: "tierUp", tier: 2 })).toMatchObject([{ type: "tierUp", tier: 2 }]);
   });
 
-  it("R9967004 a move, a ready, another phase and the same view are nothing", () => {
+  it("R9967004 a move, a ready and the same view are nothing, and a new round or another phase before it is only the opening", () => {
     const { uid } = firstOffer();
     does({ type: "buy", uid });
     does({ type: "play", uid, lane: 1 });
@@ -69,8 +69,8 @@ describe("what happened in the shop", () => {
     expect(does({ type: "ready", round: 1, phase: "shop" })).toEqual([]);
     const view = shopView();
     expect(shopEvents(view, view)).toEqual([]);
-    expect(shopEvents({ ...view, round: 0 }, view)).toEqual([]);
-    expect(shopEvents({ ...view, phase: "hero" }, view)).toEqual([]);
+    expect(types(shopEvents({ ...view, round: 0 }, view))).toEqual(["open"]);
+    expect(types(shopEvents({ ...view, phase: "hero" }, view))).toEqual(["open"]);
   });
 
   it("R9967004 tells a triple with the buy that completed it, and neither as a sale", () => {
@@ -94,7 +94,7 @@ describe("what happened in the shop", () => {
     const before = { ...base, own: { ...base.own, hand: [trap] } };
     const after = { ...base, own: { ...base.own, hand: [], backrow: [trap, ...base.own.backrow.slice(1)] } };
     const [event] = shopEvents(before, after);
-    expect(event).toEqual({ type: "play", card: trap });
+    expect(event).toEqual({ type: "play", card: trap, uid: trap.uid });
   });
 
   it("R9967004 a tavern spell cast is a play, and what a hero power takes is no sale", () => {

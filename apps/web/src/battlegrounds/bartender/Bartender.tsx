@@ -32,7 +32,7 @@ function Tending({ who, keeper }: Bartending): ReactElement {
         ref={ref}
         {...handlers}
         data-testid={bgTestid.bartenderQuiet}
-        aria-label={`${name}. ${does}`}
+        aria-label={`${name}, ${does}`}
         onClick={() => {
           bartenderQuiet.write(!quiet);
         }}

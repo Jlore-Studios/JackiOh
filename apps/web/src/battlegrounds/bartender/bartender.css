@@ -11,11 +11,11 @@
   display: contents;
 }
 
-.bg-keeper .bg-bartender__face {
+.bg-keeper .bg-bartender .bg-bartender__face {
   height: 100%;
 }
 
-.bg-keeper .bg-bartender__says {
+.bg-keeper .bg-bartender .bg-bartender__says {
   z-index: 1;
   grid-area: 1 / 2 / 2 / 3;
   width: 100%;
@@ -23,7 +23,8 @@
   min-height: 100%;
 }
 
-.bg-bartender__face {
+/* Over what each screen gives its own buttons. */
+.bg-bartender .bg-bartender__face {
   position: relative;
   box-sizing: border-box;
   width: auto;
@@ -54,7 +55,8 @@
   stroke-width: 2;
 }
 
-.bg-bartender__says {
+/* Over `.bg-screen`'s rule that a paragraph has no padding. */
+.bg-bartender .bg-bartender__says {
   position: relative;
   display: grid;
   align-self: center;
@@ -62,7 +64,7 @@
   box-sizing: border-box;
   max-width: 30ch;
   margin: 0;
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--pal-parchment);
   box-shadow: var(--shadow-2);
@@ -86,7 +88,20 @@
 }
 
 @media (min-height: 700px) and (min-width: 1000px) {
-  .bg-bartender__says {
+  .bg-bartender .bg-bartender__says {
     font-size: var(--type-md);
+  }
+}
+
+/* A longer line makes a taller bubble, which has to end above the cards and under the clock. */
+@media (max-width: 380px) {
+  .bg-bartender .bg-bartender__says {
+    font-size: var(--type-xs);
+  }
+}
+
+@media (min-height: 1000px) and (min-width: 1400px) {
+  .bg-bartender .bg-bartender__says {
+    font-size: var(--type-xl);
   }
 }

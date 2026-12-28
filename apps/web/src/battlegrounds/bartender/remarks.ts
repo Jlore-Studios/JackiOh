@@ -3,10 +3,11 @@
 
 import type { BgCardView, BgTribe, BgView } from "@jackioh/run";
 
+import { SHOP_MOTION_MS } from "../config.ts";
 import { bgConstants, bgEntry } from "../content.ts";
 import type { ShopEvent } from "../shop/events.ts";
-import { BIG_STATS, CHATTER_WAIT_MS, LOW_HEALTH_SHARE, MANY_REFRESHES, PRESSING_WAIT_MS, REMARK_CHANCE, SMALL_STATS, STREAK_STEP } from "./config.ts";
 import { cardPool } from "./book.ts";
+import { BIG_STATS, CHATTER_WAIT_MS, LOW_HEALTH_SHARE, MANY_REFRESHES, PRESSING_WAIT_MS, REMARK_CHANCE, SMALL_STATS, STREAK_STEP } from "./config.ts";
 
 /** What the lines are written for, a pool each. */
 export const MOMENTS = [
@@ -23,6 +24,10 @@ export type Remark = {
   /** Said whatever was said last, and waited for longer. */
   pressing: boolean;
   waitMs: number;
+  /** Said once the table has shown what it is about. */
+  afterMs?: number;
+  /** The last word: its bubble stays. */
+  stays?: true;
 };
 
 const chatter = (chance: number, ...pools: string[]): Remark => ({ pools, chance, pressing: false, waitMs: CHATTER_WAIT_MS });
@@ -110,9 +115,9 @@ export function remarksOn(event: ShopEvent, view: BgView, told: Told, mind: Mind
     case "freeze":
       return event.on ? [chatter(REMARK_CHANCE.freeze, "freeze")] : [];
     case "tierUp":
-      return [event.tier >= bgConstants().tierMax ? pressing(1, "top") : pressing(REMARK_CHANCE.tier, "tier")];
+      return [{ ...(event.tier >= bgConstants().tierMax ? pressing(1, "top") : pressing(REMARK_CHANCE.tier, "tier")), afterMs: SHOP_MOTION_MS.star }];
     case "triple":
-      return [pressing(1, "triple")];
+      return [{ ...pressing(1, "triple"), afterMs: SHOP_MOTION_MS.gather + SHOP_MOTION_MS.shine }];
     case "buy":
       return [];
   }
@@ -120,5 +125,5 @@ export function remarksOn(event: ShopEvent, view: BgView, told: Told, mind: Mind
 
 /** As the viewer's game ends. */
 export function farewell(place: number): Remark {
-  return pressing(1, place === 1 ? "first" : place <= bgConstants().topPlaces ? "placed" : "out");
+  return { ...pressing(1, place === 1 ? "first" : place <= bgConstants().topPlaces ? "placed" : "out"), stays: true };
 }

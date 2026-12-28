@@ -18,7 +18,7 @@ export const BARTENDER_NAMES: Readonly<Record<BartenderId, string>> = {
 export const BARTENDER_LOOKS: Readonly<Record<BartenderId, PortraitLook>> = {
   bram: { ground: ["#f0a94a", "#43200a"], light: "#ffe9b8", rim: "#ffc870", mote: "#fff2d2" },
   alfie: { ground: ["#3fc7a0", "#0a2f33"], light: "#d9ffe9", rim: "#7ff0c4", mote: "#e8fff4" },
-  grout: { ground: ["#7f93b8", "#161d30"], light: "#e4edff", rim: "#aebfe0", mote: "#eef3ff" },
+  grout: { ground: ["#b9563c", "#2b0d10"], light: "#ffd9c2", rim: "#e58a68", mote: "#ffe6d8" },
   dot: { ground: ["#f28fa8", "#4a1236"], light: "#ffe6ec", rim: "#ffb4c6", mote: "#fff0f4" },
 };
 

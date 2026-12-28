@@ -409,6 +409,10 @@
     grid-template-rows: 46px minmax(0, 1fr) minmax(0, 1.75fr) var(--foot);
   }
 
+  .bg-keeper {
+    width: 15rem;
+  }
+
   .bg-shop .bg-head .page-title {
     font-size: var(--type-xl);
   }

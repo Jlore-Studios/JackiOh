@@ -74,7 +74,6 @@ function Grout({ state }: BustProps): ReactElement {
       <path d="M18.5 27 C14.5 13 23 7 33 7.5 C44 7.5 50 14 45.5 27 C45 21.5 43 18 39 16.5 C33 19 26 17.5 23.5 17 C20.5 19 19.5 22 18.5 27 z" fill="#6d7280" {...EDGE} />
       <path d="M22 13.5 Q28 10 35 11.5" {...LINE} stroke="#a5abba" strokeWidth="1.8" />
       <Eyes state={state} x={[26.3, 37.7]} y={27.5} r={2.3} iris="#4b5563" />
-      <path d="M21.5 25.3 h9.5 M33 25.3 h9.5" stroke={SKINS.tan.shade} strokeWidth="2.6" strokeLinecap="round" opacity={state === "idle" ? 1 : 0} />
       <Brows state={state} x={[26, 38]} y={22.8} tilt={2.6} ink="#4a4f5c" width={4} />
       <path d="M40.5 29.5 l3.4 4.6" {...LINE} stroke="#f2c9a6" strokeWidth="1.7" />
       <path d="M29.5 31.5 q2.5 3.6 5 0" {...LINE} stroke="#8c5228" strokeWidth="1.9" />

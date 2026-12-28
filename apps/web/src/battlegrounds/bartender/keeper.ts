@@ -60,11 +60,15 @@ export function createKeeper(floor: VoiceFloor, seed: number): Keeper {
   const now = (): number => performance.now();
   const nextOf = (pool: string): Said | undefined => left?.get(pool)?.[0];
 
-  function draw(words: Words | null, ms = 0): void {
+  /** `ms` null: until something else is said. */
+  function draw(words: Words | null, ms: number | null = null): void {
     if (bubbleTimer !== null) clearTimeout(bubbleTimer);
-    bubbleTimer = words === null ? null : setTimeout(() => {
-      draw(null);
-    }, ms);
+    bubbleTimer =
+      ms === null
+        ? null
+        : setTimeout(() => {
+            draw(null);
+          }, ms);
     if (bubble === words) return;
     bubble = words;
     for (const listener of [...listeners]) listener();
@@ -84,13 +88,13 @@ export function createKeeper(floor: VoiceFloor, seed: number): Keeper {
     if (keys.length > 0 && !bartenderQuiet.read()) getAudioEngine().preloadVoices(keys);
   }
 
-  function say(pool: string, said: Said): boolean {
+  function say(pool: string, said: Said, stays: boolean): boolean {
     left?.get(pool)?.shift();
     const ms = said.ms ?? UNRECORDED_MS;
     out ??= getAudioEngine().scope();
     const heard = out.playVoice(who, said.line, BREATH_MS, FLOOR.bartender);
     spokenUntil = now() + BREATH_MS + ms;
-    draw(said.words, Math.max(BREATH_MS + ms + BUBBLE_TRAIL_MS, BUBBLE_MIN_MS));
+    draw(said.words, stays ? null : Math.max(BREATH_MS + ms + BUBBLE_TRAIL_MS, BUBBLE_MIN_MS));
     fetchNext([pool]);
     return heard;
   }
@@ -103,7 +107,7 @@ export function createKeeper(floor: VoiceFloor, seed: number): Keeper {
     const done = (): void => {
       waiting = null;
     };
-    const own = Math.max(0, spokenUntil - now());
+    const after = Math.max(remark.afterMs ?? 0, spokenUntil - now());
     let withdraw = (): void => {};
     const timer = setTimeout(() => {
       withdraw = floor.ask({
@@ -112,11 +116,11 @@ export function createKeeper(floor: VoiceFloor, seed: number): Keeper {
         speak: () => {
           done();
           const said = nextOf(pool);
-          return said !== undefined && say(pool, said);
+          return said !== undefined && say(pool, said, remark.stays === true);
         },
         missed: done,
       });
-    }, own);
+    }, after);
     waiting = {
       remark,
       withdraw: () => {
