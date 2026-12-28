@@ -556,6 +556,20 @@ async fn r8984000_a_day_counts_a_tokens_seat_as_a_bots(harness: &StoreHarness) {
     assert_eq!(held("/times/gameSeconds/count"), json!(1), "{}", harness.name);
 }
 
+async fn r9833000_the_account_counts_are_people_by_when_last_seen(harness: &StoreHarness) {
+    let now = on(40, 0);
+    for seen_days_ago in [Some(0), Some(3), Some(20), Some(35), None] {
+        let profile_id = person(harness, on(0, 0)).await;
+        if let Some(days) = seen_days_ago {
+            q!(harness, presence_touch(&profile_id, now - days * MS_PER_DAY));
+        }
+    }
+    let counts = q!(harness, account_counts(now));
+    let seen: Vec<(i64, i64)> = counts.seen.iter().map(|seen| (seen.days, seen.people)).collect();
+    assert_eq!(counts.people, 5, "{}", harness.name);
+    assert_eq!(seen, [(1, 1), (7, 2), (30, 3)], "{}", harness.name);
+}
+
 macro_rules! both {
     ($($case:ident),+ $(,)?) => {
         mod memory {
@@ -591,5 +605,6 @@ macro_rules! both {
 both!(
     r6026000_a_week_of_games_yields_each_days_figures,
     r6026000_a_rebuild_keeps_keys_it_does_not_build,
-    r8984000_a_day_counts_a_tokens_seat_as_a_bots
+    r8984000_a_day_counts_a_tokens_seat_as_a_bots,
+    r9833000_the_account_counts_are_people_by_when_last_seen
 );
