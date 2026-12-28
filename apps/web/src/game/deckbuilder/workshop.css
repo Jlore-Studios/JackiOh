@@ -1073,6 +1073,7 @@
 
   .ws-compare-pick {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
   }
@@ -1081,8 +1082,11 @@
     flex: none;
   }
 
+  /* R9598000: a choice too long to stand beside its label takes a line of its own. */
   .ws-compare-pick .ws-select {
     flex: 1 1 auto;
+    width: auto;
+    max-width: 100%;
   }
 
   /* 16 px keeps a phone from zooming into a field when it takes focus. */

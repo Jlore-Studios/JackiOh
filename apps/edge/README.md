@@ -48,7 +48,7 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   passes its `containerFetch`, which counts it open by its route's class (`api`, `ws/<kind>`, `cron` for
   `/daily-sweep` and `/readyz`, `image-check` for `/healthz`, `next-due` for `/daily-next`, `summary` for `/dashboard-summary`,
   `refresh` for the statistics refresh below) until its
-  answer is read to the end, cancelled or its client aborts, or, for a socket, until either side closes
+  answer is read to the end, cancelled or given up on (below), or, for a socket, until either side closes
   (the object relays the library's socket through a pair of its own to see it). Each renewal of the
   timer logs `server.activity.renewed` with `{ cause, open, causes }` (the open one with the latest
   traffic, else the one that closed within `ACTIVITY_JUST_CLOSED_MS`, else `none`: a start, an alarm, or
@@ -63,6 +63,10 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   otherwise fire over and over until it ends). `src/activity.test.ts` holds, over a fake of the library's 0.3.7 timer and count
   (`src/container.fake.ts`), that the container stops two minutes after the last answer is read, the
   last socket closes, or a client hangs up mid-boot.
+- **It gives up on an answer nobody reads** (#10000). The object is not always told that a client hung up, and
+  the library then counts that request for good. So an answer whose reader asks for nothing for
+  `ANSWER_STALL_MS` (a minute), or whose client aborts, is cancelled, which gives both counts back. The wait
+  runs only between a reader's asks, so a slow server never ends an answer.
 - **It ends every answer it asks for itself** (#6076). The library counts a request in flight until its
   answer's body has been piped through to a reader, and a counted request renews the idle timer for
   good, so an answer the object takes for itself and leaves unread keeps the container awake. Every

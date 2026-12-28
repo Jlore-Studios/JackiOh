@@ -113,9 +113,9 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers, which hold however it comes to stand there ([[R9251000]]). A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
 - **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]), the ones an augment gave it among them ([[R9255003]]).
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
-- **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
+- **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once, however each came to be: bought, found, added or Created, tokens too. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]). A card in the backrow can make those of a player's cards run an additional time ([[R9254005]]).
-- **A Unit summoned in the shop is Created**: it is no copy of the pool's, never fuses and sells for 0. A card added to the hand is an ordinary copy.
+- **A Unit summoned in the shop is Created**: it is no copy of the pool's and sells for 0, and it fuses as any copy does ([[R9249002]]). A card added to the hand is an ordinary copy.
 - **A Unit another eats** leaves the board, and its copies go back to the pool; the eater remembers it ([[R9253004]]).
 - **A Vanilla Unit** has lost its text and keeps its stats, its tribes and its gains ([[R9255002]]).
 - **A find** goes to the hand and what is passed over to the pool, unless its text says otherwise ([[R9255004]]).
@@ -162,7 +162,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
-- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]).
+- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), and its music follows how intense the fight is at each step ([[R9953001]]).
 
 ### 18.9 Damage, pairs and places
 
@@ -173,7 +173,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]).
 
 ### 18.11 Bots
 
@@ -200,9 +200,11 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
+- A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).
 - The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
 - The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
+- The cards' voices and the shop's sounds (issue #9967): who speaks, how often ([[R9967000]]) and in what turn ([[R9967001]]).
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 

@@ -679,9 +679,10 @@ mode is closed nothing here runs but the sweep, which empties the queue.
   `battlegrounds.career` with `tookMs`.
 - The transaction that opens a season resets every rating (`ratings::reset_season`, R9257004).
 - The transaction that ends a ranked game (`records::end_ranked`) saves it, rates it and records it (`record_game`, R9259000): it holds the people's accounts first
-  (`battlegrounds_accounts_hold`), adds the game to each one's history, pays those it was new to (`pay_game_rewards`, R9259002), and
+  (`battlegrounds_accounts_hold`), adds the game to each one's history, pays those it was new to (`pay_table_rewards`, R9259002), and
   last, under the lock of the patch's row in `battlegrounds_published_stats`, adds the seats their people finished to its totals and
   publishes them when due (R9259003), so games that end together never deadlock. No route reads the totals themselves.
+  Its last players wait for it, so each step is one statement of many rows (R10009000), which `tests/store/round_trips.rs` counts.
 - `api::retention::purge_battlegrounds` deletes finished games and their seats after a week, but for one whose rows somebody holds, which the next takes (R9259005); `battlegrounds.purged`.
 
 ### The co-op socket (§13)
@@ -1074,7 +1075,8 @@ A match is its `(seed, decks, boards, log)` (§9.3), and the server checks that 
 1v1 rebuild (`actor::registry`), a co-op rebuild (`duos::registry`), a daily game's load
 (`daily::games`, filed as `FoundIn::DailyRebuild`, R8433002; a finished game's only logs
 `daily.fold.finished`, R8481000), the reaper's recovery fold
-(`api::results`) and the fold of a finished match for its game record (`api::game_records`). When a
+(`api::results`) and the fold of a finished match for its game record (`api::game_records`; a match
+that started on an earlier catalog version only logs `game.record.rules_changed`, R9985000). When a
 fold refuses an action the log holds, the match goes on as before (a rebuild keeps the state it
 folded to, or a 1v1 rebuild and a daily load the checkpoint as played when one of another rules
 build passes every other check, R8433000; a finished match keeps the result it recorded), and `bug_reports.rs` logs it as the
