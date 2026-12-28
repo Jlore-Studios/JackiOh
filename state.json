@@ -39866,6 +39866,18 @@
     "9839": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "at": "2026-12-28T08:02:21Z",
+        "built_by": "claude-7",
+        "by": "`claude` (strong)",
+        "sha": "864c7b4f121b2735346fd887f94f8e8d6d0ca3fe"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T07:09:59Z",
@@ -39881,6 +39893,7 @@
       "issue": 9827,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-28T07:40:30Z",
