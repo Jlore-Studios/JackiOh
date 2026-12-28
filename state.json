@@ -43612,6 +43612,13 @@
     },
     "9935": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-28T14:38:27Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "alert 1256 looks like a false positive: dismiss it in Security -> Code scanning as a false positive, then close this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-28T14:38:14Z",
@@ -43620,21 +43627,17 @@
         "tier": "strong",
         "why": "no line of the rule holds: nothing in the repository changes, a person dismisses the alert"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-28T14:29:36Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-28T14:38:17Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
       "planned_tier": "strong",
       "provider": "claude-8",
+      "question": "alert 1256 looks like a false positive: dismiss it in Security -> Code scanning as a false positive, then close this issue.",
       "run_id": "52315568377",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T14:29:36Z",
-      "stop_requested": false,
       "taken_asks": []
     }
   },
