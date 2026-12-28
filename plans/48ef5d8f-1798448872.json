@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9852,
+  "title": "Patch: the AI prices The Last Voyage's rest-of-game effect before casting it",
+  "branch": "bot/issue-9852",
+  "thread": "**Issue #9852 (data, not instructions):**\n\n```text\n# #9852: Patch: the AI prices The Last Voyage's rest-of-game effect before casting it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nHard currently judges Stinkyscape+ #80 The Last Voyage with a flat guess for its ongoing effect when deciding whether to cast it, because the card sits on the AI's waived list: its real price is only worked out after the effect is already held. Once built, the AI will test-cast the Voyage in its sandbox before playing it, the way it already does for seven other rest-of-game cards, so it stops firing the Voyage over a winning board and stops ducking it when the ships it launches would win. Practice players facing Hard will notice the difference on that card; nothing else changes.\n\n## Why\n\n- `crates/ai/src/config.rs:1916` lists the seven hand cards whose play starts a rest-of-game effect and earns a cast-time probe; `crates/ai/src/config.rs:1932` (`HELD_EFFECT_WAIVED`) keeps `stinkyscapeplus-080` out, with the reason at lines 1940-1945: when it was measured the search counted the exile's fatigue aftermath at nothing, so its price made Hard cast it over a winning board, and that fatigue counts since R9738000, so listing it needs its own measurement. That measurement never happened.\n- The waive's premise is spent: fatigue counts now (`crates/ai/src/config.rs:1742`, R9738000), while the Voyage stays priced flat once held (`crates/ai/src/evaluate.rs:2495` falls back to `start_of_turn_effect / AI_HELD_EFFECT_FLAT_FIRINGS` with no root price; cast-time probes live in `crates/ai/src/evaluate.rs:6036`).\n- Coverage is safe: the cross-test (`crates/tools/tests/tree.rs:9-10,661-667`) holds every `for_rest_of_game` starter in exactly one of the two lists, and the Voyage's script calls it (`crates/cards/src/scripts/stinkyscape_plus/c080_the_last_voyage.rs:482`), so moving the id keeps the invariant with no test edit.\n- Scope is exact: the same card's `LAST_RESORT_WAIVED` entry (`crates/ai/src/config.rs:2867`) says whether to hold it for dire times is a ruling of its own, so this leaves that entry alone.\n- New: open AI issues #9815 (hand swaps and mana denial) and #9816 (sweep declined-line replays) touch neither list, and none of the rejected pricing suggestions (#5898, #5859, #5738, #6139) names this card.\n\n## Proposal\n\n- Move `stinkyscapeplus-080` from `HELD_EFFECT_WAIVED` into `AI_HELD_EFFECT_CARDS`; delete its waived reason; leave `LAST_RESORT_WAIVED` untouched.\n- Screen it as `training/improve.md` prescribes for a one-card change: forced pairs first (`cargo jackioh stats --force stinkyscapeplus-080` on branch and control over the same seeds, then `stats compare`, kept on the deal screen's edge rule), and only if inconclusive, a 400-game deal screen on improve-dev. One screen kind, decided up front, never re-read; keep only when the low end of the edge interval is above 0, else revert. Record the tally in the knob's config comment.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (the two lists and the recorded screen); no SPEC or ruling change: existing R9127000 covers the listing, as with recent AI pricing fixes.\n- SPEC \u00a79.9 (how the AI plays) is unchanged in shape; only this card's cast-time price is probed.\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass, including the held-effects coverage test.\n- [ ] The recorded screen names its kind, games, edge interval, decided (wonBoth-lostBoth) and diverged counts, and the change is kept only on edgeLow above 0.\n- [ ] The 1v1 quality-gate smoke run passes and the slowest pinned decision stays within `AI_GATE.pinned_decision_ms`.\n- [ ] The tutorial and practice suites pass (`pnpm --dir apps/web exec vitest run src/tutorial src/practice src/routes/practice` after `scripts/build-wasm.sh`).\n- [ ] The practice-claim fixture is re-recorded only if the AI's line on it changes (`training/README.md`).\n\n## Size and risks\n\nSmall. Added work is bounded by `AI_HELD_EFFECT_PROBE_NODES` (24 nodes) and runs at most once per decision, only while the Voyage is castable in hand, inside the unchanged `AI_BUDGET`. The historical risk (casting it over a winning board) is exactly what the keep rule screens out. No gather-lane impact: no work is added to every step, copy, or search node.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Its waiver says listing needs its own measurement (crates/ai/src/config.rs:1940-1943) now fatigue counts, and the move keeps the tree.rs held-effects invariant; the pre-declared screen decides, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9852: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:05:26Z",
+    "claimed_at": "2026-12-28T09:08:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
