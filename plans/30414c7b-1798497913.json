@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 10076,
+  "title": "Patch: drop the Chrome-for-Testing pin for the majors the current Cypress passes on",
+  "branch": "bot/issue-10076",
+  "thread": "**Issue #10076 (data, not instructions):**\n\n```text\n# #10076: Patch: drop the Chrome-for-Testing pin for the majors the current Cypress passes on\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn CI the end-to-end suite currently throws away the runner's own Chrome 158 or 159 and downloads Chrome for Testing 154 instead, then tests on that. Once the Cypress version pinned in e2e proves the smoke specs pass on a listed major, that major leaves the broken list; when the last one leaves, the pin machinery and its download on every affected shard go with it, and the suite tests the browser players actually use.\n## Why\nThe pin file orders exactly this removal: `e2e/support/chrome-pin.ts:24` lists `BROKEN_CHROME_MAJORS = [158, 159]`, `:27` pins `PINNED_CHROME_MILESTONE = \"154\"`, and `:11-13` says to remove entries once `e2e/package.json`'s Cypress runs the smoke specs on them, with the file going with the last. Each affected shard pays the file's own price (`:37`, `:43-46`: `CFT_ATTEMPTS = 3`, 30 s a try, an archive of about 150 MB), and the setup action caches the pnpm store, the Rust target and `.cache/bin` but not `.cache/chrome-for-testing/`, so the download is fresh per job. Precedent is in the file itself (`:20-22`): 155 left the list once runners shipped 156 and later. The breakage was filed against Cypress 16.1.0 (#4952); `e2e/package.json:33` now pins Cypress 16.6.0, so the exemption may have expired.\n## Proposal\n1. With the pin off, run the smoke specs (01, 06, 10, 13, 19, 51) on a runner carrying each listed major under the current Cypress. 2. Remove each major that passes cleanly from `BROKEN_CHROME_MAJORS`; keep any that still fails, with its failing run as evidence. 3. When the list empties, remove the `pinChrome` hook from `e2e/cypress.config.ts`, delete `chrome-pin.ts`, and drop its `e2e/README.md` paragraph, per `:12-13`.\n## Where it lands\n`e2e/support/chrome-pin.ts`, `e2e/cypress.config.ts` (the `setupNodeEvents` hook only), `e2e/README.md` (the Chrome pin section).\n## Acceptance criteria\n- [ ] The smoke specs pass on system Chrome with the removed entries gone.\n- [ ] No Chrome-for-Testing download appears in an affected shard's log.\n- [ ] A major that still fails stays listed, with its failing run linked.\n- [ ] With the last entry gone, no reference to the pin remains under `e2e/`.\n## Size and risks\nSmall: e2e-only, no game, server or workflow code. Self-proving: if a major is still broken, CI fails on the pull request and the entry stays, so entries are removed one at a time, never blindly. Measure shard setup time on an affected runner before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: The pin file itself orders this removal once Cypress passes smoke on those majors (e2e/support/chrome-pin.ts:11-13), and e2e/package.json:33 now pins Cypress 16.6.0 past the 16.1.0 breakage, with any still-failing major kept listed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10076: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T22:44:37Z",
+    "claimed_at": "2026-12-28T22:45:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10076 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
