@@ -6,7 +6,8 @@ import type { BgAction, BgView } from "@jackioh/run";
 
 import { bgConstants } from "./content.ts";
 import { newDevGame } from "./devGame.ts";
-import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND } from "./e2eSeed.ts";
+import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND, E2E_WATCHED_STEPS } from "./e2eSeed.ts";
+import { playbackOf } from "./playback.ts";
 import type { BgStore } from "./store.ts";
 
 /** The seeds looked through for another one. */
@@ -27,13 +28,15 @@ function play(search: string): { act: (action: BgAction) => boolean; store: BgSt
   };
 }
 
-/** Round 1: the hero is offered, the first Unit for sale can be bought and played, and the power then gives a find. */
+/** Round 1: the hero is offered, the first Unit for sale can be bought and played and opens no find, and the power then gives one. */
 function openingLacks(seed: string): string | null {
   const { act, view } = play(`?seed=${seed}`);
   if (!view().own.heroOffer.includes(E2E_HERO)) return `${E2E_HERO} is not offered`;
   act({ type: "pickHero", id: E2E_HERO });
   const uid = view().own.shop.units[0]?.uid;
   if (uid === undefined || !act({ type: "buy", uid }) || !act({ type: "play", uid, lane: 3 })) return "the first Unit for sale cannot be bought and played";
+  // Its cards would lie over the power's button.
+  if (view().own.finds.length > 0) return "the first Unit for sale opens a find of its own";
   if (!act({ type: "heroPower", round: view().round }) || view().own.finds.length === 0) return "the power gives no find";
   return null;
 }
@@ -51,7 +54,7 @@ function lateLacks(seed: string): string | null {
   return view().own.hand.length === 0 ? "the hand is empty" : null;
 }
 
-/** The whole game, played as badly as the browser test does: its watched fight has Units on both sides, and the seat goes out. */
+/** The whole game, played as badly as the browser test does: its watched fight has Units on both sides and lasts, and the seat goes out. */
 function gameLacks(seed: string): string | null {
   const { act, store, view } = play(`?seed=${seed}`);
   act({ type: "pickHero", id: view().own.heroOffer[0] ?? "" });
@@ -69,8 +72,13 @@ function gameLacks(seed: string): string | null {
       if (found !== undefined) act({ type: "pickFind", uid: found.uid });
     }
     act({ type: "ready", round, phase: "shop" });
-    const fight = store.table().fight?.input;
-    if (round === E2E_WATCHED_ROUND && (fight === undefined || fight.p1.units.length === 0 || fight.p2.units.length === 0)) return "the watched fight has an empty side";
+    if (round === E2E_WATCHED_ROUND) {
+      const { fight } = store.table();
+      if (fight === null || fight.input.p1.units.length === 0 || fight.input.p2.units.length === 0) return "the watched fight has an empty side";
+      const playback = playbackOf(fight);
+      const steps = playback.kind === "steps" ? playback.views.length : 0;
+      if (steps < E2E_WATCHED_STEPS) return `the watched fight shows ${String(steps)} steps`;
+    }
     store.next();
   }
   return view().seats[0]?.place === 1 ? "the seat wins" : null;

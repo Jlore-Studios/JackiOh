@@ -15,3 +15,6 @@ export const E2E_BUYING_ROUNDS = 5;
 
 /** The round whose fight is watched to its end, with Units on both sides of it. */
 export const E2E_WATCHED_ROUND = 4;
+
+/** The boards that fight shows at least: the test waits for `data-step="2"`, the third, and pictures what follows twice. */
+export const E2E_WATCHED_STEPS = 6;
