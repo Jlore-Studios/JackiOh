@@ -36512,6 +36512,8 @@
       }
     },
     "9760": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T00:04:05Z",
@@ -36525,8 +36527,11 @@
         "trail": "- The before-run is progressing (baseline plus 4 mutants, roughly an hour). I\u2019ll pick it up when it lands.\n- Summary so far:\n- - Verified the 19 listed files are unreached by any simulation, transitively.\n- - `scripts/mutants.sh` now splits `tools` into two halves (first half skips `fuzz::`/`selfplay::`/`assault_sim::`, covering `duos_fuzz::` too), with one `tools` row in `areas` and matching `--in-diff` skips.\n- - Added the reach scan plus stub-cargo behavior tests to `crates/scans/tests/acceptance.rs`: 5/5 pass, full scans suite 190/190, shellcheck/clippy/fmt clean.\n- - `--cargo-test-arg` confirmed in cargo-mutants 27.1.0; skips drop exactly the 240 sim tests.\n- - Before-run on 4 `sample_size.rs` mutants (full suite) started 00:25 UTC. Next: same mutants with skips, then the sizing run to set the new shard size.\n- The first before-run attempt caught a real problem: my scan comments pushed `crates/scans` over its comment-density ceiling, failing the unmutated baseline. I\u2019ve trimmed the comments (now under the ceiling, gate green) and restarted the full-suite timing run.\n- Where things stand:\n- - Script split, reach scan, and behavior tests are done and green (scans 190/190, shellcheck/clippy/fmt clean).\n- - Before-run on 4 `sample_size.rs` mutants restarted 00:44 UTC after the density fix. Next: same mutants with skips, then the sizing run.\n- Relaunched the full-suite before-run (00:50 UTC, ~30 min expected) after confirming the skip-flag form parses on the real binary. I\u2019ll stay off CPU-heavy work until it lands, then run the same mutants with skips, the sizing shard, and the `areas` check.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9720 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9720/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended\n- muse: a reminder check sent this work back after a final report, so that earlier report is superseded; only the last final answer counts"
       },
       "issue": 9720,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T01:05:25Z",
         "from_run": "52192170014",
         "gates": [
           {
@@ -36645,7 +36650,14 @@
         "source": "build",
         "until": "2026-12-28T01:32:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-28T01:02:42Z",
+      "run_id": "pending:4e9aae9a-1798419872",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T01:05:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36659,9 +36671,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T00:57:44Z",
+    "at": "2026-12-28T01:05:25Z",
     "url": "",
-    "what": "build #9757 on claude-8"
+    "what": "review #9760 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-28T00:44:30Z",
