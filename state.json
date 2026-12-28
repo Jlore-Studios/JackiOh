@@ -38367,9 +38367,11 @@
     "9807": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T04:58:20Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T05:25:15Z",
         "family": "muse",
@@ -38379,6 +38381,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: replay and GIF downloads save on browsers that ignore detached-anchor clicks\"} -->\n- Changed `downloadFile` in [apps/web/src/replay/download.ts](/home/runner/work/_temp/work/item-9798/apps/web/src/replay/download.ts) to append the anchor to `document.body` before `click()` and remove it right after. The object-URL revocation timer is untouched, so this one edit fixes all three call\u2026\n- Added two `R1141000 downloading a replay file` tests in [apps/web/src/replay/download.test.ts](/home/runner/work/_temp/work/item-9798/apps/web/src/replay/download.test.ts): one spies on `HTMLAnchorElement.prototype.click`, captures `isConnected`/`document.body.contains` at click time plus `download\u2026\n- How I tested it (all commands run, all green):\n- - `pnpm --dir apps/web test src/replay/download.test.ts` \u2014 14/14 passed\n- - `pnpm --dir apps/web test src/replay/gif/share.test.ts src/replay/ShareGif.test.tsx` \u2014 23/23 passed\n- - Fail-before proven: with the fix temporarily reverted, the new attach test fails (`expected false to be true`); with the fix, it passes\n- - `eslint` on both touched files \u2014 clean; `tsc -p tsconfig.json` \u2014 clean (needs `NODE_OPTIONS=--max-old-space-size=8192` in this environment; the default ~2GB heap OOMs on this repo regardless of the change)\n- - `cargo fmt --check` \u2014 ok; `cargo jackioh spec check` \u2014 ok (4504 rulings, 10076 proofs)\n- Decisions: `document.body` as attach point with synchronous remove and no `try/finally`, revocation left on its existing timer, no caller or spec changes \u2014 all per the plan, which the code confirmed. No ruling note added since R1141000/R1242000/R513000 already require the save.\n- Reviewers should note: the fix assumes `click()` on a created anchor doesn't throw (same assumption the plan made); only the two intended files changed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9798 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9798/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9798,
       "kind": "review",
       "live": "reviewing",
