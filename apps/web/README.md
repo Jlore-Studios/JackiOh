@@ -9,6 +9,18 @@ effects (`fx/`), audio (`audio/`), cards (`cards/`), drag (`game/drag/`) and set
 A Unit summoned and sent to attack in the same batch (issue #8515) is drawn from its `summoned` event
 through its attack, then its death when it dies there.
 
+## Supported browsers
+
+Chrome and Edge 111, Firefox 114, Safari and iOS 16.4, and newer: Vite's default build target, since
+`vite.config.ts` sets no `build.target`. Older browsers may run the client but are not supported.
+
+A browser too old to run it is told so (R9591000). `public/old-browser.js`, a plain ES5 script of the
+site's own (the CSP refuses inline ones) that every page runs before the entry script, shows one line,
+in English or Chinese, when something has failed in a way an old browser causes and the client still has
+not started a few seconds later. A slow connection, a failed download or an error of ours in a current
+browser shows nothing. It stays ES5 (`src/net/old-browser.test.ts`), and `eslint.config.js` bans regex
+lookbehind in the client and the Worker, which stops a whole file from parsing before Safari 16.4.
+
 ## The one rule
 
 CLAUDE.md rule 7 and SPEC §10.8: **the client sends intent and renders `viewFor`. It never
