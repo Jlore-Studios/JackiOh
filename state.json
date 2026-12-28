@@ -40255,6 +40255,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T08:27:42Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `e2e/cypress.config.ts:79`: `watchForStalls(on, specWeight)` registers second `before:spec` and `after:spec` handlers in the e2e block, where `registerTasks(on, "
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
