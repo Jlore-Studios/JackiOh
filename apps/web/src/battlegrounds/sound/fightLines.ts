@@ -43,7 +43,7 @@ export function createFightLines(floor: VoiceFloor, dice: LineDice, now: () => n
       const effect = hookFor(table, attacker, "attack")?.effect !== undefined;
       const delayMs = effect ? CARD_EFFECT_DELAY_MS : 0;
       const ending = endsFight(event);
-      if (!ending && (floor.taken() || slack(attacker, line, delayMs) < 0)) return NONE;
+      if (!ending && (!floor.open(FLOOR.card) || slack(attacker, line, delayMs) < 0)) return NONE;
       if (!dice.wants(attacker, ATTACK_LINE_CHANCE, ending ? "always" : isTopTier(attacker) ? "usually" : undefined)) return NONE;
       const priority = ending ? FLOOR.ending : FLOOR.card;
       const spoken: SoundCue = { kind: "voice", defId: attacker, line, delayMs, priority };

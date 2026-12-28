@@ -1,7 +1,7 @@
 // The mode heard through its own screens (R9967000 to R9967004): the shop's plays and the fights of a lobby of bots, on
 // the real module, with a voice channel that talks as long as the recordings do.
 
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCardView, BgFightView, BgView } from "@jackioh/run";
@@ -23,9 +23,11 @@ import { BattlegroundsContext } from "../store.ts";
 import { card, playedLobby, shopView, someFights, testStore, type TestStore, type Watched } from "../test/fixtures.ts";
 import { talkingEngine, type Talking } from "../test/talking.ts";
 import { FLOOR, LINE_TRAIL_MS } from "./config.ts";
+import { useBattlegroundsSound } from "./useBattlegroundsSound.ts";
 
 const TABLE = SOUND_TABLES.cardAudio;
 const SURPRISE_AUDIT = "battlegrounds-061";
+const auditId = (): string => Object.values(bgContent().backrow).find((one) => one?.def === SURPRISE_AUDIT)?.id ?? "";
 
 /** Played as the file loads, for all of its tests. */
 playedLobby();
@@ -74,23 +76,26 @@ const wait = (ms: number): void => {
   });
 };
 
-/** `played` from the hand onto the first lane, or away for a tavern spell, then time for its line to end. */
-function play(store: TestStore, played: BgCardView, waitMs = 4000): void {
+/** The view with `played` in the hand, and the one after it left it for the first lane, or for nowhere if it is a spell. */
+function played(which: BgCardView): [held: BgView, out: BgView] {
   const base = shopView();
-  const kind = played.id === undefined ? "backrow" : bgEntry(played.id)?.kind;
-  const held = { ...base, own: { ...base.own, hand: [played] } };
+  const kind = which.id === undefined ? "backrow" : bgEntry(which.id)?.kind;
   const own = {
     ...base.own,
     hand: [],
-    ...(kind === "unit" ? { board: [played, ...base.own.board.slice(1)] } : {}),
-    ...(kind === "backrow" ? { backrow: [played, ...base.own.backrow.slice(1)] } : {}),
+    ...(kind === "unit" ? { board: [which, ...base.own.board.slice(1)] } : {}),
+    ...(kind === "backrow" ? { backrow: [which, ...base.own.backrow.slice(1)] } : {}),
   };
-  act(() => {
-    store.set({ view: held });
-  });
-  act(() => {
-    store.set({ view: { ...held, own } });
-  });
+  return [{ ...base, own: { ...base.own, hand: [which] } }, { ...base, own }];
+}
+
+/** Plays `which` on the screen, then waits for its line to end. */
+function play(store: TestStore, which: BgCardView, waitMs = 4000): void {
+  for (const view of played(which)) {
+    act(() => {
+      store.set({ view });
+    });
+  }
   wait(waitMs);
 }
 
@@ -107,14 +112,16 @@ describe("R9967000 a card played in the shop", () => {
     const units = cheapUnits().slice(0, 40);
     let spoken = 0;
     for (const seed of [1, 2, 3, 4, 5]) {
-      seeded(seed);
       talking = talkingEngine();
       setAudioEngineForTests(talking.engine);
-      const store = mount(shopView());
-      for (const id of units) play(store, card(id));
+      const { rerender, unmount } = renderHook(({ view }) => useBattlegroundsSound(view, seed), { initialProps: { view: shopView() } });
+      for (const id of units) {
+        for (const view of played(card(id))) rerender({ view });
+        wait(4000);
+      }
       spoken += talking.heard.length;
       expect(talking.heard.every(({ line }) => line.startsWith("play"))).toBe(true);
-      cleanup();
+      unmount();
     }
     const share = spoken / (units.length * 5);
     expect(share).toBeGreaterThan(0.24);
@@ -134,11 +141,11 @@ describe("R9967000 a card played in the shop", () => {
 
   it("R9967000 a Trap armed in the shop speaks to its owner, and one armed unseen says nothing and fetches nothing", () => {
     const store = mount(shopView());
-    play(store, card(SURPRISE_AUDIT, { radiant: true }));
+    play(store, card(auditId(), { radiant: true }));
     expect(talking.heard).toMatchObject([{ defId: SURPRISE_AUDIT, line: "cast" }]);
     talking.engine.showCards.mockClear();
     talking.engine.preloadVoices.mockClear();
-    const { id: _hidden, ...unseen } = card(SURPRISE_AUDIT, { radiant: true });
+    const { id: _hidden, ...unseen } = card(auditId(), { radiant: true });
     play(store, unseen);
     expect(talking.heard).toHaveLength(1);
     expect(talking.sfx.at(-1)).toBe("trapSet");
@@ -163,6 +170,26 @@ describe("R9967000 a card played in the shop", () => {
       store.set({ view: { ...shopView(), phase: "combat" } });
     });
     expect(talking.engine.speaking()).toBe(false);
+  });
+});
+
+describe("R9967004 the shop's sounds", () => {
+  it("R9967004 are heard as the view changes, a coin for gold, and none for a view that says the same", () => {
+    const base = shopView();
+    const [bought] = base.own.shop.units;
+    if (bought === undefined) throw new Error("an empty shop");
+    const store = mount(base);
+    expect(talking.sfx).toEqual([]);
+    act(() => {
+      store.set({ view: { ...base } });
+    });
+    expect(talking.sfx).toEqual([]);
+    const shop = { ...base.own.shop, units: base.own.shop.units.slice(1) };
+    act(() => {
+      store.set({ view: { ...base, own: { ...base.own, hand: [bought], shop } } });
+    });
+    expect(talking.sfx).toContain("coin");
+    expect(talking.heard).toEqual([]);
   });
 });
 

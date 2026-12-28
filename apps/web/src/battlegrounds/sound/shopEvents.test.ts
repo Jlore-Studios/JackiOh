@@ -37,8 +37,8 @@ function does(action: BgAction): ShopEvent[] {
 
 const own = (): BgView["own"] => seenBy(state, 0).own;
 const firstOffer = (): BgCardView => {
-  const unit = own().shop.units.find((one) => one !== null);
-  if (unit == null) throw new Error("an empty shop");
+  const unit = own().shop.units[0];
+  if (unit === undefined) throw new Error("an empty shop");
   return unit;
 };
 
@@ -79,11 +79,11 @@ describe("what happened in the shop", () => {
     const [held, fielded, third] = [card(id), card(id), card(id, { completes: true })];
     const base = shopView();
     const board = [fielded, ...base.own.board.slice(1)];
-    const shop = { ...base.own.shop, units: [third, null, null] };
+    const shop = { ...base.own.shop, units: [third] };
     const before = { ...base, own: { ...base.own, hand: [held], board, shop } };
     const after = {
       ...base,
-      own: { ...base.own, hand: [card(id, { radiant: true })], board: base.own.board.map(() => null), shop: { ...shop, units: [null, null, null] } },
+      own: { ...base.own, hand: [card(id, { radiant: true })], board: base.own.board.map(() => null), shop: { ...shop, units: [] } },
     };
     expect(types(shopEvents(before, after))).toEqual(["buy", "triple"]);
   });

@@ -78,7 +78,7 @@ describe("R9967001 the floor", () => {
     expect(channel.said).toEqual([]);
     vi.advanceTimersByTime(0);
     expect(channel.said).toEqual(["card"]);
-    expect(floor.taken()).toBe(true);
+    expect([BARTENDER, CARD, TRAP].map((rank) => floor.open(rank))).toEqual([false, false, true]);
   });
 
   it("R9967001 of two that ask together the card speaks, though the bartender asked first, who then has their turn", () => {
@@ -87,7 +87,8 @@ describe("R9967001 the floor", () => {
     vi.advanceTimersByTime(999);
     expect(channel.said).toEqual(["card"]);
     vi.advanceTimersByTime(1);
-    vi.advanceTimersByTime(0);
+    // Told a moment after the line ends.
+    vi.advanceTimersByTime(1);
     expect(channel.said).toEqual(["card", "bartender"]);
     expect(channel.overlaps).toEqual([]);
   });

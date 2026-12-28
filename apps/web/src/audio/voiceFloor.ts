@@ -22,8 +22,8 @@ export type FloorRequest = {
 export type VoiceFloor = {
   /** Asks to speak; the answer comes later, never within the call. Returns the way to withdraw. */
   ask(request: FloorRequest): () => void;
-  /** Whether somebody is speaking. */
-  taken(): boolean;
+  /** Whether one asking with `priority` would speak at once, were nobody else waiting. */
+  open(priority: VoicePriority): boolean;
   /** Drops everyone who waits. What is being said is left to end. */
   clear(): void;
 };
@@ -110,7 +110,7 @@ export function createVoiceFloor(
         waiting = waiting.filter((other) => other !== asked);
       };
     },
-    taken: () => channel.speaking(),
+    open: (priority) => !channel.speaking() || (held !== null && priority > held),
     clear() {
       waiting = [];
       cancelNext?.();

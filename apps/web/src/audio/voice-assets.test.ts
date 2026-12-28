@@ -422,6 +422,13 @@ describe("the committed voice files (B35)", () => {
     expect(EXPECTED_KEYS.filter((key) => key.startsWith("core-")), "Core's own lines").toHaveLength(CORE_FILE_COUNT);
   });
 
+  it("R9967002 expects the lines of a card new to Battlegrounds, and none of a rewrite, which speaks its original's", () => {
+    const own = EXPECTED_KEYS.filter((key) => key.startsWith("battlegrounds-"));
+    expect(own).toContain("battlegrounds-005-attack");
+    expect(own.filter((key) => CATALOG[splitKey(key).defId]?.lookOf !== undefined)).toEqual([]);
+    expect(own.filter((key) => MANIFEST_FILES[key] === undefined || !existsSync(voicePath(key)))).toEqual([]);
+  });
+
   it("R644 renders all five voice emotes of every portrait, on disk and in the manifest", () => {
     expect(EXPECTED_EMOTE_KEYS).toHaveLength(30);
     const missing = EXPECTED_EMOTE_KEYS.filter(

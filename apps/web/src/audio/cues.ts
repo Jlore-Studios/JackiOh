@@ -625,9 +625,9 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   attackDeclared: {
     sfx: "attack",
     cues: (event, ctx) => {
-      if (ctx.starshipSounded?.(event) === true) return NONE;
+      const sounds = ctx.starshipSounded?.(event) === true ? NONE : [sfx("attack")];
       const attacker = ctx.attackLine === undefined ? undefined : readableDefOf(ctx, event.attackerId);
-      return [sfx("attack"), ...(attacker === undefined ? NONE : (ctx.attackLine?.(event, attacker) ?? NONE))];
+      return attacker === undefined ? sounds : [...sounds, ...(ctx.attackLine?.(event, attacker) ?? NONE)];
     },
   },
   attackCancelled: { sfx: "cancel", cues: () => [sfx("cancel")] },
