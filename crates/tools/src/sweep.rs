@@ -74,7 +74,7 @@ const DECIMALS: usize = 1;
 const EXACT_DIGITS: usize = 40;
 
 /// The file `--write` rewrites and `--check` holds (R186), from the repository root.
-const SHADOW_BAN_RS: &str = "crates/ai/src/shadow_ban.rs";
+pub(crate) const SHADOW_BAN_RS: &str = "crates/ai/src/shadow_ban.rs";
 const SUSPECTS_HEADING: &str = "Suspects";
 const SUSPECT_PREFIX: &str = "- suspect: ";
 /// R6963000: the heading of a report's section for the cards it never afforded at any tier.
@@ -224,7 +224,7 @@ pub(crate) fn to_fixed(x: f64, digits: usize) -> String {
     format!("{sign}{int_part}.{frac_part}")
 }
 
-fn name_of(def_id: &str) -> String {
+pub(crate) fn name_of(def_id: &str) -> String {
     jackioh_cards::CATALOG
         .get(def_id)
         .map_or_else(|| def_id.to_string(), |def| def.name.clone())
@@ -1153,7 +1153,7 @@ fn render(file: &str, record: &Record) -> Result<String> {
 }
 
 /// The paths of the reports of record `file`'s header block names, oldest first.
-fn record_paths(file: &str) -> Result<Vec<String>> {
+pub(crate) fn record_paths(file: &str) -> Result<Vec<String>> {
     let lines: Vec<String> = file.split('\n').map(str::to_string).collect();
     let (begin, end) = header_span(&lines)?;
     Ok(lines[begin + 1..end]
@@ -1589,13 +1589,13 @@ fn parse_replay_seed(text: &str) -> Result<ReplaySeed> {
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-struct ReportInputs {
-    at_risk: Vec<String>,
+pub(crate) struct ReportInputs {
+    pub(crate) at_risk: Vec<String>,
     /// The Pass 1 flags table's ids flagged `error` or `timeout`.
-    pass1_bugs: Vec<String>,
+    pub(crate) pass1_bugs: Vec<String>,
     /// The seeds the report names: first failing games and suspects' games.
     named: Vec<String>,
-    tree: Option<String>,
+    pub(crate) tree: Option<String>,
 }
 
 /// The lines under the first heading whose text starts with `title` (any depth: committed reports write `###`).
@@ -1664,7 +1664,7 @@ fn seed_token(text: &str) -> &str {
 
 /// Reads a report's pass-2 inputs. A report without the At risk or Pass 1 flags section fails, rather than
 /// replay a game dealt from an empty list.
-fn read_report(text: &str) -> Result<ReportInputs> {
+pub(crate) fn read_report(text: &str) -> Result<ReportInputs> {
     let at_risk_lines = section(text, "At risk (")
         .context("the report has no `At risk (N)` section: is it a sweep report?")?;
     let heading = text
@@ -1732,7 +1732,7 @@ fn read_report(text: &str) -> Result<ReportInputs> {
 
 /// `pass2_keep_out`'s rule over `ban` and a report's pass-1 bug ids (it reads results, which a report lacks);
 /// the round-trip test holds the two together.
-fn keep_out_of(ban: &[(&str, &str)], pass1_bugs: &[String]) -> Vec<String> {
+pub(crate) fn keep_out_of(ban: &[(&str, &str)], pass1_bugs: &[String]) -> Vec<String> {
     let bug = |flags: &[SweepFlag]| flags.contains(&SweepFlag::Error) || flags.contains(&SweepFlag::Timeout);
     sorted_unique(
         ban.iter()
@@ -1747,7 +1747,7 @@ fn short_commit(commit: &str) -> &str {
 }
 
 /// A warning naming both commits when they differ, a note when one is unknown, else nothing.
-fn tree_notice(report_tree: Option<&str>, head: Option<&str>) -> Option<String> {
+pub(crate) fn tree_notice(report_tree: Option<&str>, head: Option<&str>) -> Option<String> {
     match (report_tree, head) {
         (Some(tree), Some(head)) if head.starts_with(tree) || tree.starts_with(head) => None,
         (Some(tree), Some(head)) => Some(format!(
@@ -1767,7 +1767,7 @@ fn tree_notice(report_tree: Option<&str>, head: Option<&str>) -> Option<String> 
     }
 }
 
-fn head_commit() -> Option<String> {
+pub(crate) fn head_commit() -> Option<String> {
     let output = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .current_dir(repo_root())

@@ -388,7 +388,9 @@ async fn a_daily_game_never_builds_a_live_actor() {
     let (status, body) =
         api(&app, "POST", &format!("/api/matches/{match_id}/rematch"), &ada.token, json!({ "stakes": 1 }))
             .await;
-    assert_eq!((status, code_of(&body)), (409, "daily"), "{body}");
+    assert_eq!(status, 409, "{body}");
+    let refusal = json!({ "error": { "code": "daily", "message": "A daily game's rematch is a new daily challenge." } });
+    assert_eq!(body, refusal);
 }
 
 #[tokio::test]

@@ -12,15 +12,14 @@ import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
 import { usePhonePortrait } from "../game/phoneBar.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { ApiRequestError } from "../net/api.ts";
 import { getDuosReplay, type ReceivedPing } from "../net/duos.ts";
-import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS, REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
+import { REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
 import { downloadFile } from "../replay/download.ts";
 import { ReplayLoadStatus } from "../replay/OpenedReplay.tsx";
 import { replayTestid, useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import { ReplayToolbar, isTyping } from "../replay/ReplayToolbar.tsx";
 import { ReplayFailure, replayFailureOf } from "../replay/source.ts";
-import { onlineFailure } from "../replay/sources.ts";
+import { askUntilWritten } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
@@ -41,24 +40,18 @@ type Shown = { at: number; board: number };
 
 /**
  * Read once. The actor sends the last view before writing the end (`on_terminal`), so the server may
- * answer 409: asked `REPLAY_OPEN_ATTEMPTS` times in all, as `openOnlineMatchReplay` (R768000). A refusal
- * rejects with a `ReplayFailure`, as 1v1's does.
+ * answer 409: asked again as 1v1's is (`askUntilWritten`, R768000). A refusal rejects with a
+ * `ReplayFailure`, as 1v1's does.
  */
 export async function openDuosReplay(
   matchId: string,
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  wait?: (ms: number) => Promise<void>,
 ): Promise<DuosReplaySteps> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      const [first, ...rest] = (await getDuosReplay(matchId)).steps;
-      if (first === undefined) throw new ReplayFailure("error", "the co-op replay holds no step");
-      return [first, ...rest];
-    } catch (cause) {
-      const finishing = cause instanceof ApiRequestError && cause.status === 409;
-      if (!finishing || attempt >= REPLAY_OPEN_ATTEMPTS) throw onlineFailure(cause);
-      await wait(REPLAY_OPEN_RETRY_MS);
-    }
-  }
+  return askUntilWritten<DuosReplaySteps>(async () => {
+    const [first, ...rest] = (await getDuosReplay(matchId)).steps;
+    if (first === undefined) throw new ReplayFailure("error", "the co-op replay holds no step");
+    return [first, ...rest];
+  }, wait);
 }
 
 /** The first step after `at` in another round, or the last step when `at` is in the last round. */

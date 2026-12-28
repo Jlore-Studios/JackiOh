@@ -211,6 +211,7 @@ describe("BUILD M8 02 — every choice picker is rendered once and answered", ()
         expect(defIds, "the discovered card is in hand").to.include(defId);
       });
     });
+    cy.replayCheck("02-prompts");
   });
 
   it("R81 target — Hit Job asks which unit to destroy and destroys exactly that one", () => {

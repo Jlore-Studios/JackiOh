@@ -13,7 +13,9 @@ pull request ahead of it to merge (#2948), and `bot:main-red` on a bot pull requ
 ones (the same, plus its modes `squishy:split` and `squishy:split-bot`, and a split's parent,
 `squishy:tree`) in [its section](../bot/README.md#squishy).
 
-Open an issue through one of the forms **New issue** lists (`.github/ISSUE_TEMPLATE/`: Patch, Bug,
+An agent opens an issue by [`.claude/skills/file-issue/`](../.claude/skills/file-issue/SKILL.md), which holds
+what filing needs from this page, so a change here to a label, a title or who does an issue changes it there
+too. A person opens one through one of the forms **New issue** lists (`.github/ISSUE_TEMPLATE/`: Patch, Bug,
 Architecture or CI, Night bot): each starts the title (`Patch: `), puts on the type labels and asks
 for what a builder needs. Its Difficulty, Priority and Who does it dropdowns become the
 `difficulty:*` and `priority:*` labels and `bot:build` (the night bot) or `human` (people), as a

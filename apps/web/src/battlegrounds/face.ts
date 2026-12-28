@@ -92,6 +92,24 @@ function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more
   };
 }
 
+/** The keyword of the Units a Starship is made of. */
+const PIECE = "Starship Piece";
+
+/** Whether a Unit of the board is one. */
+export function isStarshipPiece(card: BgCardView): boolean {
+  return bgFace(card)?.keywords.some(({ kind }) => kind === PIECE) === true;
+}
+
+/** R9264002: what a term means in this mode, where a Starship waits off the board and nobody Activates it. */
+function modeRule(entry: FaceModel["glossary"][number]): FaceModel["glossary"][number] {
+  if (entry.id !== PIECE) return entry;
+  const pieces = formatNumber(bgConstants().starshipPieces);
+  return {
+    ...entry,
+    rule: t("When it dies in a fight, it waits with your other Starship Pieces. Once your last Unit is gone, {pieces} or more of them launch as your Starship, with half of each one's Attack and Health", { pieces }),
+  };
+}
+
 /** The face of a card, or null for a Trap its own player may not see. */
 export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceModel | null {
   if (card.id === undefined) return null;
@@ -122,7 +140,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     defId: drawn.id,
     tier: found.entry.tier,
     // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
-    glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla"),
+    glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
 }

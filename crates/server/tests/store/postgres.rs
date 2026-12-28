@@ -1752,6 +1752,9 @@ mod r1435_seed_accounts {
             username_row(&ctx.admin, &second).await,
             ("Fixture2".to_string(), "fixture2".to_string(), None, true, true)
         );
+        // R9898000: a seeded account is synthetic from the start.
+        let was = once!(ctx.db, None, |tx| tx.profiles_set_synthetic(&first, true)).expect("the mark");
+        assert_eq!(was, Some(true));
         // Read as `/api/auth/me` does: no prompt owed, a change allowed.
         let profile = once!(ctx.db, Some(first.as_str()), |tx| tx.profiles_get_by_id(&first))
             .expect("profiles.getById");

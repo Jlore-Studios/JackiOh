@@ -1,6 +1,6 @@
 // #6085: a planned item whose plan's **Files to touch** table shares a path with an open bot pull request, or
 // with an item being built now, is not built beside it: it waits, holding no lane, until nothing ahead of it
-// shares a file with it any more or `hold_minutes` have passed (`plan/behind.go`).
+// shares a file with it any more or `overlap_minutes` have passed (`plan/behind.go`).
 package tests
 
 import (
@@ -89,7 +89,7 @@ func TestBehind_TheSecondOfTwoThatShareAFileWaitsUntilTheFirstsPullRequestMerges
 	assertIsNotNone(t, wait)
 	assertEqual(t, queue.Behind(wait), []int{3})
 	assertEqual(t, pyjson.Strings(wait.Get("paths")), []string{"./APPS/web/src/audio/sounds.test.ts"})
-	assertEqual(t, wait.Get("ends"), "2026-09-30T05:00:00Z") // `hold_minutes` (120) after NIGHT, 03:00 UTC
+	assertEqual(t, wait.Get("ends"), "2026-09-30T05:00:00Z") // `overlap_minutes` (120) after NIGHT, 03:00 UTC
 	assertIn(t, "#4: not built yet, waits behind #3 (being built now), which edits the same files", behindNotes(held))
 	said := behindComments(gh, 4)
 	assertEqual(t, len(said), 1)
@@ -140,9 +140,9 @@ func TestBehind_AFileAResolverTakesHoldsNothing(t *testing.T) {
 	assertEqual(t, len(behindComments(gh, 4)), 0)
 }
 
-// The wait is bounded as a pull request's turn is (`hold_minutes`): after it the item is built though the pull
+// The wait is bounded as a pull request's turn is (`overlap_minutes`): after it the item is built though the pull
 // request ahead of it is still open, and it never waits a second time.
-func TestBehind_ItWaitsHoldMinutesAtMostAndOnlyOnce(t *testing.T) {
+func TestBehind_ItWaitsOverlapMinutesAtMostAndOnlyOnce(t *testing.T) {
 	gh, ctx := behindSiblings(behindShared)
 	first := flowMake(ctx)
 	needsPlanRunning(gh, ctx, first)
@@ -150,12 +150,12 @@ func TestBehind_ItWaitsHoldMinutesAtMostAndOnlyOnce(t *testing.T) {
 	assertIsNotNone(t, behindWait(ctx, 4))
 	behindDelivered(gh, ctx, behindShared)
 
-	testsupport.ClockOf(ctx).At = testsupport.Night.Add(time.Duration(ctx.Cfg.HoldMinutes)*time.Minute - time.Minute)
+	testsupport.ClockOf(ctx).At = testsupport.Night.Add(time.Duration(ctx.Cfg.OverlapMinutes)*time.Minute - time.Minute)
 	assertNotEqual(t, flowMake(ctx).Get("number"), 4) // a minute short of the bound
-	testsupport.ClockOf(ctx).At = testsupport.Night.Add(time.Duration(ctx.Cfg.HoldMinutes) * time.Minute)
+	testsupport.ClockOf(ctx).At = testsupport.Night.Add(time.Duration(ctx.Cfg.OverlapMinutes) * time.Minute)
 	built := flowMake(ctx)
 	needsPlanIs(t, built, []string{"action", "number"}, "build", 4)
-	assertIn(t, "#4: it waited 120 minutes behind #40, the most an item waits for files it shares (`hold_minutes`), "+
+	assertIn(t, "#4: it waited 120 minutes behind #40, the most an item waits for files it shares (`overlap_minutes`), "+
 		"so it is built anyway", behindNotes(built))
 	assertTrue(t, behindWait(ctx, 4).Truthy("lifted"))
 
@@ -180,9 +180,9 @@ func TestBehind_OnlyAPullRequestThatChangesTheFileIsWaitedBehind(t *testing.T) {
 	needsPlanIs(t, built, []string{"action", "number"}, "build", 4)
 }
 
-// One forced (`/harness run`, `--force`) is never held, a config with `hold_minutes` 0 (Squishy's) holds
+// One forced (`/harness run`, `--force`) is never held, a config with `overlap_minutes` 0 (Squishy's) holds
 // nothing, and an item closed or taken out of the queue while it waits waits no more.
-func TestBehind_AForcedItemAndAConfigWithoutHoldsAreNotHeld(t *testing.T) {
+func TestBehind_AForcedItemAndAConfigWithoutTheWaitAreNotHeld(t *testing.T) {
 	gh, ctx := behindSiblings(behindShared)
 	first := flowMake(ctx)
 	needsPlanRunning(gh, ctx, first)
@@ -192,7 +192,7 @@ func TestBehind_AForcedItemAndAConfigWithoutHoldsAreNotHeld(t *testing.T) {
 	assertIsNone(t, behindWait(ctx, 4))
 
 	gh, ctx = behindSiblings(behindShared)
-	ctx.Cfg.HoldMinutes = 0
+	ctx.Cfg.OverlapMinutes = 0
 	first = flowMake(ctx)
 	needsPlanRunning(gh, ctx, first)
 	needsPlanIs(t, flowMake(ctx), []string{"action", "number"}, "build", 4)

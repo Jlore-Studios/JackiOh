@@ -8,10 +8,12 @@ export const REPLAY_PLAY_GAP_MS = 700;
 /** How many steps past the shown one are fetched ahead, so Play never waits on a page. */
 export const REPLAY_PREFETCH_STEPS = REPLAY_PAGE_STEPS;
 
-/** R768000: a result is written just after its last view, so the replay may answer "not finished" for a
- * moment; the result panel asks this many times in all, this many ms apart. */
-export const REPLAY_OPEN_ATTEMPTS = 5;
+/** R768000: a result is written just after its last view, so the replay may answer "not finished" (409) for a
+ * while; opening it, 1v1 or co-op, asks this many times in all. The wait between asks starts at
+ * `REPLAY_OPEN_RETRY_MS` and doubles up to `REPLAY_OPEN_RETRY_MAX_MS` (31 s of waiting). */
+export const REPLAY_OPEN_ATTEMPTS = 10;
 export const REPLAY_OPEN_RETRY_MS = 1000;
+export const REPLAY_OPEN_RETRY_MAX_MS = 4000;
 
 // Sharing a replay as a GIF (#513, R513000).
 

@@ -426,6 +426,13 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	if c.HoldMinutes < 0 {
 		raiseConfig("hold_minutes: must be 0 (no hold) or more")
 	}
+	c.OverlapMinutes = c.HoldMinutes
+	if own := raw.GetOr("overlap_minutes", optional.Get("overlap_minutes")); own != nil {
+		c.OverlapMinutes = py.MustInt(own)
+	}
+	if c.OverlapMinutes < 0 {
+		raiseConfig("overlap_minutes: must be 0 (no wait) or more")
+	}
 	c.HoldExempt = mustStrs(raw.GetOr("hold_exempt", optional.Get("hold_exempt")))
 	c.SpotCheckEvery = py.MustInt(raw.GetOr("spot_check_every", optional.Get("spot_check_every")))
 	if c.SpotCheckEvery < 0 {

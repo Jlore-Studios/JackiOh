@@ -182,6 +182,7 @@ describe("Spec 28 — the v0.1.1 patch's board and homescreen (R370–R374)", ()
 
   it("R372 Combo-Index shows its grade by letter, E and then D, on both seats", () => {
     comboIndex(null);
+    cy.replayCheck("28-patch-011-ui");
   });
 
   it("R374 the homescreen fan deals four real cards and a back, and a new visit deals a new hand", () => {

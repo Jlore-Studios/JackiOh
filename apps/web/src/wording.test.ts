@@ -294,13 +294,16 @@ function playerNoteTexts(): { at: string; text: string }[] {
     player?: Record<string, string | string[]>;
   }[];
   // A promotion deletes every fragment, and git keeps no empty directory.
-  const pendingDir = join(SRC, "../../../crates/cards/patches/pending");
-  const pending = (existsSync(pendingDir) ? readdirSync(pendingDir) : [])
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => {
-      const fragment = JSON.parse(readFileSync(join(pendingDir, name), "utf8")) as { player?: Record<string, string | string[]> };
-      return { version: `pending/${name}`, player: fragment.player };
-    });
+  // A note that waits for a mode to open is in `held/` (R9265001).
+  const pending = ["pending", "held"].flatMap((folder) => {
+    const dir = join(SRC, "../../../crates/cards/patches", folder);
+    return (existsSync(dir) ? readdirSync(dir) : [])
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => {
+        const fragment = JSON.parse(readFileSync(join(dir, name), "utf8")) as { player?: Record<string, string | string[]> };
+        return { version: `${folder}/${name}`, player: fragment.player };
+      });
+  });
   const technical = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/patches/technical.json"), "utf8")) as {
     version: string;
     commit: string;

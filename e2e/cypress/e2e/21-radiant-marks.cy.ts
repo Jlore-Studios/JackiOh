@@ -119,5 +119,6 @@ describe("21 — a card's marks in play: a computed value, a reference and a Rad
       cy.get(`${ts(INSPECT_HOVER)} ${CARD_VALUE}`).should("have.text", "{3}").and("have.attr", "data-label", "Fib(times played + 3)");
       leave(ts(handCardId(mathId)));
     });
+    cy.replayCheck("21-radiant-marks");
   });
 });

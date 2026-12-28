@@ -337,6 +337,17 @@ func TestUsageIssue_TwoLanesMayBeTooMany(t *testing.T) {
 	assertTrue(t, s != nil, "three sessions 1.5 points past")
 	assertEqual(t, []string{s.Key, s.Now, s.Suggested}, []string{"lanes_by_cap.high", "2", "1"})
 	assertTrue(t, usageIssueRule(t, ctx, usageIssueOvershoots(2, 1.5), "claude-3", usage.SuggestFewerLanes) == nil)
+	// An account `lanes_by_cap.top` names loses its third lane first (#9822).
+	third := usageIssueOvershoots(3, 1.5)
+	for i := range third.Sessions {
+		third.Sessions[i].Subscription = "claude-8"
+	}
+	for i := range third.Ticks {
+		third.Ticks[i].Subscription = "claude-8"
+	}
+	s = usageIssueRule(t, ctx, third, "claude-8", usage.SuggestFewerLanes)
+	assertTrue(t, s != nil, "claude-8's three sessions")
+	assertEqual(t, []string{s.Key, s.Now, s.Suggested}, []string{"lanes_by_cap.top.lanes", "3", "2"})
 	assertTrue(t, usageIssueRule(t, ctx, usageIssueOvershoots(3, 100*providers.LastHourSlack), "claude-3",
 		usage.SuggestFewerLanes) == nil)
 }

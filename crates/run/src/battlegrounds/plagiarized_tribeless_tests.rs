@@ -291,12 +291,12 @@ fn r9252000_a_host_of_cat_ears_is_a_felinor_in_combat() {
     assert_eq!(sizes(&before.at(0))[0], (4, 2));
     let ears = lobby.give(0, "bg-sentient-cat-ears");
     lobby.play(0, ears, 1, None);
-    assert_eq!(lobby.stats(0, host), (6, 4));
+    assert_eq!(lobby.stats(0, host), (7, 5));
     let after = fight_of("ears", fielded_as(&mut lobby), fielded(&[CAT]));
     assert_eq!(
         sizes(&after.at(0))[0],
-        (7, 5),
-        "2/2 joined it, and the aura is a Felinor's"
+        (8, 6),
+        "3/3 joined it, and the aura is a Felinor's"
     );
 }
 

@@ -123,6 +123,7 @@ describe("BUILD M8 03 — a trap fires on the other player's turn; a face-up mod
         });
       });
     });
+    cy.replayCheck("03-trap-opponent-turn");
   });
 
   it("R169 / R8566007 — Professor Curvature's badge is on both seats, live from its play, and stays until a (4)+ Cost card spends it", () => {

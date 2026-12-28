@@ -10,6 +10,10 @@ export type WaitingStarship = {
  */
 pieces: Array<StarshipPieceRecord>, 
 /**
- * A card asked for its launch before the side's last Unit is gone.
+ * A card asked for a copy to launch at the next step (R9264003).
  */
-asked: boolean, launched: boolean, };
+asked: boolean, 
+/**
+ * It waited before the skirmish began, so it needs no more pieces (R9264002).
+ */
+ready: boolean, launched: boolean, };

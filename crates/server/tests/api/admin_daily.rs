@@ -302,7 +302,7 @@ async fn r6026000_a_non_dev_gets_403_from_both_stats_routes() {
 }
 
 #[tokio::test]
-async fn r9833000_the_summary_counts_the_game_just_played_and_names_nobody() {
+async fn r9833000_the_summary_counts_the_game_just_played() {
     let (app, _, _) = admin_app().await;
     let now = now_ms();
     let today = utc_day_bounds(now).0;
@@ -319,9 +319,58 @@ async fn r9833000_the_summary_counts_the_game_just_played_and_names_nobody() {
     assert_eq!(rows[2]["figures"]["games"]["total"], json!(1), "built as it is asked");
     assert_eq!(summary["accounts"]["people"], json!(2));
     assert!(summary["asOf"].as_i64().is_some_and(|at| at >= now));
+}
+
+/// `path`'s answer to a dev account's `POST`.
+async fn mark(app: &Arc<App>, token: &str, body: Value) -> (u16, Value) {
+    api(app, "POST", "/api/dev/synthetic", token, body).await
+}
+
+#[tokio::test]
+async fn r9898000_the_summary_lists_the_newest_accounts_by_username_alone() {
+    let (app, dev, _) = admin_app().await;
+    let now = now_ms();
+    q!(app, presence_touch(OTHER, now));
+    finish_game(&app, "game-now", now).await;
+    let (status, answer) = mark(&app, &dev, json!({ "username": "Daily2", "synthetic": true })).await;
+    assert_eq!((status, answer), (200, json!({ "username": "Daily2", "synthetic": true })));
+
+    let summary = expect(&app, "GET", "/dashboard-summary", "", Value::Null, 200).await;
+
+    let people = summary["people"].as_array().expect("people");
+    assert_eq!(people.len(), 2, "{summary}");
+    let of = |name: &str| people.iter().find(|one| one["username"] == json!(name)).expect("listed");
+    assert_eq!((&of("Daily1")["admin"], &of("Daily1")["synthetic"]), (&json!(true), &json!(false)));
+    assert_eq!((&of("Daily2")["admin"], &of("Daily2")["synthetic"]), (&json!(false), &json!(true)));
+    assert_eq!((&of("Daily2")["lastSeenAt"], &of("Daily2")["games"]), (&json!(now), &json!(1)));
     let text = summary.to_string();
-    for name in [DEV, OTHER, "Daily1", "user-1", "example.test"] {
-        assert!(!text.contains(name), "{name} in the summary");
+    for private in [DEV, OTHER, "user-1", "example.test"] {
+        assert!(!text.contains(private), "{private} in the summary");
+    }
+}
+
+#[tokio::test]
+async fn r9898000_only_a_dev_account_marks_and_nothing_a_player_reads_says_so() {
+    let (app, dev, other) = admin_app().await;
+    let body = json!({ "username": "daily2", "synthetic": true });
+    assert_eq!(mark(&app, &other, body.clone()).await.0, 403);
+    assert_eq!(mark(&app, &dev, json!({ "username": "Nobody", "synthetic": true })).await.0, 404);
+    assert_eq!(mark(&app, &dev, json!({ "username": "Daily2", "synthetic": "yes" })).await.0, 400);
+    assert_eq!(mark(&app, &dev, body).await.0, 200);
+
+    let audited = q!(app, admin_actions_page(&Default::default(), 10));
+    let rows: Vec<&str> = audited.iter().map(|row| row.route.as_str()).collect();
+    assert_eq!(rows, ["POST /api/dev/synthetic"], "a refusal writes none");
+    assert_eq!(audited[0].request, json!({ "profileId": OTHER, "synthetic": true }));
+    assert_eq!(
+        (&audited[0].before, &audited[0].after),
+        (&json!({ "synthetic": false }), &json!({ "synthetic": true }))
+    );
+
+    for path in ["/api/auth/me", "/api/friends", "/api/stats/players"] {
+        let (status, answer) = api(&app, "GET", path, &other, Value::Null).await;
+        assert!(!answer.to_string().contains("synthetic"), "{path} {status}: {answer}");
+        assert_ne!(status, 404, "{path}");
     }
 }
 

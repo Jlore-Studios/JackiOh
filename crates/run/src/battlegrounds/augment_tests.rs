@@ -11,7 +11,7 @@ use super::hero_tests::{bodies, fielded, fight_of, rich, seen};
 use super::rules::tribes_of;
 use super::testing::Lobby;
 use super::{BgAction, BgHeld, BgOffer, BgTribe, bg_view};
-use crate::config::BG_SHOP_UNITS;
+use crate::config::{BG_GOLD_START, BG_SHOP_UNITS};
 
 /// A 4/2 Human with no text.
 const BODY: &str = "bg-spikey-steven";
@@ -128,7 +128,10 @@ fn bg8_there_are_twelve_augments_a_tier_each_with_a_test() {
 #[test]
 fn bg8_stimmycheck_pays_now_and_next_shop() {
     let lobby = picked("bg-aug-stimmycheck", 3);
-    assert_eq!((lobby.seat(0).gold, lobby.seat(0).next_gold), (5 + 3, 3));
+    assert_eq!(
+        (lobby.seat(0).gold, lobby.seat(0).next_gold),
+        (BG_GOLD_START + 2 + 3, 3)
+    );
 }
 
 #[test]
@@ -211,7 +214,7 @@ fn bg8_sore_loser_pays_for_a_loss_and_finds_a_unit_each_third() {
         assert_eq!(lobby.seat(0).streak, -loss);
         assert_eq!(
             lobby.seat(0).gold,
-            3 + loss + 1,
+            BG_GOLD_START + loss + 1,
             "a gold more than the round's own"
         );
         assert_eq!(lobby.seat(0).finds.len(), finds, "loss {loss}");
@@ -222,10 +225,10 @@ fn bg8_sore_loser_pays_for_a_loss_and_finds_a_unit_each_third() {
 fn bg8_rainy_day_jar_keeps_four_gold() {
     let mut lobby = holding("bg-aug-rainy-day-jar");
     lobby.next_shop();
-    assert_eq!(lobby.seat(0).gold, 4 + 4);
+    assert_eq!(lobby.seat(0).gold, BG_GOLD_START + 1 + 4);
     lobby.seat_mut(0).gold = 1;
     lobby.next_shop();
-    assert_eq!(lobby.seat(0).gold, 5 + 1);
+    assert_eq!(lobby.seat(0).gold, BG_GOLD_START + 2 + 1);
 }
 
 #[test]
@@ -302,7 +305,7 @@ fn bg8_hot_hand_pays_by_the_wins_in_a_row() {
         lobby.field_strong(0);
         lobby.seat_mut(0).streak = before;
         lobby.next_shop();
-        assert_eq!(lobby.seat(0).gold, 4 + paid, "after {before}");
+        assert_eq!(lobby.seat(0).gold, BG_GOLD_START + 1 + paid, "after {before}");
     }
 }
 
@@ -391,22 +394,19 @@ fn bg8_deal_with_the_devil_halves_health_for_two_tiers() {
 }
 
 #[test]
-fn bg8_closed_for_renovation_closes_two_shops_for_three_tier_six_units() {
+fn bg8_closed_for_renovation_closes_a_shop_for_two_tier_six_units() {
     let mut lobby = picked("bg-aug-closed-for-renovation", 6);
-    // This round's shop stays open: it is the next two that are closed.
+    // This round's shop stays open: it is the next that is closed.
     assert!(!lobby.seat(0).shop.units.is_empty());
     assert!(!bg_view(&lobby.state, &lobby.content, 0).own.shop.closed);
     lobby.act(0, lobby.refresh());
     let uid = lobby.seat(0).shop.units[0].uid;
     lobby.act(0, BgAction::Buy { uid });
     lobby.act(0, BgAction::Sell { uid });
-    for round in [7, 8] {
-        lobby.next_shop();
-        assert_eq!(lobby.state.round, round);
-        assert!(lobby.seat(0).shop.units.is_empty() && lobby.seat(0).shop.spell.is_none());
-        assert!(bg_view(&lobby.state, &lobby.content, 0).own.shop.closed);
-        assert_eq!(lobby.refused(0, lobby.refresh()), "You have no shop this round.");
-    }
+    lobby.next_shop();
+    assert!(lobby.seat(0).shop.units.is_empty() && lobby.seat(0).shop.spell.is_none());
+    assert!(bg_view(&lobby.state, &lobby.content, 0).own.shop.closed);
+    assert_eq!(lobby.refused(0, lobby.refresh()), "You have no shop this round.");
     lobby.next_shop();
     assert!(!lobby.seat(0).shop.units.is_empty());
     let tiers: Vec<i32> = lobby
@@ -415,7 +415,7 @@ fn bg8_closed_for_renovation_closes_two_shops_for_three_tier_six_units() {
         .iter()
         .map(|card| lobby.content.units[&card.id].tier)
         .collect();
-    assert_eq!(tiers, [6, 6, 6]);
+    assert_eq!(tiers, [6, 6]);
 }
 
 #[test]

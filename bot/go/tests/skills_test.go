@@ -8,6 +8,7 @@ package tests
 import (
 	"io/fs"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -93,4 +94,41 @@ func TestSkills_ASkillHoldsOnlyMarkdownAndALicence(t *testing.T) {
 func TestSkills_TheReaderSeesKeysThatGrant(t *testing.T) {
 	text := "---\nname: x\ndescription: >\n  y: z\nallowed-tools: Bash\n---\nbody: 1\n"
 	assertEqual(t, skillsFrontmatterKeys(t, text), setOf("name", "description", "allowed-tools"))
+}
+
+// TestSkills_FileIssueNamesOnlyLiveLabelsAndForbiddenFolders: the file-issue skill is all an
+// agent reads to open an issue, so its copies are held to the lists the harness acts on. GitHub
+// makes a label it does not know, so a retired one here would queue nothing and say nothing.
+func TestSkills_FileIssueNamesOnlyLiveLabelsAndForbiddenFolders(t *testing.T) {
+	text := readText(t, filepath.Join(skillsDir, "file-issue", "SKILL.md"))
+
+	live := setOf("squishy:build") // Squishy's copy of bot:build (config.LabelPrefix under .squishy)
+	for _, label := range config.Labels.Keys() {
+		live[label] = true
+	}
+	named := map[string]bool{}
+	for _, m := range regexp.MustCompile("(?:`|labels\\[\\]=)((?:[a-z]+:)[a-z-]+)[`']").FindAllStringSubmatch(text, -1) {
+		named[m[1]] = true
+	}
+	for _, label := range append(slices.Clone(config.TypeLabels), config.LabelHuman) {
+		if strings.Contains(text, "`"+label+"`") {
+			named[label] = true
+		}
+	}
+	for label := range named {
+		assertTrue(t, live[label], label)
+	}
+	for _, label := range []string{"patch", "architecture", "night bot", config.LabelHuman, config.LabelBuild,
+		"difficulty:medium", "difficulty:hard", "priority:high", "priority:medium", "priority:low"} {
+		assertTrue(t, named[label], label)
+	}
+
+	_, line, found := strings.Cut(text, "**A bot can't change** ")
+	assertTrue(t, found)
+	line, _, _ = strings.Cut(line, ", nor use")
+	folders := regexp.MustCompile("`([^`]+/)`").FindAllStringSubmatch(line, -1)
+	assertEqual(t, len(folders), 5)
+	for _, m := range folders {
+		assertIn(t, m[1], config.Load("", map[string]string{}).ForbiddenPaths)
+	}
 }

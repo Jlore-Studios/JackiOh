@@ -18,6 +18,7 @@ mod changed_sample;
 mod claims;
 mod classify;
 mod comments;
+mod declined;
 mod duos_compare;
 mod duos_fuzz;
 mod duos_gate;
@@ -114,6 +115,8 @@ enum Command {
     Perf(perf::Args),
     /// R186's shadow-ban sweep (part 22).
     Sweep(sweep::Args),
+    /// The turns the AI could play a card in pass 2's games and did not, its line replayed against the card's (#9816).
+    Declined(declined::Args),
     /// R378's development run for the card statistics: `stats report`, `stats compare`, `stats sample-size`, `stats calibrate` (part 22).
     Stats(stats::Args),
     /// Golden traces: `golden check`, `golden record` (part 23; `bless` retired in #2578).
@@ -170,6 +173,7 @@ fn main() -> ExitCode {
         Command::DuosCompare(args) => duos_compare::run(args),
         Command::Perf(args) => perf::run(args),
         Command::Sweep(args) => sweep::run(args),
+        Command::Declined(args) => declined::run(args),
         Command::Stats(args) => stats::run(args),
         Command::Golden(args) => golden::run(args),
         Command::Spec(args) => spec::run(args),

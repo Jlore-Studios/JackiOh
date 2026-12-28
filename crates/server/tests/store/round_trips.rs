@@ -15,6 +15,7 @@ use jackioh_server::actor::ws_server::Socket;
 use jackioh_server::auth::Auth;
 use jackioh_server::config::{
     BOT_API_LIVE, NOTIFICATIONS_KEEP, PACK_PRICE_JLORE, PACKS_BUY_MAX, POOL_PING_AFTER_IDLE_MS,
+    POOL_ROUND_TRIP_PINGS,
 };
 use jackioh_server::db::pg;
 use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, QueueMode};
@@ -822,6 +823,23 @@ async fn the_heartbeat_pings_each_warm_connection_and_keeps_it() {
     assert_eq!(proxy.ready() - ready, 2);
     assert_eq!(proxy.opened() - opened, 0);
     assert_eq!(pool.size(), 1);
+    pool.close().await;
+}
+
+#[tokio::test]
+async fn the_databases_delay_is_read_off_an_idle_connection() {
+    let Some(url) = database_url() else { return };
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    assert_eq!(pg::round_trip(&pool).await, None, "nothing is idle in a pool never used");
+    drop(pool.acquire().await.expect("open the connection"));
+    settle(&pool).await;
+
+    let ready = proxy.ready();
+    assert!(pg::round_trip(&pool).await.is_some_and(|median| !median.is_zero()));
+    settle(&pool).await;
+    assert!(proxy.ready() - ready >= POOL_ROUND_TRIP_PINGS);
+    assert_eq!(proxy.opened(), 1);
     pool.close().await;
 }
 

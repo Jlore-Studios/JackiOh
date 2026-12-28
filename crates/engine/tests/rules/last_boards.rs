@@ -328,6 +328,19 @@ mod b5_e30_c_29s_verbs_over_the_frozen_board_r417_r564 {
     }
 
     #[test]
+    fn r9455000_a_fused_copy_of_the_generating_card_is_no_candidate() {
+        let kept = entry(&format!("t-1:{PORTAL}!+fx-25"), false);
+        let lent = entry(&format!("t-1:fx-26!+{PORTAL}"), false);
+        let state = created(Some((vec![kept, lent.clone()], p2_board())));
+        assert_eq!(
+            last_board_candidates(&state, P1, &[]).len(),
+            2,
+            "PREMISE: both are kept"
+        );
+        assert_eq!(last_board_candidates(&state, P1, &[PORTAL.to_string()]), [lent]);
+    }
+
+    #[test]
     fn r417_base_discover_3_different_cards_of_the_casters_own_board_shown_to_the_caster_only_10_8_r81() {
         let mut run = portal_game("lb-discover", Some((p1_board(), p2_board())));
         let state = play(&run.state, &mut run.log);

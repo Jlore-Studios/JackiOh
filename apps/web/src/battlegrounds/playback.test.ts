@@ -131,8 +131,8 @@ describe("the playback of a fight", () => {
   it("R9253000 a Starship that launched and won stands in the last view's backrow", () => {
     const fight = fightFrom({
       seed: "ship",
-      p1: { units: [{ card: TUG, lane: 1 }] },
-      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 9, health: 3 } }] },
+      p1: { units: [1, 2, 3].map((lane) => ({ card: TUG, lane })) },
+      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 3, health: 7 } }] },
     });
     expect(fight.result.winner).toBe("p1");
     const last = viewsOf(fight).at(-1);
@@ -143,8 +143,9 @@ describe("the playback of a fight", () => {
   });
 
   it("R9261000 a fight at the attack cap fits its time", () => {
-    const rock = { units: [{ card: ROCK, lane: 1 }] };
-    const fight = fightFrom({ seed: "rocks", p1: rock, p2: rock });
+    // A point of damage an attack, so no quiet end comes first (R9264005).
+    const wall = { units: [{ card: VANILLA, lane: 1, stats: { attack: 1, health: 999 } }] };
+    const fight = fightFrom({ seed: "walls", p1: wall, p2: wall });
     expect(fight.result.end).toBe("attackCap");
     const steps = viewsOf(fight).length;
     expect(steps).toBeGreaterThanOrEqual(fight.result.attacks);

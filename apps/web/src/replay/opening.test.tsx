@@ -13,7 +13,7 @@ import { ApiRequestError, getReplaySteps } from "../net/api.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
 import { signIn } from "../test/stubServer.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
-import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS } from "./config.ts";
+import { REPLAY_OPEN_ATTEMPTS } from "./config.ts";
 import { canShareFile, exportGif, shareGif } from "./gif/export.ts";
 import type { GifExportResult } from "./gif/export.ts";
 import OpenedReplay from "./OpenedReplay.tsx";
@@ -132,13 +132,53 @@ describe("R768000 a result screen's way into a replay", () => {
     vi.mocked(getReplaySteps).mockRejectedValueOnce(notYet).mockRejectedValueOnce(notYet);
     const source = await openOnlineMatchReplay("m-1", wait);
     expect(source.total).toBe(steps.length);
-    expect(waits).toEqual([REPLAY_OPEN_RETRY_MS, REPLAY_OPEN_RETRY_MS]);
+    expect(waits).toEqual([1000, 2000]);
 
     vi.mocked(getReplaySteps).mockReset().mockRejectedValue(notYet);
     waits.length = 0;
-    await expect(openOnlineMatchReplay("m-2", wait)).rejects.toMatchObject({ reason: "error" });
+    await expect(openOnlineMatchReplay("m-2", wait)).rejects.toMatchObject({ reason: "error", message: "this match has not finished" });
     expect(getReplaySteps).toHaveBeenCalledTimes(REPLAY_OPEN_ATTEMPTS);
-    expect(waits).toHaveLength(REPLAY_OPEN_ATTEMPTS - 1);
+    expect(waits).toEqual([1000, 2000, 4000, 4000, 4000, 4000, 4000, 4000, 4000]);
+  });
+
+  it("R768000 a first page answered 409 past the old five asks still opens, with no Try again", async () => {
+    const notYet = new ApiRequestError(409, { code: "conflict", message: "this match has not finished" });
+    serveSteps();
+    for (let refusal = 0; refusal < 7; refusal += 1) vi.mocked(getReplaySteps).mockRejectedValueOnce(notYet);
+    const wait = (): Promise<void> => Promise.resolve();
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <OpenedReplay load={() => openOnlineMatchReplay("m-1", wait)} onLeave={vi.fn()} />
+      </CatalogContext.Provider>,
+    );
+    await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
+    expect(screen.queryByTestId(replayTestid.failure)).toBeNull();
+    expect(screen.queryByTestId(replayTestid.retry)).toBeNull();
+  });
+
+  it.each([
+    [410, "gone", undefined, "expired"],
+    [422, "replay_unavailable", { reason: "earlier_patch" }, "earlier_patch"],
+    [422, "replay_unavailable", { reason: "rules_changed" }, "rules_changed"],
+    [404, "not_found", undefined, "error"],
+    [429, "rate_limited", undefined, "error"],
+    [500, "internal", undefined, "error"],
+  ] as const)("R768000 any refusal but a 409 fails at once: %i %s", async (status, code, details, reason) => {
+    const wait = vi.fn<(ms: number) => Promise<void>>().mockResolvedValue(undefined);
+    const refused = new ApiRequestError(status, { code, message: "refused", ...(details === undefined ? {} : { details }) });
+    vi.mocked(getReplaySteps).mockRejectedValue(refused);
+    await expect(openOnlineMatchReplay("m-1", wait)).rejects.toMatchObject({ reason, message: "refused" });
+    expect(getReplaySteps).toHaveBeenCalledTimes(1);
+    expect(wait).not.toHaveBeenCalled();
+
+    // The same refusal after a 409 ends the asking there.
+    vi.mocked(getReplaySteps)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiRequestError(409, { code: "conflict", message: "this match has not finished" }))
+      .mockRejectedValue(refused);
+    await expect(openOnlineMatchReplay("m-1", wait)).rejects.toMatchObject({ reason, message: "refused" });
+    expect(getReplaySteps).toHaveBeenCalledTimes(2);
+    expect(wait).toHaveBeenCalledTimes(1);
   });
 
   it("R768000 OpenedReplay loads the source, then plays it; a refused first page says why, with the way back", async () => {

@@ -554,5 +554,6 @@ describe("17 — cards in play show what they are now (SPEC §10.10)", () => {
           cy.get(`[data-testid^="hand-card-"][data-radiant="true"]`).should("contain.text", name ?? "");
         });
     });
+    cy.replayCheck("17-card-showcase-and-hovers");
   });
 });

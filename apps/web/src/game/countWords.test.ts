@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { inLanguage, t } from "../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { cardsWord, pileLabelWord } from "./countWords.ts";
+import { budgetWord, cardsWord, pileLabelWord } from "./countWords.ts";
 
 describe("cardsWord (#7903)", () => {
   it("is singular for one and plural for the rest", () => {
@@ -25,6 +25,26 @@ describe("cardsWord (#7903)", () => {
       expect(cardsWord(12)).toBe(`${arabicDigits(12)} cards`);
       expect(cardsWord(1, { dot: true })).toBe(`· ${arabicDigits(1)} card`);
       expect(cardsWord(12, { dot: true })).toBe(`· ${arabicDigits(12)} cards`);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("budgetWord", () => {
+  it("reads 0/1/at-limit/over-budget byte-identical", () => {
+    expect(budgetWord(0, 5)).toBe("(0) of (5) spent");
+    expect(budgetWord(1, 5)).toBe("(1) of (5) spent");
+    expect(budgetWord(5, 5)).toBe("(5) of (5) spent");
+    expect(budgetWord(6, 5)).toBe("(6) of (5) spent");
+  });
+
+  it("reads in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(budgetWord(0, 5)).toBe(`(${arabicDigits(0)}) of (${arabicDigits(5)}) spent`);
+      expect(budgetWord(1, 5)).toBe(`(${arabicDigits(1)}) of (${arabicDigits(5)}) spent`);
+      expect(budgetWord(6, 5)).toBe(`(${arabicDigits(6)}) of (${arabicDigits(5)}) spent`);
     } finally {
       restore();
     }

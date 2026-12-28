@@ -3,8 +3,10 @@
 use super::bot::chosen;
 use super::content::BgTrigger;
 use super::testing::{Lobby, STRONG, botted};
-use super::{BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_step, bg_view};
-use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX};
+use super::{
+    BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
+};
+use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX};
 
 const BEST: usize = BG_BOT_NOISE.len();
 
@@ -90,7 +92,10 @@ fn r9250000_the_same_view_gives_the_same_action_whatever_is_hidden() {
                 assert_eq!(bg_view(&other, &lobby.content, seat), view);
                 for strength in 1..=BEST {
                     let action = bg_bot_action(&other, &lobby.content, seat, strength);
-                    assert_eq!(action, chosen(&view, &lobby.content, strength));
+                    assert_eq!(
+                        action,
+                        chosen(&view, &lobby.content, strength, BG_BOT_TASTE_TRIBE)
+                    );
                     assert_eq!(
                         action,
                         bg_bot_action(&lobby.state, &lobby.content, seat, strength)
@@ -237,6 +242,11 @@ fn a_bot_prices_a_starship_pieces_second_life() {
     let bought = |ids: [&'static str; 2]| {
         let mut lobby = bare("pieces", 1, 3);
         let shown = ids.map(|id| lobby.show(0, id));
+        // The 2/2 piece gained the +1/+1 that makes it as big as the 4/2 body.
+        for card in &mut lobby.seat_mut(0).shop.units {
+            let gain = i32::from(card.id == "bg-more-padding");
+            (card.attack, card.health) = (gain, gain);
+        }
         let first = plays(&mut lobby, BEST).into_iter().next();
         shown
             .into_iter()
@@ -340,4 +350,49 @@ fn a_bot_trades_its_worst_unit_and_drinks_with_a_full_hand() {
     }
     let done = plays(&mut lobby, BEST);
     assert!(matches!(done[0], BgAction::PickFind { .. }), "{done:?}");
+}
+
+/// The augment the best bot takes in each of a lobby's 8 seats, all offered the same with nothing to swap to.
+fn taken(seed: &str) -> Vec<String> {
+    let mut lobby = Lobby::new(seed, 8);
+    lobby.reach(3);
+    let every: Vec<String> = lobby.content.augments.keys().cloned().collect();
+    let offer = lobby.seat(0).offer.clone();
+    (0..8)
+        .map(|seat| {
+            let own = lobby.seat_mut(seat);
+            own.seen_augments.clone_from(&every);
+            own.offer.clone_from(&offer);
+            match bg_bot_action(&lobby.state, &lobby.content, seat, BEST) {
+                Some(BgAction::PickAugment { id }) => id,
+                other => panic!("no pick: {other:?}"),
+            }
+        })
+        .collect()
+}
+
+#[test]
+fn r9264000_the_best_bots_do_not_all_like_the_same() {
+    let alike = (0..8).filter(|game| {
+        let taken = taken(&format!("taste-{game}"));
+        taken.iter().all(|id| *id == taken[0])
+    });
+    assert!(alike.count() <= 2);
+    assert_eq!(taken("taste-0"), taken("taste-0"));
+}
+
+#[test]
+fn r9264000_a_bot_leans_to_one_tribe_all_game() {
+    let mut lobby = botted("lean", 5);
+    let mut leans = Vec::new();
+    while lobby.bot_step() {
+        if lobby.state.phase == BgPhase::Shop {
+            leans.push([0, 1, 2, 3, 4, 5, 6, 7].map(|seat| bg_bot_lean(&lobby.state, seat)));
+        }
+    }
+    assert!(leans.windows(2).all(|pair| pair[0] == pair[1]));
+    assert!(
+        leans[0].iter().any(|tribe| *tribe != leans[0][0]),
+        "not all to one"
+    );
 }

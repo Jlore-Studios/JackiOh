@@ -4,7 +4,15 @@
 import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, DASHBOARD_SUMMARY_PATH, HEALTH_PATH, READY_PATH } from "./routing.ts";
 
 /** A request's route class; `none` is a renewal with nothing open nor just closed. */
-export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "other" | "none";
+export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "refresh" | "other" | "none";
+
+/** #9892: the Worker's own stale-stats refresh, never a person's visit. */
+export const REFRESH_CAUSE: ActivityCause = "refresh";
+
+/** #9892: whether a cause counts as a person's visit. */
+export function isPersonCause(cause: ActivityCause): boolean {
+  return cause === "api" || cause.startsWith("ws/");
+}
 
 /** #6002: least time between two renewal lines of one cause. */
 export const ACTIVITY_LOG_EVERY_MS = 60_000;
@@ -52,6 +60,8 @@ export class Activity {
   constructor(
     private readonly now: () => number = Date.now,
     private readonly log: ActivityLog = console.log,
+    /** #9919: told when anything else ends and leaves only the refresh open, so the timer is renewed for it. */
+    private readonly outlived: (cause: ActivityCause) => void = () => undefined,
   ) {}
 
   /** A request or socket begins; returns its handle. */
@@ -77,6 +87,7 @@ export class Activity {
     this.open.delete(id);
     this.notePerson(open.cause);
     this.lastClosed = { cause: open.cause, at: this.now() };
+    if (open.cause !== REFRESH_CAUSE && this.onlyRefreshOpen()) this.outlived(open.cause);
   }
 
   /** #8166: holds a person's request waiting on the boot; undefined for any other cause. */
@@ -96,7 +107,7 @@ export class Activity {
 
   /** #7765: a person's request or socket is what a sweep-only wake must not have seen. */
   private static isPerson(cause: ActivityCause): boolean {
-    return cause === "api" || cause.startsWith("ws/");
+    return isPersonCause(cause);
   }
 
   /** #7765: remembers when a person's request or socket was last here. */
@@ -106,8 +117,8 @@ export class Activity {
 
   /**
    * #7765: whether a person's request or socket is open or waiting now, or began, moved or ended since `at`. The
-   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary` asks never count, so
-   * a wake only the sweep caused reads false.
+   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary`/`refresh` asks never
+   * count, so a wake only the sweep caused reads false.
    */
   personSince(at: number): boolean {
     if (this.personArrivedSince(at)) return true;
@@ -146,15 +157,31 @@ export class Activity {
       if (latest === undefined || open.touchedAt >= latest.touchedAt) latest = open;
     }
     if (latest !== undefined) return latest.cause;
-    if (this.lastClosed !== undefined && this.now() - this.lastClosed.at <= ACTIVITY_JUST_CLOSED_MS) {
-      return this.lastClosed.cause;
-    }
-    return "none";
+    return this.justClosed() ?? "none";
   }
 
-  /** The library renewed the idle timer: one line, at most once per `ACTIVITY_LOG_EVERY_MS` per cause. */
-  renewed(): void {
-    const cause = this.cause();
+  /** The last one to close, if it closed within `ACTIVITY_JUST_CLOSED_MS`. */
+  private justClosed(): ActivityCause | undefined {
+    if (this.lastClosed === undefined || this.now() - this.lastClosed.at > ACTIVITY_JUST_CLOSED_MS) return undefined;
+    return this.lastClosed.cause;
+  }
+
+  private onlyRefreshOpen(): boolean {
+    return this.open.size > 0 && [...this.open.values()].every(({ cause }) => cause === REFRESH_CAUSE);
+  }
+
+  /**
+   * #9919: whether only the Worker's own refresh asks for a renewal: nobody waits on the boot, and every open
+   * entry is a `refresh`, or none is open and the one just closed was. Never `cause()`, which names one entry
+   * of several.
+   */
+  onlyRefresh(): boolean {
+    if (this.waiting.size > 0) return false;
+    return this.open.size > 0 ? this.onlyRefreshOpen() : this.justClosed() === REFRESH_CAUSE;
+  }
+
+  /** The idle timer was renewed: one line, at most once per `ACTIVITY_LOG_EVERY_MS` per cause. */
+  renewed(cause: ActivityCause = this.cause()): void {
     const at = this.now();
     const last = this.loggedAt.get(cause);
     if (last !== undefined && at - last < ACTIVITY_LOG_EVERY_MS) return;

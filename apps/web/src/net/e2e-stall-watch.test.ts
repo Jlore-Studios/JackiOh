@@ -1,6 +1,7 @@
 // @vitest-environment node
-// e2e/support/stallWatch.ts: a component spec whose page never returns has its renderers killed, so it fails by name and
-// the shard goes on (#9791, super run 52215491811). The browser is a stub here; the limits are the module's own.
+// e2e/support/stallWatch.ts: a spec whose page never returns has its renderers killed, so it fails by name and
+// the shard goes on (#9791, super run 52215491811; #9845 wires the e2e run to the same watch). The browser is a stub
+// here; the limits are the module's own.
 
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,15 +19,19 @@ interface Watch {
   STALL_SAMPLE_MS: number;
   STALL_ASK_TIMEOUT_MS: number;
   STALL_MARK: string;
-  watchForStalls: (on: (event: string, handler: Handler) => void) => void;
+  stallLimitMs: (spec: string, weight?: (name: string) => number) => number;
+  watchForStalls: (on: (event: string, handler: Handler) => void, weight?: (name: string) => number) => void;
 }
 
 interface Shards {
   componentWeight: (spec: string) => number;
+  specWeight: (spec: string) => number;
 }
 
 const LIGHT = "cypress/component/dungeon-tiles.cy.tsx";
 const HEAVY = "card-faces.cy.tsx";
+/** The heaviest e2e spec by WEIGHTS (214 s when #9845 landed). */
+const E2E_HEAVY = "36-meditative-play-through.cy.ts";
 const PAGE_PID = 4242;
 const PORT = "36181";
 /** CPU seconds the stub's page has used at the first reading and at the second. */
@@ -144,6 +149,18 @@ describe("the component specs' stall watch", () => {
     expect(BrowserSocket.asked).toBe(0);
     await vi.advanceTimersByTimeAsync(1 + asking());
     expect(kill).toHaveBeenCalledTimes(1);
+  });
+
+  it("#9845 unlisted e2e spec gets the floor", () => {
+    expect(shards.specWeight("99-never-added.cy.ts")).toBeLessThanOrEqual(watch.STALL_FLOOR_MS / watch.STALL_WEIGHT_FACTOR / 1_000);
+    expect(watch.stallLimitMs("cypress/e2e/99-never-added.cy.ts", shards.specWeight)).toBe(watch.STALL_FLOOR_MS);
+    expect(watch.stallLimitMs("99-never-added.cy.ts", shards.specWeight)).toBe(watch.STALL_FLOOR_MS);
+  });
+
+  it("#9845 heaviest e2e spec gets twice its measured weight", () => {
+    const heavyMs = watch.STALL_WEIGHT_FACTOR * shards.specWeight(E2E_HEAVY) * 1_000;
+    expect(heavyMs).toBeGreaterThan(watch.STALL_FLOOR_MS);
+    expect(watch.stallLimitMs(`cypress/e2e/${E2E_HEAVY}`, shards.specWeight)).toBe(heavyMs);
   });
 
   it("#9791 a browser that cannot be asked is reported and nothing is killed", async () => {

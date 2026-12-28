@@ -5,8 +5,9 @@
 // to the server's `now`, as `protocol.rs`'s `clock` message says, never `Date.now()`.
 // The last 30 seconds of a running turn clock (R439): the running side's line turns urgent and the
 // viewer's own turn adds an ember fuse; reduced motion keeps the static readout, no fuse.
-// The readout repaints once a second, and five times a second while the fuse, a prompt or the
-// mulligan line shows or a running turn clock has 35 seconds or fewer left (`tickMsFor`).
+// The readout repaints once a second, and five times a second while the fuse, a prompt or an
+// unanswered mulligan line shows or a running turn clock has 35 seconds or fewer left
+// (`tickMsFor`); an answered mulligan still renders its shared countdown (R268) at the slow pace.
 
 import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -451,7 +452,7 @@ export default function Clock(props: ClockProps) {
   const fuseMs = !reduced && urgency.side === "you" && urgency.level !== "none" ? turnRemaining : null;
   // The pace follows what this render shows (`tickMsFor`), so the interval restarts when it changes.
   // It keeps running while the tab is hidden: the alarms above plan ahead from each render (R506).
-  const tickMs = tickMsFor(readout, fuseMs);
+  const tickMs = tickMsFor(readout, fuseMs, props.mulliganAnswered === true);
   useEffect(() => {
     if (frame === null) return;
     const id = setInterval(() => {

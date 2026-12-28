@@ -16,6 +16,7 @@
   font-size: var(--type-sm);
   font-weight: var(--weight-heavy);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .modifier-list__panel {

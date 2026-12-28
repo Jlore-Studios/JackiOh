@@ -37,7 +37,7 @@
     "def": "felinorsvshumans-133",
     "kind": "trap",
     "tier": 3,
-    "price": 2
+    "price": 1
   },
   {
     "id": "bg-plagiarized-swarm-shield",
@@ -53,7 +53,7 @@
     "def": "core-006",
     "kind": "fieldSpell",
     "tier": 2,
-    "price": 4,
+    "price": 3,
     "text": "Start of turn: Gain 1 gold.",
     "radiantText": "Start of turn: Gain 2 gold.",
     "rules": [{"on": "roundStart", "effects": [{"type": "gold", "n": 1}]}],
@@ -65,7 +65,7 @@
     "def": "core-046",
     "kind": "fieldSpell",
     "tier": 2,
-    "price": 3,
+    "price": 2,
     "text": "Aura: All Units have −1/−1.",
     "radiantText": "Aura: Enemy Units have −2/−2."
   },
@@ -85,7 +85,7 @@
     "def": "core-058",
     "kind": "fieldSpell",
     "tier": 3,
-    "price": 4,
+    "price": 2,
     "text": "Start of combat: Summon a Rush Token.",
     "radiantText": "Start of combat: Summon a Rush Token.\nAura: Your Rush Tokens have +3/+3."
   },
@@ -111,7 +111,7 @@
     "def": "core-014",
     "kind": "fieldSpell",
     "tier": 6,
-    "price": 5
+    "price": 7
   },
   {
     "id": "bg-explosive-trap",
@@ -211,7 +211,7 @@
     "def": "battlegrounds-053",
     "kind": "trap",
     "tier": 6,
-    "price": 2
+    "price": 3
   },
   {
     "id": "bg-my-pawn",
@@ -219,7 +219,7 @@
     "def": "battlegrounds-054",
     "kind": "trap",
     "tier": 6,
-    "price": 2
+    "price": 3
   },
   {
     "id": "bg-motion-sensor",
@@ -235,7 +235,7 @@
     "def": "battlegrounds-064",
     "kind": "fieldSpell",
     "tier": 2,
-    "price": 3,
+    "price": 2,
     "rules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}}]}],
     "radiantRules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}, "n": 2}]}]
   },
@@ -253,7 +253,7 @@
     "def": "battlegrounds-056",
     "kind": "fieldSpell",
     "tier": 4,
-    "price": 5,
+    "price": 4,
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "random": 2}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "random": 4}, "attack": 2, "health": 2}]}]
   },
@@ -287,7 +287,7 @@
     "def": "battlegrounds-057",
     "kind": "fieldSpell",
     "tier": 5,
-    "price": 5
+    "price": 4
   },
   {
     "id": "bg-siphon-squad",

@@ -1,5 +1,5 @@
 //! S T-drone-core-xxx Drone Core XXX (SPEC §7 row T-drone-core-xxx; §3.2, R1, R1842000, R8566018).
-//! Also R8190008, R8566019.
+//! Also R8190008, R8566019, R9455000.
 //! Rule-made (R8566018): a card adding a Drone Core adds this in its place once in
 //! `DRONE_CORE_XXX_ODDS_DENOMINATOR` (`draw::add_to_hand`, off a side stream, R8190000), and the Map to the
 //! Ancient Fleet adds it. It summons `battleships` Radiant Drone Battleships, each S #36's three layer tokens
@@ -129,6 +129,39 @@ mod tests {
         let (held, _, _) = added(&seed);
         assert_eq!(held.last().map(String::as_str), Some(ID), "replaced on a hit");
         assert!(!held.iter().any(|card| card == DRONE_CORE_II), "in its place, not beside it");
+    }
+
+    #[test]
+    fn r9455000_a_fused_drone_core_xxx_is_not_rolled_again() {
+        // `def`, returned to p1's hand on a roll that hits.
+        let returned = |fuse: bool, def: &str| {
+            let mut s = scenario(json!({ "p1": { "hand": [def] }, "p2": { "hand": [FILLER] } }));
+            let mut card = if fuse { s.fuse_in(def, FILLER) } else { s.card(def).clone() };
+            let before = card.def_id.clone();
+            let state = s.state_mut();
+            state.players[P1].hand.clear();
+            card.zone = Zone::Gone { player: P1 };
+            let key = format!("{}:{}", card.id, state.rng_cursor);
+            state.seed = (0..20 * DRONE_CORE_XXX_ODDS_DENOMINATOR)
+                .map(|n| format!("r9455000-xxx-{n}"))
+                .find(|seed| {
+                    jackioh_engine::rng::rare_side_roll(
+                        seed,
+                        DRONE_CORE_XXX_STREAM,
+                        &key,
+                        DRONE_CORE_XXX_ODDS_DENOMINATOR,
+                    )
+                })
+                .expect("some seed hits");
+            let mut events = Vec::new();
+            let mut rng = Rng::new(&state.seed, state.rng_cursor);
+            jackioh_engine::draw::add_to_hand(&mut EngineSink::new(state, &mut events, &mut rng), &mut card);
+            (before, card.def_id)
+        };
+        assert_eq!(returned(false, DRONE_CORE_II).1, ID, "PREMISE: the roll hits");
+        let (before, after) = returned(true, ID);
+        assert_ne!(before, ID, "PREMISE: fused");
+        assert_eq!(after, before, "the card fused in stays");
     }
 
     #[test]

@@ -63,12 +63,17 @@ export function readUrgency(readout: ClockReadout): TurnClockUrgency {
 
 /**
  * R439, R506: how often the clock repaints this render. Fast while the fuse shows, while any prompt
- * or mulligan line shows, and while a running turn clock has 35 seconds or fewer left (the final
- * stretch and a lead-in, so its first beat is never late); once a second otherwise, as the text
- * changes no faster. A paused turn clock does not move, so it stays slow.
+ * or an unanswered mulligan line shows, and while a running turn clock has 35 seconds or fewer
+ * left (the final stretch and a lead-in, so its first beat is never late); once a second otherwise,
+ * as the text changes no faster. An answered mulligan is a whole-second readout whose alarm is
+ * already silent (R268), so it repaints at the slow pace. A paused turn clock does not move, so it
+ * stays slow.
  */
-export function tickMsFor(readout: ClockReadout, fuseMs: number | null): number {
-  if (fuseMs !== null || readout.prompt !== null) return CLOCK_FAST_TICK_MS;
+export function tickMsFor(readout: ClockReadout, fuseMs: number | null, mulliganAnswered = false): number {
+  if (fuseMs !== null) return CLOCK_FAST_TICK_MS;
+  if (readout.prompt !== null && !(readout.prompt.kind === "mulligan" && mulliganAnswered)) {
+    return CLOCK_FAST_TICK_MS;
+  }
   const line = readout.turn;
   if (line !== null && line.kind === "turn" && !line.paused && line.remainingMs !== null && line.remainingMs <= TURN_CLOCK_FINAL_MS + TURN_CLOCK_LEAD_MS) {
     return CLOCK_FAST_TICK_MS;

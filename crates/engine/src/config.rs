@@ -1512,6 +1512,10 @@ pub const SCORER_LOW_HEALTH: i32 = 10;
 /// heroes first (`targetRank`) (`subsystems::scorer`).
 pub const SCORER_DRY_RUN_PLAYS: usize = 8;
 
+/// R9665000: about how many cards of its pool one ranking dry-runs in a search's world, evenly spread
+/// (`subsystems::scorer::dry_runs_in`): the hundred or so steps `AI_SEARCH.expensive_def_nodes` charges.
+pub const SCORER_SEARCH_SAMPLE: usize = 200;
+
 /// R753: Life Tap's draw (Radiant: from each deck) and self-damage (`subsystems::hero_power`).
 pub const LIFE_TAP_DRAW: i32 = 1;
 pub const LIFE_TAP_DAMAGE: i32 = 2;
@@ -2399,6 +2403,10 @@ pub const PUZZLE_POLICY_MAX_ACTIONS: i32 = 40;
 // ---- A skirmish (`skirmish.rs`) ----
 
 pub const SKIRMISH_TURN: i32 = 1;
+/// R9264002: the percent of its own Attack and Health, rounded up, a piece brings into a skirmish's Starship.
+pub const SKIRMISH_PIECE_SHARE: i32 = 50;
+/// R9264002: the pieces a skirmish's Starship needs to launch by itself.
+pub const SKIRMISH_PIECES_LEAST: usize = 3;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.

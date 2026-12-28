@@ -254,6 +254,7 @@ describe("36 — every Meditative card plays once on /dev/hotseat with the set p
       });
       drive(game, STEP_BUDGET);
       readHands();
+      cy.replayCheck(`36-meditative-play-through-${String(index)}`);
     });
   }
 

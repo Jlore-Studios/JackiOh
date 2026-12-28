@@ -5,6 +5,7 @@
 // R3156001's Unlock all cosmetics grants every cosmetic the fill does, and nothing else.
 // R7327000: the tools in headed sections, each with its own answer line; the Danger zone's clears ask once,
 // inline, before they run (R3221000).
+// R9898000: the Accounts section marks another account, by username, as synthetic or clears the mark.
 // The server decides (CLAUDE.md rule 7): the button shows only when `/api/auth/me` says `isDev`;
 // every button sends its request as typed (a non-empty amount as `Number(text)`), and each dev route
 // checks `DEV_PROFILE_IDS` itself.
@@ -26,6 +27,7 @@ import {
   devGiveQuest,
   devGiveXp,
   devStatsRefresh,
+  devSynthetic,
   getQuests,
   type DevBar,
   type DevClearPart,
@@ -36,7 +38,7 @@ import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 
 /** R7327000: the panel's sections, in order. */
-export const DEV_SECTIONS = ["economy", "bars", "quests", "stats", "danger"] as const;
+export const DEV_SECTIONS = ["economy", "bars", "quests", "stats", "accounts", "danger"] as const;
 export type DevSection = (typeof DEV_SECTIONS)[number];
 
 export const devToolsTestid = {
@@ -57,6 +59,10 @@ export const devToolsTestid = {
   questsFailed: "dev-tools-quests-failed",
   /** R5274000's request. */
   fetchLive: "dev-tools-fetch-live",
+  /** R9898000. */
+  username: "dev-tools-username",
+  markSynthetic: "dev-tools-mark-synthetic",
+  clearSynthetic: "dev-tools-clear-synthetic",
   clearQuestion: "dev-tools-clear-question",
   clearCancel: "dev-tools-clear-cancel",
   clearConfirm: "dev-tools-clear-confirm",
@@ -187,10 +193,12 @@ export default function DevTools({ token }: { token: string }): ReactElement {
   const [set, setSet] = useState<SetName>(SHIPPED_SETS[0]);
   const [xp, setXp] = useState("");
   const [jlore, setJlore] = useState("");
+  const [username, setUsername] = useState("");
   const [status, setStatus] = useState<Status>(null);
   const working = status?.answer.kind === "working";
   const xpReady = xp.trim() !== "";
   const jloreReady = jlore.trim() !== "";
+  const usernameReady = username.trim() !== "";
   const [held, setHeld] = useState<QuestView[]>([]);
   // R7364000: never "None held" over a failed read.
   const [heldFailure, setHeldFailure] = useState<ReadFailure | null>(null);
@@ -448,6 +456,48 @@ export default function DevTools({ token }: { token: string }): ReactElement {
               }}
             >
               {t("Fetch live")}
+            </button>
+          </div>
+        </Section>
+
+        <Section section="accounts" title={t("Accounts")} status={status}>
+          <p className="dev-tools__note">{t("Marks an account made for testing. Only the staff see the mark.")}</p>
+          <div className="dev-tools__row">
+            <div className="dev-tools__field">
+              <label htmlFor={`${ids}-username`}>{t("Username")}</label>
+              <input
+                id={`${ids}-username`}
+                data-testid={devToolsTestid.username}
+                type="text"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                disabled={working}
+                onChange={(event) => {
+                  setUsername(event.target.value);
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              data-testid={devToolsTestid.markSynthetic}
+              disabled={working || !usernameReady}
+              onClick={() => {
+                run("accounts", () => devSynthetic(token, username, true));
+              }}
+            >
+              {t("Mark as synthetic")}
+            </button>
+            <button
+              type="button"
+              data-testid={devToolsTestid.clearSynthetic}
+              disabled={working || !usernameReady}
+              onClick={() => {
+                run("accounts", () => devSynthetic(token, username, false));
+              }}
+            >
+              {t("Clear the mark")}
             </button>
           </div>
         </Section>
