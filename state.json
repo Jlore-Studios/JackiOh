@@ -38326,7 +38326,7 @@
     "9805": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "audit_waits": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e",
       "cleared": {
         "approver": {
@@ -38344,32 +38344,21 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T03:51:33Z",
+      "feedback_since": "2026-12-28T06:04:26Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9600,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The change breaks the existing smoke spec 13: its R765 test leaves /practice for /play and then requires zero /api requests, but that move is now exactly what sends GET /api/country, so the required `e2e smoke` check should fail.",
-          "evidence": "Read, not run. Spec 13's beforeEach (lines 248-253) counts every `**/api/**` request and expectNoServer() requires 0. The R765 test loads /practice?pace=fast signed out with no stored language, plays a turn, then confirms Menu and lands on /play#solo (lines 552-558), revisits /practice and calls expectNoServer() at 564. In apps/web/src/net/languageOffer.ts askOnAMenu() waits on a live path with onNavigated and calls askForLanguageOffer() at once on the first non-live path. practice.tsx:722 onMenu calls navigate(playSoloPath()), which dispatches the NAVIGATED event (navigate.ts:196), and /play is not in isLivePath. CI serves `vite build --mode development`, so main.tsx's `MODE !== \"test\"` block runs. Spec 13 is in SMOKE (e2e/scripts/shard-specs.mjs:43). The PR changes no file under e2e/cypress/e2e and its test table lists no e2e run. Fix: keep the zero-request assertion for the time spent on /practice (assert before the Menu press, or accept only COUNTRY_PATH and only after the move to /play), without dropping the check that /practice itself sends nothing; then run spec 13.",
-          "severity": "blocking",
-          "where": "e2e/cypress/e2e/13-practice-vs-ai.cy.ts:564"
-        },
-        {
-          "claim": "A signed-out visit to /almanac now calls /api/country, which contradicts R630 (\"calls no endpoint\") with no amendment, and makes the existing spec 33 assertion of no non-stats API calls on /almanac a race.",
-          "evidence": "spec/rulings/R0630.md:10 says /almanac signed out `calls no endpoint`. askOnAMenu() excludes only isLivePath, which does not include /almanac, so an English browser opening /almanac directly sends the request. e2e/cypress/e2e/33-almanac.cy.ts:41-45 records every /api/ call, takes callsBefore shortly after the landing shows (lines 60-63), and at lines 101-107 requires every later call to start with /api/stats/. The country request goes out after load, two frames and an idle callback of up to 2 s (engineStart.ts afterPaintAndIdle), so it can land after callsBefore is taken and fail the spec. e2e/scripts/spec-map.json maps spec 33 to auth, inspect, deckbuilder and wire but not net or i18n, so the pull request may not run it and the daily run would go red on main. Fix: either amend R630 (linked both ways with R9600000) to allow the one country request and have spec 33 accept only COUNTRY_PATH, or have /almanac send no request and say so in R9600000.",
-          "severity": "blocking",
-          "where": "apps/web/src/net/languageOffer.ts:80"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-28T05:59:02Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52236457543",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -38389,10 +38378,11 @@
         "provider": "claude-4",
         "run": "52219926021"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T06:04:26Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
