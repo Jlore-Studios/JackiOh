@@ -35337,6 +35337,20 @@
         "why": "Rule line 2: it changes the AI's search in crates/ai/src (the beam and fill_turn drop a Spell cast that did nothing)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9738
+        ],
+        "building": [
+          9738
+        ],
+        "ends": "2026-12-28T02:20:59Z",
+        "paths": [
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-28T00:20:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T23:22:17Z",
