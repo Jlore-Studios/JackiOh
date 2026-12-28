@@ -40365,21 +40365,18 @@
     "what": "suggestions (ui) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-28T08:56:04Z",
+    "at": "2026-12-28T09:16:05Z",
     "notes": [
-      "#9849 needs a plan",
-      "#9850 needs a plan",
-      "delivered suggest on muse-1 (run 52259266686): suggested",
-      "delivered revise #9840 on claude-3 (run 52254818650): built",
-      "started review #9840 on claude-3 (run 52262873851)",
-      "started build #9852 on muse-1 (run 52262996410)",
-      "started build #9853 on claude-4 (run 52263124204)",
+      "delivered build #9852 on muse-1 (run 52262996410): planned",
+      "delivered review #9851 on muse-4 (run 52261622183): approved",
+      "started review #9851 on claude-8 (run 52264743014)",
+      "started build #9852 on claude-1 (run 52264844037)",
+      "started suggest on muse-1 (run 52264970628)",
+      "started suggest on muse-4 (run 52265099499)",
       "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days",
-      "#9853: typed it Task",
-      "#9852: typed it Task",
-      "#9850: typed it Task",
-      "#9849: typed it Task"
+      "#9855: typed it Task",
+      "#9854: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41101,7 +41098,7 @@
     "52264970628": "2026-12-28T09:20:43Z",
     "52265099499": "2026-12-28T09:21:29Z"
   },
-  "loop_tick": "2026-12-28T08:56:04Z",
+  "loop_tick": "2026-12-28T09:16:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
