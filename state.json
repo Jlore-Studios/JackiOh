@@ -44284,10 +44284,22 @@
     "what": "plan #9943 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-28T14:53:16Z",
+    "at": "2026-12-28T15:03:26Z",
     "notes": [
-      "#9937 needs a plan",
-      "#9937: typed it Bug"
+      "#9941 needs a plan",
+      "#9942 needs a plan",
+      "#9943 needs a plan",
+      "#9944 needs a plan",
+      "deliveries: could not finish (StateConflict: state.json on _bot-state kept changing; gave up after 6 attempts)",
+      "started build #9942 on claude-7 (run 52321886098)",
+      "started build #9955 on claude-6 (run 52322019148)",
+      "started build #9951 on claude-4 (run 52322164277)",
+      "started build #9944 on claude-4 (run 52322316342)",
+      "started build #9947 on claude-4 (run 52322462704)",
+      "started plan #9953 on claude-3 (run 52322620205)",
+      "started plan #9943 on claude-3 (run 52322774728)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 59%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-28T16:00:00Z; it can start a build or a plan again in 49m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45013,7 +45025,7 @@
     "52322620205": "2026-12-28T15:09:21Z",
     "52322774728": "2026-12-28T15:10:15Z"
   },
-  "loop_tick": "2026-12-28T14:53:16Z",
+  "loop_tick": "2026-12-28T15:03:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
