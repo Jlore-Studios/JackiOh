@@ -33652,10 +33652,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-3",
         "rejections": [],
         "reviews": [],
-        "sha": "01f14956ef2bc30686f43b978335a0e928c33d1d",
+        "sha": "68d9ba811b1cf9514199f13cfde23734ecb65ec3",
         "tiers": {}
       }
     },
