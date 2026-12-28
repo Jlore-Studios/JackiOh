@@ -87,7 +87,7 @@
   content: "";
 }
 
-@media (min-height: 700px) and (min-width: 1000px) {
+@media (min-width: 1025px) and (min-height: 501px) {
   .bg-bartender .bg-bartender__says {
     font-size: var(--type-md);
   }
