@@ -1,9 +1,10 @@
 // R9260002: a Battlegrounds tier in the cost gem's place. A large face counts it in stars, a small one prints it in one
-// star (cards.css picks by the face's size).
+// star (tierGem.css picks by the face's size). The face around it names the tier for a reader.
 
 import type { ReactElement } from "react";
 
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber } from "../i18n/i18n.ts";
+import "./tierGem.css";
 
 /** A star of radius 1 around 0, 0. */
 export const STAR_PATH = "M0 -1L.29 -.4L.95 -.31L.48 .15L.59 .81L0 .5L-.59 .81L-.48 .15L-.95 -.31L-.29 -.4Z";
@@ -25,7 +26,7 @@ const spot = (radius: number, [x, y]: Spot): string => `translate(${String(x)} $
 export function TierGem({ tier }: { tier: number }): ReactElement {
   const stars = STARS[tier - 1];
   return (
-    <span className="cf-tier" role="img" aria-label={t("Tier {tier}", { tier: formatNumber(tier) })}>
+    <span className="cf-tier">
       <svg className="cf-tier-badge" viewBox="0 0 24 24" aria-hidden="true">
         <path className="cf-tier-plate" d="M12 .8L22.4 5V19L12 23.2L1.6 19V5Z" />
         <g className="cf-tier-many">

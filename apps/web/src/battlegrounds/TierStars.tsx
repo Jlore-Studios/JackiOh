@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 
-import { STAR_PATH } from "../cards/TierGem.tsx";
+import { STAR_PATH } from "./TierGem.tsx";
 import { bgConstants } from "./content.ts";
 
 /** `shining`: the tier was just reached, so its star comes in. */

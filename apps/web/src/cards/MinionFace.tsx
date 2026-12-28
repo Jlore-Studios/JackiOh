@@ -73,7 +73,6 @@ import { useCardSettings } from "./settings.ts";
 import { ShipyardIdle } from "./ShipyardIdle.tsx";
 import { VERSION_SET_SHOWCASE_ID, artPictureOf } from "./versions.ts";
 import { useCardStamp } from "./stamps.ts";
-import { TierGem } from "./TierGem.tsx";
 
 import "./cards.css";
 import "./setmark.css";
@@ -309,13 +308,13 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
           </span>
         )}
 
-        {face.tier === undefined ? (
+        {face.tier === undefined || face.TierMark === undefined ? (
           <span className="cost-gem" data-cost={face.cost.value} data-tone={face.cost.tone} data-digits={costDigits(face.cost.text)}>
             {face.cost.text}
           </span>
         ) : (
-          <span className="cost-gem" data-tier={face.tier}>
-            <TierGem tier={face.tier} />
+          <span className="cost-gem" data-tier={face.tier} role="img" aria-label={t("Tier {tier}", { tier: formatNumber(face.tier) })}>
+            <face.TierMark tier={face.tier} />
           </span>
         )}
 
