@@ -43488,6 +43488,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9925": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T13:10:26Z",
+      "issue": 9918,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
