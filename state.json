@@ -42779,6 +42779,7 @@
       "queued_at": "2026-12-28T12:43:22Z",
       "run_id": "52297646829",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1750,
       "started_at": "2026-12-28T12:44:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69922,9 +69923,33 @@
         "title": "Patch: the edge's own stats refresh stops counting as a player visit",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c0987987ed9f27d3bb666aacc8747c613b4078ce",
+        "issue": 9891,
+        "merged_at": "2026-12-28T13:51:01Z",
+        "n": 1750,
+        "pr": 9915,
+        "queued_at": "2026-12-28T13:51:01Z",
+        "sha": "da8afe087fbf9ac4522f20456ad4d6f86fa8e679",
+        "status": "queued",
+        "title": "Patch: the Duos gate's slowest-decision ceiling is re-timed after the new per-decision pricing",
+        "tries": 0
       }
     ],
-    "count": 1749
+    "count": 1750
   },
   "statistics": {
     "at": "2026-12-28T13:41:16Z"
