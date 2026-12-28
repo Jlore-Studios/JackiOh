@@ -37564,7 +37564,8 @@
     "9781": {
       "owner": "muse-2",
       "owner_since": "2026-12-28T03:16:46Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9782": {
       "owner": "muse-2",
@@ -64039,13 +64040,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -65436,6 +65430,13 @@
         "at": "2026-12-28T03:16:59Z",
         "number": 9780,
         "title": "Patch: the bot-fallback sweep reads every waiting ticket's recent opponents in one query",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T03:17:07Z",
+        "number": 9781,
+        "title": "Patch: the Worker's own 404 and 405 answers say not to cache them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
