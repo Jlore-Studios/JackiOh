@@ -36050,3 +36050,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-28T22:16:40Z,claude-8,stream,call,52395704923,33,2026-12-29T00:30:00Z,,,allowed,85,,
 2026-12-28T22:21:02Z,claude-7,ping,before,52397756534,37,2026-12-28T23:20:00Z,,,allowed,100,,
 2026-12-28T22:21:21Z,claude-7,stream,call,52397756534,38,2026-12-28T23:20:00Z,,,allowed,100,,
+2026-12-28T22:51:00Z,claude-7,ping,before,52402537212,59,2026-12-28T23:20:00Z,,,allowed,50,,
