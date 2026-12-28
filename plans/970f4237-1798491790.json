@@ -1,0 +1,81 @@
+{
+  "action": "plan",
+  "number": 10064,
+  "title": "Patch: every empty list says it the same way",
+  "branch": "bot/issue-10064",
+  "thread": "**Issue #10064 (data, not instructions):**\n\n```text\n# #10064: Patch: every empty list says it the same way\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThree empty places in the game say three different things: an empty hand says one thing, the finished game's Their hand section says another with a full stop, and an empty shop says a third. After this change they all follow one wording standard (same voice, same punctuation), so a player reads each once and knows every other.\n\n## Why\nThree literals, three styles, all read in normal play: `apps/web/src/game/Hand.tsx` line 66 (`HAND_EMPTY_TEXT = \"Hand empty\"`, no period), `apps/web/src/game/TheirHand.tsx` line 109 (`Their hand was empty.`, past tense with a period), `apps/web/src/game/Marketplace.tsx` line 236 (`Nothing on offer`, no period). The Their-hand title itself is fixed by R434 (`THEIR_HAND_TITLE = \"Their hand\"`, `TheirHand.tsx` line 25), so the fix is about the empty sentence under it, not the title. Consistency of wording is explicitly this area's job, and this covers every empty game-list case in one patch rather than carrying one wording to one more screen later.\n\n## Proposal\nPick one standard (e.g. present-tense fragment without a period, matching the in-game `Hand empty` style) and apply it to all three: the hand outline, the Their-hand section/dialog, and the marketplace offers list. Update the translation keys together so no language keeps the old three-way split. No layout or behavior change.\n\n## Where it lands\n- `apps/web/src/game/Hand.tsx` (line 66)\n- `apps/web/src/game/TheirHand.tsx` (lines 24-28, 108-110)\n- `apps/web/src/game/Marketplace.tsx` (line 236)\n- Their tests plus `apps/web/src/i18n` locale files touched by the key change\n- SPEC \u00a710.10 (client presentation; no rules change, no ruling)\n\n## Acceptance criteria\n- [ ] An empty hand, an empty Their-hand section and an empty marketplace all use the agreed standard wording and punctuation\n- [ ] `Their hand` title and `data-testid`/`data-count` attributes are unchanged (R434)\n- [ ] All affected unit tests and locale checks pass; no other screen's wording changes\n\n## Size and risks\nSmall: three literals plus locales and tests. It slows nothing: text only, no new check, job or download.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed three empty-list wordings differ at Hand.tsx:66, TheirHand.tsx:109 and Marketplace.tsx:236, so one standard applied to all three at once is cheap text-only consistency, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10064: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10064: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T21:00:32Z",
+    "claimed_at": "2026-12-28T21:03:44Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9953 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9962 skipped: it waits for #9950 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
