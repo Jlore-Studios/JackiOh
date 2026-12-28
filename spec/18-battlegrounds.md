@@ -173,7 +173,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]). A card of the player's own says whether the tavern takes it ([[R9950001]]).
 
 ### 18.11 Bots
 
@@ -198,6 +198,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - Ranked, on the server ([[§18.13]], issue #9257).
 - Statistics and rewards, on the server ([[§18.14]], issue #9259). Their pages are the leaderboard and the statistics below ([[R9263000]], [[R9263001]]).
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
+- The shop as one board that fills any window, with its motion ([[R9950000]], issue #9950).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
 - A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).

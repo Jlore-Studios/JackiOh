@@ -32,6 +32,8 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made).toMatchObject({ defId: entry?.def, tier: entry?.tier, radiant: false });
     expect(made.text.full).toBe(entry?.text);
     expect(made.stats).toMatchObject({ attack: 2, health: 2 });
+    // A Unit's portrait on the table prints the cost, so the tier is that too (tierGem.css).
+    expect(made.cost).toEqual({ value: String(entry?.tier), text: String(entry?.tier), tone: "base", alt: null });
     expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
     const { container } = render(<CardFace face={made} />);
     const gem = container.querySelector(".cost-gem");
