@@ -262,8 +262,24 @@ pub fn replay(
     log: &[MatchActionRow],
     dealt: Option<Vec<PlayerId>>,
 ) -> (Recorder, usize) {
-    let (recorder, _, refused) = replay_with_bots(pinned, match_row, log, dealt);
-    (recorder, refused)
+    let (recorder, state) = opening_recorder(pinned, match_row, dealt);
+    replay_from(pinned, recorder, state, log)
+}
+
+/// The recorder and the state a whole-log walk starts from.
+fn opening_recorder(
+    pinned: Pinned,
+    match_row: &MatchRow,
+    dealt: Option<Vec<PlayerId>>,
+) -> (Recorder, EngineState) {
+    let state = opening_state(pinned, match_row, dealt);
+    let recorder = Recorder::new(
+        pinned,
+        &match_row.id,
+        match_row.created_at,
+        &engine::snapshot(&state),
+    );
+    (recorder, state)
 }
 
 /// Resumes a checkpoint's recorder (#1169) over remaining log rows.
@@ -288,13 +304,7 @@ pub fn replay_with_bots(
     log: &[MatchActionRow],
     dealt: Option<Vec<PlayerId>>,
 ) -> (Recorder, PerPlayer<Option<i32>>, usize) {
-    let state = opening_state(pinned, match_row, dealt);
-    let recorder = Recorder::new(
-        pinned,
-        &match_row.id,
-        match_row.created_at,
-        &engine::snapshot(&state),
-    );
+    let (recorder, state) = opening_recorder(pinned, match_row, dealt);
     replay_core(pinned, recorder, state, log, PerPlayer::new(None, None), true)
 }
 
