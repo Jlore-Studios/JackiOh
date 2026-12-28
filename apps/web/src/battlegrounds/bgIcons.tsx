@@ -46,13 +46,8 @@ type IconOverlay = {
   sub: string;
   text: string;
   extra?: string;
-  glyph: string;
   frame: ReactElement;
 };
-
-function overlayTitle(props: IconOverlay): string {
-  return props.title;
-}
 
 /** The hover preview: the name, the tier or price, and the full text beside the anchor. It takes no pointer
  * events and is aria-hidden, like the card preview, so it never covers what a click aims at. */
@@ -100,7 +95,7 @@ function IconSheetDialog({ overlay, onClose }: { overlay: IconOverlay; onClose: 
   return createPortal(
     <div className="inspect-layer inspect-layer--sheet" {...modal.layerProps}>
       <div className="inspect-scrim" data-testid={bgTestid.iconScrim} aria-hidden="true" {...modal.dismissProps} />
-      <div className="bg-iconsheet" data-testid={bgTestid.iconSheet} role="dialog" aria-modal="true" aria-label={overlayTitle(overlay)}>
+      <div className="bg-iconsheet" data-testid={bgTestid.iconSheet} role="dialog" aria-modal="true" aria-label={overlay.title}>
         <div className="bg-iconsheet__frame" aria-hidden="true">
           {overlay.frame}
         </div>
@@ -168,7 +163,6 @@ export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; 
           title: t(augment.name),
           sub: augmentTierWord(augment.tier),
           text: t(augment.text),
-          glyph: augment.icon,
           frame: <AugmentFrame icon={augment.icon} tier={augment.tier} />,
         };
   const inspect = useIconInspect(overlay, key);
@@ -258,7 +252,6 @@ function powerOverlay(
     sub: price,
     text: t(entry.power.text),
     extra: extra.length === 0 ? undefined : extra.join(" "),
-    glyph: entry.power.icon,
     frame: <PowerBadge icon={entry.power.icon} price={entry.power.price} state={entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable"} />,
   };
 }
