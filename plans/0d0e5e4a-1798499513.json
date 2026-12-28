@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 10081,
+  "title": "Patch: the drawn and acting keyword test helpers live once in the cards testing prelude",
+  "branch": "bot/issue-10081",
+  "thread": "**Issue #10081 (data, not instructions):**\n\n```text\n# #10081: Patch: the drawn and acting keyword test helpers live once in the cards testing prelude\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFour card test files each define their own identical `drawn` helper (which drawn keywords a card shows) and `aura` helper (which of those it acts with). After this change those live once, in the shared card-test prelude every script test already imports, and the four copies disappear. No test changes meaning; the same assertions run from one shared definition.\n\n## Why\n\nThe four copies are byte-identical: `crates/cards/src/scripts/stinkyscape/c111_shockwave447.rs:119`, `t_drone_interceptor.rs:102`, `t_drone_corvette.rs:102`, and `crates/cards/src/scripts/meditative/c065_keymaster_keenus.rs:117` for `drawn`, with a matching `aura` in the same four files. The home already exists and is the convention: `crates/cards/src/testing.rs` is the card tests' prelude (`use crate::testing::*;`, precedent helpers `standing` and `xx_token`), and the helpers' ingredients (`drawn_combat_keywords`, `keywords_of`) already come through it. Four copies means the next reader \"fixes\" one and leaves three stale.\n\n## Proposal\n\nMove `drawn(s, id)` and `aura(s, id)` into `crates/cards/src/testing.rs` with doc comments naming what they read, delete the four local copies, and let the existing `use crate::testing::*;` imports cover them. No scan or shared-list change: this removes duplication, it does not add a rule every later test must satisfy.\n\n## Where it lands\n\n- `crates/cards/src/testing.rs` (two helpers added)\n- The four script files above (local copies removed; tests otherwise untouched)\n\n## Acceptance criteria\n\n- [ ] No `fn drawn(` or `fn aura(` remains under `crates/cards/src/scripts/`.\n- [ ] The four files' tests pass unchanged: `cargo test -p jackioh-cards` for the touched scripts (base and Radiant cases).\n- [ ] `cargo clippy -p jackioh-cards --all-targets -- -D warnings` is clean.\n\n## Size and risks\n\nAbout 40 lines deleted, ~15 added. Test-only code; no game, fuzz, or gather-lane path touched, so nothing to measure before/after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Four card tests repeat the same drawn/aura helpers (c111_shockwave447.rs:119, t_drone_interceptor.rs:102, t_drone_corvette.rs:102, c065_keymaster_keenus.rs:117) that belong once in the shared card-test prelude (testing.rs) with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10081: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10081: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T23:07:58Z",
+    "claimed_at": "2026-12-28T23:12:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
