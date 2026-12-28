@@ -46,7 +46,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
 - **It says what kept it awake** (#6002). The library's own count and idle timer are private, so the
   `Server` object keeps its own (`src/activity.ts`, `Activity`): every request it hands the container
   passes its `containerFetch`, which counts it open by its route's class (`api`, `ws/<kind>`, `cron` for
-  `/daily-sweep` and `/readyz`, `image-check` for `/healthz`, `next-due` for `/daily-next`, `summary` for `/dashboard-summary`) until its
+  `/daily-sweep` and `/readyz`, `image-check` for `/healthz`, `next-due` for `/daily-next`, `summary` for `/dashboard-summary`,
+  `refresh` for the statistics refresh below) until its
   answer is read to the end, cancelled or its client aborts, or, for a socket, until either side closes
   (the object relays the library's socket through a pair of its own to see it). Each renewal of the
   timer logs `server.activity.renewed` with `{ cause, open, causes }` (the open one with the latest
@@ -54,7 +55,12 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   something the library holds that the object does not know of), at most once per
   `ACTIVITY_LOG_EVERY_MS` (a minute) per cause; each expiry logs `server.activity.expired` with
   `{ last, quietSeconds, open, causes }`. A cause that keeps renewing with no player on the site is
-  what holds it. `src/activity.test.ts` holds, over a fake of the library's 0.3.7 timer and count
+  what holds it. A `refresh` leaves the idle deadline where it was and logs no renewal (#9919): a
+  renewal asked for while nobody waits on the boot and only refreshes are open, or just closed, is
+  skipped, and anything else that ends while only refreshes stay open renews the timer at that moment,
+  since the library renews only when its own count reaches zero. One exception: a refresh still in
+  flight when the deadline runs out renews it for one more `SLEEP_AFTER` (the library's alarm would
+  otherwise fire over and over until it ends). `src/activity.test.ts` holds, over a fake of the library's 0.3.7 timer and count
   (`src/container.fake.ts`), that the container stops two minutes after the last answer is read, the
   last socket closes, or a client hangs up mid-boot.
 - **It ends every answer it asks for itself** (#6076). The library counts a request in flight until its
@@ -158,7 +164,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   its remaining edge freshness (`max-age` 0 once fully aged, R6990000 amends R6005000), so it
   revalidates against the edge instead of holding old figures a further full period; and it is
   refreshed behind the answer only when the container already runs (`Server.fetchIfAwake`, which
-  reads the answer to its end; the Worker cancels one it does not keep): a refresh never wakes it. A request carrying `Authorization` —
+  reads the answer to its end; the Worker cancels one it does not keep): a refresh never wakes it, nor
+  keeps it up (#9919, "It says what kept it awake"). A request carrying `Authorization` —
   a dev account's answer differs (R4677000) — always reaches the server and is never read
   from the cache nor kept; `/api/stats/loading` and `/api/stats/player` are
   never cached. The public players list, `GET /api/stats/players`, is kept keyed by its full URL
