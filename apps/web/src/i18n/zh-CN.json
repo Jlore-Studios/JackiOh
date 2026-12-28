@@ -5787,6 +5787,7 @@
   "Cash out: a Terminus card that costs (0)": "兑现：一张法力值消耗为(0)的终点牌",
   "Jackpot: a Radiant Terminus card that costs (0)": "大奖：一张法力值消耗为(0)的光辉终点牌",
   "Choose a backrow zone for a Smoke": "为烟雾选择一个后场区域",
+  "Choose a zone for a Smoke": "为烟雾选择一个区域",
   "Move this to the bottom of its Stack": "将此牌移至其堆叠的底部",
   "Bring the Smoke under this back to the top": "将此牌下方的烟雾移回顶部",
   "Death: Resummon this, once.": "亡语：重新召唤此单位，仅一次。",
