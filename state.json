@@ -61192,42 +61192,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-7",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T03:39:27Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8188,
-        "head": "e28cd357eb404fe0eab6e66570511b9458b9b8b5",
-        "issue": 8136,
-        "merged_at": "2026-12-18T03:18:40Z",
-        "n": 1200,
-        "pr": 8174,
-        "queued_at": "2026-12-18T03:18:40Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50217772133",
-        "sha": "78783f39ff98c00bc63cdd67055b84331dcebef1",
-        "started_at": "2026-12-18T03:31:12Z",
-        "status": "done",
-        "title": "Patch: the vibration switch and the locale follow another tab's change",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
@@ -64709,7 +64673,10 @@
           "provider": "claude-1"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-28T04:27:25Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 9795,
         "head": "30eb5e55382061bd1e41761ff85a2638e8d63bad",
         "issue": 9722,
         "merged_at": "2026-12-28T04:20:55Z",
@@ -64722,12 +64689,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:b107a405-1798431722",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52223690619",
         "sha": "a069b994ee430b0ec9e4ec6814e9fe79a6900c1b",
         "started_at": "2026-12-28T04:22:35Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a Discover that gives a Radiant card shows the Radiant card",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1700
