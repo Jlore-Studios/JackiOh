@@ -36762,7 +36762,7 @@
       "started_at": "2026-12-28T01:45:34Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9763": {
       "action": "review",
