@@ -1,5 +1,5 @@
-// A component spec whose page never returns fails by name, and the run goes on to the next spec (#9791). Node-side only:
-// cypress.config.ts's component block calls `watchForStalls`.
+// A spec whose page never returns fails by name, and the run goes on to the next spec (#9791, #9845). Node-side only:
+// cypress.config.ts's e2e and component blocks call `watchForStalls`.
 //
 // Cypress's timeouts run inside the page, so a page whose main thread is blocked outlives them all: in super run
 // 52215491811 dungeon-tiles.cy.tsx stopped in its first test and took its shard's 40 minutes with it. The watch runs
@@ -28,8 +28,14 @@ const MS_PER_S = 1_000;
 type ProcessInfo = { type: string; id: number; cpuTime: number };
 type ProcessAnswer = { result?: { processInfo?: ProcessInfo[] } };
 
-function stallLimitMs(spec: string): number {
-  return Math.max(STALL_FLOOR_MS, STALL_WEIGHT_FACTOR * componentWeight(basename(spec)) * MS_PER_S);
+/**
+ * How long a spec may run before it counts as stalled: the floor, or twice its measured weight,
+ * whichever is longer. `weight` is the run's own table (`componentWeight`, or the e2e run's
+ * `specWeight` from scripts/shard-specs.mjs, #9845); the spec path is reduced to its file name
+ * first, since `specWeight` keys on the two-digit prefix (`spec.slice(0, 2)`).
+ */
+export function stallLimitMs(spec: string, weight: (name: string) => number = componentWeight): number {
+  return Math.max(STALL_FLOOR_MS, STALL_WEIGHT_FACTOR * weight(basename(spec)) * MS_PER_S);
 }
 
 function pause(ms: number): Promise<void> {
@@ -86,8 +92,12 @@ async function sampleRenderers(port: string): Promise<{ pid: number; busy: numbe
   }
 }
 
-/** Fails a spec that runs past its limit by killing the renderers of the browser it plays in. */
-export function watchForStalls(on: Cypress.PluginEvents): void {
+/**
+ * Fails a spec that runs past its limit by killing the renderers of the browser it plays in.
+ * `weight` is the run's own table: the component run's `componentWeight`, or the e2e run's
+ * `specWeight` (#9845).
+ */
+export function watchForStalls(on: Cypress.PluginEvents, weight: (name: string) => number = componentWeight): void {
   let port: string | undefined;
   let timer: NodeJS.Timeout | undefined;
   /** Counts the specs begun and ended, so a spec that ends while the browser is asked spares the next one's page. */
@@ -116,7 +126,7 @@ export function watchForStalls(on: Cypress.PluginEvents): void {
   on("before:spec", (spec) => {
     turn += 1;
     clearTimeout(timer);
-    const limitMs = stallLimitMs(spec.relative);
+    const limitMs = stallLimitMs(spec.relative, weight);
     timer = setTimeout(() => {
       void stalled(spec.relative, limitMs);
     }, limitMs);

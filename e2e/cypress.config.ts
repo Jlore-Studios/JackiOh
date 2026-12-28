@@ -10,6 +10,7 @@ import { hoverGate } from "../apps/web/hover-gate.ts";
 import { json5Tables } from "../apps/web/json5-tables.ts";
 import { patchMeta } from "../apps/web/patch-meta.ts";
 import { pinChrome } from "./support/chrome-pin.ts";
+import { specWeight } from "./scripts/shard-specs.mjs";
 import { watchForStalls } from "./support/stallWatch.ts";
 import { registerTasks } from "./support/tasks/index.ts";
 
@@ -74,6 +75,8 @@ export default defineConfig({
       // so on CI `chrome` is Chrome for Testing 154 (support/chrome-pin.ts).
       config.browsers = await pinChrome(config.browsers, resolve(config.projectRoot, ".."));
       launchAtWindowSize(on);
+      // #9845: an e2e page that never returns fails its own spec, not the whole shard.
+      watchForStalls(on, specWeight);
       return config;
     },
   },

@@ -145,9 +145,10 @@ That is how a pull request says whether the component job needs another shard; t
 `.github/workflows/super.yml` and `ci.yml`, a person's to change. After `--write`, bring the two tables' comments
 up to date with the runs it read.
 
-A component spec whose page never returns (a blocked main thread, an endless loop) outlives every Cypress timeout, since
-those run in the page. `support/stallWatch.ts` (#9791) watches from Node: past `STALL_FLOOR_MS` (5 minutes), or
-`STALL_WEIGHT_FACTOR` (2) times its weight in `COMPONENT_WEIGHTS` when that is longer, it prints
+A spec whose page never returns (a blocked main thread, an endless loop) outlives every Cypress timeout, since
+those run in the page. `support/stallWatch.ts` (#9791, #9845) watches from Node in both runs: past `STALL_FLOOR_MS` (5 minutes), or
+`STALL_WEIGHT_FACTOR` (2) times its weight when that is longer — in `WEIGHTS` for an e2e spec, in `COMPONENT_WEIGHTS`
+for a component one — it prints
 `[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait) and kills
 the page. Cypress then fails that spec as a crashed renderer, plays the next one and exits non-zero. Nothing is retried.
 
