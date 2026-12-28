@@ -1938,9 +1938,9 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-151", HELD_EFFECT_ONE_ROLL),
     (
         "stinkyscapeplus-080",
-        "it exiles its caster's own deck, and when it was measured the search counted the fatigue after at \
-         nothing, so its price made Hard cast it over a winning board (R9127000's scenes); that fatigue counts \
-         since R9738000, and listing it needs its own measurement; priced once held",
+        "a cast at the root all but never changes a play: #9852's forced pairs (stats --force, games 1-400), \
+         the holder 45.5% -> 45.2%, paired -0.002 (-0.007 to +0.002), 1 decided (0–1), 2 diverged vs control \
+         e20725b2a, inconclusive (R4319000), and a listing was to be kept only on a gain; priced once held",
     ),
     (
         "stinkyscapeplus-t-tears-of-the-kwzki-tree",
