@@ -482,7 +482,7 @@ token, no socket, no cookie and no engine in the client, so any client can play 
 | `POST /api/e2e/puzzles` | None | `{profileId, rushMs?}` → `{lines, rushMs}`, end-to-end mode only (404 elsewhere), for spec 65: the pool, which that mode never fills, holds a fixed set of Easy puzzles, generated on the first ask and kept though its caller hangs up, today's Easy Daily is a fixed one, the player is one game short of the two rating boards, the boards' kept pages are dropped, and a Rush or battle started after lasts `rushMs`. `lines` is each puzzle's winning line, the Hall of Fame's included |
 
 `GET /api/social` and the `social` frame carry `dailyWaiting`, and a daily match's
-`POST /api/matches/:matchId/rematch` is 409 `daily` (its rematch is a new daily challenge).
+`POST` and `GET /api/matches/:matchId/rematch` are 409 `daily` (its rematch is a new daily challenge).
 
 ## WebSocket surface
 
