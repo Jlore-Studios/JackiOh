@@ -2,6 +2,7 @@
 // when this client first saw its first question, and forgets the sequence once no question of it is
 // open, as the host's clock does (`MatchClock::sync_sequence`).
 
+import { Profiler, createElement, type ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,6 +64,36 @@ describe("the prompt's sequence clock (R1563006)", () => {
     });
     expect(result.current).toBe(KY_COMPETITION_SECONDS - 13);
     expect(sequenceStartedAt("q1", 0, T + 99_000)).toBe(T);
+  });
+
+  it("the sequence readout repaints once a second", () => {
+    vi.useFakeTimers({ now: T });
+    let commits = 0;
+    function Wrapper({ children }: { children: ReactNode }) {
+      return createElement(Profiler, { id: "sequence-clock", onRender: () => (commits += 1) }, children);
+    }
+    renderHook(() => useSequenceSecondsLeft("q1", 0), { wrapper: Wrapper });
+    const settled = commits;
+    // Finer than the pace, so no two ticks share a step.
+    for (let spent = 0; spent < 10_000; spent += 250) {
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+    }
+    expect(commits - settled).toBe(10);
+    expect(commits - settled).toBeLessThanOrEqual(10);
+  });
+
+  it("each repaint shows the whole seconds left at that moment", () => {
+    vi.useFakeTimers({ now: T });
+    const { result } = renderHook(() => useSequenceSecondsLeft("q1", 0));
+    expect(result.current).toBe(KY_COMPETITION_SECONDS);
+    for (let step = 0; step < 5; step += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1_000);
+      });
+      expect(result.current).toBe(KY_COMPETITION_SECONDS - 1 - step);
+    }
   });
 
   it("R6516000 a question first seen in a hidden tab starts its window then, not at the frozen readout's time", () => {

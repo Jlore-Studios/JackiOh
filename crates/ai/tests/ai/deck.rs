@@ -139,7 +139,7 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // Every set that ships is dealt (R3574000, R5223002, R5678002, R8000000) but a gated one (R9663000).
+        // Every set that ships is dealt (R3574000, R5223002, R5678002, R8000000, R9664000).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -161,6 +161,7 @@ mod build_ai_deck_b22 {
                 "Stinkyscape++",
                 "Training Grounds",
                 "Vainglorious",
+                "Vainglorious+",
             ]
         );
     }
@@ -1656,32 +1657,41 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R1390: a lean on it leans on Vainglorious; a player's random deck deals it.
+    /// R9664000, R9663000, R1390: at every tier, a lean on it leans on it, and a player's random deck deals it.
     #[test]
-    fn r9663000_r1390_the_ai_is_dealt_no_vainglorious_plus_card_until_its_sweep() {
+    fn r9664000_r9663000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_vainglorious_plus_cards() {
         register_cards();
+        assert!(AI_DECK_GATED_SETS.is_empty(), "{AI_DECK_GATED_SETS:?}");
         assert_eq!(
             ungated_lean(Some(SetName::VaingloriousPlus), AI_DECK_GATED_SETS),
-            Some(SetName::Vainglorious)
+            Some(SetName::VaingloriousPlus)
         );
         for (tier, size, base) in ai_rules() {
+            let mut dealt = 0;
             for n in 1..=GATE_SEEDS {
-                let seed = format!("r9663000:{tier}:{n}");
+                let seed = format!("r9664000:{tier}:{n}");
                 let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
-                assert_eq!(of_set(&deck, SetName::VaingloriousPlus), 0, "{seed}: {deck:?}");
+                assert!(
+                    deck.iter().all(|id| !SHADOW_BAN_IDS.contains(&id.as_str())),
+                    "{seed}: a shadow-banned card dealt: {deck:?}"
+                );
+                dealt += of_set(&deck, SetName::VaingloriousPlus);
             }
+            assert!(dealt > 0, "{tier}: no AI deck held a Vainglorious+ card");
         }
-        for n in 1..=GATE_SEEDS {
-            let seed = format!("r9663000:player:{n}");
-            let leaning = build_ai_deck(
-                &mut create_rng(&seed, 0),
-                DECK_SIZE,
-                &options(json!({ "banned": [], "gatedSets": [], "leanSet": "Vainglorious+" })),
-            );
-            assert!(
-                of_set(&leaning, SetName::VaingloriousPlus) > 0,
-                "{seed}: {leaning:?}"
-            );
+        for (who, literal) in [
+            ("ai", json!({ "leanSet": "Vainglorious+" })),
+            (
+                "player",
+                json!({ "banned": [], "gatedSets": [], "leanSet": "Vainglorious+" }),
+            ),
+        ] {
+            for n in 1..=GATE_SEEDS {
+                let seed = format!("r9664000:{who}:{n}");
+                let leaning = build_ai_deck(&mut create_rng(&seed, 0), DECK_SIZE, &options(literal.clone()));
+                let held = of_set(&leaning, SetName::VaingloriousPlus);
+                assert!(held >= lean_floor(DECK_SIZE), "{seed}: {held}: {leaning:?}");
+            }
         }
     }
 
@@ -1691,7 +1701,7 @@ mod r1390_the_ai_decks_soft_gate {
     fn r8000000_r8144000_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_vainglorious_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::Vainglorious));
-        assert_eq!(AI_DECK_GATED_SETS, [SetName::VaingloriousPlus]);
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::Vainglorious));
         assert_eq!(
             ungated_lean(Some(SetName::Vainglorious), AI_DECK_GATED_SETS),
             Some(SetName::Vainglorious)

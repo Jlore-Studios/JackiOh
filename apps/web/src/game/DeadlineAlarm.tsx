@@ -7,7 +7,7 @@ import { BoardScopeContext } from "../audio/boardScope.ts";
 import { useAlarmScope } from "../audio/useAlarmScope.ts";
 import { useTurnClockAlarm } from "../audio/useTurnClockAlarm.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
-import { DEADLINE_ALARM_TICK_MS } from "./clockConstants.ts";
+import { CLOCK_SLOW_TICK_MS, DEADLINE_ALARM_TICK_MS, TURN_CLOCK_LEAD_MS } from "./clockConstants.ts";
 
 function Beats({ left, from }: { left: number; from: number }): null {
   useTurnClockAlarm(left, true, document.visibilityState === "hidden", from);
@@ -29,14 +29,21 @@ export function DeadlineAlarm({ until, from, restartMs = Infinity }: { until: nu
   // countdown that never goes back up arms nothing twice.
   const [earliest, setEarliest] = useState(until);
   if (until < earliest || until > earliest + restartMs) setEarliest(until);
+  const left = Math.max(0, earliest - now);
+  const done = left <= 0;
+  // Slow outside the warning, fast inside it (R439, R506): no beat is scheduled out there, while a 1 s
+  // cadence in here skips beats on an off-second deadline. The lead starts the fast pace before the
+  // first beat, as the match clock's does.
+  const everyMs = left <= from + TURN_CLOCK_LEAD_MS ? DEADLINE_ALARM_TICK_MS : CLOCK_SLOW_TICK_MS;
   useEffect(() => {
+    if (done) return undefined;
     const timer = window.setInterval(() => {
       setNow(Date.now());
-    }, DEADLINE_ALARM_TICK_MS);
+    }, everyMs);
     return () => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [done, everyMs]);
   const scope = useAlarmScope();
   return (
     <BoardScopeContext.Provider value={scope}>

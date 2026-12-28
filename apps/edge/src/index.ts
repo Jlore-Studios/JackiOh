@@ -90,7 +90,7 @@ export const SUMMARY_TIMEOUT_MS = 10_000;
 /** #6022: the kept wakes. */
 export const WAKES_KEY = "jackioh:server.wakes";
 
-/** #6022: the library's private idle deadline and in-flight count (0.3.7); null if renamed. */
+/** #6022: the library's private idle deadline and in-flight count (0.3.7), read and never written; null if renamed. */
 interface LibraryClock {
   sleepAfterMs?: unknown;
   inflightRequests?: unknown;
@@ -144,7 +144,11 @@ export class Server extends Container<Env> {
   private toldAt = Number.NEGATIVE_INFINITY;
   private toldAtLoad: Promise<void> | undefined;
   /** #6002: what is open with the container, by cause. */
-  private readonly activity = new Activity();
+  private readonly activity = new Activity(undefined, undefined, (cause) => {
+    // #9919: past the override's skip, which reads what is still open: the refresh alone.
+    super.renewActivityTimeout();
+    this.activity.renewed(cause);
+  });
   /** #9892: a `fetch` call's explicit cause, read by `containerFetch` when the library forwards the same request. */
   private readonly fetchCauses = new WeakMap<Request, ActivityCause>();
   /** #6002: a test hands in a fake pair. */
@@ -311,8 +315,14 @@ export class Server extends Container<Env> {
     return track(this.activity, id, signal, answer, this.sockets);
   }
 
-  /** #6002: each renewal names its cause. */
+  /**
+   * #6002: each renewal names its cause. #9919: the Worker's own refresh leaves the idle deadline where it was.
+   * One already run out (or unreadable) is renewed all the same: the library's alarm renews while anything is in
+   * flight and next wakes at the deadline, so a past one would fire it over and over until the refresh ends.
+   */
   override renewActivityTimeout(): void {
+    const deadline = finiteOrNull((this as unknown as LibraryClock).sleepAfterMs);
+    if (this.activity.onlyRefresh() && deadline !== null && deadline > Date.now()) return;
     super.renewActivityTimeout();
     this.activity.renewed();
   }
@@ -604,7 +614,12 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   // R9600000: the visitor's country, from the Worker alone.
   if (pathname === COUNTRY_PATH) return countryAnswer(request);
   // R9324004: no server route either, and wakes nothing.
-  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) return robloxProfile(request, env);
+  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) {
+    const answered = robloxProfile(request, env);
+    // A caller who hangs up would otherwise stop it before its refusal counts, or its place is given back.
+    ctx.waitUntil(answered);
+    return answered;
+  }
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
   if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))
     return notFound();

@@ -1,7 +1,7 @@
 //! Exports `crates/server/src/config.rs` constants to `apps/web/src/wire/serverConfig.ts` (SURFACE §5.1,
 //! §10.4) so the client reads server constants (CLAUDE.md rule 9).
 //! Tracks: R767, R1432, R1435, R1441, R1442, R757000, R757001, R768, R2101000, R2990001, R2990002,
-//! R3207000, R3207001, R3213000, R3694000, R3767000, R148, R679.
+//! R3207000, R3207001, R3213000, R3694000, R3767000, R148, R679, R190.
 
 use serde_json::{Value, json};
 
@@ -81,6 +81,8 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("INVITE_CODE_GROUP_SIZE", json!(c::INVITE_CODE_GROUP_SIZE)),
         ("INVITE_CODE_LENGTH", json!(c::INVITE_CODE_LENGTH)),
         ("INVITE_CODE_SEPARATOR", json!(c::INVITE_CODE_SEPARATOR)),
+        // R190: the site Worker keys its own per-address limit alike.
+        ("IPV6_RATE_LIMIT_PREFIX_BITS", json!(c::IPV6_RATE_LIMIT_PREFIX_BITS)),
         ("MATCHMAKER_SWEEP_INTERVAL_SECONDS", json!(c::MATCHMAKER_SWEEP_INTERVAL_SECONDS)),
         ("MATCH_CEILING_MS", json!(c::MATCH_CEILING_MS)),
         ("MATCH_FOUND_NAV_DELAY_MS", json!(c::MATCH_FOUND_NAV_DELAY_MS)),
@@ -293,6 +295,7 @@ fn every_name_is_listed_once() {
             + 4
             + 2
             + 1
+            + 1
             + 1,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -326,7 +329,8 @@ fn every_name_is_listed_once() {
          and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's two puzzle numbers \
          (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003), and #9577's \
          WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001), and #9324's \
-         AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002)"
+         AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002), \
+         and #9855's IPV6_RATE_LIMIT_PREFIX_BITS (R190)"
     );
 }
 
