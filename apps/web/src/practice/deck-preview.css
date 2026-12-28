@@ -28,7 +28,7 @@
   margin: 0;
   color: var(--tavern-text-dim);
   font-size: var(--type-md);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
 }
 
 .app-shell .deck-preview__status {

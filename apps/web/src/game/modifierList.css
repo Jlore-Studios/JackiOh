@@ -55,5 +55,5 @@
   padding: var(--space-2) var(--space-4);
   border-left: 2px solid var(--radiant);
   background: var(--bg-sunken);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
 }

@@ -10,6 +10,8 @@ import type { ActionBody, CraftRecipe, PendingOption, PendingView, PlayerView } 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CHINESE } from "../cards/chinese.ts";
+import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
 import Prompt from "./Prompt.tsx";
 import { IDLE, type Interaction } from "./actions.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, testid } from "./contract.ts";
@@ -1861,5 +1863,39 @@ describe("#6937 the prompt's leftover digits", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("R9598000 the language a prompt's option names", () => {
+  afterEach(resetLocaleForTests);
+
+  it("R9598000 R1301 a flagged card's name in a target list is marked zh-CN for a reader of any language, its place is not, and an English card's name is not", () => {
+    const chinese = CHINESE["core-002"]?.name ?? "";
+    expect(chinese).not.toBe("");
+    const options: PendingOption[] = [
+      { key: "instance:z1", label: "Enemy unit", instanceId: "z1", defId: "core-002", chinese: true },
+      { key: "instance:z2", label: "Enemy unit", instanceId: "z2", defId: "core-002" },
+    ];
+    for (const reader of ["en", "th", "zh-TW"] as const) {
+      setLocaleForTests(reader, {});
+      render(<Prompt view={viewWith({ pending: pendingFor("target", options) })} legal={[]} onAction={() => undefined} />);
+      const flagged = screen.getByTestId("prompt-option-instance:z1");
+      expect([...flagged.querySelectorAll("[lang]")].map((part) => [part.getAttribute("lang"), part.textContent]), reader).toEqual([["zh-CN", chinese]]);
+      expect(flagged.textContent, reader).toMatch(new RegExp(`^${chinese} — .+`));
+      expect(flagged, "for the ghost it is dragged as").toHaveAttribute("data-flagged-name", chinese);
+      const plain = screen.getByTestId("prompt-option-instance:z2");
+      expect(plain.querySelector("[lang]"), reader).toBeNull();
+      expect(plain).not.toHaveAttribute("data-flagged-name");
+      cleanup();
+    }
+  });
+
+  it("R9598000 R1301 a flagged card drawn as a face hands its name to the ghost it is dragged as", () => {
+    const chinese = CHINESE["core-002"]?.name ?? "";
+    const options: PendingOption[] = [{ key: "instance:c1", label: "A card", defId: "core-002", chinese: true }];
+    render(<Prompt view={viewWith({ pending: pendingFor("discover", options) })} legal={[]} onAction={() => undefined} />);
+    const option = screen.getByTestId("prompt-option-instance:c1");
+    expect(option).toHaveAttribute("data-flagged-name", chinese);
+    expect(option.getAttribute("aria-label")).toContain(chinese);
   });
 });

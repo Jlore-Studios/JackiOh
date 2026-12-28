@@ -120,7 +120,7 @@
   padding: var(--space-2);
   border-radius: var(--radius-md);
   font-size: var(--type-sm);
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
   overflow-wrap: anywhere;
 }
 
@@ -356,7 +356,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
 }
 
 .bg-hint[data-refused="true"] {
@@ -404,7 +404,7 @@
   background: var(--bg-raised);
   font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
 }
 
 .bg-standing[data-self="true"] {

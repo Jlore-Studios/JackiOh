@@ -373,7 +373,7 @@
   color: var(--pal-white);
   font-size: max(var(--card-floor-mark), 8cqmin);
   font-weight: var(--weight-black);
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
   text-align: center;
 }
 

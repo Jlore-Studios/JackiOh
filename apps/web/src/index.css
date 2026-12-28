@@ -598,7 +598,7 @@ html {
 .stat-value {
   font-size: var(--type-3xl);
   font-weight: var(--weight-semibold);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   color: var(--text);
 }
 

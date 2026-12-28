@@ -238,13 +238,13 @@
   color: var(--text);
   font-size: var(--type-lg);
   font-weight: var(--weight-bold);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
 }
 
 .app-shell .tutorial-lesson__summary {
   color: var(--text-dim);
   font-size: var(--type-lg);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
 }
 
 .tutorial-lesson__chips {
@@ -286,7 +286,7 @@
   min-width: 0;
   color: var(--text-dim);
   font-size: var(--type-sm);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
 }
 
 .tutorial-lesson[data-status="completed"] .tutorial-lesson__status,
@@ -661,7 +661,7 @@
   color: var(--text);
   font-size: var(--type-lg);
   font-weight: var(--weight-bold);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
 }
 
 .app-shell .coach__text {
@@ -669,7 +669,7 @@
   margin: 0;
   color: var(--text);
   font-size: var(--type-md);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
 }
 
 .coach__actions {
@@ -762,7 +762,7 @@
    655 px (an iPhone's Safari with its toolbars is 664) and 3 from about 675. Expanded, the text
    takes at most `--coach-room` and scrolls past it, over the board. */
 .coach.coach--panel {
-  --coach-line: 18px;
+  --coach-line: max(18px, calc(var(--line-floor, 0) * var(--type-md)));
   --coach-lines: 3;
   --coach-room: 45vh;
   /* Over the board's edge, out of the page's flow; Coach.tsx sets `top` (under the HUD) or `bottom` (above the viewer's
@@ -941,7 +941,7 @@
    Expanded, the text takes a line more where the screen has room, over the board. */
 @media (orientation: landscape) and (max-height: 500px) {
   .coach.coach--panel {
-    --coach-line: 17px;
+    --coach-line: max(17px, calc(var(--line-floor, 0) * var(--type-md)));
     --coach-lines: 2;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "heading body actions";
@@ -971,7 +971,7 @@
 /* R3221000: over practice.css's `.app-shell .practice-result .dialog__title`, whatever the sheets' order. */
 .app-shell .practice-result.tutorial-result .dialog__title {
   font-size: var(--type-4xl);
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
 }
 
 .tutorial-result__seal {
@@ -1012,7 +1012,7 @@
   background: var(--bg-sunken);
   color: var(--text);
   font-size: var(--type-md);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -1045,7 +1045,7 @@
   padding: 0 0 0 16px;
   color: var(--text);
   font-size: var(--type-md);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
 }
 
 /* ---- tablets and phones: the path runs down the screen ----------------------------------- */

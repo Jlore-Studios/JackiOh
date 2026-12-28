@@ -156,7 +156,7 @@
   font-family: var(--font-text);
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   text-align: start;
   text-decoration: none;
   cursor: var(--cursor-glove-point, pointer);
@@ -231,7 +231,7 @@
   color: var(--tavern-text-dim);
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
 }
 
 .tavern.play-screen.play-hub .play-card__facts {

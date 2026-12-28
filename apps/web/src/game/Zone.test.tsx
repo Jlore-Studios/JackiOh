@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 import type { PlayerView, Row } from "@jackioh/shared";
 
+import { CHINESE } from "../cards/chinese.ts";
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -235,5 +236,23 @@ describe("R7770010 R7770011 a lane sigil and a bulwark are drawn on their zones"
     expect(marked("you", "backrow", 4)).toBeNull();
     expect(marked("opponent", "units", 3)).toBe("true");
     expect(marked("opponent", "units", 4)).toBeNull();
+  });
+});
+
+describe("R9598000 the language of a held zone's words", () => {
+  it("R9598000 R1301 the bubble marks a flagged card's name zh-CN, and an English card's not", () => {
+    const chinese = CHINESE["classicplus-012-8"]?.name ?? "";
+    expect(chinese).not.toBe("");
+    const marked = (flagged: boolean): (string | null)[][] => {
+      const held = { ...animated("p1"), ...(flagged ? { chinese: true as const } : {}) };
+      const view = baseView({ you: emptySide("p1", { units: [held, null, null, null, null], reserved: HELD_LANE_2 }) });
+      expect(heldTitle(view, "you", "backrow", 2)).toBe(`Held for ${flagged ? chinese : "Frostspatula"} to return`);
+      fireEvent.click(must(document.querySelector<HTMLElement>(".reserved-icon"), "the lock"));
+      const parts = [...screen.getByTestId(BADGE_BUBBLE_TESTID).querySelectorAll("[lang]")].map((part) => [part.getAttribute("lang"), part.textContent]);
+      cleanup();
+      return parts;
+    };
+    expect(marked(true)).toEqual([["zh-CN", chinese]]);
+    expect(marked(false)).toEqual([]);
   });
 });

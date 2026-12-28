@@ -1,6 +1,6 @@
 // #2107: the board's text takes its sizes from one type scale, typescale.css, and its faces from
 // fonts.css's four families. R8857001: so does every other sheet's, and its weights and tracking too; no
-// stylesheet states its own.
+// stylesheet states its own. R9598000: and a line height under what a language's marks need takes `--line-floor`.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -123,6 +123,49 @@ function ownWeights(css: string): string[] {
   for (const match of code.matchAll(/(?<![\w-])text-transform\s*:\s*([^;}]+)/g)) {
     const value = (match[1] ?? "").trim();
     if (!["none", "inherit", "uppercase"].includes(value)) found.push(`text-transform: ${value}`);
+  }
+  return found;
+}
+
+/** R9598000: `--line-floor`'s most, Thai's (fonts.css): a line this tall or taller holds every language's marks. */
+const LINE_ROOM = 1.5;
+const LINE_FLOOR = "var(--line-floor";
+
+/**
+ * R9598000: the lines of `css` a language's marks do not fit. A line height between 1 and LINE_ROOM takes `--line-floor`
+ * whatever its rule, since a box that clips may inherit it; one of 1 is a figure's or a glyph's, and takes it where its own
+ * rule cuts what stands outside its box. So does an `em` height that cuts its lines there, but for a square, a picture's.
+ */
+function shortLines(css: string): string[] {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, " ");
+  // A custom property stands for the floor when each of its values in the sheet takes it.
+  const floored = (value: string): boolean => {
+    if (value.includes(LINE_FLOOR)) return true;
+    const name = /^var\((--[a-z-]+)\)$/.exec(value)?.[1];
+    const values = name === undefined ? [] : [...code.matchAll(new RegExp(`${name}:\\s*([^;]+);`, "g"))].map((match) => match[1] ?? "");
+    return values.length > 0 && values.every((each) => each.includes(LINE_FLOOR));
+  };
+  const found: string[] = [];
+  for (const rule of code.matchAll(/\{([^{}]*)\}/g)) {
+    const body = rule[1] ?? "";
+    const before = code.slice(0, rule.index);
+    const selector = before.slice(Math.max(before.lastIndexOf("}"), before.lastIndexOf("{"), before.lastIndexOf(";")) + 1);
+    const valueOf = (property: string): string => new RegExp(`(?<![\\w-])${property}:\\s*([^;]+);`).exec(body)?.[1]?.trim() ?? "";
+    const clips = /(?<![\w-])(?:-webkit-)?(?:overflow(?:-[xy])?:\s*(?:hidden|clip)|line-clamp:\s*(?!none)|background-clip:\s*text)/.test(body);
+    const report = (property: string): number => found.push(`${selector.trim().replace(/\s+/g, " ")} { ${property}: ${valueOf(property)} }`);
+
+    const line = valueOf("line-height");
+    if (line !== "" && line !== "inherit" && !floored(line)) {
+      const [, size = "", unit = ""] = /^([\d.]+)([a-z]*)$/.exec(line) ?? [];
+      const [, type = "", typeUnit = ""] = /^([\d.]+)([a-z]+)$/.exec(valueOf("font-size")) ?? [];
+      // A length holds the marks when it is so many times the type, which only the same unit or `em` tells.
+      const ratio = unit === "" || unit === "em" ? Number(size || "NaN") : unit === typeUnit ? Number(size) / Number(type) : Number.NaN;
+      if (clips ? !(ratio >= LINE_ROOM) : unit === "" && ratio > 1 && ratio < LINE_ROOM) report("line-height");
+    }
+    for (const property of ["height", "max-height"]) {
+      const ems = Number(/^([\d.]+)em$/.exec(valueOf(property))?.[1] ?? "NaN");
+      if (clips && ems >= 1 && ems / Math.floor(ems) < LINE_ROOM && valueOf(property) !== valueOf("width")) report(property);
+    }
   }
   return found;
 }
@@ -304,5 +347,27 @@ describe("#2107 no one-off sizes or faces", () => {
     const components = files(join(SRC, "game"), ".tsx").filter((path) => !path.endsWith(".test.tsx"));
     expect(components.length).toBeGreaterThan(20);
     for (const path of components) expect(readFileSync(path, "utf8"), relative(SRC, path)).not.toMatch(/\bfont(?:Size|Family)\b|\bfont-(?:size|family)\b/);
+  });
+});
+
+describe("R9598000 every line has room for its language's marks", () => {
+  it("R9598000 no stylesheet sets a line a Thai or a Vietnamese mark is cut in", () => {
+    const floors = [...read("fonts.css").matchAll(/--line-floor: ([\d.]+);/g)].map((match) => Number(match[1]));
+    expect(Math.max(...floors)).toBe(LINE_ROOM);
+    const found = STYLED.flatMap((sheet) => shortLines(read(sheet)).map((rule) => `${sheet}: ${rule}`));
+    expect(found, "write max(<number>, var(--line-floor, 0)) (apps/web/README.md, Room for a language)").toEqual([]);
+  });
+
+  it("R9598000 the guard flags a tight line and a cut one, and passes a floored one, a figure's and a picture's", () => {
+    expect(shortLines(".a { line-height: 1.15; }")).toHaveLength(1);
+    expect(shortLines(".a { overflow: hidden; line-height: 1; }")).toHaveLength(1);
+    expect(shortLines(".a { background-clip: text; line-height: 1; }")).toHaveLength(1);
+    expect(shortLines(".a { overflow: hidden; font-size: 3cqh; line-height: 4.4cqh; }")).toHaveLength(1);
+    expect(shortLines(".a { --line: 18px; } .b { -webkit-line-clamp: 3; line-height: var(--line); }")).toHaveLength(1);
+    expect(shortLines(".a { overflow: hidden; max-height: 3.45em; }")).toHaveLength(1);
+    expect(shortLines(".a { overflow: hidden; line-height: max(1.15, var(--line-floor, 0)); max-height: calc(3em * max(1.15, var(--line-floor, 0))); }")).toEqual([]);
+    expect(shortLines(".a { --line: max(18px, calc(var(--line-floor, 0) * 14px)); } .b { overflow: hidden; line-height: var(--line); }")).toEqual([]);
+    expect(shortLines(".a { overflow: hidden; font-size: 2.9cqh; line-height: 4.6cqh; }")).toEqual([]);
+    expect(shortLines(".a { line-height: 1; } .b { line-height: 1.5; } .c { overflow: hidden; width: 2.75em; height: 2.75em; }")).toEqual([]);
   });
 });

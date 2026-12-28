@@ -236,7 +236,7 @@
   color: var(--tavern-parchment);
   font-size: var(--type-2xl);
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .practice-tier__tagline {
@@ -305,7 +305,7 @@
   max-width: 320px;
   color: var(--tavern-parchment, var(--pal-parchment));
   font-size: var(--type-md);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   cursor: var(--cursor-glove-point, pointer);
 }
 
@@ -946,7 +946,7 @@
   color: transparent;
   font-size: var(--type-5xl);
   font-weight: var(--weight-heavy);
-  line-height: 1;
+  line-height: max(1, var(--line-floor, 0));
   filter: drop-shadow(0 2px 0 color-mix(in srgb, var(--pal-black) 60%, transparent)) drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 45%, transparent));
 }
 

@@ -28,7 +28,7 @@
   font-style: italic;
   font-weight: var(--weight-heavy);
   letter-spacing: var(--tracking-wide);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   pointer-events: auto; /* a tap opens its note (#6988); the card's own press still follows it */
   animation: jk-spent-drift calc(2.4s * var(--anim-scale, 1)) var(--ease-in-out) infinite alternate;
   animation-play-state: var(--loop-play, running);

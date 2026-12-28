@@ -320,7 +320,7 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
       "min-height: 0;",
       "padding: var(--space-1) var(--space-4);",
       "border-radius: var(--radius-sm);",
-      "line-height: 1.2;",
+      "line-height: max(1.2, var(--line-floor, 0));",
       "white-space: nowrap;",
       "pointer-events: auto;",
       "font-weight: var(--weight-bold);",

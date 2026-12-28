@@ -75,7 +75,7 @@
   font-family: var(--font-text);
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   text-align: start;
   outline: none;
   animation: settings-pop calc(180ms * var(--anim-scale)) ease-out;
@@ -189,7 +189,7 @@
   margin: -3px 0 8px;
   max-width: 34ch;
   font-size: var(--type-sm);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   color: var(--text-dim);
 }
 
@@ -273,7 +273,7 @@
   margin: 0;
   overflow: hidden;
   font-size: var(--type-sm);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   color: var(--text-dim);
 }
 
@@ -558,7 +558,7 @@
 .settings-sync__text {
   margin: 0;
   font-size: var(--type-sm);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   color: var(--text-dim);
 }
 

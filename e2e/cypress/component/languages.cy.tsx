@@ -319,22 +319,29 @@ describe("R9598000 the scripts English does not share", () => {
     return broken;
   }
 
-  it("R9598000 a Thai, a Japanese, a Korean and a Vietnamese card fit", () => {
-    const def = must(
+  const plainUnit = (): CardDef =>
+    must(
       DEFS.find(({ type, base }) => type === "Unit" && base.text !== "" && !base.text.includes("{") && base.text.length < 60),
       "a plain unit",
     );
+
+  /** Has the page speak `locale`, with `tag`'s sample as `def`'s words. */
+  async function speakSample(tag: Sample, locale: Locale, def: CardDef): Promise<void> {
+    const { name, text } = SAMPLES[tag];
+    const cards = { locale, cards: { [def.id]: { name, base: text, radiant: text } } };
+    await loadLanguage(locale, { sentences: {}, cards: { [locale]: () => Promise.resolve(cards) } });
+    setLocaleForTests(locale, {});
+    document.documentElement.lang = tag;
+  }
+
+  it("R9598000 a Thai, a Japanese, a Korean and a Vietnamese card fit", () => {
+    const def = plainUnit();
     cy.viewport(1280, 700);
     for (const tag of ["th", "ja", "ko", "vi"] as const) {
       // Japanese is no language of the game yet, so its words come under a tag that is and the page says what they are.
       const locale: Locale = tag === "ja" ? "es" : tag;
-      const { name, text } = SAMPLES[tag];
-      cy.wrap(null).then(async () => {
-        const cards = { locale, cards: { [def.id]: { name, base: text, radiant: text } } };
-        await loadLanguage(locale, { sentences: {}, cards: { [locale]: () => Promise.resolve(cards) } });
-        setLocaleForTests(locale, {});
-        document.documentElement.lang = tag;
-      });
+      const { name } = SAMPLES[tag];
+      cy.wrap(null).then(() => speakSample(tag, locale, def));
       for (const { width, clampAllowed } of FIT_BOXES) {
         cy.mount(<Faces key={`${tag}-${String(width)}`} defs={[def]} width={width} />);
         cy.get(".card-name").should("have.text", name);
@@ -351,6 +358,50 @@ describe("R9598000 the scripts English does not share", () => {
       }
     }
   });
+
+  for (const viewport of VIEWPORTS) {
+    it(`R9598000 a dragged Thai or Vietnamese card's ghost gives each line its marks' room on a ${viewport.label}`, () => {
+      const def = plainUnit();
+      cy.viewport(viewport.width, viewport.height);
+      for (const tag of ["th", "vi"] as const) {
+        cy.wrap(null).then(() => speakSample(tag, tag, def));
+        cy.mount(
+          <CatalogContext.Provider key={tag} value={lookupFromDefs(CATALOG)}>
+            <div className="app-shell app-shell--wide">
+              <Game
+                view={baseView({ you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: def.id })] }) })}
+                legal={[{ type: "play", instanceId: "h1", zone: { row: "units", lane: 3 } }]}
+                onAction={() => undefined}
+              />
+            </div>
+          </CatalogContext.Provider>,
+        );
+        cy.get('[data-testid="hand-card-h1"]').then(($card) => {
+          const held = must($card[0], "the card");
+          const { left, top, width, height } = held.getBoundingClientRect();
+          const [x, y] = [left + width / 2, top + height / 2];
+          const at = { pointerId: 1, button: 0, bubbles: true, cancelable: true };
+          held.dispatchEvent(new PointerEvent("pointerdown", { ...at, clientX: x, clientY: y }));
+          window.dispatchEvent(new PointerEvent("pointermove", { ...at, clientX: x, clientY: y - 60 }));
+        });
+        cy.get(".drag-ghost-name").should("have.text", SAMPLES[tag].name);
+        cy.get(".drag-ghost-name, .drag-ghost-text").should(($parts) => {
+          expect($parts).to.have.length(2);
+          for (const part of $parts.get()) {
+            const style = getComputedStyle(part);
+            const line = Number.parseFloat(style.lineHeight);
+            const room = part.clientHeight - Number.parseFloat(style.paddingTop) - Number.parseFloat(style.paddingBottom);
+            const what = `${tag} ${part.className}`;
+            expect(line / Number.parseFloat(style.fontSize), `${what}: line height`).to.be.at.least(must(LINE_FLOOR[tag], tag) - 0.01);
+            // It ends on a whole line: the last one is not cut through its marks.
+            expect(Math.abs(room / line - Math.round(room / line)) * line, `${what}: ${String(room)}px of ${String(line)}px lines`).to.be.lessThan(1);
+          }
+        });
+        evidenceShot(`languages/ghost-${tag}-${viewport.label}`, { capture: "viewport" });
+        cy.window().then((win) => win.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1 })));
+      }
+    });
+  }
 });
 
 describe("R9598000 the picker's list and the measure itself", () => {

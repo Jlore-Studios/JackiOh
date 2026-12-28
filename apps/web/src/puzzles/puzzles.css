@@ -192,7 +192,7 @@
   color: var(--goal-tint);
   font-size: var(--type-xs);
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .goal-placard .goal-placard__title {
@@ -200,14 +200,14 @@
   font-family: var(--font-display);
   font-size: var(--type-xl);
   font-weight: var(--weight-bold);
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
 }
 
 .goal-placard__rule {
   grid-area: rule;
   color: var(--text-dim);
   font-size: var(--type-sm);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
 }
 
 .goal-placard__tally {
@@ -230,7 +230,7 @@
 
 .goal-placard__label {
   font-size: var(--type-sm);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
 }
 
 /* The board's name, read by a screen reader and never drawn, as board.css's `.game-heading` is. */
@@ -269,7 +269,7 @@
   .goal-placard__rule,
   .goal-placard__label {
     font-size: var(--type-xs);
-    line-height: 1.2;
+    line-height: max(1.2, var(--line-floor, 0));
   }
 
   .goal-placard__tally {
