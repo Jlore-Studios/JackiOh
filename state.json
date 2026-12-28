@@ -40361,6 +40361,8 @@
       }
     },
     "9840": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T07:01:19Z",
@@ -40374,8 +40376,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shop and Rush clocks warn like the match clock in their last seconds\"} -->\n- ## What changed\n- - [ShopClock.tsx](/home/runner/work/_temp/work/item-9823/apps/web/src/battlegrounds/ShopClock.tsx) feeds its already-computed `left` (null when no phase clock runs) to `useTurnClockAlarm` with the match clock's hidden-tab boolean, and to `useRopeBuzz` with `own` set while a deadline stands. Hooks s\u2026\n- - [RushClock.tsx](/home/runner/work/_temp/work/item-9823/apps/web/src/puzzles/RushClock.tsx) feeds `deadline - now` to the same two hooks with `own` unconditional; `data-urgent` markup untouched.\n- - New [ShopClock.test.tsx](/home/runner/work/_temp/work/item-9823/apps/web/src/battlegrounds/ShopClock.test.tsx) (6 tests) and [RushClock.test.tsx](/home/runner/work/_temp/work/item-9823/apps/web/src/puzzles/RushClock.test.tsx) (6 tests): exact beat schedules against a recording engine, mute silenc\u2026\n- No config, setting, ruling, or note changed: the shop's 10 s window yields ticks-only and the Rush's 30 s window the full heartbeat-then-tick schedule from the alarm's existing windows, and `spec check` passes with no `proven_in` edit.\n- ## How tested\n- - `pnpm --dir apps/web test src/battlegrounds/ShopClock.test.tsx` \u2014 6 passed (first run caught two of my own test bugs: a null-deadline query hitting a still-mounted render, and a source check matching the watcher's doc comment; both fixed, reran green).\n- - `pnpm --dir apps/web test src/puzzles/RushClock.test.tsx` \u2014 6 passed.\n- - Existing suites unmodified: clockAlarm (22), ropeBuzz (8), Clock (47), battlegrounds screens (63), Rush (44) \u2014 all passed; full `src/battlegrounds src/puzzles` dirs (387 passed) and `src/together src/shell src/haptics src/audio` dirs (1828 passed, 6 pre-existing skips).\n- - `pnpm --dir apps/web typecheck` clean, eslint on all four files clean, `cargo fmt --check` clean, `cargo jackioh spec check` ok (4516 rulings), `cargo jackioh patches check` ok. Working tree holds exactly the four intended files.\n- - One environment note: typecheck aborts under node's default heap on this machine (exit 134) and passes with `NODE_OPTIONS=--max-old-space-size=8192`; pre-existing and unrelated.\n- ## Decisions the issue left open\n- - Hooks in the two clock components rather than their screens, so solo/battle Rush and shop/combat are all covered by two edits; the screen-level alternative would have tripled the wiring.\n- - `own` unconditional on both clocks: a shop phase and a Rush run are always the viewer's own stake, so seat-gating would only reintroduce the silence.\n- - No new `BoardScope` providers: unmounting the screen stops future beats; the at-most-one already-booked lookahead cue is accepted, matching the existing fallback behavior.\n- - Source tripwires check import/call forms rather than bare hook names, because `WatchClock`'s header comment names the hooks in prose.\n- A reviewer should look twice at the hidden-tab boolean copy and the null-reset re-arm path in `ShopClock`, since those carry the R506 and once-per-phase guarantees.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9823 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9823/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9823,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T07:45:12Z",
         "from_run": "52244245241",
         "gates": [
           {
@@ -40494,7 +40499,14 @@
         "source": "build",
         "until": "2026-12-28T08:11:46Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-28T07:41:46Z",
+      "run_id": "pending:5012815e-1798443871",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T07:45:12Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40508,9 +40520,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T07:44:17Z",
+    "at": "2026-12-28T07:45:12Z",
     "url": "",
-    "what": "review #9839 on claude-7"
+    "what": "review #9840 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-28T07:18:18Z",
