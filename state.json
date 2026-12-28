@@ -63608,7 +63608,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9771": {
+        "at": "2026-12-28T02:33:01Z",
+        "why": "Confirmed on main: Hard never plays 052 base/Radiant or 053 Radiant despite affordable+playable turns (sweep-2026-12-26.md:514-519) while Easy plays the same faces well, and giga_hand.rs still describes the pre-#9280 (4) Tribute-1 Airblast Drill."
+      }
+    },
     "auto_approved": [
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
