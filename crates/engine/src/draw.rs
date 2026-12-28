@@ -88,46 +88,49 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
     add_to_hand_at(sink, instance, None)
 }
 
-/// R8190005: a Warhero Token reaching a hand undrawn may become a Tag, off its side stream (R8190000); a
-/// catalog without the Tag rolls nothing. Never one with a card fused into it (R9455000): the swap would lose it.
-fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
-    if instance.def_id != crate::config::WARHERO_TOKEN_DEF_ID
-        || matches!(instance.zone, Zone::Library { .. })
-        || crate::catalog::find_def(Some(&*sink.state), crate::config::WARHERO_TAG_DEF_ID).is_none()
-    {
+/// R8190000: `instance` may become `rare`, off its side stream; a catalog without `rare` rolls nothing.
+fn swap_for_rare(sink: &mut EngineSink, instance: &mut CardInstance, rare: &str, stream: &str, odds: i32) {
+    if crate::catalog::find_def(Some(&*sink.state), rare).is_none() {
         return;
     }
     let key = format!("{}:{}", instance.id, sink.rng.cursor());
-    let odds = crate::config::WARHERO_TAG_ODDS_DENOMINATOR;
-    if crate::rng::rare_side_roll(&sink.state.seed, crate::config::WARHERO_TAG_STREAM, &key, odds) {
-        instance.def_id = crate::config::WARHERO_TAG_DEF_ID.to_string();
-        crate::texts::note_text(sink.state, &instance.def_id);
+    if crate::rng::rare_side_roll(&sink.state.seed, stream, &key, odds) {
+        instance.def_id = rare.to_string();
+        crate::texts::note_text(sink.state, rare);
     }
 }
 
-/// R8566018: a Drone Core reaching a hand undrawn may become a Drone Core XXX (R8190000).
-fn replace_drone_core(sink: &mut EngineSink, instance: &mut CardInstance) {
-    use crate::config::{DRONE_CORE_XXX_DEF_ID, DRONE_CORE_XXX_ODDS_DENOMINATOR, DRONE_CORE_XXX_STREAM};
-    if instance.def_id == DRONE_CORE_XXX_DEF_ID
-        || matches!(instance.zone, Zone::Library { .. })
-        || crate::catalog::find_def(Some(&*sink.state), DRONE_CORE_XXX_DEF_ID).is_none()
+/// The rare swaps of a card reaching a hand undrawn.
+fn roll_rare_swaps(sink: &mut EngineSink, instance: &mut CardInstance) {
+    use crate::config::{
+        DRONE_CORE_XXX_DEF_ID, DRONE_CORE_XXX_ODDS_DENOMINATOR, DRONE_CORE_XXX_STREAM, WARHERO_TAG_DEF_ID,
+        WARHERO_TAG_ODDS_DENOMINATOR, WARHERO_TAG_STREAM, WARHERO_TOKEN_DEF_ID,
+    };
+    if matches!(instance.zone, Zone::Library { .. }) {
+        return;
+    }
+    // R8190005: never one with a card fused into it (R9455000): the swap would lose it.
+    if instance.def_id == WARHERO_TOKEN_DEF_ID {
+        swap_for_rare(
+            sink,
+            instance,
+            WARHERO_TAG_DEF_ID,
+            WARHERO_TAG_STREAM,
+            WARHERO_TAG_ODDS_DENOMINATOR,
+        );
+    }
+    // R8566018.
+    if instance.def_id != DRONE_CORE_XXX_DEF_ID
+        && crate::catalog::find_def(Some(&*sink.state), &instance.def_id)
+            .is_some_and(|def| def.tags.contains(&crate::wire::Tag::DroneCore))
     {
-        return;
-    }
-    let is_drone_core = crate::catalog::find_def(Some(&*sink.state), &instance.def_id)
-        .is_some_and(|def| def.tags.contains(&crate::wire::Tag::DroneCore));
-    if !is_drone_core {
-        return;
-    }
-    let key = format!("{}:{}", instance.id, sink.rng.cursor());
-    if crate::rng::rare_side_roll(
-        &sink.state.seed,
-        DRONE_CORE_XXX_STREAM,
-        &key,
-        DRONE_CORE_XXX_ODDS_DENOMINATOR,
-    ) {
-        instance.def_id = DRONE_CORE_XXX_DEF_ID.to_string();
-        crate::texts::note_text(sink.state, &instance.def_id);
+        swap_for_rare(
+            sink,
+            instance,
+            DRONE_CORE_XXX_DEF_ID,
+            DRONE_CORE_XXX_STREAM,
+            DRONE_CORE_XXX_ODDS_DENOMINATOR,
+        );
     }
 }
 
@@ -157,8 +160,7 @@ pub fn add_to_hand_at(
         crate::zones::report_graveyard_landing(sink, instance, landed);
         return AddToHandOutcome::Burned;
     }
-    replace_warhero_token(sink, instance);
-    replace_drone_core(sink, instance);
+    roll_rare_swaps(sink, instance);
     crate::zones::move_to_zone(
         sink.state,
         instance,
