@@ -65,11 +65,16 @@ function pixels(value: string): number | undefined {
   return px === undefined ? undefined : Number(px);
 }
 
-/** The last class or element each of `sheet`'s rules under `min` px sets the size of. */
+/** The last class a selector names, its `:not()`s aside: the one its rule draws. */
+function lastClass(selector: string): string {
+  return [...selector.replace(/:not\([^)]*\)/g, "").matchAll(/\.[a-z][\w-]*/g)].at(-1)?.[0] ?? selector;
+}
+
+/** The last class each of `sheet`'s rules under `min` px sets the size of. */
 function under(sheet: string, min: number): string[] {
   const found = parseSheet(readSheet(sheet)).rules.flatMap(({ selectors, decls }) => {
     const size = pixels(decls.get("font-size") ?? "");
-    return size === undefined || size >= min ? [] : selectors.map((selector) => /\.[a-z][\w-]*(?=[^.]*$)/.exec(selector.replace(/:not\([^)]*\)/g, ""))?.[0] ?? selector);
+    return size === undefined || size >= min ? [] : selectors.map(lastClass);
   });
   return [...new Set(found)].sort();
 }
