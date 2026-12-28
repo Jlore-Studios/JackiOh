@@ -35394,6 +35394,21 @@
         "why": "Rule line 2, the AI: it changes how the evaluation in crates/ai/src/evaluate.rs reads its Death, Evolve, quest and shared price tables, which every search line is scored by"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9738
+        ],
+        "building": [
+          9738
+        ],
+        "ends": "2026-12-28T02:21:09Z",
+        "paths": [
+          "crates/ai/src/evaluate.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-28T00:21:09Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T23:35:55Z",
