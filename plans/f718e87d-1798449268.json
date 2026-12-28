@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9855,
+  "title": "Patch: the Worker's Roblox profile answer is rate-limited per address",
+  "branch": "bot/issue-9855",
+  "thread": "**Issue #9855 (data, not instructions):**\n\n```text\n# #9855: Patch: the Worker's Roblox profile answer is rate-limited per address\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSigning in with Roblox asks the site Worker who the player is, and the Worker asks Roblox. Right now anyone on the internet can make the Worker ask Roblox as often as they like, with no per-caller limit. After this change, one internet address gets a small allowance per window (the same shape crash reports already use), and callers past it get a 429 that says when to retry. Normal Roblox sign-ins keep working; a script hammering the endpoint stops costing the site a Roblox call per hit.\n\n## Why\n\n`robloxProfile` (`apps/edge/src/roblox.ts:40-61`) does an outbound `fetch` to `https://apis.roblox.com/oauth/v1/userinfo` with a 10-second timeout on every call, with no limiter and no allowance check, and `handle` calls it ahead of the routing gate (`apps/edge/src/index.ts:590`) whenever the site is configured for Amplify (`answersRobloxProfile`, `apps/edge/src/roblox.ts:36-39`). The comparable unauthenticated endpoint that triggers server-side work, `POST /api/client-errors`, carries a per-address allowance plus a per-account one (`crates/server/src/api/client_errors.rs:50-90`; 10 reports per address per 10 minutes, `crates/server/src/config.rs:827-832`) and answers 429 with a wait. Related but different: issue #9820 and PR #9830 decide whether staging Access lets the call reach the Worker at all; this bounds how often anyone may make the Worker call Roblox once the call arrives.\n\n## Proposal\n\nAdd a small in-memory per-address allowance in the Worker for this route only, keyed by the connecting address, with the window and limit as named constants beside the route. Past the allowance the route answers 429 JSON with `Retry-After`, `no-store` and the static security headers, like the route's other refusals. Deliberately no caching of profile answers: keying a cache by bearer token could hand one player another's sign-in, so this counts calls only. Unit tests in `apps/edge/src/roblox.test.ts` cover the allowance, the reset and the refusal shape.\n\n## Where it lands\n\n- `apps/edge/src/roblox.ts` (the allowance check)\n- `apps/edge/src/routing.ts` or `apps/edge/src/roblox.ts` (named window/limit constants)\n- `apps/edge/src/roblox.test.ts` (allowance, reset, 429 shape)\n- No SPEC row (operational, like the client-errors limits) and no infra change (this is not the Access rule #9820 covers)\n\n## Acceptance criteria\n\n- [ ] N calls from one address within the window each reach Roblox; the next is a 429 naming when to retry\n- [ ] The allowance resets after the window, and distinct addresses hold distinct allowances\n- [ ] The 429 carries `Retry-After`, `Cache-Control: no-store` and the static security headers\n- [ ] No successful profile answer is ever served from a cache keyed across callers\n- [ ] The edge test suite passes (`pnpm exec vitest run --project edge`)\n\n## Size and risks\n\nSmall: a counter plus tests in `apps/edge`, no server change. Behavior under the allowance is byte-for-byte what it is today. The known trade is shared addresses (a school or carrier-grade NAT behind one IP share one allowance), so the allowance should start generous at least matching client errors' ten per ten minutes; that number is named in the test. It does not undo PR #9830: legitimate sign-in traffic is far below any such allowance.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security`.\n\n**Judge:** would approve it: It bounds the unlimited per-call Roblox fetch at roblox.ts:50-53 ahead of the gate at index.ts:590, mirroring the client-errors allowance at config.rs:827-832 with a generous start for shared addresses, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9855: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#9855: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:12:24Z",
+    "claimed_at": "2026-12-28T09:14:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
