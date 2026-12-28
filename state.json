@@ -43613,6 +43613,13 @@
     "9935": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T14:38:14Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no line of the rule holds: nothing in the repository changes, a person dismisses the alert"
+      },
       "kind": "build",
       "live": "building",
       "owner": "claude-8",
