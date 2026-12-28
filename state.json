@@ -3421,6 +3421,33 @@
         "why": "no hard line holds: a text-only client change of 7 files (two sentences, two locale files, three tests), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10069,
+          10068,
+          10051,
+          10048,
+          10044,
+          10035,
+          10030,
+          10025,
+          10020,
+          10010,
+          10019,
+          10041
+        ],
+        "building": [
+          10019,
+          10041
+        ],
+        "ends": "2026-12-29T00:04:02Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/game/placeWords.test.ts"
+        ],
+        "since": "2026-12-28T22:04:02Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-28T21:06:15Z",
