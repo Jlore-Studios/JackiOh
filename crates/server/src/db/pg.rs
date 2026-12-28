@@ -10365,6 +10365,24 @@ pub async fn daily_lock_account(t: &mut PgTx<'_>, profile_id: &str) -> Result<()
     Ok(())
 }
 
+/// R9592000: one lock per mode and days per move, transaction-scoped like `daily_lock_account`, under
+/// its own key so a seek of one mode and time never waits on another's; a seek of any format pick takes
+/// the same one, since different picks can pair (R6370000). The caller's transaction already runs as
+/// them, so no `run_as`: restamping it would move the later reads to another role.
+pub async fn daily_lock_seeks(
+    t: &mut PgTx<'_>,
+    mode: QueueMode,
+    per_move_days: i32,
+) -> Result<(), StoreError> {
+    let key = format!("jackioh.daily.seeks:{}:{per_move_days}", literal(&mode)?);
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(key)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    Ok(())
+}
+
 // daily invites
 
 /// Two statements in the caller's transaction: the key's lapsed open row (if any) is marked expired, then

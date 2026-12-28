@@ -3716,6 +3716,15 @@ impl Tx<'_> {
         dispatch!(self, daily_lock_account(profile_id))
     }
 
+    /// R9592000: locks the mode and days per move's seeks to the transaction's end, so two seeks at once
+    /// open in turn: the second's peek, a statement of its own after the lock, sees what the first's
+    /// opening transaction committed (Postgres: an advisory lock; the fake runs one at a time). The key
+    /// names no format pick, since different picks can pair (R6370000). Taken after
+    /// [`Tx::daily_lock_account`], never across `prepare_between`.
+    pub async fn daily_lock_seeks(&mut self, mode: QueueMode, per_move_days: i32) -> StoreResult<()> {
+        dispatch!(self, daily_lock_seeks(mode, per_move_days))
+    }
+
     // daily invites
 
     /// One of the same key (challenge: sender and friend; seek: sender, mode, days per move) open but lapsed
