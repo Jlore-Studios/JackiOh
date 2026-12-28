@@ -5,7 +5,7 @@
 export const LOCAL_BOT_STRENGTHS = [2, 3, 4] as const;
 
 /** How often the shop's clock is drawn again. */
-export const CLOCK_TICK_MS = 250;
+export const CLOCK_TICK_MS = 1_000;
 
 /** From this many seconds left the clock is drawn urgent. */
 export const CLOCK_URGENT_SECONDS = 10;

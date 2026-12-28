@@ -1,6 +1,6 @@
 // The emote UI (ui.tsx): what a shown emote draws (R644) and the two menus (issue §2, §5, R643's grey-out).
 
-import { StrictMode, useState, type ReactElement } from "react";
+import { Profiler, StrictMode, useState, type ReactElement } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,6 +25,7 @@ import { at } from "../test/stubServer.ts";
 import { EmojiArt, EMOJI_LABEL } from "./EmojiArt.tsx";
 import { EMOTE_MENU_EDGE_PX, EMOTE_MENU_TICK_MS } from "./config.ts";
 import { DEFAULT_EMOTE_HAND } from "./hand.ts";
+import { EMOTE_COOLDOWN_MS } from "../wire/emotes.ts";
 import { EmoteMenu, EmoteShow, MuteMenu, VOICE_LABEL, arcDrop, menuShift } from "./ui.tsx";
 import type { EmoteShow as EmoteShowState } from "./session.ts";
 
@@ -220,7 +221,7 @@ describe("R3205000 the picker's countdown rests while the tab is hidden", () => 
     });
     expect(shownWait()).toBe("3");
     act(() => {
-      vi.advanceTimersByTime(EMOTE_MENU_TICK_MS * 4);
+      vi.advanceTimersByTime(EMOTE_MENU_TICK_MS);
     });
     expect(shownWait()).toBe("2");
   });
@@ -280,6 +281,68 @@ describe("R3205000 the picker's countdown rests while the tab is hidden", () => 
     });
 
     expect(gate).toHaveBeenCalledTimes(reads);
+  });
+});
+
+describe("the emote menu's repaint pace", () => {
+  const WINDOW_MS = 10_000;
+  /** Finer than the pace, so no tick shares a step with another. */
+  const STEP_MS = 250;
+
+  /** Fake time in small steps, each its own `act`: one `act` would batch every tick into a single commit. */
+  function advance(ms: number): void {
+    for (let spent = 0; spent < ms; spent += STEP_MS) {
+      act(() => {
+        vi.advanceTimersByTime(STEP_MS);
+      });
+    }
+  }
+
+  it("an open menu repaints once a second", () => {
+    vi.useFakeTimers();
+    let commits = 0;
+    render(
+      <Profiler id="emote-menu" onRender={() => (commits += 1)}>
+        <EmoteMenu side="you" hand={HAND} gate={() => OPEN} onPick={noop} onClose={noop} />
+      </Profiler>,
+    );
+    const settled = commits;
+    advance(WINDOW_MS);
+    const repainted = commits - settled;
+    expect(repainted).toBe(WINDOW_MS / EMOTE_MENU_TICK_MS);
+    expect(repainted).toBeLessThanOrEqual(10);
+  });
+
+  it("the menu un-greys within a second of the cooldown ending", () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    const gate = (): EmoteGate => {
+      const elapsed = Date.now() - start;
+      return elapsed >= EMOTE_COOLDOWN_MS
+        ? { ok: true, sentAt: [] }
+        : { ok: false, retryAfterMs: EMOTE_COOLDOWN_MS - elapsed, sentAt: [start] };
+    };
+    const onPick = vi.fn();
+    render(<EmoteMenu side="you" hand={HAND} gate={gate} onPick={onPick} onClose={noop} />);
+    const limited = (): boolean => screen.getByTestId("emote-thanks").hasAttribute("data-limited");
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(limited()).toBe(true);
+    // 1.25 s: just before the 1.5 s cooldown ends, still grey.
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(limited()).toBe(true);
+    // 2.5 s: the 2 s tick caught the ended cooldown, within a second of it.
+    act(() => {
+      vi.advanceTimersByTime(1_250);
+    });
+    expect(limited()).toBe(false);
+    // A press after the un-grey sends again: the slower repaint held nothing back.
+    fireEvent.click(screen.getByTestId("emote-thanks"));
+    expect(onPick).toHaveBeenCalledWith("thanks");
   });
 });
 
