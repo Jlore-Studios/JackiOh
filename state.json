@@ -38817,6 +38817,7 @@
       "run_id": "52248281073",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1725,
       "started_at": "2026-12-28T07:29:48Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66596,9 +66597,33 @@
         "title": "Patch: a first-time visitor gets the game in their own language, or is offered it",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a13069481cd50cb464a066bdd0639c343dc7b313",
+        "issue": 9800,
+        "merged_at": "2026-12-28T08:57:35Z",
+        "n": 1725,
+        "pr": 9818,
+        "queued_at": "2026-12-28T08:57:35Z",
+        "sha": "8709ea973dd9dcbf29e5c8b1eaee8621af8ebc53",
+        "status": "queued",
+        "title": "Patch: hit markers carry the card that caused them, and the legibility floors rise",
+        "tries": 0
       }
     ],
-    "count": 1724
+    "count": 1725
   },
   "statistics": {
     "at": "2026-12-28T08:49:51Z"
