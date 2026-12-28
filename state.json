@@ -41715,10 +41715,10 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-28T16:44:28Z",
-        "built_by": "",
+        "at": "2026-12-28T19:33:02Z",
+        "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "4d9a74ed4a6f9cddf13d77e35958b30b281083f2"
+        "sha": "d2b06ebaa7a2a09b51b3d11c9394542f4ee2f86a"
       },
       "cross_rounds": 0,
       "died": 0,
