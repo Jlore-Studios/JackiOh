@@ -395,11 +395,6 @@ fn r9596000_each_check_catches_a_bad_entry() {
         ),
         (
             "es",
-            "cards:\n  core-076:\n    base: Reminisce.\n    radiant: Reminisce.",
-            "names Reminisce but not as \"Reminisce\", as Radiant",
-        ),
-        (
-            "es",
             "cards:\n  core-076:\n    base: \"Reminisce.\"\n    previews:\n      as it holds: x",
             "is in no face",
         ),
@@ -415,6 +410,27 @@ fn r9596000_each_check_catches_a_bad_entry() {
         .err()
         .unwrap_or_default();
     assert!(misspelled.contains("unknown field `nombre`"), "{misspelled}");
+}
+
+/// R9602000: a face links the cards its English links, a Radiant one as Radiant, by a name that may be plural.
+#[test]
+fn r9602000_a_face_names_the_cards_its_english_links() {
+    let of = |radiant: &str| -> Vec<String> {
+        let yaml = format!(
+            "terms:\n  radiantName: \"{{name}} Radiante\"\ncards:\n  core-076:\n    base: Reminisce.\n    radiant: {radiant}."
+        );
+        let source = parse("es", &yaml).expect("a language");
+        problems("es", &source)
+            .into_iter()
+            .filter(|line| line.contains("names Reminisce"))
+            .collect()
+    };
+    assert_eq!(of("Dos Reminisces Radiantes"), Vec::<String>::new());
+    let [plain] = of("Reminisce").try_into().expect("one problem");
+    assert!(
+        plain.ends_with("names Reminisce but not as \"Reminisce\", as Radiant"),
+        "{plain}"
+    );
 }
 
 /// A card or glossary change leaves every language's file sound: here core-076 without the preview label its
