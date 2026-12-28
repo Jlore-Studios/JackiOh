@@ -41135,7 +41135,7 @@
       }
     },
     "9869": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -41155,16 +41155,16 @@
           "where": "crates/server/tests/api/puzzles_battles.rs:1092"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-28T11:17:35Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52281657445",
+      "run_id": "pending:6e22b294-1798456851",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-28T11:04:52Z",
+      "started_at": "2026-12-28T11:21:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41977,9 +41977,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T11:20:38Z",
+    "at": "2026-12-28T11:21:27Z",
     "url": "",
-    "what": "review #9843 on claude-7"
+    "what": "revise #9869 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T10:50:09Z",
