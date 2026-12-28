@@ -1,4 +1,4 @@
-/* A menu's plaque (R9987001): a name in the display face, dark on ivory, with an emblem before it, a line under it or a
+/* A menu's plaque (R9987001): a name in the display face, white on charcoal, with an emblem before it, a line under it or a
    tag at its end where a screen has one. Its skin is `button-plaque`'s (buttons.css); this sheet is its layout alone. */
 
 .button-plaque {
@@ -27,15 +27,15 @@
   flex: none;
   width: 28px;
   height: 28px;
-  fill: color-mix(in srgb, var(--pal-brass-500) 28%, transparent);
-  stroke: var(--plaque-ink-soft);
+  fill: color-mix(in srgb, var(--pal-brass-300) 16%, transparent);
+  stroke: var(--pal-brass-300);
   stroke-width: 1.6;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .plaque__pip {
-  fill: var(--plaque-ink-soft);
+  fill: var(--pal-brass-300);
   stroke: none;
 }
 
@@ -64,10 +64,7 @@
 /* A reset, or a count that waits on the player. */
 .plaque__tag {
   flex: none;
-  padding: var(--space-1) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--pal-red-600) 45%, var(--pal-lacquer-900));
-  color: var(--pal-ivory);
+  color: var(--pal-brass-300);
   font-size: var(--type-md);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;

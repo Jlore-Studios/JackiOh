@@ -11,13 +11,11 @@ import { cssFiles, tokenLines } from "./test/sourceFiles.ts";
 const SRC = dirname(fileURLToPath(import.meta.url));
 
 /** A new color raises this in the same change, in plain sight. */
-const PALETTE_MAX = 44;
+const PALETTE_MAX = 43;
 /** WCAG 2.2 AA's contrast for text (1.4.3). */
 const AA_TEXT_CONTRAST = 4.5;
 /** WCAG AAA for body text. */
 const AAA_TEXT_CONTRAST = 7;
-/** How much more red than blue the plaques' white may hold, of 255: parchment holds 48. */
-const IVORY_WARMTH_MAX = 16;
 /** R5012000: the Tailwind defaults palette.css held before #5012; none comes back. */
 const TAILWIND_DEFAULTS = [
   "#6b7280",
@@ -200,15 +198,23 @@ describe("#2105 the palette", () => {
 });
 
 describe("R9987001 a menu's plaque", () => {
-  it("R9987001 its words and its softer line are far past readable on ivory, and ivory is the lightest face but white", () => {
-    const face = luminance(resolved("buttons.css", "--plaque-face") ?? "");
-    for (const ink of ["--plaque-ink", "--plaque-ink-soft"]) {
-      expect(contrast(face, luminance(resolved("buttons.css", ink) ?? "")), ink).toBeGreaterThanOrEqual(AAA_TEXT_CONTRAST);
+  it("R9987001 is quiet charcoal: its words are far past readable on it, and none of the primary's gold is in its face", () => {
+    const css = read("buttons.css");
+    /** A token that mixes a share of white into the darkest wood, as its hex-free luminance. */
+    const mixed = (token: string): number => {
+      const share = new RegExp(`${token}: color-mix\\(in srgb, var\\(--pal-white\\) (\\d+)%, var\\(--pal-wood-900\\)\\);`).exec(css)?.[1];
+      expect(share, `${token} mixes white into the wood`).toBeDefined();
+      return luminance(PALETTE.get("--pal-white") ?? "", PALETTE.get("--pal-wood-900"), Number(share) / 100);
+    };
+    const inks = { "--plaque-ink": luminance(resolved("buttons.css", "--plaque-ink") ?? ""), "--plaque-ink-soft": mixed("--plaque-ink-soft"), "the tag's --pal-brass-300": luminance(PALETTE.get("--pal-brass-300") ?? "") };
+    for (const face of ["--plaque-face", "--plaque-face-lit"]) {
+      for (const [ink, light] of Object.entries(inks)) {
+        // The softer line and the tag are 14 px bold or 16 px and up: they keep to AA on the lit face and AAA at rest.
+        const least = face === "--plaque-face" ? AAA_TEXT_CONTRAST : AA_TEXT_CONTRAST;
+        expect(contrast(mixed(face), light), `${ink} on ${face}`).toBeGreaterThanOrEqual(least);
+      }
     }
-    expect(face).toBeGreaterThan(luminance(PALETTE.get("--pal-parchment") ?? ""));
-    // Ivory and no yellow: the owner turned the cream down, and the three channels stay near each other.
-    const [red, , blue] = [1, 3, 5].map((at) => parseInt((PALETTE.get("--pal-ivory") ?? "").slice(at, at + 2), 16));
-    expect((red ?? 0) - (blue ?? 0)).toBeLessThanOrEqual(IVORY_WARMTH_MAX);
+    expect(css).toMatch(/--primary-face: [^;]*--pal-gold-400/);
   });
 });
 

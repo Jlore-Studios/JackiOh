@@ -5,7 +5,7 @@
      button-secondary  any other control, on a <button> or an <a>; a <button> with no role wears it
      button-danger     the act that cannot be taken back: Concede, Delete account, Leave
      link-button       a quiet text action
-     button-plaque     a way in a menu offers (a mode, a puzzle, a version), dark on ivory (R9987001);
+     button-plaque     a way in a menu offers (a mode, a puzzle, a version), white on charcoal (R9987001);
                        plaque/plaque.css lays it out
 
    A button that stays on and keeps its words also names `button-toggle`, a state and no role: on
@@ -37,10 +37,13 @@
   --primary-face-ready-hover: linear-gradient(180deg, var(--pal-jade-200), var(--pal-jade-400) 55%, var(--pal-jade-500));
   --primary-shadow-ready: inset 0 1px 0 color-mix(in srgb, var(--pal-white) 45%, transparent), 0 2px 0 var(--pal-jade-900);
 
-  /* A menu's plaques (R9987001): the wood's ink on ivory, the one light surface a menu has. */
-  --plaque-face: var(--pal-ivory);
-  --plaque-ink: var(--pal-wood-800);
-  --plaque-ink-soft: var(--pal-wood-700);
+  /* A menu's plaques (R9987001): quiet charcoal and white words, so the primary's gold is the one bright thing on the
+     screen. The picked or pointed-at one is a step lighter. */
+  --plaque-face: color-mix(in srgb, var(--pal-white) 13%, var(--pal-wood-900));
+  --plaque-face-lit: color-mix(in srgb, var(--pal-white) 20%, var(--pal-wood-900));
+  --plaque-edge: color-mix(in srgb, var(--pal-white) 22%, var(--pal-wood-900));
+  --plaque-ink: var(--pal-white);
+  --plaque-ink-soft: color-mix(in srgb, var(--pal-white) 78%, var(--pal-wood-900));
 
   /* The one red of an act that cannot be taken back: the opponent's, the color of a loss. */
   --danger: var(--pal-red-600);
@@ -192,24 +195,24 @@ button,
 /* ---- plaque: a way in a menu offers (R9987001) ---------------------------------------------- */
 
 .button-plaque {
-  border: 2px solid var(--pal-brass-500);
-  border-bottom: 4px solid var(--pal-brass-600);
+  border: 2px solid var(--plaque-edge);
   background: var(--plaque-face);
   color: var(--plaque-ink);
   text-decoration: none;
 }
 
 .button-plaque:hover:not(:disabled) {
-  border-color: var(--pal-gold-300);
-  background: var(--pal-white);
+  background: var(--plaque-face-lit);
 }
 
 /* The one whose details the screen shows. */
 .button-plaque[aria-current="true"] {
-  border-color: var(--pal-gold-300);
-  box-shadow: 0 0 0 2px var(--selected), 0 0 18px color-mix(in srgb, var(--pal-gold-300) 45%, transparent);
+  border-color: var(--pal-gold-400);
+  background: var(--plaque-face-lit);
 }
 
 .button-plaque:disabled {
-  background: color-mix(in srgb, var(--plaque-face) 62%, var(--pal-wood-800));
+  border-color: var(--plaque-face);
+  background: none;
+  color: var(--plaque-ink-soft);
 }

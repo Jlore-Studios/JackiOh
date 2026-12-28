@@ -1,6 +1,6 @@
 /* The client's one color palette (#2105): every board stylesheet names these (src/palette.test.ts).
    A name is a material and a step, lighter as the number falls. A new color raises PALETTE_MAX there.
-   R5012000: each is drawn from the table's materials (wood, brass, gold, parchment, ivory, stone and slate, and the
+   R5012000: each is drawn from the table's materials (wood, brass, gold, parchment, stone and slate, and the
    inlays: jade for good and ready, lacquer for damage and danger, ink for information, verdigris, copper and
    amethyst for the rest), and none is one of Tailwind's defaults. The card art paints from its own palette,
    SCENE_PALETTE (cards/art/scene.ts). */
@@ -26,7 +26,6 @@
   --pal-gold-400: #f0c04a;
   --pal-gold-300: #ffd24a;
   --pal-parchment: #efe0bf;
-  --pal-ivory: #faf6ed;
 
   --pal-lacquer-300: #e0a092;
   --pal-lacquer-400: #e8664f;

@@ -178,7 +178,7 @@ motion and drawn the same on every screen, in the tavern or not, on a menu or th
 (the one way on, `--primary-face`'s gold; the result panel's first action takes it by its place),
 `button-secondary` (on a `<button>` or an `<a>`), `button-danger` (`--danger`'s red, for the act that
 cannot be taken back: Concede, Delete account, Leave game, Leave fight) `link-button` (a quiet text
-action) and `button-plaque` (a way in a menu lists, dark on ivory, R9987001; `src/plaque/` lays it out, and
+action) and `button-plaque` (a way in a menu lists, white on charcoal, R9987001; `src/plaque/` lays it out, and
 `plaque.test.tsx` holds the menus to 14 px at least). A `<button>` that names no role looks like the secondary. A control keeps only its own layout
 (size, margin, place), and the tavern only sizes its buttons. A button that stays on and keeps its words
 (the shop's 1, 5 and 10, the Daily puzzle's past day, Both boards, the Collection's Show Radiant) also
