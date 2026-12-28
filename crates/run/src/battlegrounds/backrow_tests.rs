@@ -520,7 +520,7 @@ fn wiped(card: &str, theirs: Vec<WarbandUnit>) -> CombatInput {
     given.p1.starship = vec![StarshipPieceRecord {
         def_id: TUG.into(),
         radiant: None,
-        stats: Some(AttackHealth { attack: 2, health: 2 }),
+        stats: Some(AttackHealth { attack: 3, health: 3 }),
     }];
     given.p1.perks = vec![WarbandPerk::SummonAgain];
     given

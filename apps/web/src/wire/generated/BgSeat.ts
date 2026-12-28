@@ -76,6 +76,10 @@ place: number | null,
  */
 fallen: Array<number>, 
 /**
+ * The Spells its warband opens with (`BgEffect::Opening`): written only on the copy a warband is built from.
+ */
+opening: Array<WarbandCast>, 
+/**
  * The rounds whose shop its own person took an action in (R9259002).
  */
 rounds: number, 

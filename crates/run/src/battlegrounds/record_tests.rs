@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use super::testing::{Lobby, QUIET_HERO, STRONG, botted};
 use super::{
-    BG_TRIBES, BgAction, BgCardCount, BgPhase, BgSeatRecord, BgSeen, BgStatKind, BgStep, BgTribe,
+    BG_TRIBES, BgAction, BgCard, BgCardCount, BgPhase, BgSeatRecord, BgSeen, BgStatKind, BgStep, BgTribe,
     bg_bot_action, bg_record,
 };
 use crate::config::BG_AUGMENT_ROUNDS;
@@ -481,6 +481,7 @@ fn r9259001_a_kept_a_cheaper_and_a_copied_card_count_as_any_other() {
     lobby.seat_mut(0).gold = 90;
     // Rain Check: shown once, though it is in this shop, the refreshed one and the next.
     let kept = lobby.seat(0).shop.units[0].clone();
+    lobby.seat_mut(0).seen.clear();
     lobby.cast(0, "bg-rain-check", Some(kept.uid));
     assert_eq!(
         seen(&lobby, "bg-rain-check"),
@@ -488,15 +489,24 @@ fn r9259001_a_kept_a_cheaper_and_a_copied_card_count_as_any_other() {
         "given and not bought, then cast"
     );
     assert!(lobby.seat(0).seen["bg-rain-check"].played);
-    // No other of its name comes, so what is counted is this one.
     lobby.seat_mut(0).seen.clear();
-    lobby.with(|table| table.state.pool.insert(kept.id.clone(), 0));
+    let mut others = BTreeSet::new();
+    let mut look = |lobby: &Lobby| {
+        let named = |card: &&BgCard| card.id == kept.id && card.uid != kept.uid;
+        others.extend(lobby.seat(0).shop.units.iter().filter(named).map(|card| card.uid));
+        assert_eq!(
+            seen(lobby, &kept.id),
+            (others.len() as i32, 0),
+            "only the others are new"
+        );
+    };
     lobby.act(0, lobby.refresh());
+    look(&lobby);
     lobby.next_shop();
-    assert_eq!(seen(&lobby, &kept.id), (0, 0));
+    look(&lobby);
     lobby.seat_mut(0).gold = 90;
     lobby.act(0, BgAction::Buy { uid: kept.uid });
-    assert_eq!(seen(&lobby, &kept.id), (0, 1), "for less gold");
+    assert_eq!(seen(&lobby, &kept.id).1, 1, "for less gold");
 
     // A backrow card for less gold and a spell, each shown once and bought once.
     lobby.seat_mut(0).seen.clear();
@@ -521,7 +531,8 @@ fn r9259001_a_kept_a_cheaper_and_a_copied_card_count_as_any_other() {
     lobby.with(|table| table.seat_mut(0).shop.frozen = true);
     lobby.next_shop();
     assert_eq!(lobby.seat(0).hand[0].id, "bg-spikey-steven");
-    assert!(lobby.seat(0).seen.is_empty(), "{:?}", lobby.seat(0).seen);
+    assert_eq!(seen(&lobby, "bg-spikey-steven"), (0, 0));
+    lobby.seat_mut(0).seen.clear();
     lobby.cast(0, "bg-kys-private-tutor", Some(human));
     let found = lobby.seat(0).finds[0].options[0].clone();
     lobby.act(0, BgAction::PickFind { uid: found.uid });

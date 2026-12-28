@@ -7,7 +7,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | Constant | What it holds | Where |
 | --- | --- | --- |
 | `BG_ATTACK_CAP` | The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible, high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84: 100 | [[§18.8]] |
-| `BG_OTHER_STEP_CAP` | The steps that are no attack (opening Spells, starts of combat, thaws, launches, Burn) after which a combat is a tie, whatever its cards do (R9254008). Units that attack reach `BG_ATTACK_CAP` first: a turn Burns once: 300 | [[§18.8]] |
+| `BG_OTHER_STEP_CAP` | The steps that are no attack (opening Spells, starts of combat, thaws, launches, Burn, perks) after which a combat is a tie, whatever its cards do (R9254008). Units that attack reach `BG_ATTACK_CAP` first: a turn Burns once: 300 | [[§18.8]] |
 | `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
@@ -190,7 +190,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). A developer can start one with seven bots.
 - Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]).
 - Ranked, on the server ([[§18.13]], issue #9257).
-- Statistics and rewards, on the server ([[§18.14]], issue #9259). They have no screens yet.
+- Statistics and rewards, on the server ([[§18.14]], issue #9259). Their pages are the leaderboard and the statistics below ([[R9263000]], [[R9263001]]).
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
