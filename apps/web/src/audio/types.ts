@@ -323,7 +323,12 @@ export type MusicTrack = {
   loopEnd: number | null;
   /** A sting's last bar line, where the track it leads into starts; null for a loop. */
   handoff: number | null;
+  /** R9953001: the loops in the file that play in step, for a track made of several. */
+  stems?: readonly MusicStem[];
 };
+
+/** Where a stem's own start (its intro) lies in the file, and its loop's end from there. Each loops from the track's `loopStart`. */
+export type MusicStem = { name: string; at: number; loopEnd: number };
 
 export type MusicManifest = {
   version: 1;
