@@ -36670,7 +36670,8 @@
     "9765": {
       "owner": "muse-3",
       "owner_since": "2026-12-28T01:50:58Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63133,13 +63134,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -64529,6 +64523,13 @@
         "at": "2026-12-28T01:51:07Z",
         "number": 9764,
         "title": "Patch: the infinite-mana tray hides its crystals and names its locked and hindered state",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T01:51:17Z",
+        "number": 9765,
+        "title": "Patch: a draw offer's Accept and Decline wait for the board that they answer",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
