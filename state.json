@@ -43451,6 +43451,7 @@
         "tier": "medium",
         "why": "none of the hard-rule lines hold: single-crate provider-signing code, not engine rules, AI, cross-crate design, migration, or ~40 files"
       },
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-28T14:40:36Z",
