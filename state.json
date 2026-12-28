@@ -43606,6 +43606,7 @@
         "why": "alert 1249 looks like a false positive: dismiss it in Security -> Code scanning, then close this issue."
       },
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T14:39:15Z",
         "difficulty": "medium",
@@ -43613,9 +43614,12 @@
         "tier": "strong",
         "why": "no line of the rule holds: nothing in the repository changes, and alert 1249 looks like a false positive for a person to dismiss in Security -> Code scanning"
       },
+      "forced": false,
+      "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-28T14:39:17Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
