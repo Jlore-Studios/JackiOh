@@ -62891,7 +62891,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9755": {
+        "at": "2026-12-28T00:45:02Z",
+        "why": "Confirmed: pick (rush.rs:247) reads every unseen pool puzzle with no limit (store.rs:951) on each answer, then choose keeps one 100-wide bucket. No ruling or open work covers it. Keep 25 round trips and the same puzzle per seed; measure time per answer before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-26T23:39:32Z",
       "2026-12-26T23:43:53Z",
