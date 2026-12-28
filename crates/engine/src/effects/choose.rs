@@ -1482,6 +1482,7 @@ pub fn discover_keyword(args: DiscoverKeywordArgs) -> Effect {
             .pool
             .clone()
             .unwrap_or_else(super::buff::random_pool_keywords);
+        let pool = crate::skirmish::had_here(ctx.state, pool);
         let mut candidates: Vec<crate::wire::Keyword> = Vec::new();
         for keyword in pool {
             let kind = keyword.kind();

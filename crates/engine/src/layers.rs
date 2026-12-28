@@ -144,12 +144,15 @@ pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Ke
             })
             .collect(),
     };
-    crate::luck::net_print(printed)
+    crate::skirmish::had_here(state, crate::luck::net_print(printed))
 }
 
 /// B3.4: the running face's keywords as tuning leaves them, before Lucky and Unlucky cancel (R6554000).
 pub fn tuned_face_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
-    tuned_keywords(printed_keywords_of(state, instance), instance)
+    crate::skirmish::had_here(
+        state,
+        tuned_keywords(printed_keywords_of(state, instance), instance),
+    )
 }
 
 /// B3.3 rule 5, R385: a Brittle count in force replaces the Brittle entries with one `Brittle n`.
@@ -175,7 +178,7 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
     all.extend(lasting_giga(state, instance));
     // R2179001: one Temporary, written as the count it has left.
     let all = crate::temporary::with_temporary_count(&all, instance);
-    as_set(with_brittle_count(all, instance))
+    crate::skirmish::had_here(state, as_set(with_brittle_count(all, instance)))
 }
 
 /// R5700060.
@@ -939,7 +942,7 @@ fn compute_layers_on(
             && !(reborn_spent && kind == KeywordKind::Reborn)
             && !(flashback_spent && kind == KeywordKind::Flashback)
     });
-    let final_keywords = as_set(keywords);
+    let final_keywords = crate::skirmish::had_here(state, as_set(keywords));
 
     // R7203001: a Unit's Burn lowers its Attack by the count until the Burn ticks.
     attack -= crate::afflictions::burn_on(instance);
@@ -981,7 +984,7 @@ fn keywords_listed(state: &GameState, instance: &CardInstance, printed: &[Keywor
     for held in crate::effects::turn_buff::timed_buffs_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());
     }
-    listed
+    crate::skirmish::had_here(state, listed)
 }
 
 /// R7773001 (VG #103): a Unit's keywords through §10.4's layers 1 to 4, before layer 5's auras, for an aura

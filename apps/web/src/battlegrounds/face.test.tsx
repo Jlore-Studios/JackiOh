@@ -89,6 +89,13 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
   });
 
+  it("R9944001 Charge says what it does in this mode, in both languages", async () => {
+    const rule = (): string | undefined => face("bg-ravager").glossary.find((entry) => entry.id === "Charge")?.rule;
+    expect(rule()).toBe("Attacks at the start of combat");
+    await setLocale("zh-CN");
+    expect(rule()).toBe("在战斗开始时攻击");
+  });
+
   it("R9264002 a Starship Piece is explained as the mode plays it, in both languages", async () => {
     const rule = (): string | undefined => face("bg-more-padding").glossary.find((entry) => entry.id === "Starship Piece")?.rule;
     expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more of them launch`);
