@@ -39154,6 +39154,13 @@
     "9820": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T07:05:37Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Medium: only infra/cloudflare.json plus one edge test changes, so none of the hard rule's lines (engine rules, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
