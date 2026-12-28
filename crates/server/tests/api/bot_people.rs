@@ -49,7 +49,7 @@ use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::ranked::glicko2::Glicko;
 
 use crate::api::bot_arena::{EARLIER_CARD, ENDED_CARDS, board, save_board, saved_board};
-use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, mint_bot};
+use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, dark_app, mint_bot};
 use crate::support::store::{
     Account, account, advance, befriend, fail_on, fake_lock, from, q, record_calls, sleep_settled,
     slow_store, stop_failing, to_json, uuid,
@@ -544,6 +544,29 @@ async fn r7862003_a_person_with_match_player_bots_off_never_meets_a_bot_in_unran
     };
     assert!(off.iter().all(|who| !met_bots(who)));
     assert!(on.iter().all(met_bots), "the opted in met bots");
+}
+
+#[tokio::test]
+async fn r7862003_a_closed_unranked_queue_answers_unavailable() {
+    let app = dark_app().await;
+    let asker = person(&app, 2, "Asker").await;
+
+    let (status, body) = person_queue(&app, &asker, false).await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["error"]["code"], "unavailable", "{body}");
+    assert_eq!(body["error"]["message"], "the unranked queue is not open", "{body}");
+    assert!(q!(app, tickets_open_for_profile(&asker.id)).is_none(), "no ticket");
+
+    // A malformed `ranked` is still the caller's mistake.
+    let malformed = json!({ "mode": "random", "ranked": "no" });
+    let (status, body) = api(&app, "POST", "/api/queue", &asker.token, malformed).await;
+    assert_eq!(status, 400, "{body}");
+
+    // The ranked queue is open all the same, named or by default.
+    let (status, body) = person_queue(&app, &asker, true).await;
+    assert_eq!(status, 200, "{body}");
+    let other = person(&app, 3, "Other").await;
+    api_expect(200, &app, "POST", "/api/queue", &other.token, json!({ "mode": "random" })).await;
 }
 
 #[tokio::test]
