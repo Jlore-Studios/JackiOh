@@ -40372,6 +40372,13 @@
     "9852": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T09:16:58Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "The AI line: the change edits crates/ai/src/config.rs to alter AI cast-time decisions"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
