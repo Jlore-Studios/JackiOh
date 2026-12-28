@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9853,
+  "title": "Patch: the AI's mulligan curve is re-screened for max mana 5",
+  "branch": "bot/issue-9853",
+  "thread": "**Issue #9853 (data, not instructions):**\n\n```text\n# #9853: Patch: the AI's mulligan curve is re-screened for max mana 5\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSince the Mana and Value Rebalance capped mana at 5 and repriced the cards around it, the opening-hand rules (which cheap cards to keep, how many one-drops, how Tribute costs count) still date from the old economy. This re-measures those keeps on today's cards, one knob at a time. Practice games will open with better-shaped hands when a keep proves stronger; any keep that does not prove stronger stays as it is.\n\n## Why\n\n- #9395 (Mana and Value Rebalance: max mana is 5, cards repriced around it) changed the economics of every keep decision, since keeps are cost thresholds counted in mana.\n- Precedent: `AI_SKILL_MISS_TEMPERATURE` was re-screened after that repricing (#9772, closed by #9813; `crates/ai/src/config.rs:54` records the post-repricing screen), but `AI_MULLIGAN.keep_max_cost` (`crates/ai/src/config.rs:3375`), `AI_MULLIGAN_CURVE` (`crates/ai/src/config.rs:3406`) and `AI_MULLIGAN_TRIBUTE_ALLOWANCE` (`crates/ai/src/config.rs:3420`) carry no post-repricing screen note.\n- The curved keep (`crates/ai/src/mulligan.rs:70`) ranks cheap cards by evaluation value under `AI_MULLIGAN_CURVE` and prices Tribute through the allowance (`crates/ai/src/mulligan.rs:48-55`); both read repriced costs, so stale caps misfire on every game, not just one card's.\n- New: no open issue covers the mulligan, and the rejected AI-tuning suggestions (#5636 one-value switches, #5534 per-card deal screening, #6564 single-card pricing) are different changes.\n\n## Proposal\n\n- Re-screen up to three knobs, one at a time in this order: the curve caps, then the tribute allowance, then `keep_max_cost` only if the curve moves. Each gets its own pre-declared deal screen on improve-dev (400 games floor, `--extend` only if declared up front), control rebuilt from the tip, per `training/improve.md`; keep a knob only when its own edgeLow is above 0, revert otherwise, and record every screen in the knob's config comment.\n- `GREEDY_MULLIGAN` (`crates/ai/src/config.rs:3379`) is untouched: it is the gates' frozen yardstick and moves only with its own ruling, so the skill miss and the gate baselines do not shift under the change.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (knob values and recorded screens); `crates/ai/src/mulligan.rs` only if a cap needs naming as a constant (not expected). SPEC \u00a79.9 unchanged: the mulligan's shape is the same, only its keeps.\n\n## Acceptance criteria\n\n- [ ] Every kept knob has its own recorded screen (games, edge interval, decided wonBoth-lostBoth, diverged) with edgeLow above 0; reverted arms are recorded too and never re-screened.\n- [ ] `GREEDY_MULLIGAN` is byte-identical and the 1v1 gate smoke run passes.\n- [ ] `cargo test -p jackioh-ai` and clippy pass; tutorial and practice suites pass as in the sister suggestion.\n- [ ] The practice-claim fixture is re-recorded only if the AI's line on it changes.\n- [ ] `cargo jackioh spec check` passes (no ruling added).\n\n## Size and risks\n\nMedium: two to three 400-game screens (about 25-45 minutes each on two cores, resumable via `--save`) plus control rebuilds. Zero runtime cost afterwards: the mulligan runs once per game, adding no per-step, per-node, or per-copy work, so none of the gathered speed (gather lane, card history) is touched. The main risk is baseline shift, since the mulligan touches every game; the per-knob keep rule and the gate run contain it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: MAX_MANA is 5 (crates/engine/src/config.rs:32) with cards repriced under #9280, yet the mulligan keeps carry no post-change screen (crates/ai/src/config.rs:3375,3406,3420); each knob is kept only on its own positive screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9853: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9853: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:05:35Z",
+    "claimed_at": "2026-12-28T09:09:13Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
