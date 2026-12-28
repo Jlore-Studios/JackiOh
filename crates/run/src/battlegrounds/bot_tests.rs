@@ -6,7 +6,7 @@ use super::testing::{Lobby, STRONG, botted};
 use super::{
     BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
 };
-use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX};
+use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_LANES};
 
 const BEST: usize = BG_BOT_NOISE.len();
 
@@ -260,34 +260,45 @@ fn a_bot_counts_a_created_copy_towards_a_set() {
     }
 }
 
-/// R9253000: a piece fights again in its Starship, so of two bodies as big it is worth the more.
+/// R9941000: with no slot free, a much better backrow card in the shop is bought, and the weakest Field Spell is sold
+/// for its slot. One no better, or one there is no gold for, leaves the backrow as it is.
 #[test]
 fn a_bot_sells_a_field_spell_it_replaces() {
-    let mut lobby = bare("replaces", 6, 0);
-    lobby.field_strong(0);
-    lobby.with(|table| {
-        for at in 0..5 {
-            let card = table.take(0, "bg-suppressive-aura");
-            table.seat_mut(0).backrow[at] = Some(card);
+    let (aura, better) = ("bg-suppressive-aura", "bg-double-counting");
+    for (shown, short, replaces) in [(better, 0, true), (better, 1, false), (aura, 0, false)] {
+        let mut lobby = bare("replaces", 6, 0);
+        lobby.field_strong(0);
+        let gold = lobby.content.backrow[shown].price - short;
+        let (weak, offered) = lobby.with(|table| {
+            let auras = [(); BG_LANES].map(|()| table.take(0, aura));
+            let weak = auras[0].uid;
+            let card = table.take(0, shown);
+            let offered = card.uid;
+            let own = table.seat_mut(0);
+            own.backrow = auras.map(Some).to_vec();
+            own.shop.backrow = Some(card);
+            own.gold = gold;
+            (weak, offered)
+        });
+        let done = plays(&mut lobby, BEST);
+        let slot = BgAction::Play {
+            uid: offered,
+            lane: Some(1),
+            target: None,
+        };
+        let swap = [BgAction::Buy { uid: offered }, BgAction::Sell { uid: weak }, slot];
+        if replaces {
+            assert_eq!(done[..3], swap, "{done:?}");
+        } else {
+            assert!(
+                swap.iter().all(|action| !done.contains(action)),
+                "{shown}, {short} short: {done:?}"
+            );
         }
-    });
-    let weak: Vec<u32> = lobby
-        .seat(0)
-        .backrow
-        .iter()
-        .flatten()
-        .map(|card| card.uid)
-        .collect();
-    let better = lobby.give(0, "bg-jlockeeds-weapons");
-    let done = plays(&mut lobby, BEST);
-    assert_eq!(done[0], BgAction::Sell { uid: weak[0] });
-    assert!(
-        done.iter()
-            .any(|action| matches!(action, BgAction::Play { uid, .. } if *uid == better)),
-        "{done:?}"
-    );
+    }
 }
 
+/// R9253000: a piece fights again in its Starship, so of two bodies as big it is worth the more.
 #[test]
 fn a_bot_prices_a_starship_pieces_second_life() {
     let bought = |ids: [&'static str; 2]| {

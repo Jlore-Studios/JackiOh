@@ -342,14 +342,18 @@ impl Bot<'_> {
             .min_by_key(|(worth, _, _)| *worth)
     }
 
+    /// The weakest set Field Spell if this backrow card is worth taking its slot, and by how much it is better.
+    fn over_field(&self, card: &BgCardView) -> Option<(i32, &BgCardView)> {
+        let entry = self.content.backrow.get(id(card))?;
+        let (weak, at, weakest) = self.weakest_field()?;
+        let over = self.backrow_worth(entry) - weak;
+        (over >= BG_BOT_REPLACE_MARGIN && self.may_set(card, at)).then_some((over, weakest))
+    }
+
     /// A backrow card in hand worth setting over the weakest set Field Spell: sell that one first (R9941000).
     fn replace_field(&self) -> Option<BgAction> {
-        let (weak, at, weakest) = self.weakest_field()?;
-        let (worth, _) = best(self.own.hand.iter().filter_map(|card| {
-            let entry = self.content.backrow.get(id(card))?;
-            self.may_set(card, at).then(|| (self.backrow_worth(entry), card))
-        }))?;
-        (worth >= weak + BG_BOT_REPLACE_MARGIN).then_some(BgAction::Sell { uid: weakest.uid })
+        let (_, weakest) = best(self.own.hand.iter().filter_map(|card| self.over_field(card)))?;
+        Some(BgAction::Sell { uid: weakest.uid })
     }
 
     /// Whether this card may go on `slot`: a Trap has no twin its player can see.
@@ -420,8 +424,13 @@ impl Bot<'_> {
             let waiting = |held: &&BgCardView| self.content.backrow.contains_key(id(held));
             let held = self.own.hand.iter().filter(waiting).count();
             let twin = self.own.hand.iter().any(|held| held.id == card.id);
-            return (free > held && !twin)
-                .then(|| self.backrow_worth(entry) + self.stirred(BgTrigger::Bought, card) - price);
+            // With no slot for it, it takes the weakest Field Spell's, which `replace_field` then sells.
+            let worth = if free == 0 && held == 0 {
+                self.over_field(card)?.0
+            } else {
+                (free > held && !twin).then(|| self.backrow_worth(entry))?
+            };
+            return Some(worth + self.stirred(BgTrigger::Bought, card) - price);
         }
         self.spell(card)
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
