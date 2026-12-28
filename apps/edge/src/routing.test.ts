@@ -23,6 +23,7 @@ import {
   STATS_KEPT_AT_HEADER,
   KEPT_ROUTES,
   MODULE_CACHE_CONTROL,
+  SECURITY_HEADERS,
   SERVER_PORT,
   SERVER_ROUTES,
   SERVER_SECRETS,
@@ -38,6 +39,7 @@ import {
   keptOnlyIfFound,
   matchesRoute,
   nextDueOf,
+  notFound,
   precompressedModule,
   settingsFingerprint,
   type ServerSettings,
@@ -332,6 +334,16 @@ describe("#3183 the engine's brotli-compressed module", () => {
     expect(served.headers.get("Content-Type")).toBe("application/wasm");
     expect(served.headers.get("Content-Encoding")).toBe("br");
     expect([...new Uint8Array(await served.arrayBuffer())]).toEqual([0x1b, 0x2a, 0x00]);
+  });
+});
+
+describe("notFound", () => {
+  it("#9781 the Worker's own 404 says no-store beside the security headers", async () => {
+    const answer = notFound();
+    expect(answer.status).toBe(404);
+    expect(await answer.text()).toBe("Not found");
+    expect(answer.headers.get("Cache-Control")).toBe("no-store");
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name), name).toBe(value);
   });
 });
 
