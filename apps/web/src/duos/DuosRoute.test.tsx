@@ -1,6 +1,7 @@
 // `/duos/<matchId>`'s connection line, as `routes/match.test.tsx`'s, over a fake `WebSocket` and stubbed
 // `fetch` (`test/stubServer.ts`), read on the holding panel before any view; the board's chrome draws the same.
 
+import { Profiler } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ReactElement } from "react";
@@ -14,11 +15,12 @@ import { fakeAudioEngine, fakeScope, type FakeAudioEngine } from "../audio/test/
 import { shellTestid } from "../auth/testids.ts";
 import { COARSE_POINTER_QUERY } from "../breakpoints.ts";
 import { MS_PER_SECOND, TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "../game/clockConstants.ts";
+import { formatClock } from "../game/Clock.tsx";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { PLAY_LEAN_SET_KEY } from "../game/playLean.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
-import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { formatSeconds, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { currentTitleFor } from "../net/head.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
 import { navTestid } from "../routes/nav.tsx";
@@ -973,17 +975,23 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
   function a1(round: number, own: Partial<PlayerView>, ended: boolean[] = [false, false]): DuosView {
     return { ...duosView(round), own: baseView(own), team: { ...duosTeamView("a"), ended } };
   }
-  /** A `clock` frame whose round deadline is `ms` from now. */
-  function clockFrame(ms: number): void {
+  /** A `clock` frame whose round deadline is `ms` from now, with the teammate's grace `graceMs` from now. */
+  function clockFrame(ms: number, graceMs: number | null = null): void {
     act(() => {
       latest().onmessage?.({
         data: JSON.stringify({
           type: "clock",
           now: NOW,
           roundDeadline: NOW + ms,
-          graceDeadlines: { a1: null, a2: null, b1: null, b2: null },
+          graceDeadlines: { a1: null, a2: graceMs === null ? null : NOW + graceMs, b1: null, b2: null },
         }),
       });
+    });
+  }
+  /** The teammate's socket as down with no AI yet, so its grace countdown reads. */
+  function teammateDown(): void {
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify({ type: "teammate", connected: false, aiPlaying: false }) });
     });
   }
   /** One render per tick, so the alarm reads each reading as a player's page would. */
@@ -1032,6 +1040,58 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
     start(a1(3, {}), 20 * MS_PER_SECOND);
     expect(screen.getByTestId(duosTestid.clock)).toHaveAttribute("data-motion", "reduced");
     expect(urgency()).toBe("final");
+  });
+
+  it("the duos clocks repaint once a second", () => {
+    let commits = 0;
+    render(
+      <Profiler id="duos-clocks" onRender={() => (commits += 1)}>
+        <DuosRoute matchId="dm-1" token="tok-duos" />
+      </Profiler>,
+    );
+    open();
+    push(a1(3, {}));
+    teammateDown();
+    clockFrame(60 * MS_PER_SECOND, 60 * MS_PER_SECOND);
+    const settled = commits;
+    // Finer than the pace, so no two ticks share a step.
+    for (let spent = 0; spent < 10 * MS_PER_SECOND; spent += 250) {
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+    }
+    expect(commits - settled).toBe((10 * MS_PER_SECOND) / DUOS_CLOCK_TICK_MS);
+    expect(commits - settled).toBeLessThanOrEqual(10);
+  });
+
+  it("each repaint shows the whole seconds left at that moment", () => {
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    open();
+    push(a1(3, {}));
+    teammateDown();
+    clockFrame(14_300, 14_300);
+    const clock = (): HTMLElement => screen.getByTestId(duosTestid.clock);
+    const grace = (): HTMLElement => screen.getByTestId("duos-teammate-grace");
+    expect(clock()).toHaveTextContent(formatSeconds(15));
+    expect(grace()).toHaveTextContent(formatClock(14_300));
+    for (let step = 0; step < 5; step += 1) {
+      run(MS_PER_SECOND);
+      expect(clock()).toHaveTextContent(formatSeconds(14 - step));
+      expect(grace()).toHaveTextContent(formatClock(14_300 - (step + 1) * MS_PER_SECOND));
+    }
+  });
+
+  it("urgency flips within a second of its threshold", () => {
+    // 30.3 s left: past the 30 s line, and off the whole second so the lag is exercised.
+    start(a1(3, {}), TURN_CLOCK_FINAL_MS + 300);
+    expect(urgency()).toBe("none");
+    run(MS_PER_SECOND);
+    expect(urgency()).toBe("final");
+    // 10.3 s left after the long stretch: still final, then last10 within a second.
+    run(TURN_CLOCK_FINAL_MS - TURN_CLOCK_LAST_MS - MS_PER_SECOND);
+    expect(urgency()).toBe("final");
+    run(MS_PER_SECOND);
+    expect(urgency()).toBe("last10");
   });
 
   it("R6224000 beats once for each second of the last 30 on the seat's running turn", () => {
@@ -1089,9 +1149,9 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
 
   it("R6224000 buzzes once as the own running round crosses 10 s, never in round 0 nor after the seat ended", () => {
     start(a1(3, {}), 12 * MS_PER_SECOND);
-    run(1750);
+    run(MS_PER_SECOND);
     expect(vibrate).not.toHaveBeenCalled();
-    run(250);
+    run(MS_PER_SECOND);
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
     run(10 * MS_PER_SECOND);

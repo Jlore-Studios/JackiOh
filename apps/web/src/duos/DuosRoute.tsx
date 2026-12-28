@@ -53,36 +53,40 @@ const CONNECTION_TESTIDS: ConnectionLineTestids = {
   playHere: duosTestid.playHere,
 };
 
-/** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
+/** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one, and the tick stops at zero. */
 function useRoundLeft(clock: DuosClockReading | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
+  const left = clock === null ? null : remainingMs(deadline, clock);
+  const done = left !== null && left <= 0;
   useEffect(() => {
-    if (deadline === null) return undefined;
+    if (deadline === null || done) return undefined;
     const timer = window.setInterval(() => {
       setTick((count) => count + 1);
     }, DUOS_CLOCK_TICK_MS);
     return () => {
       window.clearInterval(timer);
     };
-  }, [deadline]);
-  return clock === null ? null : remainingMs(deadline, clock);
+  }, [deadline, done]);
+  return left;
 }
 
-/** R6428000: ms left on the teammate's disconnect grace; null without one. Only the teammate's seat key is read (§13.8). */
+/** R6428000: ms left on the teammate's disconnect grace; null without one, and the tick stops at zero. Only the teammate's seat key is read (§13.8). */
 function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock === null || seat === null ? null : clock.graceDeadlines[teammateOf(seat)];
+  const left = clock === null ? null : remainingMs(deadline, clock);
+  const done = left !== null && left <= 0;
   useEffect(() => {
-    if (deadline === null) return undefined;
+    if (deadline === null || done) return undefined;
     const timer = window.setInterval(() => {
       setTick((count) => count + 1);
     }, DUOS_CLOCK_TICK_MS);
     return () => {
       window.clearInterval(timer);
     };
-  }, [deadline]);
-  return clock === null ? null : remainingMs(deadline, clock);
+  }, [deadline, done]);
+  return left;
 }
 
 /** B38: the round clock beside End turn while a round runs on one. R6224000: R439's last 30 seconds read
