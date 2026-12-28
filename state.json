@@ -74627,7 +74627,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10076": {
+        "at": "2026-12-28T22:44:20Z",
+        "why": "The pin file itself orders this removal once Cypress passes smoke on those majors (e2e/support/chrome-pin.ts:11-13), and e2e/package.json:33 now pins Cypress 16.6.0 past the 16.1.0 breakage, with any still-failing major kept listed."
+      }
+    },
     "auto_approved": [
       "2026-12-27T21:12:13Z",
       "2026-12-27T21:12:13Z",
