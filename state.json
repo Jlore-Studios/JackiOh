@@ -43006,6 +43006,8 @@
     "9920": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -43013,15 +43015,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9906,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "For any lot in the last row the overlay hangs below the scroll panel's content and is cut off by `.marketplace-panel`'s `overflow-y: auto`; on desktop the four rolled lots form a single row, so the reason is mostly hidden for every one of them, and the player no longer sees why the Buy is refused. Fix: keep the overlay out of the grid's flow but inside the panel's visible box, e.g. for every lot anchor it so it ends at or above the Buy button (`bottom` instead of `top: 100%`), or reserve enough space under the last row, or scroll the reason into view when it appears without moving focus (scrolling alone leaves the desktop panel scrolling where it used to grow).",
+          "evidence": "`.marketplace-reason` is `position: absolute; top: 100%` in the tile. An absolute child does not grow the auto-height `.marketplace-panel` (`max-height: 70dvh; overflow-y: auto`), and only its 16px bottom padding (`--space-7`) lies below the last row. `MARKETPLACE_OFFERS_PER_TURN` is 4, and the 40rem panel with `minmax(8rem, 1fr)` columns fits 4 per row. I measured a static page I wrote with these layout values in headless Chrome, using the reason 'Zao Gao costs 60 Credits and you have 45'. At 1280x857 and 1920x937 the old in-flow line grew the panel from 423 to 494px and showed all 67px of the reason. The new overlay leaves the panel at 423px with scrollHeight 473 and shows 17 of 67px, about one of three lines. In the two-per-row layout (600x757, panel scrolled to its foot) a bottom-row lot shows 17 of 48px.",
+          "severity": "blocking",
+          "where": "apps/web/src/game/market.css:365"
+        },
+        {
+          "claim": "The new component spec never checks that the reason can be seen, so it passes while the overlay is cut off by the panel; its desktop case presses a lot in the only row, which is the broken case. Assert that the reason's rect lies inside the panel's visible box (its client rect, inside the borders), at desktop width and for a bottom-row lot (offer 2 or 3) on the phone.",
+          "evidence": "The only assertions on the reason are `have.attr role status` and `have.text REASON`, which hold for a clipped element. The rest compares tile rects. The phone case presses only offer 1, in the top row, where the tile below leaves room for the overlay, and no case refuses a bottom-row lot.",
+          "severity": "blocking",
+          "where": "e2e/cypress/component/marketplace-reason.cy.tsx:109"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-28T13:48:06Z",
+      "queued_at": "2026-12-28T13:53:04Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52308445482",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T13:49:05Z",
       "stop_requested": false,
       "taken_asks": [],
