@@ -40818,7 +40818,8 @@
     "9864": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T09:51:18Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67306,13 +67307,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T19:11:35Z",
-        "number": 7081,
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T17:15:52Z",
         "number": 7056,
         "title": "Patch: concurrent queue-population polls share one count",
@@ -68703,6 +68697,13 @@
         "at": "2026-12-28T09:51:34Z",
         "number": 9863,
         "title": "Patch: a just-finished match's replay keeps being asked for while the server says it is still writing it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T09:51:43Z",
+        "number": 9864,
+        "title": "Patch: client-error reports from Battlegrounds screens carry their screen instead of unknown",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
