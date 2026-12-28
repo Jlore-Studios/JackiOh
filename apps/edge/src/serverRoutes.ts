@@ -184,6 +184,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["POST", "/api/dev/clear/:part"],
   ["POST", "/api/dev/bar/:bar"],
   ["POST", "/api/dev/stats-refresh"],
+  ["POST", "/api/dev/synthetic"],
   ["GET", "/api/replays/shared"],
   ["POST", "/api/replays/:matchId/shares"],
   ["GET", "/api/replays/:matchId/shares"],
