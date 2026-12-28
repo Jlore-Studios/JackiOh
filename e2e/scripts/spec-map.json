@@ -1404,6 +1404,7 @@
     "landing-and-code-field.cy.tsx": [
       "apps/web/index.html",
       "apps/web/src/auth/",
+      "apps/web/src/battlegrounds/",
       "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",

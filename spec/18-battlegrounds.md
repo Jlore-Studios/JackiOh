@@ -203,6 +203,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
 - The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
+- The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
