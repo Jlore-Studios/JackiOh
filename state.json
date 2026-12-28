@@ -38234,6 +38234,13 @@
     "9799": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T05:10:10Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: two calls in the client's music director plus tests and one ruling note, with no engine, AI, cross-crate or migration work and about 6 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
