@@ -76,23 +76,22 @@ function Cat({ state }: BustProps): ReactElement {
   );
 }
 
-/** A wind spirit: a face in blue silk, a storm for a crown and a cloud for a beard. */
+/** A wind spirit: a face in blue silk, a storm for a crown and a cloud for a beard. His character sheet allows no gold. */
 export function Zephrys({ state }: BustProps): ReactElement {
   return (
     <>
       <path d="M2 66 C6 50 18 50 24 46 H40 C46 50 58 50 62 66 z" fill="#2f6fd6" {...EDGE} />
-      <path d="M8 60 Q20 52 30 60 T56 58" {...LINE} stroke="#ffd24a" strokeWidth="2.4" />
+      <path d="M8 60 Q20 52 30 60 T56 58" {...LINE} stroke="#b9e2ff" strokeWidth="2.4" />
       <path d="M18 24 C18 14 46 14 46 24 V36 C46 46 38 50 32 50 C26 50 18 46 18 36 z" fill="#58b4f5" {...EDGE} />
       <path d="M38 17 C43 18 46 20 46 24 V36 C46 44 41 48 37 49 Q44 34 38 17 z" fill="#2f7fd1" />
       <Brows state={state} x={[25.5, 38.5]} y={25.5} tilt={3} width={3.2} ink="#ffffff" />
-      <Eyes state={state} x={[25.5, 38.5]} y={30.5} r={3} iris="#a86a1f" ink="#0b2550" />
+      <Eyes state={state} x={[25.5, 38.5]} y={30.5} r={3} iris="#2456c4" ink="#0b2550" />
       <path d="M32 31 q3.5 5 -.5 5" {...LINE} stroke="#1d4f96" strokeWidth="1.8" />
       <path d="M15 38 C12 45 18 48 20 48 C20 55 28 57 32 54 C36 57 44 55 44 48 C46 48 52 45 49 38 C46 41 42 37 38 38.5 C35 36.5 34 38 32 38 C30 38 29 36.5 26 38.5 C22 37 18 41 15 38 z" fill="#ffffff" {...EDGE} />
       <path d="M22 45 q3 3 6 0 M36 48 q3 3 6 -1" {...LINE} stroke="#a9c8ee" />
       <Mouth state={state} y={43} w={8} ink="#0b2550" />
       <path d="M12 23 C4 21 7 11 15 13 C15 5 26 3 30 8 C35 0 48 3 47 11 C56 9 60 19 52 22 C44 26 20 26 12 23 z" fill="#ffffff" {...EDGE} />
       <path d="M20 18 C17 12 26 10 27 15 C27.5 18 24 18.5 23.5 16.5 M37 18 C34 11 45 9 45.5 15 C45.5 18.5 41 18.5 41 16" {...LINE} stroke="#5f9be0" />
-      <circle cx="17" cy="35" r="3.2" fill="none" stroke="#ffd24a" strokeWidth="2.2" />
     </>
   );
 }

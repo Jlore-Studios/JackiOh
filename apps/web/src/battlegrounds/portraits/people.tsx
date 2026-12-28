@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import { EDGE, INK, LINE, SKINS, type BustProps } from "./ink.ts";
 import { Brows, Eyes, Head, Mouth, Nose, Shoulders } from "./parts.tsx";
 
-/** A gambler: slick hair to a point, a pencil moustache, a loud checked waistcoat and a coin. */
+/** A gambler: slick hair to a point, a pencil moustache, a loud checked waistcoat and a silver coin. */
 export function Gary({ state }: BustProps): ReactElement {
   return (
     <>
@@ -22,9 +22,9 @@ export function Gary({ state }: BustProps): ReactElement {
       <Mouth state={state} y={38} w={10} idle={<path d="M26 36.8 h12 q-1 4.5 -6 4.5 t-6 -4.5 z" fill="#fffdf5" {...EDGE} strokeWidth={1.3} />} />
       <path d="M26 46 L32 49 L38 46 V53 L32 50.5 L26 53 z" fill="#241a2b" {...EDGE} strokeWidth={1} />
       <g transform="translate(-3 1)">
-        <circle cx="50" cy="49" r="7.5" fill="#ffd24a" {...EDGE} />
-        <circle cx="50" cy="49" r="4.5" fill="none" stroke="#a86a1f" strokeWidth="1.5" />
-        <path d="M46 45.5 l3 -2" {...LINE} stroke="#fffdf5" />
+        <circle cx="50" cy="49" r="7.5" fill="#d5dcea" {...EDGE} />
+        <circle cx="50" cy="49" r="4.5" fill="none" stroke="#74829c" strokeWidth="1.5" />
+        <path d="M46 45.5 l3 -2" {...LINE} stroke="#ffffff" />
       </g>
     </>
   );
