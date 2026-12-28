@@ -43627,6 +43627,7 @@
         "tier": "strong",
         "why": "no line of the rule holds: nothing in the repository changes, a person dismisses the alert"
       },
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-28T14:38:17Z",
