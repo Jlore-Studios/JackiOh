@@ -13,8 +13,9 @@ use jackioh_server::actor::engine::{
     Pinned, begin_game, create_game, create_game_args, dealt_cards, fold, fold_args, hash_state,
     legal_actions,
 };
-use jackioh_server::actor::match_actor::{MatchActor, bot_moved_turns};
+use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::actor::protocol::SERVER_NONCE_PREFIX;
+use jackioh_server::actor::telemetry::replay_with_bots;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::bots::cosmetics::BotCosmetics;
 use jackioh_server::config::{
@@ -937,7 +938,7 @@ async fn r639000_a_restart_mid_turn_does_not_begin_the_bots_turn_again() {
     let row = q!(m.app, matches_get(MATCH_ID)).expect("the match row");
     let log = q!(m.app, matches_actions(MATCH_ID));
     assert_eq!(
-        bot_moved_turns(Pinned::default(), &row, &log, None)[bot],
+        replay_with_bots(Pinned::default(), &row, &log, None).1[bot],
         Some(turn),
         "the log says the bot has moved this turn"
     );
