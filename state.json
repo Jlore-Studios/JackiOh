@@ -38250,6 +38250,7 @@
       "run_id": "52251889246",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1720,
       "started_at": "2026-12-28T07:55:10Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -66735,9 +66736,33 @@
         "title": "Patch: a component spec whose page hangs fails by name instead of taking its shard's 40 minutes",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0afc79f5f74cad5f654139c6f07c273d23f4298d",
+        "issue": 9600,
+        "merged_at": "2026-12-28T08:30:30Z",
+        "n": 1720,
+        "pr": 9805,
+        "queued_at": "2026-12-28T08:30:30Z",
+        "sha": "b55c44ddbd90cb312eea2623b8733f295ebce78f",
+        "status": "queued",
+        "title": "Patch: a first-time visitor gets the game in their own language, or is offered it",
+        "tries": 0
       }
     ],
-    "count": 1719
+    "count": 1720
   },
   "statistics": {
     "at": "2026-12-28T08:26:17Z"
