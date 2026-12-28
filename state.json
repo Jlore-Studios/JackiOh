@@ -65200,41 +65200,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T14:49:05Z",
-        "every": 5,
-        "findings": 0,
-        "head": "25954a68c148b97ae97024f51c10dded206f5589",
-        "issue": 8004,
-        "merged_at": "2026-12-18T14:42:57Z",
-        "n": 1230,
-        "pr": 8269,
-        "queued_at": "2026-12-18T14:42:57Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50318349306",
-        "sha": "6853c91c9df024ec8db9efc62a6fdf883a6ee7e3",
-        "started_at": "2026-12-18T14:43:15Z",
-        "status": "done",
-        "title": "Patch: Vainglorious P1, the words of #91 to #135",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-3",
@@ -68718,7 +68683,10 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T10:44:42Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 9875,
         "head": "47b8e0c6fe18241a30fce08dc9ea350f1e2151f4",
         "issue": 9846,
         "merged_at": "2026-12-28T10:35:13Z",
@@ -68731,12 +68699,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:76da1940-1798454268",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52277522343",
         "sha": "d084b83f157fd78167259eda8e7c5b3c0389d412",
         "started_at": "2026-12-28T10:38:16Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: every seeded hotseat spec folds its log through replay-check",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1730
