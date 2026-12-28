@@ -668,7 +668,7 @@ export default function Game({
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
   useGameStats(view, trackStats, statsGameId);
-  const boardScope = useGameAudio(runner, view, silent, musicKey); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
+  const boardScope = useGameAudio(runner, view, silent, musicKey, maxViewMs); // before the layout effects below: it must see each view before the runner is fed (audio/useGameAudio.ts)
   // R5633000: the board's emote lines speak through its audio scope, so they cut when it leaves.
   // The session's sound already left with `engine: null` on the route's `useEmotes`; this plays
   // each new show once, never a pre-existing one. No-op when the route passes no session.

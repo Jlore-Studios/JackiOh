@@ -1,8 +1,12 @@
 // The fight the server decided, played again by this browser's engine from its input (R9261000). Only the views may
 // reach the screen: the input beside them names the enemy's face-down Traps.
+//
+// R10022000: the card game's board marks a Unit's stats against its definition, and a fight's cards are the catalog's, so
+// the views define each at the numbers the fight gives it (`input.numbers`, and nothing else of the input).
 
-import type { BgFightView, CombatReplay } from "@jackioh/run";
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import { CATALOG } from "@jackioh/cards";
+import type { BgFightView, CombatInput, CombatReplay } from "@jackioh/run";
+import type { CardDefs, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds } from "../wasm/index.ts";
@@ -63,12 +67,49 @@ export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "
   return steps;
 }
 
+/** The blows that ended a fight played here, told by the event itself: one looks like any other. */
+const endings = new WeakSet<GameEvent>();
+
+/** Whether `event` is the last attack of its fight. */
+export const endsFight = (event: GameEvent): boolean => endings.has(event);
+
+function markEnding(views: readonly PlayerView[]): void {
+  for (let at = views.length - 1; at > 0; at -= 1) {
+    const fresh = newEventsSince(views[at - 1]?.events ?? [], views[at]?.events ?? []);
+    const blow = fresh.findLast((event) => event.type === "attackDeclared");
+    if (blow === undefined) continue;
+    endings.add(blow);
+    return;
+  }
+}
+
+/** R10022000: the catalog's definitions of the cards in `numbers`, each face at the Attack and Health given there. */
+function defsAt(numbers: NonNullable<CombatInput["numbers"]>): CardDefs {
+  const defs: CardDefs = {};
+  for (const [defId, { base, radiant }] of Object.entries(numbers)) {
+    const def = CATALOG[defId];
+    if (def !== undefined) defs[defId] = { ...def, base: { ...def.base, ...base }, radiant: { ...def.radiant, ...radiant } };
+  }
+  return defs;
+}
+
+/**
+ * `views` with the fight's definitions, under those the engine made itself (a fused card, a Starship), which have the
+ * fight's numbers already. Views with none of their own share one object, so no card is drawn again for it (#3633).
+ */
+function definedAt(views: readonly PlayerView[], numbers: NonNullable<CombatInput["numbers"]>): PlayerView[] {
+  const fight = defsAt(numbers);
+  return views.map((view) => ({ ...view, defs: view.defs === undefined ? fight : { ...fight, ...view.defs } }));
+}
+
 export function playbackOf({ input, side, result, unplayed }: BgFightView): Playback {
   if (unplayed === true) return { kind: "unplayed" };
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
-    return { kind: "steps", views: stepsOf(answer.replay) };
+    const views = definedAt(stepsOf(answer.replay), input.numbers ?? {});
+    markEnding(views);
+    return { kind: "steps", views };
   } catch {
     return { kind: "mismatch" };
   }

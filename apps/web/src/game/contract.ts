@@ -167,7 +167,7 @@ export const testid = {
   matchMenuPanel: "match-menu-panel",
   /** R1853003: "Buy" under the Marketplace's lot `offer` (its index, which `marketBuy` names). */
   marketBuy: (offer: number): string => `market-buy-${offer}`,
-  /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
+  /** R3768000: the line a press on a greyed "Buy" shows above it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
   /** R8190007: the Jade Beauty portrait over the `side` hero's own. */
   jadeBeauty: (side: Side): string => `jade-beauty-${side}`,
@@ -359,8 +359,8 @@ export type HeroEmotes = {
 /** R642: both seats' portraits, by seat. */
 export type SeatPortraits = Readonly<Record<PlayerId, PortraitId>>;
 
-/** A seat's picture on a board with no emote session: its portrait, or the card of a hero that is none (Battlegrounds'). */
-export type SeatFace = PortraitId | { card: string };
+/** A seat's picture on a board with no emote session: its portrait, or a picture of the caller's own (a Battlegrounds hero's). */
+export type SeatFace = PortraitId | { art: ReactNode };
 
 /**
  * DR14 (#2706): a route's slot beside each hero, as `boardRail` is one in the rail: `own` beside the

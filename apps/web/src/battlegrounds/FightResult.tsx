@@ -105,7 +105,7 @@ function Hit({ view, seat, viewer, left, at }: { view: BgView; seat: number; vie
     armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health);
   return (
     <div className="bg-hit" style={told(at)} data-testid={bgTestid.hit} data-out={left.health <= 0 ? "true" : undefined}>
-      <HeroPortrait hero={own?.hero} />
+      <HeroPortrait hero={own?.hero} state={left.health <= 0 ? "out" : "hurt"} />
       <span className="bg-heard">{`${seatName(view, seat, viewer)}. ${words(left)}`}</span>
       <span className="bg-hit__health" aria-hidden="true">
         {own !== undefined && <s>{figure(own)}</s>} <strong>{figure(left)}</strong>

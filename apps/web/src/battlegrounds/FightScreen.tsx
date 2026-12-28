@@ -17,9 +17,10 @@ import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import { useSetting } from "../settings/index.ts";
 import { FightResult, foeName } from "./FightResult.tsx";
 import { seatName } from "./Standings.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import { WayOut } from "./WayOut.tsx";
 import { COMBAT_GAP_MS, COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
-import { bgContent } from "./content.ts";
+import { HERO_ART } from "./portraits/index.ts";
 import { playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
 import { BattlegroundsContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -30,10 +31,9 @@ const IGNORE = (): void => undefined;
 /** Constant, so it is reported once a visit and says nothing of the fight. */
 const MISMATCH = "A Battlegrounds fight played again came to another end than the host's";
 
-/** A hero's own card, for its oval on the board. */
+/** A hero's portrait, for its oval on the board. */
 function faceOf(hero: string | undefined): SeatFace | null {
-  const card = hero === undefined ? undefined : bgContent().heroes[hero]?.def;
-  return card === undefined ? null : { card };
+  return hero === undefined || HERO_ART[hero] === undefined ? null : { art: <HeroPortrait hero={hero} /> };
 }
 
 type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; onEnd: () => void; onSkip: () => void };

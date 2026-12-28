@@ -11,6 +11,7 @@ import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { SpectatorContext } from "./store.ts";
+import { seatState } from "./heroState.ts";
 import { bgTestid } from "./testids.ts";
 
 /** A seat's name as the viewer reads it, whose own seat is the view's unless they watch it (`SpectatorContext`). */
@@ -80,7 +81,7 @@ export function Standings({ view }: { view: BgView }): ReactElement {
             data-out={seat.place === null ? undefined : "true"}
           >
             <span className="bg-heard">{seatWords(view, seat, last, viewer).join(". ")}</span>
-            <HeroPortrait hero={seat.hero} />
+            <HeroPortrait hero={seat.hero} state={seatState(seat, last)} />
             <span className="bg-standing__name" aria-hidden="true">
               {seat.bot === true && <span className="bg-standing__bot">{t("Bot")} </span>}
               {seatName(view, seat.seat, viewer)}

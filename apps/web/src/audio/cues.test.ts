@@ -1472,6 +1472,20 @@ describe("R655 a card's hook may carry an effect beside or instead of its line",
     const declared: GameEvent = { type: "attackDeclared", attackerId: "u1", targetId: "u6", forced: false };
     expect(shape(declared, fx())).toEqual([sfx("attack")]);
   });
+
+  it("R9967000 (R203) a mode may add an attack's line, asked for readable attackers alone", () => {
+    const back = unit("p2", { instanceId: "e2", defId: HIDDEN_DEF_ID });
+    const view = baseView({
+      you: emptySide("p1", { units: [unit("p1", { instanceId: "u1", defId: UNIT }), null, null, null, null] }),
+      opponent: emptySide("p2", { units: [back, null, null, null, null] }),
+    });
+    const attackLine = vi.fn((_event: GameEvent, defId: string): SoundCue[] => [{ kind: "voice", defId, line: "attack", delayMs: 0, priority: 1 }]);
+    const context = ctx({ view, newestView: () => view, attackLine });
+    const by = (attackerId: string): GameEvent => ({ type: "attackDeclared", attackerId, targetId: "u6", forced: false });
+    expect(cuesFor(by("u1"), context).filter((c) => c.kind === "voice")).toMatchObject([{ defId: UNIT, line: "attack" }]);
+    for (const hidden of ["e2", HIDDEN_DEF_ID, "nobody"]) expect(cuesFor(by(hidden), context).filter((c) => c.kind === "voice")).toEqual([]);
+    expect(attackLine).toHaveBeenCalledOnce();
+  });
 });
 
 describe("R5188000 the recurring hooks: a turn hook's, a Whenever's and an Activate's marker, hurt and hit", () => {

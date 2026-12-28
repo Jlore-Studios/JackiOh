@@ -9,6 +9,7 @@ import type { BgView } from "@jackioh/run";
 import type { BgOwnGame } from "../net/battlegrounds.ts";
 import { forgetQueued, readWaiting } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { readBattlegroundsGames, unsaved } from "../stats/battlegroundsTally.ts";
 import { FakeSocket } from "../test/fakeSocket.ts";
 import { at, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import BattlegroundsRoute from "./BattlegroundsRoute.tsx";
@@ -70,6 +71,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.localStorage.clear();
   window.sessionStorage.clear();
+  unsaved.games = 0;
   at("/");
 });
 
@@ -263,7 +265,11 @@ describe("the end's read stops", () => {
 });
 
 /** Every element's text and attributes, for a reader who opens the page's source. */
-const source = (): string => document.documentElement.outerHTML.replace(/<style[\s\S]*?<\/style>/g, "");
+const source = (): string => {
+  const clone = document.documentElement.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll("style").forEach((element) => element.remove());
+  return clone.outerHTML;
+};
 
 describe("BG1 nothing in ranked says which seats are bots", () => {
   it("R9262003 no screen of a ranked game names a bot, in its words or its markup", async () => {
@@ -296,5 +302,71 @@ describe("BG1 nothing in ranked says which seats are bots", () => {
     deliver(marked(seenBy(playedLobby().over, 0)));
     expect(screen.getByTestId(bgTestid.placed(2))).toHaveTextContent("Bot");
     expect(screen.getByTestId(bgTestid.placed(3))).not.toHaveTextContent("Bot");
+  });
+
+  it("style text is stripped entirely", () => {
+    const element = document.createElement("style");
+    element.textContent = "x</style>zxqMarker<style>z";
+    document.head.appendChild(element);
+    try {
+      expect(source()).not.toContain("zxqMarker");
+      expect(source().toLowerCase()).not.toContain("<style");
+    } finally {
+      element.remove();
+    }
+  });
+});
+
+describe("R9961000 the device counts the games the viewer finishes", () => {
+  /** `view` with the viewer's seat placed at `place`, as when they are out. */
+  const placed = (view: BgView, place: number): BgView => ({
+    ...view,
+    seats: view.seats.map((seat) => (seat.seat === view.seat ? { ...seat, health: 0, place } : seat)),
+  });
+  const over = (): BgView => seenBy(playedLobby().over, 0);
+
+  it("R9961000 a finished game counts once, a reload of its final screen included", () => {
+    serve(RATED);
+    play(shopView());
+    expect(readBattlegroundsGames()).toBe(0);
+    deliver(over());
+    expect(readBattlegroundsGames()).toBe(1);
+    deliver(over());
+    cleanup();
+    // The reload: a new mount whose first view is the final screen.
+    play(over());
+    expect(readBattlegroundsGames()).toBe(1);
+  });
+
+  it("R9961000 a final screen this device never saw live counts nothing", () => {
+    serve(RATED);
+    play(over());
+    expect(readBattlegroundsGames()).toBe(0);
+  });
+
+  it("R9961000 a player who is out counts before the game is over, and not again when it ends", () => {
+    serve({ ...RATED, over: false });
+    play(shopView());
+    deliver(placed(shopView(), 7));
+    expect(readBattlegroundsGames()).toBe(1);
+    deliver(over());
+    expect(readBattlegroundsGames()).toBe(1);
+  });
+
+  it("R9961000 a game that ended while its board was closed counts when it is next opened, and one called off never does", async () => {
+    play(shopView());
+    cleanup();
+    serve({ ranked: true, over: true, place: null, seats: 8, rating: null });
+    show();
+    act(() => socket().drop(MATCH_OVER_CLOSE_CODE));
+    expect(await screen.findByText("This game was called off. It doesn't count.", undefined, SLOW)).toBeTruthy();
+    expect(readBattlegroundsGames()).toBe(0);
+    cleanup();
+
+    serve(RATED);
+    show();
+    act(() => socket().drop(MATCH_OVER_CLOSE_CODE));
+    expect(await screen.findByTestId(bgTestid.ended, undefined, SLOW)).toBeTruthy();
+    expect(readBattlegroundsGames()).toBe(1);
   });
 });

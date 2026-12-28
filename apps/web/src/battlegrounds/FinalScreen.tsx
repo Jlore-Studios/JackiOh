@@ -13,6 +13,7 @@ import { Standings, seatName } from "./Standings.tsx";
 import { WarbandRow } from "./Warband.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
+import { seatState } from "./heroState.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -62,7 +63,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
         <span className="bg-heard">{t("Place {place}", { place: formatNumber(seat.place ?? 1) })}</span>
         <span aria-hidden="true">{formatNumber(seat.place ?? 1)}</span>
       </span>
-      <HeroPortrait hero={seat.hero} />
+      <HeroPortrait hero={seat.hero} state={seatState(seat)} />
       <div className="bg-placed__who">
         <h2>{seatName(view, seat.seat, viewer)}</h2>
         <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
@@ -116,11 +117,12 @@ export function FinalScreen(props: FinalScreenProps): ReactElement {
   useLocale();
   const { view } = useBattlegrounds();
   if (view.phase === "over") return <Places {...props} />;
+  const own = view.seats[view.seat];
   return (
     <div className="bg-between" data-testid={bgTestid.place}>
       <Standings view={view} />
       <div className="bg-between__card">
-        <HeroPortrait hero={view.seats[view.seat]?.hero} />
+        <HeroPortrait hero={own?.hero} state={own === undefined ? "idle" : seatState(own)} />
         <PageTitle>{placeWords(view)}</PageTitle>
         <p>{t("You're out. Stay to watch the standings, or leave.")}</p>
         {props.result}

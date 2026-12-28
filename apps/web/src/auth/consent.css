@@ -95,7 +95,7 @@
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
   letter-spacing: normal;
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
 }
 
 /* The issue's ask: blue and underlined, with a focus state that shows. */
