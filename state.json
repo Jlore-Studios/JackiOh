@@ -2623,6 +2623,13 @@
         "tiers": {}
       }
     },
+    "10031": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T17:05:23Z",
+      "issue": 10011,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
