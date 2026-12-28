@@ -1098,24 +1098,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7974028545": {
-      "at": "2026-12-23T00:52:48Z",
-      "lines": [
-        "/harness stop"
-      ]
-    },
-    "c:7974028911": {
-      "at": "2026-12-23T00:53:23Z",
-      "lines": [
-        "/harness handoff human"
-      ]
-    },
-    "c:7974474370": {
-      "at": "2026-12-23T01:12:29Z",
-      "lines": [
-        "/harness build"
-      ]
-    },
     "c:8048589835": {
       "at": "2026-12-24T22:47:20Z",
       "lines": [
@@ -1354,6 +1336,12 @@
       "at": "2026-12-27T18:34:45Z",
       "lines": [
         "/harness handoff human"
+      ]
+    },
+    "c:8149114581": {
+      "at": "2026-12-28T11:44:13Z",
+      "lines": [
+        "/harness stop"
       ]
     }
   },
