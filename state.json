@@ -77436,7 +77436,9 @@
       "2026-12-28T22:58:07Z,claude-3,stream,call,52392862612,4,2026-12-29T03:30:00Z,,,allowed,,,",
       "2026-12-28T23:07:52Z,claude-3,stream,call,52392862612,5,2026-12-29T03:30:00Z,,,allowed,,,"
     ],
-    "runs": []
+    "runs": [
+      "2026-12-28T23:07:59Z,52392862612,claude-3,sonnet+opus,revise,10048,medium,approved,,20.1,6,979,207530,1.1636,1,5,,,17,claude-8,none,other,1,,,"
+    ]
   },
   "version": 1
 }
