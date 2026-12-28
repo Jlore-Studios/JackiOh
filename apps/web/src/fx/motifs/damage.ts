@@ -40,7 +40,7 @@ function boltCues(spec: MotifSpec, hits: readonly MotifHit[], s: FxAnchor | null
   const cues: FxCue[] = [];
   if (s !== null) cues.push(motifBurst(spec, s, "point", t.G, MOTIF_TUNING.gather));
   if (flies(s, first.at)) cues.push(motifShot(spec, "bolt", s, first.at, t.T, t.L - t.T));
-  for (const h of hits) cues.push(...hit(spec, h.event, h.at, t.D, t.L));
+  for (const h of hits) cues.push(...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.land, s));
   cues.push(motifBurst(spec, first.at, "ring", t.Li, MOTIF_TUNING.linger), ...motifShake(spec, t.L));
   return cues;
 }
@@ -76,7 +76,7 @@ export const volley: MotifPlanner = {
         cues.push(motifShot(spec, "bolt", s, h.at, t.T, t.L - t.T));
         shots += 1;
       }
-      cues.push(...hit(spec, h.event, h.at, t.D, t.L));
+      cues.push(...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.land, s));
     }
     cues.push(...motifShake(spec, t.L));
     return cues;
@@ -97,12 +97,12 @@ export const barrage: MotifPlanner = {
     if (s !== null && earlierHits(env, entry).length === 0) cues.push(motifBurst(spec, s, "ring", t.G, MOTIF_TUNING.gather));
     hits.forEach((h, k) => {
       if (k >= FX_MOTIF_BARRAGE_MAX) {
-        cues.push(...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.small));
+        cues.push(...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.small, s));
         return;
       }
       const lands = Math.min(t.Li, t.L + Math.round(k * FX_MOTIF_BARRAGE_STEP * t.D));
       if (flies(s, h.at)) cues.push(motifShot(spec, "bolt", s, h.at, t.T + lands - t.L, t.L - t.T));
-      cues.push(...hit(spec, h.event, h.at, t.D, lands, MOTIF_TUNING.small));
+      cues.push(...hit(spec, h.event, h.at, t.D, lands, MOTIF_TUNING.small, s));
     });
     cues.push(...motifShake(spec, t.L));
     return cues;
@@ -148,7 +148,8 @@ export const lance: MotifPlanner = {
       cues.push(motifBurst(spec, tid(zone), "area", t.L, MOTIF_TUNING.small));
     }
     cues.push(motifRing(spec, t.D, tid(testid.zone(side, "units", lane)), t.L), motifRing(spec, t.D, end, t.L));
-    for (const h of hits) cues.push(...hit(spec, h.event, h.at, t.D, t.L));
+    const s = sourceOf(first.event, view, env);
+    for (const h of hits) cues.push(...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.land, s));
     cues.push(motifBurst(spec, end, "point", t.Li, MOTIF_TUNING.linger), ...motifShake(spec, t.L));
     return cues;
   },
@@ -180,7 +181,9 @@ export const nova: MotifPlanner = {
       motifRing(spec, t.D, c, t.L),
       motifRing(spec, t.D, c, t.Li),
     ];
-    for (const h of hits) cues.push(...hit(spec, h.event, h.at, t.D, t.L));
+    const one = hits[0];
+    const s = one === undefined ? null : sourceOf(one.event, view, env);
+    for (const h of hits) cues.push(...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.land, s));
     cues.push(...motifShake(spec, t.L));
     return cues;
   },
@@ -195,10 +198,12 @@ export const scorch: MotifPlanner = {
     if (hits.length === 0) return [];
     const t = timesOf(entry.durationMs);
     const cues: FxCue[] = [];
+    const first = hits[0];
+    const s = first === undefined ? null : sourceOf(first.event, view, env);
     for (const h of hits) {
       cues.push(
         motifBurst(spec, h.at, "point", t.G, MOTIF_TUNING.gather),
-        ...hit(spec, h.event, h.at, t.D, t.L),
+        ...hit(spec, h.event, h.at, t.D, t.L, MOTIF_TUNING.land, s),
         motifBurst(spec, tid(h.tgt, MOTIF_FOOT), "area", t.L, MOTIF_TUNING.ember, "ember"),
         tunedBurst(spec.scale, "smoke", h.at, "point", t.Li, MOTIF_TUNING.linger),
       );

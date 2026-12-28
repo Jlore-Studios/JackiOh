@@ -175,14 +175,17 @@ export function scoreClip(clip: TrueClip, timeline: Timeline): ScenarioScore {
 }
 
 /**
- * Each scenario's recall floor: what the client of 2026-12-23 measured, rounded down to two decimals. A
- * floor only goes up (part 3, #8519). A scenario recorded again is a new one, with its floor measured anew.
+ * Each scenario's recall floor: what the client of 2026-12-28 measured, rounded down to two decimals. A
+ * floor only goes up (part 3, #8519): #9800 stamped the damage splats' cause-to-target edges
+ * (`data-link-from`/`data-link-to`), raising plain-turn, trap-chain and death-chain, while board-wipe
+ * and worst-1 score no splat-planned kind and stay at 0. A scenario recorded again is a new one, with
+ * its floor measured anew.
  */
 export const LEGIBILITY_FLOORS: Readonly<Record<string, number>> = {
-  "plain-turn": 0,
-  "trap-chain": 0,
+  "plain-turn": 1,
+  "trap-chain": 0.43,
   "board-wipe": 0,
-  "death-chain": 0,
+  "death-chain": 1,
   "joggs-box": 0.63,
   "worst-1": 0,
   "worst-2": 0.34,

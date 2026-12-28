@@ -157,6 +157,19 @@ describe("B39 — mountDomEffect mounts one element per cue", () => {
     expectCenteredOn(el, AT);
   });
 
+  it("Issue #9800 mounts data-link-from and data-link-to on a linked splat, neither when unlinked", () => {
+    const link = { from: "card-cause", to: "card-target" };
+    const linked = expectMounted(mountDomEffect(root, { ...SPLAT_DAMAGE, link }, { at: AT }), SPLAT_DAMAGE);
+    expect(linked.getAttribute("data-link-from")).toBe("card-cause");
+    expect(linked.getAttribute("data-link-to")).toBe("card-target");
+    expectCenteredOn(linked, AT);
+    root.innerHTML = "";
+
+    const plain = expectMounted(mountDomEffect(root, SPLAT_DAMAGE, { at: AT }), SPLAT_DAMAGE);
+    expect(plain.hasAttribute("data-link-from")).toBe(false);
+    expect(plain.hasAttribute("data-link-to")).toBe(false);
+  });
+
   it("B39 rays carry their tone and are centered on their box", () => {
     const el = expectMounted(mountDomEffect(root, RAYS, { at: AT }), RAYS);
     expect(el.getAttribute("data-tone")).toBe("mythic");

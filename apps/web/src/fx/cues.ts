@@ -102,6 +102,7 @@ import type {
   FxRecipe,
   FxShakeCue,
   FxSplatCue,
+  FxSplatLink,
   FxSplatTone,
   FxSpread,
 } from "./types.ts";
@@ -244,9 +245,21 @@ function projectile(intensity: number, preset: FxPreset, from: FxAnchor, to: FxA
   return { kind: "projectile", preset, from, to, delayMs: 0, flightMs, density: intensity };
 }
 
-function splat(D: number, tone: FxSplatTone, amount: number, at: FxAnchor, delayMs: number, crit = false): FxSplatCue {
+function splat(D: number, tone: FxSplatTone, amount: number, at: FxAnchor, delayMs: number, crit = false, link?: FxSplatLink): FxSplatCue {
   const cue: FxSplatCue = { kind: "splat", tone, amount, at, delayMs, durationMs: D - delayMs + FX_SPLAT_HOLD_MS };
-  return crit ? { ...cue, crit: true } : cue;
+  const marked = crit ? { ...cue, crit: true as const } : cue;
+  return link === undefined ? marked : { ...marked, link };
+}
+
+/**
+ * Issue #9800: the damage splat's cause-to-target edge, or undefined when either end is unreadable.
+ * The cause is the same mapping the cue already uses (`sourceAnchor`: a unit, backrow or hand card,
+ * a remembered trap's zone, or a remembered caster's hero); a hidden source stamps nothing (R202).
+ */
+function splatLink(sourceId: string | null, p: Plan): FxSplatLink | undefined {
+  const src = sourceAnchor(sourceId, p.view, p.env.memory);
+  if (src === null || src.anchor.kind !== "testid") return undefined;
+  return { from: src.anchor.testid, to: p.tgt };
 }
 
 /** R5865550: a critical strike's hit (`damage.crit`), whose splat prints a "!". */
@@ -483,7 +496,7 @@ function impactTail(event: DamageEvent, p: Plan, hit: number, flavorParticle?: F
   const at = anchor(p.tgt);
   const cues: FxCue[] = [];
   cues.push(burst(particleIntensity, "spark", at, "point", hit, tier === "big" || tier === "giga" ? "impactHeavy" : "impactSpark"));
-  if (event.amount > 0) cues.push(splat(p.D, "damage", event.amount, at, hit, critOf(event)));
+  if (event.amount > 0) cues.push(splat(p.D, "damage", event.amount, at, hit, critOf(event), splatLink(event.sourceId, p)));
   // Issue #124: a spell's or a card's hit lands in its family's look as well.
   if (!event.combat) {
     const accent = flavorParticle ?? lookOf(sourceFacts(event.sourceId, p.view, p.env))?.preset;
@@ -1108,6 +1121,9 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
   const flavorShot = flavorFrom !== null && sweep.sourceId !== null ? flavorLook(flavorFrom.flavor, sweep.sourceId) : null;
   let shots = 0;
   const cues: FxCue[] = [];
+  // Issue #9800: the sweep's damage splats stamp the sweep source's edge, as the row's own do.
+  const sweepCause = sourceAnchor(sweep.sourceId, view, env.memory);
+  const sweepFrom = sweepCause !== null && sweepCause.anchor.kind === "testid" ? sweepCause.anchor.testid : null;
   const fraction = new Map<string, number>();
   for (const side of sweep.sides) {
     const order = sweepOrder(entry, view, side);
@@ -1148,7 +1164,10 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
         }
       }
       cues.push(burst(i, look.preset, at, "area", hit, "fogHit"));
-      if (event.amount > 0) cues.push(splat(D, event.type === "damage" ? "damage" : "heal", event.amount, at, hit, critOf(event)));
+      if (event.amount > 0) {
+        const link = event.type === "damage" && sweepFrom !== null && at.kind === "testid" ? { from: sweepFrom, to: at.testid } : undefined;
+        cues.push(splat(D, event.type === "damage" ? "damage" : "heal", event.amount, at, hit, critOf(event), link));
+      }
       if (event.type === "damage" && armorTookHalf(event.absorbed, event.amount)) cues.push(...shieldCues("small", at, D, hit, i));
     }
   }

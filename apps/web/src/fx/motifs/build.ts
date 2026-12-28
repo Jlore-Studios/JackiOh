@@ -195,12 +195,31 @@ export function hitAnchor(view: PlayerView, id: string): FxAnchor | null {
 /**
  * The landing on one target at `land`: a burst, and the numbers when the motif replaces the row (a
  * damage's splat and its Armor flash, R1363), and a crack under a card destroyed. Each tail is the row's.
+ * Issue #9800: a damage splat stamps the `cause` anchor's edge to its target for the legibility reader;
+ * with no cause, or an end that is no testid, it mounts no link, exactly as before.
  */
-export function hit(spec: CueSpec, event: GameEvent, at: FxAnchor, D: number, land: number, tuning: BurstTuning = MOTIF_TUNING.land): FxCue[] {
+export function hit(
+  spec: CueSpec,
+  event: GameEvent,
+  at: FxAnchor,
+  D: number,
+  land: number,
+  tuning: BurstTuning = MOTIF_TUNING.land,
+  cause?: FxAnchor | null,
+): FxCue[] {
   const cues: FxCue[] = [motifBurst(spec, at, "area", land, tuning)];
   if (spec.row === "replace" && event.type === "damage") {
     if (event.amount > 0) {
-      const splat: Extract<FxCue, { kind: "splat" }> = { kind: "splat", tone: "damage", amount: event.amount, at, delayMs: land, durationMs: D - land + FX_SPLAT_HOLD_MS };
+      const link = cause !== undefined && cause !== null && cause.kind === "testid" && at.kind === "testid" ? { from: cause.testid, to: at.testid } : undefined;
+      const splat: Extract<FxCue, { kind: "splat" }> = {
+        kind: "splat",
+        tone: "damage",
+        amount: event.amount,
+        at,
+        delayMs: land,
+        durationMs: D - land + FX_SPLAT_HOLD_MS,
+        ...(link === undefined ? {} : { link }),
+      };
       // R5865550: a critical strike's number keeps its "!" under a card's own motif.
       cues.push(event.crit === true ? { ...splat, crit: true } : splat);
     }

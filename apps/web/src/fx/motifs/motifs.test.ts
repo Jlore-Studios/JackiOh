@@ -16,7 +16,7 @@ import { planFx } from "../cues.ts";
 import { FLAVOR_LOOKS, FLAVOR_SUB_LOOKS, paletteLook, type FxPalette } from "../flavors.ts";
 import { flavorLookOf } from "../flavorSource.ts";
 import type { FxBurstCue, FxCue, FxPlanEnv } from "../types.ts";
-import { MOTIF_TUNING, motifScale, timesOf, type MotifSpec } from "./build.ts";
+import { hit, MOTIF_TUNING, motifScale, timesOf, type MotifSpec } from "./build.ts";
 import { galleryEntry, gallerySource, motifFixture } from "./gallery.ts";
 import { motifReplaces, planMotif } from "./index.ts";
 import { FX_DRAWN_MOTIFS, type DrawnMotif } from "./names.ts";
@@ -166,6 +166,22 @@ describe("R2784000 the damage and removal motifs", () => {
 
   it("R2784000 with `row: keep` a motif draws no numbers (no splat, no Armor flash), leaving them to the event's own recipe", () => {
     for (const motif of FX_DRAWN_MOTIFS) expect(planned(motif, 400, { row: "keep" }).some((cue) => cue.kind === "splat" || cue.kind === "shield"), motif).toBe(false);
+  });
+
+  it("Issue #9800 links a motif-replace splat to its cause", () => {
+    const view = fullBoardView();
+    const source = view.you.units[0]?.instanceId ?? "";
+    const target = view.opponent.units[0]?.instanceId ?? "";
+    const event: GameEvent = { type: "damage", sourceId: source, targetId: target, amount: 4, combat: false };
+    const land = timesOf(400).L;
+    const cause = { kind: "testid", testid: testid.card(source) } as const;
+    const at = { kind: "testid", testid: testid.card(target) } as const;
+    const linked = hit(specOf("bolt"), event, at, 400, land, MOTIF_TUNING.land, cause).find((cue) => cue.kind === "splat");
+    expect(linked).toMatchObject({ kind: "splat", tone: "damage", amount: 4, link: { from: testid.card(source), to: testid.card(target) } });
+    // With no cause the splat mounts no link, exactly as before.
+    const bare = hit(specOf("bolt"), event, at, 400, land).find((cue) => cue.kind === "splat");
+    expect(bare).toBeDefined();
+    expect(bare).not.toHaveProperty("link");
   });
 
   it("R2784000 reduced motion and the effects off: no shake, no flash, nothing at all", () => {
