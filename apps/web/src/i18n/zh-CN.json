@@ -5675,5 +5675,9 @@
   "There are {people} people in this lobby.": "这个大厅里有{people}人。",
   "Too many Battlegrounds games are running; try again in a few minutes.": "正在进行的战场对局过多，请过几分钟再试。",
   "{name} is playing another game right now.": "{name}正在进行另一场对局。",
-  "Finish your Battlegrounds game first.": "请先完成你的战场对局。"
+  "Finish your Battlegrounds game first.": "请先完成你的战场对局。",
+  "Battlegrounds leaderboard": "战场排行榜",
+  "Top 4: {rate}": "前四：{rate}",
+  "Your place": "你的名次",
+  "Ranked ratings this season, the highest first.": "本赛季的排位评分，从高到低。"
 }

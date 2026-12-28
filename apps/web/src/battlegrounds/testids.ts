@@ -73,6 +73,16 @@ export const bgTestid = {
   createLobby: "bg-create-lobby",
   myLobby: "bg-my-lobby",
   rules: "bg-how-to-play",
+  toLeaderboard: "bg-door-leaderboard",
+  /** `/battlegrounds/leaderboard` (#9263). */
+  board: "bg-board",
+  boardLoading: "bg-board-loading",
+  boardFailed: "bg-board-failed",
+  boardOwn: "bg-board-own",
+  boardRows: "bg-board-rows",
+  boardRow: "bg-board-row",
+  boardFirst: "bg-board-first",
+  boardNext: "bg-board-next",
   /** A custom lobby. Its code, invites and Join by code are `lobbyTestid`'s. */
   lobby: "bg-lobby",
   lobbySeat: (seat: number): string => `bg-lobby-seat-${String(seat)}`,

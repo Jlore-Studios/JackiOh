@@ -405,9 +405,10 @@ export const paths = {
   daily: "/daily",
   /** #3727: read on every move (no socket). */
   dailyGame: (matchId: string): string => `/daily/${matchId}`,
-  /** #9262: Ranked and custom lobbies; this and the three under it are a 404 where the server says the mode is closed. */
+  /** #9262: Ranked and custom lobbies; this and the four under it are a 404 where the server says the mode is closed. */
   battlegrounds: "/battlegrounds",
   battlegroundsHowTo: "/battlegrounds/how-to-play",
+  battlegroundsLeaderboard: "/battlegrounds/leaderboard",
   /** `BG_LOBBY_PATH` in `crates/server/src/config.rs`, the link a lobby answers with. */
   battlegroundsLobby: (code: string): string => `/battlegrounds/lobby/${code}`,
   battlegroundsGame: (gameId: string): string => `/battlegrounds/game/${gameId}`,
@@ -496,6 +497,7 @@ export function isBattlegroundsPath(path: string): boolean {
   return (
     path === paths.battlegrounds ||
     path === paths.battlegroundsHowTo ||
+    path === paths.battlegroundsLeaderboard ||
     battlegroundsLobbyCodeOf(path) !== null ||
     battlegroundsGameIdOf(path) !== null
   );
