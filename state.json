@@ -43441,13 +43441,29 @@
       "started_at": "2026-12-28T14:26:01Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9931": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-28T14:26:47Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-7",
+      "run_id": "pending:274bdbed-1798467976",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T14:26:47Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T14:26:01Z",
+    "at": "2026-12-28T14:26:47Z",
     "url": "",
-    "what": "build #9930 on muse-2"
+    "what": "build #9931 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T14:11:02Z",
