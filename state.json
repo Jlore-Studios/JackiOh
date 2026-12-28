@@ -39707,6 +39707,8 @@
       "taken_asks": []
     },
     "9834": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T06:05:18Z",
@@ -39720,8 +39722,11 @@
         "trail": "n_layout.rs\\\"]\\nmod json_layout;\\n\\n/// R959\u2026\n- said: Updating the module doc, then writing the command.\n- Bash: {\"command\": \"cat > /tmp/edit_doc.py <<'EOF'\\np='crates/tools/tests/language_data/mod.rs'\\ns=open(p).read()\\na=s.index('//! `from` is the hash')\\nb=s.index('use std::collections::BTreeSet;')\\ns=s[:a]+\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9599/crates/tools/src/translations.rs\", \"content\": \"//! `cargo jackioh translations [--lang <tag>] [--out <file>] [--prune]` (R9599000): the cards and\u2026\n- Bash: {\"command\": \"cat > /tmp/e.py <<'EOF'\\ndef sub(p, a, b, n=1):\\n s=open(p).read()\\n assert s.count(a)==n, (p,a,s.count(a))\\n open(p,'w').write(s.replace(a,b))\\np='crates/shared/src/face/stamped.rs'\\nsu\u2026\n- said: Those two failures are expected: the export wrote the new stamps into the fixture. Running it again.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test export_card_text 2>&1 | tail -6; git diff --stat; git diff crates/tools/tests/fixtures; cargo run --release -q -p jackioh-tools -- translations 2>&1 | \u2026\n- said: `zh-CN` lists nothing on this tree. Now the five `r9599000` tests in `translations.rs`.\n- Bash: {\"command\": \"grep -m3 '\\\"core-001\\\"\\\\|\\\"core-002\\\"' crates/cards/catalog.json | cut -c1-600\"}\n- Bash: {\"command\": \"cat > /tmp/e.py <<'EOF'\\np='crates/tools/src/translations.rs'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1, (a,s.count(a))\\n s=s.replace(a,b)\\nsub(''' let mut kept \u2026\n- said: That failure is in my test: terms are listed alphabetically, so `Human` isn't the first tag. Fixing the assertion.\n- Bash: {\"command\": \"sed -i 's|held(\\\" tags:\\\\\\\\n # Human\\\\\\\\n \\\\\\\\\\\"Human\\\\\\\\\\\": \\\\\\\\\\\"\\\\\\\\\\\"\\\\\\\\n\\\");|held(\\\" tags:\\\\\\\\n\\\");\\\\n held(\\\" # Human\\\\\\\\n \\\\\\\\\\\"Human\\\\\\\\\\\": \\\\\\\\\\\"\\\\\\\\\\\"\\\\\\\\n\\\");|' crates/tools/\u2026\n- said: All five pass. Now format, clippy, the README/CLI tree test and the comment-density ratchet.\n- Bash: {\"command\": \"cargo fmt && git status --short && cargo clippy -p jackioh-tools -p jackioh-shared --all-targets -- -D warnings 2>&1 | grep -v Compiling | tail -40 && cargo run --release -q -p jackioh-t\u2026\n- Bash: {\"command\": \"sed -i \\\"s/^fn terms<'a>(source: &'a Source, chinese: bool) -> Vec<(String, String, Option<&'a str>)> {/fn terms(source: \\\\&Source, chinese: bool) -> Vec<(String, String, Option<\\\\&str>)\u2026\n- said: Clippy is clean across the workspace. The one remaining failure is the expected missing README row. Now the docs and rulings.\n- Bash: {\"command\": \"sed -n 62,68p crates/tools/README.md | cut -c1-300; sed -n 505,525p crates/cards/README.md; sed -n 1900,1912p apps/web/README.md; grep -n \\\"^#\\\\|9596\\\" docs/i18n.md | head -60; sed -n 1,\u2026\n- Bash: {\"command\": \"sed -n 1,80p spec/README.md | sed -n '/Adding a ruling/,+30p'; cat spec/pending/9596.md 2>/dev/null; ls spec/pending | tail -3; cat spec/pending/$(ls spec/pending | tail -1); ls spec/rul\u2026\n- Bash: {\"command\": \"mkdir -p spec/pending && cat > spec/rulings/R9599000.md <<'EOF'\\n---\\nid: R9599000\\ntitle: \\\"Who translates a card or a sentence that changes, and what does a reader see until then?\\\"\\nc\u2026\n- said: The scan on CI's scope map failed. Reading what it names.\n- Bash: {\"command\": \"cargo test -p jackioh-scans ci_scope_runs 2>&1 | grep -A15 panicked; sed -n 1900,1990p crates/scans/tests/acceptance.rs\"}\n- Bash: {\"command\": \"grep -n \\\"CHECKED_BY_COMMAND\\\" -B25 -A15 crates/scans/tests/acceptance.rs | head -60; grep -n \\\"fn outside_runtime_reads\\\" -B20 -A60 crates/scans/tests/acceptance.rs; grep -n \\\"i18n\\\\|ru\u2026\n- Bash: {\"command\": \"sed -n 1808,1842p crates/scans/tests/acceptance.rs; grep -n \\\"fn outside_includes\\\" -B8 -A30 crates/scans/tests/acceptance.rs; sed -n 325,372p scripts/ci-scope.sh; sed -n 1,30p scripts/c\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/translations.rs'\\ns=open(p).read()\\ndef sub(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.count(a))\\n s=s.replace(a,b)\\nsub('''const INTERFAC\u2026\n- Bash: {\"command\": \"ls crates/cards/languages apps/web/src/i18n/es.json 2>&1 | head -3; mkdir -p crates/cards/languages && printf '%s\\\\n' '# try' 'terms:' ' tags:' ' Human: Humano' ' Hooman: x' 'sentences:'\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/translations.rs'\\ns=open(p).read()\\na=''' print!(\\\"{}\\\", listing(&CATALOG, tag, &found, started, one.is_some()));\\n if let Some(out) = &args.out\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/translations.rs'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\nsub(''' // Printed last: \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9599/crates/tools/src/translations.rs\", \"offset\": 225, \"limit\": 80}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK && cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -2 && for c in \\\"spec check\\\" \\\"patches check\\\" \\\"catalog check\\\" \\\"comments check\\\"\u2026\n- Bash: {\"command\": \"cat > .bot-notes.tmp <<'EOF'\\n## State\\nBuilt to the plan (below). Done: languages.rs, translations.rs, export test, rulings, docs; r9599000 tests, clippy, scans, tree green. Now: final \u2026\n- said: The tools and shared suites passed (exit 0), with no generated-type drift, and `classify --claims` says Internal, so no patch fragment is needed. Last, the web test that reads the fixture's JSON.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/i18n/language-data.test.ts 2>&1 | tail -8; git status --short; cargo run --release -q -p jackioh-tools -- translations --lang zh-CN\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Now: final full test runs, then report.\\\",\\\"Final checks passed (tools+shared tests, workspace clippy, spec, patc\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one command lists the words each language is missing or has out of date\"} --> Adds `cargo jackioh translations`, which lists what each language is missing or has out of date, so translation can happen in batches instead of inside every card pull request\u2026"
       },
       "issue": 9599,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T07:21:54Z",
         "from_run": "52236571640",
         "gates": [
           {
@@ -39858,7 +39863,11 @@
         "source": "build",
         "until": "2026-12-28T07:49:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T07:19:18Z",
+      "run_id": "pending:a3a51acc-1798442470",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18028434805,
@@ -39876,6 +39885,9 @@
         "provider": "claude-3",
         "run": "52236571640"
       },
+      "started_at": "2026-12-28T07:21:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39889,9 +39901,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T07:15:39Z",
+    "at": "2026-12-28T07:21:54Z",
     "url": "",
-    "what": "review #9747 on claude-6"
+    "what": "review #9834 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T06:59:37Z",
