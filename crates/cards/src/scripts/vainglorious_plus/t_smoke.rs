@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn r10014001_on_a_unit_zone_it_covers_the_unit_there_and_is_no_unit() {
-        let (s, unit) = unit_covered();
+        let (mut s, unit) = unit_covered();
         let smoke = s.unit(P1, 1).expect("the Smoke");
         assert_eq!(smoke.def_id, ID);
         assert!(zones::lies_on_unit_zone(s.state(), &smoke));
