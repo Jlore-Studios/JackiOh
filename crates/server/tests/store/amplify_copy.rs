@@ -292,6 +292,9 @@ async fn r9324007_a_copy_that_cannot_be_whole_leaves_amplify_as_it_was() {
     let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
     let pair = Pair::new(&url).await;
     run(&pair.from, &players()).await;
+    // Staging's Supabase has it and no migration makes it: it is left behind, and stops nothing.
+    run(&pair.from, "create table public.keepalive (id int primary key, pinged_at timestamptz not null)")
+        .await;
     let everything = [rows_of("public.cards"), rows_of("app.settings"), LEFT_OPEN.to_string()];
     let mut before = Vec::new();
     for sql in &everything {
@@ -302,6 +305,11 @@ async fn r9324007_a_copy_that_cannot_be_whole_leaves_amplify_as_it_was() {
             "alter table public.profiles add column extra int",
             "alter table public.profiles drop column extra",
             "public.profiles is not the same table",
+        ),
+        (
+            "create table public.unheard_of (id int)",
+            "drop table public.unheard_of",
+            "public.unheard_of is not the same table",
         ),
         (
             "alter table auth.users add column banned_until timestamptz;
