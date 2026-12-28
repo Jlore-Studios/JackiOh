@@ -3,7 +3,7 @@
     "id": "bg-duplicating-felinors",
     "name": "Duplicating Felinors",
     "def": "core-012",
-    "tier": 1,
+    "tier": 2,
     "tribes": ["Felinor"],
     "attack": 1,
     "health": 2,

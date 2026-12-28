@@ -27,7 +27,7 @@ import { useBubble } from "./useBubble.ts";
 
 type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "onClick"> & {
   /** The words the bubble shows: the ones the badge's `title` shows. */
-  note: string;
+  note: ReactNode;
 };
 
 /** The bubble's test id: one is open at a time, since a tap elsewhere closes it. */
