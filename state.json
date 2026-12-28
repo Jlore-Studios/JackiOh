@@ -43799,7 +43799,7 @@
       "started_at": "2026-12-28T14:55:54Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9938": {
       "action": "review",
