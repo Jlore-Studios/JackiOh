@@ -1620,27 +1620,49 @@ fn r9252000_an_equip_unit_is_a_body_on_an_empty_lane() {
 }
 
 #[test]
-fn r9252000_no_dormant_or_immutable_unit_is_joined() {
+fn r9252000_no_dormant_unit_is_joined() {
     let mut lobby = rich("asleep");
     let sleeper = lobby.field(0, "bg-plagiarized-patient-machine", 1);
-    let fixed = lobby.field(0, BODY, 2);
+    let paragon = lobby.field(0, "bg-paragon-x", 2);
     let own = lobby.seat_mut(0);
     super::rules::card_mut(own, sleeper).expect("fielded").dormant = 1;
-    let still = super::rules::card_mut(own, fixed).expect("fielded");
-    still.keywords.push(Keyword::Immutable);
     let ears = lobby.give(0, EARS);
-    assert_eq!(hosts(&lobby, ears), Some(vec![]));
-    for (lane, why) in [
-        (1, "That Unit is Dormant: equip it once it wakes."),
-        (2, "That Unit is Immutable: nothing can join it."),
-    ] {
-        let play = BgAction::Play {
-            uid: ears,
-            lane: Some(lane),
-            target: None,
-        };
-        assert_eq!(lobby.refused(0, play), why);
+    // Its card prints Immutable, which nothing is here (R9944000).
+    assert_eq!(hosts(&lobby, ears), Some(vec![paragon]));
+    let play = BgAction::Play {
+        uid: ears,
+        lane: Some(1),
+        target: None,
+    };
+    assert_eq!(
+        lobby.refused(0, play),
+        "That Unit is Dormant: equip it once it wakes."
+    );
+    lobby.play(0, ears, 2, None);
+    assert_eq!(lobby.card(0, paragon).worn.len(), 1);
+}
+
+#[test]
+fn r9944000_plastic_surgery_never_gives_one_of_the_three() {
+    let mut given = std::collections::BTreeSet::new();
+    for seed in 0..60 {
+        let mut lobby = rich(&format!("surgery-{seed}"));
+        let unit = lobby.field(0, BODY, 1);
+        for _ in 0..3 {
+            lobby.cast(0, "bg-plastic-surgery", Some(unit));
+        }
+        let keywords = &lobby.card(0, unit).keywords;
+        assert_eq!(keywords.len(), 3);
+        given.extend(keywords.iter().map(|keyword| keyword.kind().as_str()));
     }
+    // Every other keyword of the pool came up.
+    let gone = jackioh_engine::config::SKIRMISH_LACKS.map(KeywordKind::as_str);
+    assert!(gone.iter().all(|kind| !given.contains(kind)), "{given:?}");
+    let pool = jackioh_engine::effects::buff::random_pool_keywords();
+    let kept = pool
+        .iter()
+        .filter(|keyword| !gone.contains(&keyword.kind().as_str()));
+    assert_eq!(given.len(), kept.count(), "{given:?}");
 }
 
 #[test]
@@ -1742,7 +1764,7 @@ fn r9249005_spark_plug_pays_only_after_a_combat_it_attacked_in() {
             lobby.field(0, BODY, 2);
             // With no enemy there is no attack.
             if seed % 2 == 0 {
-                lobby.field_strong(1);
+                lobby.field(1, "bg-4-mana-7-7", 1);
             }
             lobby.next_shop();
             let attacked = lobby.card(0, spark).attacked;
@@ -2044,11 +2066,11 @@ fn r9255002_a_vanilla_unit_keeps_its_gains_and_loses_its_text() {
     lobby.cast(0, "bg-book-of-stats", Some(gifted));
     vanilla(&mut lobby, 1);
     vanilla(&mut lobby, 2);
-    assert_eq!(lobby.stats(0, gifted), (4 + 4, 5 + 4));
+    assert_eq!(lobby.stats(0, gifted), (4 + 4, 4 + 4));
     assert!(has(&lobby, gifted, KeywordKind::Reborn), "given, not printed");
-    assert!(!has(&lobby, gifted, KeywordKind::Rush));
+    assert!(!has(&lobby, gifted, KeywordKind::Charge));
     lobby.cast(0, "bg-book-of-stats", Some(gifted));
-    assert_eq!(lobby.stats(0, gifted), (4 + 8, 5 + 8), "it still gains");
+    assert_eq!(lobby.stats(0, gifted), (4 + 8, 4 + 8), "it still gains");
     let before = lobby.stats(0, loop_);
     lobby.next_shop();
     assert_eq!(lobby.stats(0, loop_), before, "its end of turn is gone");
@@ -2059,7 +2081,7 @@ fn r9255002_a_vanilla_unit_keeps_its_gains_and_loses_its_text() {
     let trainer = lobby.give(0, "bg-personal-trainer");
     lobby.state.seats[0].hand.last_mut().expect("it").vanilla = true;
     lobby.play(0, trainer, 3, None);
-    assert_eq!(lobby.stats(0, gifted), (12, 13));
+    assert_eq!(lobby.stats(0, gifted), (12, 12));
     lobby.with(|table| {
         for lane in [0, 1] {
             let gone = table.seat_mut(0).board[lane].take().expect("a Unit");
@@ -2091,7 +2113,7 @@ fn r9255002_copies_of_a_vanilla_unit_fuse_into_one_with_its_text() {
     let fused = &lobby.seat(0).hand[0];
     assert!(fused.radiant && !fused.vanilla);
     let fused = fused.uid;
-    assert!(has(&lobby, fused, KeywordKind::Rush));
+    assert!(has(&lobby, fused, KeywordKind::Charge));
 }
 
 #[test]
