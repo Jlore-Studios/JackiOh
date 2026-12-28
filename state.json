@@ -2424,14 +2424,6 @@
       "failures": 0,
       "feedback_since": "2026-12-28T17:03:36Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-28T21:03:57Z",
-        "lifted": "2026-12-28T21:01:47Z",
-        "owner": "claude-1",
-        "since": "2026-12-28T20:43:57Z",
-        "until": "2026-12-28T21:00:00Z",
-        "why": "5-hour usage is 74%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 0,
       "issue": 10006,
       "kind": "revise",
@@ -2448,10 +2440,10 @@
       "queued_at": "2026-12-28T19:54:46Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "52374649075",
+      "run_id": "pending:b49fd7dc-1798491675",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-28T20:02:26Z",
+      "started_at": "2026-12-28T21:02:05Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -47455,9 +47447,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T20:55:51Z",
+    "at": "2026-12-28T21:02:05Z",
     "url": "",
-    "what": "revise #10010 on claude-8"
+    "what": "revise #10034 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T20:53:41Z",
