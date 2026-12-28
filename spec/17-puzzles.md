@@ -51,7 +51,8 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 | `PUZZLE_LAB_THEMES` | How often a lab deal is about each theme, weights, strawmen: Deaths 1, Lanes 3, Locks 5, Space 3, Terminus 4, Sky 2, Luck 3 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_SHELF` | How many cards of each part one deal draws from, strawmen: 5 Units with a Death, 4 with none, 2 Field Spells for either side and 2 for the solver's, 3 Spells and 2 of its theme's own | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_DRAWS_PERCENT` | How many shelves of a hundred ask for a card that draws, a strawman: 70 | [[§17.5]], [[R9983013]] |
-| `PUZZLE_LAB_STRONG`, `PUZZLE_LAB_STRONG_PERCENT` | The cards the climb makes the most of, War Drum, Corpse Recycler, Sheeople, Updraft and Book of Knowledge, and how many deals of a hundred may have them on the shelf, a strawman: 35 | [[§17.5]], [[R9983013]] |
+| `PUZZLE_LAB_STRONG` | The cards the climb makes the most of: War Drum, Corpse Recycler, Sheeople, Updraft and Book of Knowledge | [[§17.5]], [[R9983013]] |
+| `PUZZLE_LAB_STRONG_PERCENT` | How many deals of a hundred may have each of them on the shelf, a strawman: 35 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_SHELVES` | How many shelves a seed's positions are for, a strawman: 4 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_HELD_PERCENT` | How many of a hundred of a theme's cards that could stand on the field start in the hand, a strawman: 50 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_LOCKS` | The zones Locked at the start of a deal about Locks, fewest and most, strawmen: 2 to 6 | [[§17.5]], [[R9983013]] |

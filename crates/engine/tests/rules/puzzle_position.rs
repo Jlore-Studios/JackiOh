@@ -209,7 +209,7 @@ fn r8352000_a_position_round_trips_through_json() {
 #[test]
 fn r9983000_a_position_starts_with_the_zones_it_locks() {
     setup();
-    let mut state = build_position(&position(json!({
+    let state = build_position(&position(json!({
         "p1": { "field": [{ "def": "fx-1", "lane": 2 }], "hand": ["fx-2"], "mana": 5, "lockedUnits": [1, 2] },
         "p2": { "lockedBackrow": [5] },
     })))
@@ -224,11 +224,14 @@ fn r9983000_a_position_starts_with_the_zones_it_locks() {
         locked,
         [(P1, Row::Units, 1), (P1, Row::Units, 2), (P2, Row::Backrow, 5)]
     );
-    assert!(unit_at(&state, P1, 2).is_some(), "a card stands in a Locked zone");
+    assert!(
+        state.players[P1].units[1].is_some(),
+        "a card stands in a Locked zone"
+    );
     let held = state.players[P1].hand[0].id.clone();
-    let plays: Vec<i32> = legal_actions(&mut state, P1)
+    let plays: Vec<i32> = legal_actions(&state, P1)
         .into_iter()
-        .filter_map(|action| match action.body {
+        .filter_map(|action| match action {
             ActionBody::Play {
                 instance_id,
                 zone: Some(zone),
