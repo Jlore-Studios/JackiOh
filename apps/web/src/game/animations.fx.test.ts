@@ -525,7 +525,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   boardReplaced: ["jk-swap-cross", 500, "board"],
   rolled: ["jk-banner", 1200, "turn-banner"],
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
-  heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
+  heroicOption: ["jk-banner", 1800, "turn-banner"],
   optionTaken: ["jk-banner", 900, "turn-banner"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
   critRolled: ["jk-loss-pop", 0, "hero-<side>"],

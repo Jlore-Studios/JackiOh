@@ -1891,6 +1891,8 @@
   "{drew} {name}: cast on draw": "{drew}{name}：抽到即施放",
   "Opponent played a card": "对手打出了一张牌",
   "Opponent played {name}": "对手打出了{name}",
+  "{card} uses {ability}: {words}": "{card}使用了{ability}:{words}",
+  "Mighty {card} uses {ability}: {words}": "强力的{card}使用了{ability}:{words}",
   "Opponent played {name}: {parts}": "对手打出了{name}：{parts}",
   "{name}: {parts}": "{name}：{parts}",
   "Radiant {name}": "光辉{name}",
