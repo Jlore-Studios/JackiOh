@@ -4197,6 +4197,24 @@ mod tickets {
         assert_eq!(q!(harness, tickets_count_open()), 0);
     }
 
+    /// R9565000: `DELETE /api/queue` answers from this.
+    async fn r9565000_tickets_cancel_says_whether_it_closed_the_ticket(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let open = ticket(harness, &a.id, json!({}));
+        let claimed = ticket(harness, &b.id, json!({}));
+        let partner = ticket(harness, &c.id, json!({}));
+        for row in [&open, &claimed, &partner] {
+            q!(harness, tickets_insert(row));
+        }
+        assert!(q!(harness, tickets_claim_pair(&claimed.id, &partner.id, &id(), harness.now())));
+
+        assert!(q!(harness, tickets_cancel(&open.id, harness.now())), "{}: open", harness.name);
+        assert!(!q!(harness, tickets_cancel(&open.id, harness.now())), "{}: canceled", harness.name);
+        assert!(!q!(harness, tickets_cancel(&claimed.id, harness.now())), "{}: matched", harness.name);
+        assert!(!q!(harness, tickets_cancel(&id(), harness.now())), "{}: missing", harness.name);
+        assert_eq!(j(&must(q!(harness, tickets_get(&claimed.id)), "the ticket"))["status"], "matched");
+    }
+
     /// §9.5.
     async fn claims_a_pair_exactly_once(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
@@ -4595,6 +4613,7 @@ mod tickets {
         r1372_r924000_keeps_an_all_random_ticket_s_lean_until_it_is_paired,
         refuses_a_second_open_ticket_for_one_profile,
         cancels_an_open_ticket_and_canceling_twice_is_harmless,
+        r9565000_tickets_cancel_says_whether_it_closed_the_ticket,
         claims_a_pair_exactly_once,
         refuses_to_pair_a_ticket_with_itself,
         becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created,

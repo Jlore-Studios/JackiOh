@@ -909,8 +909,9 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         it joined is remembered for the tab, so the player may leave while they wait and it
                         picks the wait up again (R765); inside the shell the search is the shell's banner
                         (R3729001) and Cancel there ends the wait here, outside it the hub draws its own beacon
-                        and Leave the queue; a queue the server no longer holds ends the wait with a
-                        rejoin message (R897000); it takes the gate's account (`me`) and sends no
+                        and Leave the queue; a Leave the server answered `cancelled: false` keeps the wait,
+                        which finds the game or ends as left (R9565000); a queue the server no longer holds
+                        ends the wait with a rejoin message (R897000); it takes the gate's account (`me`) and sends no
                         /api/auth/me read at mount for a fresh one that names no game, reads the queue readout on
                         mount and then every QUEUE_POPULATION_POLL_SECONDS while it waits, its account
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
@@ -920,7 +921,8 @@ routes/playTestids.ts   /play's testids, with no imports, which e2e/support/test
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
-                        ticking clock, the expected wait (net/queueReadout.ts) and Cancel
+                        ticking clock, the expected wait (net/queueReadout.ts) and Cancel, disabled while a
+                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000)
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
                         body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
                         `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
@@ -969,7 +971,8 @@ net/liveGame.ts         R765: the player's online game, read off /api/auth/me: t
                         opponent, R3729001, then the game), and useLiveGame, the live match, series or co-op game the menus'
                         banner offers (R1566000), or the game the player's bot is in (R8982000), read every
                         LIVE_GAME_POLL_SECONDS (R3207001); an ended
-                        queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000)
+                        queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000); it holds the
+                        pressed-Leave mark (R9565000)
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
                         wait, the series pick and the lobby's read while the social socket is down use it

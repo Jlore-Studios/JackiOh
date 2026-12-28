@@ -25,10 +25,14 @@ import {
   bannerGameOf,
   forgetQueued,
   liveGameOf,
+  markLeaveTooLate,
+  readLeaveMark,
   readQueued,
   readQueuedFormat,
   readQueuedSince,
   rememberQueued,
+  settleLeaveMark,
+  useLeaveTooLate,
   useLiveGame,
   useQueueFollow,
   useQueueTicketWait,
@@ -403,6 +407,55 @@ describe("R765 the queue this tab joined", () => {
       forgetQueued();
     });
     expect(result.current).toBeNull();
+  });
+});
+
+describe("R9565000 the pressed-Leave mark", () => {
+  it("R9565000 the pressed-Leave mark is cleared by a new queue, by forgetting it, and by a read begun after it that names a ticket", () => {
+    const { result } = renderHook(() => useLeaveTooLate());
+    const marked = (): void => {
+      act(() => {
+        rememberQueued("bo1");
+        markLeaveTooLate();
+      });
+      expect(result.current).toBe(true);
+    };
+
+    marked();
+    act(() => {
+      rememberQueued("bo1");
+    });
+    expect(result.current).toBe(false);
+
+    marked();
+    act(() => {
+      forgetQueued();
+    });
+    expect(result.current).toBe(false);
+
+    act(() => {
+      rememberQueued("bo1");
+    });
+    // A read already out when the mark was set carries the older answer and clears nothing.
+    const before = readLeaveMark();
+    act(() => {
+      markLeaveTooLate();
+      settleLeaveMark(before, true);
+    });
+    expect(result.current).toBe(true);
+    const after = readLeaveMark();
+    act(() => {
+      settleLeaveMark(after, false);
+      settleLeaveMark(after, undefined);
+    });
+    expect(result.current).toBe(true);
+    act(() => {
+      settleLeaveMark(after, true);
+    });
+    expect(result.current).toBe(false);
+    act(() => {
+      forgetQueued();
+    });
   });
 });
 
