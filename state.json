@@ -32984,6 +32984,7 @@
       "stopped_by": "jgoetzmann"
     },
     "9602": {
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -32991,7 +32992,9 @@
       "pending_request": false,
       "queued_at": "2026-12-27T10:44:44Z",
       "requested_by": "MaxGoetzmann",
-      "stop_requested": false
+      "stop_requested": true,
+      "stopped_at": "2026-12-28T11:44:56Z",
+      "stopped_by": "jgoetzmann"
     },
     "9604": {
       "failures": 0,
