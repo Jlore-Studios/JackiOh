@@ -38372,7 +38372,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "9805": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "audit_waits": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e",
@@ -38411,14 +38411,14 @@
           "where": "apps/web/src/net/languageOffer.ts:80"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-28T05:59:02Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52234475540",
+      "run_id": "pending:9533d0ce-1798437827",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -38438,7 +38438,7 @@
         "run": "52219926021"
       },
       "source": "cross-review",
-      "started_at": "2026-12-28T05:48:47Z",
+      "started_at": "2026-12-28T06:04:26Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39281,9 +39281,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T06:03:33Z",
+    "at": "2026-12-28T06:04:26Z",
     "url": "",
-    "what": "review #9813 on claude-3"
+    "what": "revise #9805 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T05:37:43Z",
