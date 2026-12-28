@@ -67,6 +67,22 @@ export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "
   return steps;
 }
 
+/** The blows that ended a fight played here, told by the event itself: one looks like any other. */
+const endings = new WeakSet<GameEvent>();
+
+/** Whether `event` is the last attack of its fight. */
+export const endsFight = (event: GameEvent): boolean => endings.has(event);
+
+function markEnding(views: readonly PlayerView[]): void {
+  for (let at = views.length - 1; at > 0; at -= 1) {
+    const fresh = newEventsSince(views[at - 1]?.events ?? [], views[at]?.events ?? []);
+    const blow = fresh.findLast((event) => event.type === "attackDeclared");
+    if (blow === undefined) continue;
+    endings.add(blow);
+    return;
+  }
+}
+
 /** R10022000: the catalog's definitions of the cards in `numbers`, each face at the Attack and Health given there. */
 function defsAt(numbers: NonNullable<CombatInput["numbers"]>): CardDefs {
   const defs: CardDefs = {};
@@ -86,12 +102,23 @@ function definedAt(views: readonly PlayerView[], numbers: NonNullable<CombatInpu
   return views.map((view) => ({ ...view, defs: view.defs === undefined ? fight : { ...fight, ...view.defs } }));
 }
 
-export function playbackOf({ input, side, result, unplayed }: BgFightView): Playback {
+let latest: { key: string; playback: Playback } | null = null;
+
+/** The last fight asked for is kept, since its screen and its music both read it. */
+export function playbackOf(fight: BgFightView): Playback {
+  const key = JSON.stringify([fight.input, fight.side, fight.result.hash, fight.unplayed]);
+  if (latest?.key !== key) latest = { key, playback: played(fight) };
+  return latest.playback;
+}
+
+function played({ input, side, result, unplayed }: BgFightView): Playback {
   if (unplayed === true) return { kind: "unplayed" };
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
-    return { kind: "steps", views: definedAt(stepsOf(answer.replay), input.numbers ?? {}) };
+    const views = definedAt(stepsOf(answer.replay), input.numbers ?? {});
+    markEnding(views);
+    return { kind: "steps", views };
   } catch {
     return { kind: "mismatch" };
   }
