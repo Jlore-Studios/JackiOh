@@ -3990,7 +3990,8 @@
     "10081": {
       "owner": "muse-3",
       "owner_since": "2026-12-28T23:07:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10082": {
       "owner": "muse-3",
@@ -74639,13 +74640,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -76035,6 +76029,13 @@
         "at": "2026-12-28T23:07:47Z",
         "number": 10080,
         "title": "Patch: the fuzz runs its unlisted-action check on the setup state too",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T23:07:55Z",
+        "number": 10081,
+        "title": "Patch: the drawn and acting keyword test helpers live once in the cards testing prelude",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
