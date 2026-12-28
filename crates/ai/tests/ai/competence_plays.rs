@@ -1,6 +1,7 @@
 //! #8631: the scenes `training/history/screen-8631-weak-cards.md` tabulates, four cards Hard plays far less
 //! often than Easy in the 2026-12-19 sweep. Each is played where it is the better play. #9771: both Drills on their
 //! Radiant faces too, which the 2026-12-26 sweep banned (`training/history/screen-9771-giga-drills.md`).
+//! #9815: Ego Death and Alternate Fate (`training/history/screen-9815-ego-death-alternate-fate.md`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -13,6 +14,14 @@ const LASER_DRILL: &str = "stinkyscapeplus-053";
 const THE_ROCK: &str = "core-066";
 const DOOMSAYER: &str = "stinkyscapeplus-081";
 const LAST_HURRAH: &str = "classic-037";
+/// FvH #173 Plagiarized: Ego Death: swap hands, the cards received (1) cheaper, (2) when Radiant.
+const EGO_DEATH: &str = "felinorsvshumans-173";
+/// M #26: neither player's mana refreshes naturally, and each end of turn fills both backrows with Mana Wells.
+const ALTERNATE_FATE: &str = "meditative-026";
+/// VG #216 Superscout 2000, a Field Spell.
+const FIELD_SPELL: &str = "vainglorious-216";
+/// VG #115 Scout Mine, a Trap.
+const TRAP: &str = "vainglorious-115";
 const VANILLA: &str = "core-008";
 const TIMMY: &str = "core-011";
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
@@ -24,6 +33,7 @@ const HARD_CRYSTALS: [i32; 2] = [MAX_MANA + 1, AI_DIFFICULTY.hard.mana_cap];
 const CURSORS: u32 = 4;
 const PLAYED: &str = "P P P P";
 const HELD: &str = "- - - -";
+const TRADED: &str = "T T T T";
 /// Hands, the Drill counted, from the Drill alone to a full one; Hard held it from 6 and Easy from 7 while
 /// it asked a Tribute.
 const HANDS: [usize; 4] = [1, 4, 7, HAND_CAP as usize];
@@ -42,11 +52,24 @@ fn radiant(card: &str) -> Value {
 /// `card` in hand beside `beside` and `dead` priced-out cards; `hard` seats it on Hard's handicap.
 fn scene(
     card: impl Into<Value>,
+    tier: (bool, i32),
+    field: Value,
+    beside: &[&str],
+    dead: usize,
+    library: Value,
+) -> Scenario {
+    scene_against(card, tier, field, beside, dead, library, (&[TIMMY], &[]))
+}
+
+/// `scene` against an enemy holding `their_hand` behind `their_backrow`.
+fn scene_against(
+    card: impl Into<Value>,
     (hard, crystals): (bool, i32),
     field: Value,
     beside: &[&str],
     dead: usize,
     library: Value,
+    (their_hand, their_backrow): (&[&str], &[&str]),
 ) -> Scenario {
     register_cards();
     let mut hand = vec![card.into()];
@@ -61,7 +84,7 @@ fn scene(
     let mut s = scenario(json!({
         "seed": "r8631", "active": AI, "turn": 2 * turns_started - 1,
         "p1": { "hand": hand, "mana": crystals, "library": library, "field": field },
-        "p2": { "hand": [TIMMY], "library": DECK, "field": [VANILLA] },
+        "p2": { "hand": their_hand, "library": DECK, "field": [VANILLA], "backrow": their_backrow },
     }));
     if hard {
         s.state_mut().players[AI].handicap = Some(handicap);
@@ -104,7 +127,8 @@ fn assert_clean(s: &Scenario, turn: &AiTurnResult) {
     }
 }
 
-/// Per cursor at `AI_GATE_BUDGET`: `P` played `card`, `-` held it; each turn is clean (`assert_clean`).
+/// Per cursor at `AI_GATE_BUDGET`: `P` played `card`, `T` traded it, `-` held it; each turn is clean
+/// (`assert_clean`).
 fn ai_plays(s: &Scenario, card: &str) -> String {
     let id = s.card(card).id.clone();
     (0..CURSORS)
@@ -114,7 +138,14 @@ fn ai_plays(s: &Scenario, card: &str) -> String {
             let played = turn.decisions.iter().any(
                 |decision| matches!(&decision.action, ActionBody::Play { instance_id, .. } if *instance_id == id),
             );
-            if played { "P" } else { "-" }
+            let traded = turn.decisions.iter().any(
+                |decision| matches!(&decision.action, ActionBody::Trade { instance_id } if *instance_id == id),
+            );
+            match (played, traded) {
+                (true, _) => "P",
+                (_, true) => "T",
+                _ => "-",
+            }
         })
         .collect::<Vec<_>>()
         .join(" ")
@@ -264,6 +295,68 @@ fn last_hurrah_is_played_on_either_tier() {
         for library in [json!([VANILLA, TIMMY]), json!(vec![VANILLA; past_the_cap])] {
             let s = scene(LAST_HURRAH, tier, json!([]), &[], 2, library.clone());
             assert_eq!(ai_plays(&s, LAST_HURRAH), PLAYED, "{tier:?}, library {library}");
+        }
+    }
+}
+
+/// Both faces of `card`, as `scene` takes them.
+fn faces(card: &str) -> [Value; 2] {
+    [json!(card), radiant(card)]
+}
+
+/// The seat gives nothing away and takes a full hand at a discount.
+#[test]
+fn ego_death_is_played_on_a_thin_hand_against_a_full_one_on_either_tier() {
+    let full = [TIMMY; HAND_CAP as usize];
+    for tier in tiers() {
+        for face in faces(EGO_DEATH) {
+            let foe = (&full[..], &[][..]);
+            let s = scene_against(face.clone(), tier, json!([VANILLA]), &[], 0, json!(DECK), foe);
+            assert_eq!(ai_plays(&s, EGO_DEATH), PLAYED, "{tier:?}, {face}");
+        }
+    }
+}
+
+#[test]
+fn ego_death_is_held_on_a_full_hand_against_a_thin_one_on_either_tier() {
+    let beside = [TIMMY; HAND_CAP as usize - 1];
+    for tier in tiers() {
+        for face in faces(EGO_DEATH) {
+            let foe = (&[TIMMY][..], &[][..]);
+            let s = scene_against(face.clone(), tier, json!([VANILLA]), &beside, 0, json!(DECK), foe);
+            assert_eq!(ai_plays(&s, EGO_DEATH), HELD, "{tier:?}, {face}");
+        }
+    }
+}
+
+/// R9131020: a dead Tradable card while the enemy shows no Field Spell or Field Trap.
+#[test]
+fn alternate_fate_is_traded_while_the_enemy_shows_no_field_card() {
+    for tier in tiers() {
+        for face in faces(ALTERNATE_FATE) {
+            let s = scene(face.clone(), tier, json!([VANILLA]), &[TIMMY], 2, json!(DECK));
+            assert_eq!(ai_plays(&s, ALTERNATE_FATE), TRADED, "{tier:?}, {face}");
+        }
+    }
+}
+
+/// The card's best case: the enemy's five zones are full, so only the seat gains Wells.
+#[test]
+fn alternate_fate_is_played_beside_a_full_enemy_backrow() {
+    let backrow = [FIELD_SPELL, TRAP, TRAP, TRAP, TRAP];
+    for tier in tiers() {
+        for face in faces(ALTERNATE_FATE) {
+            let foe = (&[TIMMY][..], &backrow[..]);
+            let s = scene_against(
+                face.clone(),
+                tier,
+                json!([VANILLA]),
+                &[TIMMY],
+                2,
+                json!(DECK),
+                foe,
+            );
+            assert_eq!(ai_plays(&s, ALTERNATE_FATE), PLAYED, "{tier:?}, {face}");
         }
     }
 }
