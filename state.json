@@ -42378,6 +42378,8 @@
       "spot_check_of": 9881,
       "started_at": "2026-12-28T11:57:38Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
