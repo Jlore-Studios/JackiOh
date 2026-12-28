@@ -899,16 +899,14 @@ pub(super) fn tribes_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Vec
 }
 
 /// The `BG_SHARED_TRIBES` tribes `own` fields most of, the most first, by the tribes its Units bring; of as many, by
-/// `BG_TRIBES`. An All entry counts toward each tribe, as does a Unit an unconditional `EveryTribe` passive covers;
-/// `SharedTribes` still resolves from printed tribes alone, so no circle (R9255003, R9946000).
+/// `BG_TRIBES`. An All entry counts toward each tribe; one an augment gives counts toward none, or a rule that gives
+/// tribes by this would go in a circle (R9255003, R9946000).
 pub(super) fn most_fielded(content: &BgContent, own: &BgSeat) -> Vec<BgTribe> {
-    let every = every_tribe(content, own);
     let mut fielded: Vec<(usize, BgTribe)> = BG_TRIBES
         .into_iter()
         .map(|tribe| {
             let units = own.board.iter().flatten();
-            let of = units
-                .filter(|card| printed_tribes(content, card).contains(&tribe) || every.contains(&card.uid));
+            let of = units.filter(|card| printed_tribes(content, card).contains(&tribe));
             (of.count(), tribe)
         })
         .filter(|(count, _)| *count > 0)
@@ -935,23 +933,6 @@ fn printed_tribes(content: &BgContent, card: &BgCard) -> Vec<BgTribe> {
         }
     }
     tribes
-}
-
-/// The board Units an unconditional `EveryTribe` passive covers, by uid (R9946000).
-fn every_tribe(content: &BgContent, own: &BgSeat) -> Vec<u32> {
-    let mut covered = Vec::new();
-    for passive in held_passives(content, own) {
-        match passive {
-            BgPassive::EveryTribe { leftmost: true } => {
-                covered.extend(leftmost(own).map(|first| first.uid));
-            }
-            BgPassive::EveryTribe { leftmost: false } => {
-                covered.extend(own.board.iter().flatten().map(|card| card.uid));
-            }
-            _ => {}
-        }
-    }
-    covered
 }
 
 fn this<'s>(own: &'s BgSeat, scene: &Scene) -> Option<&'s BgCard> {
