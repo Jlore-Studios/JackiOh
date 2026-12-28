@@ -42196,6 +42196,8 @@
       }
     },
     "9879": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T10:04:41Z",
@@ -42209,8 +42211,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a move tapped while the socket is down keeps the refusal's reason instead of saying not connected\"} -->\n- ## What changed\n- - Added one shared guard, `shouldKeepSettledError`, in [apps/web/src/game/net.ts](/home/runner/work/_temp/work/item-9862/apps/web/src/game/net.ts), next to `unconfirmedPatch`. Both offline-tap paths consult it before writing the not-connected line: `createMatchClient`'s `send` in the same file and \u2026\n- - The guard keeps the on-screen line when the connection is `refused`, `elsewhere` or `closed` (whatever the error is), and while `connecting`/`reconnecting` (or `open` in the closing race) writes the not-connected line only when no error shows or the shown code is `transport`/`offline`. Any other \u2026\n- - Added ruling [R9862000](/home/runner/work/_temp/work/item-9862/spec/rulings/R9862000.md), a paragraph in [spec/pending/9862.md](/home/runner/work/_temp/work/item-9862/spec/pending/9862.md), and one linking clause in the \u00a79.5 lifecycle paragraph that already names R3767000/R1115000.\n- - Added four `R9862000` tests to each of [apps/web/src/game/net.test.ts](/home/runner/work/_temp/work/item-9862/apps/web/src/game/net.test.ts) and [apps/web/src/duos/socket.test.ts](/home/runner/work/_temp/work/item-9862/apps/web/src/duos/socket.test.ts): refused keeps message + `forbidden`, elsewh\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/game/net.test.ts` \u2014 144 passed (140 existing + 4 new).\n- - `pnpm --dir apps/web test src/duos/socket.test.ts` \u2014 84 passed (80 existing + 4 new). All pre-existing R6914000 tests pass unmodified.\n- - `cargo jackioh spec check` \u2014 4564 rulings, ok. `cargo jackioh comments check` \u2014 ok. `cargo fmt --check` \u2014 ok. ESLint on the four touched web files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` runs out of memory at the runner's default ~2 GB heap (`FATAL ERROR: Ineffective mark-compacts near heap limit`), which is environmental; with `NODE_OPTIONS=--max-old-space-size=6144` it passes clean.\n- ## Decisions the issue left open\n- - One shared predicate in `net.ts` rather than per-callsite `if`s, which was the duplication that caused this bug.\n- - Generalized beyond `(refusal/forbidden)` to any settled server code while reconnecting, since drops already preserve e.g. `illegal_action` and errors are sticky \u2014 a `forbidden`-only check would still clobber a just-refused move on the next tap. Rejected the narrower check.\n- - `closed` taps also keep the line, by the same settled-state reasoning. Rejected writing not-connected after a deliberate or final close.\n- - New ruling R9862000 (lowest free in the issue's block) with tests named after it, rather than a comment-only fix, so the precedence is documented and pinned. Rejected comment-only.\n- - New tests live in the two existing client test files; no new `gameSocket.test.ts` harness and no Battlegrounds-specific tests, since both boards share the same `sendAction` with no new branch there.\n- ## For the reviewer\n- - The second `shouldKeepSettledError` argument pair reads `state()` once into `shown` in `gameSocket.ts` to avoid two snapshot reads; `net.ts` reads `snapshot` directly as before.\n- - `GameConnection` passes into the guard typed as `ConnectionState`; the unions are identical, and `typecheck` confirms it.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9862 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9862/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9862,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T10:52:46Z",
         "from_run": "52272105315",
         "gates": [
           {
@@ -42329,7 +42334,14 @@
         "source": "build",
         "until": "2026-12-28T11:20:40Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T10:50:40Z",
+      "run_id": "pending:074c0957-1798455131",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T10:52:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42343,9 +42355,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T10:51:57Z",
+    "at": "2026-12-28T10:52:46Z",
     "url": "",
-    "what": "review #9878 on claude-3"
+    "what": "review #9879 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T10:34:07Z",
