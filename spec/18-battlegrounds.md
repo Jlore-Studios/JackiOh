@@ -57,7 +57,9 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
 | `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [115, 95, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
-| `BG_BOT_TASTE_HERO`, `BG_BOT_TASTE_AUGMENT`, `BG_BOT_TASTE_TRIBE` | What a bot of any strength likes for its own sake, at most: a hero, an augment, and a Unit of the tribe it leans to: 40, 55, 40 | [[§18.11]] |
+| `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
+| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 55 | [[§18.11]] |
+| `BG_BOT_TASTE_TRIBE` | What a Unit of the tribe a bot leans to is worth to it on top: 40 | [[§18.11]] |
 | `BG_BOT_CARE` | By strength, the percent it sees of what a card does beyond its stats, tier and copies: [25, 40, 55, 70, 100] | [[§18.11]] |
 | `BG_BOT_TIER_LAG` | By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them: [-1, -1, 0, 0, 0] | [[§18.11]] |
 | `BG_BOT_ORDERS_FROM` | The weakest strength that swaps augments, and that orders its lanes: 3 | [[§18.11]] |

@@ -129,9 +129,9 @@ spells, hero powers and augments all use the same vocabulary.
 
 The backrow is what makes this mode JackiOh's rather than a copy.
 
-- **Traps** cost 1 or 2 gold. Placed face down, one is armed for **the next combat only**: it is discarded after
+- **Traps** cost 1 to 3 gold. Placed face down, one is armed for **the next combat only**: it is discarded after
   it, sprung or not. Opponents see a face-down card in the fight and nothing before it.
-- **Field Spells and Field Traps** cost 3 to 5 gold and are permanent. Field Spells are face up; Field Traps stay
+- **Field Spells and Field Traps** cost 2 to 7 gold and are permanent. Field Spells are face up; Field Traps stay
   hidden until they spring, and are hidden again in the next combat.
 - **Slots open with your tier** (the table above), so a slot spent on a permanent card is a slot you no longer bluff
   with. A placed card can be replaced; it is lost.
