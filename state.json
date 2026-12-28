@@ -41797,6 +41797,8 @@
       }
     },
     "9883": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T10:18:34Z",
@@ -41810,8 +41812,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864; cat .bot-notes.md; git log --oneline -1; git status --short\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9864/apps/web/src/net/clientErrors.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9864/apps/web/src/net/clientErrors.test.ts\"}\n- Grep: {\"pattern\": \"ID_ROUTES|routeOf\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-9864\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864; sed -n '/export const paths/,/^}/p' apps/web/src/net/navigate.ts; sed -n '/function screenOf/,+20p' apps/web/src/net/navigate.ts; cat apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864\\npython3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/net/clientErrors.ts\\\")\\ns = p.read_text()\\nold = '''/** Second segment an id\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864\\ncp apps/web/src/net/clientErrors.ts /tmp/ce.bak\\nsed -i '/ \\\"battlegrounds\\\\/game\\\",/d' apps/web/src/net/clientErrors.ts\\npnpm --dir apps/web e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864\\ntimeout 590 cargo test -p jackioh-server --test server client_errors 2>&1 | tail -20; git status --short\", \"timeout\": 600000}\n- said: The typecheck run crashed inside Node (exit 134), so it gave no result. I'll check why and rerun it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864\\nNODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo \\\"exit $?\\\"; grep -vE \\\"^ *[0-9]+: 0x\\\" /tmp/tc.l\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9864/apps/web/src/net/clientErrors.ts\", \"offset\": 20, \"limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864; git diff; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864; timeout 590 cargo run -q --release -p jackioh-tools -- comments check 2>&1 | tail -10; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9864; cat >> .bot-notes.md <<'EOF'\\n- done: web test 18/18, guard fails with a prefix removed, typecheck, eslint, fmt, comments check, server client_\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: client-error reports from Battlegrounds screens carry their screen instead of unknown\"} --> Client-error reports from the Battlegrounds lobby and game screens now carry `/battlegrounds/lobby/:id` and `/battlegrounds/game/:id` instead of `unknown`. The l\u2026"
       },
       "issue": 9864,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T11:12:51Z",
         "from_run": "52274388937",
         "gates": [
           {
@@ -41935,7 +41940,11 @@
         "source": "build",
         "until": "2026-12-28T11:41:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T11:11:34Z",
+      "run_id": "pending:9f1048cc-1798456336",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18043673200,
@@ -41953,6 +41962,9 @@
         "provider": "claude-8",
         "run": "52274388937"
       },
+      "started_at": "2026-12-28T11:12:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41966,9 +41978,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T11:07:04Z",
+    "at": "2026-12-28T11:12:51Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "review #9883 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T10:50:09Z",
