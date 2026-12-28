@@ -5,15 +5,18 @@
 //
 // Networked (`E2E=1 cargo run --release -p jackioh-server`). `POST /api/e2e/battlegrounds` (R9265000) sets the server's
 // clocks: long enough that no phase ends under a click, but where the spec watches one end by itself. Nothing here
-// names a card or a hero, and everything waits for a state, never for a time. R144's reseed runs before each test.
+// names a card or a hero, and everything waits for a state, never for a time. A press waits until the server would take
+// it (`roomToAct`), since a page driven this fast can pass R9265002's limit. R144's reseed runs before each test.
 
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { lobbyTestid } from "../../../apps/web/src/lobby/testids.ts";
+import { BG_ACTIONS_PER_SECOND } from "../../../apps/web/src/wire/serverConfig.ts";
 import { accounts, apiUrl, E2E_RESEED_PATH, preferReducedMotion, routes, timeouts } from "../../support/config.ts";
 import { PLAY_BATTLEGROUNDS, ts } from "../../support/testids.ts";
 
 /** `POST /api/e2e/battlegrounds` (crates/server/src/battlegrounds/e2e.rs). */
 const E2E_BATTLEGROUNDS_PATH = "/api/e2e/battlegrounds";
+const GAME_SOCKET = "/ws/battlegrounds";
 
 /** An hour: longer than the spec, so only Ready ends a phase. */
 const LONG_MS = 3_600_000;
@@ -42,9 +45,51 @@ function tellClocks(clocks: { phaseMs?: number; fillMs?: number }): void {
   cy.request({ method: "POST", url: apiUrl(E2E_BATTLEGROUNDS_PATH), body: clocks, timeout: ROUND_TIMEOUT }).its("status").should("eq", 200);
 }
 
+/** The page's actions of the game: the nonces with no answer yet, and when the others had theirs. */
+const sent = { unanswered: new Set<string>(), answered: [] as number[], refused: 0 };
+
+function watchActions(win: Cypress.AUTWindow): void {
+  Object.assign(sent, { unanswered: new Set(), answered: [], refused: 0 });
+  win.WebSocket = new Proxy(win.WebSocket, {
+    construct(target, args) {
+      const socket = Reflect.construct(target, args) as WebSocket;
+      if (!socket.url.includes(GAME_SOCKET)) return socket;
+      const send = socket.send.bind(socket);
+      socket.send = (data) => {
+        const { nonce } = JSON.parse(String(data)) as { nonce?: string };
+        if (nonce !== undefined) sent.unanswered.add(nonce);
+        send(data);
+      };
+      socket.addEventListener("message", ({ data }) => {
+        const { nonce, code } = JSON.parse(String(data)) as { nonce?: string; code?: string };
+        if (code === "rate_limited") sent.refused += 1;
+        if (nonce !== undefined && sent.unanswered.delete(nonce)) sent.answered.push(Date.now());
+      });
+      return socket;
+    },
+  });
+}
+
+/** Whether the server would take one more action now. It counts one before it answers it. */
+function hasRoom(): boolean {
+  expect(sent.refused, "actions the server refused as rate_limited").to.eq(0);
+  return sent.unanswered.size + sent.answered.filter((at) => at >= Date.now() - 1_000).length < BG_ACTIONS_PER_SECOND;
+}
+
+function roomToAct(): void {
+  cy.wrap(sent, { log: false }).should(() => {
+    expect(hasRoom(), "the server would take an action").to.eq(true);
+  });
+}
+
 /** The door, from the Play hub's card. */
 function openDoor(): void {
-  cy.visitAs(player, routes.play(), { onBeforeLoad: preferReducedMotion });
+  cy.visitAs(player, routes.play(), {
+    onBeforeLoad: (win) => {
+      preferReducedMotion(win);
+      watchActions(win);
+    },
+  });
   cy.get(ts(PLAY_BATTLEGROUNDS), { timeout: timeouts.view }).click();
   cy.get(ts(bgTestid.door), { timeout: timeouts.view }).should("be.visible");
   cy.location("pathname").should("eq", "/battlegrounds");
@@ -73,7 +118,7 @@ function afterRound(round: number): Cypress.Chainable<number> {
     .get("body", { timeout: ROUND_TIMEOUT })
     .should(($body) => {
       const late = shopRound($body) === round ? [bgTestid.ready] : [];
-      for (const id of [bgTestid.skip, bgTestid.next, ...late]) $body.find(`${ts(id)}:not(:disabled)`).get(0)?.click();
+      if (hasRoom()) for (const id of [bgTestid.skip, bgTestid.next, ...late]) $body.find(`${ts(id)}:not(:disabled)`).get(0)?.click();
       const out = $body.find(ts(bgTestid.place)).length > 0;
       expect(out || shopRound($body) > round, `round ${String(round)} is over`).to.eq(true);
     })
@@ -92,6 +137,7 @@ function answerPicks(left = 5): void {
     expect(left, "the picks end").to.be.greaterThan(0);
     const [pick, option] = open;
     const first = $body.find(`${pick} ${option}`).first().attr("data-testid") ?? "";
+    roomToAct();
     cy.get(ts(first)).click();
     cy.get(ts(first)).should("not.exist");
     answerPicks(left - 1);
@@ -107,6 +153,7 @@ function buyAndPlay(): void {
     const card = $body.find(`${ts(bgTestid.tavern)} .bg-card`).first().attr("data-testid");
     if (card === undefined) return;
     cy.get(ts(card)).click();
+    roomToAct();
     cy.get(ts(bgTestid.buy)).click();
     cy.get("body", { timeout: timeouts.view }).should(($now) => {
       expect($now.find(`${ts(bgTestid.tavern)} ${ts(card)}`).length === 0 || refused($now), "bought, or refused in words").to.eq(true);
@@ -127,13 +174,16 @@ function playUnit(card: string): void {
       cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).click();
       return;
     }
+    roomToAct();
     cy.get(ts(bgTestid.zone("units", lane))).click();
     // Its Cry may ask for a Unit first.
     cy.get("body", { timeout: timeouts.view }).should(($now) => {
       expect($now.find(`${ts(bgTestid.hand)} ${ts(card)}`).length === 0 || $now.find(ts(bgTestid.cancel)).length > 0, "played, or asks for a Unit").to.eq(true);
     });
     cy.get("body").then(($now) => {
-      if ($now.find(ts(bgTestid.cancel)).length > 0) cy.get('.bg-card[data-legal="true"]').first().click();
+      if ($now.find(ts(bgTestid.cancel)).length === 0) return;
+      roomToAct();
+      cy.get('.bg-card[data-legal="true"]').first().click();
     });
     cy.get(`${ts(bgTestid.hand)} ${ts(card)}`, { timeout: timeouts.view }).should("not.exist");
     answerPicks();
@@ -144,6 +194,7 @@ function playUnit(card: string): void {
 function playRound(round: number): Cypress.Chainable<number> {
   answerPicks();
   if (round <= BUYING_ROUNDS) buyAndPlay();
+  roomToAct();
   if (round !== WATCHED_ROUND) {
     cy.get(ts(bgTestid.ready)).click();
     return afterRound(round);
@@ -246,6 +297,7 @@ describe("68 Battlegrounds online", () => {
     // Given up, the person is last and the others play on without them.
     cy.get(ts(bgTestid.wayOut)).click();
     cy.get(ts(bgTestid.leaveDialog)).should("be.visible");
+    roomToAct();
     cy.get(ts(bgTestid.giveUp)).click();
     expectPlaces(RANKED_SEATS);
     cy.get(".bg-placed").last().should("have.attr", "data-self", "true");
