@@ -45015,6 +45015,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9990": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T15:42:04Z",
+      "issue": 9977,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
