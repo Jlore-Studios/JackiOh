@@ -505,7 +505,7 @@ export const VAINGLORIOUS_HERO_SCENES: Readonly<Record<string, VgHeroScene>> = {
   "vainglorious-038": {
     sky: ["slate-900", "blue-800"],
     light: { x: 50, y: 42, r: 40, paint: "sky-300", opacity: 0.34 },
-    figure: { x: 42, y: 90, scale: 1.4, pose: "pose-kneel", look: { head: "head-human", hair: "hair-long", outfit: "outfit-tunic", item: "item-rapier", skin: "red-300", cloth: "blue-800" } },
+    figure: { x: 40, y: 90, scale: 1.4, pose: "pose-kneel", look: { head: "head-human", hair: "hair-long", outfit: "outfit-tunic", item: "item-longsword", skin: "red-300", cloth: "blue-800" } },
     layers: {
       sky: [
         { part: "stars", x: 24, y: 18, scale: 1.2, count: 2, spread: [18, 8] },

@@ -279,7 +279,8 @@ export type ItemId =
   | "item-abacus"
   | "item-flail"
   | "item-mace"
-  | "item-planted-sword";
+  | "item-planted-sword"
+  | "item-longsword";
 export type FigurePartId = PoseId | HeadId | HairId | OutfitId | ItemId;
 
 /** The parts a figure wears, and the two paints its look lays on them. */
@@ -4408,6 +4409,21 @@ function plantedSword(at: PartPlace, rng: Rng): KitShape[] {
   ];
 }
 
+/** A long plain sword held upright, leaning a little forward: a broad blade about 20 long, wide enough to read on a board face. */
+function longsword(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const tilt = between(rng, 6, 12) * DEGREES;
+  const T = ([dx, dy]: Point): Point => [dx * Math.cos(tilt) - dy * Math.sin(tilt), dx * Math.sin(tilt) + dy * Math.cos(tilt)];
+  const poly = (points: readonly Point[]): string => f.poly(points.map(T));
+  return [
+    shape(poly([[-1.8, -2], [-1.8, -18], [0, -21.5], [1.8, -18], [1.8, -2]]), "slate-100", 1, INKED),
+    shape(f.band([T([0, -3]), T([0, -18])], 0.5), "slate-400", 1),
+    shape(poly([[-4.4, -2.4], [4.4, -2.4], [4.4, -0.6], [-4.4, -0.6]]), "brass-600", 1, INKED),
+    shape(f.band([T([0, -0.6]), T([0, 3.4])], 1.3), "wood-700", 1, INKED),
+    shape(f.circle(...T([0, 4.2]), 1.2), "brass-600", 1, INKED),
+  ];
+}
+
 /** R3331000: the figure parts, by id, each with its kind. */
 export const FIGURE_KIT: Readonly<Record<FigurePartId, KitPart>> = {
   "pose-stand": { category: "pose", draw: poseStand },
@@ -4655,6 +4671,7 @@ export const FIGURE_KIT: Readonly<Record<FigurePartId, KitPart>> = {
   "item-flail": { category: "item", draw: flail },
   "item-mace": { category: "item", draw: mace },
   "item-planted-sword": { category: "item", draw: plantedSword },
+  "item-longsword": { category: "item", draw: longsword },
 };
 
 /** The look of a card with none of `FIGURE_LOOKS`' tags: a hooded traveller in a plain tunic. */
