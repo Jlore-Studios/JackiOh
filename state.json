@@ -70655,16 +70655,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9977": {
-        "at": "2026-12-28T15:14:24Z",
-        "why": "Confirmed on main: ShopClock.tsx:24 renders only the value with Time left as aria-label, while RushClock.tsx:21 and SeriesPicker.tsx:62 label theirs visibly; one component fix covers both headers."
-      },
-      "9978": {
-        "at": "2026-12-28T15:14:32Z",
-        "why": "Confirmed on main: Board.tsx:979 falls back to frozen view.clockMs on undefined, DuosBoard.tsx:601,655 passes undefined off-pane, and match.tsx:633-635 already uses false to hide it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
@@ -70729,7 +70720,9 @@
       "2026-12-28T13:09:22Z",
       "2026-12-28T13:55:10Z",
       "2026-12-28T14:12:05Z",
-      "2026-12-28T15:13:18Z"
+      "2026-12-28T15:13:18Z",
+      "2026-12-28T15:14:34Z",
+      "2026-12-28T15:14:34Z"
     ],
     "decided": [
       {
