@@ -6,6 +6,7 @@ import type { BgHero } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
+import { HeroPowerIcon } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { ShopAlarm } from "./ShopAlarm.tsx";
 import { ShopClock } from "./ShopClock.tsx";
@@ -46,6 +47,7 @@ export function HeroPick(): ReactElement {
               <HeroPortrait hero={id} idle />
               <h2>{name}</h2>
               <p className="bg-hero__armor">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
+              <HeroPowerIcon hero={id} size="lg" />
               <h3>{t(hero.power.name)}</h3>
               <p className="bg-hero__price">{powerPrice(hero)}</p>
               <p className="bg-hero__text">{t(hero.power.text)}</p>

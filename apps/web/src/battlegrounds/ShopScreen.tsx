@@ -15,6 +15,7 @@ import { AugmentPick } from "./AugmentPick.tsx";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
 import BgDrag from "./BgDrag.tsx";
 import { FindPick } from "./FindPick.tsx";
+import { AugmentIcon, HeroPowerIcon, ownPowerShowing } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { OwnHero } from "./OwnHero.tsx";
@@ -166,6 +167,7 @@ export function ShopScreen(): ReactElement {
   const targets = aim !== null ? targetsOf(view, aim) : source?.on === "hand" ? joinedBy(source.card) : [];
   const me = view.seats[view.seat];
   const hero = me?.hero === undefined ? undefined : bgContent().heroes[me.hero];
+  const showing = hero === undefined ? undefined : ownPowerShowing(view);
   const [find] = own.finds;
   const findKey = find?.options[0]?.uid ?? null;
 
@@ -354,19 +356,29 @@ export function ShopScreen(): ReactElement {
           <span>{own.shop.tierUpPrice === undefined ? t("Top tier") : t("To tier {tier}", { tier: formatNumber((me?.tier ?? 1) + 1) })}</span>{" "}
           <small>{own.shop.tierUpPrice === undefined ? "" : t("{amount} gold", { amount: formatNumber(own.shop.tierUpPrice) })}</small>
         </button>
-        {hero !== undefined && (
-          <button
-            type="button"
-            className="button-secondary"
-            data-testid={bgTestid.power}
-            data-bg-drag={own.powerTargets !== undefined && own.powerRefusal === undefined ? POWER : undefined}
-            data-spent={own.powerRefusal === undefined ? undefined : "true"}
-            onClick={() => {
+        {hero !== undefined && me?.hero !== undefined && (
+          <HeroPowerIcon
+            hero={me.hero}
+            size="sm"
+            showing={showing ?? undefined}
+            onUse={() => {
               make(powerMove(view));
             }}
+            drag={own.powerTargets !== undefined && own.powerRefusal === undefined ? POWER : undefined}
+            spent={own.powerRefusal !== undefined}
+            testId={bgTestid.power}
           >
-            <span>{t(hero.power.name)}</span> <small>{powerPrice(hero)}</small>
-          </button>
+            <span>{t(hero.power.name)}</span>{" "}
+            <small>{powerPrice(hero)}</small>
+            {showing?.usesLeft !== null && showing?.usesLeft !== undefined && (
+              <small>{t("{count} left", { count: formatNumber(showing.usesLeft) })}</small>
+            )}
+            {(showing?.roundsLeft ?? 0) > 0 && (
+              <small>
+                {showing?.roundsLeft === 1 ? t("Next round") : t("Round {round}", { round: formatNumber(own.powerRound) })}
+              </small>
+            )}
+          </HeroPowerIcon>
         )}
         <button
           type="button"
@@ -380,6 +392,15 @@ export function ShopScreen(): ReactElement {
           <span>{t("Your hero")}</span>{" "}
           <small>{t("Augments: {count}", { count: formatNumber(own.augments.length) })}</small>
         </button>
+        {own.augments.length > 0 && (
+          <span className="bg-held" data-testid={bgTestid.heldAugments} role="list" aria-label={t("Augments")}>
+            {own.augments.map((id, index) => (
+              <span key={`${id}-${String(index)}`} role="listitem">
+                <AugmentIcon id={id} size="sm" />
+              </span>
+            ))}
+          </span>
+        )}
       </div>
 
       {row("units", own.board)}

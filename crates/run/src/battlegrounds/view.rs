@@ -181,6 +181,8 @@ pub struct BgOwnView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub power_targets: Option<Vec<u32>>,
     pub power_uses: i32,
+    /// The first round the hero power may be used again; 0 when it was never used.
+    pub power_round: i32,
     pub letters: String,
     /// Its accepted actions this shop, of `BG_ACTIONS_MAX`.
     pub actions: i32,
@@ -529,6 +531,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         power_refusal: power_refusal(content, own, state.round),
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
         power_uses: own.power_uses,
+        power_round: own.power_round,
         letters: own.letters.clone(),
         actions: own.counts.actions,
         ready: own.ready,

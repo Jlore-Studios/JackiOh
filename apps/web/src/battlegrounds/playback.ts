@@ -1,7 +1,7 @@
 // The fight the server decided, played again by this browser's engine from its input (R9261000). Only the views may
 // reach the screen: the input beside them names the enemy's face-down Traps.
 
-import type { BgFightView, CombatReplay } from "@jackioh/run";
+import type { BgFightView, CombatReplay, PerkFiring } from "@jackioh/run";
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
@@ -10,7 +10,8 @@ import { COMBAT_SUM_MS, COMBAT_SUM_SHARE } from "./config.ts";
 import { bgConstants } from "./content.ts";
 
 export type Playback =
-  | { kind: "steps"; views: readonly PlayerView[] }
+  /** Every perk that fired, by the replay step it fired on: the strip lights the granting augment then. */
+  | { kind: "steps"; views: readonly PlayerView[]; firings: readonly PerkFiring[] }
   /** The engine could not play it on the host either: a tie, with nothing to show. */
   | { kind: "unplayed" }
   /** This engine came to something else than the host's, whose result is the one that counts. */
@@ -68,7 +69,7 @@ export function playbackOf({ input, side, result, unplayed }: BgFightView): Play
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
-    return { kind: "steps", views: stepsOf(answer.replay) };
+    return { kind: "steps", views: stepsOf(answer.replay), firings: answer.replay.perkFirings ?? [] };
   } catch {
     return { kind: "mismatch" };
   }
