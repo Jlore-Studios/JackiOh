@@ -68331,7 +68331,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9886": {
+        "at": "2026-12-28T11:27:14Z",
+        "why": "The R9455000 scan still covers only card scripts (acceptance.rs:12312) while live engine code like draw.rs:111 compares a raw def_id with a named card, after three fused-identity fixes in a week."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:56:15Z",
       "2026-12-27T09:56:15Z",
