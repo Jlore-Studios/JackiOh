@@ -39701,6 +39701,8 @@
     "9842": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -39717,15 +39719,24 @@
       },
       "interruptions": 0,
       "issue": 9831,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The one fix that changes what staging does, the #6011 branch reading a failed pushed_since as 'not pushed since' and moving staging, has no test: reverting it leaves the suite green, against CLAUDE.md rule 15 and the plan's Decision 4.",
+          "evidence": "The only pushed_since failure case (lines 803-818) has issue #8 OPEN, so it runs the #4284 branch (promote-staging.sh:252-257). There the old plain assignment already failed the job through set -e; a bash stub of that form exits 1 via the ERR trap. The defect was in the elif at promote-staging.sh:271, `[ -z \"$(pushed_since ...)\" ]`, reached only when no issue is open; a stub of the old form with a failing lookup takes the 'moves' branch. No test sets failReads with only CLOSED issues. The existing pin test (line 605) only counts two textual occurrences, which the old form also satisfies. Fix: add a case with a red super run on c1 (updatedAt ago(10)), a single CLOSED gate issue (closedAt ago(45)) and failReads ['--limit 1 --commit'], which matches pushed_since but not green's --limit 20. Assert non-zero status, 'Could not check whether', empty output, staging still at c1 and nothing started. With the old script this case moves staging to c3.",
+          "severity": "blocking",
+          "where": "apps/web/src/net/promote-staging.test.ts:803"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-28T08:46:24Z",
+      "queued_at": "2026-12-28T08:54:46Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52259762161",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T08:47:23Z",
       "stop_requested": false,
       "taken_asks": [],
