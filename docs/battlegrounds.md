@@ -3,8 +3,8 @@
 2026-12-25 · written from the owner's request and answers of the same day (squishy-squooby)
 
 > **Status: the plan of record** (tracker #9248, part 1 #9249). The rules are spec §18 (`spec/18-battlegrounds.md`); where this plan and
-> the spec disagree, the spec wins and this file is the bug. A number marked _strawman_ is a named constant to
-> be tuned (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`). The tracker lists the parts.
+> the spec disagree, the spec wins and this file is the bug. The mode's numbers are named constants
+> (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`), tuned over simulated lobbies (BG3). The tracker lists the parts.
 
 ## Contents
 
@@ -69,7 +69,7 @@ Read into those, and open to a veto:
 
 ## BG2. The round
 
-| | Strawman |
+| | |
 | --- | --- |
 | Hero pick | 30 s |
 | Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
@@ -161,7 +161,7 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
   you have seen never comes back in that game.
 - Three tiers, **Silver, Gold, Prismatic**. One sequence of three tiers is drawn a game and is the same for the
   whole lobby, so nobody loses to luck of the tier; the options differ per player.
-- Strawman weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
+- Weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
 - An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
@@ -227,7 +227,7 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 ## BG13. Custom lobbies
 
 - A code and a link, as other lobbies have. The host picks the number of seats (2 to 8), fills any of them with bots of a strength they
-  choose, and sets the shop time (normal, slow at 150% or fast at 60%, both _strawmen_). One person and seven bots is a practice game.
+  choose, and sets the shop time (normal, slow at 150% or fast at 60%). One person and seven bots is a practice game.
 - Everyone presses Ready and the host starts. A host who leaves hands the role to whoever has been there longest. After the game the
   lobby is open again. Its bots say they are bots.
 - Unrated, unpaid and out of the public statistics.
