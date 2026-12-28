@@ -69,7 +69,7 @@ pub struct SummonPlacement {
     /// A named lane ("this lane", Reborn's zone): fails when occupied or reserved, Locked or not (R47, R688).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lane: Option<i32>,
-    /// R10014000: `lane` is a unit zone, a Flexible Field Spell lying there; any other card reads nothing of it.
+    /// R10014000: `lane` is a unit zone, read for a Flexible Field Spell alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit_row: Option<bool>,
     /// §3.2: a Stack card may enter an occupied unit zone, topping the pile.
@@ -359,7 +359,6 @@ fn entry_zone(
     if flies && size == Size::One {
         return match row {
             Row::Units => first_entry_zone_where(state, player, Row::Backrow, allow).map(|slot| (slot, true)),
-            // R10014000: a Flexible Field Spell then lies on a unit zone.
             Row::Backrow => {
                 first_entry_zone_where(state, player, Row::Units, allow).map(|slot| (slot, false))
             }

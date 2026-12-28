@@ -313,7 +313,6 @@ mod r10014000_flexible_field_spells {
         }
     }
 
-    /// The type counts of p1's plays this turn.
     fn plays_by_type(s: &Scenario, kind: CardType) -> i32 {
         let by_type = s
             .state()
@@ -414,7 +413,6 @@ mod r10014000_flexible_field_spells {
                 .all(|event| enemy_unit_arrival(s.state(), P2, event).is_none()),
             "no Unit arrived"
         );
-        // Its text acts there: the end of turn's 1 damage.
         let health = s.state().players.p2.hero.health;
         s.end_turn();
         assert_eq!(s.state().players.p2.hero.health, health - 1);

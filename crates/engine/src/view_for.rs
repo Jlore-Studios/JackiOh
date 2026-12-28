@@ -990,7 +990,6 @@ fn unit_view_of(
     let top = pile.first()?;
     let layers = auras.unit_view(top);
     // B3.1, R383: the backrow lane an animated card returns to, `reserved` meanwhile.
-    // R4665000: a card lying on a unit zone is no animated one.
     let lies = crate::zones::lies_on_unit_zone(state, top);
     let is_animated = is_animated(state, top) && !lies;
     let home: Option<i32> = if is_animated {

@@ -20,7 +20,6 @@ pub const WALL: &str = "fef-wall";
 pub const FLEX_FIELD: &str = "fef-flex-field";
 /// A (0) Field Spell with Flexible and no stats.
 pub const BARE_FIELD: &str = "fef-bare-field";
-/// A (0) Field Spell with no keyword.
 pub const PLAIN_FIELD: &str = "fef-plain-field";
 /// A (0) Field Spell with Flying and no Flexible, as S++ #43 prints.
 pub const FLYING_FIELD: &str = "fef-flying-field";

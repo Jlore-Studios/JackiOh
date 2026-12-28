@@ -665,7 +665,6 @@ fn legal_zones_unbound(
             }
         }
     }
-    // R10014000: a Flexible Field Spell then its unit zones.
     if row == Row::Backrow {
         slots.extend(
             crate::zones::slots_of(player, Row::Units)
@@ -825,7 +824,7 @@ pub fn default_zone_for(
     if own.is_some() || size != Size::One {
         return own;
     }
-    // R10014000: a Flexible Field Spell's leftmost unit zone, as open before Tribute-freed.
+    // R10014000: open before Tribute-freed.
     if row == Row::Backrow && crate::layers::is_flexible_field_spell(state, card) {
         return crate::zones::first_free_zone(state, player, Row::Units).or_else(|| {
             crate::zones::slots_of(player, Row::Units)
@@ -2969,7 +2968,6 @@ fn refuse_zone(
         }
         return Ok(());
     }
-    // R10014000: a Flexible Field Spell may name a unit zone.
     if row == Row::Backrow && zone.row == Row::Units && crate::layers::is_flexible_field_spell(state, card) {
         let slot = ZoneSlot {
             player,

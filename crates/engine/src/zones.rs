@@ -861,7 +861,6 @@ fn place_with(
     // R638: a move between field zones (a steal, a swap, a rotation) is no arrival.
     let from_off_field = instance.zone.z() != ZoneName::Field;
     // R4665000: a card lying on a unit zone keeps lying as its pile moves.
-    // R10014000: a Flexible Field Spell lies there as it enters.
     let lies = slot.row == Row::Units
         && (lies_on_unit_zone(state, instance)
             || (!is_unit_face(state, instance) && crate::layers::is_flexible_field_spell(state, instance)));
@@ -1076,7 +1075,6 @@ pub fn replace_in_zone(state: &mut GameState, old: &CardInstance, replacement: &
     replacement.zone = old.zone.clone();
     // R3546002: a Transform keeps the size, as Flicker does.
     replacement.giga = old.giga;
-    // R10014000: a Flexible Field Spell put there lies on the unit zone.
     let lies = row == Row::Units
         && !is_unit_face(state, replacement)
         && crate::layers::is_flexible_field_spell(state, replacement);
@@ -2084,7 +2082,6 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
     }
     left_the_field(state, &current.id);
     let turn = state.turn;
-    // R10014000: a Flexible Field Spell lying on a unit zone lies there again.
     let lies = lies_on_unit_zone(state, &current) && crate::layers::is_flexible_field_spell(state, &current);
     let unit_face = (row == Row::Units && !lies) || is_unit_face(state, &current);
     // R1040: a card set as a Trap re-enters as one; no Unit or Spell face stands there alone.
