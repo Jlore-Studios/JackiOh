@@ -40353,6 +40353,7 @@
     "9853": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T10:28:09Z",
         "difficulty": "hard",
