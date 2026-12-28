@@ -24,7 +24,7 @@ export const privacyTestid = {
 } as const;
 
 /** The date the text below last changed, as the page shows it. */
-export const PRIVACY_LAST_UPDATED = "2026-12-27";
+export const PRIVACY_LAST_UPDATED = "2026-12-28";
 
 export default function PrivacyRoute(): ReactElement {
   const locale = useLocale();
@@ -71,7 +71,7 @@ export default function PrivacyRoute(): ReactElement {
           <h2 className="section-heading" id="privacy-why">Why</h2>
           <p>
             To run your account and online games, rank players, balance cards, improve our AI opponents and
-            prevent abuse.
+            prevent abuse. We use the country your connection comes from to suggest a language.
           </p>
         </section>
 

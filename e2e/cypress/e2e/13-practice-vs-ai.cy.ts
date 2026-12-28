@@ -26,6 +26,7 @@ import { expectReplayBackIsBarPill } from "../../support/topBar.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
 import { LOG_ROW_ESTIMATE_PX } from "../../../apps/web/src/game/config.ts";
+import { COUNTRY_PATH } from "../../../apps/web/src/net/countryPath.ts";
 
 /** The seed the replay, reload and save games below derive theirs from (`${SEED}:replay`, …). */
 const SEED = seedFor("13-practice-t");
@@ -243,18 +244,18 @@ function endHumanTurns(remaining: number): void {
 
 // No server.
 
-let apiRequests = 0;
+let apiRequests: string[] = [];
 
 beforeEach(() => {
-  apiRequests = 0;
-  cy.intercept({ url: "**/api/**" }, () => {
-    apiRequests += 1;
+  apiRequests = [];
+  cy.intercept({ url: "**/api/**" }, (request) => {
+    apiRequests.push(new URL(request.url).pathname);
   });
 });
 
 function expectNoServer(): void {
   cy.then(() => {
-    expect(apiRequests, "requests to /api").to.eq(0);
+    expect(apiRequests, "requests to /api").to.deep.eq([]);
   });
   recorder().then((recorded) => {
     expect(recorded.sockets, "WebSockets opened").to.eq(0);
@@ -552,10 +553,18 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     cy.openMatchMenu();
     cy.get(ts(practiceTestid.menu)).click();
     cy.get(ts(practiceTestid.leave)).should("be.visible");
+    expectNoServer();
     cy.get(ts(practiceTestid.leaveConfirm)).click();
     // #4742: the main menu is the Play hub's Solo group.
     cy.location("pathname").should("eq", "/play");
     cy.location("hash").should("eq", "#solo");
+    // R9600000: a boot on /practice asks for the visitor's country at the first menu, and nothing else is asked there.
+    cy.wrap(null, { log: false }).should(() => {
+      expect(apiRequests, "requests to /api from the menu").to.deep.eq([COUNTRY_PATH]);
+    });
+    cy.then(() => {
+      apiRequests = [];
+    });
     visitPractice("/practice?pace=fast");
     cy.get(ts(practiceTestid.setup), { timeout: BOOT_TIMEOUT }).should("be.visible");
     cy.get(ts(PRACTICE_RESUME_BANNER)).should("not.exist");

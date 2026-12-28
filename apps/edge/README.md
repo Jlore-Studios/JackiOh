@@ -88,6 +88,10 @@ The custom domains and Access are `infra/cloudflare.json`'s.
 - **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
   a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
   while `AMPLIFY_BACKEND_URL` is empty.
+- **It names the visitor's country** (R9600000). `GET /api/country` (`src/country.ts`) answers
+  `{ "country": "BR" }`, the two letters Cloudflare works out for each request (`request.cf.country`), or `null`
+  where it names none, with `Cache-Control: no-store`. It starts no container, and stores and logs nothing. The page
+  asks it to offer a first-time visitor the language of that country.
 - **Whether it is awake, without waking it** (#6022). `GET /api/admin/awake` (`AWAKE_PATH`) is answered
   by the `Server` object itself (`awake`), never by the container: `{ running, startedAt, lastRequestAt,
   sleepsAt, inFlight, deployedCommit, wakes }`. The object keeps the last `WAKES_KEPT` (20) starts and

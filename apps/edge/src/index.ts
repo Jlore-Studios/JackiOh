@@ -9,9 +9,11 @@
 import { Container } from "@cloudflare/containers";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
+import { COUNTRY_PATH } from "../../web/src/net/countryPath.ts";
 import { ALERT_WINDOW_MS } from "./alertConstants.ts";
 import { canTell, tell } from "./alerts.ts";
 import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
+import { countryAnswer } from "./country.ts";
 import { ROBLOX_PROFILE_PATH, answersRobloxProfile, robloxProfile } from "./roblox.ts";
 import {
   AWAKE_PATH,
@@ -582,6 +584,8 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     withSecurityHeaders(answer.headers);
     return answer;
   }
+  // R9600000: the visitor's country, from the Worker alone.
+  if (pathname === COUNTRY_PATH) return countryAnswer(request);
   // R9324004: no server route either, and wakes nothing.
   if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) return robloxProfile(request, env);
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.

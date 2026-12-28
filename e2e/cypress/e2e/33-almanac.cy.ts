@@ -13,6 +13,7 @@ import {
   poolCardId,
   ts,
 } from "../../support/testids.ts";
+import { COUNTRY_PATH } from "../../../apps/web/src/net/countryPath.ts";
 import { INSPECT_CLOSE, INSPECT_DETAIL } from "../../../apps/web/src/cards/inspect/testids.ts";
 import {
   CARD_POOL,
@@ -98,11 +99,13 @@ describe("Spec 33 — the Card Almanac (R630)", () => {
     cy.title().should("eq", "Almanac · JackiOh");
     cy.get(ts(filterCostId(COST))).should("have.attr", "aria-pressed", "true");
 
-    // R654: `/api/stats/*` is public and cacheable; all other almanac calls are forbidden.
+    // R654: `/api/stats/*` is public and cacheable. R9600000: the page load's one country request may land here too.
+    // All other almanac calls are forbidden.
     cy.then(() => {
       const calls = apiCalls.slice(callsBefore);
-      const nonStats = calls.filter((path) => !path.startsWith("/api/stats/"));
+      const nonStats = calls.filter((path) => !path.startsWith("/api/stats/") && path !== COUNTRY_PATH);
       expect(nonStats, "non-stats API calls made on /almanac").to.deep.eq([]);
+      expect(apiCalls.filter((path) => path === COUNTRY_PATH).length, "country requests in one page load").to.be.at.most(1);
       for (const path of apiCalls) expect(path).to.not.match(/\/api\/(catalog|collection|decks)/u);
     });
 
