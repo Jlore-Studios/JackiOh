@@ -80,7 +80,16 @@ pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
         let turn = ctx.state.turn;
         let allowance = crate::combat::attacks_per_turn(ctx.state, &unit);
         if let Some(live) = find_instance_mut(ctx.state, &unit.id) {
-            live.exertion = one_attack_back(&live.exertion, allowance);
+            // R767000: a game from before R9659000 got the whole turn's back.
+            live.exertion = if crate::catalog::refreshes_every_attack() {
+                Exertion {
+                    attacked: false,
+                    switched: false,
+                    attacks: None,
+                }
+            } else {
+                one_attack_back(&live.exertion, allowance)
+            };
             // §4.1: sickness (`combat::is_sick`) outlasts a refresh (R2657004), save in kept scripts
             // (R767000).
             if args.lift_sick == Some(true)
