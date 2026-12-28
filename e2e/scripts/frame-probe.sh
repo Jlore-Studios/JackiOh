@@ -1,9 +1,10 @@
 #!/bin/sh
-# One command for the busy-board frame probe (issue #3605): builds the e2e client, serves it
-# with `vite preview` on :4173 and runs spec 50 against it, printing both phases' numbers.
-# `--json` prints the same report as one JSON object per phase (`probeJson`, as spec 25's
-# `shots`). The spec, not this script, judges the budgets: a phase over its p95 or long-task
-# budget fails the run, naming the constant.
+# One command for the busy-board frame probe (issue #3605): builds `jackioh` and the e2e client,
+# serves the client with `vite preview` on :4173 and runs spec 50 against it, printing each
+# phase's numbers. `--json` prints the same report as one JSON object per phase (`probeJson`, as
+# spec 25's `shots`). The spec, not this script, judges the run: a phase over its p95 or
+# long-task budget fails it, naming the constant, and so does the `input` phase's game when
+# `jackioh`'s fold of its log hashes another state than the browser's.
 #
 #   pnpm --dir e2e probe:frames
 #   pnpm --dir e2e probe:frames -- --json
@@ -83,6 +84,9 @@ fi
 mkdir -p "$KEPT"
 LOG="$PWD/$KEPT/preview-$PORT-$$.log"
 
+# Spec 50 folds its game with the root's target/release/jackioh (e2e/support/tasks/replay.ts), so
+# build it there, whatever CARGO_TARGET_DIR says; cargo rebuilds a stale one.
+(cd .. && cargo build --release -p jackioh-tools --target-dir target)
 pnpm --dir ../apps/web build:e2e
 
 pnpm --dir ../apps/web exec vite preview --port "$PORT" --strictPort >"$LOG" 2>&1 &

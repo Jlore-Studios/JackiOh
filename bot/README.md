@@ -356,8 +356,8 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:revise` | a pull request waiting for a revision |
 | `bot:cross-review` | a final audit before auto-merge, when the own review run did not approve or start in time, or a person asked: one medium or strong model (strong for hard), on another subscription when free. Changes it asks for go to `bot:revise` on the auditor's subscription |
 | `bot:planning`, `bot:splitting`, `bot:building`, `bot:revising`, `bot:fixing-ci`, `bot:resolving`, `bot:reviewing` | the live labels, one while a run holds the thread: plan, split, build, revision, CI or merge-queue fix (`source` `ci`), merge-conflict fix on the owning lane (`source` `conflict`, [below](#ownership-and-the-hold)), review (an [after-merge spot-check](#the-after-merge-spot-check)'s too). The claim sets it (`config.LiveRun`, record `live`); deliver removes it. `bot:reviewing` goes on when a build hands its lane to its [own review run](#the-own-review-run), reserved `own_review_reserve_minutes` (30); if that run cannot start, `bot:waiting` or `bot:cross-review`. The retired `bot:working` still counts as held (`config.HeldLabels`, `config.IsLive`) |
-| `bot:waiting` | beside `bot:build`, `bot:revise` or `bot:reviewing`: held for an owner only its 5-hour session stops, who can start within `hold_minutes` (120). Its comment says for whom, until when, why, and `/harness handoff …`; off when the owner can start, the hold ends, or the item leaves the queue ([Ownership and the hold](#ownership-and-the-hold)) |
-| `bot:waiting-turn` | an approved draft whose final check conflicts with an overlapping pull request approved earlier ([The own review run](#the-own-review-run)); auto-merge off, no lane held. When that merges, or after `hold_minutes` (120), the same subscription and model revise it (`bot:resolving`). Any other state removes it |
+| `bot:waiting` | beside `bot:build`, `bot:revise` or `bot:reviewing`: held for an owner only its 5-hour session stops, who can start within `hold_minutes` (20). Its comment says for whom, until when, why, and `/harness handoff …`; off when the owner can start, the hold ends, or the item leaves the queue ([Ownership and the hold](#ownership-and-the-hold)) |
+| `bot:waiting-turn` | an approved draft whose final check conflicts with an overlapping pull request approved earlier ([The own review run](#the-own-review-run)); auto-merge off, no lane held. When that merges, or after `overlap_minutes` (120), the same subscription and model revise it (`bot:resolving`). Any other state removes it |
 | `bot:merging` | auto-merge on, in CI or the merge queue; off when auto-merge goes off, on merge or close, or by the sweep |
 | `bot:blocked` | needs a person: findings the reviewer kept, or repeated failures. Never a question: a run decides for itself ([No questions](#no-questions)) |
 | `bot:stuck` | beside `bot:blocked`: a hard build or revision used every round (`max_review_cycles`, 10) unapproved; its comment explains round by round (`go/internal/failures/`). Read it before a retry; an approval removes it |
@@ -408,7 +408,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, `opus` for plans (`high`), hard builds (`medium`), every review (`medium`) and surveys and the judge (`xhigh`), `sonnet` for medium builds (`high`) ([models and efforts](#claude-models-and-efforts), #8718) | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-1` | Claude Code, `opus` for plans (`high`), hard builds (`medium`), every review (`medium`) and surveys and the judge (`high`), `sonnet` for medium builds (`medium` on claude-1, claude-3 and claude-7, `high` on the rest) ([models and efforts](#claude-models-and-efforts), #8718) | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`) |
 | `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | none: until it refuses |
 | `claude-4` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -491,7 +491,10 @@ holds to it.
     starts regardless. [The usage issue](#the-usage-issue) suggests new costs.
   - **Lanes by the 5-hour cap in force** (`lanes_by_cap`): a Claude account's lanes are decided when
     a run starts, from the 5-hour cap in force then (its hours' or `off_hours` cap, raised in its
-    late week, lifted in its last hour): above 50% up to 2 runs, at 50% or under 1, with no cap 2.
+    late week, lifted in its last hour): above 45% up to 2 runs, at 45% or under 1, with no cap 2.
+    The accounts `top` names (claude-4, claude-6, claude-7 and claude-8, #9822) go up to 3 above 65%,
+    a lifted last hour included: their sessions ended with the most room and work waiting. claude-1
+    and claude-3 come near their limits on two.
     Every other subscription has its own `lanes`; Squishy's account keeps two. Planning runs count
     among a capped subscription's lanes. Losing a lane never stops a running run; the account starts
     nothing more until its runs fit. The status issue's boxes, `/harness status` and the queue
@@ -525,14 +528,16 @@ holds to it.
 - `usage_since` (a UTC time): when its plan last changed; a reading before it holds no cap.
 
 At the top level, `max_parallel` is how many run at once on GitHub's runners, planning runs included
-(16, #3740). It is one pool the two bots share, first come first served: Squishy's `providers.json`
-names the same number and each bot counts the other's live runs against it (`plan.OthersOnGithub`).
+(20, #9822; 16 from #3740 until then). It is one pool the two bots share, first come first served:
+Squishy's `providers.json` names the same number and each bot counts the other's live runs against it
+(`plan.OthersOnGithub`). The bot's token has 5,000 REST calls an hour for all of them: the status loop's
+log says what is left (`rate:`; at 16, 1,911 at the lowest over 16 hours of 2026-12-27).
 `machine_parallel` is how many run at once on the machine (6). `plan_lanes` is how many planning
 runs may go beside the subscriptions' own lanes (6), each on a runner of its own. `priority` is the
 usage order within a tier, `balance` the load balancer before it (on), and `tiers` each tier's
 models. A subscription's `lanes` (default 1) is how many items it works on at once: Muse's is 4; a
-Claude account names none, since `lanes_by_cap` (`{"cli": "claude", "line": 0.5, "low": 1, "high":
-2}`) decides them ([How the caps hold](#subscriptions)) and refuses one that names its own. The
+Claude account names none, since `lanes_by_cap` (`{"cli": "claude", "line": 0.45, "low": 1, "high":
+2, "top": {…}}`) decides them ([How the caps hold](#subscriptions)) and refuses one that names its own. The
 status issue's boxes show them (`dashboard.LanesBoxes`). A `secret` must be one of the names
 the workflows hand over (the eight Claude ones, `CODEX_AUTH_JSON` and `MUSE_AUTH`;
 `providers.SecretNames`).
@@ -758,11 +763,11 @@ them (the same file, or a file under a directory the other names), it is **not b
 the bound, one comment says so, it keeps no label and no lane, and the lane goes to the next item.
 Every plan looks again (`plan.SyncBehind`): it starts once nothing ahead of it shares a path with
 it any more (the pull request merged or closed, or did not change the file after all), or
-`hold_minutes` (120) after it first waited, which bounds the item's whole wait. A path a resolver
+`overlap_minutes` (120) after it first waited, which bounds the item's whole wait. A path a resolver
 takes (`resolvers`) is no overlap. Never held: one forced (`/harness run`, `--force`), a mode's
 build, work already begun, a build that plans first in its own run (it has no table
-yet), and anything under `hold_minutes: 0` (Squishy). The table is a plan, not the diff, so the
-final check stays the backstop, and what it finds waits its turn as before. The status issue
+yet), and anything under `overlap_minutes: 0` (Squishy, whose `hold_minutes` of 0 sets it). The table
+is a plan, not the diff, so the final check stays the backstop, and what it finds waits its turn as before. The status issue
 lists them ("N items wait behind a pull request that edits the same files"), `/harness stop`
 drops the wait, and the queue's waiting column says what each waits behind.
 
@@ -812,7 +817,7 @@ drops the wait, and the queue's waiting column says what each waits behind.
      with CI green; the longest approved first. If the job could not read them, deliver test-merges
      them. Conflicting with one ahead, it **waits its turn** (`bot:waiting-turn`): approved, still a
      draft, auto-merge off, its record's `waiting_turn` holding the approving subscription and
-     model, the pull requests ahead and the deadline (`hold_minutes`, 120); no lane is held. When
+     model, the pull requests ahead and the deadline (`overlap_minutes`, 120); no lane is held. When
      those close (`events.OnPullClosed`, the sweep, housekeeping) or the wait runs out, it is taken
      up (`plan.TakeTurn`) as a conflict revision by the same subscription and model, its lane kept
      (`turn`, `own_review_reserve_minutes`): it merges `main` (`bot:resolving`), resolves it (the
@@ -822,7 +827,7 @@ drops the wait, and the queue's waiting column says what each waits behind.
    What it found is the result's `settle`, and the approval's comment says it.
 4. **Tracking CI** is the harness's ([Stopping red CI early](#stopping-red-ci-early)). A red check
    or merge queue failure on the approved head returns to the merge owner's lane first
-   (`events.fixCI`), resuming the session the own review run kept ([handing work
+   (`events.fixCI`), resuming the session the own review run kept if `resume_sessions` is on ([handing work
    over](#handing-work-over)); the CI fix chains its own review run. A conflict with `main` there
    returns the same way (`bot:resolving`, [Ownership and the hold](#ownership-and-the-hold)).
 5. **When run 2 cannot start**, the [hold](#ownership-and-the-hold) applies (`bot:waiting`, no lane
@@ -1057,7 +1062,8 @@ Work stays with its owner unless a person hands it off (#2748;
   cut off in. A `build_last` owner (claude-2) keeps nothing.
 - **The hold.** When the owner is blocked only by its 5-hour session (within `start_headroom` of the
   cap, or a refusal on that window, `providers.FiveHourWait`) and can start within `hold_minutes`
-  (120, `.harness/config.json`), the item is held: `bot:waiting`, and one comment naming the owner,
+  (20, `.harness/config.json`; 120 until #9822, when held items had waited a median 60 minutes and
+  handed-off ones 19), the item is held: `bot:waiting`, and one comment naming the owner,
   when it can start (`providers.FreesAt`, honouring `last_hour`), why, and the commands that
   release it.
 - **Handed off at once** otherwise, the taker owning it (`owner_why`): a weekly cap or refusal, its
@@ -1125,20 +1131,28 @@ release of each (`TestEfforts_NoClaudeModelIsPinned`). On every Claude account (
 |---|---|---|---|
 | planning | Opus | `high` | `plan_effort` |
 | building a hard item, its revisions and fixes | Opus | `medium` | `build_effort`, `fix_effort` |
-| building a medium item, its revisions and fixes | Sonnet | `high` | the Sonnet entry's `build_effort`, `fix_effort` |
+| building a medium item, its revisions and fixes | Sonnet | `high`; `medium` on claude-1, claude-3 and claude-7 (a test, below) | the Sonnet entry's `build_effort`, `fix_effort` |
 | reviewing, medium or hard | Opus | `medium` | `review_effort` |
 | the consult on an item that failed three times | Opus | `xhigh` | `config.ConsultEffort` |
 | building what the consult planned | Opus | `high` | `config.EscalatedEffort` |
-| surveys and the judge | Opus | `xhigh` | `effort` |
+| an after-merge spot-check | Opus | `high` | `config.SpotCheckEffort` |
+| surveys and the judge | Opus | `high` | `effort` |
 
 Why: Anthropic's guide has both models start at `medium`, and says that where a result can be checked, the
 cheapest way to a high success rate is to run everything at a low setting and only the failures again at a
 higher one ([effort](https://platform.claude.com/docs/en/build-with-claude/effort)). CI and the review are the
-check here, and the escalation is the second run. Sonnet stays at `high`, since `medium` costs it more success
-than it costs Opus. A fix runs at its build's effort, since a change of effort in a session throws its prompt
+check here, and the escalation is the second run. A fix runs at its build's effort, since a change of effort in a session throws its prompt
 cache away. Nothing Anthropic publishes measures a review at `medium`: the [after-merge
 spot-check](#the-after-merge-spot-check) does, so raise `review_effort` if what it finds in Claude's approvals
-goes up. Effort levels are recalibrated with each release, so check this table when a new one arrives.
+goes up. The spot-check keeps an effort of its own, so a change of `review_effort` does not change what measures
+it (#9822). Surveys and the judge came down from `xhigh`: they were 21% of the Claude spend, and the judge
+approved 259 of 263 suggestions. Effort levels are recalibrated with each release, so check this table when a new one arrives.
+
+**Sonnet's test** (#9822, from 2026-12-28). A Sonnet build at `high` takes 35 minutes and $0.94 at the median,
+against 10 to 17 minutes and $0.27 to $0.38 before the newest Sonnet, and the case for `high` rests on the Sonnet
+before it. claude-1, claude-3 and claude-7 build at `medium` and the other accounts at `high`, about 130 builds a
+side a week. Compare first-review send-backs, spot-check findings, minutes and cost per build after a week, then
+set every account the same. That many builds show only a large difference in quality.
 
 Squishy has no Sonnet seat and keeps its own efforts (`.squishy/providers.json`). An earlier test of Sonnet at
 `high` against `xhigh` ended on 2026-12-07 at `high` (#5846;
@@ -1256,7 +1270,7 @@ subscription measures what that self-review misses
   in `.harness/config.json`; 0 checks none, as on Squishy), counted in the state file
   (`spot_checks`' `count`, `events.SpotCheckMerge`), never drawn. Follow-up issues' own pull
   requests (`spot_check_of`) are not counted.
-- **The review.** Opus, on a subscription other than the builder's, and other than the approver's
+- **The review.** Opus at `high` (`config.SpotCheckEffort`), on a subscription other than the builder's, and other than the approver's
   while another is free (`plan.ReviewSeat`), reads the merge commit against its first parent
   (`work.Worker.SecondReview`'s `prepareMerged`) with `bot/prompts/spotcheck.md`, and runs
   nothing. It goes after every other review run. The pull request carries `bot:reviewing` while
@@ -1293,7 +1307,8 @@ A claim puts the newest `journal.SessionHandoffKeep` (3) handoffs of trusted peo
 more in `trust.txt`) under the agent's journal, each cut to `journal.SessionHandoffChars` (6,000).
 No command, vote or mention is read from one (`commands.CommandLines`).
 
-**A Claude run resumes its own session** (#2748, [`go/internal/sessions/`](go/internal/sessions/)).
+**A Claude run can resume its own session** (`resume_sessions`, off since #9822; #2748,
+[`go/internal/sessions/`](go/internal/sessions/)).
 The next run of an item on the **same subscription** goes on in the session the last one left
 (`claude -p --resume <id>`): a builder's (first pass, fix, revision, an own review run's fix
 passes) or a cut-off planner's; reviews are never kept. A plan, run 1 and run 2 each start fresh
@@ -1310,12 +1325,13 @@ run delivers after a model call, when the item closes (the daily prune also dele
 
 The work job fetches the artifact (`GET /actions/artifacts/<id>/zip`, token with `actions: read`)
 and extracts only `session.enc`, refusing paths outside the zip or an over-cap file. Squishy's
-`squishy-run.yml` lacks `actions: read`, needed before its `resume_sessions` goes on. It resumes
+`squishy-run.yml` lacks `actions: read`, needed before its `resume_sessions` could go on. It resumes
 only when the record is this subscription's, same kind and model family (`opus`, `sonnet`), and
 the worktree holds the commit it stopped at; the call gets a "Resuming your own session" section.
 Any failure falls back to a fresh session with the full prompt and handoff. `result.json`'s
 `session` records `resumed`, `fallback`, `tried` and `call`, and the journal a `Session:` line.
-`resume_sessions` in `config.json`: on for the night bot, off for Squishy. Only Claude resumes;
+`resume_sessions` in `config.json`: off for both bots. It was on for the night bot until #9822: a resumed
+revision cost 2 to 4 times a fresh one, with no clear gain in time or approvals. Only Claude resumes;
 `work.NewSessions` and each backend's `Argv` are where others would go.
 
 A plan is handed over the same way: the planner writes its plan into the ignored `.bot-plan.md`
@@ -1895,7 +1911,7 @@ rule over sessions needs `SuggestMinSessions` (4). Windows are 14 days (`Suggest
 |---|---|---|---|
 | a 5-hour cap may go up | `limits.five_hour` (or `off_hours.five_hour`) | hit with work queued in half its sessions, no rise outside its runs; +10, at most its hard cap | `CapRaisePoints`, `CapHitShare`, `ReserveUnusedPoints` |
 | a 5-hour cap, or its lanes, should come down | `lanes`, else `limits.five_hour` or `limits.five_hour_minutes` | the 3-day least-squares trend of weekly readings (12 hours at least) passes its weekly cap by the reset | `ProjectSpan`, `ProjectMinSpan`, `CapStep` |
-| two lanes may be too many | `lanes_by_cap.high` or `lanes` | 3 sessions in a week went past `providers.LastHourSlack` with two runs going | `LaneSessions`, `LaneWeek` |
+| two lanes, or three, may be too many | `lanes_by_cap.high`, `lanes_by_cap.top.lanes` for an account it names, or `lanes` | 3 sessions in a week went past `providers.LastHourSlack` with two or more runs going | `LaneSessions`, `LaneWeek` |
 | `start_headroom` may be too small | `start_headroom.five_hour` | of 4+ runs started inside it, over half cut at the 5-hour cap within 10 minutes; +5 | `HeadroomMinRuns`, `HeadroomCutShare`, `HeadroomCutMinutes`, `HeadroomStep` |
 | `last_hour` is being wasted | `last_hour` | in 3 sessions its last hour lifted the cap with work queued, no run, under a point used | `LastHourWastedSessions` |
 | `hold_minutes` needs moving | `hold_minutes` (config.json) | over 4+ holds, the median outlasted a handoff's median wait, or over half ran out; 5-minute steps | `HoldMinHolds`, `HoldRanOutShare`, `HoldStep` |

@@ -23,7 +23,7 @@ use crate::config::{
     BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES,
     BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
     BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP,
-    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
+    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -632,6 +632,8 @@ pub struct BgConstants {
     pub augment_options: usize,
     pub damage_uncapped_alive: usize,
     pub starship_pieces: usize,
+    /// The places a ranked game counts and pays as a win.
+    pub top_places: i32,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -663,5 +665,6 @@ pub fn bg_constants() -> BgConstants {
         augment_options: BG_AUGMENT_OPTIONS,
         damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
         starship_pieces: SKIRMISH_PIECES_LEAST,
+        top_places: BG_TOP_PLACES,
     }
 }

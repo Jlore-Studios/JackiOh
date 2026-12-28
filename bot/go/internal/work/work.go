@@ -884,6 +884,9 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 	if x.escalated() {
 		effort = EscalatedRoleEffort(x.Provider, seat, role)
 	}
+	if role == "review" && x.Plan.Truthy("spot_check") {
+		effort = config.SpotCheckEffort
+	}
 	var usageStop func(*pyjson.Object) string
 	if x.Provider.Limits.Stops().Len() > 0 {
 		usageStop = x.usageStop

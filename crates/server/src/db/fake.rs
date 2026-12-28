@@ -197,6 +197,8 @@ pub struct FakeTables {
     pub age_checks: Vec<AgeCheckTableRow>,
     pub terms_acceptances: Vec<TermsAcceptanceTableRow>,
     pub social: SocialTables,
+    /// R9898000: the profiles whose `synthetic` is set (migration 0140).
+    pub synthetic: IndexSet<String>,
     // Shared replays; friendships and blocks are `social`'s.
     pub replay_shares: Vec<ReplayShare>,
     /// Duos co-op (Fullsend SPEC S6); store methods in `crate::duos::store`.
@@ -338,6 +340,11 @@ pub struct FakeData {
     /// The ids each `profiles.getMany` was asked for, in call order, as it received them; a test reads
     /// what a batched request held, which the returned rows cannot show.
     pub profile_reads: Vec<Vec<String>>,
+    /// How many times each store method ran since the last drain, by its `call` name
+    /// (`"results.recentOpponentsMany"`), and how many transactions began. The budget tests drain
+    /// these after fixture setup and assert on the measured legs alone.
+    pub call_counts: IndexMap<String, usize>,
+    pub begin_count: usize,
 }
 
 pub struct E2eStoreOptions {
@@ -380,6 +387,8 @@ impl FakeData {
             before_call: None,
             held_begin: None,
             profile_reads: Vec::new(),
+            call_counts: IndexMap::new(),
+            begin_count: 0,
         }
     }
 
@@ -390,6 +399,18 @@ impl FakeData {
         self.tables = empty_tables();
         self.tables.seat_epoch = seat_epoch;
         self.next_profile = 1;
+        self.call_counts.clear();
+        self.begin_count = 0;
+    }
+
+    /// Drains the store round-trip counters, answering what ran since the last drain: the per-method
+    /// call counts and the transaction begins. Each budget test drains after fixture setup so the
+    /// measured legs alone are counted; each test owns its app and store, so no counts leak.
+    pub fn take_counts(&mut self) -> (IndexMap<String, usize>, usize) {
+        (
+            std::mem::take(&mut self.call_counts),
+            std::mem::take(&mut self.begin_count),
+        )
     }
 
     /// The append-only grant ledger (§9.4), no store method's read: for the boot log and R111's tests.
@@ -552,13 +573,17 @@ pub async fn begin(data: &Arc<Mutex<FakeData>>) -> FakeTx<'_> {
         .held_begin
         .clone()
         .filter(|held| held.armed.swap(false, std::sync::atomic::Ordering::SeqCst));
-    let Some(held) = held else {
-        return FakeTx::new(guard);
+    let mut guard = match held {
+        None => guard,
+        Some(held) => {
+            drop(guard);
+            held.reached.notify_one();
+            held.go.notified().await;
+            data.lock().await
+        }
     };
-    drop(guard);
-    held.reached.notify_one();
-    held.go.notified().await;
-    FakeTx::new(data.lock().await)
+    guard.begin_count += 1;
+    FakeTx::new(guard)
 }
 
 /// `Tx::commit`: keep what was written and let the next one in.
@@ -583,12 +608,14 @@ pub fn commit(mut f: FakeTx<'_>) {
 }
 
 /// Charges `method` to `on_call`, then runs `before_call`, if set; the admin, duos and economy fakes' too.
+/// The count lands in `call_cas`, so the two direct compare-and-set callers count as well.
 pub(crate) fn call(f: &mut FakeTx<'_>, method: &str) -> Result<(), StoreError> {
     call_cas(f, method).map(|_| ())
 }
 
 /// `call` for a compare-and-set, which the race hook may make lose.
 fn call_cas(f: &mut FakeTx<'_>, method: &str) -> Result<CallOutcome, StoreError> {
+    *f.guard.call_counts.entry(method.to_string()).or_insert(0) += 1;
     if let Some(hook) = f.guard.on_call.clone() {
         hook(method)?;
     }
@@ -4689,8 +4716,10 @@ fn joins(from: &str, to: &str, x: &str, y: &str) -> bool {
     (from == x && to == y) || (from == y && to == x)
 }
 
-/// Every social row naming the profile (`on delete cascade`), a deleted message's reports with it.
+/// Every social row naming the profile (`on delete cascade`), a deleted message's reports with it, and the
+/// profile's own synthetic mark (R9898000).
 pub fn remove_social_rows(tables: &mut FakeTables, profile_id: &str) {
+    tables.synthetic.shift_remove(profile_id);
     let social = &mut tables.social;
     keep_only(&mut social.friend_requests, |row| {
         row.from_profile != profile_id && row.to_profile != profile_id

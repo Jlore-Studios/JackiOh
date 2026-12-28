@@ -1,6 +1,7 @@
 # Dependabot's version updates (#2629, section 5): the four dependency trees, once a week each, every
-# update of one tree grouped into one pull request, so a week costs at most four pull requests' CI runs
-# and merge-queue builds, not one per package (the runners are shared; bot/README.md, Subscriptions).
+# update of one tree grouped into one pull request, and the Rust toolchain, so a week costs at most five
+# pull requests' CI runs and merge-queue builds, not one per package (the runners are shared;
+# bot/README.md, Subscriptions).
 # Security updates (a pull request as soon as an advisory names a version in a lock file) are the
 # repository's Settings -> Code security switch, not this file; the weekly dependency audit
 # (dependency-audit.yml) reports what is vulnerable either way.
@@ -63,5 +64,21 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+    commit-message:
+      prefix: "Patch:"
+
+  # The pinned Rust, to the latest stable. Dependabot changes rust-toolchain.toml alone, so `bot selftest`
+  # stays red on its pull request (bot/go/tests/workflows_test.go,
+  # TestWorkflows_TheModelJobsInstallTheRustCIInstalls) until a person moves the rest there too: each
+  # `dtolnay/rust-toolchain` pin (.github/actions/setup, bot-night.yml, squishy-run.yml, bot-cache.yml),
+  # and, which no test holds, `rust-version` in Cargo.toml and the `rust:` image in
+  # crates/server/Dockerfile.
+  - package-ecosystem: rust-toolchain
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:17"
+    open-pull-requests-limit: 1
     commit-message:
       prefix: "Patch:"

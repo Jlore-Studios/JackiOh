@@ -104,6 +104,8 @@
 //!  - Seeded folds (#9846): every end-to-end spec that seeds a hotseat game, by `seedGame` or by a
 //!    `SEEDING_HELPERS` helper, folds one with `replayCheck` or is in `SPECS_WITH_NO_FOLD` with its
 //!    reason (CLAUDE.md rule 15).
+//!  - Frame probe (#9875): `e2e/scripts/frame-probe.sh` rebuilds the root's `target/release/jackioh`,
+//!    which spec 50 folds with, before the client, and builds nothing on a busy port.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6528,6 +6530,180 @@ fn readme_e2e_spec_list_catches_an_uncited_and_a_deleted_spec() {
     );
 }
 
+/// #9889: whether a spec's code, comments aside, reaches the E2E server. Each marker is a call
+/// the server alone answers: `apiUrl(` builds its URL, `server.http(`/`server.ws(` read its
+/// addresses, `wsPlayer(` opens a seat's socket, `enqueue(` queues a networked match and
+/// `freeAccount(` frees the server's accounts (`cy.freeAccount` holds it too). Local `cy.task`
+/// names (`log`, `legibilityClip`, `tutorialLessons`, the replay hash) and a `cy.request` of a
+/// static asset never match, and a `with no server` comment vanishes with the comments.
+fn spec_touches_e2e_server(code: &str) -> bool {
+    const MARKERS: &[&str] = &[
+        "apiUrl(",
+        "server.http(",
+        "server.ws(",
+        "wsPlayer(",
+        "enqueue(",
+        "freeAccount(",
+    ];
+    MARKERS.iter().any(|marker| code.contains(marker))
+}
+
+/// #9889: the bare spec numbers of `e2e/README.md`'s `# 2. the server` line, read off what
+/// follows `for the networked specs`. The line holds no backticks, so the #7631 backtick parser
+/// would cite nothing; the leading `# 2.` stays before the marker and is never cited.
+fn parse_networked_spec_numbers(line: &str) -> Vec<String> {
+    let Some((_, after)) = line.split_once("for the networked specs") else {
+        return Vec::new();
+    };
+    after
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|token| !token.is_empty())
+        .filter_map(|token| token.parse::<u32>().ok())
+        .filter(|number| (1..=99).contains(number))
+        .map(|number| format!("{number:02}"))
+        .collect()
+}
+
+/// #9889: the two-digit number of a spec file's stem (`61-formats.cy.ts` is `61`), so one
+/// citation covers each file sharing it (`56-play-hub`, `56-board-notices-overlay`).
+fn e2e_spec_number(file_name: &str) -> Option<String> {
+    let prefix = file_name.split('-').next()?;
+    let number: u32 = prefix.parse().ok()?;
+    (1..=99).contains(&number).then(|| format!("{number:02}"))
+}
+
+/// #9889: one line for each touching spec whose number `cited` names nowhere, and for each
+/// cited number no touching spec file holds (no file, or files that reach the server nowhere).
+fn networked_spec_gaps(cited: &[String], specs: &[(String, String)]) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for (name, source) in specs {
+        let Some(number) = e2e_spec_number(name) else {
+            continue;
+        };
+        if spec_touches_e2e_server(&strip_ts_comments(source)) && !cited.iter().any(|cited| cited == &number)
+        {
+            gaps.push(format!(
+                "e2e/cypress/e2e/{name}: touches the server but e2e/README.md's networked specs list cites no {number}"
+            ));
+        }
+    }
+    for number in cited {
+        let covered = specs.iter().any(|(name, source)| {
+            e2e_spec_number(name).as_deref() == Some(number.as_str())
+                && spec_touches_e2e_server(&strip_ts_comments(source))
+        });
+        if !covered {
+            gaps.push(format!(
+                "e2e/README.md's networked specs list cites {number}, but no e2e/cypress/e2e/{number}-*.cy.ts touches the server"
+            ));
+        }
+    }
+    gaps
+}
+
+#[test]
+fn readme_e2e_networked_specs_match_server_use() {
+    let readme = fs::read_to_string(repo().join("e2e/README.md")).expect("the e2e README");
+    let line = readme
+        .lines()
+        .find(|line| line.starts_with("# 2. the server"))
+        .expect("e2e/README.md holds a `# 2. the server` line listing the networked specs");
+    let cited = parse_networked_spec_numbers(line);
+    assert!(
+        cited.len() > 25,
+        "only {} networked specs read off e2e/README.md's `# 2. the server` line; its shape changed: {cited:?}",
+        cited.len()
+    );
+    let mut files = Vec::new();
+    ts_sources(&repo().join(E2E_SPECS), &mut files);
+    files.sort();
+    assert!(files.len() > 50, "only {} specs in e2e/cypress/e2e", files.len());
+    let specs: Vec<(String, String)> = files
+        .iter()
+        .map(|path| {
+            let name = path.file_name().and_then(|name| name.to_str()).expect("a name");
+            let source = fs::read_to_string(path).expect("a readable spec");
+            (name.to_string(), source)
+        })
+        .collect();
+    let gaps = networked_spec_gaps(&cited, &specs);
+    assert!(
+        gaps.is_empty(),
+        "e2e/README.md's networked specs list and e2e/cypress/e2e disagree (#9889): boot the server for every touching spec, cite every touched number: {gaps:?}"
+    );
+}
+
+#[test]
+fn readme_e2e_networked_spec_scan_finds_gaps() {
+    assert_eq!(
+        parse_networked_spec_numbers("# 2. the server, in E2E mode, for the networked specs 05, 06, 68"),
+        ["05", "06", "68"]
+    );
+    assert!(parse_networked_spec_numbers("nothing to cite here").is_empty());
+    for marker in [
+        "apiUrl(",
+        "server.http(",
+        "server.ws(",
+        "wsPlayer(",
+        "enqueue(",
+        "freeAccount(",
+    ] {
+        assert!(
+            spec_touches_e2e_server(&strip_ts_comments(&format!("x{marker}y"))),
+            "{marker} touches the server"
+        );
+    }
+    for quiet in [
+        "cy.visit(\"/\");\n",
+        "cy.task(\"log\", \"done\");\n",
+        "cy.task(\"legibilityClip\", name);\n",
+        "// cy.freeAccount(accounts.p1());\ncy.visit(\"/\");\n",
+        "/* apiUrl(\"/api/queue\") */\ncy.visit(\"/\");\n",
+    ] {
+        assert!(
+            !spec_touches_e2e_server(&strip_ts_comments(quiet)),
+            "touches nothing: {quiet:?}"
+        );
+    }
+    let spec = |name: &str, source: &str| (name.to_string(), source.to_string());
+    let offline = spec("13-offline.cy.ts", "cy.visit(\"/\");\n");
+    let networked = spec(
+        "61-formats.cy.ts",
+        "cy.freeAccount(accounts.p1());\ncy.visit(\"/\");\n",
+    );
+    assert!(networked_spec_gaps(&["61".to_string()], std::slice::from_ref(&networked)).is_empty());
+    assert!(networked_spec_gaps(&[], std::slice::from_ref(&offline)).is_empty());
+    let touched = spec(
+        "13-offline.cy.ts",
+        "cy.visit(\"/\");\ncy.freeAccount(accounts.p1());\n",
+    );
+    assert_eq!(
+        networked_spec_gaps(&["61".to_string()], &[touched, networked.clone()]),
+        [
+            "e2e/cypress/e2e/13-offline.cy.ts: touches the server but e2e/README.md's networked specs list cites no 13"
+        ]
+    );
+    assert_eq!(
+        networked_spec_gaps(
+            &["61".to_string(), "65".to_string()],
+            std::slice::from_ref(&networked)
+        ),
+        [
+            "e2e/README.md's networked specs list cites 65, but no e2e/cypress/e2e/65-*.cy.ts touches the server"
+        ]
+    );
+    let quiet_file = spec(
+        "65-puzzles.cy.ts",
+        "// apiUrl(E2E_RESEED_PATH)\ncy.visit(\"/\");\n",
+    );
+    assert_eq!(
+        networked_spec_gaps(&["61".to_string(), "65".to_string()], &[networked, quiet_file]),
+        [
+            "e2e/README.md's networked specs list cites 65, but no e2e/cypress/e2e/65-*.cy.ts touches the server"
+        ]
+    );
+}
+
 /// The binding names of `crates/wasm/README.md`'s binding table (#6728): each backticked span of
 /// the first cell, read as the identifier before `(` (`` `create_game(args)` `` is `create_game`,
 /// a bare `` `find_instance` `` is itself). Only the first cell is read, so the `Answers` cells'
@@ -7894,6 +8070,28 @@ fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
     let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
     assert!(!battlegrounds_undisclosed(staging, silent));
     assert!(battlegrounds_undisclosed("", silent));
+}
+
+/// R9265001: whether the mode's patch note stands in the wrong place: it waits in `held` while production is
+/// closed and leaves it in the change that opens it.
+fn battlegrounds_note_misplaced(wrangler: &str, held: bool) -> bool {
+    let closed = production_battlegrounds(wrangler) == Some("off");
+    closed != held
+}
+
+#[test]
+fn r9265001_the_patch_note_waits_for_the_switch() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let held = root.join("crates/cards/patches/held/battlegrounds.json").exists();
+    assert!(
+        !battlegrounds_note_misplaced(&wrangler, held),
+        "the change that turns production's BATTLEGROUNDS on moves crates/cards/patches/held/battlegrounds.json to patches/pending/, and no other does (docs/battlegrounds.md BG17, R9265001)"
+    );
+    let on = "  \"vars\": {\n    \"BATTLEGROUNDS\": \"on\"\n  },\n  \"env\": {\n";
+    let off = on.replace("\"on\"", "\"off\"");
+    assert!(battlegrounds_note_misplaced(on, true) && !battlegrounds_note_misplaced(on, false));
+    assert!(battlegrounds_note_misplaced(&off, false) && !battlegrounds_note_misplaced(&off, true));
 }
 
 #[test]
@@ -12508,5 +12706,85 @@ fn e2e_seeded_spec_scan_finds_a_missing_fold() {
             "unseeded.cy.ts: stale exemption",
             "gone.cy.ts: stale exemption",
         ]
+    );
+}
+
+/// Runs scripts/frame-probe.sh with stub tools, `CARGO_TARGET_DIR` set elsewhere and a stale
+/// `jackioh` in the checkout: the stub `cypress run` fails unless a build replaced it.
+#[test]
+fn frame_probe_builds_the_jackioh_binary_its_spec_folds_with() {
+    let tmp = TempRepo::new();
+    tmp.write(
+        "checkout/e2e/scripts/frame-probe.sh",
+        &fs::read_to_string(repo().join("e2e/scripts/frame-probe.sh")).expect("frame-probe.sh reads"),
+    );
+    tmp.write("checkout/target/release/jackioh", "stale\n");
+    let stubs = [
+        (
+            "cargo",
+            "echo \"cargo $*\" >>\"$STUB_LOG\"\ndir=${CARGO_TARGET_DIR:-target}\nwhile [ $# -gt 0 ]; do\nif [ \"$1\" = --target-dir ]; then dir=$2; fi\nshift\ndone\nmkdir -p \"$dir/release\" && echo fresh >\"$dir/release/jackioh\"\n",
+        ),
+        (
+            "pnpm",
+            "echo \"pnpm $*\" >>\"$STUB_LOG\"\ncase \" $* \" in\n*\" cypress run \"*) grep -qx fresh ../target/release/jackioh ;;\nesac\n",
+        ),
+        ("curl", "exit 0\n"),
+        (
+            "lsof",
+            "if [ -n \"${STUB_HOLDER:-}\" ]; then echo \"$STUB_HOLDER\"; fi\n",
+        ),
+    ];
+    for (name, body) in stubs {
+        tmp.write(&format!("bin/{name}"), &format!("#!/bin/sh\n{body}"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let stub = tmp.path().join("bin").join(name);
+            fs::set_permissions(stub, fs::Permissions::from_mode(0o755)).expect("a stub runs");
+        }
+    }
+    let log = tmp.path().join("stub.log");
+    let probe = |holder: &str| {
+        fs::write(&log, "").expect("a fresh stub log");
+        let path = format!(
+            "{}:{}",
+            tmp.path().join("bin").display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        let out = Command::new("sh")
+            .arg(tmp.path().join("checkout/e2e/scripts/frame-probe.sh"))
+            .env("PATH", path)
+            .env("STUB_LOG", &log)
+            .env("STUB_HOLDER", holder)
+            .env("CARGO_TARGET_DIR", tmp.path().join("elsewhere"))
+            .output()
+            .expect("sh runs");
+        (out, fs::read_to_string(&log).expect("the stub log reads"))
+    };
+
+    let (out, calls) = probe("");
+    assert!(
+        out.status.success(),
+        "the probe failed: {}\n{calls}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let at = |needle: &str| {
+        calls
+            .lines()
+            .position(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("no `{needle}` call:\n{calls}"))
+    };
+    let native = at("cargo build --release -p jackioh-tools");
+    let client = at("build:e2e");
+    assert!(
+        native < client && client < at("cypress run"),
+        "out of order:\n{calls}"
+    );
+
+    let (out, calls) = probe("4321");
+    assert_eq!(out.status.code(), Some(2), "a busy port:\n{calls}");
+    assert!(
+        !calls.contains("cargo ") && !calls.contains("build:e2e"),
+        "a busy port still built:\n{calls}"
     );
 }

@@ -45,14 +45,15 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   does if it gains a package `main`'s lock lacks or a changed `Cargo.toml` names one its lock does not
   hold.
 - `upload_transcripts`: whether a run uploads its model transcripts.
-- `resume_sessions`: a Claude run resumes its own kept session ([Handing work
+- `resume_sessions` (off since #9822): a Claude run resumes its own kept session ([Handing work
   over](../bot/README.md#handing-work-over)).
-- `hold_minutes` (120; 0 holds nothing), `hold_exempt`: how long an item waits for the
+- `hold_minutes` (20; 0 holds nothing), `hold_exempt`: how long an item waits for the
   subscription that owns it while only its 5-hour session keeps it, and the subscriptions nobody
-  waits for; also the most an approved draft waits its turn behind an overlapping pull request
-  (`bot:waiting-turn`), and the most a planned item waits unbuilt behind work that edits the same
-  files (#6085, [The own review run](../bot/README.md#the-own-review-run))
-  ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
+  waits for ([Ownership and the hold](../bot/README.md#ownership-and-the-hold)).
+- `overlap_minutes` (120; 0 waits for nothing; `hold_minutes` when left out): the most an approved
+  draft waits its turn behind an overlapping pull request (`bot:waiting-turn`), and the most a
+  planned item waits unbuilt behind work that edits the same files (#6085, #9822, [The own review
+  run](../bot/README.md#the-own-review-run)).
 - `spot_check_every` (5; 0 checks none): every how many merged bot pull requests one gets an
   after-merge spot-check ([The after-merge spot-check](../bot/README.md#the-after-merge-spot-check)).
 - `own_review_run`, `own_review_reserve_minutes` (30): a run that changes code hands its lane to
@@ -92,7 +93,7 @@ Each subscription (Claude accounts, Codex, agy, Muse) under `providers`:
 
 At the top level: `max_parallel` (on GitHub's runners) and `machine_parallel` (on the machine),
 `plan_lanes` (the planning lane), `lanes_by_cap` (a Claude account's lanes, from the 5-hour cap in
-force when a run starts), `start_headroom`, `run_costs` (what each kind of Claude run spends of a
+force when a run starts, and more for the accounts its `top` names), `start_headroom`, `run_costs` (what each kind of Claude run spends of a
 5-hour window, so a run starts only where its window can hold it), `balance`, `priority` (the usage
 order) and `tiers` (each tier's model order). A retired key (`self_check`) or tier (`weak`) fails
 setup with a message saying so. See [Subscriptions](../bot/README.md#subscriptions) and [the

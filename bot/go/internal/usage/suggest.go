@@ -273,12 +273,15 @@ func SuggestWeekPace(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugges
 }
 
 // SuggestFewerLanes: two lanes may be too many when, in `LaneSessions` or more sessions that reset in the last
-// `LaneWeek`, the account went more than `providers.LastHourSlack` past its cap (`overshoot_max`) while two of
-// its runs went at once.
+// `LaneWeek`, the account went more than `providers.LastHourSlack` past its cap (`overshoot_max`) while two or
+// more of its runs went at once; an account `lanes_by_cap.top` names loses a lane there first (#9822).
 func SuggestFewerLanes(ctx *hctx.Context, f *Facts, p *providers.Provider) *Suggestion {
 	lanes, key := p.Lanes, "lanes"
 	if rule := ctx.Cfg.Pool.LanesByCap; rule.Matches(p) {
 		lanes, key = rule.High, "lanes_by_cap.high"
+		if rule.Tops(p) {
+			lanes, key = rule.Top.Lanes, "lanes_by_cap.top.lanes"
+		}
 	}
 	if lanes < 2 {
 		return nil
@@ -303,10 +306,13 @@ func SuggestFewerLanes(ctx *hctx.Context, f *Facts, p *providers.Provider) *Sugg
 	if count < LaneSessions {
 		return nil
 	}
-	evidence := fmt.Sprintf("%d sessions in the last %d days went more than %s past its cap with two of its "+
+	evidence := fmt.Sprintf("%d sessions in the last %d days went more than %s past its cap with two or more of its "+
 		"runs going (the most %s)", count, int(LaneWeek.Hours()/24), pointsText(slack), pointsText(most))
-	if key != "lanes" {
+	switch key {
+	case "lanes_by_cap.high":
 		evidence += "; `lanes_by_cap` is every " + p.CLI + " account's"
+	case "lanes_by_cap.top.lanes":
+		evidence += "; or take it out of `lanes_by_cap.top.accounts`, which leaves the others theirs"
 	}
 	return &Suggestion{Subscription: p.ID, Key: key, Now: fmt.Sprint(lanes), Suggested: fmt.Sprint(lanes - 1),
 		Evidence: evidence}
