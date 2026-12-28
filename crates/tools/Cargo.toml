@@ -38,12 +38,12 @@ futures-util = { workspace = true, features = ["sink"] }
 base64 = { workspace = true }
 # The binary's global allocator: the game simulators allocate and free all the time (#9063).
 mimalloc = { workspace = true }
+# languages.rs reads crates/cards/languages/<tag>.yaml; export_card_text.rs crates/cards/card-text.yaml (#2498).
+yaml_serde = { workspace = true }
 
 [dev-dependencies]
 # The scratch git repository and the source readers the repository's scans share (#9544).
 jackioh-scans = { workspace = true }
-# export_card_text.rs: crates/cards/card-text.yaml, parsed (#2498).
-yaml_serde = { workspace = true }
 # invariant_triage_key_comes_from_the_message_id applies failures.py's FUZZ_INVARIANT (#7606).
 regex = { workspace = true }
 
