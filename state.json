@@ -43839,6 +43839,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "9938": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T14:25:21Z",
@@ -43852,8 +43854,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix code scanning alert 1203 (high severity)\"} -->\n- Closes #9929. This addresses alert 1203 by changing how the test helper derives the page's readable source: it now clones the document element and removes elements through the DOM before serializing, instead of stripping with a single expression pass over the serialized string. A regression test be\u2026\n- How I checked it:\n- - Built the engine bundle the web suite needs, then ran the web unit suite scoped to the flagged helper's area: 17 passed.\n- - Counter-checked the new test against the old single-pass behavior: it failed as expected, with the marker word left in the output.\n- - `cargo fmt --check` was clean, ESLint on the touched test file was clean, and the web typecheck was clean (it needed a larger Node heap in this worktree, so I reran it with more heap).\n- Decisions I made:\n- - Fixed by removing elements through the DOM rather than matching markup, since that leaves no residue and handles case and attributes uniformly. I rejected re-running the same expression until it stops changing.\n- - Kept the scope to the flagged helper and left a similar one-shot strip elsewhere alone, since it works a different input domain and isn't the flagged cause.\n- - Added no ruling or spec change because this touches only a test helper's reading of the page, not game rules.\n- A reviewer should look twice at the new test's marker assertions and confirm the suite scoping matches what CI runs for this area.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9929 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9929/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9929,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T14:55:14Z",
         "from_run": "52314825778",
         "gates": [
           {
@@ -43972,7 +43977,14 @@
         "source": "build",
         "until": "2026-12-28T15:24:05Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-28T14:54:05Z",
+      "run_id": "pending:ee001468-1798469686",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T14:55:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43986,9 +43998,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T14:46:36Z",
+    "at": "2026-12-28T14:55:14Z",
     "url": "",
-    "what": "review #9920 on claude-6"
+    "what": "review #9938 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-28T14:44:16Z",
