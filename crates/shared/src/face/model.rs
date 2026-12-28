@@ -1376,7 +1376,7 @@ mod tests {
     use super::*;
     use crate::config::{TAG_ROW_MOST_CHIPS, TAG_SHORT_MAX_CHARS};
     use crate::face::chinese::chinese_name;
-    use crate::face::types::{HandStats, Locale};
+    use crate::face::types::{AnimatedFace, HandStats, Locale};
 
     fn catalog(id: &str) -> CardDef {
         jackioh_cards::register_all();
