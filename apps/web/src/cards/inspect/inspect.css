@@ -127,7 +127,7 @@
   max-height: 80dvh;
   overflow: hidden;
   font-size: var(--type-sm);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
 }
 
 /* R3838002: a reference's tooltip (CardRef.tsx, cards.css) with its card's whole text: the panel on the face's left at
@@ -150,7 +150,7 @@
   max-height: 100%;
   overflow: hidden;
   font-size: var(--type-sm);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
 }
 
 .cf-ref-tooltip[data-stacked="true"] .inspect-extended {
@@ -184,7 +184,7 @@
   box-shadow: 0 10px 26px color-mix(in srgb, var(--pal-black) 45%, transparent);
   color: var(--text, var(--pal-slate-100));
   font-size: var(--type-sm);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -269,7 +269,7 @@
   box-shadow: 0 10px 26px color-mix(in srgb, var(--pal-black) 45%, transparent);
   color: var(--text, var(--pal-slate-100));
   font-size: var(--type-sm);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -522,7 +522,7 @@
   border-radius: var(--radius-md);
   background: linear-gradient(180deg, color-mix(in srgb, var(--pal-parchment) 8%, transparent), color-mix(in srgb, var(--pal-parchment) 3%, transparent));
   font-size: var(--type-md);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -915,7 +915,7 @@
   border-radius: var(--radius-md);
   color: var(--text, var(--pal-slate-100));
   font-size: var(--type-sm);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -1030,7 +1030,7 @@
   color: var(--text-dim, var(--pal-slate-400));
   font-size: var(--type-sm);
   font-style: italic;
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
 }
 
 .inspect-artist {
@@ -1173,7 +1173,7 @@
   font-size: var(--type-md);
   font-weight: var(--weight-heavy);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   text-align: center;
   pointer-events: none;
 }
@@ -1379,7 +1379,7 @@
   color: var(--pal-slate-100);
   font-size: var(--type-sm);
   font-weight: var(--weight-bold);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
   text-align: left;
 }
 
@@ -1435,7 +1435,7 @@
   background: color-mix(in srgb, var(--pal-wood-900) 94%, transparent);
   color: var(--text, var(--pal-slate-100));
   font-size: var(--type-md);
-  line-height: 1.4;
+  line-height: max(1.4, var(--line-floor, 0));
   text-align: left;
 }
 

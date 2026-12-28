@@ -134,6 +134,8 @@ export type CueContext = {
    * sentinel. Absent: none.
    */
   named?: (instanceId: string) => string | undefined;
+  /** #9967: what a mode adds as this readable Unit's attack starts. Absent: nothing (R655). */
+  attackLine?: (event: GameEvent, attacker: string) => readonly SoundCue[];
 };
 
 export type CueRow<K extends GameEventType> = {
@@ -620,7 +622,14 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   },
   // R3334002: a launched Starship's broadside sounds its weapons, or its ram (starshipSounds.ts), in the
   // swing's place once the director has sent them.
-  attackDeclared: { sfx: "attack", cues: (event, ctx) => (ctx.starshipSounded?.(event) === true ? NONE : [sfx("attack")]) },
+  attackDeclared: {
+    sfx: "attack",
+    cues: (event, ctx) => {
+      const sounds = ctx.starshipSounded?.(event) === true ? NONE : [sfx("attack")];
+      const attacker = ctx.attackLine === undefined ? undefined : readableDefOf(ctx, event.attackerId);
+      return attacker === undefined ? sounds : [...sounds, ...(ctx.attackLine?.(event, attacker) ?? NONE)];
+    },
+  },
   attackCancelled: { sfx: "cancel", cues: () => [sfx("cancel")] },
   manaChanged: {
     sfx: "mana",

@@ -77,6 +77,19 @@
   white-space: nowrap;
 }
 
+.bg-clock {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.bg-clock__label {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
+}
+
 .bg-gold {
   color: var(--pal-gold-300);
 }
@@ -120,7 +133,7 @@
   padding: var(--space-2);
   border-radius: var(--radius-md);
   font-size: var(--type-sm);
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
   overflow-wrap: anywhere;
 }
 
@@ -356,7 +369,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
 }
 
 .bg-hint[data-refused="true"] {
@@ -404,7 +417,7 @@
   background: var(--bg-raised);
   font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
 }
 
 .bg-standing[data-self="true"] {
@@ -1015,6 +1028,30 @@
     grid-template-rows: auto auto minmax(0, 2fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 
+  /* Six things in one row: the clock's name goes over its value, and all six share what room is left (#9977). */
+  .bg-head {
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .bg-head .page-title {
+    margin: 0;
+  }
+
+  .bg-head .button-primary {
+    padding-inline: var(--space-4);
+  }
+
+  .bg-clock {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .bg-clock__label {
+    font-size: var(--type-xs);
+  }
+
   .bg-tavern {
     grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1164,13 +1201,16 @@
     text-align: center;
   }
 
+  /* The round and the named clock share the first line: a line more would not fit the strip's height (#9977). */
   .bg-head .page-title {
-    flex-basis: 100%;
     margin: 0;
     font-size: var(--type-xl);
   }
 
   .bg-clock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
     font-size: var(--type-xl);
   }
 
