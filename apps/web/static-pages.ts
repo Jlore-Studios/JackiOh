@@ -663,7 +663,7 @@ export function handCardHtml({ id, name, cost }: HandCard): string {
     '<span class="cf-art-frame">' +
     `<span class="cf-art cf-art--window" data-art="procedural" data-art-theme="${theme}" data-art-variant="base"${motifAttr} ` +
     `aria-hidden="true" style="background-image:url(&quot;${escapeHtml(uri)}&quot;);background-size:cover"></span></span>` +
-    `<span class="card-name">${escapeHtml(name)}</span><span class="card-type">Spell</span>` +
+    `<span class="card-name">${escapeHtml(name)}</span><span class="card-type" data-wide="true">Spell</span>` +
     '<span class="card-text"><span class="cf-text-base"></span></span></span></span>'
   );
 }

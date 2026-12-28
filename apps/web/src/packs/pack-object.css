@@ -251,7 +251,7 @@
 
 .pack-object__name {
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .pack-object[data-size="shelf"] .pack-object__name {

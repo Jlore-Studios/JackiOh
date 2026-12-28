@@ -23,6 +23,7 @@ import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { CardBack, CardFace, costPhrase } from "../../cards/index.ts";
 import { readerNameOf } from "../../cards/chinese.ts";
+import { FlaggedName } from "../../cards/FlaggedName.tsx";
 import { TheirCopy } from "../../cards/loadouts.ts";
 import { chaosNames, type ChaosRoll } from "../../fx/chaos.ts";
 import { rollWords, type RollBatch } from "../../fx/rolls.ts";
@@ -534,7 +535,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
               )}
               {face !== null && parts !== null ? (
                 <span className="showcase-caption" data-testid={showcaseTestid.runs}>
-                  {t("{name}: {parts}", { name: face.name, parts })}
+                  <FlaggedName text={t("{name}: {parts}", { name: face.name, parts })} name={face.chinese === true ? face.name : null} />
                 </span>
               ) : null}
             </div>,
