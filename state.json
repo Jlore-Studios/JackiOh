@@ -73827,6 +73827,10 @@
       "10064": {
         "at": "2026-12-28T21:00:09Z",
         "why": "Confirmed three empty-list wordings differ at Hand.tsx:66, TheirHand.tsx:109 and Marketplace.tsx:236, so one standard applied to all three at once is cheap text-only consistency."
+      },
+      "10065": {
+        "at": "2026-12-28T21:00:14Z",
+        "why": "Confirmed Prompt.tsx:1543 silently ignores over-budget taps with only a hover title at Prompt.tsx:1138-1143, while Marketplace.tsx:151-166 shows its reason, so this is the last remaining case."
       }
     },
     "auto_approved": [
