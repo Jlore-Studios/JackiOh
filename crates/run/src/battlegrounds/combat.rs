@@ -4,25 +4,26 @@
 
 use std::collections::BTreeMap;
 
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::position::{DefRef, FieldEntry, FieldSetup, GamePosition, SideSetup};
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::{
-    SkirmishNumbers, attack, build_skirmish, burn_side, fighters_of, launch_waiting, refresh_attacks,
+    SkirmishNumbers, attack, build_skirmish, burn_side, cast, fighters_of, launch_waiting, refresh_attacks,
     start_side, take_back, thaw, unit_targets,
 };
 use jackioh_engine::state::{GameState, StarshipPieceRecord, find_instance, find_instance_mut};
 use jackioh_engine::view_for::{view_for, viewed_of_newest};
 use jackioh_engine::wire::{
-    AttackHealth, Counters, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep,
-    Row, Tag, Winner, Zone, opponent_of,
+    AttackHealth, CardType, Counters, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId,
+    ReplayStep, Row, Tag, Winner, Zone, opponent_of,
 };
 use jackioh_engine::zones::{ZoneSlot, pile_at, slot_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::content::BgTribe;
-use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH};
+use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP};
 
 mod perks;
 use perks::Perks;
@@ -127,6 +128,22 @@ pub struct WarbandCard {
     pub radiant: bool,
 }
 
+/// One Spell a side casts as the combat starts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WarbandCast {
+    /// The catalog id.
+    pub card: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub radiant: bool,
+}
+
 /// One side of a combat, which never writes it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -148,6 +165,10 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
+    /// The Spells it casts as the combat starts, in order (R9254000).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<WarbandCast>>", optional))]
+    pub opening: Vec<WarbandCast>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<WarbandPerk>>", optional))]
     pub perks: Vec<WarbandPerk>,
@@ -193,7 +214,7 @@ pub enum CombatEnd {
     Wiped,
     /// Units stand on both sides and none can attack.
     Standoff,
-    /// `BG_ATTACK_CAP` attacks and thaws were made.
+    /// `BG_ATTACK_CAP` attacks and thaws were made, or `BG_OTHER_STEP_CAP` steps that are no attack.
     AttackCap,
     /// A card asked more than the engine answers in one step (`OFF_TURN_ANSWER_CAP`).
     Stuck,
@@ -235,13 +256,16 @@ pub struct CombatResult {
     pub first: PlayerId,
     /// The attacks declared, a Windfury's second counted.
     pub attacks: usize,
+    /// The other steps after both starts of combat, and the opening Spells: its thaws, launches and Burns.
+    #[serde(default)]
+    pub others: usize,
     pub survivors: PerPlayer<Vec<Survivor>>,
     /// `hash_state` of the final board, for a client to check its own fight by.
     pub hash: String,
 }
 
-/// A combat from one seat: the board before it, after each side's start of combat, then after every attack,
-/// thaw, launch and Burn.
+/// A combat from one seat: the board before it, after each opening Spell and each side's start of combat, then after
+/// every attack, thaw, launch and Burn.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -398,9 +422,15 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
 struct Fight<'a> {
     state: GameState,
     first: PlayerId,
+    /// The Spells each side opens with, p1's first.
+    opening: [&'a [WarbandCast]; 2],
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
+    /// Every step that is no attack, a thaw among them.
+    others: usize,
+    /// Those of them that are a side's start of combat.
+    starts: usize,
     perks: PerPlayer<Perks>,
 }
 
@@ -414,11 +444,16 @@ impl Fight<'_> {
             Some(CombatEnd::Wiped)
         } else if self.state.pending.is_some() {
             Some(CombatEnd::Stuck)
-        } else if self.attacks + self.thaws >= BG_ATTACK_CAP {
+        } else if self.capped() {
             Some(CombatEnd::AttackCap)
         } else {
             None
         }
+    }
+
+    /// R9254008: whether the combat has gone on for as long as any may.
+    fn capped(&self) -> bool {
+        self.attacks + self.thaws >= BG_ATTACK_CAP || self.others >= BG_OTHER_STEP_CAP
     }
 
     /// `player`'s turn to attack: its next Unit that can, every attack that Unit has. Returns the place that
@@ -463,7 +498,7 @@ impl Fight<'_> {
         let struck = attack(&mut self.state, id, &target).is_ok();
         if struck {
             self.attacks += 1;
-            self.stepped();
+            self.shown();
         }
         if lent {
             take_back(&mut self.state, id, KeywordKind::FirstStrike);
@@ -491,8 +526,14 @@ impl Fight<'_> {
     fn run(&mut self) -> CombatEnd {
         let first = self.first;
         for player in [first, opponent_of(first)] {
+            for spell in self.opening[usize::from(player == PlayerId::P2)] {
+                if !self.capped() && cast(&mut self.state, player, &spell.card, spell.radiant).is_ok() {
+                    self.stepped();
+                }
+            }
             if start_side(&mut self.state, player).is_ok() {
                 self.stepped();
+                self.starts += 1;
             }
             self.open(player);
         }
@@ -541,6 +582,12 @@ pub(super) fn fight_out(
     input: &CombatInput,
     watch: &mut dyn FnMut(&mut GameState),
 ) -> Result<CombatResult, String> {
+    for spell in input.p1.opening.iter().chain(&input.p2.opening) {
+        let known = registered_catalog().get(&spell.card);
+        if known.is_none_or(|card| card.type_ != CardType::Spell) {
+            return Err(format!("no Spell is {}", spell.card));
+        }
+    }
     let position = GamePosition {
         seed: input.seed.clone(),
         rng_cursor: None,
@@ -576,12 +623,15 @@ pub(super) fn fight_out(
         perks: PerPlayer::new(ours, theirs),
         state,
         first,
+        opening: [&input.p1.opening, &input.p2.opening],
         watch: &mut watch,
         attacks: 0,
         thaws: 0,
+        others: 0,
+        starts: 0,
     };
     let end = fight.run();
-    let (state, attacks) = (fight.state, fight.attacks);
+    let (state, attacks, others) = (fight.state, fight.attacks, fight.others - fight.starts);
 
     let survivors = PLAYER_IDS.map(|player| survivors_of(&state, player, &ids));
     let winner = match (end, survivors[0].is_empty(), survivors[1].is_empty()) {
@@ -595,6 +645,7 @@ pub(super) fn fight_out(
         end,
         first,
         attacks,
+        others,
         survivors: PerPlayer::new(ours, theirs),
         hash: hash_state(&state),
     })

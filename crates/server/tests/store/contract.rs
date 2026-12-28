@@ -9354,7 +9354,7 @@ mod social {
         assert_eq!(q!(harness, shares_remove_between("not-a-uuid", &a.id)), 0);
     }
 
-    /// B49 (#936 review): open or closed.
+    /// B49 (#936 review): open or closed. R9756000: the purge answers the rows it deleted.
     async fn s7_challenges_lapsed_by_now_are_purged_whatever_their_state(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
@@ -9364,14 +9364,21 @@ mod social {
         for row in [&open, &declined, &live] {
             assert!(q!(harness, challenges_create(row, now - 3_000)));
         }
-        assert!(q!(harness, challenges_close(&declined.id, ChallengeState::Declined)).is_some());
+        let declined =
+            must(q!(harness, challenges_close(&declined.id, ChallengeState::Declined)), "the decline");
+        assert_eq!(declined.state, ChallengeState::Declined);
 
-        assert_eq!(q!(harness, challenges_purge(now)), 2);
+        // Open or closed: both go, each answered with its state; in no promised order, so by id.
+        let mut purged = q!(harness, challenges_purge(now));
+        purged.sort_by(|a, b| a.id.cmp(&b.id));
+        let mut wanted = [open.clone(), declined.clone()];
+        wanted.sort_by(|a, b| a.id.cmp(&b.id));
+        assert_eq!(purged, wanted);
 
         assert!(q!(harness, challenges_get(&open.id)).is_none());
         assert!(q!(harness, challenges_get(&declined.id)).is_none());
         assert_eq!(q!(harness, challenges_get(&live.id)), Some(live.clone()));
-        assert_eq!(q!(harness, challenges_purge(now)), 0);
+        assert!(q!(harness, challenges_purge(now)).is_empty());
     }
 
     /// R6023000: the Live tab's people online, those seen at `since` or after.
@@ -17731,7 +17738,7 @@ mod r8356000_puzzles {
     use jackioh_run::puzzle::{Goal, Puzzle, PuzzleSolution, Tier};
     use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival, Winner};
     use jackioh_server::puzzles::boards::{Board, BoardCursor, BoardKey, BoardTab, Standing};
-    use jackioh_server::puzzles::rush::{RushKind, RushRun};
+    use jackioh_server::puzzles::rush::{RushCandidate, RushKind, RushRun, choose};
     use jackioh_server::puzzles::{
         AttemptMode, AttemptRow, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow, RushBests,
         TierCounts,
@@ -18282,8 +18289,10 @@ mod r8356000_puzzles {
         let other = made(&p1.id, &p3.id, 2_100);
         assert!(q!(harness, battle_challenges_insert(&other)), "{name}");
         assert_eq!(q!(harness, battle_challenges_close_between(&p2.id, &p1.id)), 2, "{name}: both ways");
-        assert_eq!(q!(harness, battle_challenges_purge(3_099)), 0, "{name}");
-        assert_eq!(q!(harness, battle_challenges_purge(3_100)), 1, "{name}");
+        assert!(q!(harness, battle_challenges_purge(3_099)).is_empty(), "{name}");
+        let purged = q!(harness, battle_challenges_purge(3_100));
+        assert_eq!(purged.len(), 1, "{name}");
+        assert_eq!(purged[0], other, "{name}");
         assert_eq!(q!(harness, battle_challenges_get(&other.id)), None, "{name}");
     }
 
@@ -18318,6 +18327,113 @@ mod r8356000_puzzles {
             harness.name
         );
         assert_eq!(of(&p2.id).await.len(), 4, "{}: another account's attempts are its own", harness.name);
+    }
+
+    /// R8358000: the narrowed read deals what the full one does: over every aim, dealt list and seed,
+    /// `choose` over `rush_candidates_near` equals `choose` over `rush_candidates`, and the narrowed
+    /// list is exactly the full list's undealt puzzles in the least-distance buckets.
+    async fn r8358000_the_narrowed_read_deals_what_the_full_one_does(harness: &StoreHarness) {
+        use std::collections::BTreeSet;
+
+        let name = harness.name;
+        let [p1] = active_profiles::<1>(harness).await;
+        // Buckets are 100 wide from Easy's floor of 400, so bucket 0 is 400 to 500 and bucket -1 300
+        // to 400. Inserted out of id order, so the reads answer in id order whatever was stored first.
+        let mut stored: Vec<PuzzleRow> = vec![
+            puzzle("n-a02", Tier::Easy, 420.0),
+            puzzle("n-edge-high", Tier::Easy, 500.0),
+            puzzle("n-a01", Tier::Easy, 410.0),
+            puzzle("n-edge-low", Tier::Easy, 499.99),
+            puzzle("n-below", Tier::Easy, 350.0),
+            puzzle("n-bucket2-b", Tier::Easy, 620.0),
+            puzzle("n-bucket2-a", Tier::Easy, 610.0),
+            puzzle("n-bucket4-b", Tier::Easy, 840.0),
+            puzzle("n-bucket4-a", Tier::Easy, 830.0),
+            puzzle("n-bucket5", Tier::Easy, 950.0),
+            puzzle("n-tried-b", Tier::Easy, 1050.0),
+            puzzle("n-tried-a", Tier::Easy, 1010.0),
+            puzzle("n-bucket7", Tier::Easy, 1150.0),
+            puzzle("n-high", Tier::Easy, 2250.0),
+            puzzle("n-retired", Tier::Easy, 1450.0),
+            puzzle("n-seen", Tier::Easy, 1650.0),
+        ];
+        stored.push(daily("n-daily", "2026-12-20", Tier::Easy));
+        for row in &stored {
+            assert!(q!(harness, puzzles_insert(row)), "{name}: {}", row.puzzle.id);
+        }
+        // Bucket 10 holds only a retired puzzle, bucket 8 only a daily and bucket 12 only a
+        // solution-seen one; bucket 6 only attempted ones, which still beat a farther bucket.
+        q!(harness, puzzles_retire("n-retired", 30, "rules_changed"));
+        for id in ["n-tried-a", "n-tried-b", "n-seen"] {
+            q!(harness, puzzle_attempts_insert(&attempt(&p1.id, id, false, false)));
+        }
+        q!(harness, puzzle_attempts_mark_seen(&p1.id, "n-seen"));
+
+        let width = 100.0f64;
+        let base = 400.0f64;
+        let bucket_of = |rating: f64| ((rating - base) / width).floor();
+        let distance = |bucket: f64, aim: i32| {
+            let low = base + bucket * width;
+            let aim = f64::from(aim);
+            (low - aim).max(aim - (low + width)).max(0.0)
+        };
+
+        let mut aims = BTreeSet::new();
+        for kind in RushKind::ALL {
+            for k in 0..=60usize {
+                aims.insert(kind.aim(k));
+            }
+        }
+        // A stocked bucket's lowest rating (800, and 600, which ties the stocked bucket below), an
+        // empty bucket's lowest (700), and the exact midpoint between two stocked buckets (750) with
+        // one aim either side of it.
+        aims.extend([600, 700, 749, 750, 751, 800]);
+
+        let all: Vec<String> = stored.iter().map(|row| row.puzzle.id.clone()).collect();
+        let dealt_lists: Vec<Vec<String>> = vec![
+            Vec::new(),
+            vec!["n-a01".to_string()],
+            vec!["n-bucket2-a".to_string(), "n-bucket2-b".to_string()],
+            all.clone(),
+        ];
+        let seeds = ["seed-1", "seed-2", "draw-a", "draw-b"];
+        for aim in aims {
+            for dealt in &dealt_lists {
+                let full = q!(harness, rush_candidates(&p1.id));
+                let narrow = q!(harness, rush_candidates_near(&p1.id, aim, dealt));
+                // A read that answers everything would still deal the same; this would catch it.
+                let mut expected: Vec<RushCandidate> =
+                    full.iter().filter(|found| !dealt.contains(&found.id)).cloned().collect();
+                match expected
+                    .iter()
+                    .map(|found| distance(bucket_of(found.rating), aim))
+                    .min_by(|a, b| a.total_cmp(b))
+                {
+                    Some(least) => {
+                        expected.retain(|found| distance(bucket_of(found.rating), aim) == least);
+                    }
+                    None => expected.clear(),
+                }
+                assert_eq!(narrow, expected, "{name}: aim {aim} dealt {dealt:?}");
+                if dealt == &all {
+                    assert!(narrow.is_empty(), "{name}: aim {aim}: every puzzle dealt");
+                }
+                for seed in seeds {
+                    assert_eq!(
+                        choose(&full, dealt, aim, seed),
+                        choose(&narrow, dealt, aim, seed),
+                        "{name}: aim {aim} dealt {dealt:?} seed {seed}"
+                    );
+                }
+            }
+        }
+        // The midpoint between the stocked buckets 2 and 4, over the empty bucket 3, returns both,
+        // and the draw comes from the lower of the two as near.
+        let mid = q!(harness, rush_candidates_near(&p1.id, 750, &[]));
+        let ids: Vec<&str> = mid.iter().map(|found| found.id.as_str()).collect();
+        assert_eq!(ids, ["n-bucket2-a", "n-bucket2-b", "n-bucket4-a", "n-bucket4-b"], "{name}");
+        let picked = choose(&mid, &[], 750, "seed-1").unwrap_or_else(|| panic!("{name}: the midpoint deals"));
+        assert!(["n-bucket2-a", "n-bucket2-b"].contains(&picked.id.as_str()), "{name}");
     }
 
     async fn r8358001_one_open_solo_run_per_account(harness: &StoreHarness) {
@@ -18442,6 +18558,7 @@ mod r8356000_puzzles {
         r8359001_a_deleted_player_leaves_the_others_battle,
         r8359002_one_open_challenge_a_pair_and_direction,
         r8358000_rush_candidates,
+        r8358000_the_narrowed_read_deals_what_the_full_one_does,
         r8358001_one_open_solo_run_per_account,
         r8358002_a_runs_counted_solves_by_tier,
         r8358002_account_deletion_drops_rush_runs,
@@ -18661,6 +18778,18 @@ mod r8984000_own_games {
         assert_eq!(q!(harness, results_recent_opponents(&o.id, 5)), faced, "{}", harness.name);
         assert_eq!(q!(harness, results_recent_opponents(&o.id, 1)), faced[..1], "{}", harness.name);
         assert!(q!(harness, results_recent_opponents(&other.id, 5)).is_empty(), "{}", harness.name);
+
+        // `first` met o as a person, so its own list keeps o: each account's driven games are its own.
+        let asked = [o.id.as_str(), other.id.as_str(), first.id.as_str()];
+        for limit in [5, 1] {
+            let kept = faced[..limit.min(faced.len())].to_vec();
+            assert_eq!(
+                q!(harness, results_recent_opponents_many(&asked, limit)),
+                vec![kept, Vec::new(), vec![o.id.clone()]],
+                "{}, limit {limit}",
+                harness.name
+            );
+        }
     }
 
     async fn r8984000_active_people_skip_an_owner_whose_bot_alone_played(harness: &StoreHarness) {

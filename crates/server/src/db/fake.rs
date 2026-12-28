@@ -4554,14 +4554,11 @@ pub fn results_recent_opponents_many(
     limit: usize,
 ) -> Result<Vec<Vec<String>>, StoreError> {
     call(f, "results.recentOpponentsMany")?;
-    let results = &f.tables().results;
+    let tables = f.tables();
     Ok(profile_ids
         .iter()
         .map(|profile_id| {
-            let mut mine: Vec<&ResultRow> = results
-                .iter()
-                .filter(|row| row.players.0 == *profile_id || row.players.1 == *profile_id)
-                .collect();
+            let mut mine: Vec<&ResultRow> = played_results(tables, profile_id);
             mine.sort_by(|a, b| {
                 b.ended_at
                     .cmp(&a.ended_at)
@@ -5210,10 +5207,18 @@ pub fn challenges_accept_room(
     Ok(accepted)
 }
 
-pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<i64, StoreError> {
+pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<Vec<ChallengeRow>, StoreError> {
     call(f, "challenges.purge")?;
-    let gone = keep_only(&mut f.tables().social.challenges, |row| row.expires_at > now);
-    Ok(gone as i64)
+    let mut gone = Vec::new();
+    f.tables().social.challenges.retain(|row| {
+        if row.expires_at > now {
+            true
+        } else {
+            gone.push(row.clone());
+            false
+        }
+    });
+    Ok(gone)
 }
 
 // rooms

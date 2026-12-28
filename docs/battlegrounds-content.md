@@ -241,41 +241,41 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 
 | Card | Tier | Gold | Text | Change | Script |
 |---|---|---|---|---|---|
-| Explosive Trap | 1 | 1 | Reveals when an enemy Unit attacks: Deal 2 damage to all enemy Units. | rewrite | NEW |
+| Explosive Trap | 1 | 1 | Reveals when an enemy Unit attacks: Deal 2 damage to all enemy Units. | rewrite | battlegrounds-044 |
 | Plagiarized: False Positive | 1 | 1 | Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker. | as printed | as is |
 | Plagiarized: Honeypot Protocol | 2 | 1 | Reveals when an enemy Unit attacks: Summon a Decoy Server. Redirect the attack to it. | as printed | as is |
 | Pocket Peptides | 2 | 1 | Reveals when a friendly Unit would die in combat: Cast CN Peptides on it. | as printed | as is |
-| Prepare For Liftoff | 2 | 1 | Reveals when one of your Starship Pieces dies: Your Starship launches now. | rewrite | NEW |
+| Prepare For Liftoff | 2 | 1 | Reveals when one of your Starship Pieces dies: Launch your Starship. | rewrite | battlegrounds-045 |
 | Traitorous Blood | 3 | 2 | Reveals when an enemy Unit with an adjacent Unit attacks: Redirect the attack to that adjacent Unit. | as printed | as is |
 | Plagiarized: Redundant Copy | 3 | 2 | Reveals when a friendly Unit dies: Summon a copy of it. | as printed | as is |
 | Plagiarized: Swarm Shield | 3 | 2 | Reveals when an enemy Unit attacks: Summon three Workers. Give them Taunt. | as printed | as is |
-| Plagiarized: Overflow Error | 3 | 2 | Reveals when your third Unit dies in a combat: Deal 3 damage to all enemy Units. | rewrite | NEW |
-| Groom Shroom | 4 | 2 | Reveals when your last Unit dies: Fill your board with Felinor Tokens that have Taunt and +1/+1. | rewrite | NEW |
-| Sheepish | 4 | 2 | Reveals when an enemy Unit attacks: After the attack, transform the attacker into a Sheep Token. | rewrite | NEW |
-| Final Gambit | 4 | 2 | Reveals when your last Unit dies: Destroy the Unit that destroyed it. | rewrite | NEW |
-| Aerelret | 5 | 2 | 30% chance to reveal when an enemy Unit attacks: Summon 2 Paragon mk1s. The attack goes on. | rewrite | NEW |
-| Shadowstep | 5 | 2 | Reveals when a friendly Unit dies: Add a plain copy of it to your hand after the combat. | rewrite | NEW |
-| Unlicensed Experimentation | 5 | 2 | Reveals when your first Unit dies: Fuse it onto a random Unit of yours for this combat. | rewrite | NEW |
-| Doom Shroom | 6 | 2 | Crater · Reveals when your last Unit dies: Exile all Units. | rewrite | NEW |
-| My Pawn | 6 | 2 | Reveals when your last Unit dies: Steal the enemy's highest-Attack Unit for this combat. | rewrite | NEW |
+| Plagiarized: Overflow Error | 3 | 2 | Reveals when your third Unit dies in a combat: Deal 3 damage to all enemy Units. | rewrite | battlegrounds-046 |
+| Groom Shroom | 4 | 2 | Reveals when your last Unit dies: Fill your board with Felinor Tokens. Give them Taunt and +1/+1. | rewrite | battlegrounds-047 |
+| Sheepish | 4 | 2 | Reveals when an enemy Unit attacks: After the attack, transform the attacker into a Sheep Token. | rewrite | battlegrounds-048 |
+| Final Gambit | 4 | 2 | Reveals when your last Unit dies: Destroy the Unit that destroyed it. | rewrite | battlegrounds-049 |
+| Aerelret | 5 | 2 | 30% chance to reveal when an enemy Unit attacks: Summon 2 Paragon mk1s. The attack goes on. | rewrite | battlegrounds-050 |
+| Shadowstep | 5 | 2 | Reveals when a friendly non-Token Unit dies: Add a plain copy of it to your hand after the combat. | rewrite | battlegrounds-051 |
+| Unlicensed Experimentation | 5 | 2 | Reveals when your first non-Token Unit dies: Fuse it onto a random friendly Unit for this combat. | rewrite | battlegrounds-052 |
+| Doom Shroom | 6 | 2 | Crater · Reveals when your last Unit dies: Exile all Units. | rewrite | battlegrounds-053 |
+| My Pawn | 6 | 2 | Reveals when your last Unit dies: Steal the enemy Unit with the highest Attack for this combat. | rewrite | battlegrounds-054 |
 
 ### Field Spells and Field Traps (permanent)
 
 | Card | Tier | Gold | Text | Change | Script |
 |---|---|---|---|---|---|
-| Bread and Butter (Field Trap) | 1 | 3 | Reveals at the start of combat if you ended the shop with unspent gold: Summon an X/X Bread Token. X = that gold + 1. | restat | as is, new timing |
+| Bread and Butter (Field Trap) | 1 | 3 | Left out: the gold left as a shop closes is gone before the warband is built, so nothing could count it. | – | none |
 | Mana Well | 2 | 4 | Start of turn: Gain 1 gold. | restat | as is, new timing |
 | Suppressive Aura | 2 | 3 | Aura: All Units have −1/−1. | as printed | as is |
 | Force Projector | 2 | 3 | Aura: The first 5 damage your Units would take each combat is nullified. | restat | as is, new data |
 | Rush Token Farm | 3 | 4 | Start of combat: Summon a Rush Token. | as printed | as is, new timing |
 | Tyrant's Monocle | 3 | 4 | Aura: Your Units have Crit +25. | as printed | as is |
-| Tesla (Field Trap) | 3 | 4 | Reveals when an enemy Unit is summoned, once each combat: Deal 4 damage to it. | rewrite | NEW |
-| Plagiarized: Compute Cluster | 4 | 5 | End of turn: Give 2 random friendly Units +1/+1. | rewrite | NEW |
-| Joint Filing | 4 | 4 | Aura: Your Start of combat and End of turn effects trigger an additional time. | rewrite | as is, new data |
+| Tesla (Field Trap) | 3 | 4 | Reveals when an enemy Unit is summoned, once each combat: Deal 4 damage to it. | rewrite | battlegrounds-055 |
+| Plagiarized: Compute Cluster | 4 | 5 | End of turn: Give 2 random friendly Units +1/+1. | rewrite | battlegrounds-056 |
+| Joint Filing | 4 | 4 | Aura: Your Start of combat and End of turn effects trigger an additional time. | rewrite | as is, its passive in the shop |
 | Level Up! | 5 | 5 | After a friendly Unit attacks, if it destroyed an enemy Unit, it becomes Radiant. | as printed | as is |
-| Double Counting | 5 | 5 | Aura: Your Cry and Death effects trigger an additional time. | rewrite | as is, new data |
-| Corpse Recycler | 5 | 5 | The first 2 times a friendly non-Token Unit dies each combat, summon a Rush Token. | rewrite | NEW |
-| Siphon Squad (Field Trap) | 6 | 5 | Start of combat: Reveal. · Aura: Enemy Units have −X Attack, where X is their number. | restat | as is, new data |
+| Double Counting | 5 | 5 | Aura: Your Cry and Death effects trigger an additional time. | rewrite | as is, its passive in the shop |
+| Corpse Recycler | 5 | 5 | The first 2 times a friendly non-Token Unit dies each combat, summon a Rush Token. | rewrite | battlegrounds-057 |
+| Siphon Squad (Field Trap) | 6 | 5 | Start of combat: Reveal. · Aura: Enemy Units have −X Attack, where X is their number. | restat | battlegrounds-058 |
 | Jlockeed's Weapons | 6 | 5 | Aura: Your Units have +1 Attack, Rush and First Strike. | as printed | as is |
 
 ## Tavern spells
@@ -293,7 +293,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Plastic Surgery | 3 | 3 | buff | Give a Unit +2/+2 and 1 random combat keyword. |
 | New Wraps | 3 | 2 | buff | Give a Unit Reborn. |
 | Jelly Bean Crumb | 3 | 3 | buff | Make a friendly Tier 1 Unit Radiant. |
-| KY's Private Tutor | 3 | 4 | discover | Choose a tribe. Discover a Unit of that tribe, of your tavern tier or lower. |
+| KY's Private Tutor | 3 | 4 | discover | Choose a friendly Unit. Discover a Unit of its tribe, of your tavern tier or lower. |
 | Short Term Loan | 3 | 0 | economy | Gain 3 gold. Next turn, you start with 4 less. |
 | Jlockeed's Shipbuilding Grant | 3 | 4 | economy | Add 2 random Starship Pieces of your tavern tier or lower to your hand. |
 | Tireless Cultivation | 3 | 2 | shop | Transform a friendly Unit into a random Unit one tier higher. It keeps its stat gains. |
@@ -305,7 +305,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Adaptive Growth | 5 | 4 | buff | Give all your Units +2/+2. |
 | Jogg's Box | 5 | 5 | shop | Cast 4 random tavern spells, on random friendly targets. |
 | Glowy Jelly Bean | 6 | 7 | buff | Make a friendly Tier 4 or lower Unit Radiant. |
-| Craft a Card | 6 | 8 | discover | Discover 2 Units of your tavern tier or lower. Fuse them and add the result to your hand. |
+| Craft a Card | 6 | 8 | discover | Left out: a fused card has two cards' scripts, and a warband's Unit names one. |
 
 ## Heroes
 
@@ -418,7 +418,7 @@ Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recy
 | **NEW** Coupon Clipper | Unit | – | 3 | 3 | 2/3 | After you cast a tavern spell, gain +1/+2. | Middle step between Intrepid Initiate and Mulch Muncher for spell boards. |
 | **NEW** Exchange Student | Unit | – | 5 | 3 | 4/4 | End of turn: Give a random friendly Unit of each tribe +2/+2. | No payoff for mixed boards, which every other tribe card punishes. |
 | **NEW** Surprise Audit | Trap | – | 4 | 2 | – | Reveals at the start of combat: Halve the enemy's highest Attack, rounded up. | Only Crop Dusting fires at the start, and Plague Counters do nothing here. |
-| **NEW** Insurance Fraud | Trap | – | 3 | 1 | – | Reveals when you lose the combat: Gain 1 gold next shop for each of your Units that died, up to 4. | No backrow card helps a player who is behind. |
+| **NEW** Insurance Fraud | Trap | – | 3 | 1 | – | Reveals when your last Unit dies: If you lose the combat, gain 1 gold next shop for each of your Units that died, up to 4. | No backrow card helps a player who is behind. |
 | **NEW** Motion Sensor | Field Trap | – | 2 | 3 | – | Reveals when an enemy Unit attacks, once each combat: Deal 3 damage to it before it hits. | Of the existing Field Traps only Segment answers an attack, and only a Ranged one. |
 | **NEW** Frequent Buyer Card | Field Spell | – | 2 | 3 | – | After every 5th Unit you buy, add a random Unit of your tavern tier or lower to your hand. | Existing economy fields all make mana, cards in hand or a deck. |
 | **NEW** Rain Check | Spell | – | 1 | 1 | – | Choose a Unit in the shop. It is in your next shop too, for 1 less gold. | No existing Spell can touch a shop, and it helps a broke turn. |

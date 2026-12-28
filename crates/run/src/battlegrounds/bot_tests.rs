@@ -286,6 +286,37 @@ fn r9250001_a_shop_ends_within_its_budget() {
     assert!(bg_bot_step(&lobby.state, &lobby.content).is_some());
 }
 
+/// Every effect the backrow's part added has a worth: a bot with nothing better to do uses each card that has one.
+#[test]
+fn a_bot_uses_what_the_rest_of_the_backrow_brought() {
+    for id in [
+        "bg-rain-check",
+        "bg-freeze-ray",
+        "bg-friend-of-felinors",
+        "bg-scandalous-top-hat",
+        "bg-kys-private-tutor",
+        "bg-hit-job",
+        "bg-joint-filing",
+        "bg-double-counting",
+        "bg-frequent-buyer-card",
+        "bg-plagiarized-compute-cluster",
+        "bg-insurance-fraud",
+        "bg-shadowstep",
+        "bg-explosive-trap",
+    ] {
+        let mut lobby = bare("the rest of the backrow", 5, 0);
+        lobby.field(0, "bg-duplicating-felinors", 1);
+        lobby.field(0, "bg-plagiarized-group-project", 2);
+        lobby.show(0, STRONG[0]);
+        let uid = lobby.give(0, id);
+        let done = plays(&mut lobby, BEST);
+        let used = done
+            .iter()
+            .any(|action| matches!(action, BgAction::Play { uid: played, .. } if *played == uid));
+        assert!(used, "{id}: {done:?}");
+    }
+}
+
 #[test]
 fn a_bot_trades_its_worst_unit_and_drinks_with_a_full_hand() {
     let mut lobby = bare("silas", 5, 1);

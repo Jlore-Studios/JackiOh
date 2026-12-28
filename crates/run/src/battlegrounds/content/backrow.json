@@ -112,5 +112,189 @@
     "kind": "fieldSpell",
     "tier": 6,
     "price": 5
+  },
+  {
+    "id": "bg-explosive-trap",
+    "name": "Explosive Trap",
+    "def": "battlegrounds-044",
+    "kind": "trap",
+    "tier": 1,
+    "price": 1
+  },
+  {
+    "id": "bg-prepare-for-liftoff",
+    "name": "Prepare For Liftoff",
+    "def": "battlegrounds-045",
+    "kind": "trap",
+    "tier": 2,
+    "price": 1
+  },
+  {
+    "id": "bg-plagiarized-overflow-error",
+    "name": "Plagiarized: Overflow Error",
+    "def": "battlegrounds-046",
+    "kind": "trap",
+    "tier": 3,
+    "price": 2
+  },
+  {
+    "id": "bg-insurance-fraud",
+    "name": "Insurance Fraud",
+    "def": "battlegrounds-062",
+    "kind": "trap",
+    "tier": 3,
+    "price": 1,
+    "rules": [{"on": "friendDied", "when": [{"type": "lossesInRow", "n": 1}], "most": 4, "effects": [{"type": "goldNext", "n": 1}]}],
+    "radiantRules": [{"on": "friendDied", "when": [{"type": "lossesInRow", "n": 1}], "most": 4, "effects": [{"type": "goldNext", "n": 2}]}]
+  },
+  {
+    "id": "bg-groom-shroom",
+    "name": "Groom Shroom",
+    "def": "battlegrounds-047",
+    "kind": "trap",
+    "tier": 4,
+    "price": 2
+  },
+  {
+    "id": "bg-sheepish",
+    "name": "Sheepish",
+    "def": "battlegrounds-048",
+    "kind": "trap",
+    "tier": 4,
+    "price": 2
+  },
+  {
+    "id": "bg-final-gambit",
+    "name": "Final Gambit",
+    "def": "battlegrounds-049",
+    "kind": "trap",
+    "tier": 4,
+    "price": 2
+  },
+  {
+    "id": "bg-surprise-audit",
+    "name": "Surprise Audit",
+    "def": "battlegrounds-061",
+    "kind": "trap",
+    "tier": 4,
+    "price": 2
+  },
+  {
+    "id": "bg-aerelret",
+    "name": "Aerelret",
+    "def": "battlegrounds-050",
+    "kind": "trap",
+    "tier": 5,
+    "price": 2
+  },
+  {
+    "id": "bg-shadowstep",
+    "name": "Shadowstep",
+    "def": "battlegrounds-051",
+    "kind": "trap",
+    "tier": 5,
+    "price": 2,
+    "rules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}],
+    "radiantRules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}, {"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}]
+  },
+  {
+    "id": "bg-unlicensed-experimentation",
+    "name": "Unlicensed Experimentation",
+    "def": "battlegrounds-052",
+    "kind": "trap",
+    "tier": 5,
+    "price": 2
+  },
+  {
+    "id": "bg-doom-shroom",
+    "name": "Doom Shroom",
+    "def": "battlegrounds-053",
+    "kind": "trap",
+    "tier": 6,
+    "price": 2
+  },
+  {
+    "id": "bg-my-pawn",
+    "name": "My Pawn",
+    "def": "battlegrounds-054",
+    "kind": "trap",
+    "tier": 6,
+    "price": 2
+  },
+  {
+    "id": "bg-motion-sensor",
+    "name": "Motion Sensor",
+    "def": "battlegrounds-063",
+    "kind": "fieldTrap",
+    "tier": 2,
+    "price": 3
+  },
+  {
+    "id": "bg-frequent-buyer-card",
+    "name": "Frequent Buyer Card",
+    "def": "battlegrounds-064",
+    "kind": "fieldSpell",
+    "tier": 2,
+    "price": 3,
+    "rules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}}]}],
+    "radiantRules": [{"on": "bought", "when": [{"type": "event", "filter": {}}], "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern"}, "n": 2}]}]
+  },
+  {
+    "id": "bg-tesla",
+    "name": "Tesla",
+    "def": "battlegrounds-055",
+    "kind": "fieldTrap",
+    "tier": 3,
+    "price": 4
+  },
+  {
+    "id": "bg-plagiarized-compute-cluster",
+    "name": "Plagiarized: Compute Cluster",
+    "def": "battlegrounds-056",
+    "kind": "fieldSpell",
+    "tier": 4,
+    "price": 5,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "random": 2}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "random": 4}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-joint-filing",
+    "name": "Joint Filing",
+    "def": "meditative-009",
+    "kind": "fieldSpell",
+    "tier": 4,
+    "price": 4,
+    "text": "Aura: Your Start of combat and End of turn effects trigger an additional time.",
+    "radiantText": "Aura: Your Start of combat and End of turn effects trigger 2 additional times.",
+    "passives": [{"type": "again", "on": "combat", "times": 1}, {"type": "again", "on": "shopEnd", "times": 1}],
+    "radiantPassives": [{"type": "again", "on": "combat", "times": 2}, {"type": "again", "on": "shopEnd", "times": 2}]
+  },
+  {
+    "id": "bg-double-counting",
+    "name": "Double Counting",
+    "def": "meditative-010",
+    "kind": "fieldSpell",
+    "tier": 5,
+    "price": 5,
+    "text": "Aura: Your Cry and Death effects trigger an additional time.",
+    "radiantText": "Aura: Your Cry and Death effects trigger 2 additional times.",
+    "passives": [{"type": "again", "on": "cry", "times": 1}, {"type": "again", "on": "death", "times": 1}],
+    "radiantPassives": [{"type": "again", "on": "cry", "times": 2}, {"type": "again", "on": "death", "times": 2}]
+  },
+  {
+    "id": "bg-corpse-recycler",
+    "name": "Corpse Recycler",
+    "def": "battlegrounds-057",
+    "kind": "fieldSpell",
+    "tier": 5,
+    "price": 5
+  },
+  {
+    "id": "bg-siphon-squad",
+    "name": "Siphon Squad",
+    "def": "battlegrounds-058",
+    "kind": "fieldTrap",
+    "tier": 6,
+    "price": 5
   }
 ]

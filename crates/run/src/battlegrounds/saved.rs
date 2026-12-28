@@ -79,6 +79,9 @@ fn knows_card(card: &BgCard, content: &BgContent) -> bool {
     if !card.worn.iter().all(|worn| content.units.contains_key(&worn.id)) {
         return false;
     }
+    if card.will.iter().any(|will| !content.spells.contains_key(will)) {
+        return false;
+    }
     if card
         .eaten
         .iter()
@@ -100,16 +103,16 @@ fn knows_card(card: &BgCard, content: &BgContent) -> bool {
 
 /// Whether each count is still of a rule that counts.
 fn counted(counts: &BTreeMap<usize, i32>, rules: &[BgRule]) -> bool {
-    counts.keys().all(|index| {
-        rules
-            .get(*index)
-            .is_some_and(|rule| rule.every.is_some() || rule.once.is_some())
-    })
+    counts
+        .keys()
+        .all(|index| rules.get(*index).is_some_and(BgRule::counts))
 }
 
 fn knows_effect(effect: &BgEffect, content: &BgContent) -> bool {
     match effect {
         BgEffect::Add { card, .. } => content.units.contains_key(card) || content.spells.contains_key(card),
+        BgEffect::Will { card, .. } => content.spells.contains_key(card),
+        BgEffect::Opening { card, .. } => is_a_spells(card, content),
         BgEffect::Later { effects, .. }
         | BgEffect::NextCombat { effects }
         | BgEffect::Letter { effects, .. } => effects.iter().all(|effect| knows_effect(effect, content)),
@@ -125,4 +128,13 @@ fn knows_warband(warband: &Warband, content: &BgContent) -> bool {
             .backrow
             .iter()
             .all(|card| content.backrow.values().any(|entry| entry.def == card.card))
+        && warband
+            .opening
+            .iter()
+            .all(|spell| is_a_spells(&spell.card, content))
+}
+
+/// Whether the catalog card `def` is the body of a tavern spell.
+fn is_a_spells(def: &str, content: &BgContent) -> bool {
+    content.spells.values().any(|spell| spell.def == def)
 }

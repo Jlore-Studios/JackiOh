@@ -235,6 +235,9 @@ impl Table<'_> {
             }
             self.fire(seat, BgTrigger::RoundStart, None);
             self.stock(seat);
+            for unit in &mut self.seat_mut(seat).shop.units {
+                unit.less += unit.kept.take().unwrap_or(0);
+            }
             self.offer_augments(seat);
             self.fuse_sets(seat);
         }
@@ -348,6 +351,11 @@ impl Table<'_> {
             for (side, seat) in [(0, a), (1, b)] {
                 if (side == 1 && ghost) || !self.seat(seat).alive() {
                     continue;
+                }
+                let board = self.seat(seat).board.iter().flatten();
+                let died: Vec<u32> = board.filter(|card| card.died).map(|card| card.uid).collect();
+                for uid in died {
+                    self.last_words(seat, uid);
                 }
                 match self.seat(seat).results.last().map(|result| result.outcome) {
                     Some(BgOutcome::Won) => self.fire(seat, BgTrigger::Won, None),

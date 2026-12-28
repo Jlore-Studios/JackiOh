@@ -100,7 +100,7 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R9269004: its three volatile Units' Deaths and Short Fuse's cast.
     // R9689002: the Puzzle Box's six that answer a Death, each with its row.
     // R9249053: a Battlegrounds rewrite plays its original's entry, which is counted already.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1523);
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1528);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

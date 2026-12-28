@@ -2761,7 +2761,7 @@ impl Tx<'_> {
         dispatch!(self, results_recent_opponents(profile_id, limit))
     }
 
-    /// Asked for ladder bots only, whose seats no token drives.
+    /// `results_recent_opponents` for each of `profile_ids`, in their order (R8984000's exclusion included).
     pub async fn results_recent_opponents_many(
         &mut self,
         profile_ids: &[&str],
@@ -3440,8 +3440,9 @@ impl Tx<'_> {
         dispatch!(self, challenges_accept_room(code, guest, now))
     }
 
-    /// Deletes every challenge lapsed by `now`, open or closed, so none outlives its `CHALLENGE_TTL_MS`.
-    pub async fn challenges_purge(&mut self, now: i64) -> StoreResult<i64> {
+    /// Deletes every challenge lapsed by `now`, open or closed, so none outlives its `CHALLENGE_TTL_MS`;
+    /// answers the rows that went, in no promised order (R9756000).
+    pub async fn challenges_purge(&mut self, now: i64) -> StoreResult<Vec<ChallengeRow>> {
         dispatch!(self, challenges_purge(now))
     }
 
