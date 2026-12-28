@@ -39057,6 +39057,22 @@
         "why": "Line 2 (the AI): it adds a pass-2 dealing seam in crates/ai/src/sweep.rs, and the replay is only right if it matches the search's own worlds, prices, beam and reply scoring; torn with medium, so the harder"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9793,
+          9599
+        ],
+        "building": [
+          9599
+        ],
+        "ends": "2026-12-28T08:31:17Z",
+        "paths": [
+          "crates/ai/README.md",
+          "crates/tools/src/main.rs",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-28T06:31:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-28T06:17:14Z",
