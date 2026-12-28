@@ -40015,6 +40015,7 @@
     "9843": {
       "action": "review",
       "asks": [],
+      "audit_waits": "7b194a2f85e31728e232b02fec79ee46c77d78e6",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -40046,6 +40047,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-28T08:12:48Z",
+      "review_floor": "strong",
       "run_id": "52254687318",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T08:14:11Z",
