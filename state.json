@@ -43468,6 +43468,7 @@
         "why": "Alert 1207 looks like a false positive: a person with write access should dismiss it in Security -> Code scanning, then close this issue."
       },
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T14:33:20Z",
         "difficulty": "medium",
@@ -43475,9 +43476,12 @@
         "tier": "strong",
         "why": "no line of the rule holds: no engine, AI, cross-crate, migration or large change; the alert looks like a false positive for a person to dismiss, so no code changes"
       },
+      "forced": false,
+      "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-28T14:33:22Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
