@@ -38686,15 +38686,6 @@
       "failures": 0,
       "feedback_since": "2026-12-28T06:59:38Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-28T07:22:38Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- #9772 / PR 9813: 4.0 kept (screen of 3.0 reverted: edge +0.053, -0.027 to +0.132, 67 decided). CI failed only on comments check for crates/ai (main moved the density); comment rewritten 10 bytes shorter than main's. All checks green. Nothing left.\n",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short; git log --oneline -3; git log --oneline HEAD..origin/main | head; git diff origin/main...HEAD\\nsed -n 1,75p crates/ai/src/config.rs; grep -nE \\\"screen|reverted|inconc\u2026\n- Bash: {\"command\": \"sed -n 10,24p spec/rulings/R2214000.md; grep -n \\\"4 is\\\\|ends a turn\\\" -r spec/rulings/R2214000.md crates/ai/README.md crates/ai/tests/ai/*skill* crates/ai/src/skill.rs | cut -c1-300; gr\u2026\n- tool error: Exit code 2 --- **Decision.** A decision the skill roll does not give to the AI is the skill miss (`skill::skill_miss_action`, `crates/ai`): a beginner's move drawn by one softmax over a one-ply read\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport subprocess\\np='crates/ai/src/config.rs'; s=open(p).read()\\ni=s.index(\\\"/// R2214000: the softmax temperature\\\"); j=s.index(\\\"pub const AI_SKILL_MISS_TEMPERATURE\\\"\u2026\n- Bash: {\"command\": \"L=../chk-9813; for i in $(seq 110); do [ -f $L/test.rc ] && break; sleep 3; done; cat $L/test.rc; grep \\\"^test result\\\" $L/test.log\\nprintf '## State\\\\n- #9772 / PR 9813: 4.0 kept (scree\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the skill miss temperature is re-screened after the mana-5 repricing\"} --> ## What changed `AI_SKILL_MISS_TEMPERATURE` stays at 4.0. The new screen of 3.0 did not meet the keep rule, so the diff only rewrites the constant's comment in `crates/ai/src/con\u2026"
-      },
       "interruptions": 0,
       "issue": 9772,
       "kind": "review",
