@@ -3,7 +3,7 @@
 //! and id alone, so the match folds from its inputs (§9.3, `replay::ReplayInput.last_boards`). The server
 //! calls `last_board_for` at game end; no view sends it; the AI keeps its own (R185).
 
-use crate::catalog::{fused_id_specs, is_digest_id};
+use crate::catalog::{fused_id_specs, is_card, is_digest_id};
 // R77's smallest fusion (`FUSE_MIN_INGREDIENTS`).
 use crate::config::FUSED_MIN_PARTS;
 use crate::preview::is_face_down;
@@ -86,7 +86,8 @@ pub fn last_board_for(state: &GameState, seat: PlayerId) -> Vec<LastBoardEntry> 
     board
 }
 
-/// R564: C+ #29's candidates, each definition once, Radiant if any was, minus `exclude` (R387).
+/// R564: C+ #29's candidates, each definition once, Radiant if any was, minus `exclude` (R387),
+/// fused into or not (R9455000).
 pub fn last_board_candidates(state: &GameState, player: PlayerId, exclude: &[String]) -> Vec<LastBoardEntry> {
     let mut candidates: Vec<LastBoardEntry> = Vec::new();
     let entries: &[LastBoardEntry] = state
@@ -96,7 +97,7 @@ pub fn last_board_candidates(state: &GameState, player: PlayerId, exclude: &[Str
         .map(Vec::as_slice)
         .unwrap_or(&[]);
     for entry in entries {
-        if exclude.contains(&entry.def_id) {
+        if exclude.iter().any(|id| is_card(&entry.def_id, id)) {
             continue;
         }
         match candidates

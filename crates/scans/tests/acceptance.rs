@@ -97,7 +97,8 @@
 //!  - Kept state (#8855, R8855000): every card script that writes its own memory declares a `preview` or
 //!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
-//!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
+//!    fails, but the files `RAW_CARD_ASKS` names with their reasons. Nor does the engine's, the run's or the rest
+//!    of the cards crate's, but the asks `RAW_LIVE_ASKS` names, one by one, with theirs.
 //!    Nor does the AI's ask one of a constant or a constant list.
 //!  - Mutants halves (#9720): no simulation module reaches a file whose tools shards skip the
 //!    simulations, and `scripts/mutants.sh` reads those files from `scripts/ci-scope.sh`; the shard split and the `--in-diff` skips behave.
@@ -12318,7 +12319,6 @@ fn r9455000_no_card_script_compares_a_raw_def_id_with_a_named_card() {
         "only {} files found",
         files.len()
     );
-    files.push(repo().join("crates/cards/src/live_counts.rs"));
     let mut found = Vec::new();
     let mut asked = BTreeSet::new();
     for file in &files {
@@ -12383,6 +12383,274 @@ fn r9455000_the_scan_finds_each_raw_comparison() {
     ] {
         let script = format!("fn f() -> bool {{\n    {ask}\n}}\n");
         assert!(raw_card_asks(&script).is_empty(), "{ask}");
+    }
+}
+
+/// R9455000: the crates' sources whose live code `raw_live_asks` reads, with the fewest live files each holds.
+const LIVE_ASK_TREES: [(&str, usize); 3] = [
+    ("crates/engine/src", 250),
+    ("crates/run/src", 30),
+    ("crates/cards/src", 15),
+];
+
+/// What `raw_live_asks` leaves out of them: the scripts have a scan of their own, and the testkit is no live code.
+const NOT_LIVE_ASK_TREES: [&str; 2] = [CARD_SCRIPTS, "crates/engine/src/testkit"];
+
+/// R9455000: each ask of a raw `def_id` in the live code of `LIVE_ASK_TREES` that is one on purpose, as its file,
+/// its line of code and what it asks. An entry covers one ask, so another in the same file still fails.
+const RAW_LIVE_ASKS: &[(&str, &str, &str)] = &[
+    (
+        "crates/engine/src/catalog.rs",
+        "defs.iter().find(|(id, _)| *id == def_id).map(|(_, def)| def)",
+        "a definition looked up by its exact id",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "if def.id == def_id {",
+        "a past definition found by its exact id",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "return defs.iter().find(|def| def.id == def_id);",
+        "a past definition looked up by its exact id",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "entry == def_id",
+        "`names_card` itself, which asks the identity next",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "def_id == wanted || identity_of(def_id) == wanted",
+        "`is_card` itself",
+    ),
+    (
+        "crates/engine/src/draw.rs",
+        "if instance.def_id == WARHERO_TOKEN_DEF_ID {",
+        "a plain Warhero Token alone: the swap would lose a card fused into it (R8190005)",
+    ),
+    (
+        "crates/engine/src/effects/last_board.rs",
+        ".find(|candidate| picked.as_deref() == Some(candidate.def_id.as_str()));",
+        "the option picked, against the candidate it was made from",
+    ),
+    (
+        "crates/engine/src/effects/played_copies.rs",
+        "pool_refs.retain(|def| def.id != def_id);",
+        "the definition just drawn, taken out of the pool it came from",
+    ),
+    (
+        "crates/engine/src/game_summary.rs",
+        ".find(|(_, play)| play.def_id == maker.card)?;",
+        "two recorded ids of one running card, the maker's and the open play's",
+    ),
+    (
+        "crates/engine/src/game_summary.rs",
+        ".is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).0 != def_id);",
+        "whether the text a card runs is its own definition's",
+    ),
+    (
+        "crates/engine/src/marketplace.rs",
+        "ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));",
+        "offers rolled from the catalog, never a fusion",
+    ),
+    (
+        "crates/engine/src/marketplace.rs",
+        ".find(|quote| quote.def_id == sold)?;",
+        "`sold` is the card's identity",
+    ),
+    (
+        "crates/engine/src/params.rs",
+        "if card == def_id {",
+        "whether an id names a past version (R3574001)",
+    ),
+    (
+        "crates/engine/src/position.rs",
+        "&& def != def_id",
+        "two spellings of one field in a setup",
+    ),
+    (
+        "crates/engine/src/recursion_log.rs",
+        "if play.type_ == CardType::Unit && !seen.contains(&play.def_id) {",
+        "distinct definitions, as R4594009 counts them",
+    ),
+    (
+        "crates/engine/src/state.rs",
+        "let held = seen.iter().filter(|id| **id == def_id).count() as i32;",
+        "a deck list's copies of an id, never a fusion",
+    ),
+    (
+        "crates/engine/src/subsystems/fuse.rs",
+        "Some(_) if seen.contains(def_id) => crate::scripts::ScriptRef::Composed(Arc::new(Script::default())),",
+        "whether composing a fusion is already inside that id",
+    ),
+    (
+        "crates/engine/src/win_rates.rs",
+        ".find(|row| row.id == def_id)",
+        "a row of the testkit's table by its exact id",
+    ),
+    (
+        "crates/cards/src/minions.rs",
+        "MINION_ODDS.iter().any(|odds| odds.def_id == card)",
+        "a row of the odds table, against each part of a fusion by `past_card_of`",
+    ),
+];
+
+/// The files and directories of the modules `file` declares as `#[cfg(test)] mod x;`.
+fn test_only_modules(file: &Path, text: &str) -> Vec<PathBuf> {
+    let stem = file.file_stem().and_then(|stem| stem.to_str()).unwrap_or("");
+    let home = if matches!(stem, "lib" | "main" | "mod") {
+        file.with_file_name("")
+    } else {
+        file.with_extension("")
+    };
+    without_line_comments(text)
+        .split("#[cfg(test)]")
+        .skip(1)
+        .filter_map(|item| {
+            let (declared, _) = item.split_once(';')?;
+            let name = declared.trim().rsplit_once("mod ")?.1.trim();
+            name.chars().all(is_identifier).then(|| home.join(name))
+        })
+        .flat_map(|module| [module.with_extension("rs"), module])
+        .collect()
+}
+
+/// R9455000: what `raw_card_asks` finds in the live code of each of `LIVE_ASK_TREES` under `root`, as the file,
+/// the line and its code, with the live files read in each tree.
+fn raw_live_asks(root: &Path) -> (Vec<(String, usize, String)>, Vec<usize>) {
+    let mut asks = Vec::new();
+    let mut read = Vec::new();
+    for (tree, _) in LIVE_ASK_TREES {
+        let mut files = Vec::new();
+        rust_sources(&root.join(tree), &mut files);
+        files.sort();
+        let sources: Vec<(PathBuf, String)> = files
+            .into_iter()
+            .filter(|file| {
+                !NOT_LIVE_ASK_TREES
+                    .iter()
+                    .any(|out| file.starts_with(root.join(out)))
+            })
+            .map(|file| {
+                let text = fs::read_to_string(&file).expect("a source");
+                (file, text)
+            })
+            .collect();
+        let tests: Vec<PathBuf> = sources
+            .iter()
+            .flat_map(|(file, text)| test_only_modules(file, text))
+            .collect();
+        let live: Vec<_> = sources
+            .iter()
+            .filter(|(file, _)| !tests.iter().any(|test| file.starts_with(test)))
+            .collect();
+        read.push(live.len());
+        for (file, text) in live {
+            let path = file.strip_prefix(root).unwrap_or(file).to_string_lossy();
+            let path = path.replace('\\', "/");
+            for line in raw_card_asks(text) {
+                let code = text.lines().nth(line - 1).unwrap_or("").trim();
+                asks.push((path.clone(), line, code.to_string()));
+            }
+        }
+    }
+    (asks, read)
+}
+
+/// Each of `asks` that no entry of `exempt` covers, and each entry that covers none.
+fn live_ask_problems(asks: &[(String, usize, String)], exempt: &[(&str, &str, &str)]) -> Vec<String> {
+    let mut left = exempt.to_vec();
+    let mut problems = Vec::new();
+    for (path, line, code) in asks {
+        match left.iter().position(|(file, ask, _)| file == path && ask == code) {
+            Some(at) => {
+                left.remove(at);
+            }
+            None => problems.push(format!("{path}:{line}: `{code}`")),
+        }
+    }
+    problems.extend(
+        left.iter()
+            .map(|(file, ask, _)| format!("{file}: `{ask}` is asked no more: drop its entry")),
+    );
+    problems
+}
+
+#[test]
+fn r9455000_no_live_code_compares_a_raw_def_id_with_a_named_card() {
+    let (asks, read) = raw_live_asks(&repo());
+    for ((tree, fewest), read) in LIVE_ASK_TREES.iter().zip(read) {
+        assert!(read >= *fewest, "only {read} live files found under {tree}");
+    }
+    let problems = live_ask_problems(&asks, RAW_LIVE_ASKS);
+    assert!(
+        problems.is_empty(),
+        "a card with something fused into it has an id of its own: ask `is_card(&card.def_id, ID)` or `identity_of(&card.def_id)` (R9157000, R9455000), or give the ask its reason in RAW_LIVE_ASKS: {problems:#?}"
+    );
+}
+
+#[test]
+fn r9455000_the_live_scan_finds_a_planted_ask_in_each_tree() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-live-asks-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let write = |path: &str, text: &str| {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("a directory")).expect("the planted directory");
+        fs::write(file, text).expect("the planted file");
+    };
+    let ask = "fn f(card: &CardInstance) -> bool {\n    card.def_id == ID\n}\n";
+    let mut planted = Vec::new();
+    for (tree, _) in LIVE_ASK_TREES {
+        write(
+            &format!("{tree}/lib.rs"),
+            "mod live;\n#[cfg(test)]\npub(crate) mod helpers;\n#[cfg(test)]\nmod tests {\n    fn t() { card.def_id == ID; }\n}\n",
+        );
+        write(&format!("{tree}/helpers.rs"), ask);
+        write(&format!("{tree}/helpers/more.rs"), ask);
+        write(
+            &format!("{tree}/live.rs"),
+            &format!("{ask}#[cfg(test)]\nmod checks;\n"),
+        );
+        write(&format!("{tree}/live/checks.rs"), ask);
+        write(&format!("{tree}/live/deep.rs"), ask);
+        for live in ["live/deep.rs", "live.rs"] {
+            planted.push((format!("{tree}/{live}"), 2, "card.def_id == ID".to_string()));
+        }
+    }
+    for out in NOT_LIVE_ASK_TREES {
+        write(&format!("{out}/planted.rs"), ask);
+    }
+    let (asks, read) = raw_live_asks(root);
+    assert_eq!(asks, planted);
+    assert_eq!(read, [3, 3, 3], "each tree's lib.rs, live.rs and live/deep.rs");
+}
+
+#[test]
+fn r9455000_an_exemption_covers_one_ask_and_goes_stale() {
+    let ask = |line: usize, code: &str| ("a.rs".to_string(), line, code.to_string());
+    let exempt = [("a.rs", "card.def_id == ID", "a reason")];
+    let known = ask(2, "card.def_id == ID");
+    assert!(live_ask_problems(std::slice::from_ref(&known), &exempt).is_empty());
+    assert_eq!(
+        live_ask_problems(&[known.clone(), ask(9, "card.def_id == ID")], &exempt),
+        ["a.rs:9: `card.def_id == ID`"]
+    );
+    assert_eq!(
+        live_ask_problems(&[known, ask(5, "card.def_id != OTHER")], &exempt),
+        ["a.rs:5: `card.def_id != OTHER`"]
+    );
+    assert_eq!(
+        live_ask_problems(&[], &exempt),
+        ["a.rs: `card.def_id == ID` is asked no more: drop its entry"]
+    );
+    for (file, code, reason) in RAW_LIVE_ASKS {
+        assert!(!reason.trim().is_empty(), "{file}: `{code}` gives no reason");
     }
 }
 
