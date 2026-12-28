@@ -74642,7 +74642,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-28T16:23:44Z",
     "last_area": "tests",
     "last_run": "2026-12-28T14:43:20Z",
     "provider": null,
