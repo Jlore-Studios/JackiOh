@@ -1707,6 +1707,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(crate::daily::notify::next_due_route),
     ),
+    // R9833000: the Worker's ask for the staff dashboard's counts, outside `/api` and `/ws` too.
+    (
+        "GET",
+        crate::config::DASHBOARD_SUMMARY_PATH,
+        AuthLevel::None,
+        h!(crate::admin::daily::summary_route),
+    ),
     // R144: the reseed on demand, E2E mode only; elsewhere it answers as an unserved path.
     (
         "POST",

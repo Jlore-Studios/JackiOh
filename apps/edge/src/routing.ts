@@ -503,6 +503,20 @@ export function nextDueOf(body: unknown): number | null | undefined {
   return Number.isFinite(at) ? (at as number) : undefined;
 }
 
+/**
+ * R9833000: what the Worker asks the server as it goes to sleep and after each sweep: its counts by day and
+ * how many people have accounts (crates/server's `admin::daily::summary_route`), kept for the studio's
+ * staff dashboard. Outside `/api` and `/ws`, as the sweep's path is.
+ */
+export const DASHBOARD_SUMMARY_PATH = "/dashboard-summary";
+
+/** R9833000: whether `body` is a summary worth keeping over the last one. */
+export function isSummary(body: unknown): boolean {
+  if (typeof body !== "object" || body === null) return false;
+  const { asOf, accounts, rows } = body as { asOf?: unknown; accounts?: unknown; rows?: unknown };
+  return Number.isFinite(asOf) && typeof accounts === "object" && accounts !== null && Array.isArray(rows);
+}
+
 /** The server's settings that wrangler.jsonc's `vars` hold, one set per environment. */
 export const SERVER_VARS = [
   "PUBLIC_ORIGINS",

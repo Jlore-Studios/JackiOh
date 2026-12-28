@@ -14,6 +14,7 @@ import {
   isEdgeCachedRead,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_PATH,
+  DASHBOARD_SUMMARY_PATH,
   HEALTH_PATH,
   READY_PATH,
   PLAY_RATES_EDGE_FRESH_SECONDS,
@@ -98,7 +99,7 @@ describe("R6003000 only a path the server routes is handed on", () => {
 
   it("R6003000 the list holds only the two prefixes, so the Worker's own calls are routed for nobody outside", () => {
     for (const [, pattern] of SERVER_ROUTE_TABLE) expect(isServerPath(pattern), pattern).toBe(true);
-    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH]) {
+    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH, DASHBOARD_SUMMARY_PATH]) {
       for (const method of ["GET", "POST", "OPTIONS"]) {
         expect(isRoutedRequest(method, path, false), `${method} ${path}`).toBe(false);
       }

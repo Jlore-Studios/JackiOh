@@ -1547,6 +1547,8 @@ pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
 /// R6026000: each cohort a day follows: the accounts created this many days before it, and how many played.
 pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
+/// R9833000: the spans, in days, over which the summary counts the people last seen.
+pub const DASHBOARD_SEEN_DAYS: [i64; 3] = [1, 7, 30];
 /// R6026000: the percentile each time figure's middle is, by nearest rank.
 pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
 /// R6026000: the percentile each time figure's high end is, by nearest rank.
@@ -1596,6 +1598,9 @@ pub const CATALOG_SNAPSHOT_MAX_AGE_SECONDS: i64 = 86_400;
 /// R4691000: the route the Worker asks, as the server goes to sleep, when a sweep next has something due
 /// (`daily::notify::next_due`); outside `/api`.
 pub const DAILY_NEXT_PATH: &str = "/daily-next";
+/// R9833000: the route the Worker asks for the staff dashboard's summary (`admin::daily::summary_route`), as
+/// the server goes to sleep and after the daily wake; outside `/api`.
+pub const DASHBOARD_SUMMARY_PATH: &str = "/dashboard-summary";
 /// §9.13: how many times a request ends a game on time when another request moved first and its log row
 /// clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;
