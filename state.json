@@ -38015,9 +38015,11 @@
     "9796": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T03:36:46Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T04:24:58Z",
         "family": "muse",
@@ -38027,6 +38029,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the seat ledger marks a profile changed only when its seat changes\"} -->\n- Changed `crates/server/src/seats.rs` only: `Seats::release` now stamps only when its `swap_remove` runs, and `Seats::end_game` only in the two arms that insert or remove, so no-op calls leave `changed` empty and `clock` unmoved. Added the three `r1523000_*` unit tests from the plan covering no-op s\u2026\n- How I tested it:\n- - `cargo test -p jackioh-server --lib seats::` \u2014 15 passed, 0 failed (12 existing plus 3 new).\n- - `cargo test -p jackioh-server` \u2014 full suite passed (exit 0).\n- - `cargo fmt --check` \u2014 clean after one `cargo fmt` pass; `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (4497 rulings, 10043 proofs), no spec or ruling change.\n- Decisions the issue left open: I guarded at the `release`/`end_game` call sites rather than inside `touch`, since `reserve`, `commit`, lease drop and `fill` only call it on real changes and must keep stamping. I accepted that a stale in-flight read can adopt a seat that just ended when the ledger n\u2026\n- Reviewers should look twice at the second test's ordering (`mark`, no-op calls, then `settle` on that same reading \u2014 the only order that fails on the old code) and at the third test, which locks in the accepted adopt-then-free tick.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9782 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9782/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9782,
       "kind": "review",
       "live": "reviewing",
