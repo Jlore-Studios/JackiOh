@@ -238,8 +238,9 @@ pub fn paid_at_most(state: &GameState, player: PlayerId, limit: i32) -> bool {
     earlier.unwrap_or(&[]).iter().any(|paid| *paid <= limit)
 }
 
-/// R214: the face a play's (no cast's) choices answer: §10.5 step 3 may make it Radiant (#64) after step 1 reads them, and
-/// Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step 5's face.
+/// R214: the face a play's choices (no cast's, R9067000) answer: §10.5 step 3 may make it Radiant (#64) after
+/// step 1 reads them, and Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step
+/// 5's face.
 pub fn resolving_face(
     state: &GameState,
     player: PlayerId,
