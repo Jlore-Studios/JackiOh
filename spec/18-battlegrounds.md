@@ -174,7 +174,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]).
 
 ### 18.11 Bots
 
@@ -205,6 +205,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
 - The balance pass (issue #9264): the numbers, and the daily check that holds the mode to its targets ([[R9264004]]).
+- The cards' voices and the shop's sounds (issue #9967): who speaks, how often ([[R9967000]]) and in what turn ([[R9967001]]).
 - The title screen's hand, Battlegrounds cards as often as the player plays the mode ([[R9961000]]).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
