@@ -4983,8 +4983,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
     }
 
     #[test]
-    fn b2_5_prints_the_designer_s_rarity_on_the_classic_plus_tokens_he_rated()
-     {
+    fn b2_5_prints_the_designer_s_rarity_on_the_classic_plus_tokens_he_rated() {
         let printed: BTreeMap<String, String> = entries()
             .into_iter()
             // R9997000 rates the AI generated cards (the T- indices), which the designer did not.
@@ -5020,7 +5019,9 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
         // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++, VG (R5865100), VG+ (R9663000): and
         // every other token by R9997000: every printed rarity is a token's.
-        assert!(entries().into_iter().filter(|entry| entry.printed_rarity.is_some()).all(|entry| entry.token));
+        assert!(
+            entries().into_iter().filter(|entry| entry.printed_rarity.is_some()).all(|entry| entry.token)
+        );
     }
 
     #[test]
