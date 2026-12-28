@@ -11,7 +11,7 @@
   box-shadow: var(--shadow-3);
   color: var(--text);
   font-size: var(--type-md);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   overflow-wrap: anywhere;
   pointer-events: none;
 }

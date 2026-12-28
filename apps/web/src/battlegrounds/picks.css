@@ -110,7 +110,7 @@
 
 .bg-hero__text {
   font-size: clamp(var(--type-sm), min(1.9dvh, 3.6vw), var(--type-xl));
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
 }
 
 .bg-hero button {
