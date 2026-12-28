@@ -73818,6 +73818,10 @@
       "10063": {
         "at": "2026-12-28T21:00:03Z",
         "why": "Confirmed Prompt.tsx:2014-2021 renders adjacent preview and highlight lines pinned by separate tests, so merging them into one status line is small presentation-only polish."
+      },
+      "10064": {
+        "at": "2026-12-28T21:00:09Z",
+        "why": "Confirmed three empty-list wordings differ at Hand.tsx:66, TheirHand.tsx:109 and Marketplace.tsx:236, so one standard applied to all three at once is cheap text-only consistency."
       }
     },
     "auto_approved": [
