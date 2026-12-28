@@ -41293,6 +41293,7 @@
       "review_notes": "",
       "run_id": "52280002094",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1735,
       "started_at": "2026-12-28T10:58:46Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68379,9 +68380,33 @@
         "title": "Patch: every seeded hotseat spec folds its log through replay-check",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "1b213387a530298114808c968ff4f1121ad27e20",
+        "issue": 9860,
+        "merged_at": "2026-12-28T11:17:57Z",
+        "n": 1735,
+        "pr": 9873,
+        "queued_at": "2026-12-28T11:17:57Z",
+        "sha": "40edb87d7eeb7141307c4810992bbea7f98f5016",
+        "status": "queued",
+        "title": "Patch: the prompt budget reads through the shared count words",
+        "tries": 0
       }
     ],
-    "count": 1734
+    "count": 1735
   },
   "statistics": {
     "at": "2026-12-28T11:13:18Z"
