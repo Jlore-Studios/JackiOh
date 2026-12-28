@@ -36479,6 +36479,8 @@
     "9760": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -36486,15 +36488,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9720,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The issue says that if the suggestion narrowing CI's rust_sims line lands first, this change must use its list and its scan instead of a second one; #9719 landed first and is in this branch, but the PR still ships its own reach walker and scan plus an independent copy of the 19-module list.",
+          "evidence": "Issue #9720, Proposal 4: 'If the suggestion that narrows CI's `rust_sims` line lands first, use its list and its scan instead of a second one'; the judge repeats 'Share one list and one scan with the rust_sims suggestion'. 1fe2f40fb (#9719, PR #9759) is an ancestor of the base 467dd0408 and came in with merge 61e0cbe91, which the journal records as 'no builder session', so nobody reconciled the two. The file now holds two walkers over the same four roots: main's SIM_ROOTS, sim_code, sim_refs and sims_reachable (lines 2520-2680, scan ci_scope_sims_reach_no_module_or_crate_the_map_leaves_off) and this PR's tools_reached_modules, has_bare_path and reachable_tools_modules (from line 2135, with the roots hard-coded again in mutants_no_simulation_reaches_a_file_the_tools_shards_skip_them_for). The 19 modules are also listed twice, in scripts/ci-scope.sh's 'nineteen tools modules no simulated game reaches' case arm and in TOOLS_NO_SIM (scripts/mutants.sh:106). I diffed them: identical today, but no test holds them equal. Fix: delete tools_reached_modules, has_bare_path, reachable_tools_modules and their planted-path test. Make the TOOLS_NO_SIM test call sims_reachable with sim_module_names(main.rs), and add the planted crate::spec:: in fuzz.rs case against that walker. Keep one list: either mutants.sh derives it from ci-scope.sh's arm, or the test asserts that TOOLS_NO_SIM equals exactly the crates/tools/src modules for which scope_lines leaves rust_sims off. Keep the empty-list guard and the stub-cargo tests.",
+          "severity": "blocking",
+          "where": "crates/scans/tests/acceptance.rs:2135"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-28T03:35:10Z",
+      "queued_at": "2026-12-28T03:48:42Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52219005728",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T03:43:54Z",
       "stop_requested": false,
       "taken_asks": [],
