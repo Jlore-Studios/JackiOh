@@ -42107,6 +42107,13 @@
     "9892": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T12:32:13Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: single-app edge Worker change, no engine rules, AI, cross-crate design, migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
