@@ -627,7 +627,11 @@ evaluation reads no lane but through a unit's stats, which that signature keeps,
 neighbours (R6714000), so it takes no place in the beam, but when the beam keeps the earlier line, the first `AI_SEARCH.zone_variants` - 1 of them end their
 turn where they stand after it, below that line on a tie. So the placements the beam tries reach the reply,
 which prices a Cleave into a unit's neighbours; a lane the reply scores the same as a better one of that
-play is not a finalist of its own. The
+play is not a finalist of its own. The beam
+also drops an idle cast (`simulate::idle_cast`, R9739000): a play that paid mana and changed nothing but its card, the
+mana and the play's own records, read against the state it was cast from, or, when it ended the turn (R82), against the
+state that line's End turn reaches, so such a line is filed and taken out once End turn is simulated
+(`drop_idle_casts`). It spends no node. The
 lethal solver's visited set reads a position with its units' lanes, as the concession check's walk does
 (`simulate::position_key`, R4806000): a play tried in two lanes reaches two positions, so a lethal that
 stands only in the second (across a slash, outside The Gauntlet) is found. Position
@@ -859,7 +863,7 @@ or a random effect rolled otherwise), an answer to the seat's own prompt (#1636)
 `AI_SEARCH.replay_fill_steps` above 0, a cut replay drops the rest of its line and plays that world's
 turn on greedily (`fill_turn`: up to that many steps, each the best by `static_score` of the first
 `branching` candidates that are not endTurn, taken only when it beats standing still, never one that
-leaves the seat's own prompt open), on a slice of `steps × (branching + 1)` nodes, which `decide` keeps
+leaves the seat's own prompt open or an idle cast, R9739000), on a slice of `steps × (branching + 1)` nodes, which `decide` keeps
 back beside each other world's reserve. It ships at 3 (R4697000), so `decide` keeps up to 126 more of
 `AI_BUDGET`'s 1,200 nodes back from the beam (21 for each of three finalists on two other worlds); at 0 a
 cut replay ends its turn where it stands and a decision is node for node what it was before R4447000.
