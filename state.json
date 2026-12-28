@@ -37002,6 +37002,17 @@
         "why": "line 2, the AI: the change is a decision knob in crates/ai/src/config.rs (AI_SKILL_MISS_TEMPERATURE), kept or reverted on a paired skill screen"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9773
+        ],
+        "building": [],
+        "ends": "2026-12-28T05:23:07Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-28T03:23:07Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-28T02:57:59Z",
