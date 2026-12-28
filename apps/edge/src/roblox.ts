@@ -10,20 +10,50 @@ export const ROBLOX_PROFILE_PATH = "/api/auth/roblox-profile";
 export const ROBLOX_USERINFO_URL = "https://apis.roblox.com/oauth/v1/userinfo";
 export const ROBLOX_TIMEOUT_MS = 10_000;
 
-/** How many times one address may have the Worker ask Roblox in `ROBLOX_PROFILE_WINDOW_MS`. */
-export const ROBLOX_PROFILE_REQUESTS_PER_ADDRESS = 10;
-/** The window of the per-address allowance, in milliseconds. */
+/**
+ * How many tokens Roblox may refuse from one address in `ROBLOX_PROFILE_WINDOW_MS` before the address waits.
+ * Only refusals count: Amplify asks for every player from its own few addresses, always with a token Roblox
+ * just issued, so a limit on all of an address's calls would refuse real sign-ins.
+ */
+export const ROBLOX_PROFILE_REFUSALS_PER_ADDRESS = 10;
+/** How many times one token may have the Worker ask Roblox in `ROBLOX_PROFILE_WINDOW_MS`. A sign-in asks once. */
+export const ROBLOX_PROFILE_CALLS_PER_TOKEN = 10;
+/** The window of both allowances, in milliseconds. */
 export const ROBLOX_PROFILE_WINDOW_MS = 10 * 60 * 1000;
 
-/** One address's Roblox calls inside the window, oldest first. Best-effort per isolate. */
-const profileHitsByAddress = new Map<string, number[]>();
+/** Each key's hits, oldest first, with the key hit longest ago first. Best-effort: each isolate counts its own. */
+type Hits = Map<string, number[]>;
+const refusalsByAddress: Hits = new Map();
+/** Keyed by the token's hash, never the token. It holds counts alone, never an answer. */
+const callsByToken: Hits = new Map();
 
-/** The hits of `address` still inside the window, pruning older ones and emptied keys. */
-function recentProfileHits(address: string, now: number): number[] {
-  const hits = (profileHitsByAddress.get(address) ?? []).filter((at) => at > now - ROBLOX_PROFILE_WINDOW_MS);
-  if (hits.length === 0) profileHitsByAddress.delete(address);
-  else profileHitsByAddress.set(address, hits);
-  return hits;
+function hit(hits: Hits, key: string, now: number): void {
+  const cutoff = now - ROBLOX_PROFILE_WINDOW_MS;
+  const recent = (hits.get(key) ?? []).filter((at) => at > cutoff);
+  // Set anew, the key goes last, so the keys with nothing left in the window are all at the front.
+  hits.delete(key);
+  hits.set(key, [...recent, now]);
+  for (const [old, times] of hits) {
+    if ((times.at(-1) ?? 0) > cutoff) break;
+    hits.delete(old);
+  }
+}
+
+/** How long until `key` has fewer than `limit` hits in the window: 0 when it has already. */
+function waitMs(hits: Hits, key: string, limit: number, now: number): number {
+  const blocking = hits.get(key)?.at(-limit);
+  return blocking === undefined ? 0 : Math.max(0, blocking + ROBLOX_PROFILE_WINDOW_MS - now);
+}
+
+function rateLimited(wait: number): Response {
+  const refusal = answer({ error: "rate_limited" }, 429);
+  // Whole seconds, rounded up, like the server's R192 refusals.
+  refusal.headers.set("Retry-After", `${Math.ceil(wait / 1000)}`);
+  return refusal;
+}
+
+function hex(bytes: ArrayBuffer): string {
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /** Keeps this use of the key apart from the seals it is for. */
@@ -43,8 +73,7 @@ export async function placeholderAddress(id: string, secret: string): Promise<st
   const key = await crypto.subtle.importKey("raw", text.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
     "sign",
   ]);
-  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, text.encode(PLACEHOLDER_LABEL + id)));
-  const hash = Array.from(mac, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const hash = hex(await crypto.subtle.sign("HMAC", key, text.encode(PLACEHOLDER_LABEL + id)));
   return `${id}.${hash.slice(0, PLACEHOLDER_HASH_LENGTH)}@${AUTH_PLACEHOLDER_EMAIL_DOMAIN}`;
 }
 
@@ -61,27 +90,28 @@ export async function robloxProfile(request: Request, env: ServerSettings): Prom
   }
   const authorization = request.headers.get("Authorization") ?? "";
   if (!BEARER.test(authorization)) return answer({ error: "unauthorized" }, 401);
-  // The connecting address Cloudflare saw; a caller picking another header must not pick its bucket.
-  // Missing (unit tests, never production) counts against one shared bucket: fail closed.
+  // The token without its scheme, whose letter case a caller may vary.
+  const token = new TextEncoder().encode(authorization.slice("Bearer ".length));
+  const tokenHash = hex(await crypto.subtle.digest("SHA-256", token));
+  // The address Cloudflare saw, which a caller cannot choose. Without one (tests), all share one allowance.
   const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const now = Date.now();
-  const hits = recentProfileHits(address, now);
-  if (hits.length >= ROBLOX_PROFILE_REQUESTS_PER_ADDRESS) {
-    const waitMs = (hits[0] ?? now) + ROBLOX_PROFILE_WINDOW_MS - now;
-    const refusal = answer({ error: "rate_limited" }, 429);
-    // Whole seconds, rounded up, like the server's R192 refusals.
-    refusal.headers.set("Retry-After", `${Math.ceil(waitMs / 1000)}`);
-    return refusal;
-  }
-  hits.push(now);
-  profileHitsByAddress.set(address, hits);
+  const wait = Math.max(
+    waitMs(refusalsByAddress, address, ROBLOX_PROFILE_REFUSALS_PER_ADDRESS, now),
+    waitMs(callsByToken, tokenHash, ROBLOX_PROFILE_CALLS_PER_TOKEN, now),
+  );
+  if (wait > 0) return rateLimited(wait);
+  hit(callsByToken, tokenHash, now);
   let profile: Record<string, unknown>;
   try {
     const asked = await fetch(ROBLOX_USERINFO_URL, {
       headers: { Authorization: authorization },
       signal: AbortSignal.timeout(ROBLOX_TIMEOUT_MS),
     });
-    if (asked.status === 401 || asked.status === 403) return answer({ error: "unauthorized" }, 401);
+    if (asked.status === 401 || asked.status === 403) {
+      hit(refusalsByAddress, address, Date.now());
+      return answer({ error: "unauthorized" }, 401);
+    }
     if (!asked.ok) throw new Error(`status ${asked.status}`);
     profile = await asked.json();
   } catch (error) {

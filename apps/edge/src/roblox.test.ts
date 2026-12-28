@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_PLACEHOLDER_EMAIL_DOMAIN } from "../../web/src/wire/serverConfig.ts";
 import {
+  ROBLOX_PROFILE_CALLS_PER_TOKEN,
   ROBLOX_PROFILE_PATH,
-  ROBLOX_PROFILE_REQUESTS_PER_ADDRESS,
+  ROBLOX_PROFILE_REFUSALS_PER_ADDRESS,
   ROBLOX_PROFILE_WINDOW_MS,
   ROBLOX_USERINFO_URL,
   answersRobloxProfile,
@@ -17,8 +18,7 @@ const ENV = { AMPLIFY_BACKEND_URL: "https://backend.example.test", ENGINE_SECRET
 const PLAYER = { sub: "12345", name: "Display", preferred_username: "Builderman", picture: "https://x.test/p.png" };
 
 const TOKEN = "Bearer roblox-token";
-// The per-address allowance counts every allowed call, so the older tests share one address of their
-// own and each allowance test below takes an address no other test touches.
+// The allowances outlive a test, so each test of them below takes addresses and tokens no other test uses.
 const ask = (
   init: RequestInit = { headers: { Authorization: TOKEN } },
   address = "198.51.100.7",
@@ -28,6 +28,30 @@ const ask = (
   return robloxProfile(new Request(`https://jackioh.example.test${ROBLOX_PROFILE_PATH}`, { ...init, headers }), ENV);
 };
 
+const askWith = (token: string, address: string): Promise<Response> =>
+  ask({ headers: { Authorization: `Bearer ${token}` } }, address);
+
+/** Roblox as it is: a `good-<id>` token is that player's, and any other is refused. */
+function robloxKnowing() {
+  const fetched = vi.fn(async (_url: string, init: RequestInit) => {
+    const id = /^Bearer good-(\d+)$/iu.exec(new Headers(init.headers).get("Authorization") ?? "")?.[1];
+    return id === undefined ? new Response(null, { status: 401 }) : Response.json({ ...PLAYER, sub: id });
+  });
+  vi.stubGlobal("fetch", fetched);
+  return fetched;
+}
+
+async function expectLimited(limited: Response): Promise<void> {
+  expect(limited.status).toBe(429);
+  expect(await limited.json()).toEqual({ error: "rate_limited" });
+  const retryAfter = Number(limited.headers.get("Retry-After"));
+  expect(Number.isInteger(retryAfter)).toBe(true);
+  expect(retryAfter).toBeGreaterThan(0);
+  expect(retryAfter).toBeLessThanOrEqual(ROBLOX_PROFILE_WINDOW_MS / 1000);
+  expect(limited.headers.get("Cache-Control")).toBe("no-store");
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(limited.headers.get(name)).toBe(value);
+}
+
 function roblox(answer: () => Response | Promise<Response>) {
   const fetched = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => answer());
   vi.stubGlobal("fetch", fetched);
@@ -35,6 +59,7 @@ function roblox(answer: () => Response | Promise<Response>) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -98,89 +123,86 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
     expect(SERVER_ROUTE_TABLE.some(([, path]) => path === ROBLOX_PROFILE_PATH)).toBe(false);
   });
 
-  it("limits one address to its allowance, then answers 429 with Retry-After", async () => {
-    const fetched = roblox(() => Response.json(PLAYER));
-    const address = "203.0.113.21";
-    for (let n = 0; n < ROBLOX_PROFILE_REQUESTS_PER_ADDRESS; n += 1) {
-      expect((await ask({ headers: { Authorization: TOKEN } }, address)).status).toBe(200);
-      // Every allowed call reaches Roblox: nothing is served from a cache.
+  it("never limits Amplify's address, which signs in many players, and answers each their own profile", async () => {
+    const fetched = robloxKnowing();
+    const players = 5 * Math.max(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS, ROBLOX_PROFILE_CALLS_PER_TOKEN);
+    for (let n = 1; n <= players; n += 1) {
+      const answered = await askWith(`good-${n}`, "203.0.113.20");
+      expect(answered.status).toBe(200);
+      expect(await answered.json()).toMatchObject({ id: `${n}` });
+      expect(fetched).toHaveBeenCalledTimes(n);
+    }
+  });
+
+  it("limits an address whose tokens Roblox refuses, then answers 429 with Retry-After", async () => {
+    const fetched = robloxKnowing();
+    for (let n = 0; n < ROBLOX_PROFILE_REFUSALS_PER_ADDRESS; n += 1) {
+      expect((await askWith(`junk-a${n}`, "203.0.113.21")).status).toBe(401);
+    }
+    await expectLimited(await askWith("junk-a-last", "203.0.113.21"));
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
+    // Another address still has its own allowance.
+    expect((await askWith("junk-a-last", "203.0.113.22")).status).toBe(401);
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS + 1);
+  });
+
+  it("limits one token whatever address or scheme case it comes with, and caches no answer", async () => {
+    const fetched = robloxKnowing();
+    for (let n = 0; n < ROBLOX_PROFILE_CALLS_PER_TOKEN; n += 1) {
+      expect((await askWith("good-7001", `203.0.113.${100 + n}`)).status).toBe(200);
       expect(fetched).toHaveBeenCalledTimes(n + 1);
     }
-    const limited = await ask({ headers: { Authorization: TOKEN } }, address);
-    expect(limited.status).toBe(429);
-    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REQUESTS_PER_ADDRESS);
-    expect(await limited.json()).toEqual({ error: "rate_limited" });
-    const retryAfter = Number(limited.headers.get("Retry-After"));
-    expect(Number.isInteger(retryAfter)).toBe(true);
-    expect(retryAfter).toBeGreaterThan(0);
-    expect(retryAfter).toBeLessThanOrEqual(ROBLOX_PROFILE_WINDOW_MS / 1000);
-    expect(limited.headers.get("Cache-Control")).toBe("no-store");
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
-      expect(limited.headers.get(name)).toBe(value);
-    }
+    await expectLimited(await askWith("good-7001", "203.0.113.23"));
+    await expectLimited(await ask({ headers: { Authorization: "bearer good-7001" } }, "203.0.113.23"));
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_CALLS_PER_TOKEN);
+    expect((await askWith("good-7002", "203.0.113.23")).status).toBe(200);
   });
 
-  it("resets the allowance after the window", async () => {
+  it("resets both allowances once the wait it named is over", async () => {
     vi.useFakeTimers();
-    try {
-      const fetched = roblox(() => Response.json(PLAYER));
-      const address = "203.0.113.22";
-      for (let n = 0; n < ROBLOX_PROFILE_REQUESTS_PER_ADDRESS; n += 1) {
-        expect((await ask({ headers: { Authorization: TOKEN } }, address)).status).toBe(200);
-      }
-      expect((await ask({ headers: { Authorization: TOKEN } }, address)).status).toBe(429);
-      await vi.advanceTimersByTimeAsync(ROBLOX_PROFILE_WINDOW_MS + 1000);
-      expect((await ask({ headers: { Authorization: TOKEN } }, address)).status).toBe(200);
-      expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REQUESTS_PER_ADDRESS + 1);
-    } finally {
-      vi.useRealTimers();
+    robloxKnowing();
+    for (let n = 0; n < ROBLOX_PROFILE_REFUSALS_PER_ADDRESS; n += 1) await askWith(`junk-b${n}`, "203.0.113.24");
+    for (let n = 0; n < ROBLOX_PROFILE_CALLS_PER_TOKEN; n += 1) await askWith("good-7003", "203.0.113.25");
+    vi.advanceTimersByTime(1500);
+    const limited = [await askWith("good-7004", "203.0.113.24"), await askWith("good-7003", "203.0.113.25")];
+    for (const refusal of limited) {
+      expect(refusal.status).toBe(429);
+      expect(refusal.headers.get("Retry-After")).toBe(`${Math.ceil((ROBLOX_PROFILE_WINDOW_MS - 1500) / 1000)}`);
     }
+    vi.advanceTimersByTime(ROBLOX_PROFILE_WINDOW_MS - 1501);
+    expect((await askWith("good-7004", "203.0.113.24")).status).toBe(429);
+    expect((await askWith("good-7003", "203.0.113.25")).status).toBe(429);
+    vi.advanceTimersByTime(1);
+    expect((await askWith("good-7004", "203.0.113.24")).status).toBe(200);
+    expect((await askWith("good-7003", "203.0.113.25")).status).toBe(200);
   });
 
-  it("holds a separate allowance per address", async () => {
-    const fetched = roblox(() => Response.json(PLAYER));
-    for (let n = 0; n < ROBLOX_PROFILE_REQUESTS_PER_ADDRESS; n += 1) {
-      expect((await ask({ headers: { Authorization: TOKEN } }, "203.0.113.23")).status).toBe(200);
+  it("spends an address's allowance neither on the route's own refusals nor on Roblox failing", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const address = "203.0.113.26";
+    roblox(() => new Response(null, { status: 500 }));
+    for (let n = 0; n <= ROBLOX_PROFILE_REFUSALS_PER_ADDRESS; n += 1) {
+      expect((await ask({}, address)).status).toBe(401);
+      expect((await ask({ method: "POST" }, address)).status).toBe(405);
+      expect((await askWith(`good-80${n}`, address)).status).toBe(502);
     }
-    expect((await ask({ headers: { Authorization: TOKEN } }, "203.0.113.23")).status).toBe(429);
-    expect((await ask({ headers: { Authorization: TOKEN } }, "203.0.113.24")).status).toBe(200);
-    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REQUESTS_PER_ADDRESS + 1);
+    robloxKnowing();
+    expect((await askWith("good-8100", address)).status).toBe(200);
   });
 
-  it("spends nothing on refusals and never serves a cached profile", async () => {
-    const fetched = vi.fn(async (_url: string, init: RequestInit) => {
-      const authorization = (init.headers as Record<string, string>).Authorization ?? "";
-      return Response.json({ ...PLAYER, sub: authorization.endsWith("one") ? "101" : "202" });
-    });
-    vi.stubGlobal("fetch", fetched);
-    const address = "203.0.113.25";
-    expect((await ask({}, address)).status).toBe(401);
-    expect((await ask({ headers: { Authorization: "Basic eA==" } }, address)).status).toBe(401);
-    expect((await ask({ method: "POST" }, address)).status).toBe(405);
-    expect(fetched).not.toHaveBeenCalled();
-    for (let n = 0; n < ROBLOX_PROFILE_REQUESTS_PER_ADDRESS; n += 1) {
-      const token = n % 2 === 0 ? "Bearer token-one" : "Bearer token-two";
-      const answered = await ask({ headers: { Authorization: token } }, address);
-      expect(answered.status).toBe(200);
-      // Each caller gets their own player back, not another caller's answer.
-      expect(((await answered.json()) as { sub: string }).sub).toBe(n % 2 === 0 ? "101" : "202");
-    }
-    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REQUESTS_PER_ADDRESS);
-  });
-
-  it("counts a caller with no address against one shared allowance", async () => {
-    const fetched = roblox(() => Response.json(PLAYER));
-    const bare = (): Promise<Response> =>
+  it("counts callers with no address against one shared allowance", async () => {
+    const fetched = robloxKnowing();
+    const bare = (token: string): Promise<Response> =>
       robloxProfile(
         new Request(`https://jackioh.example.test${ROBLOX_PROFILE_PATH}`, {
-          headers: { Authorization: TOKEN },
+          headers: { Authorization: `Bearer ${token}` },
         }),
         ENV,
       );
-    for (let n = 0; n < ROBLOX_PROFILE_REQUESTS_PER_ADDRESS; n += 1) {
-      expect((await bare()).status).toBe(200);
+    for (let n = 0; n < ROBLOX_PROFILE_REFUSALS_PER_ADDRESS; n += 1) {
+      expect((await bare(`junk-c${n}`)).status).toBe(401);
     }
-    expect((await bare()).status).toBe(429);
-    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REQUESTS_PER_ADDRESS);
+    await expectLimited(await bare("junk-c-last"));
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
   });
 });
