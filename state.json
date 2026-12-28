@@ -46481,10 +46481,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T15:18:38Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:346`: `replace_field` is effectively unreachable in a bot's own play, so the issue's requirement \"The bots sell Field Spells"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 4
     },
