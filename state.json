@@ -36705,14 +36705,18 @@
     "what": "build #9765 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-28T01:22:29Z",
+    "at": "2026-12-28T01:38:51Z",
     "notes": [
-      "#9747: `claude-7` can start again, so its hold is lifted",
-      "delivered suggest on muse-2 (run 52200809932): suggested",
-      "started suggest on muse-2 (run 52202655703)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9739 behind #9738 (being built now) (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:20 at most; #9740 behind #9738 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:21 at most; #9755 behind #9744 and #9763 (`crates/server/tests/store/contract.rs`), until 21:08 at most; #9756 behind #9744, #9752 and #9763 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 5 more), until 21:14 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (99 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #9752 on claude-7 (run 52204358232): reviewed",
+      "delivered review #9763 on claude-6 (run 52204245537): reviewed",
+      "delivered suggest on muse-2 (run 52202655703): suggested",
+      "delivered suggest on muse-3 (run 52202257748): suggested",
+      "started build #9764 on muse-3 (run 52205364064)",
+      "started build #9765 on muse-2 (run 52205481677)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9739 behind #9738 (being built now) (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:20 at most; #9740 behind #9738 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:21 at most; #9755 behind #9744 and #9763 (`crates/server/tests/store/contract.rs`), until 21:08 at most; #9756 behind #9744 and #9763 (`crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs` and 4 more), until 21:14 at most",
+      "#9765: typed it Task",
+      "#9764: typed it Task",
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (66 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37432,7 +37436,7 @@
     "52205364064": "2026-12-28T01:53:04Z",
     "52205481677": "2026-12-28T01:54:06Z"
   },
-  "loop_tick": "2026-12-28T01:22:29Z",
+  "loop_tick": "2026-12-28T01:38:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
