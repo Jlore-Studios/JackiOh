@@ -40336,6 +40336,8 @@
       }
     },
     "9843": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T06:24:06Z",
@@ -40349,8 +40351,11 @@
         "trail": "\"cd /home/runner/work/_temp/work/item-9598; sed -n 80,100p e2e/README.md | cut -c1-900; sed -n 1385,1392p e2e/scripts/spec-map.json; sed -n 1406,1415p e2e/scripts/spec-map.json; sed -n 60\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; cat spec/rulings/R1916000.md; grep -n -i 'amend' spec/README.md | cut -c1-400 | head; grep -rhoE '(\\\\*\\\\*)?Amended by[^.]*\\\\.' spec/rulings | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598\\ncat > spec/rulings/R9598000.md <<'E'\\n---\\nid: R9598000\\ntitle: \\\"How does a reader pick among many languages, and how does the client make roo\u2026\n- said: `spec check` passes. I'll fix the map entry, save my notes, then start the wide checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598\\npython3 - <<'E'\\ns=open('/tmp/m.py').read().replace(\\\"e+'layout.ts',e+'room.ts')\\\\nm[\\\",\\\"e+'layout.ts',e+'pixels.ts',e+'room.ts')\\\\nm[\\\")\\nope\u2026\n- said: All 172 web test files pass. ESLint has three regex complaints; fixing those, then the remaining web suites and the neighboring Cypress specs side by side.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598\\nsed -n 14p apps/web/src/test/stretched.test.ts\\nsed -i '14s/\\\\[^}\\\\]/[^{}]/' apps/web/src/test/stretched.test.ts; sed -i '20s/\\\\[^}\\\\]/[^{}]/' \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598/apps/web; ls -d src/*/ | tr '\\\\n' ' '; (pnpm exec vitest run --maxWorkers=2 src/cards src/packs src/typescale.test.ts src/typography.test.ts src\u2026\n- said: All five Cypress specs pass (251 tests). While the web tests finish in the background, I'm rereading the diff.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; grep -E '\\u00d7|FAIL|Test Files|Tests ' /tmp/v1 /tmp/v2 | head; git diff apps/web/src/cards/*.tsx apps/web/src/cards/model.ts apps/web/src/card\u2026\n- said: A real failure in `src/game`: an existing test pins the compare picker's layout, which I changed. Checking it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; grep -A40 'Failed Tests' /tmp/v2 | head -50; grep -n \\\"the deck editor's Compare with picker\\\" -A75 apps/web/src/game/deckbuilder/layout.test.t\u2026\n- Bash: {\"command\": \"sed -n 60,560p /home/runner/work/_temp/work/.logins/claude-8/claude/projects/-home-runner-work--temp-work-item-9598/4f3f94f7-b3a7-449a-8b94-801b9d178138/tool-results/bfj9n757t.txt | grep\u2026\n- said: The wrapping behavior stays; I'll write it as two properties so the existing test's rule still holds as written.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598\\nsed -i 's/^ flex-flow: row wrap;$/ flex-direction: row;\\\\n flex-wrap: wrap;/' apps/web/src/game/deckbuilder/workshop.css; git diff apps/web/src\u2026\n- said: All clean. Last wide checks: the long `card-faces` spec, the web folders not yet run, and the lockfile and formatting checks.\n- Bash: {\"command\": \"/tmp/cy.sh 5274 card-faces > /tmp/o7; grep -E 'passing|failing|^ +[0-9]+\\\\)' /tmp/o7; tail -5 /tmp/o7\", \"timeout\": 1500000, \"run_in_background\": true}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598/apps/web; D=$(ls -d src/*/ | grep -vE 'src/(cards|packs|test|game|net|i18n|settings|routes|shop)/'); pnpm exec vitest run --maxWorkers=2 $D > /t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; date; cargo fmt --check && echo fmt ok; pnpm install --frozen-lockfile --lockfile-only 2>&1 | tail -3; git status --short | grep -v '^ M'; git \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; NODE_OPTIONS=--max-old-space-size=5000 pnpm exec eslint --max-warnings 0 e2e/cypress/component/languages.cy.tsx e2e/cypress/component/shop-scre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; grep -rln 'language' e2e/cypress/e2e | head; grep -n 'language' e2e/cypress/e2e/67-language-retry.cy.ts | head -20; timeout 580 sh -c 'while pg\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9598/*/tasks/b85fdxums.output; tail -30 /tmp/cy-5274.log; echo ---; tail -20 /tmp/v3; ls /home/runner/work/_temp/work/item-9598/e2e\u2026\n- said: `card-faces` didn't fail: my wrapper's 540-second limit cut it off after its first test passed. I'll rerun it with a longer limit in my script once the web tests free the CPU.\n- Bash: {\"command\": \"sed 's/timeout 540/timeout 2400/' /tmp/cy.sh > /tmp/cyl.sh; chmod +x /tmp/cyl.sh; /tmp/cyl.sh 5276 card-faces > /tmp/o7; grep -E 'passing|failing|^ +[0-9]+\\\\)|\\u2713' /tmp/o7\", \"timeout\"\u2026\n- Bash: {\"command\": \"timeout 570 sh -c 'until grep -q \\\"Test Files\\\" /tmp/v3; do sleep 4; done'; grep -E '\\u00d7|FAIL|Test Files|Tests ' /tmp/v3; date\", \"timeout\": 600000}\n- said: The remaining 470 web test files pass. While `card-faces` runs, I'll check the specs nearest the button and board chips, plus a production build.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; (for s in hit-areas landing-and-code-field mobile-ux board-marks; do /tmp/cy.sh 5273 $s > /tmp/p-$s; echo \\\"$s: $(grep -E 'passing|failing|^ +[\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; python3 - <<'E'\\np='e2e/cypress/component/shop-screen.cy.tsx'\\ns=open(p).read()\\na=s.index(\\\"// Another account than the earlier tests', as abo\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -qE \\\"passing|failing\\\" /tmp/cy-5276.log; do sleep 5; done'; grep -E '\\u2713|passing|failing' /tmp/cy-5276.log; date\", \"timeout\": 600000}\n- said: Every catalog face still fits. One last rerun of the specs I touched after their final edits, then I'm done.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9598; (/tmp/cy.sh 5273 languages >/tmp/a1; /tmp/cy.sh 5273 shop-screen >/tmp/a2)& /tmp/cy.sh 5274 deckbuilder-layout >/tmp/a3; wait; grep -hE 'passin\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cards, buttons and the language picker have room for twelve languages\"} --> The language button now opens a list, and cards and screens have room for text about 35% longer than English. No language is turned on by this. The new ruling is R9598000; it am\u2026"
       },
       "issue": 9598,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T08:14:11Z",
         "from_run": "52239066565",
         "gates": [
           {
@@ -40482,7 +40487,14 @@
         "source": "build",
         "until": "2026-12-28T08:42:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T08:12:48Z",
+      "run_id": "pending:6604acf3-1798445607",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T08:14:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40496,9 +40508,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T08:08:58Z",
+    "at": "2026-12-28T08:14:11Z",
     "url": "",
-    "what": "review #9830 on claude-6"
+    "what": "review #9843 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T07:40:39Z",
