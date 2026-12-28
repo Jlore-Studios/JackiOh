@@ -6,7 +6,7 @@ package queue
 // each open pull request whose changed files overlap it (`work.Worker.finalCheck`). When it
 // conflicts once a pull request ahead of it has landed, deliver keeps it waiting its turn rather
 // than ready: `bot:waiting-turn` goes on and its record holds `waiting_turn` (the subscription and
-// model that approved it, since when, until when at most (`hold_minutes`), the pull requests it
+// model that approved it, since when, until when at most (`overlap_minutes`), the pull requests it
 // waits behind and the head it approved). No lane is held meanwhile. When each it waits behind has
 // closed, or the wait runs out, it is taken up again (`plan.TakeTurn`): a conflict revision
 // (`source: conflict`, `bot:resolving`) owned by the same subscription, on the same model, whose

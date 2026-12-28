@@ -12,7 +12,7 @@ import { ApiRequestError, getReplaySteps } from "../net/api.ts";
 import { withSession } from "../net/gate.ts";
 import { parseAutomated, type AutomatedSeats } from "../bots/automated.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
-import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS } from "./config.ts";
+import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MAX_MS, REPLAY_OPEN_RETRY_MS } from "./config.ts";
 import { ReplayFailure, replayFailureOf, seatPortraitsOf } from "./source.ts";
 import type { ReplaySource } from "./source.ts";
 
@@ -91,24 +91,37 @@ function onlinePages(
 }
 
 /**
- * R768000: a just-played match's replay, its first page fetched for its length and kept as step 0's page. A 409
- * (its result is still being written) is asked again, `REPLAY_OPEN_ATTEMPTS` times in all; otherwise it rejects
- * with the first page's failure.
+ * R768000: asks for a just-finished match's replay. A 409 (its result is still being written) is asked again,
+ * `REPLAY_OPEN_ATTEMPTS` times in all, backing off (`replay/config.ts`). The last 409, and at once any other
+ * failure, rejects as `onlineFailure`.
  */
-export async function openOnlineMatchReplay(
-  matchId: string,
+export async function askUntilWritten<T>(
+  ask: () => Promise<T>,
   wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-): Promise<ReplaySource> {
-  let first: Awaited<ReturnType<typeof getReplaySteps>> | null = null;
-  for (let attempt = 1; first === null; attempt += 1) {
+): Promise<T> {
+  let pause = REPLAY_OPEN_RETRY_MS;
+  for (let attempt = 1; ; attempt += 1) {
     try {
-      first = await withSession((token) => getReplaySteps(token, matchId, 0, REPLAY_PAGE_STEPS));
+      return await ask();
     } catch (cause) {
       const finishing = cause instanceof ApiRequestError && cause.status === 409;
       if (!finishing || attempt >= REPLAY_OPEN_ATTEMPTS) throw onlineFailure(cause);
-      await wait(REPLAY_OPEN_RETRY_MS);
+      await wait(pause);
+      pause = Math.min(pause * 2, REPLAY_OPEN_RETRY_MAX_MS);
     }
   }
+}
+
+/**
+ * R768000: a just-played match's replay, its first page fetched for its length and kept as step 0's page, asked
+ * as `askUntilWritten`; it rejects with the first page's failure.
+ */
+export async function openOnlineMatchReplay(
+  matchId: string,
+  wait?: (ms: number) => Promise<void>,
+): Promise<ReplaySource> {
+  // The session is read inside each ask (R194): a token can be renewed while this waits.
+  const first = await askUntilWritten(() => withSession((token) => getReplaySteps(token, matchId, 0, REPLAY_PAGE_STEPS)), wait);
   const held = createLoadoutsHolder();
   held.page(first);
   // R3976000: the first page's portraits, so the board draws them from step 0.

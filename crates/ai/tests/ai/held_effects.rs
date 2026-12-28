@@ -16,6 +16,7 @@ const FOREVER_WAR: &str = "stinkyscapeplus-026";
 const NARRATOR: &str = "infiniteassault-031";
 const VOYAGE: &str = "stinkyscapeplus-080";
 const COIN: &str = "core-t-coin";
+const EIGHT: &str = "stand-in (8) 8/8";
 const TWO: &str = "stand-in (2) 2/3";
 const THREE: &str = "stand-in (3) 3/4";
 const TAUNT: &str = "stand-in (3) 3/4 Taunt";
@@ -506,6 +507,24 @@ fn r9127000_hard_plays_radiant_forever_war_over_a_rival_on_an_early_quiet_board(
                 "Radiant: {radiant}, beside {rival}"
             );
         }
+    }
+}
+
+/// Listed in `AI_HELD_EFFECT_CARDS` it once lost this board to its own exile (issue #9852).
+#[test]
+fn r9127000_hard_keeps_no_turning_back_over_a_winning_board() {
+    let own = json!([EIGHT, EIGHT, EIGHT]);
+    for radiant in [false, true] {
+        let s = board(face(VOYAGE, radiant), 10, &own, &json!([TWO]));
+        let castable = legal_actions(s.state(), AI)
+            .iter()
+            .any(|action| matches!(action, ActionBody::Play { .. }));
+        assert!(castable, "setup: it can be cast, Radiant: {radiant}");
+        assert_eq!(
+            first_plays(s.state()),
+            vec![None; CURSORS as usize],
+            "Radiant: {radiant}"
+        );
     }
 }
 

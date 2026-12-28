@@ -17,7 +17,8 @@ For people and agents alike. This is a pointer page: the rules live in the files
 
 ## Issues
 
-Open one through a form (**New issue**): Patch, Bug, Architecture or CI, Night bot. Each starts the
+An agent opens one with `.claude/skills/file-issue/SKILL.md`, the only page it reads for that. A person
+opens one through a form (**New issue**): Patch, Bug, Architecture or CI, Night bot. Each starts the
 title (`Patch: `) and puts on the type labels, and triage gives the issue its type (Task, Bug or
 Feature). When it is ready, label it `human` (people do it) or `bot:build` (the night bot does), or
 pick one in the form's Who does it. Work on `.github/`, `bot/`, `.harness/`, `.squishy/` or `.claude/` is

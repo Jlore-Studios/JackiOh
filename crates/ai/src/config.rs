@@ -686,8 +686,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-197", NO_RANKING),
 ];
 
-const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), after the last sweep (sweep-2026-12-26.md), so no sweep has dealt it yet";
-
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
 /// plays it and its worth is its Activate's use on the turn it lands; each listing so far (R6340000,
@@ -1258,8 +1256,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-216",
         "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
     ),
-    ("vaingloriousplus-001", UNJUDGED_VGP),
-    ("vaingloriousplus-003", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-001",
+        "Hard plays it: sweep-2026-12-28.md pass 1, its Activate used 5 times in 4 plays (Radiant)",
+    ),
+    (
+        "vaingloriousplus-003",
+        "Hard plays it: sweep-2026-12-28.md pass 1, 2 plays in 4 playable turns (Radiant 5 in 5, its Activate used once)",
+    ),
     (
         "vaingloriousplus-t-smoke",
         "token placed onto the backrow only (VG+ #7, #8), never played from a hand",
@@ -1946,9 +1950,9 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-151", HELD_EFFECT_ONE_ROLL),
     (
         "stinkyscapeplus-080",
-        "it exiles its caster's own deck, and when it was measured the search counted the fatigue after at \
-         nothing, so its price made Hard cast it over a winning board (R9127000's scenes); that fatigue counts \
-         since R9738000, and listing it needs its own measurement; priced once held",
+        "a cast at the root all but never changes a play: #9852's forced pairs (stats --force, games 1-400), \
+         the holder 45.5% -> 45.2%, paired -0.002 (-0.007 to +0.002), 1 decided (0–1), 2 diverged vs control \
+         e20725b2a, inconclusive (R4319000), and a listing was to be kept only on a gain; priced once held",
     ),
     (
         "stinkyscapeplus-t-tears-of-the-kwzki-tree",
@@ -2796,7 +2800,10 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-168",
         "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
-    ("vaingloriousplus-002", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-002",
+        "its Cry ranks the 219 Vainglorious cards alone (R9663090); sweep-2026-12-28.md: 14 plays, no timeout",
+    ),
 ];
 
 /// #7155: an answer that plays out no turn.
@@ -3418,6 +3425,8 @@ pub struct AiMulliganCurve {
 pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
     on: true,
     first_turn_max_cost: 1,
+    // #9853, at 1, after the mana-5 repricing: 400 games on improve-dev, 192-208, edge -0.040 (-0.108 to
+    // +0.028), 48 decided (20–28), 130 diverged vs control 63a9ad132: reverted.
     max_first_turn: 2,
     early_turn: 2,
     // #7343, at 2: 400 games on improve-dev, 200-200, edge +0.000 (+0.000 to +0.000), 0 decided (0–0),
@@ -3428,7 +3437,10 @@ pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
 
 /// R3936000: what a Tribute card's units add to its mulligan cost (`mulligan_cost`): a card that asks
 /// for X units to sacrifice costs the AI's mulligan at least X plus this, the turn after one unit a turn
-/// has laid X down. The greedy baseline's mulligan never reads it.
+/// has laid X down. The greedy baseline's mulligan never reads it. No screen can measure it (#9853): after
+/// the mana-5 repricing, 0 and 2 change a keep in 16 and 14 of improve-dev's deals 1 to 1,000, all a screen
+/// with `--extend` plays, and a deal whose keeps match is never decided, so neither reaches 20 decided
+/// (R4319000) and its scenes settle it.
 pub const AI_MULLIGAN_TRIBUTE_ALLOWANCE: i32 = 1;
 
 /// `AI_DETERMINIZE`'s shape.

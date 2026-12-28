@@ -224,11 +224,11 @@ func TestDifficulty_AMediumItemOnAClaudeAccountIsBuiltWithSonnet(t *testing.T) {
 func TestDifficulty_AHardItemTakesAStrongModelOnly(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh)
-	// Room past the Claude accounts' fifteen runs (two lanes each at night, claude-5's one,
-	// `lanes_by_cap`), so the medium models are free to refuse it.
+	// Room past the Claude accounts' nineteen runs (at night three lanes each on claude-4, claude-6,
+	// claude-7 and claude-8, claude-5's one, and two on the rest, `lanes_by_cap`), so the medium models are free to refuse it.
 	ctx = difficultyWithPool(gh, testsupport.Night, ctx.Cfg, func(p *providers.Pool) { p.MaxParallel = 20 })
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 54, "claude-7", 72, "claude-7", 73,
-		"claude-8", 74, "claude-8", 75, "claude-1", 51,
+		"claude-7", 77, "claude-8", 74, "claude-8", 75, "claude-8", 78, "claude-4", 79, "claude-6", 80, "claude-1", 51,
 		"claude-1", 55, "claude-4", 52, "claude-4", 57, "claude-6", 71, "claude-6", 76, "claude-5", 70,
 		"claude-2", 53, "claude-2", 56)
 	difficultyQueue(gh, ctx, 3, true, difficultyHard)
@@ -239,18 +239,19 @@ func TestDifficulty_AHardItemTakesAStrongModelOnly(t *testing.T) {
 
 // For medium items the lanes fill in tier order (#695): the medium models first (Muse on its four
 // lanes, #1273, agy and Codex on one each); then the Sonnet seats in usage order, once each, and
-// only then their second lanes: at night each account has two in force by its 5-hour cap
-// (`lanes_by_cap`, #2748) but claude-5, whose 40% gives it one; with every account's room level,
+// only then their second and third lanes: at night each account has two in force by its 5-hour cap
+// (`lanes_by_cap`, #2748), claude-4, claude-6, claude-7 and claude-8 three (#9822), and claude-5, whose 40%
+// gives it one, one; with every account's room level,
 // the load balancer gives the next run to one holding the fewest (`plan.balance`); claude-2
 // builds only after all of them (`build_last`), and the tests' own subscription (`Lite`) last, on its
 // one lane. Past that every lane is held, and the rest wait.
 func TestDifficulty_TheUsageOrder(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
-	for number := 3; number < 25; number++ {
+	for number := 3; number < 30; number++ {
 		difficultyQueue(gh, ctx, number, true)
 		ctx.Store.Update(func(s *pyjson.Object) any {
-			state.Item(s, number).Update(pyjson.New("queued_at", fmt.Sprintf("2026-09-%02dT00:00:00Z", number+5)))
+			state.Item(s, number).Update(pyjson.New("queued_at", fmt.Sprintf("2026-09-08T00:%02d:00Z", number)))
 			return nil
 		}, "state")
 	}
@@ -259,7 +260,7 @@ func TestDifficulty_TheUsageOrder(t *testing.T) {
 		difficultyReplaceProvider(p, "lite", func(lite *providers.Provider) { lite.Lanes = 1 })
 	})
 	order := []any{}
-	for range 22 {
+	for range 27 {
 		planned := flowMake(ctx)
 		if planned.Get("action") == "none" {
 			break
@@ -280,6 +281,7 @@ func TestDifficulty_TheUsageOrder(t *testing.T) {
 		{"claude-3", "sonnet"}, {"claude-7", "sonnet"}, {"claude-8", "sonnet"}, {"claude-1", "sonnet"},
 		{"claude-4", "sonnet"}, {"claude-6", "sonnet"}, {"claude-5", "sonnet"}, {"claude-3", "sonnet"},
 		{"claude-7", "sonnet"}, {"claude-8", "sonnet"}, {"claude-1", "sonnet"}, {"claude-4", "sonnet"},
+		{"claude-6", "sonnet"}, {"claude-7", "sonnet"}, {"claude-8", "sonnet"}, {"claude-4", "sonnet"},
 		{"claude-6", "sonnet"}, {"claude-2", "sonnet"}, {"claude-2", "sonnet"}, {"lite", "lite-1"}} {
 		want = append(want, []any{p[0], p[1]})
 	}
@@ -307,12 +309,12 @@ func TestDifficulty_EveryClaudeAccountBuildsAMediumItemOnSonnet(t *testing.T) {
 }
 
 func TestDifficulty_SonnetOnlyWhileClaude1OrClaude3IsOpen(t *testing.T) {
-	// claude-3, claude-7 and claude-8 full (two lanes each at night), claude-1 open and the medium
+	// claude-3 (two lanes at night), claude-7 and claude-8 (three) full, claude-1 open and the medium
 	// models off: claude-1 builds the medium item with Sonnet.
 	gh := fakes.NewFakeGitHub()
 	ctx := difficultyCtxFor(gh, difficultyCtxOpts{Machine: []string{"lite"}})
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 59, "claude-7", 72, "claude-7", 73,
-		"claude-8", 74, "claude-8", 75)
+		"claude-7", 77, "claude-8", 74, "claude-8", 75, "claude-8", 78)
 	difficultyQueue(gh, ctx, 3, true)
 	assertEqual(t, difficultySeats(flowMake(ctx))["build"], difficultySeat{"claude-1", "sonnet", "medium"})
 	// Neither open and the medium models busy: claude-2 (build_last) builds it on its Sonnet seat,
@@ -320,7 +322,7 @@ func TestDifficulty_SonnetOnlyWhileClaude1OrClaude3IsOpen(t *testing.T) {
 	gh = fakes.NewFakeGitHub()
 	ctx = difficultyCtxFor(gh, difficultyCtxOpts{Machine: testsupport.AllMachine})
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 63, "claude-7", 72, "claude-7", 73,
-		"claude-8", 74, "claude-8", 75, "claude-1", 51,
+		"claude-7", 77, "claude-8", 74, "claude-8", 75, "claude-8", 78, "claude-4", 79, "claude-6", 80, "claude-1", 51,
 		"claude-1", 64, "claude-4", 52, "claude-4", 65, "claude-6", 71, "claude-6", 76, "claude-5", 70,
 		"agy", 53)
 	ctx = difficultyWithPool(gh, testsupport.Night, ctx.Cfg, func(p *providers.Pool) {
@@ -340,7 +342,7 @@ func TestDifficulty_Claude2BuildsAMediumItemBeforeTheLastSubscription(t *testing
 		p.MaxParallel, p.MachineParallel = 20, 20
 	})
 	difficultyBusy(gh, ctx, "claude-3", 50, "claude-3", 57, "claude-7", 72, "claude-7", 73,
-		"claude-8", 74, "claude-8", 75, "claude-1", 51,
+		"claude-7", 77, "claude-8", 74, "claude-8", 75, "claude-8", 78, "claude-4", 79, "claude-6", 80, "claude-1", 51,
 		"claude-1", 58, "claude-4", 52, "claude-4", 59, "claude-6", 71, "claude-6", 76, "claude-5", 70,
 		"agy", 53, "muse", 54, "muse", 56, "muse", 60, "muse", 61, "gpt", 55)
 	difficultyQueue(gh, ctx, 3, true, difficultyMedium)

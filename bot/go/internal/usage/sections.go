@@ -1285,7 +1285,7 @@ func (d *drawing) suggestions() []string {
 		"when it was hit with work queued in at least %s of its sessions over %d days (at least %d) and no reading "+
 		"rose outside the bot's runs; a 5-hour cap or the lanes should come down when the last %d days' trend "+
 		"takes the week past its weekly cap before its reset; two lanes may be too many when %d sessions in %d "+
-		"days went more than `LastHourSlack` (%s) past the cap with two runs going; `start_headroom` may "+
+		"days went more than `LastHourSlack` (%s) past the cap with two or more runs going; `start_headroom` may "+
 		"be too small when more than %s of the runs started inside it (at least %d) were cut off within %s "+
 		"minutes; `last_hour` is wasted when %d sessions let its lift go unused with work queued; `hold_minutes` "+
 		"needs moving when holds (at least %d) last longer than a handoff's wait or more than %s run out; the plan "+

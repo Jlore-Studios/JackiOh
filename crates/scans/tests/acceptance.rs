@@ -104,6 +104,8 @@
 //!  - Seeded folds (#9846): every end-to-end spec that seeds a hotseat game, by `seedGame` or by a
 //!    `SEEDING_HELPERS` helper, folds one with `replayCheck` or is in `SPECS_WITH_NO_FOLD` with its
 //!    reason (CLAUDE.md rule 15).
+//!  - Frame probe (#9875): `e2e/scripts/frame-probe.sh` rebuilds the root's `target/release/jackioh`,
+//!    which spec 50 folds with, before the client, and builds nothing on a busy port.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -12508,5 +12510,85 @@ fn e2e_seeded_spec_scan_finds_a_missing_fold() {
             "unseeded.cy.ts: stale exemption",
             "gone.cy.ts: stale exemption",
         ]
+    );
+}
+
+/// Runs scripts/frame-probe.sh with stub tools, `CARGO_TARGET_DIR` set elsewhere and a stale
+/// `jackioh` in the checkout: the stub `cypress run` fails unless a build replaced it.
+#[test]
+fn frame_probe_builds_the_jackioh_binary_its_spec_folds_with() {
+    let tmp = TempRepo::new();
+    tmp.write(
+        "checkout/e2e/scripts/frame-probe.sh",
+        &fs::read_to_string(repo().join("e2e/scripts/frame-probe.sh")).expect("frame-probe.sh reads"),
+    );
+    tmp.write("checkout/target/release/jackioh", "stale\n");
+    let stubs = [
+        (
+            "cargo",
+            "echo \"cargo $*\" >>\"$STUB_LOG\"\ndir=${CARGO_TARGET_DIR:-target}\nwhile [ $# -gt 0 ]; do\nif [ \"$1\" = --target-dir ]; then dir=$2; fi\nshift\ndone\nmkdir -p \"$dir/release\" && echo fresh >\"$dir/release/jackioh\"\n",
+        ),
+        (
+            "pnpm",
+            "echo \"pnpm $*\" >>\"$STUB_LOG\"\ncase \" $* \" in\n*\" cypress run \"*) grep -qx fresh ../target/release/jackioh ;;\nesac\n",
+        ),
+        ("curl", "exit 0\n"),
+        (
+            "lsof",
+            "if [ -n \"${STUB_HOLDER:-}\" ]; then echo \"$STUB_HOLDER\"; fi\n",
+        ),
+    ];
+    for (name, body) in stubs {
+        tmp.write(&format!("bin/{name}"), &format!("#!/bin/sh\n{body}"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let stub = tmp.path().join("bin").join(name);
+            fs::set_permissions(stub, fs::Permissions::from_mode(0o755)).expect("a stub runs");
+        }
+    }
+    let log = tmp.path().join("stub.log");
+    let probe = |holder: &str| {
+        fs::write(&log, "").expect("a fresh stub log");
+        let path = format!(
+            "{}:{}",
+            tmp.path().join("bin").display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        let out = Command::new("sh")
+            .arg(tmp.path().join("checkout/e2e/scripts/frame-probe.sh"))
+            .env("PATH", path)
+            .env("STUB_LOG", &log)
+            .env("STUB_HOLDER", holder)
+            .env("CARGO_TARGET_DIR", tmp.path().join("elsewhere"))
+            .output()
+            .expect("sh runs");
+        (out, fs::read_to_string(&log).expect("the stub log reads"))
+    };
+
+    let (out, calls) = probe("");
+    assert!(
+        out.status.success(),
+        "the probe failed: {}\n{calls}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let at = |needle: &str| {
+        calls
+            .lines()
+            .position(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("no `{needle}` call:\n{calls}"))
+    };
+    let native = at("cargo build --release -p jackioh-tools");
+    let client = at("build:e2e");
+    assert!(
+        native < client && client < at("cypress run"),
+        "out of order:\n{calls}"
+    );
+
+    let (out, calls) = probe("4321");
+    assert_eq!(out.status.code(), Some(2), "a busy port:\n{calls}");
+    assert!(
+        !calls.contains("cargo ") && !calls.contains("build:e2e"),
+        "a busy port still built:\n{calls}"
     );
 }
