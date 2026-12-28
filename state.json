@@ -68229,12 +68229,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9889": {
-        "at": "2026-12-28T11:34:26Z",
-        "why": "Confirmed 61 needs the server (freeAccount/reseed/enqueue/wsPlayer at 61-formats.cy.ts:45-69) and 65 does (reseed/stockPuzzles at 65-puzzles.cy.ts:35-36 with the Needs row calling it networked) while e2e/README.md:45 omits both, so the one-line fix plus small scans check follows #7631."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
@@ -68286,7 +68281,8 @@
       "2026-12-28T09:51:23Z",
       "2026-12-28T09:51:23Z",
       "2026-12-28T11:27:22Z",
-      "2026-12-28T11:27:22Z"
+      "2026-12-28T11:27:22Z",
+      "2026-12-28T11:34:28Z"
     ],
     "decided": [
       {
