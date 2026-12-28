@@ -38077,7 +38077,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T03:24:08Z",
       "issue": 9780,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9552726d4d174723ddd5b4ae64259dd46cc3c32a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
