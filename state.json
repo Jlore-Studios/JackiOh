@@ -1631,16 +1631,26 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/battlegrounds/ShopScreen.tsx",
+            "apps/web/src/battlegrounds/screens.test.tsx",
+            "crates/run/src/battlegrounds/shop.rs"
+          ],
+          "from": "8bc95fbd1d996ea870b17b053f9952d016f13eb9",
+          "main": "f36a530b2d9647f45e4a3c3ec555f54c59ffa5fb"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52395704923",
+            "run": "52399127202",
             "tier": "strong"
           }
         ],
-        "sha": "8bc95fbd1d996ea870b17b053f9952d016f13eb9",
+        "sha": "ff56cd93f34e8a4250a2122f33b65dcb279c2c26",
         "tiers": {
           "claude": "strong"
         }
