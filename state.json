@@ -40043,18 +40043,26 @@
       "taken_asks": []
     },
     "9849": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
       "owner": "muse-2",
       "owner_since": "2026-12-28T08:55:29Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T08:55:46Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:243deb78-1798448487",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T09:01:56Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "9850": {
       "failures": 0,
@@ -40230,9 +40238,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T09:01:14Z",
+    "at": "2026-12-28T09:01:56Z",
     "url": "",
-    "what": "spot-check #9818 on claude-6"
+    "what": "build #9849 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T08:45:15Z",
