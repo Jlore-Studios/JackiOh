@@ -2776,10 +2776,16 @@
       "asks": [],
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-28T18:44:01Z",
       "owner_why": "it took it up",
+      "paused": {
+        "at": "2026-12-28T20:37:41Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_at": "2026-12-28T18:44:50Z",
       "pending_by": "jgoetzmann",
       "pending_request": true,
@@ -2788,11 +2794,13 @@
       "planned_by_id": "claude-6",
       "planned_tier": "strong",
       "provider": "claude-6",
+      "round_tier": "strong",
       "run_id": "52360987265",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T18:44:01Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "10042": {
       "failures": 0,
