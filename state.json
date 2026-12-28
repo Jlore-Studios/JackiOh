@@ -40499,18 +40499,14 @@
     "what": "revise #9840 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-28T07:40:39Z",
+    "at": "2026-12-28T08:10:26Z",
     "notes": [
-      "delivered review #9805 on claude-1 (run 52247270797): approved",
-      "delivered review #9834 on claude-3 (run 52247149747): approved",
-      "delivered build #9828 on claude-7 (run 52245593746): built",
-      "delivered build #9831 on muse-3 (run 52245328736): built",
-      "started review #9842 on muse-3 (run 52251643463)",
-      "started review #9841 on claude-7 (run 52251767349)",
-      "started review #9805 on claude-3 (run 52251889246)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9815 behind #9793 and #9813 (`crates/ai/src/config.rs`, `crates/ai/README.md`), until 02:45 at most; #9816 behind #9793 and #9834 (`crates/tools/src/main.rs`, `crates/tools/README.md`, `crates/ai/README.md`), until 02:31 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (83 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #9840 on claude-3 (run 52253119394): reviewed",
+      "delivered build #9598 on claude-8 (run 52239066565): built",
+      "started review #9843 on claude-8 (run 52254687318)",
+      "started revise #9840 on claude-3 (run 52254818650)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9815 behind #9793 (`crates/ai/README.md`), until 02:45 at most; #9816 behind #9793 (`crates/ai/README.md`), until 02:31 at most",
+      "runner gate: started 0 of 1 waiting run(s); run 52254693422 on main: could not approve it (POST /repos/Jlore-Studios/JackiOh/actions/runs/52254693422/pending_deployments: HTTP 422: Validation Failed); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -41225,7 +41221,7 @@
     "52254687318": "2026-12-28T08:14:21Z",
     "52254818650": "2026-12-28T08:15:12Z"
   },
-  "loop_tick": "2026-12-28T07:40:39Z",
+  "loop_tick": "2026-12-28T08:10:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
