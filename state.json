@@ -48145,9 +48145,15 @@
     "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-28T22:36:46Z",
+    "at": "2026-12-28T22:45:29Z",
     "notes": [
-      "runner gate: started 0 of 16 waiting run(s); 16 wait for room (110 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10074 on muse-3 (run 52400373103): approved",
+      "found the run of #10076: 52401982740",
+      "started review #10074 on claude-7 (run 52402537212)",
+      "started suggest on muse-3 (run 52402694738)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10064 behind #10010, #10020, #10025, #10030, #10035, #10040 (being built now), #10041 (being built now), #10044, #10048, #10051, #10068, #10069 and #10071 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/game/placeWords.test.ts`, `apps/web/src/i18n/es.json`), until 18:04 at most; #10065 behind #10041 (being built now), #10048 and #10068 (`apps/web/src/game/Prompt.tsx`, `apps/web/src/test/touchTitles.registry.ts`), until 18:04 at most",
+      "#10076: typed it Task",
+      "runner gate: started 0 of 18 waiting run(s); 18 wait for room (72 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48870,7 +48876,7 @@
     "52402537212": "2026-12-28T22:49:44Z",
     "52402694738": "2026-12-28T22:50:44Z"
   },
-  "loop_tick": "2026-12-28T22:36:46Z",
+  "loop_tick": "2026-12-28T22:45:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
