@@ -1086,7 +1086,7 @@ pub fn summon_copy_with(with: SummonCopyWithArgs) -> Effect {
         if source.zone.z() != ZoneName::Field {
             return;
         }
-        summon_copy_ridden(ctx, &source, &with);
+        summon_copy_ridden(ctx, &source, &with, false);
     })
 }
 
@@ -1111,31 +1111,19 @@ pub fn summon_mirror(args: SummonMirrorArgs) -> Effect {
         let Some(source) = instance_of(ctx, &args.of).filter(|card| card.zone.z() == ZoneName::Field) else {
             return;
         };
-        let Some(row) = row_of(card_type_of(ctx.state, &source)) else {
-            return;
+        let with = SummonCopyWithArgs {
+            copy: SummonCopyArgs {
+                of: args.of.clone(),
+                player: None,
+                lane: None,
+                stack: None,
+                vanilla: None,
+                granted_keywords: None,
+            },
+            radiant: args.radiant,
+            stats: None,
         };
-        let player = ctx.controller;
-        let at = SummonPlacement::default();
-        let flies = summon_flies(ctx.state, &source);
-        let giga = crate::giga::enters_giga(ctx.state, &source);
-        let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, giga) else {
-            return;
-        };
-        let copying = SummonCopyArgs {
-            of: args.of.clone(),
-            player: None,
-            lane: None,
-            stack: None,
-            vanilla: None,
-            granted_keywords: None,
-        };
-        let mut copy = clone_of(ctx, &source, player, &copying);
-        if args.radiant == Some(true) {
-            copy.radiant = true;
-        }
-        copy.memory
-            .insert(MIRROR_OF_KEY.to_string(), Value::String(source.id.clone()));
-        summon_onto(ctx, &mut copy, &slot, &at, None, stands);
+        summon_copy_ridden(ctx, &source, &with, true);
     })
 }
 
@@ -1146,10 +1134,16 @@ pub(crate) fn summon_copy_of(ctx: &mut EffectContext<'_>, source: &CardInstance,
         radiant: None,
         stats: None,
     };
-    summon_copy_ridden(ctx, source, &with);
+    summon_copy_ridden(ctx, source, &with, false);
 }
 
-fn summon_copy_ridden(ctx: &mut EffectContext<'_>, source: &CardInstance, with: &SummonCopyWithArgs) {
+/// `mirrored`: the copy remembers its original (R9663142).
+fn summon_copy_ridden(
+    ctx: &mut EffectContext<'_>,
+    source: &CardInstance,
+    with: &SummonCopyWithArgs,
+    mirrored: bool,
+) {
     let args = &with.copy;
     let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
     let Some(row) = row_of(card_type_of(ctx.state, source)) else {
@@ -1169,6 +1163,10 @@ fn summon_copy_ridden(ctx: &mut EffectContext<'_>, source: &CardInstance, with: 
     copy.radiant |= with.radiant == Some(true);
     if let Some(stats) = with.stats {
         super::health::write_set_stats(ctx.state, &mut copy, stats);
+    }
+    if mirrored {
+        copy.memory
+            .insert(MIRROR_OF_KEY.to_string(), Value::String(source.id.clone()));
     }
     summon_onto(ctx, &mut copy, &slot, &at, None, stands);
 }
