@@ -310,6 +310,9 @@ mod tests {
                 let mut s = used(cost, Field::RunicInscriptions, plain(), plain());
                 let offered = s.prompt_modes();
                 assert_eq!(offered.len(), DISCOVER_OPTIONS as usize);
+                // R9722000: drawn on the face they are given.
+                let shown = &s.state().pending.as_ref().expect("the Discover").options;
+                assert!(shown.iter().all(|option| option.radiant == (tier == 2).then_some(true)));
                 s.answer(pick::mode(&offered[0]));
                 let added = s.hand(P1).pop().expect("the Spell");
                 assert_eq!(def_of(Some(s.state()), &added.def_id).type_, CardType::Spell);

@@ -311,6 +311,7 @@ fn effects_of(ctx: &EffectContext<'_>, option: CraftFieldOption, tier: usize) ->
             "step": RUNIC_STEP,
             "query": { "type": "Spell" },
             "prompt": if last { "Discover a Radiant Spell" } else { "Discover a Spell" },
+            "radiant": last,
         })))],
         // §3.2, R33: only a permanent can be summoned.
         CraftFieldOption::ShiningMoonlight => vec![summon_random(json_as(json!({

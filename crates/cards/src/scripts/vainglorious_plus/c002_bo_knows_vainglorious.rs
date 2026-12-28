@@ -24,6 +24,7 @@ fn bo(radiant: bool) -> Script {
                 } else {
                     "Discover the perfect Vainglorious card"
                 },
+                "radiant": radiant,
             }));
             // A function, as Core #97's: ranked for the state the Discover meets.
             discover.query_fn = Some(Arc::new(move |at| {
