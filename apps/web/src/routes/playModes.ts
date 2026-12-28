@@ -206,6 +206,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
     },
   ];
   if (!signedIn) return solo;
+  // R9959000: Best of 1, All random and Battlegrounds come first in Online, Conquest after them.
   const queue = (id: "bo1" | "bo3" | "random", line: string, needs: string | null, go: string): PlayCard => ({
     id,
     group: "online",
@@ -220,12 +221,6 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
   });
   return [
     queue("bo1", t("One game, ranked"), t("One saved deck"), t("Choose a deck")),
-    queue(
-      "bo3",
-      t("Win once with each of {count} decks", { count: formatNumber(LOADOUT_DECKS) }),
-      t("A trio of decks"),
-      t("Choose a trio"),
-    ),
     queue("random", t("Both players get a random deck"), null, t("Play")),
     ...(battlegrounds
       ? [
@@ -243,6 +238,12 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
           },
         ]
       : []),
+    queue(
+      "bo3",
+      t("Win once with each of {count} decks", { count: formatNumber(LOADOUT_DECKS) }),
+      t("A trio of decks"),
+      t("Choose a trio"),
+    ),
     {
       id: "daily",
       group: "online",

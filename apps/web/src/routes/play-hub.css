@@ -128,7 +128,8 @@
   list-style: none;
 }
 
-/* Past a phone's width the plaques stand two to a row, and from 900 px the picked one's details stand beside them. */
+/* Past a phone's width the plaques stand two to a row, and from 900 px the picked one's details stand beside them. Best
+   of 1, All random and Battlegrounds are the first three of Online (R9959000). */
 @media (min-width: 601px) {
   .tavern.play-screen.play-hub .play-group__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -60,6 +60,19 @@ describe("R3729000 the Play hub's catalog", () => {
     ]);
   });
 
+  it("R9959000 Online is Best of 1, All random, Battlegrounds, then Conquest, and without Battlegrounds the rest keep that order", () => {
+    const open = playCards({ signedIn: true, dailyWaiting: 0, battlegrounds: true });
+    const closed = playCards({ signedIn: true, dailyWaiting: 0, battlegrounds: false });
+    expect(open.filter((card) => card.group === "online").map((card) => card.id)).toEqual([
+      "bo1",
+      "random",
+      "battlegrounds",
+      "bo3",
+      "daily",
+    ]);
+    expect(closed.map((card) => card.id)).toEqual(open.map((card) => card.id).filter((id) => id !== "battlegrounds"));
+  });
+
   it("R9987000 every card has a name, a word for its button and a testid of its own, and what it need not say is left out", () => {
     for (const card of signedIn) {
       expect(card.name, card.id).not.toBe("");
@@ -174,8 +187,8 @@ describe("R3729000 the Play hub's catalog", () => {
   it("R3729000 each card does what its group says: an Online card queues its mode, the rest link or open the lobby", () => {
     expect(signedIn.filter((card) => card.group === "online" && card.id !== "daily").map((card) => card.action)).toEqual([
       { kind: "queue", mode: "bo1" },
-      { kind: "queue", mode: "bo3" },
       { kind: "queue", mode: "random" },
+      { kind: "queue", mode: "bo3" },
     ]);
     expect(byId(signedIn, "lobby").action).toEqual({ kind: "lobby" });
     expect(byId(signedIn, "daily").action).toEqual({ kind: "link", href: paths.daily });

@@ -28,6 +28,7 @@
 - [BG17. The switch, and opening](#bg17-the-switch-and-opening)
 - [BG18. The parts](#bg18-the-parts)
 - [BG19. Out of scope](#bg19-out-of-scope)
+- [BG20. Parity with All random and Best of 1](#bg20-parity-with-all-random-and-best-of-1)
 
 ## BG0. The mode in one page
 
@@ -99,7 +100,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
 - Going up a tier costs 1 less for each round you wait. Tier 6 is the top. Players read "tier up", never "upgrade", which is the old word for Buff (R1320).
 - **One pool.** The whole lobby draws Units from the same copies, whatever its size. Sold Units go back, a
-  Radiant copy as three; a dead player's Units go back too. Spells and backrow cards are not limited.
+  Radiant copy as the copies it took from the pool (a Created one took none); a dead player's Units go back too. Spells and backrow cards are not limited.
 - Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between
   lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
 
@@ -116,9 +117,10 @@ The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battleg
   keywords: both are read from the card, so a card reworded in the card game is reworded here. A copy fails a test.
 - **A Cry** happens when the Unit is played from hand in the shop, never in combat, and is written as shop rules.
 - **Tribes.** Five, all in every game, plus tribeless Units: see the content files for the lists.
-- **Radiant copies.** Three copies of a Unit across your hand and board fuse at once into its Radiant copy: twice
-  the entry's stats, plus every lasting buff the three had, on its Radiant face. Playing it finds a Unit: pick 1
-  of 3 from the tier above yours (6 at most), fixed when the copy was made. Radiant copies never fuse again.
+- **Radiant copies.** Three copies of a Unit across your hand and board, Created ones and tokens too, fuse at once
+  into its Radiant copy: twice the entry's stats, plus every lasting buff the three had, on its Radiant face.
+  Playing it finds a Unit: pick 1 of 3 from the tier above yours (6 at most), fixed when the copy was made.
+  Radiant copies never fuse again.
 
 **Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
 `bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
@@ -210,6 +212,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - It reads what `bg_view` gives its seat and nothing more, so it knows what a person there would.
 - Five strengths, 1 to 5: one policy with less noise and more care as it rises, never other rules. `cargo jackioh battlegrounds sim` plays lobbies of bots and
   reports places by strength, hero, augment and Unit, which is how the numbers are tuned.
+- The report opens with the cards and comps that place better or worse than chance explains, each held against seats of the same strength, tavern tier and round (#9955).
+  `--save` keeps a run's games and `cargo jackioh battlegrounds add` reports several as one. A card the bots play badly looks weak there, so a weak row is a question before it is a finding.
 - A person who leaves is played by a bot of middle strength (3) from the next shop on; their place still counts as theirs.
 
 ## BG12. Ranked, the rating and the leaderboard
@@ -290,4 +294,31 @@ them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating, guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+
+## BG20. Parity with All random and Best of 1
+
+For now Battlegrounds has the same priority as the 1v1 card game (spec §1). This table is what All random and Best of 1 have that
+Battlegrounds lacks or does less well, as of 2026-12-28 (#9959). A **gap, no issue known** has no issue named in the
+repository or in #9959; the second pass (#9940) has parts that are not listed here, so look through them before
+opening an issue.
+
+| Area | All random and Best of 1 | Battlegrounds (evidence) | Verdict |
+| --- | --- | --- | --- |
+| Learning the mode | A tutorial of five lessons at `/tutorial` (§9.10) | One page of rules, `apps/web/src/battlegrounds/HowToPlay.tsx` | Gap, no issue known |
+| Quests, sets and proficiency | Games move them | A game moves none (R9259002, which leaves quests of its own open; BG19) | Gap, no issue known |
+| Jlore and XP | Paid by the ladder | A ranked game pays at the ladder's rates under the same daily cap (R9259002, `crates/shared/src/economy/rewards.rs`) | Level |
+| Profile and match history | `/account` lists past games (`apps/web/src/routes/account.tsx`) | `/account` has none; a player's last ranked games are only in the Yours tab (`apps/web/src/battlegrounds/YourStatistics.tsx`) | Gap, no issue known |
+| Replays | `/replays`, and shares with friends | No replay screen (`apps/web/src/routes/replays.tsx`), and a finished game is deleted after `GAME_RECORD_RAW_RETENTION_DAYS` (R9259005) | Gap, no issue known |
+| Friends: invites and presence | A private lobby and a direct challenge | A custom lobby's members invite friends (R9258000) and a friend reads as in a game (R9256005, `friendGroups.test.ts`), but no friend can be challenged straight from the Friends page (`crates/server/src/social/challenges.rs`) | Gap, no issue known |
+| Chat and emotes in a game | Emotes at the table (`apps/web/src/emotes/`) | `BattlegroundsScreen.tsx` draws none | Gap, no issue known |
+| Spectating | Friends watch a live game | None (BG19) | Gap, issue #9939 |
+| Reconnecting | The seat waits and the player comes back | The player comes back, a bot playing meanwhile (R9256001), and a restarted server plays the lobby on (R9256002; `BattlegroundsRoute.test.tsx`, `online.test.ts`, `crates/server/tests/actor/battlegrounds.rs`) | Level. The bot is a difference that should stay: seven other players are not made to wait |
+| Statistics | Card statistics, with the gather lane behind them | Public and personal figures (R9259001, R9259003); no gather lane (BG19) | Difference that should stay: the mode's balance is tuned by its own simulator (BG3, `crates/tools/src/battlegrounds.rs`) |
+| The hub card | Rank, expected wait and "Last used" | None of the three: `PlayHub.tsx` draws them for queue cards only, and the mode's rating is a number on its door (R9257001) | Gap, no issue known (the wait and "Last used") |
+| Phone layout | Held by the e2e specs | `e2e/cypress/e2e/66-battlegrounds.cy.ts` checks every menu size and a phone held sideways | Level |
+| Client error reports | A browser crash is reported by its screen | The same, with the lobby's and game's ids taken out (`ID_ROUTES`, `apps/web/src/net/clientErrors.ts`) | Level |
+| Server alerts | A panic on a live action raises `bug.found` | Unusual rejections, the sweeper and the purge alert (`crates/server/src/alerts.rs`), but `battlegrounds.step.panicked`, `.save.failed` and `.voided` are only logged (`actor.rs`, `registry.rs`) | Gap, no issue known |
+| Admin dashboard | Peaks and daily figures count the games | `crates/server/src/admin/peaks.rs` counts matches and co-op games, and `daily.rs` reads `public.matches`: neither counts Battlegrounds | Gap, no issue known |
+| Tests on every pull request | Rust and web tests, and e2e smoke specs that play them | Rust and web tests; specs 66 and 68 are not smoke specs and run only when `e2e/scripts/spec-map.json` maps the change to them | Gap, no issue known |
+| Daily tests | Sweeps and the full e2e run | Whole-lobby sweeps (`crates/tools/src/battlegrounds.rs`, `crates/run/src/battlegrounds/walk_tests.rs`) and specs 66 and 68 in the full e2e run | Level |

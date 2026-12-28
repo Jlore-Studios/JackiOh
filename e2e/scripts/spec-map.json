@@ -920,6 +920,13 @@
       "e2e/support/evidence.ts",
       "e2e/support/layout.ts"
     ],
+    "battlegrounds-heroes.cy.tsx": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/battlegrounds/portraits/",
+      "apps/web/src/emotes/",
+      "e2e/support/evidence.ts",
+      "e2e/support/pixels.ts"
+    ],
     "battleship.cy.tsx": [
       "apps/web/src/game/",
       "apps/web/src/test/",
@@ -1439,6 +1446,7 @@
     "landing-and-code-field.cy.tsx": [
       "apps/web/index.html",
       "apps/web/src/auth/",
+      "apps/web/src/battlegrounds/",
       "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",

@@ -3838,6 +3838,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
         crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
     ),
+    // R767000, R9067000: Radiant Midas's Touch made no later play Radiant, only the permanents its watch reached.
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:radiant-midas-s-touch-reaches-the-spells-you-play-later",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9067,
+    ),
     (
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-iv",
