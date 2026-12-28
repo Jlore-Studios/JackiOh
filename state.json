@@ -43389,6 +43389,13 @@
     "9924": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T15:15:56Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "One predicate plus one test in crates/run only: no engine rules, AI, cross-crate design, migration, or 40-file scope, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
