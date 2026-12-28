@@ -53,7 +53,8 @@ pub const AI_SKILL_MAX: f64 = 1.0;
 /// the highest of #2214's plan that ends a turn with a card it can play under half as often as the random
 /// policy. 3.0's screen (R7673000): skill screen at 0.5 on improve-dev, 400 games, 202-198, edge
 /// +0.010 (-0.071 to +0.091), 68 decided (35–33), 192 diverged vs control eafea15c8 with #7673's
-/// tooling: reverted.
+/// tooling: reverted. Again after the mana-5 repricing (50ea26e06, #9772): 400 games, 210-189-1, edge
+/// +0.053 (-0.027 to +0.132), 67 decided (38–28), 192 diverged vs control a7aa5fb5f: reverted.
 pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
 /// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
