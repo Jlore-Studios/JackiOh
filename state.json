@@ -36236,6 +36236,13 @@
     "9756": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T01:09:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one crate (crates/server) plus its spec and docs, about 15 files, no migration, no engine or AI change, and no contract another app must agree on"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
