@@ -38195,6 +38195,13 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 9783,
       "stop_requested": false
+    },
+    "9796": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T03:36:46Z",
+      "issue": 9782,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
