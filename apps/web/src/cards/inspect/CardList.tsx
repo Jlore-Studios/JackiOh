@@ -521,7 +521,7 @@ function CardListSheetEager({
               </div>
               <Printed face={opened} />
             </TermTips>
-            <Glossary entries={opened.glossary} />
+            <Glossary entries={opened.glossary} chinese={opened.chinese} />
           </div>
         )}
 
@@ -740,7 +740,7 @@ function CardListSheetLazy({
               </div>
               <Printed face={opened} />
             </TermTips>
-            <Glossary entries={opened.glossary} />
+            <Glossary entries={opened.glossary} chinese={opened.chinese} />
           </div>
         )}
 

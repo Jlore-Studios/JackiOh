@@ -204,7 +204,7 @@
   font-family: var(--font-display);
   font-size: max(var(--type-xs), 14cqw);
   font-weight: var(--weight-bold);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   text-align: center;
   overflow-wrap: break-word;
 }
@@ -215,7 +215,7 @@
   overflow: hidden;
   color: var(--tavern-text-dim);
   font-size: max(var(--type-xs), 10cqw);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   text-align: center;
 }
 

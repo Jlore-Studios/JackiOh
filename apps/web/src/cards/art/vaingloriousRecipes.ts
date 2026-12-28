@@ -1,12 +1,12 @@
 // R5865552: the held Vainglorious set's placeholder art, one scene recipe per entry, drawn through the procedural painter
 // as Infinite Assault's (R4577009), Felinors vs Humans' (R5264000) and Stinkyscape++'s (#5689) are (ART.md): an arena's
 // item shop and heroes in Classic's storybook look. An Item stands on the shop counter as its kind (`ITEM_DETAILS`), a
-// hero holds a lane, a spell bursts over it, a field is the arena, a trap a ward in the brush; a Legendary or Mythic adds
+// unit holds a lane (a Heroic one has a scene of its own, `VAINGLORIOUS_HERO_SCENES`), a spell bursts over it, a field is the arena, a trap a ward in the brush; a Legendary or Mythic adds
 // a set piece (`setPiece`) to clear its floor. Nothing turns and nothing is gold (Radiant's). Only `VAINGLORIOUS_PREFIX`
 // ids are keys, so no shipped picture moves (R503). The table runs in card order, tokens after their card.
 
 import { hashId, round2, seededRandom } from "./hash.ts";
-import type { PaletteName, SceneLayer, ScenePlacement, SceneRecipe } from "./scene.ts";
+import type { FigureRecipe, PaletteName, SceneLayer, ScenePlacement, SceneRecipe } from "./scene.ts";
 import type { SceneryPartId } from "./sceneKit.ts";
 
 export const VAINGLORIOUS_PREFIX = "vainglorious-";
@@ -84,13 +84,13 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-035", "hero", "legendary", { prop: "beast" }], // Grumpjaw
   ["vainglorious-036", "hero", "legendary", { prop: "soldier" }], // Tanyay
   ["vainglorious-037", "hero", "plain", { prop: "soldier" }], // Ardan
-  ["vainglorious-038", "hero", "mythic", { prop: "beast" }], // Miho
+  ["vainglorious-038", "hero", "mythic"], // Miho
   ["vainglorious-039", "hero", "plain", { prop: "lantern" }], // Coldlight Joracle
   ["vainglorious-040", "hero", "legendary", { prop: "dragon" }], // Alpha
   ["vainglorious-041", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "ray-gun" }], // Flare Gun
   ["vainglorious-042", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "crown" }], // Storm Crown
   ["vainglorious-043", "shop", "plain", { ...ITEM_DETAILS["Utility-Item"], prop: "ice-cube" }], // Shiversteel
-  ["vainglorious-044", "hero", "legendary", { prop: "beast" }], // Catherine
+  ["vainglorious-044", "hero", "legendary"], // Catherine
   ["vainglorious-045", "hero", "plain", { prop: "dragon" }], // Twilight Drake
   ["vainglorious-046", "hero", "plain", { prop: "dragon" }], // Midnight Drake
   ["vainglorious-047", "hero", "plain", { prop: "dragon" }], // Sunrise Drake
@@ -118,7 +118,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-066", "hero", "plain", { prop: "soldier" }], // Baron
   ["vainglorious-067", "hero", "plain", { prop: "soldier" }], // Vox
   ["vainglorious-068", "hero", "plain", { prop: "soldier" }], // Angry Alex
-  ["vainglorious-069", "hero", "mythic", { prop: "beast" }], // Yates
+  ["vainglorious-069", "hero", "mythic"], // Yates
   ["vainglorious-070", "field", "plain", { prop: "cog" }], // Windmill
   ["vainglorious-071", "hero", "plain", { prop: "soldier" }], // Mr. Wide
   ["vainglorious-072", "hero", "plain", { prop: "soldier" }], // Ringo
@@ -162,8 +162,8 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-094", "hero", "plain", { prop: "beast" }], // Phinn
   ["vainglorious-095", "spell", "mythic", { prop: "portal" }], // Craft an Item
   ["vainglorious-096", "field", "mythic", { prop: "cog" }], // Hero's Journey
-  ["vainglorious-096-1", "hero", "mythic", { prop: "beast" }], // The Last Hero
-  ["vainglorious-096-2", "hero", "mythic", { prop: "beast" }], // Heir of the Last Light
+  ["vainglorious-096-1", "hero", "mythic"], // The Last Hero
+  ["vainglorious-096-2", "hero", "mythic"], // Heir of the Last Light
   ["vainglorious-097", "hero", "legendary", { prop: "beast" }], // Apex Predator Dario
   ["vainglorious-097-1", "hero", "legendary", { prop: "beast" }], // MOUSE
   ["vainglorious-097-2", "field", "mythic", { prop: "beast" }], // Mimicked Deathstalker
@@ -175,7 +175,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-103", "hero", "plain", { prop: "beast" }], // Crystal Hoarder
   ["vainglorious-104", "hero", "plain", { prop: "soldier" }], // Spell Casting Initiate
   ["vainglorious-105", "hero", "plain", { prop: "soldier" }], // High Rolling Initiate
-  ["vainglorious-106", "hero", "legendary", { prop: "beast" }], // Lyra
+  ["vainglorious-106", "hero", "legendary"], // Lyra
   ["vainglorious-107", "hero", "plain", { prop: "soldier" }], // Professor's Pet
   ["vainglorious-108", "shop", "plain", ITEM_DETAILS["Utility-Item"]], // War Treads
   ["vainglorious-109", "hero", "legendary", { prop: "beast" }], // Super Evil GIGAcorp
@@ -248,7 +248,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-173", "spell", "plain", { prop: "portal" }], // One Trick
   ["vainglorious-174", "spell", "plain", { prop: "portal" }], // Two Trick
   ["vainglorious-176", "spell", "plain", { prop: "portal" }], // Release a Beast
-  ["vainglorious-177", "hero", "legendary", { prop: "beast" }], // Malene
+  ["vainglorious-177", "hero", "legendary"], // Malene
   ["vainglorious-178", "hero", "plain", { prop: "soldier" }], // Manor Attendant
   ["vainglorious-179", "hero", "legendary", { prop: "soldier" }], // Miho Main
   ["vainglorious-180", "hero", "plain", { prop: "beast" }], // Minion Miner
@@ -317,6 +317,9 @@ const EMBLEM_RIGHT = 82;
 const EMBLEM_TOP = 28;
 const EMBLEM_SIZE = 5;
 const PROP_SPREAD: readonly [number, number] = [12, 4];
+/** Where a set piece's stars and sparks go on a Heroic scene (#10012): above and below the hero's face. */
+const HERO_STARS_Y = 9;
+const HERO_SPARKS_Y = 78;
 
 type Vary = { move(at: number): number; flip(): 1 | -1 };
 
@@ -469,34 +472,227 @@ const TEMPLATES: Readonly<Record<VgTemplate, (v: Vary, detail: VgDetail) => Draw
 };
 
 /** Over its template, a Legendary adds 20 counted shapes at the least and a Mythic 57, to clear their floors (90, 140). */
-function setPiece(layers: Layers, rank: VgRank, accent: PaletteName): Layers {
+function setPiece(layers: Layers, rank: VgRank, accent: PaletteName, hero: boolean): Layers {
   if (rank === "plain") return layers;
   if (rank === "legendary") {
     return {
       ...layers,
-      sky: [...layers.sky, { part: "stars", x: 50, y: 30, scale: 1.8 }],
+      sky: [...layers.sky, { part: "stars", x: 50, y: hero ? HERO_STARS_Y : 30, scale: 1.8 }],
       particles: [...layers.particles, { part: "motes", x: 50, y: 52, scale: 1, count: 4, spread: [30, 30], paint: accent }],
     };
   }
   return {
     ...layers,
-    sky: [...layers.sky, { part: "stars", x: 50, y: 28, scale: 2, count: 3, spread: [30, 14] }],
+    sky: [...layers.sky, { part: "stars", x: 50, y: hero ? HERO_STARS_Y : 28, scale: hero ? 1.4 : 2, count: 3, spread: [30, hero ? 4 : 14] }],
     light: [...layers.light, { part: "halo", x: 50, y: 50, scale: 2.6, paint: accent }],
     particles: [
       ...layers.particles,
       { part: "motes", x: 50, y: 50, scale: 1, count: 6, spread: [34, 36], paint: accent },
-      { part: "sparks", x: 50, y: 46, scale: 1.2, count: 3, spread: [24, 20], paint: "white" },
+      { part: "sparks", x: 50, y: hero ? HERO_SPARKS_Y : 46, scale: 1.2, count: 3, spread: [24, hero ? 10 : 20], paint: "white" },
     ],
   };
 }
+
+/**
+ * A Heroic card's own scene (#10012): its hero as a figure, and a sky, light and backdrop no other hero has, so the
+ * seven differ by more than colour. It stands in the hero template's place and keeps its rank's set piece. The light
+ * layer keeps off the face. The designs follow the cards' briefs (docs/art-direction/).
+ */
+export type VgHeroScene = Drawn & { readonly figure: FigureRecipe };
+
+export const VAINGLORIOUS_HERO_SCENES: Readonly<Record<string, VgHeroScene>> = {
+  // Miho: a swordswoman kneels in a ruined moon gate, a pair of dice stopped badly by her knee.
+  "vainglorious-038": {
+    sky: ["slate-900", "blue-800"],
+    light: { x: 50, y: 42, r: 40, paint: "sky-300", opacity: 0.34 },
+    figure: { x: 40, y: 90, scale: 1.4, pose: "pose-kneel", look: { head: "head-human", hair: "hair-long", outfit: "outfit-tunic", item: "item-longsword", skin: "red-300", cloth: "blue-800" } },
+    layers: {
+      sky: [
+        { part: "stars", x: 24, y: 18, scale: 1.2, count: 2, spread: [18, 8] },
+        { part: "moon", x: 50, y: 26, scale: 1.8 },
+      ],
+      far: [
+        { part: "ruin-wall", x: 14, y: 76, scale: 1.1 },
+        { part: "ruin-wall", x: 88, y: 78, scale: 0.9, flip: -1 },
+        { part: "moon-gate", x: 50, y: 82, scale: 2.3, paint: "stone-500" },
+      ],
+      mid: [
+        { part: "cobbles", x: 50, y: 88, paint: "slate-700" },
+        { part: "fallen-column", x: 80, y: 86, scale: 1 },
+      ],
+      subject: [{ part: "shards", x: 24, y: 82, scale: 0.9, paint: "slate-400" }],
+      near: [
+        { part: "dice", x: 73, y: 90, scale: 1.7, paint: "slate-100" },
+        { part: "tall-grass", x: 10, y: 100, scale: 1.2 },
+        { part: "pebbles", x: 90, y: 96, scale: 1.6 },
+      ],
+      light: [{ part: "light-shaft", x: 26, y: 10, scale: 0.9, paint: "sky-300" }],
+      particles: [{ part: "petals", x: 50, y: 40, scale: 0.9 }],
+    },
+  },
+  // The three Legendaries (Catherine, Lyra, Malene) stand low, their feet past the picture's foot: in hand their face is
+  // Extended art, which shows the picture from a third of the way down and lays the name banner just past its middle.
+  // Catherine: the captain of the guard swings her frost mace under the fortress wall's crimson banners.
+  "vainglorious-044": {
+    sky: ["blue-900", "slate-700"],
+    light: { x: 66, y: 34, r: 30, paint: "cyan-400", opacity: 0.34 },
+    figure: { x: 43, y: 103, scale: 1.2, pose: "pose-strike", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-layered-plate", item: "item-mace", skin: "red-300", cloth: "slate-400" } },
+    layers: {
+      sky: [{ part: "cloud", x: 70, y: 14, scale: 1.4, paint: "slate-700" }],
+      far: [
+        { part: "battlement", x: 50, y: 66, scale: 2.2 },
+        { part: "banner", x: 16, y: 56, scale: 1.7, paint: "red-600" },
+        { part: "banner", x: 87, y: 58, scale: 1.5, flip: -1, paint: "red-600" },
+      ],
+      mid: [{ part: "snowfield", x: 50, y: 86 }],
+      subject: [{ part: "flag", x: 30, y: 62, scale: 1.3, flip: -1, paint: "red-600" }],
+      near: [
+        { part: "ice-shard", x: 80, y: 94, scale: 1.8 },
+        { part: "ice-shard", x: 92, y: 98, scale: 1.3, flip: -1 },
+        { part: "ice-block", x: 11, y: 98, scale: 1.1 },
+      ],
+      light: [{ part: "burst", x: 80, y: 62, scale: 0.8, paint: "sky-300" }],
+      particles: [{ part: "snow", x: 50, y: 40, scale: 1 }],
+    },
+  },
+  // Yates: the lion-maned giant in black plate, arms wide, the three-headed flail swinging over a shattered lane.
+  "vainglorious-069": {
+    sky: ["slate-900", "red-900"],
+    light: { x: 50, y: 46, r: 40, paint: "orange-400", opacity: 0.55 },
+    figure: { x: 46, y: 95, scale: 1.35, pose: "pose-spread", look: { head: "head-human", hair: "hair-mane", outfit: "outfit-plate", item: "item-flail", skin: "red-300", cloth: "slate-800" } },
+    layers: {
+      sky: [
+        { part: "cloud", x: 26, y: 14, scale: 1.8, paint: "slate-700" },
+        { part: "lightning", x: 82, y: 18, scale: 1.3 },
+      ],
+      far: [
+        { part: "ruin-wall", x: 16, y: 68, scale: 1.3, paint: "stone-500" },
+        { part: "ruin-wall", x: 85, y: 70, scale: 1.2, flip: -1, paint: "stone-500" },
+        { part: "flames", x: 14, y: 70, scale: 1.3 },
+        { part: "flames", x: 88, y: 72, scale: 1.1 },
+      ],
+      mid: [
+        { part: "lanes", x: 50, y: 88 },
+        { part: "cracked-earth", x: 50, y: 93 },
+      ],
+      subject: [{ part: "shards", x: 20, y: 80, scale: 1.1, paint: "stone-500" }],
+      near: [
+        { part: "debris", x: 12, y: 97, scale: 1.3 },
+        { part: "splinters", x: 90, y: 94, scale: 1.6, paint: "stone-500" },
+      ],
+      light: [{ part: "streaks", x: 80, y: 78, scale: 0.8, paint: "orange-400" }],
+      particles: [{ part: "embers", x: 50, y: 60, scale: 1.2 }],
+    },
+  },
+  // The Last Hero: a gray singer in broken plate stands on the world's last page, his sword planted.
+  "vainglorious-096-1": {
+    sky: ["slate-100", "white"],
+    light: { x: 50, y: 30, r: 34, paint: "violet-300", opacity: 0.3 },
+    figure: { x: 47, y: 90, scale: 1.3, pose: "pose-hold", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-armor", item: "item-planted-sword", skin: "red-300", cloth: "slate-700" } },
+    layers: {
+      sky: [
+        { part: "paper-sheet", x: 14, y: 22, scale: 1.1, flip: -1 },
+        { part: "paper-sheet", x: 85, y: 34, scale: 0.8 },
+      ],
+      far: [{ part: "pages", x: 50, y: 44, scale: 2.2 }],
+      mid: [
+        { part: "rock-floor", x: 50, y: 88, paint: "slate-400" },
+        { part: "paper-sheet", x: 80, y: 78, scale: 1.2, flip: -1 },
+      ],
+      subject: [{ part: "echo-rings", x: 52, y: 37, scale: 1.1, paint: "violet-700" }],
+      near: [
+        { part: "splinters", x: 18, y: 92, scale: 1.5, paint: "slate-400" },
+        { part: "shards", x: 84, y: 92, scale: 1.3, paint: "slate-700" },
+      ],
+      light: [{ part: "light-shaft", x: 16, y: 12, scale: 0.8, paint: "violet-300" }],
+      particles: [{ part: "petals", x: 74, y: 56, scale: 1, paint: "slate-400" }],
+    },
+  },
+  // Heir of the Last Light: a hooded child walks an empty black plain, a small lantern the only light.
+  "vainglorious-096-2": {
+    sky: ["black", "black"],
+    light: { x: 62, y: 68, r: 34, paint: "orange-400", opacity: 0.62 },
+    figure: { x: 46, y: 90, scale: 1.1, pose: "pose-stride", look: { head: "head-human", hair: "hood", outfit: "outfit-robe", item: "item-lantern", skin: "red-300", cloth: "green-700" } },
+    layers: {
+      sky: [{ part: "stars", x: 50, y: 12, scale: 0.6 }],
+      far: [{ part: "sand", x: 50, y: 74, paint: "slate-900" }],
+      mid: [
+        { part: "cracked-earth", x: 50, y: 88 },
+        { part: "grass-tuft", x: 70, y: 90, scale: 1.4 },
+        { part: "flower", x: 76, y: 88, scale: 1.4, paint: "red-400" },
+      ],
+      subject: [{ part: "halo", x: 60, y: 72, scale: 1.4, paint: "orange-400" }],
+      near: [
+        { part: "flower", x: 30, y: 94, scale: 1.2, paint: "cyan-400" },
+        { part: "pebbles", x: 62, y: 96, scale: 1.2 },
+      ],
+      light: [{ part: "glow-chute", x: 62, y: 92, scale: 0.5, paint: "orange-400" }],
+      particles: [{ part: "motes", x: 62, y: 66, scale: 0.8, count: 2, spread: [10, 10], paint: "orange-400" }],
+    },
+  },
+  // Lyra: a silver-haired teacher hovers over a rune diagram in a marble observatory, her books in orbit.
+  "vainglorious-106": {
+    sky: ["blue-900", "violet-700"],
+    light: { x: 68, y: 42, r: 30, paint: "cyan-400", opacity: 0.36 },
+    figure: { x: 45, y: 104, scale: 1.2, pose: "pose-point", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-academic", item: "item-pointer", skin: "red-300", cloth: "violet-700" } },
+    layers: {
+      sky: [
+        { part: "stars", x: 30, y: 20, scale: 1.3, count: 3, spread: [24, 12] },
+        { part: "planet", x: 84, y: 18, scale: 0.8 },
+      ],
+      far: [
+        { part: "dome", x: 50, y: 74, scale: 2, paint: "slate-100" },
+        { part: "column", x: 11, y: 80, scale: 1.3, paint: "slate-100" },
+        { part: "column", x: 90, y: 80, scale: 1.3, paint: "slate-100" },
+      ],
+      mid: [
+        { part: "tile-floor", x: 50, y: 88, paint: "slate-400" },
+        { part: "telescope", x: 80, y: 80, scale: 1.2 },
+        { part: "rune-circle", x: 46, y: 90, scale: 1.5, paint: "cyan-400" },
+      ],
+      subject: [{ part: "orbit-trace", x: 46, y: 52, scale: 2.2, paint: "cyan-400" }],
+      near: [
+        { part: "tome", x: 29, y: 62, scale: 1.2, paint: "red-600" },
+        { part: "tome", x: 70, y: 60, scale: 1.2, paint: "green-700" },
+        { part: "tome", x: 70, y: 92, scale: 1.3, flip: -1, paint: "blue-600" },
+      ],
+      light: [{ part: "light-diagram", x: 68, y: 42, scale: 1.1, paint: "cyan-400" }],
+      particles: [{ part: "sparks", x: 68, y: 42, scale: 1, paint: "cyan-400" }],
+    },
+  },
+  // Malene: a young queen sits on her throne between two lights that disagree, ribbon on one side and shadow on the other.
+  "vainglorious-177": {
+    sky: ["slate-100", "violet-700"],
+    light: { x: 24, y: 36, r: 40, paint: "white", opacity: 0.55 },
+    figure: { x: 46, y: 102, scale: 1.45, pose: "pose-sit", look: { head: "head-human", hair: "king-crown", outfit: "outfit-split-gown", item: "item-orb", skin: "red-300", cloth: "white" } },
+    layers: {
+      sky: [{ part: "eclipse", x: 82, y: 20, scale: 1.1 }],
+      far: [
+        { part: "drapes", x: 50, y: 30, scale: 1.5, paint: "violet-700" },
+        { part: "throne", x: 48, y: 94, scale: 3, paint: "red-900" },
+      ],
+      mid: [{ part: "checker-floor", x: 50, y: 88 }],
+      subject: [{ part: "shadow-tendril", x: 80, y: 74, scale: 1.8, count: 2, spread: [6, 6], paint: "black" }],
+      near: [
+        { part: "light-ribbon", x: 18, y: 62, scale: 1.5, paint: "sky-300" },
+        { part: "shadow-tendril", x: 90, y: 92, scale: 1.4, flip: -1, paint: "slate-900" },
+        { part: "crown", x: 16, y: 92, scale: 1, paint: "slate-400" },
+      ],
+      light: [{ part: "light-shaft", x: 18, y: 14, scale: 1.1, paint: "white" }],
+      particles: [{ part: "motes", x: 76, y: 44, scale: 1, count: 3, spread: [16, 20], paint: "violet-500" }],
+    },
+  },
+};
 
 function emblemOf(id: string): NonNullable<SceneRecipe["emblem"]> {
   return { x: hashId(id) % 2 === 0 ? EMBLEM_LEFT : EMBLEM_RIGHT, y: EMBLEM_TOP, size: EMBLEM_SIZE, rotate: 0 };
 }
 
 export function vaingloriousRecipe(id: string, template: VgTemplate, rank: VgRank, detail: VgDetail = {}): SceneRecipe {
-  const drawn = TEMPLATES[template](varyFor(id), detail);
-  return { family: "classic", sky: drawn.sky, light: drawn.light, emblem: emblemOf(id), layers: setPiece(drawn.layers, rank, drawn.light.paint) };
+  const hero = Object.hasOwn(VAINGLORIOUS_HERO_SCENES, id) ? VAINGLORIOUS_HERO_SCENES[id] : undefined;
+  const drawn = hero ?? TEMPLATES[template](varyFor(id), detail);
+  const scene: SceneRecipe = { family: "classic", sky: drawn.sky, light: drawn.light, emblem: emblemOf(id), layers: setPiece(drawn.layers, rank, drawn.light.paint, hero !== undefined) };
+  return hero === undefined ? scene : { ...scene, figure: hero.figure };
 }
 
 export const VAINGLORIOUS_RECIPES: Readonly<Record<string, SceneRecipe>> = Object.fromEntries(
