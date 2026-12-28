@@ -39475,7 +39475,7 @@
       }
     },
     "9836": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -39495,16 +39495,16 @@
           "where": "crates/server/src/actor/telemetry.rs:265"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-28T08:50:29Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52259127306",
+      "run_id": "pending:91c437bb-1798447860",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-28T08:43:13Z",
+      "started_at": "2026-12-28T08:51:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40029,9 +40029,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T08:48:58Z",
+    "at": "2026-12-28T08:51:36Z",
     "url": "",
-    "what": "suggestions (server) on muse-3"
+    "what": "revise #9836 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T08:45:15Z",
