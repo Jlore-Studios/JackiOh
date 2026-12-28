@@ -39443,36 +39443,32 @@
     "9836": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T06:32:17Z",
+      "feedback_since": "2026-12-28T08:51:36Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9821,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "`replay` delegates to `replay_with_bots`, so a whole-log rebuild of a live match with no bot seat runs the walk with bot tracking on; this misses the issue's criterion 'no bot-turn work without a bot seat', and the PR body wrongly says `replay` delegates with tracking off.",
-          "evidence": "telemetry.rs:265 calls `replay_with_bots(pinned, match_row, log, dealt)`, which ends in `replay_core(.., PerPlayer::new(None, None), true)`. registry.rs:604 calls `telemetry::replay` on the `!has_bot` live path, so every accepted row there runs the bot nonce-prefix test. Only `replay_from` (telemetry.rs:276) passes `false`, so the full-log and checkpoint-tail paths are gated differently. The PR body says '`replay` / `replay_from` delegate with tracking off' and plan decision 1 asks for the same. The results are the same and the cost is one `starts_with` per row, but the stated gating is not what was built. Fix: move the `opening_state` + `Recorder::new` setup into a small private helper used by both whole-log entries, and have `replay` call `replay_core(.., PerPlayer::new(None, None), false)` (or `replay_from`).",
-          "severity": "blocking",
-          "where": "crates/server/src/actor/telemetry.rs:265"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-28T08:50:29Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52260396322",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T08:51:36Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
