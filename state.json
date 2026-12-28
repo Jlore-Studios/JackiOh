@@ -37472,9 +37472,11 @@
     "9778": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T01:52:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T02:46:14Z",
         "family": "muse",
@@ -37484,6 +37486,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the infinite-mana tray hides its crystals and names its locked and hindered state\"} -->\n- ## What changed and why\n- Pass 1 implemented the issue (infinite tray shows only \u221e with zero `.mana-crystal` nodes; otherwise the tray `title` appends `{count} locked` / `{count} hindered` via `listSeparator()` with `formatNumber` counts, plus `zh-CN.json` entries and tests). But extracting the title into `const title` and \u2026\n- Pass 2 fixes it with one registry line in [touchTitles.registry.ts](/home/runner/work/_temp/work/item-9764/apps/web/src/test/touchTitles.registry.ts): the stale mana entry became `{ file: \"game/Board.tsx\", expr: \"title\", className: \"mana\", path: \"desktop-only\", ... }`. The `className: \"mana\"` disam\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/game/touchTitles.test.ts` \u2014 7 passed (the previously failing `every registry entry still matches a title= site, at its count` is green).\n- - `pnpm --dir apps/web test src/game/woozy.test.tsx src/game/Board.test.tsx` \u2014 55 passed, including the three acceptance tests: infinite renders zero crystals with `data-infinite=\"true\"`, \u221e and title `Mana: infinite`; locked titles `Mana 3/4; 1 locked` with crystals unchanged; hindered titles `Mana\u2026\n- - `pnpm --dir apps/web typecheck` \u2014 clean (needs `NODE_OPTIONS=--max-old-space-size=12288`; the default ~2GB heap OOMs, which is environmental: free memory is plentiful and the check passes with heap).\n- - `pnpm exec eslint` on all four branch-changed files \u2014 clean. `cargo jackioh spec check` \u2014 ok (4485 rulings, 10016 proofs). `git status` shows only the registry file modified over the pass-1 commit.\n- ## Decisions made\n- - Registry-only fix instead of inlining the title expression back into JSX: smaller diff, same coverage, and the extracted `const` reads better.\n- - Path `desktop-only`, not `printed`, for the new mana entry: the mana text prints the base `current/max` (or \u221e), but the locked/hindered counts name the drawn hatch and glint marks and ride on hover only. This follows the Zone tripwire/sigil precedent (drawn marks with naming titles) and the Segme\u2026\n- - Still no `BadgeBubble`/tap wording on the tray: the issue's \"touch tap wording the tray already uses\" does not exist in the tree (verified: only `Pile` and the offer-draw control have bubbles), and adding a new touch surface would contradict \"no new visual marks\" while the acceptance criteria onl\u2026\n- ## Finding disposition\n- - **Blocking `checks` finding (web tests red): held.** The cited `touchTitles.test.ts` mismatch was a real regression from this change, fixed as described above and proven green.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9764 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9764/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: retrying meta model stream in 5000ms (attempt 2/10): rate limited (HTTP 429)"
       },
+      "interruptions": 0,
       "issue": 9764,
       "kind": "review",
       "live": "reviewing",
