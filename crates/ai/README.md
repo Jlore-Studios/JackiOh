@@ -289,7 +289,8 @@ own gaps leave the tick out (`LETHAL_WALK`), since it never ends the turn. A uni
 counts by what it leaves behind (R2424000): at the root `death_prices` prices, within `AI_DEATH_PROBE_NODES`, each live
 Death on the field and in the seat's hand (spawned first, R923001) as its controller's evaluation after
 the sandbox's destroy less after its remove (R923003), once for each controller, so each side's copy reads
-the price of its own board (R4024000); `unit_worth` adds `AI_EVAL.death` of it,
+the price of its own board (R4024000); a card fused since the root reads the sum of its ingredients' prices and one made
+Radiant its base face's (`changed_death`, R9740000); `unit_worth` adds `AI_EVAL.death` of it,
 `kill_worth` takes all of it off a kill. A Starship Piece is priced the same way, by the copy its death
 fuses into its owner's Starship, its probe after every Death's, so pieces never take a Death's nodes
 (R2566000). A card a castable Spell in the seat's hand would make a piece is priced the same
@@ -341,7 +342,11 @@ counts uses. A Field Spell's Activate that leaves it fused with another definiti
 R7405000) adds what the fused text brings on the state after the use: one firing of each of its turn hooks
 and one use of its own Activate; a use the reply leaves unplayed for its rise alone is played out for the
 price. Once used, the fused card reads an ingredient's entry in `priced_entry`, so the lines after the use keep
-the price (R7405001). A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+the price (R7405001). A card a line fuses into or makes Radiant after the root (`Prices::changed_from`, which
+finds its id and controller in `Prices::root_cards` with its former definition or face) reads in every table the
+entry it read there, then an ingredient's, nested or on the base face too; a fused one's Evolve then waits on an
+event, and its quests read the kept card's entries alone (R9740000). Every other card reads as before, so a line
+that changes none scores the same to the bit. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
 Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and

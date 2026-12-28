@@ -1234,13 +1234,9 @@ export type LandedUnit = {
 /** Issue #8515: the stand-in Unit a landing event draws, or null when it draws none (R97's sentinel). */
 export type LandedResolver = (event: LandingEvent) => UnitView | null;
 
-/** Where a landing event stands on the board it was planned for. Null when it stands nowhere there. */
-function landedPlace(base: PlayerView, event: LandingEvent): { side: Side; row: "units"; lane: number } | null {
-  if (event.type === "summoned") {
-    if (event.row !== "units") return null;
-    return { side: sideOf(base, event.player), row: "units", lane: event.lane };
-  }
-  return { side: sideOf(base, event.player), row: "units", lane: event.unitLane };
+/** Where a landing event (`landingOf`, so in a unit zone) stands on the board it was planned for. */
+function landedPlace(base: PlayerView, event: LandingEvent): { side: Side; row: "units"; lane: number } {
+  return { side: sideOf(base, event.player), row: "units", lane: event.type === "summoned" ? event.lane : event.unitLane };
 }
 
 /**
@@ -1249,20 +1245,18 @@ function landedPlace(base: PlayerView, event: LandingEvent): { side: Side; row: 
  * entry planned with no stand-in keeps the exact object it was planned against.
  */
 export function withLanded(base: PlayerView, landed: readonly LandedUnit[]): PlayerView {
-  if (landed.length === 0) return base;
   const youUnits = [...base.you.units];
   const opponentUnits = [...base.opponent.units];
-  const kept: LandedUnit[] = [];
+  let laid = false;
   for (const entry of landed) {
     const units = entry.side === "you" ? youUnits : opponentUnits;
     const at = entry.lane - 1;
-    if (at < 0 || at >= units.length || units[at] !== null) continue;
+    // Only an empty lane is null: one off the board is undefined.
+    if (units[at] !== null) continue;
     units[at] = entry.unit;
-    kept.push(entry);
+    laid = true;
   }
-  if (kept.length === 0) return base;
-  // The caller keeps `landed` as the entries' overlay; the view holds only what fits, in order.
-  void kept;
+  if (!laid) return base;
   return {
     ...base,
     you: { ...base.you, units: youUnits },
@@ -1282,8 +1276,9 @@ export function slamEntries(entries: readonly AnimationEntry[], slamOf: SlamReso
     if (entry.rift !== undefined) return entry;
     for (const event of entry.events) {
       const landing = landingOf(event);
-      const tier = landing === null ? null : slamOf(landing);
-      if (landing === null || tier === null) continue;
+      if (landing === null) continue;
+      const tier = slamOf(landing);
+      if (tier === null) continue;
       const feel = UNIT_SLAM[tier];
       const take = (want: number, key: keyof typeof left): number => {
         const got = Math.max(0, Math.min(want, left[key]));
@@ -1419,27 +1414,25 @@ export function setPieceEntries(
   let held = 0;
   // R2800000, R3338000: a Mythic whose own wipe or signature in this action is a set piece yields its takeover to it;
   // R3337003: and so does one whose play lays an Anomaly, to its rift (Anomaly Found! prints Mythic).
-  const own = new Set(
-    entries.flatMap((entry) => {
-      const sourceId = entry.wipe?.sourceId ?? entry.signature?.sourceId ?? entry.rift?.sourceId ?? null;
-      return sourceId !== null && claimOf(entry) !== null ? [sourceId] : [];
-    }),
-  );
+  const own = new Set<string | null | undefined>();
+  for (const entry of entries) {
+    if (claimOf(entry) !== null) own.add(entry.wipe?.sourceId ?? entry.signature?.sourceId ?? entry.rift?.sourceId);
+  }
   // R3405000: one card takes over once an action: a second copy's entrance (a flood of Yile's Viruses) yields.
   const tookOver = new Set<string>();
   return entries.map((given) => {
     const entrance = given.entrance;
-    const yields = entrance?.tier === "mythic" && entrance.yielded !== true && (own.has(entrance.instanceId) || tookOver.has(entrance.defId));
-    if (entrance?.tier === "mythic" && !yields && entrance.yielded !== true) tookOver.add(entrance.defId);
+    const yields = entrance?.tier === "mythic" && (own.has(entrance.instanceId) || tookOver.has(entrance.defId));
+    if (entrance?.tier === "mythic" && !yields) tookOver.add(entrance.defId);
     const entry = yields ? { ...given, entrance: { ...entrance, yielded: true as const } } : given;
     if (opts.reduced) return entry;
     // R7053000: the game is over and no clock runs, so a win piece holds as a beat of its own.
     if (entry.type === "gameOver") return ownBeat(entry, claimOf(entry), opts);
     if (held >= SET_PIECES_PER_ACTION || entry.durationMs <= 0) return entry;
     const claim = claimOf(entry);
-    if (claim?.ownBeat === true) return entry;
-    const holdMs = claim === null ? 0 : setPieceHoldMs(claim.holdMs, opts.bigMoments, opts.speed, claim.shortHoldMs);
-    if (claim === null || holdMs <= 0) return entry;
+    if (claim === null || claim.ownBeat === true) return entry;
+    const holdMs = setPieceHoldMs(claim.holdMs, opts.bigMoments, opts.speed, claim.shortHoldMs);
+    if (holdMs <= 0) return entry;
     held += 1;
     return { ...entry, setPiece: { key: claim.key, holdMs }, durationMs: entry.durationMs + holdMs };
   });
@@ -1458,7 +1451,9 @@ function ownBeat(entry: AnimationEntry, claim: SetPieceClaim | null, opts: { big
   return { ...entry, setPiece: { key: claim.key, holdMs }, durationMs: entry.durationMs + holdMs + landMs };
 }
 
-const isTrapType = (type: CardType): boolean => type === "Trap" || type === "Field Trap";
+function isTrapType(type: CardType): boolean {
+  return type === "Trap" || type === "Field Trap";
+}
 
 /**
  * R2722002: the card `event` makes its entrance for on the seat it was planned for, or null: a
@@ -1480,7 +1475,7 @@ function entranceAt(event: GameEvent, resolve: EntranceResolver): { instanceId: 
       // R3405000: a Mythic Field Spell put onto the field face up without a play (The Cane, by Pareto
       // Optimality) enters as it lands; one set face down (its fresh id's `formerId`, R227) never does, and a
       // played one entered on its `cardPlayed` already (`seen`).
-      if (event.row !== "backrow" || event.formerId !== undefined) return null;
+      if (event.formerId !== undefined) return null;
       const info = resolve(event.defId);
       return info?.type === "Field Spell" && info.rarity === "Mythic" ? card : null;
     }
@@ -1509,15 +1504,16 @@ export function entranceEntries(
       // again keeps its id but enters again. Its own `summoned`, a reveal or a firing enter once.
       if (card === null || (event.type !== "cardPlayed" && opts.seen.has(card.instanceId))) continue;
       const info = resolve(card.defId);
-      const rarity = info?.printedRarity ?? info?.rarity;
+      if (info === null) continue;
+      const rarity = info.printedRarity ?? info.rarity;
       if (rarity !== "Legendary" && rarity !== "Mythic") continue;
       opts.seen.add(card.instanceId);
       const tier = rarity === "Mythic" ? "mythic" : "legendary";
       // A played Unit lands in the zone its own summoned names in the same entry: the entrance centres there.
       // R3389000: so does a Field Spell landing face up in its backrow zone (R3332000), never one set face down.
-      const field = resolve(card.defId)?.type === "Field Spell";
+      const field = info.type === "Field Spell";
       const landing = entry.events.find(
-        (e) => e.type === "summoned" && e.instanceId === card.instanceId && (e.row === "units" || (field && e.row === "backrow" && e.formerId === undefined)),
+        (e) => e.type === "summoned" && e.instanceId === card.instanceId && (e.row === "units" || (field && e.formerId === undefined)),
       );
       const anchor = targetFor(landing ?? event, entry.view);
       return { ...entry, entrance: { tier, ...card, anchor } };
@@ -1558,13 +1554,8 @@ function frameMap(entries: readonly (readonly [string | null, GameEventType])[])
   return map;
 }
 
-function isSummonOfPlay(played: GameEvent, next: GameEvent | undefined): boolean {
-  return (
-    played.type === "cardPlayed" &&
-    next !== undefined &&
-    next.type === "summoned" &&
-    next.instanceId === played.instanceId
-  );
+function isSummonOfPlay(played: GameEvent, next: GameEvent | undefined): next is Extract<GameEvent, { type: "summoned" }> {
+  return played.type === "cardPlayed" && next?.type === "summoned" && next.instanceId === played.instanceId;
 }
 
 /** R97: whether two ids may name the same card, the sentinel matching either. */
@@ -1578,15 +1569,6 @@ function frameFor(event: GameEvent, view: PlayerView, plays: PlayTracker): strin
   if (own !== null) return own;
   const pile = pileOf(event, view, plays.current());
   return pile === null ? null : pileTestid(pile);
-}
-
-/**
- * A cast's events never mark the hand region: the card did not come from a hand, and lifting one for
- * each of ten casts would say it did.
- */
-function castFrame(event: GameEvent, view: PlayerView): string | null {
-  if (event.type === "summoned") return targetFor(event, view);
-  return event.type === "cardPlayed" ? locateInstance(view, event.instanceId) : null;
 }
 
 /**
@@ -1634,7 +1616,6 @@ export function planEntries(
       const unit = landedOf(landing);
       if (unit === null) continue;
       const place = landedPlace(view, landing);
-      if (place === null) continue;
       const units = place.side === "you" ? overlay.you.units : overlay.opponent.units;
       const at = place.lane - 1;
       if (at < 0 || at >= units.length || units[at] !== null) continue;
@@ -1814,8 +1795,9 @@ export function planEntries(
       (event.type === "cardPlayed" || (event.type === "cardAnnounced" && sameCard(event.instanceId, played.instanceId)));
     if (casting && played.type === "cardPlayed") {
       const at = event === played ? i : i + 1;
-      const lands = events[at + 1];
-      const length = at - i + 1 + (isSummonOfPlay(played, lands) ? 1 : 0);
+      const next = events[at + 1];
+      const landing = isSummonOfPlay(played, next) ? [next] : [];
+      const length = at - i + 1 + landing.length;
       const run = events.slice(i, i + length);
       let cast: { by: string; ordinal: number } | null = null;
       let signature: EntrySignature | undefined;
@@ -1834,7 +1816,12 @@ export function planEntries(
         events: run,
         type: "cardPlayed",
         durationMs: timed(CAST_ENTRY_MS),
-        frames: frameMap(run.map((e) => [castFrame(e, entryView), e.type] as const)),
+        // A cast never marks the hand region: the card did not come from a hand, and lifting one for each of
+        // ten casts would say it did.
+        frames: frameMap([
+          [locateInstance(entryView, played.instanceId), played.type],
+          ...landing.map((e) => [targetFor(e, entryView), e.type] as const),
+        ]),
         view: entryView,
         ...(landedSnapshot() === undefined ? {} : { landed: landedSnapshot() }),
         cast: cast ?? { by: HIDDEN_ID, ordinal: 1 },
@@ -1845,7 +1832,7 @@ export function planEntries(
     }
 
     const next = events[i + 1];
-    if (isSummonOfPlay(event, next) && next !== undefined) {
+    if (isSummonOfPlay(event, next)) {
       const run = take(i, 2);
       landRun(run);
       const entryView = overlay;

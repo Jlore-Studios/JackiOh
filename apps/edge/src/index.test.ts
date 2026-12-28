@@ -10,6 +10,7 @@ import { API_REQUEST_TIMEOUT_SECONDS } from "../../web/src/wire/serverConfig.ts"
 import { ALERT_WINDOW_MS } from "./alertConstants.ts";
 import worker, {
   Admin,
+  Dashboard,
   DAILY_NEXT_DUE_KEY,
   DAILY_NEXT_TIMEOUT_MS,
   IMAGE_CHECK_RETRY_MS,
@@ -17,6 +18,7 @@ import worker, {
   SETTINGS_FINGERPRINT_KEY,
   Server,
   START_WAIT_MS,
+  SUMMARY_KEY,
   TOLD_AT_KEY,
   ROLLOUT_AT_KEY,
   ROLLOUT_GRACE_MS,
@@ -31,6 +33,7 @@ import {
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
   DAILY_SWEEP_PATH,
+  DASHBOARD_SUMMARY_PATH,
   HEALTH_PATH,
   READY_PATH,
   SECURITY_HEADERS,
@@ -1280,7 +1283,7 @@ describe("#6003 R6003000 a path the server does not route starts no container", 
   it("R6003000 /readyz, /healthz, /daily-sweep and /daily-next answer 404 from outside as before, and the cron's sweep and the image check still reach the server", async () => {
     const env = objectEnv(serverWith(true));
 
-    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH]) {
+    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH, DASHBOARD_SUMMARY_PATH]) {
       for (const method of ["GET", "POST", "OPTIONS"]) {
         const answer = await worker.fetch(new Request(`https://jackioh.com${path}`, { method }), env, REQUEST_CTX);
         expect(answer.status, `${method} ${path}`).toBe(404);
@@ -1620,6 +1623,71 @@ describe("#3727 the daily games' hourly sweep", () => {
   });
 });
 
+describe("R9833000 the staff dashboard's summary", () => {
+  const SUMMARY = JSON.stringify({ asOf: 1, accounts: { people: 4, seen: [] }, rows: [] });
+  const paths = () => library.containerFetch.mock.calls.map(([url]) => new URL(String(url)).pathname);
+  /** What `Dashboard` asks: the object, and nothing that could start its container. */
+  const read = (server: Server) =>
+    new Dashboard(REQUEST_CTX, { SERVER: { idFromName: vi.fn(), get: () => server } } as unknown as Env).summary();
+
+  beforeEach(() => {
+    resetLibrary();
+    library.containerFetch.mockImplementation((url) =>
+      Promise.resolve(new URL(String(url)).pathname === DASHBOARD_SUMMARY_PATH ? new Response(SUMMARY) : Response.json({ nextDueAt: null }, { headers: { "x-deployed-commit": COMMIT } })),
+    );
+  });
+
+  it("R9833000 is kept as the server goes to sleep, then read from the object without waking it", async () => {
+    const storage = memoryStorage();
+    await serverWith(true, storage).onActivityExpired();
+    expect(paths()).toEqual([DAILY_NEXT_PATH, DASHBOARD_SUMMARY_PATH]);
+    expect(library.onActivityExpired).toHaveBeenCalledOnce();
+    vi.clearAllMocks();
+
+    const asleep = serverWith(false, storage);
+    await asleep.onStart();
+    expect(await read(asleep)).toBe(SUMMARY);
+    expect(library.containerFetch).not.toHaveBeenCalled();
+    expect(library.fetch).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+  });
+
+  it("R9833000 is kept again at the hourly sweep of a running server, and not asked of one left asleep", async () => {
+    library.fetch.mockResolvedValue(new Response("{}", { status: 200 }));
+    const storage = memoryStorage();
+    expect(await serverWith(true, storage).sweepDaily()).toBe(200);
+    expect(storage.entries.get(SUMMARY_KEY)).toBe(SUMMARY);
+
+    library.containerFetch.mockClear();
+    storage.entries.set(DAILY_NEXT_DUE_KEY, { at: null });
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    expect(await serverWith(false, storage).sweepDaily()).toBeNull();
+    log.mockRestore();
+    expect(library.containerFetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a refusal", () => Promise.resolve(new Response("no", { status: 500 }))],
+    ["another shape", () => Promise.resolve(Response.json({ rows: [] }))],
+    ["no JSON", () => Promise.resolve(new Response("<html>"))],
+    ["no answer", () => Promise.reject(new Error("timed out"))],
+  ])("R9833000 %s leaves the last one, and the server still sleeps", async (_, answer) => {
+    const storage = memoryStorage();
+    storage.entries.set(SUMMARY_KEY, SUMMARY);
+    library.containerFetch.mockImplementation(answer);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await serverWith(true, storage).onActivityExpired();
+    warn.mockRestore();
+    expect(await read(serverWith(false, storage))).toBe(SUMMARY);
+    expect(library.onActivityExpired).toHaveBeenCalledOnce();
+  });
+
+  it("R9833000 is null before the first, and the entrypoint answers nothing else", async () => {
+    expect(await read(serverWith(false))).toBeNull();
+    expect(Object.getOwnPropertyNames(Dashboard.prototype).sort()).toEqual(["constructor", "summary"]);
+  });
+});
+
 describe("R4691000 the hourly sweep wakes a sleeping server only once one is due", () => {
   beforeEach(resetLibrary);
   afterEach(() => {
@@ -1806,7 +1874,9 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
 
         expect(storage.entries.has(DAILY_NEXT_DUE_KEY)).toBe(false);
         expect(library.onActivityExpired).toHaveBeenCalledOnce();
-        expect(warn.mock.calls, String(said[0])).toEqual([said]);
+        // R9833000: the summary's ask, next, meets the default mock and says so in its own line.
+        const lines = warn.mock.calls.filter(([event]) => event !== "server.summary_failed");
+        expect(lines, String(said[0])).toEqual([said]);
       }
     } finally {
       warn.mockRestore();

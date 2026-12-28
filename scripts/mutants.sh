@@ -54,7 +54,9 @@ ROOT=$(pwd)
 # run crate it was 3 s (259 mutants in 13 minutes on #3512's branch), so one shard held the whole
 # crate, until the puzzle generator (#8378, #8407, #8446) grew its mutants past a shard and its tests:
 # shard 1/2 reached 347 of its 716 before the five hours ended (mutants.yml run 50606596864, week
-# 2972), about 52 s a mutant two at a time, so a run shard holds 250, about 3.6 hours; in shared about
+# 2972), about 52 s a mutant two at a time, so a run shard held 250, until shard 14/20 (generate.rs)
+# reached 172 of its 240, 30 of them timeouts (mutants.yml run 52093100335, week 2973), about 1.7 minutes
+# a mutant two at a time: it holds 120, about 3.5 hours; in shared about
 # a minute (243 mutants in 1 h 46 min, shard 16/21 on #3813's branch) and in
 # the AI 3 minutes (118 in 2 h 52 min, shard 1/30 on main, 2026-11-12), but twice that in policy.rs
 # and observe.rs (shard 24/32 reached 98 of its 118 before the five hours ended, main, 2026-11-15),
@@ -79,15 +81,16 @@ ROOT=$(pwd)
 # baseline: a tools shard holds 8, about 200. Stinkyscape's shard 10/14 reached 109 of its 150 in the
 # five hours (mutants.yml run 49141101407, week 2971), 2.75 minutes a mutant two at a time, since the
 # crate's tests have grown: its 13,322 unit tests take 26 s and tests/cards.rs's 1,393 take 66 s, and one
-# mutant's rebuild of the crate and its tests 98 s alone (#7162, 4 cores). So a card shard holds 80,
-# about 220 minutes and the baseline's build (one at a time came to 3.2 minutes a mutant, slower per
-# shard).
+# mutant's rebuild of the crate and its tests 98 s alone (#7162, 4 cores). So a card shard held 80, two at
+# a time, until the crate outgrew two builds at once (JOBS_CARDS, below). One at a time, a rebuild took 178 s,
+# the unit tests 48 s and tests/cards.rs 108 s more (#9684, 2026-12-27, 4 cores): 3.8 minutes for a mutant
+# the unit tests kill and 5.6 for one that runs both. So a card shard holds 45, 2.9 to 4.2 hours after the
+# baseline, and so does cards-lib's.
 SIZE_ENGINE=40
-SIZE_CARDS=80
-# cards-lib's mutants one at a time (JOBS_CARDS_LIB, below), at about 3 minutes each.
-SIZE_CARDS_LIB=80
+SIZE_CARDS=45
+SIZE_CARDS_LIB=45
 SIZE_AI=30
-SIZE_RUN=250
+SIZE_RUN=120
 SIZE_SHARED=250
 SIZE_SERVER=14
 SIZE_TOOLS=8
@@ -138,6 +141,10 @@ SIZE_WEB_LINES_CARDS=200
 # time, as its shards were sized (SIZE_SERVER), its test binary then taking 10 GB of a runner's 16.
 JOBS=${MUTANTS_JOBS:-2}
 JOBS_SERVER=${MUTANTS_JOBS:-1}
+# Every area that tests a card file, one at a time: compiling the cards crate's tests, one rustc reached 9.4
+# GiB resident and all of a build's 11.1 GiB (#9684, 2026-12-27), so two builds pass a runner's 16 GB. It also
+# leaves cards-lib's runaway build script the runner to itself (BUILD_MEMORY, below).
+JOBS_CARDS=${MUTANTS_JOBS:-1}
 # The memory, in bytes, one test binary may take: 4 GiB of data (its heap and its other private
 # writable mappings, its threads' stacks among them), set by prlimit as cargo's runner for the host,
 # so only the tests and never rustc or the linker. A mutant that takes a loop's step away (`at += 1`
@@ -169,9 +176,12 @@ TEST_MEMORY_ENGINE=${MUTANTS_TEST_MEMORY:-4831838208}
 # The cards' `cards` test binary (tests/cards.rs) grew past the 4 GiB cap too: every baseline of week
 # 2972's cards-stinkyscape_plus shard aborted on an allocation past it, and the shard tested none of its
 # 79 (mutants.yml run 50606596864). With mutants.toml's flags its 1,416 tests passed with their data at
-# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes 6 GiB: two
-# binaries at that, two mutants at a time, beside a build stay under the runner's 16 GB. Every area that
-# tests a card file takes it: each cards-<set>, cards-lib and a branch's changed card lines.
+# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes 6 GiB. Every area
+# that tests a card file takes it: each cards-<set>, cards-lib and a branch's changed card lines. The crate's
+# unit test binary then grew past it too, to 7.54 GiB, and every baseline of week 2973's
+# cards-training_grounds shard aborted (mutants.yml run 52093100335): each test of a kept script leaked a
+# copy of the catalog. Borrowing the one catalog instead (`under_kept`, #9684), its 15,654 tests passed with
+# their data at 2.86 GiB at most, 2.61 GiB resident (sampled every 0.2 s, 2026-12-27).
 TEST_MEMORY_CARDS=${MUTANTS_TEST_MEMORY:-6442450944}
 host=
 if command -v prlimit >/dev/null 2>&1; then
@@ -192,15 +202,15 @@ cap_tests "$TEST_MEMORY"
 # reaches: one that loops while it allocates took the whole runner three times (cards-lib's shard 0,
 # 2026-11-13). So cards-lib runs under prlimit as a whole, every process it starts (cargo, rustc, the
 # linker, the build script, and the test binaries inside their own lower cap) at BUILD_MEMORY bytes of
-# data, and one mutant at a time (JOBS_CARDS_LIB), so a runaway build script at the cap has the runner
+# data, and one mutant at a time (JOBS_CARDS), so a runaway build script at the cap has the runner
 # to itself and the allocation past the cap fails the build: the mutant counts as unviable. The cap
-# sits well above rustc's own need: rustc on the cards crate's tests reached 8 GiB of data for one
-# code_lines.rs mutant (it aborted under an 8 GiB cap, 2026-11-15, though sampling each fifth of a
-# second saw 7.1 GiB), and a cap rustc meets turns a mutant unviable that is not. No other area runs a
+# sits above rustc's own need, since a cap rustc meets turns a mutant unviable that is not: rustc on the
+# cards crate's tests reached 8 GiB of data on 2026-11-15 and 13.5 GiB on 2026-12-27 (sampled every 0.3 s,
+# #9684), past the 12 GiB the cap then was, and the tests build under 14.5 GiB. Higher, a runaway build
+# script would take the runner's 16 GB before it met the cap. No other area runs a
 # mutant at build time, so none takes this cap. It must be no lower than a test binary's cap, which
 # prlimit can lower but never raise.
-BUILD_MEMORY=${MUTANTS_BUILD_MEMORY:-12884901888}
-JOBS_CARDS_LIB=${MUTANTS_JOBS:-1}
+BUILD_MEMORY=${MUTANTS_BUILD_MEMORY:-15569256448}
 # A Rust area's build is never incremental, as CI's is not (Swatinem/rust-cache, which
 # .github/actions/setup runs, sets CARGO_INCREMENTAL=0): an incremental one from cargo-mutants' fresh
 # copy of the tree takes more memory and is no faster there.
@@ -353,7 +363,7 @@ rust_area() {
     wasm) FILTER="-p jackioh-wasm -p jackioh-wasm-core" SIZE=$SIZE_WASM ;;
     cards-lib)
       FILTER="-p jackioh-cards -e crates/cards/src/scripts/**" SIZE=$SIZE_CARDS_LIB
-      AREA_JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$BUILD_MEMORY
+      AREA_JOBS=$JOBS_CARDS AREA_MEMORY=$BUILD_MEMORY
       cap_tests "$TEST_MEMORY_CARDS"
       ;;
     cards-?*)
@@ -361,6 +371,7 @@ rust_area() {
       cap_tests "$TEST_MEMORY_CARDS"
       cards_tree
       FILTER="--dir $TREE -p jackioh-cards -f crates/cards/src/scripts/${1#cards-}/**" SIZE=$SIZE_CARDS
+      AREA_JOBS=$JOBS_CARDS
       ;;
     *) return 1 ;;
   esac
@@ -598,6 +609,7 @@ in_diff() {
     cap=$(larger "$cap" "$TEST_MEMORY_ENGINE")
   fi
   if grep -q '^+++ b/crates/cards/' "$out/diff.patch"; then
+    JOBS=$JOBS_CARDS
     cap=$(larger "$cap" "$TEST_MEMORY_CARDS")
   fi
   if grep -q '^+++ b/crates/server/' "$out/diff.patch"; then
@@ -610,7 +622,7 @@ in_diff() {
   if grep -q '^+++ b/crates/cards/src/code_lines.rs' "$out/diff.patch"; then
     # Never under the tests' cap (MUTANTS_TEST_MEMORY can set it higher), which the runner's prlimit
     # cannot raise.
-    JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$(larger "$BUILD_MEMORY" "$cap")
+    AREA_MEMORY=$(larger "$BUILD_MEMORY" "$cap")
   fi
   if grep -q '^+++ b/crates/cards/src/scripts/' "$out/diff.patch"; then
     cards_tree

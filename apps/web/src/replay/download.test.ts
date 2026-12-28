@@ -1,13 +1,13 @@
 // R1141000, issue #1160: a replay file the page wrote opens again; anything else is refused.
 
 import { CATALOG_VERSION } from "@jackioh/cards";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PortraitId } from "@jackioh/shared";
 
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
-import { REPLAY_JSON_MAX_BYTES, REPLAY_JSON_MAX_STEPS } from "./config.ts";
-import { REPLAY_JSON_FORMAT, REPLAY_JSON_VERSION, practiceGame, readReplayJsonFile, replayJsonFile, replayPortraitsOf, replayStepsOf } from "./download.ts";
+import { REPLAY_GIF_REVOKE_MS, REPLAY_JSON_MAX_BYTES, REPLAY_JSON_MAX_STEPS } from "./config.ts";
+import { REPLAY_JSON_FORMAT, REPLAY_JSON_VERSION, downloadFile, practiceGame, readReplayJsonFile, replayJsonFile, replayPortraitsOf, replayStepsOf } from "./download.ts";
 import { ReplayFailure, memoryReplaySource } from "./source.ts";
 import { createStepCache } from "./steps.ts";
 import { isGzip } from "./pack.ts";
@@ -150,6 +150,54 @@ describe("R1141000 opening a downloaded replay", () => {
     const opened = replayStepsOf(await readReplayJsonFile(fileOf({ steps: [{ ...first, seed: "hunter2", log: [] }] })));
     expect(opened).toEqual([first]);
     expect(Object.keys(opened[0] ?? {}).sort()).toEqual(["step", "turn", "view"]);
+  });
+});
+
+describe("R1141000 downloading a replay file", () => {
+  let createObjectURL: ReturnType<typeof vi.fn>;
+  let revokeObjectURL: ReturnType<typeof vi.fn>;
+  let clicked: { connected: boolean; name: string; href: string; link: HTMLAnchorElement }[];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    createObjectURL = vi.fn(() => "blob:jackioh-replay");
+    revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
+    clicked = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function click(this: HTMLAnchorElement) {
+      clicked.push({ connected: this.isConnected && document.body.contains(this), name: this.download, href: this.href, link: this });
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
+    document.body.innerHTML = "";
+  });
+
+  it("R1141000 downloadFile clicks an attached link and removes it", () => {
+    const file = new File(['{"format":"jackioh-replay"}'], "jackioh-replay-practice-1.json", { type: "application/json" });
+    downloadFile(file);
+    expect(createObjectURL).toHaveBeenCalledWith(file);
+    expect(clicked).toHaveLength(1);
+    expect(clicked[0]?.connected).toBe(true);
+    expect(clicked[0]?.name).toBe(file.name);
+    expect(clicked[0]?.href).toBe("blob:jackioh-replay");
+    expect(document.body.contains(clicked[0]?.link ?? document.createElement("a"))).toBe(false);
+    expect(document.body.querySelector("a")).toBeNull();
+  });
+
+  it("R1141000 downloadFile revokes its object URL after the delay", () => {
+    downloadFile(new File(["{}"], "replay.json", { type: "application/json" }));
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(REPLAY_GIF_REVOKE_MS - 1);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:jackioh-replay");
   });
 });
 

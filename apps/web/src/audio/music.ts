@@ -56,7 +56,7 @@ export type MusicPlayer = {
   stopIntro(): void;
   /** R3332002: a card's sting on the effects bus; a second cuts the first. Ignored muted, at zero or stopped. */
   playSting(id: string): void;
-  /** R3332002: fades the sting (MUSIC_INTRO_CUT_FADE_S) and cancels a loading one; for a leaving board. */
+  /** R3332002: fades the sting (MUSIC_INTRO_CUT_FADE_S) and cancels a loading one; R9799000 says when. */
   stopSting(): void;
   preloadIntros(ids: readonly string[]): void;
   intro(): string | null;

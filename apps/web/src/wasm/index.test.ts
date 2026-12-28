@@ -284,6 +284,42 @@ describe("loading", () => {
     expect(initWasm).toHaveBeenCalledTimes(1);
   });
 
+  it("#6128 a browser without compileStreaming compiles the whole download, once", async () => {
+    const bytes = new Uint8Array([0, 97, 115, 109]);
+    stubFetch(() => new Response(bytes, { headers: { "Content-Type": "application/wasm" } }));
+    const initWasm = vi.fn(() => Promise.resolve());
+    const wasm = await fresh({ default: initWasm });
+    const compiled = {} as WebAssembly.Module;
+    const compile = vi.fn((_source: ArrayBuffer) => Promise.resolve(compiled));
+    vi.stubGlobal("WebAssembly", { compile });
+
+    await wasm.loadWasm();
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(new Uint8Array(compile.mock.calls[0]?.[0] ?? new ArrayBuffer(0))).toEqual(bytes);
+    expect(initWasm).toHaveBeenCalledWith({ module_or_path: compiled });
+    expect(wasm.wasmLoaded()).toBe(true);
+  });
+
+  it("#6128 a compiled module handed over while a load is underway waits on that load and starts none", async () => {
+    let finish = (): void => undefined;
+    const initWasm = vi.fn(
+      (_options: { module_or_path: WebAssembly.Module }) =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const wasm = await fresh({ default: initWasm });
+    const first = {} as WebAssembly.Module;
+
+    const underway = wasm.loadWasmFrom(first);
+    const second = wasm.loadWasmFrom({} as WebAssembly.Module);
+    expect(second).toBe(underway);
+    finish();
+    await second;
+    expect(initWasm).toHaveBeenCalledTimes(1);
+    expect(initWasm.mock.calls[0]?.[0].module_or_path).toBe(first);
+  });
+
   it("#4714 the boot's download asks for a low priority, and a screen's load waits on it rather than fetch again", async () => {
     const fetch = stubFetch(() => new Response(new Uint8Array([0, 97, 115, 109]), { headers: { "Content-Type": "application/wasm" } }));
     const init = vi.fn();

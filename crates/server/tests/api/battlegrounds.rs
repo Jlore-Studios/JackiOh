@@ -2,15 +2,20 @@
 
 use std::sync::Arc;
 
+use jackioh_run::battlegrounds::BgPhase;
+use jackioh_run::config::{BG_HERO_SECONDS, BG_SEATS_MAX};
 use jackioh_server::actor::ws_server::{WS_SUBPROTOCOL, bearer_protocol};
-use jackioh_server::app::App;
+use jackioh_server::app::{App, ROUTES, SOCKET_PATHS};
+use jackioh_server::battlegrounds::e2e::E2E_BATTLEGROUNDS_PATH;
 use jackioh_server::battlegrounds::registry::registry;
+use jackioh_server::battlegrounds::{Player, start_game};
+use jackioh_server::config::{BG_TAKEOVER_STRENGTH, MS_PER_HOUR, MS_PER_SECOND};
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 use serde_json::{Value, json};
 
 use crate::actor::duos::serve;
 use crate::support::deps::{TestAppOptions, call, env_with, test_app_with};
-use crate::support::store::{account, q, uuid};
+use crate::support::store::{account, q, sleep_settled, uuid};
 
 const CONSTANTS: &str = "/api/battlegrounds/constants";
 const ME: &str = "/api/auth/me";
@@ -21,6 +26,15 @@ const SOCKET: &str = "/ws/battlegrounds";
 async fn app_with(switch: Option<&str>, e2e: bool) -> Arc<App> {
     let env = switch.map(|value| ("BATTLEGROUNDS".to_string(), value.to_string())).into_iter().collect();
     test_app_with(TestAppOptions { env, e2e, skip_fixtures: true, ..TestAppOptions::default() }).await
+}
+
+async fn person(app: &Arc<App>, n: u32) -> Player {
+    let who = account(app, n, "Player").await;
+    Player::Person { profile_id: who.id, name: who.name }
+}
+
+fn robot() -> Player {
+    Player::Bot { profile_id: None, name: "Rival".to_string(), strength: BG_TAKEOVER_STRENGTH }
 }
 
 #[test]
@@ -68,25 +82,117 @@ async fn r9249051_me_says_whether_battlegrounds_is_open() {
     }
 }
 
-/// Every Battlegrounds route, and the socket, whose upgrade is a real one.
+/// Every path of the server that names the mode, and its sockets, whose upgrade is a real one. The answer is the
+/// one an unknown path gets, word for word: a 404 of the route's own would say the mode is there.
 #[tokio::test(start_paused = true)]
 async fn r9249050_the_socket_and_every_route_are_404_while_closed() {
-    let app = app_with(None, false).await;
+    let env = [("BATTLEGROUNDS", "off".to_string()), ("DEV_PROFILE_IDS", uuid(1))]
+        .map(|(name, value)| (name.to_string(), value));
+    let app = test_app_with(TestAppOptions {
+        env: env.to_vec(),
+        e2e: false,
+        skip_fixtures: true,
+        ..TestAppOptions::default()
+    })
+    .await;
+    // A dev account, whom no route refuses for what they are.
     let who = account(&app, 1, "Player").await;
-    let routes: Vec<(&str, &str)> = jackioh_server::app::ROUTES
+    let unknown = call(&app, "GET", "/api/battlegrounds/nothing", Some(&who.token), Value::Null).await;
+    assert_eq!(unknown.0, 404);
+    let routes: Vec<(&str, &str)> = ROUTES
         .iter()
-        .filter(|route| route.1.starts_with("/api/battlegrounds"))
+        .filter(|route| route.1.contains("battlegrounds"))
         .map(|route| (route.0, route.1))
         .collect();
     assert!(routes.len() > 1, "{routes:?}");
     for (method, path) in routes {
         let (status, _, body) = call(&app, method, path, Some(&who.token), Value::Null).await;
-        assert_eq!((status, &body["error"]["code"]), (404, &json!("not_found")), "{method} {path}");
+        assert_eq!((status, &body), (404, &unknown.2), "{method} {path}");
     }
+
+    let sockets: Vec<&str> = SOCKET_PATHS.into_iter().filter(|path| path.contains("battlegrounds")).collect();
+    assert_eq!(sockets, [SOCKET]);
     let offer = [WS_SUBPROTOCOL, &bearer_protocol(&who.token)];
     assert_eq!(serve(&app).upgrade_status(SOCKET, &offer).await, 404);
     let open = app_with(Some("on"), false).await;
     assert_eq!(serve(&open).upgrade_status(SOCKET, &offer).await, 101);
+}
+
+/// The test above finds a route by its path, so a route the mode answers has the mode in its path.
+#[test]
+fn r9249050_every_route_of_the_mode_names_it() {
+    let source = include_str!("../../src/app.rs");
+    let handled = source.matches("h!(crate::battlegrounds::").count();
+    let named = ROUTES.iter().filter(|route| route.1.contains("battlegrounds")).count();
+    assert_eq!(
+        handled, named,
+        "a route with a handler in crate::battlegrounds, and one whose path says battlegrounds"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9265000_only_an_end_to_end_server_takes_other_clocks() {
+    let app = app_with(Some("on"), false).await;
+    let (_, _, nothing) = call(&app, "POST", "/api/battlegrounds/nothing", None, json!({})).await;
+    let (status, _, body) =
+        call(&app, "POST", E2E_BATTLEGROUNDS_PATH, None, json!({ "phaseMs": 1, "fillMs": 0 })).await;
+    assert_eq!((status, &body), (404, &nothing), "an open mode is no end-to-end server");
+
+    // Its clocks are the mode's own still.
+    let id = start_game(&app, vec![person(&app, 1).await, robot()], |taken| panic!("{taken:?}"))
+        .await
+        .expect("a game");
+    let game = registry(&app).get(&id).expect("its actor");
+    sleep_settled(i64::from(BG_HERO_SECONDS) * MS_PER_SECOND - 1).await;
+    game.idle().await;
+    assert_eq!(game.state().phase, BgPhase::Hero);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9265000_a_phase_lasts_as_long_as_the_end_to_end_server_was_told() {
+    let app = app_with(None, true).await;
+    let tell = async |body: Value| call(&app, "POST", E2E_BATTLEGROUNDS_PATH, None, body).await;
+    for bad in [json!({ "phaseMs": -1 }), json!({ "phaseMs": "2" }), json!({ "fillMs": MS_PER_HOUR + 1 })] {
+        assert_eq!(tell(bad.clone()).await.0, 400, "{bad}");
+    }
+    let long = 2 * i64::from(BG_HERO_SECONDS) * MS_PER_SECOND;
+    let (status, _, body) = tell(json!({ "phaseMs": long })).await;
+    assert_eq!((status, body), (200, json!({ "phaseMs": long, "fillMs": null })));
+
+    let id = start_game(&app, vec![person(&app, 1).await, robot()], |taken| panic!("{taken:?}"))
+        .await
+        .expect("a game");
+    let game = registry(&app).get(&id).expect("its actor");
+    let phase = async || {
+        game.idle().await;
+        let state = game.state();
+        (state.round, state.phase)
+    };
+    sleep_settled(long - 1).await;
+    assert_eq!(phase().await, (0, BgPhase::Hero), "longer than the mode's own");
+    // Told so while the hero pick runs, the next phase has it.
+    assert_eq!(tell(json!({ "phaseMs": 1_000 })).await.0, 200);
+    sleep_settled(1).await;
+    assert_eq!(phase().await, (1, BgPhase::Shop));
+    sleep_settled(1_000).await;
+    assert_eq!(phase().await, (1, BgPhase::Combat));
+    assert_eq!(tell(json!({})).await.2, json!({ "phaseMs": null, "fillMs": null }));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9265000_an_end_to_end_server_fills_a_ranked_lobby_when_told() {
+    let app = app_with(None, true).await;
+    let who = account(&app, 1, "Player").await;
+    let join = async || call(&app, "POST", "/api/battlegrounds/queue", Some(&who.token), json!({})).await.2;
+    assert_eq!(join().await["matched"], false, "no bots of its own");
+    call(&app, "DELETE", "/api/battlegrounds/queue", Some(&who.token), Value::Null).await;
+
+    assert_eq!(call(&app, "POST", E2E_BATTLEGROUNDS_PATH, None, json!({ "fillMs": 0 })).await.0, 200);
+    let joined = join().await;
+    assert_eq!(joined["matched"], true, "{joined}");
+    let row = q!(app, battlegrounds_get(joined["gameId"].as_str().expect("a game"))).expect("its row");
+    assert!(row.ranked);
+    assert_eq!(row.seats.iter().filter(|seat| seat.bot_profile_id.is_some()).count(), BG_SEATS_MAX - 1);
 }
 
 #[tokio::test(start_paused = true)]

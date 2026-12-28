@@ -6,6 +6,7 @@
 pub mod actor;
 pub mod board;
 pub mod careers;
+pub mod e2e;
 pub mod lobby;
 pub mod lobby_store;
 pub mod protocol;

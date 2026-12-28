@@ -471,3 +471,49 @@ pub fn random_policy_states(seed: &str, every: usize, max_actions: usize) -> Vec
     }
     states
 }
+
+// Cards a line changes (R9740000)
+
+/// `state` after `seat` plays its first `def_id` in hand onto one of its Units (R1086), the only one it can.
+pub fn equipped(state: &GameState, seat: PlayerId, def_id: &str) -> GameState {
+    let item = state.players[seat]
+        .hand
+        .iter()
+        .find(|card| card.def_id == def_id)
+        .expect("the Equip card is in hand")
+        .id
+        .clone();
+    let play = legal_actions(state, seat)
+        .into_iter()
+        .find(|action| {
+            matches!(action, ActionBody::Play { instance_id, equip: Some(true), .. } if *instance_id == item)
+        })
+        .expect("an Equip play");
+    act(state, seat, &play)
+}
+
+/// `state` after the engine fuses card `added` into field card `kept` (R77), which keeps its instance.
+pub fn fused_into(state: &GameState, kept: &str, added: &str) -> GameState {
+    let card = |id: &str| card_by_id(state, id).expect("the card").clone();
+    let args = subsystems::fuse::FuseArgs {
+        ingredients: vec![card(added)],
+        target: Some(card(kept)),
+        ..Default::default()
+    };
+    let mut after = state.clone();
+    let mut events = Vec::new();
+    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    subsystems::fuse::fuse(
+        &mut jackioh_engine::EngineSink::new(&mut after, &mut events, &mut rng),
+        args,
+    )
+    .expect("the fusion happens");
+    after
+}
+
+/// `state` with card `id` changed by `edit`.
+pub fn edited(state: &GameState, id: &str, edit: impl FnOnce(&mut CardInstance)) -> GameState {
+    let mut after = state.clone();
+    edit(jackioh_engine::find_instance_mut(&mut after, id).expect("the card"));
+    after
+}
