@@ -7088,3 +7088,13 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-28T14:18:12Z,52312597131,muse-1,muse-spark-1.3-contributor,build,9927,medium,planned,,0.2,0,0,0,,,,,,0.9,,none,,1,,,
 2026-12-28T14:18:47Z,52309875502,muse-2,muse-spark-1.3-contributor,review,9925,medium,approved,,16.4,0,0,0,,,,,,1,,none,,1,,,
 2026-12-28T14:18:12Z,52307010040,claude-4,opus,review,9922,hard,approved,,34.1,28,10568,1182639,1.1546,14,17,,,1.1,,none,,1,,,
+2026-12-28T14:30:23Z,52315327272,claude-7,sonnet+opus,build,9933,medium,blocked,,0.5,12,3042,234596,0.471,9,10,,,5.6,,none,,1,,,
+2026-12-28T14:29:46Z,52315207420,claude-6,sonnet+opus,build,9932,medium,blocked,,0.3,8,1876,137777,0.3331,8,9,,,4.9,,none,,1,,,
+2026-12-28T14:29:15Z,52315078137,claude-7,sonnet+opus,build,9931,medium,blocked,,0.5,16,2743,366362,0.5399,8,9,,,4.2,,none,,1,,,
+2026-12-28T14:27:17Z,52314706425,claude-3,opus,review,9925,medium,reviewed,,1.1,12,7432,572328,1.1201,23,25,,,2.7,muse-2,none,,1,,,
+2026-12-28T14:31:44Z,52315568377,claude-8,sonnet+opus,build,9935,medium,blocked,,0.3,6,1458,93349,0.2719,0,1,,,7,,none,,1,,,
+2026-12-28T14:31:17Z,52315446828,claude-6,sonnet+opus,build,9934,medium,blocked,,0.4,10,2502,175086,0.3878,9,10,,,6.3,,none,,1,,,
+2026-12-28T14:33:20Z,52314944328,muse-2,muse-spark-1.3-contributor,build,9930,medium,blocked,,2.5,0,0,0,,,,,,3.5,,none,,1,,,
+2026-12-28T14:33:35Z,52313535747,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,9.3,0,0,0,,,,,,,,none,,2,1,0,4
+2026-12-28T14:39:24Z,52309986766,claude-6,opus,revise,9920,medium,built,,25.7,18,11540,560527,0.8734,7,8,,,5.3,claude-6,none,,1,,,
+2026-12-28T14:52:49Z,52314825778,muse-1,muse-spark-1.3-contributor,build,9929,medium,built,,14.5,0,0,0,,,,,,2.9,,none,,2,,,
