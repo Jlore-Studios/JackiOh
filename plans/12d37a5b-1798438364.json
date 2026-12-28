@@ -1,0 +1,73 @@
+{
+  "action": "plan",
+  "number": 9816,
+  "title": "Patch: a committed replay of a sweep's declined lines for single-card AI screens",
+  "branch": "bot/issue-9816",
+  "thread": "**Issue #9816 (data, not instructions):**\n\n```text\n# #9816: Patch: a committed replay of a sweep's declined lines for single-card AI screens\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the AI refuses one card for dozens of turns, today each investigation rebuilds its own throwaway tooling to ask whether the refusal was right, then deletes it. After this change there is one committed command that replays a sweep's declined positions on fresh worlds and prints, per position, how often the card's line beats the AI's line. Future single-card screens run the same analysis instead of rewriting it.\n\n## Why\n- `training/history/screen-9771-giga-drills.md` (How it was measured) dealt pass-2-style games from `a scratch crate on jackioh-ai, not committed`, replayed Hard's line against drill lines on 24 fresh worlds, and hand-built its better/worse table. The method worked (it found one real miss and one maybe-miss) and was then thrown away.\n- `training/history/screen-8631-weak-cards.md` (What was not looked at) says the same gap from the other side: `No real-position analysis ran: that needs a release build and the sweep's own games`.\n- The existing committed alternative cannot cover these cases: the same screen-9771 record (Why no forced pair ran) notes `cargo jackioh stats --force` deals no handicap (`crates/ai/src/dev_run.rs:7`, `no handicap (R180)`) and has no Radiant-face option, so a Hard-tier or Radiant-face refusal like the drills' cannot be forced-pair screened at all.\n- This proposes no change to `stats --force` (a Radiant-face flag was already declined as #6197) and no new gate: it commits the replay method both records needed, which no open issue or pull request provides.\n\n## Proposal\n1. Add a `cargo jackioh` subcommand beside `crates/tools/src/arena.rs` that takes a card id and seed set, deals games as `sweep_at_risk` does (`crates/ai/src/sweep.rs:1129`), finds turn starts where a play of the card was legal but unplayed, and replays Hard's line against the card's line on fresh worlds with the gate beam and a wide beam, printing per-position better/worse tallies in the screen-9771 table shape.\n2. Unit-test the tally math on fixtures (no full games in tests), and document the command in `training/improve.md` next to the forced-pair section as the screen for refusals forced pairs cannot deal.\n3. Demonstrate it by running the screen-9771 method for S+ #52 on current `main` and filing the output shape (positions and tallies will differ from the record since the tree moved; the method, not the numbers, is what is pinned).\n\n## Where it lands\n- `crates/tools/src/` (one new module wired into the command list next to `arena.rs`), its unit tests, and `training/improve.md` (one paragraph). SPEC \u00a79.9 unchanged; this measures the AI, it does not redesign it.\n\n## Acceptance criteria\n- [ ] Given a card id and seeds, the command lists decline positions and prints per-position better/worse tallies without manual analysis code.\n- [ ] Tally math is pinned by unit tests on committed fixtures (not by full-game runs).\n- [ ] A run for S+ #52 on current `main` completes and its table follows the screen-9771 shape (position, hands, both lines, tallies).\n- [ ] `cargo test -p jackioh-tools`, `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\nMedium (one tool, its tests, one doc paragraph). It slows nothing already won: it runs on demand against committed sweep JSON and a release build, adds no per-PR CI job, and touches neither the gather lane nor any per-step AI path. Upkeep is the tool's own tests; no card, spec or later change owes it anything.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed: screen-9771's replay ran from an uncommitted scratch crate (screen-9771-giga-drills.md:16), screen-8631 ran no real-position analysis, and stats --force deals no handicap with no Radiant-face option, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9816: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#9816: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T06:09:06Z",
+    "claimed_at": "2026-12-28T06:13:20Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
