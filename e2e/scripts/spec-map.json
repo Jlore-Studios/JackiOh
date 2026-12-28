@@ -967,7 +967,7 @@
       "e2e/support/pixels.ts",
       "e2e/support/sweepParts.ts"
     ],
-    "card-diorama-2.cy.tsx": [
+    "card-diorama.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/dioramas/",
       "apps/web/src/settings/",
@@ -996,17 +996,7 @@
       "e2e/support/pixels.ts",
       "e2e/support/sweepParts.ts"
     ],
-    "card-faces-2.cy.tsx": [
-      "apps/web/src/cards/",
-      "apps/web/src/routes/",
-      "apps/web/src/settings/",
-      "e2e/support/artPages.tsx",
-      "e2e/support/faceSweep.tsx",
-      "e2e/support/layout.ts",
-      "e2e/support/pixels.ts",
-      "e2e/support/sweepParts.ts"
-    ],
-    "card-faces-3.cy.tsx": [
+    "card-faces.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/routes/",
       "apps/web/src/settings/",

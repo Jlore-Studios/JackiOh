@@ -1,6 +1,6 @@
-// Every Mythic's diorama sweep body, once for the card-diorama halves (#9918, split from card-diorama.cy.tsx):
-// what only a layout and style engine can say, at a desktop size (1280x720) and a phone's (390x844). Each part spec
-// holds the R3350000 describes over its half of the sorted diorama ids (support/sweepParts.ts) and calls back here.
+// Every Mythic's diorama sweep body, once for card-diorama-1.cy.tsx and card-diorama.cy.tsx (#9918):
+// what only a layout and style engine can say, at a desktop size (1280x720) and a phone's (390x844). Each spec
+// holds the R3350000 describes over its part of the sorted diorama ids (support/sweepParts.ts) and calls back here.
 // apps/web's vitest suite proves which faces draw one, what each slice holds and how far each turns
 // (cards/diorama.test.tsx, cards/art/dioramas/dioramas.test.ts); this measures the rest in a real browser.
 // `--expose shots=1` pictures each angle.

@@ -1,6 +1,6 @@
-// The card faces' daily sweep body, once for the card-faces thirds (#9918, split from card-faces.cy.tsx): every
-// catalog face, base and radiant, measured in Chrome at 270 px and 170 px wide. Each part spec holds the B15 and
-// R1017002 describes over its third of the sorted catalog ids (support/sweepParts.ts) and calls back here.
+// The card faces' daily sweep body, once for card-faces-1.cy.tsx and card-faces.cy.tsx (#9918): every
+// catalog face, base and radiant, measured in Chrome at 270 px and 170 px wide. Each spec holds the B15 and
+// R1017002 describes over its part of the sorted catalog ids (support/sweepParts.ts) and calls back here.
 // Each measurement sits in `.should()`, so it retries while `useFitText` settles, and carries a control, since a
 // collapsed box also "fits". Client code comes through apps/web/src/cards' barrel, cards/index.ts.
 

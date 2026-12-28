@@ -1,26 +1,23 @@
-// Polish 6, the pixel half of the card faces (B15 of https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md),
-// part 1 of 3: jsdom has no layout, so CardFace.test.tsx checks the DOM and this spec measures, in Chrome, that
-// names and rules boxes fit:
+// Polish 6, the pixel half of the card faces (B15 of https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md):
+// jsdom has no layout, so CardFace.test.tsx checks the DOM and this spec measures, in Chrome, that names and
+// rules boxes fit:
 //   B15  every catalog card, base and radiant, as a CardFace 270 px and 170 px wide.
 //   R1017002  every card the homescreen's hand can deal (`rotationPool`).
 // R3343001: with the Full-art cards setting on, a Mythic's Default prints Full art, so B15 and R1017002 hold it to a
 // full-art face's boxes then and measure its normal face with the setting off.
-// This third draws a third of the sorted catalog, too slow for a pull request's component budget like the other two;
-// the board, prompt and in-play checks a pull request can run are card-faces-board.cy.tsx's (#9391). The three parts
-// cover every id exactly once (support/sweepParts.ts), so a new set is measured without editing the split.
+// This spec draws half of the catalog's cards, dealt by sorted id, and card-faces.cy.tsx the other half
+// (support/sweepParts.ts, #9918), each too slow for a pull request's component budget; the board, prompt and in-play
+// checks a pull request can run are card-faces-board.cy.tsx's (#9391).
 
 import { CATALOG } from "@jackioh/cards";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { FAN_CARD_MAX_PX, rotationPool } from "../../../apps/web/src/routes/landingFan.ts";
 import { FACES, FULL_ART_SETTINGS, measureRuns, resetFaceSettings, type CardDef } from "../../support/faceSweep.tsx";
 import { FIT_BOXES, type FitBox } from "../../support/layout.ts";
-import { partOf } from "../../support/sweepParts.ts";
+import { everyNth } from "../../support/sweepParts.ts";
 
-const PART = 1;
-const OF = 3;
-
-/** This part's third of the catalog, by sorted id. */
-const DEFS: readonly CardDef[] = partOf(Object.keys(CATALOG).sort(), PART, OF).map((id) => CATALOG[id] as CardDef);
+/** Every second card of the catalog, by sorted id. */
+const DEFS: readonly CardDef[] = everyNth(Object.keys(CATALOG), 2).map((id) => CATALOG[id] as CardDef);
 /** Their ids, for the fan pool's filter below. */
 const IN_PART = new Set(DEFS.map((def) => def.id));
 
@@ -35,7 +32,7 @@ after(() => {
 
 /* B15 */
 
-describe("B15: every catalog face fits its name and rules text at 270 px and 170 px (part 1 of 3)", () => {
+describe("B15: every catalog face fits its name and rules text at 270 px and 170 px (first half)", () => {
   // The premise this run assumes — every face over 260 printed characters prints a short form —
   // is pinned per pull request in apps/web/src/cards/textLimit.test.ts against LONG_FACES.
   for (const setting of FULL_ART_SETTINGS) {
@@ -56,7 +53,7 @@ describe("B15: every catalog face fits its name and rules text at 270 px and 170
 
 /* R1017002 */
 
-describe("R1017002: every card the homescreen's hand can deal prints whole on a fan card (part 1 of 3)", () => {
+describe("R1017002: every card the homescreen's hand can deal prints whole on a fan card (first half)", () => {
   // Worked out through the face model, so only once the module is loaded (support/component.tsx): the widest pool, and
   // the one the fan deals from with Full-art cards off (landing.tsx's `rotationPool(fullArt)`).
   let FAN_DEFS: { readonly on: ReturnType<typeof rotationPool>; readonly off: ReturnType<typeof rotationPool> } = { on: [], off: [] };
