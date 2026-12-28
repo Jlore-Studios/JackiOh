@@ -1932,6 +1932,8 @@
       "taken_asks": []
     },
     "10025": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T15:19:28Z",
@@ -1945,8 +1947,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds Unit that counts as every tribe is of the tribe All\"} -->\n- The All tribe is implemented end to end: a real sixth `BgTribe` variant whose `[\"All\"]` entries expand to the five for every rule, with Tatches converted, one new All payoff Unit, and the chip, most-fielded, and statistics behavior the issue asks for.\n- **What changed**\n- - Engine: `BgTribe::All` plus `BgTribe::expand` in [content.rs](/home/runner/work/_temp/work/item-9946/crates/run/src/battlegrounds/content.rs). `printed_tribes` expands All entries (worn included), so `tribes_of`, shop/pool/find filters, `suits`, discounts, augment gating, and combat tags/kin all \u2026\n- - Content: Tatches is now `[\"All\"]` and 3/3 (was 2/2); new tier-6 `bg-genn` (3/5, def `classic-086` Genn): \"Counts as every tribe. Cry: For the rest of the game, your Units of each tribe have +1/+1\" (+2/+2 Radiant) via five Standing effects. Its combat is the original vanilla script unchanged. `cla\u2026\n- - Statistics: `tribe_id` gains the All arm; an all-All warband counts its place under All only.\n- - Web: `face.ts` collapses five covered tribes to one All `tagChips` entry (`BgCardView.tribes` stays the expanded five); `BgTribe.ts` regenerated; zh-CN gains the two Genn entry lines (\"All\" already renders as \"\u5168\u90e8\").\n- - Spec: [R9946000](/home/runner/work/_temp/work/item-9946/spec/rulings/R9946000.md), [pending/9946.md](/home/runner/work/_temp/work/item-9946/spec/pending/9946.md), and a \u00a718.3 tribes paragraph.\n- **How it was tested**\n- - New: `r9946000_fifth_tribe_makes_all` (real Equip play plus worn grants \u2192 `fielded_of` 1 for all five), `r9946000_all_unit_meets_each_tribe_card` (Exchange Student buffs all five onto the Totem; warband carries the Plagiarized tag plus Fleet/Beast kin), `r9946000_most_fielded_is_all_only_when_all\u2026\n- - Full suites green: `jackioh-run` 745 passed, `--features ts` 875 passed, `jackioh-cards` 15956+1518 passed, `fmt --check`, `clippy -p jackioh-run -p jackioh-cards --all-targets -- -D warnings`, `catalog/patches/spec/comments check`, web `typecheck`, `face.test.tsx` (14), stats suites (29), scoped\u2026\n- **Decisions the issue left open**\n- - The new Unit is a plain content entry reusing an original def (like Bloodforged Crusader and 78 others), not a `battlegrounds-066` rewrite: \u00a718.3 reserves Battlegrounds-set cards for changed combat, so the plan's catalog/script/census/card-text/spec-row/patch rows would add eight files for zero b\u2026\n- - One intended contract change: `r9255003_given_tribes_count_everywhere_but_in_a_shop` now expects `Some(All)` for the Mandate-covered lone runt, citing R9946000; the rest of that test is untouched. The `human_felinor_tests` brief helpers expand All the same way, with \"Genn\" added to the names list.\n- A reviewer should look twice at `every_tribe` in [rules.rs](/home/runner/work/_temp/work/item-9946/crates/run/src/battlegrounds/rules.rs) (most_fielded counts EveryTribe-covered Units without going through `tribes_of`, deliberately, to avoid the SharedTribes circle) and at the web typecheck needing\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9946 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9946/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9946,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T17:49:20Z",
         "from_run": "52324521751",
         "gates": [
           {
@@ -2077,7 +2082,14 @@
         "source": "build",
         "until": "2026-12-28T18:17:07Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T17:47:07Z",
+      "run_id": "pending:ac60aa72-1798480127",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T17:49:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46243,9 +46255,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T17:48:32Z",
+    "at": "2026-12-28T17:49:20Z",
     "url": "",
-    "what": "review #9843 on claude-6"
+    "what": "review #10025 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T17:41:52Z",
