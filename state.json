@@ -39289,7 +39289,8 @@
     "9815": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T06:08:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9816": {
       "owner": "muse-1",
@@ -65790,13 +65791,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -67189,6 +67183,13 @@
         "title": "Patch: re-sweep Stinkyscape+ #81 Doomsayer to catch its flagged error, and fix what threw it",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-28T06:08:55Z",
+        "number": 9815,
+        "title": "Patch: price hand swaps and symmetric mana denial, so Hard plays Ego Death and Alternate Fate where they win",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
