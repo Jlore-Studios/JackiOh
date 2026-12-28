@@ -47,6 +47,7 @@ import { bgTestid } from "./testids.ts";
 import { placeText, rateText } from "./words.ts";
 import "../auth/tavern.css";
 import "./battlegrounds.css";
+import "./places.css";
 import "./pages.css";
 
 const TABLES = { heroes: "hero", units: "unit", backrow: "backrow", spells: "spell", augments: "augment", tribes: "tribe" } as const satisfies Record<string, BgStatKind>;
