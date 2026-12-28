@@ -37,6 +37,7 @@ pub fn takes_unit_zones(ctx: &EffectContext<'_>, def_id: &str) -> bool {
 fn stack_zones(ctx: &EffectContext<'_>, def_id: &str) -> Vec<ZoneSlot> {
     let half = summoner_half(ctx);
     let rows: &[Row] = if takes_unit_zones(ctx, def_id) {
+        // Not BOTH_ROWS: the prompt lists the backrow first, where a card that isn't Flexible goes.
         &[Row::Backrow, Row::Units]
     } else {
         &[Row::Backrow]

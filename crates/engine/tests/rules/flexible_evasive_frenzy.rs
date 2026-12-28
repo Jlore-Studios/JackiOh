@@ -314,7 +314,7 @@ mod r10014000_flexible_field_spells {
     }
 
     /// The type counts of p1's plays this turn.
-    fn plays_of(s: &Scenario, kind: CardType) -> i32 {
+    fn plays_by_type(s: &Scenario, kind: CardType) -> i32 {
         let by_type = s
             .state()
             .players
@@ -402,7 +402,10 @@ mod r10014000_flexible_field_spells {
         );
         assert!(active_units_of(s.state(), P1).is_empty(), "no Unit of its side's");
         assert_eq!(
-            (plays_of(&s, CardType::FieldSpell), plays_of(&s, CardType::Unit)),
+            (
+                plays_by_type(&s, CardType::FieldSpell),
+                plays_by_type(&s, CardType::Unit)
+            ),
             (1, 0)
         );
         assert!(

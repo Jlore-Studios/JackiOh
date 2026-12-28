@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #151 Skaarf (R5865100, R81, R8566020).
 //! Cry: a #151.1 Goo Puddle summoned into the empty enemy zone its controller declared with the play (R81),
-//! the enemy's to control; Radiant on the Radiant face. The Puddle is a Flexible Field Spell (R10014001), so
+//! the enemy's to control; Radiant on the Radiant face. The Puddle is a Flexible Field Spell (R10014000, R10014001), so
 //! the zone is a unit zone, where it lies, or a backrow zone.
 
 use jackioh_engine::prelude::*;
