@@ -38183,7 +38183,8 @@
     "9803": {
       "owner": "muse-4",
       "owner_since": "2026-12-28T05:17:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9804": {
       "owner": "muse-4",
@@ -64652,13 +64653,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -66051,6 +66045,13 @@
         "title": "Patch: the replay tests share one piped-stdin driver",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-28T05:18:09Z",
+        "number": 9803,
+        "title": "Patch: the failure triage's gate and pool-probe readers are held to canned logs",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
