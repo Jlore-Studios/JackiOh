@@ -1805,6 +1805,13 @@
     "10016": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T19:47:24Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: docs plus card-text tables only, no engine/AI/cross-crate/migration work and far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
