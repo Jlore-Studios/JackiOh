@@ -44339,9 +44339,11 @@
     "9979": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T14:00:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T15:09:17Z",
         "family": "muse",
@@ -44351,6 +44353,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a ghost fight no longer counts as meeting its player when the ghost template is picked\"} -->\n- Changed `round_robin`'s template picker so a ghost fight no longer counts as having met that player, plus a regression test. No spec change: SPEC \u00a718.9 and the picker oracle already decide the model.\n- **What changed**\n- - [lobby.rs](/home/runner/work/_temp/work/item-9924/crates/run/src/battlegrounds/lobby.rs:542): the `met` closure now filters ghost results (`!result.foe.ghost && ...`), mirroring the post-elimination cost function and the `is_fresh` oracle.\n- - [lobby_tests.rs](/home/runner/work/_temp/work/item-9924/crates/run/src/battlegrounds/lobby_tests.rs): new `r9249006_ghost_template_ignores_ghost_fights`. It plants histories where each seat's only unmet player hides behind a ghost fight, advances one round, and asserts the ghost template is that \u2026\n- **How I tested it**\n- - New test passes on the fix; with the guard temporarily removed it fails (`left: 3, right: 2` \u2014 the old code picks the earlier real meeting), then I restored the fix.\n- - `cargo test -p jackioh-run`: 742 passed, 0 failed, 8 ignored (daily). `cargo test -p jackioh-scans`: 198 passed.\n- - `cargo fmt --check` clean, `cargo jackioh spec check` ok, and `cargo clippy -p jackioh-run --all-targets --features jackioh-engine/testkit -- -D warnings` clean.\n- **Decisions**\n- - Kept `met`'s whole-history scan and only added the guard; unifying it with the cost function's window would change pre-elimination variety beyond the issue.\n- - Planted the ghost result on the template seat's history (where `end_combat` records it), not the template's.\n- - Made the test derive each seat's expected template from the observed round-1 pairs with singleton due sets, instead of hardcoding one seed's rotation \u2014 it can't pass on the old predicate under any seed.\n- **One flag for the reviewer**: bare `cargo clippy -p jackioh-run --all-targets -- -D warnings` (no `testkit`) denies on `chooser_options` dead code in `crates/engine/src/view_for.rs:2153`, which is only called from the engine's `testkit` module. That file is untouched by this diff, so the failure i\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9924 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9924/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9924,
       "kind": "review",
       "live": "reviewing",
