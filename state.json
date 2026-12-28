@@ -64002,13 +64002,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -65400,15 +65393,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T03:16:38Z",
+        "number": 9779,
+        "reason": "R890000 decided failed queue-pair starts keep the tickets claimed (queue.rs:863), so reopening them undoes a ruling and is the maintainers' call",
+        "title": "Patch: a failed queue pair start sends both tickets back to the queue",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
@@ -66602,6 +66597,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T03:16:38Z",
+        "number": 9779,
+        "reason": "R890000 decided failed queue-pair starts keep the tickets claimed (queue.rs:863), so reopening them undoes a ruling and is the maintainers' call",
+        "title": "Patch: a failed queue pair start sends both tickets back to the queue",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-28T03:12:18Z",
