@@ -43476,6 +43476,13 @@
     },
     "9933": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-28T14:32:22Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Alert 1208 looks like a false positive. Someone with write access should dismiss it as one in Security -> Code scanning, then close this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-28T14:32:10Z",
@@ -43484,21 +43491,17 @@
         "tier": "strong",
         "why": "no line of the rule holds: alert 1208 looks like a false positive for a person to dismiss, and no code changes"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-28T14:28:12Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-28T14:32:13Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_tier": "strong",
       "provider": "claude-7",
+      "question": "Alert 1208 looks like a false positive. Someone with write access should dismiss it as one in Security -> Code scanning, then close this issue.",
       "run_id": "52315327272",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T14:28:12Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "9934": {
