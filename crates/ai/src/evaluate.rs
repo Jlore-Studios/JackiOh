@@ -34,6 +34,7 @@ use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::revealed_hand::hand_card_revealed_to;
 use jackioh_engine::script::{InsteadRedirect, ReplacementMoment, ReplacementWhere};
+use jackioh_engine::scripts::face_ref;
 use jackioh_engine::state::{GrantOn, KnownAs};
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
@@ -398,8 +399,9 @@ fn leaves_behind(state: &GameState, card: &CardInstance) -> bool {
     death_hook_of(state, card).is_some() || is_starship_piece(state, card)
 }
 
-/// R2424000, R2687000: `unit`'s Death price by `prices` while it `leaves_behind` something (R2566000); 0 with
-/// no entry or a zero `death` weight.
+/// R2424000, R2687000: `unit`'s Death price by `prices` while it `leaves_behind` something (R2566000): its exact
+/// entry's, or, for a card changed since the root, `changed_death`'s (R9740000); 0 with none or a zero `death`
+/// weight.
 fn death_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     if w.death == 0.0 {
         return 0.0;
@@ -408,11 +410,99 @@ fn death_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: 
         .deaths
         .iter()
         .find(|entry| entry.is_for(unit))
-        .map(|entry| entry.price);
+        .map(|entry| entry.price)
+        .or_else(|| {
+            let root = prices.changed_from(state, unit)?;
+            changed_death(state, unit, root, prices)
+        });
     match price {
         Some(price) if leaves_behind(state, unit) => price,
         _ => 0.0,
     }
+}
+
+/// R9740000: the Death price of `card`, no entry its own, which stood as `root` at the decision's root: made
+/// Radiant, or a Starship hull, its root entry's; fused, the sum over its ingredients, since a fusion runs each
+/// one's Death (R77).
+fn changed_death(
+    state: &GameState,
+    card: &CardInstance,
+    root: &CardInstance,
+    prices: &Prices,
+) -> Option<f64> {
+    if card.def_id == root.def_id || card.starship.is_some() {
+        return kept_death(card, root, prices);
+    }
+    let mut kept = Some(root);
+    Some(ingredient_deaths(
+        state,
+        card,
+        prices,
+        &card.def_id,
+        card.radiant,
+        &mut kept,
+    ))
+}
+
+/// R9740000: the Death entry `card` read as `root`, by the grants and the controller it has now. A Fuse folds a
+/// stat override into the fused face and clears it, so a fused card's is `root`'s.
+fn kept_death(card: &CardInstance, root: &CardInstance, prices: &Prices) -> Option<f64> {
+    let stats_override = if card.def_id == root.def_id {
+        card.stats_override
+    } else {
+        root.stats_override
+    };
+    prices
+        .deaths
+        .iter()
+        .find(|entry| {
+            entry.def_id == root.def_id
+                && entry.radiant == root.radiant
+                && entry.stats_override == stats_override
+                && entry.grants.as_slice() == card.grants.as_deref().unwrap_or_default()
+                && entry.controller == card.controller
+        })
+        .map(|entry| entry.price)
+}
+
+/// R9740000: the Death prices of fusion `def_id`'s ingredients, summed for `card`: the first that is `kept`
+/// (taken once found) reads its root entry; another with a Death reads its definition's plain entry, on the
+/// face its text runs on or else the base one; one with neither is read through its own ingredients. A Piece
+/// fused into a card that is none loses the keyword (R1852001), so its price as one never counts.
+fn ingredient_deaths(
+    state: &GameState,
+    card: &CardInstance,
+    prices: &Prices,
+    def_id: &str,
+    radiant: bool,
+    kept: &mut Option<&CardInstance>,
+) -> f64 {
+    let plain = |part: &str, face: bool| {
+        prices.deaths.iter().find(|entry| {
+            entry.def_id == part
+                && entry.radiant == face
+                && entry.stats_override.is_none()
+                && entry.grants.is_empty()
+                && entry.controller == card.controller
+        })
+    };
+    let mut sum = 0.0;
+    for part in subsystems::fuse::fused_ingredient_specs(state, def_id).unwrap_or_default() {
+        if kept.is_some_and(|root| root.def_id == part.def_id) {
+            sum += kept
+                .take()
+                .and_then(|root| kept_death(card, root, prices))
+                .unwrap_or(0.0);
+            continue;
+        }
+        let face = radiant || part.radiant == Some(true);
+        let entry = plain(&part.def_id, face).or_else(|| plain(&part.def_id, false));
+        sum += match entry {
+            Some(entry) if face_ref(state, &part.def_id, face).death.is_some() => entry.price,
+            _ => ingredient_deaths(state, card, prices, &part.def_id, face, kept),
+        };
+    }
+    sum
 }
 
 /// R5436000: `card`'s granted End of turn abilities (FvH #79 Post Human Aesthetist's, R5237006) in order,
@@ -473,9 +563,12 @@ impl HullKeyed for TurnHookPrice {
         &self.def_id
     }
 
-    fn same_but_def(&self, card: &CardInstance) -> bool {
-        self.radiant == card.radiant
-            && self.controller == card.controller
+    fn radiant(&self) -> bool {
+        self.radiant
+    }
+
+    fn same_but_face(&self, card: &CardInstance) -> bool {
+        self.controller == card.controller
             && self.grants.iter().eq(end_of_turn_grants(card))
             && self.lane.is_none_or(|lane| lane_hook_lane(card) == Some(lane))
     }
@@ -499,20 +592,41 @@ fn lane_hook_lane(card: &CardInstance) -> Option<i32> {
     }
 }
 
-/// R5156000: a root price keyed by a card's definition, which a Starship hull's fuse rewrites (R3539004):
-/// its definition, and every other part of its key (`same_but_def`).
+/// R5156000, R9740000: a root price keyed by a card's definition, which a Starship hull's fuse rewrites
+/// (R3539004), and its face, which an upgrade does: both, and every other part of its key (`same_but_face`).
 trait HullKeyed {
     fn def_id(&self) -> &str;
-    fn same_but_def(&self, card: &CardInstance) -> bool;
+    fn radiant(&self) -> bool;
+    fn same_but_face(&self, card: &CardInstance) -> bool;
+
+    fn same_but_def(&self, card: &CardInstance) -> bool {
+        self.radiant() == card.radiant && self.same_but_face(card)
+    }
 }
 
 /// R5156000: the entry of `entries` priced for `card`: its exact definition's first, then, for a Starship
 /// hull holding fused pieces (R3539004) that none keys, the first whose definition maps to the same hull,
 /// its other keys alike. So a shipyard whose piece fused in at a turn start the reply played still reads
-/// its root's prices. A fusion reads an ingredient's entry (R7405001); every other card its exact one or none.
-fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
+/// its root's prices. A fusion reads an ingredient's entry (R7405001). A card changed since the root reads, before
+/// an ingredient's but after its hull's, the entry it read there, and last `part_entry`'s (R9740000); every
+/// other card its exact one or none.
+fn priced_entry<'a, T: HullKeyed>(
+    state: &GameState,
+    prices: &Prices,
+    entries: &'a [T],
+    card: &CardInstance,
+) -> Option<&'a T> {
     let exact = |entry: &&T| entry.def_id() == card.def_id && entry.same_but_def(card);
     if let Some(entry) = entries.iter().find(exact) {
+        return Some(entry);
+    }
+    if card.starship.is_some()
+        && let Some(entry) = hull_entry(state, entries, card)
+    {
+        return Some(entry);
+    }
+    let changed = prices.changed_from(state, card);
+    if let Some(entry) = changed.and_then(|root| root_entry(entries, root, card)) {
         return Some(entry);
     }
     // R7405001: a card a use fused into reads its own ingredient's entry.
@@ -526,7 +640,11 @@ fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &Ca
             return kept;
         }
     }
-    card.starship.as_ref()?;
+    changed.and_then(|_| part_entry(state, entries, card))
+}
+
+/// R5156000: the first entry whose definition maps to Starship `card`'s hull, once a fused piece renamed it.
+fn hull_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
     let hull = hull_def_of(state, &card.def_id);
     if hull == card.def_id {
         return None;
@@ -534,6 +652,57 @@ fn priced_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &Ca
     entries
         .iter()
         .find(|entry| entry.same_but_def(card) && hull_def_of(state, entry.def_id()) == hull)
+}
+
+/// R9740000: the entry `card` read as `root`, the card it was at the decision's root, every other part of its
+/// key read on `card` as it is now.
+fn root_entry<'a, T: HullKeyed>(entries: &'a [T], root: &CardInstance, card: &CardInstance) -> Option<&'a T> {
+    entries.iter().find(|entry| {
+        entry.def_id() == root.def_id && entry.radiant() == root.radiant && entry.same_but_face(card)
+    })
+}
+
+/// R9740000: the entry of the first of `card`'s ingredients, nested ones included, that has one on `card`'s
+/// face or, for a Radiant card, on the base face.
+fn part_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &CardInstance) -> Option<&'a T> {
+    let on_face = |part: &str, face: bool| {
+        entries
+            .iter()
+            .find(|entry| entry.def_id() == part && entry.radiant() == face && entry.same_but_face(card))
+    };
+    nested_ingredients(state, &card.def_id)
+        .iter()
+        .find_map(|part| on_face(part, card.radiant).or_else(|| on_face(part, false)))
+}
+
+/// R9740000: `def_id`'s ingredients, each before its own; none for a definition no Fuse minted.
+fn nested_ingredients(state: &GameState, def_id: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    for part in subsystems::fuse::fused_ingredients(state, def_id).unwrap_or_default() {
+        let nested = nested_ingredients(state, &part);
+        parts.push(part);
+        parts.extend(nested);
+    }
+    parts
+}
+
+/// R9740000: the cards a decision of `seat`'s can change and read, as they stand on its probe world: each side's
+/// units on the field, Dormant and carried ones too, its other backrow cards the seat can read, never a
+/// face-down enemy one (each sampled world gives it a definition of its own under one id, R185), and the seat's
+/// hand.
+pub(crate) fn root_cards_of(world: &GameState, seat: PlayerId) -> Vec<CardInstance> {
+    let mut cards: Vec<CardInstance> = Vec::new();
+    for player in PLAYER_IDS {
+        cards.extend(units_on_field_of(world, player).into_iter().cloned());
+        let backrow = world.players[player].backrow.iter().flatten();
+        cards.extend(
+            backrow
+                .filter(|card| readable_by(world, card, seat) && !is_standing_unit(world, card))
+                .cloned(),
+        );
+    }
+    cards.extend(world.players[seat].hand.iter().cloned());
+    cards
 }
 
 /// R2424000, R2477000, R2564000, R2688000, R3064000, R4648000, R5247000: the root's probed prices, passed
@@ -570,6 +739,9 @@ pub struct Prices {
     pub created_since: Option<CreatedSince>,
     /// R9127000: what one firing of each rest-of-game effect gives its holder.
     pub held_effects: Vec<HeldEffectPrice>,
+    /// R9740000: the cards the seat could read as the root held them (`root_cards_of`), which tell a card the
+    /// searched line fused into or made Radiant from one it left alone. Empty outside a decision.
+    pub root_cards: Vec<CardInstance>,
 }
 
 /// R9127000: the gain of one firing of a held effect (`held_effect_prices`), keyed by its holder, its card's
@@ -664,7 +836,21 @@ impl Prices {
         stay_turns: None,
         created_since: None,
         held_effects: Vec::new(),
+        root_cards: Vec::new(),
     };
+
+    /// R9740000: `card` as the root held it, when a line changed it since under the same controller: made it
+    /// Radiant, or fused it, so that its root definition is now among its ingredients. `None` for every other
+    /// card, one the root could not read among them.
+    fn changed_from(&self, state: &GameState, card: &CardInstance) -> Option<&CardInstance> {
+        let root = self.root_cards.iter().find(|root| root.id == card.id)?;
+        let changed = if root.def_id == card.def_id {
+            card.radiant && !root.radiant
+        } else {
+            nested_ingredients(state, &card.def_id).contains(&root.def_id)
+        };
+        (changed && root.controller == card.controller).then_some(root)
+    }
 
     /// R9090000: `created_since` alone, for a probe that prices what a Death or a turn hook shuffles in: with
     /// `stay_turns` it would repeat firings too (R7319000).
@@ -715,7 +901,7 @@ fn turn_hook_price(state: &GameState, card: &CardInstance, w: &EvalWeights, pric
     if w.turn_hook == 0.0 {
         return 0.0;
     }
-    let Some(entry) = priced_entry(state, &prices.turn_hooks, card) else {
+    let Some(entry) = priced_entry(state, prices, &prices.turn_hooks, card) else {
         return 0.0;
     };
     if !runs_turn_hook(state, card) {
@@ -737,7 +923,7 @@ fn stays_on_field(state: &GameState, card: &CardInstance) -> bool {
 /// (`TurnHookPrice::later`, its last past them) at `stay_turn_share` of the turn before.
 fn stay_hook_value(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     let first = turn_hook_price(state, card, w, prices);
-    let entry = priced_entry(state, &prices.turn_hooks, card);
+    let entry = priced_entry(state, prices, &prices.turn_hooks, card);
     let (Some(entry), Some(turns)) = (entry, stay_turns_of(state, card, w, prices)) else {
         return first * stay_firings(state, card, w, prices);
     };
@@ -872,10 +1058,12 @@ impl HullKeyed for ActivationPrice {
         &self.def_id
     }
 
-    fn same_but_def(&self, card: &CardInstance) -> bool {
-        self.radiant == card.radiant
-            && self.controller == card.controller
-            && self.power.as_deref() == held_power(card)
+    fn radiant(&self) -> bool {
+        self.radiant
+    }
+
+    fn same_but_face(&self, card: &CardInstance) -> bool {
+        self.controller == card.controller && self.power.as_deref() == held_power(card)
     }
 }
 
@@ -894,7 +1082,7 @@ pub type AttackHookPrice = ActivationPrice;
 /// with Durability, a use left (R5223001: at 0 its Activates are refused and a Unit stands on, R5236001), and
 /// is not Frozen forever, which bars it for good (R9570000, R2246000).
 fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.activation, &prices.activations, unit, || {
+    keyed_price(state, w.activation, prices, &prices.activations, unit, || {
         !frozen_forever(unit)
             && !subsystems::abilities_of(state, unit).is_empty()
             && subsystems::durability_left(state, unit).is_none_or(|left| left > DURABILITY_SPENT_OUT)
@@ -906,6 +1094,7 @@ fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, pri
 fn keyed_price(
     state: &GameState,
     weight: f64,
+    prices: &Prices,
     entries: &[ActivationPrice],
     unit: &CardInstance,
     live: impl FnOnce() -> bool,
@@ -913,7 +1102,7 @@ fn keyed_price(
     if weight == 0.0 {
         return 0.0;
     }
-    match priced_entry(state, entries, unit) {
+    match priced_entry(state, prices, entries, unit) {
         Some(entry) if live() => entry.price,
         _ => 0.0,
     }
@@ -928,7 +1117,7 @@ fn has_attack_hook(state: &GameState, card: &CardInstance) -> bool {
 
 /// R2688000: `unit`'s next attack through its attack hooks, by `prices`, while `has_attack_hook`.
 fn attack_hook_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.attack_hook, &prices.attack_hooks, unit, || {
+    keyed_price(state, w.attack_hook, prices, &prices.attack_hooks, unit, || {
         has_attack_hook(state, unit)
     })
 }
@@ -948,7 +1137,7 @@ fn has_wake_trigger(state: &GameState, card: &CardInstance) -> bool {
 
 /// R3064000: `unit`'s awakening by `prices` while `has_wake_trigger` (`keyed_price`).
 fn awaken_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.awaken, &prices.awakenings, unit, || {
+    keyed_price(state, w.awaken, prices, &prices.awakenings, unit, || {
         has_wake_trigger(state, unit)
     })
 }
@@ -1047,7 +1236,7 @@ fn answers_from_backrow(state: &GameState, card: &CardInstance, seat: PlayerId) 
 
 /// R5247000: what the events `unit`'s text answers give, by `prices`, while `has_staged_trigger`.
 fn trigger_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.trigger, &prices.triggers, unit, || {
+    keyed_price(state, w.trigger, prices, &prices.triggers, unit, || {
         has_staged_trigger(state, unit)
     })
 }
@@ -1074,6 +1263,20 @@ pub struct EvolvePrice {
     pub controller: PlayerId,
     pub price: f64,
     pub condition: EvolveCondition,
+}
+
+impl HullKeyed for EvolvePrice {
+    fn def_id(&self) -> &str {
+        &self.def_id
+    }
+
+    fn radiant(&self) -> bool {
+        self.radiant
+    }
+
+    fn same_but_face(&self, card: &CardInstance) -> bool {
+        self.controller == card.controller
+    }
 }
 
 impl EvolvePrice {
@@ -1157,7 +1360,8 @@ fn quest_holders(state: &GameState, player: PlayerId, seat: PlayerId) -> Vec<&Ca
 }
 
 /// R9126000: `player`'s open quests by `prices`: each reward's price times the square of its quest's share, so
-/// the last steps count most, inside the card's Brittle and Plague share.
+/// the last steps count most, inside the card's Brittle and Plague share. R9740000: a card changed since the root
+/// reads each quest's price as it read there, the only quests a Fuse keeps being the kept card's.
 fn quests_worth(
     state: &GameState,
     player: PlayerId,
@@ -1171,16 +1375,26 @@ fn quests_worth(
     let mut worth = 0.0;
     for card in quest_holders(state, player, seat) {
         // The entries first: reading a quest line clones it.
-        if !prices.quests.iter().any(|entry| entry.is_on(card)) {
+        let root = prices.changed_from(state, card);
+        let as_root = |entry: &QuestPrice| {
+            entry.controller == card.controller
+                && root.is_some_and(|root| entry.def_id == root.def_id && entry.radiant == root.radiant)
+        };
+        if !prices
+            .quests
+            .iter()
+            .any(|entry| entry.is_on(card) || as_root(entry))
+        {
             continue;
         }
         let earned: f64 = quest_shares(state, card)
             .iter()
             .filter_map(|(id, share)| {
-                let entry = prices
-                    .quests
-                    .iter()
-                    .find(|entry| entry.is_on(card) && entry.quest == *id)?;
+                let mut open = prices.quests.iter().filter(|entry| entry.quest == *id);
+                let entry = open
+                    .clone()
+                    .find(|entry| entry.is_on(card))
+                    .or_else(|| open.find(|entry| as_root(entry)))?;
                 Some(entry.price * share * share)
             })
             .sum();
@@ -1247,7 +1461,8 @@ fn evolve_closeness(
 
 /// R4648000, R3536003: `unit`'s coming evolution by `prices` while it `can_evolve`: one run's price times its
 /// runs now (1 + its controller's evolution multiplier's extra runs, floored at 0) times `evolve_closeness`.
-/// 0 with no entry or a zero `evolve` weight.
+/// 0 with no entry or a zero `evolve` weight. R9740000: a card changed since the root reads the entry it read
+/// there, else an ingredient's; one fused since waits on an `Event`, since a Fuse drops its "Evolves when".
 fn evolve_price(
     state: &GameState,
     unit: &CardInstance,
@@ -1258,14 +1473,29 @@ fn evolve_price(
     if w.evolve == 0.0 {
         return 0.0;
     }
-    let Some(entry) = prices.evolutions.iter().find(|entry| entry.is_for(unit)) else {
+    let exact = prices.evolutions.iter().find(|entry| entry.is_for(unit));
+    let read = exact.map(|entry| (entry, entry.condition)).or_else(|| {
+        let root = prices.changed_from(state, unit)?;
+        let entry = root_entry(&prices.evolutions, root, unit)
+            .or_else(|| part_entry(state, &prices.evolutions, unit))?;
+        let fused = root.def_id != unit.def_id;
+        Some((
+            entry,
+            if fused {
+                EvolveCondition::Event
+            } else {
+                entry.condition
+            },
+        ))
+    });
+    let Some((entry, condition)) = read else {
         return 0.0;
     };
     if !can_evolve(state, unit) {
         return 0.0;
     }
     let runs = 1 + extra_runs(state, unit.controller, Multiplied::Evolutions).max(0);
-    entry.price * f64::from(runs) * evolve_closeness(state, unit, view, entry.condition, w)
+    entry.price * f64::from(runs) * evolve_closeness(state, unit, view, condition, w)
 }
 
 /// R3540001, R7203000: one round of ticks on a unit and whether it spent the Divine Shield: both pierce
@@ -2746,7 +2976,7 @@ fn yard_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &
     }
     let read_as_hook = if has_turn_hook(state, unit) { 1.0 } else { 0.0 };
     let fuses = yard_fuses(unit, w) - read_as_hook;
-    priced_entry(state, &prices.turn_hooks, unit).map_or(0.0, |entry| fuses * entry.price)
+    priced_entry(state, prices, &prices.turn_hooks, unit).map_or(0.0, |entry| fuses * entry.price)
 }
 
 /// R5868000: the fuses still to come before `yard_launch_pieces`, at least one.
@@ -7170,7 +7400,7 @@ pub fn play_trigger_prices(
 /// below 0; 0 for a card that does not answer a play, and for one standing animated, which `unit_worth`
 /// prices.
 fn play_trigger_price(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.trigger, &prices.play_triggers, card, || {
+    keyed_price(state, w.trigger, prices, &prices.play_triggers, card, || {
         answers_own_play(state, card) && animated_with_stats(state, card).is_none()
     })
     .max(0.0)
@@ -7739,7 +7969,7 @@ fn trap_reveal_worth(
     if w.trap_reveal == 0.0 || prices.traps.is_empty() || !priced_trap(state, seat, card) {
         return 0.0;
     }
-    match priced_entry(state, &prices.traps, card) {
+    match priced_entry(state, prices, &prices.traps, card) {
         Some(entry) if entry.price > 0.0 => w.trap_reveal * entry.price * reveal_chance(state, card),
         _ => 0.0,
     }
