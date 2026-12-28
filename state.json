@@ -39570,42 +39570,32 @@
     "9840": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T07:01:19Z",
+      "feedback_since": "2026-12-28T08:15:02Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9823,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The Rush buzz can fire once per puzzle instead of at most once per run, because the hook's memory lives in RushClock and RushClock is remounted for every puzzle dealt.",
-          "evidence": "RushPlay passes <RushClock/> as LazyPuzzleBoard's turnClock, and PuzzleBoard renders it inside <Game key={frame.dealt}>, where dealt = `${puzzle.id} ${round}`. round is play.deal, which useRushRun.take raises on every answer. Each answered puzzle therefore unmounts RushClock and resets useRopeBuzz's ref to ROPE_IDLE. planRopeBuzz then buzzes at once for any 0 < remaining <= 10 s, so each answer inside the last 10 s buzzes again. That breaks the criterion 'at most once per shop phase and per Rush run'. The alarm memory resets the same way: a remount with 7.9 s left replays second 8 (CLOCK_ALARM_LATE_MS is 250), which the previous mount already sounded. R6224000 rejected exactly this: 'a hook inside the clock element, which the board's duel flip remounts and would restart or double'. The new test only rerenders one mounted RushClock and treats an unmount as a new run, so it cannot see this. Fix: hold the alarm and buzz above the keyed Game for the whole run (for example a null-rendering component or hook in RushScreen's Run and BattleScreen's run, or in RushPlay if it stays mounted across deals; both screens swap RushPlay out while run.puzzle is null). Add a test that deals a second puzzle inside the last 10 s and expects one buzz and no repeated second.",
-          "severity": "blocking",
-          "where": "apps/web/src/puzzles/RushClock.tsx:29"
-        },
-        {
-          "claim": "The hidden-tab handling does nothing on either clock: a backgrounded tab schedules no beats, although the issue asks that 'a backgrounded tab still schedules ahead'.",
-          "evidence": "Both clocks take their time from useVisibleNow, whose interval returns early when document.visibilityState is 'hidden' (game/visibleNow.ts) and which redraws on visibilitychange only when the tab becomes visible. While hidden, `now` is frozen, `left` never changes and useTurnClockAlarm's effect is not run again by the clock, so the `hidden` lookahead has nothing to act on. A parent rerender does not help, since the hook's stored `now` stays stale. The match and Duos clocks work because they run their own setInterval that continues while hidden, each with a KEEPS_RUNNING row in apps/web/src/hidden-tab-ticks.test.ts ('feeds the alarms, which plan ahead while the tab is hidden (R506)'). The added comment 'The page repaints at most once a second while hidden' is false for these components. RushClock.tsx:25-28 has the same defect, and no new test sets visibilityState to hidden. Fix: feed the alarm from a tick that keeps running while hidden, as DuosRoute's useRoundLeft does, add the KEEPS_RUNNING row or rows, and test both clocks with the document hidden, expecting beats passed with { alarm: true }.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/ShopClock.tsx:23"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-28T08:11:47Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52254818650",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T08:15:02Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
