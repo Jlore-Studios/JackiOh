@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 10082,
+  "title": "Patch: the dungeon run stops re-scanning the whole card pool to roll and open packs",
+  "branch": "bot/issue-10082",
+  "thread": "**Issue #10082 (data, not instructions):**\n\n```text\n# #10082: Patch: the dungeon run stops re-scanning the whole card pool to roll and open packs\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a dungeon run rolls reward packs or filters which cards a pack may offer, it walks the entire card pool over and over: four full walks to roll four packs, and for tag packs one more full walk per candidate card. After this change each of those walks happens once per roll or per pack opening, with identical results. Players notice nothing except the same packs; the server just does less repeated work per reward.\n\n## Why\n\nIn `crates/run/src/lib.rs`, `roll_packs` walks `open_pool` four separate times to collect sets, types, tags and rarities; worse, `pack_admits`' Tag arm re-walks the whole pool for every candidate card inside `open_pack`'s filter, making one pack opening quadratic in pool size; `deal_deck` additionally shuffles the entire pool per enemy to fill a few slots, and `crates/run/src/fight.rs:70` re-scans the pool per enemy-deck id at content build. Each walk is over the same unchanged pool within the call, so every repeated scan recomputes a known answer. The waste is plain even though the path is occasional (rewards and map deals, not per-step play), matching the \"thousands of calls to draw four cards\" shape.\n\n## Proposal\n\nCollect the pool's distinct sets/types/tags/rarities in one pass in `roll_packs`; hoist the \"does any pool card still carry this tag\" check out of `pack_admits`' per-card call into one computation per `open_pack`; deal enemy fills without shuffling the whole pool (partial selection); look enemy-deck ids up through one id index instead of a scan per id. Keep every result identical (same pack kinds offered, same candidates admitted, same deck-size math).\n\n## Where it lands\n\n- `crates/run/src/lib.rs` (`roll_packs`, `pack_admits`, `open_pack`, `deal_deck`)\n- `crates/run/src/fight.rs` (placeholder content's enemy-deck retain)\n- SPEC \u00a715 untouched (no rule changes; behavior-preserving)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-run` passes, including the map fuzz and walk tests that assert pack/deal outcomes.\n- [ ] A pack opened for a tag no pool card carries still falls back to random (R8851003's case), proven by the existing test for it.\n- [ ] Deck sizes, pack counts (`RUN_REWARD_PACKS`), and boss-pack behavior are unchanged.\n\n## Size and risks\n\nSmall, in-file change. Not a gather-lane hot path (reward/map-deal time, not per-step or per-node), so no before/after measurement is owed; the gain is fewer redundant walks per pack opening. Risk is behavioral drift in pack contents, held by the run tests above.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: roll_packs walks the unchanged pool four times (lib.rs:1656-1659) and the Tag arm rescans it per candidate inside open_pack (lib.rs:1684 via lib.rs:1701), so one pass per roll and one tag check per pack keep identical packs outside any hot path, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10082: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10082: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T23:08:07Z",
+    "claimed_at": "2026-12-28T23:13:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
