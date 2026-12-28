@@ -41158,15 +41158,6 @@
       "failures": 0,
       "feedback_since": "2026-12-28T11:21:27Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-28T11:55:23Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nDone. Review finding (battle answer budget 13/5 -> 12/4) valid and fixed in puzzles_battles.rs; garbled comment fixed in puzzles_rush.rs. Nothing left.\n\n## Log\n- server suite 2931 passed, 2 ignored (daily); fmt, clippy -p jackioh-server, spec check, comments check green\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git diff 40edb87d7eeb7141307c4810992bbea7f98f5016...HEAD; sed -n 60,175p crates/server/tests/api/puzzles_battles.rs; grep -n \\\"macro_rules! q\\\" -A25 crates/\u2026\n- Bash: {\"command\": \"grep -n \\\"post_submit\\\" -A75 crates/server/src/puzzles/rush.rs | head -230; grep -n \\\"fn record\\\\b\\\\|fn record(\\\" -A90 crates/server/src/puzzles/rush.rs\"}\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\ndef sub(p, prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,a); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/server/tests/api/puzzles_b\u2026\n- said: The affected tests pass with the new 12/4 budget. I'll run the remaining checks side by side, with the already-built server suite split into two independent halves.\n- Bash: {\"command\": \"nproc; L=$(mktemp -d)\\nBIN=$(ls -t target/debug/deps/server-* | grep -v '\\\\.' | head -1); ROOT=$PWD; echo $BIN\\nT=$(( $(nproc)/2 )); [ $T -lt 1 ] && T=1\\nrun(){ n=$1; shift; s=$(date +%s\u2026\n- said: Clippy, spec and comments pass. The two suite halves never ran, because the target directory lives elsewhere. I'll get the binary's path from cargo and run them in four parallel shards.\n- Bash: {\"command\": \"L=$(mktemp -d); ROOT=$PWD\\nBIN=$(cargo test -p jackioh-server --test server --no-run 2>&1 | tee $L/build | sed -n 's/.*(\\\\(.*server-[0-9a-f]*\\\\)).*/\\\\1/p' | tail -1)\\ncase \\\"$BIN\\\" in /*\u2026\n- Bash: {\"command\": \"printf '## State\\\\nDone. Review finding (battle answer budget 13/5 -> 12/4) valid and fixed in puzzles_battles.rs; garbled comment fixed in puzzles_rush.rs. Nothing left.\\\\n\\\\n## Log\\\\n-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the bot sweep, Rush answers and the puzzle pool keep their one-query shape in tests\"} --> ## Revision: the battle-answer budget counts only the handler **The finding on `crates/server/tests/api/puzzles_battles.rs` (`BATTLE_ANSWER_CALLS` and `BATTLE_ANSW\u2026"
-      },
       "interruptions": 0,
       "issue": 9854,
       "kind": "review",
