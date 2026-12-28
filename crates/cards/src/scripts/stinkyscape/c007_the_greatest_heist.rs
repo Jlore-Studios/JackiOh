@@ -1,4 +1,4 @@
-//! Stinkyscape #7 The Greatest Heist (SPEC §8.10 row 7; R78, R1837000, R1855000, R2250000, R1748003, R386).
+//! Stinkyscape #7 The Greatest Heist (SPEC §8.10 row 7; R78, R1837000, R1855000, R2250000, R1748003, R386, R9722000).
 //! A staged Quest (R1854000, `next_stage`). Cry (R5382012): two `addRandomFromCatalog`s into the hand,
 //! an Acclaimed Unit and a Jelly Bean (tokens out, R382), a full hand burning what does not fit (R4);
 //! `script_before_5382` keeps the old one-pool Discover for replays (R1873001, R380, R767000).
@@ -76,12 +76,17 @@ fn gains(radiant: bool) -> Vec<Effect> {
         .collect()
 }
 
-/// R1873001: the kept scripts' Discover, one pool.
-fn discover() -> Effect {
+/// R1873001: the kept scripts' Discover, one pool, drawn on the face it gives (R9722000).
+fn discover(radiant: bool) -> Effect {
     discover_from_catalog(json_as(json!({
         "step": PICKED,
         "query": { "anyTags": [Tag::Acclaimed, Tag::JellyBean] },
-        "prompt": "Discover an Acclaimed Unit or a Jelly Bean",
+        "prompt": if radiant {
+            "Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean"
+        } else {
+            "Discover an Acclaimed Unit or a Jelly Bean"
+        },
+        "radiant": radiant,
     })))
 }
 
@@ -155,7 +160,7 @@ fn heist(radiant: bool, kept: bool, by_print: bool, discovers: bool) -> Script {
     Script {
         stages: stages(kept, by_print),
         triggers: vec![rewards(radiant, kept)],
-        cry: Some(hook(move |_ctx| if discovers { vec![discover()] } else { gains(radiant) })),
+        cry: Some(hook(move |_ctx| if discovers { vec![discover(radiant)] } else { gains(radiant) })),
         resume: IndexMap::from([(PICKED, add_the_pick(radiant))]),
         ..Script::default()
     }
@@ -328,6 +333,35 @@ mod tests {
             assert_eq!(offer.len(), DISCOVER_OPTIONS as usize, "{offer:?}");
             assert!(offer.iter().all(|id| POOL.contains(&id.as_str())), "{offer:?}");
         });
+    }
+
+    #[test]
+    fn r9722000_the_kept_scripts_discover_shows_the_face_it_gives() {
+        for kept in [script_before_5382, script_v0_6_9i, script_v0_6_9c] {
+            for (radiant, prompt) in [
+                (false, "Discover an Acclaimed Unit or a Jelly Bean"),
+                (true, "Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean"),
+            ] {
+                crate::under_kept(ID, kept(), || {
+                    let mut s = holding(radiant, "heist-kept-face", &[]);
+                    s.play(ID, json!({ "zone": 1 }));
+                    assert_discover(&s);
+                    let Some(PendingView::ForYou(shown)) = s.view(P1).pending else {
+                        panic!("p1 is asked");
+                    };
+                    assert_eq!(shown.prompt, prompt);
+                    assert_eq!(shown.options.len(), DISCOVER_OPTIONS as usize);
+                    for option in &shown.options {
+                        assert_eq!(option.radiant, radiant.then_some(true), "{}", option.key);
+                    }
+                    let first = s.prompt_modes()[0].clone();
+                    s.answer(json!(first));
+                    let cards = added(&s);
+                    assert_eq!(cards.len(), 1, "{cards:?}");
+                    assert_eq!((&cards[0].def_id, cards[0].radiant), (&first, radiant));
+                });
+            }
+        }
     }
 
     #[test]
