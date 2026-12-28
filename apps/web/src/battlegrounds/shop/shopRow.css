@@ -1,6 +1,8 @@
 /* What the tavern sells (ShopRow.tsx): every card as tall as the row, or as wide as its share of it. */
 
 .bg-tavern {
+  --between: var(--space-3);
+
   position: relative;
   display: flex;
   grid-area: shop;
@@ -10,7 +12,7 @@
   min-width: 0;
   min-height: 0;
   container-type: size;
-  gap: var(--space-3);
+  gap: var(--between);
   border: 1px solid color-mix(in srgb, var(--pal-brass-500) 30%, transparent);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--pal-wood-700) 46%, transparent);
@@ -19,7 +21,7 @@
 
 .bg-tavern > .bg-cell {
   /* A ware is a backrow card, 5 by 7: five sixths of a Unit's width at its height. */
-  --unit: min(calc((100cqh - 2 * var(--space-3)) * 0.86), calc((100cqw - 11 * var(--space-3)) / (var(--bg-units) + 0.83 * var(--bg-wares))));
+  --unit: min(calc((100cqh - 2 * var(--between)) * 0.86), calc((100cqw - 11 * var(--between)) / (var(--bg-units) + 0.83 * var(--bg-wares))));
 
   flex: none;
   width: var(--unit);
@@ -31,7 +33,7 @@
 }
 
 .bg-tavern__gap {
-  width: var(--space-3);
+  width: var(--between);
 }
 
 /* A sign on the empty counter. */
@@ -87,5 +89,12 @@
     flex-basis: 100%;
     height: 0;
     margin-block-end: calc(-1 * var(--space-2));
+  }
+}
+
+/* Last in the sheet. A phone on its side: closer together, so that the narrowest card is a finger wide. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-tavern {
+    --between: var(--space-2);
   }
 }
