@@ -1,5 +1,5 @@
 //! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]
-//! [--deal] [--gift unit|spell|backrow] [--weigh N] [--raw FILE]` (docs/battlegrounds.md BG11): whole lobbies of bots
+//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE]` (docs/battlegrounds.md BG11): whole lobbies of bots
 //! (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), and what misses
 //! the balance pass's targets (`targets`, #9264).
 //!
@@ -10,8 +10,9 @@
 //! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`,
 //! which plays the games one after another and says what a bot's shop costs.
 //!
-//! What the bots like biases a table of what they chose: a hero only the best bot takes looks strong. Three options
-//! take the choice from them: `--deal` deals each hero and augment at random among those offered, `--gift` puts one
+//! What the bots like biases a table of what they chose: a hero only the best bot takes looks strong. Four options
+//! take the choice from them: `--deal` deals each hero and augment at random among those offered, `--lean N` has each
+//! bot like a Unit of the tribe it was dealt by N, so the table says what aiming at one is worth, `--gift` puts one
 //! random card of a kind in every hand each second round and tables what each was worth, and `--weigh N` fights one
 //! fight in N again with each of its cards taken out (`weigh`).
 //!
@@ -19,7 +20,7 @@
 //! cargo jackioh battlegrounds sim --games 200
 //! cargo jackioh battlegrounds sim --games 400 --strengths 1,1,2,2,3,3,4,5
 //! cargo jackioh battlegrounds sim --games 50 --seats 2 --seed tune --json
-//! cargo jackioh battlegrounds sim --games 2000 --deal --weigh 20
+//! cargo jackioh battlegrounds sim --games 2000 --deal --lean 80 --weigh 20
 //! ```
 
 use std::collections::BTreeMap;
@@ -31,10 +32,10 @@ use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgAction, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgPhase, BgSeat, BgSeatSetup, BgSetup,
-    BgState, BgStep, BgTribe, bg_bot_action, bg_bot_lean, bg_bot_step, bg_content, bg_create, bg_fold,
-    bg_offer_stands, bg_step,
+    BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_content, bg_create,
+    bg_fold, bg_offer_stands, bg_step,
 };
-use jackioh_run::config::{BG_BOT_NOISE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN};
+use jackioh_run::config::{BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
 use serde::Serialize;
 use serde_json::Value;
@@ -70,7 +71,7 @@ enum Gift {
     Backrow,
 }
 
-#[derive(clap::Args, Debug)]
+#[derive(clap::Args, Clone, Debug)]
 struct SimArgs {
     /// At least 1.
     #[arg(long)]
@@ -89,6 +90,9 @@ struct SimArgs {
     /// Heroes and augments at random among those offered, whatever the bots like.
     #[arg(long)]
     deal: bool,
+    /// How much each bot likes a Unit of the tribe it leans to, instead of the little it does by itself.
+    #[arg(long)]
+    lean: Option<i32>,
     /// One random card of a kind for every seat each second round, and what each was worth.
     #[arg(long)]
     gift: Option<Gift>,
@@ -268,21 +272,21 @@ fn strength_of(args: &SimArgs, seat: usize, index: u32) -> usize {
     }
 }
 
-/// `bg_bot_step`, the time each shop's seat takes to answer added to its own in `open`.
-fn timed_step(state: &BgState, content: &BgContent, open: &mut [u64]) -> Option<BgStep> {
+/// `bg_bot_leaning_step`, the time each shop's seat takes to answer added to its own in `open`.
+fn timed_step(state: &BgState, content: &BgContent, liking: i32, open: &mut [u64]) -> Option<BgStep> {
     if state.phase != BgPhase::Shop {
-        return bg_bot_step(state, content);
+        return bg_bot_leaning_step(state, content, liking);
     }
     for (seat, own) in state.seats.iter().enumerate() {
         let Some(strength) = own.bot else { continue };
         let start = Instant::now();
-        let action = bg_bot_action(state, content, seat, strength);
+        let action = bg_bot_leaning(state, content, seat, strength, liking);
         if let Some(action) = action {
             open[seat] += start.elapsed().as_nanos() as u64;
             return Some(BgStep::Act { seat, action });
         }
     }
-    bg_bot_step(state, content)
+    bg_bot_leaning_step(state, content, liking)
 }
 
 /// The step `--deal` takes in the bots' stead: the next hero or augment to pick, any of those offered.
@@ -408,15 +412,16 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut capped = Vec::new();
     let mut shops = Vec::new();
     let mut open = vec![0; args.seats];
+    let liking = args.lean.unwrap_or(BG_BOT_TASTE_TRIBE);
     while let Some(step) = args
         .deal
         .then(|| dealt_step(&state, &setup.seed))
         .flatten()
         .or_else(|| {
             if args.time {
-                timed_step(&state, content, &mut open)
+                timed_step(&state, content, liking, &mut open)
             } else {
-                bg_bot_step(&state, content)
+                bg_bot_leaning_step(&state, content, liking)
             }
         })
     {
@@ -586,6 +591,7 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::tables::{Report, Row};
+    use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
     use super::*;
     use jackioh_run::config::BG_HERO_OPTIONS;
 
@@ -601,6 +607,7 @@ mod tests {
             strength: None,
             strengths: None,
             deal: false,
+            lean: None,
             gift: None,
             weigh: None,
             quick: false,
@@ -685,6 +692,37 @@ mod tests {
             .collect();
         assert!(places.windows(2).all(|pair| pair[1] < pair[0]), "{places:?}");
         assert!(places[0] - places[places.len() - 1] >= 2.0, "{places:?}");
+    }
+
+    /// The two runs the targets are read from: the bots' own choices, and what each choice is worth dealt at random.
+    fn missed_by(games: u32, seed: &str) -> Vec<String> {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let own = SimArgs {
+            games,
+            seed: seed.into(),
+            quick: true,
+            ..args(8)
+        };
+        let dealt = SimArgs {
+            deal: true,
+            lean: Some(LEAN),
+            ..own.clone()
+        };
+        let [own, dealt] = [own, dealt].map(|args| sim(&args, &content));
+        assert_eq!([&own.faults, &dealt.faults], [&Vec::<String>::new(); 2]);
+        [missed_own(&own, &DAILY), missed_dealt(&dealt, &DAILY)].concat()
+    }
+
+    #[test]
+    fn r9264004_a_few_lobbies_stay_inside_the_widest_targets() {
+        assert_eq!(missed_by(20, "daily"), Vec::<String>::new());
+    }
+
+    #[test]
+    #[ignore = "daily: 800 whole lobbies; r9264004_a_few_lobbies_stay_inside_the_widest_targets keeps the length, the ties and the backrow per pull request"]
+    fn r9264004_the_mode_stays_inside_the_widest_targets() {
+        assert_eq!(missed_by(400, "daily"), Vec::<String>::new());
     }
 
     #[test]

@@ -553,7 +553,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         misses: Vec::new(),
         shop,
     };
-    report.misses = missed(&report, &TARGETS);
+    report.misses = missed(&report, &TARGETS, args.deal);
     report
 }
 
