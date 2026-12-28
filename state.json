@@ -36687,10 +36687,8 @@
     "what": "suggestions (ai) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-28T02:02:18Z",
-    "notes": [
-      "runner gate: started 1 of 1 waiting run(s) (mutants run 52199277214 on bot/issue-9720, 4 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
-    ],
+    "at": "2026-12-28T02:10:38Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -37409,7 +37407,7 @@
     "52205481677": "2026-12-28T01:54:06Z",
     "52207077970": "2026-12-28T02:07:16Z"
   },
-  "loop_tick": "2026-12-28T02:02:18Z",
+  "loop_tick": "2026-12-28T02:10:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
