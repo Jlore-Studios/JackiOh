@@ -37040,6 +37040,13 @@
         "sha": "3590c38fac3f36bc53707ea831009748936b885e",
         "tiers": {}
       }
+    },
+    "9770": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T01:53:56Z",
+      "issue": 9765,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
