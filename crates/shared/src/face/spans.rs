@@ -13,13 +13,13 @@
 
 use jackioh_engine::wire::{CardDef, PreviewValue};
 
-use super::chinese::{chinese_def, radiant_word};
 use super::diff::TextRange;
 use super::glossary::{Token, entry, tokenize};
-use super::refs::{RADIANT_WORD, RefMatch, Shortened, find_named};
+use super::language::Tongue;
+use super::refs::{RefMatch, Shortened, find_named};
 use super::text::{Text, find_from};
 use super::tuning::number_title;
-use super::types::{RichText, Span};
+use super::types::{Locale, RichText, Span};
 use super::words::Words;
 
 #[derive(Clone, Copy, Default)]
@@ -28,8 +28,8 @@ pub struct Dressing<'a> {
     pub refs: &'a [CardDef],
     /// R9650000: what a written short form says of the cards it names; `None` for every other text.
     pub shortened: Option<&'a Shortened>,
-    /// R1301: a Chinese face's text names its references by their Chinese names.
-    pub chinese: bool,
+    /// R1301: the text's own words, which name its references by their names in them.
+    pub tongue: Tongue<'a>,
     pub values: &'a [PreviewValue],
 }
 
@@ -37,6 +37,8 @@ struct Insert {
     at: usize,
     text: String,
     label: String,
+    /// Whether the text names the label.
+    named: bool,
 }
 
 struct Term {
@@ -104,6 +106,7 @@ fn inserts_of(text: &[char], values: &[PreviewValue]) -> Vec<Insert> {
                 at: at.map_or(text.len(), |at| at + label.len()),
                 text: printed_value(entry),
                 label: entry.label.clone(),
+                named: at.is_some(),
             }
         })
         .collect()
@@ -150,7 +153,9 @@ struct Builder<'a> {
     inserts: Vec<Insert>,
     emitted: Vec<bool>,
     tuned: &'a [super::tuning::TunedRange],
-    words: Words,
+    words: Words<'a>,
+    /// The words a value's title is in: its label is the text's own.
+    label_words: Words<'a>,
 }
 
 impl Builder<'_> {
@@ -165,6 +170,12 @@ impl Builder<'_> {
                 continue;
             }
             self.emitted[at] = true;
+            // R9596000: a label its language has no words for is still English, and named nowhere in the text.
+            let label_words = if insert.named || self.label_words.language.is_none() {
+                self.label_words
+            } else {
+                Words::new(Locale::En)
+            };
             out.push(Span::Text {
                 text: " ".to_string(),
             });
@@ -172,7 +183,7 @@ impl Builder<'_> {
                 text: format!("{{{}}}", insert.text),
                 value: insert.text.clone(),
                 label: insert.label.clone(),
-                title: self.words.say_with(
+                title: label_words.say_with(
                     "{label}: currently {value}",
                     &[("label", insert.label.clone()), ("value", insert.text.clone())],
                 ),
@@ -360,12 +371,8 @@ pub fn refs_in(chars: &[char], dressing: &Dressing<'_>) -> Vec<RefMatch> {
     }
     let whole = Shortened::default();
     let shortened = dressing.shortened.unwrap_or(&whole);
-    if dressing.chinese {
-        let converted: Vec<CardDef> = dressing.refs.iter().map(chinese_def).collect();
-        find_named(chars, &converted, shortened, radiant_word())
-    } else {
-        find_named(chars, dressing.refs, shortened, RADIANT_WORD)
-    }
+    let named: Vec<CardDef> = dressing.refs.iter().map(|def| dressing.tongue.def(def)).collect();
+    find_named(chars, &named, shortened, dressing.tongue.ref_style())
 }
 
 pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words) -> Vec<Span> {
@@ -394,7 +401,8 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
     );
 
     let mut term_ranges = Vec::new();
-    if terms {
+    // R9596000: the glossary's spellings are English, and a word of another language may look like one.
+    if terms && !dressing.tongue.is_other() {
         let mut at = 0;
         for token in tokenize(chars) {
             match token {
@@ -423,6 +431,7 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
         emitted,
         tuned: &text.tuned,
         words,
+        label_words: dressing.tongue.words(words),
     };
     let mut spans = builder.draw(0, chars.len(), &within, false);
     spans.extend(builder.values_at(chars.len()));
@@ -468,7 +477,7 @@ mod tests {
     use crate::face::tuning::TunedRange;
     use crate::face::types::{Locale, Way};
 
-    fn en() -> Words {
+    fn en() -> Words<'static> {
         Words::new(Locale::En)
     }
 

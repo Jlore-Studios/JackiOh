@@ -6,9 +6,9 @@ import { CATALOG } from "@jackioh/cards";
 import type { BgCardView, BgTribe } from "@jackioh/run";
 import type { CardDef } from "@jackioh/shared";
 
-import { CHINESE_COMMA, readerName, readerTerms } from "../cards/chinese.ts";
+import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
-import { formatNumber, getLocale, isZhCn, t, type Locale } from "../i18n/i18n.ts";
+import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
@@ -56,7 +56,7 @@ function shopLines(card: BgFaceCard, def: CardDef): string[] {
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
     ...(will === undefined ? [] : [t("Death: Add a {name} to your hand.", { name: entryName(will) })]),
-    ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(isZhCn() ? CHINESE_COMMA : ", ") })]),
+    ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
 }
 

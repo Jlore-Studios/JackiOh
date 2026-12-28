@@ -5,11 +5,11 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import type { BgAction, BgCardView, BgView } from "@jackioh/run";
 
-import { CHINESE_COMMA } from "../cards/chinese.ts";
+import { readerComma } from "../cards/chinese.ts";
 import LockIcon from "../game/LockIcon.tsx";
 import { ZoneFrame } from "../game/ZoneFrame.tsx";
 import { handPlace, zonePlace } from "../game/placeWords.ts";
-import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { AugmentPick } from "./AugmentPick.tsx";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
@@ -92,7 +92,7 @@ function cardName(card: BgCardView): string {
 /** What opens the next combat (R9254000), by its entry ids. */
 export function spellNames(ids: readonly string[]): string {
   const entries = ids.map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined);
-  return entries.map(entryName).join(isZhCn() ? CHINESE_COMMA : ", ");
+  return entries.map(entryName).join(readerComma());
 }
 
 /** The one line that says what a press does now. */

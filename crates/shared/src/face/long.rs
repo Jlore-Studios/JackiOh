@@ -7,8 +7,8 @@
 //!
 //! A card gets one when its text, on either face: (1) names an effect without its target or recipient; (2) uses
 //! a variable (X, "per", "for each") without saying what it counts; (3) moves a card without naming both zones;
-//! (4) gives a trigger or duration without saying whose turn or which event; (5) prints a short form or clamps,
-//! when its whole text also fails 1 to 4.
+//! (4) gives a trigger or duration without saying whose turn or which event; (5) gives a trigger a limit or a
+//! stop condition it doesn't state; (6) prints a short form or clamps, when its whole text also fails 1 to 5.
 //!
 //! How to write one: second person; name every target, what X counts, both zones of a move and whose turn a
 //! trigger waits for; list each mode of a choice; a keyword by its glossary label (§5); every declared number
@@ -21,17 +21,18 @@ use jackioh_engine::CardDefs;
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use super::data::{LONG_TEXTS, LongPair, LongWords, find};
+use super::language::Tongue;
 use super::tuning::placeholder_keys;
 
 /// A face's long description in the reader's language, `{key}`s unfilled: a Radiant face's own words, else its
 /// base face's. `None` without one, or without words in that language.
-pub fn long_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static str> {
+pub fn long_words<'a>(def_id: &str, radiant: bool, tongue: Tongue<'a>) -> Option<&'a str> {
     let (base, on_radiant) = find(LONG_TEXTS, def_id)?;
     let face: &LongWords = match on_radiant {
         Some(own) if radiant => own,
         _ => base,
     };
-    if chinese { face.zh } else { Some(face.en) }
+    tongue.written(face.en, face.zh)
 }
 
 /// What is wrong with `table` against `catalog`, a line a problem: an unknown id, a `{key}` that is no number

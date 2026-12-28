@@ -1,7 +1,7 @@
 // A visible rank in a player's words (§9.12, R612); the hidden rating never reaches the client. Every
 // screen shares these words; `RankCrest.tsx` draws the crests (#1650).
 
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, joined, t } from "../i18n/i18n.ts";
 import type { GrapeTier, PeakBadge, VisibleRank } from "../net/api.ts";
 
 export function tierName(tier: VisibleRank["tier"] | GrapeTier): string {
@@ -76,7 +76,7 @@ export function rankWords(rank: VisibleRank): string {
 /** The words beside a crest (#1650), which draws the pips, placements and position. */
 export function rankCaption(rank: VisibleRank | PeakBadge): string {
   if (rank.tier === "raisin" || rank.tier === "jlorious") return tierName(rank.tier);
-  return `${tierName(rank.tier)} ${divisionNumeral(rank.division)}`;
+  return joined([tierName(rank.tier), divisionNumeral(rank.division)], " ");
 }
 
 export function rankShortWords(rank: VisibleRank): string {

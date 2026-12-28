@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { REFETCH_SILENCE_MS, importOrFetch } from "./importOrFetch.ts";
+import { REFETCH_SILENCE_MS, importOrFetch, importsOrFetches } from "./importOrFetch.ts";
 
 const ADDRESS = "/assets/zh-CN-abc.json";
 const CHINESE = { Back: "返回" };
@@ -56,5 +56,19 @@ describe("R9564000 a file whose import failed is fetched from its address", () =
     fetched.mockImplementationOnce(() => answer(CHINESE));
     await expect(load()).resolves.toEqual(CHINESE);
     expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it("R9564000 each file of a glob is fetched from its own address, by its stem", async () => {
+    const fetched = vi.fn<(address: string) => Promise<Response>>(() => answer(CHINESE));
+    vi.stubGlobal("fetch", fetched);
+    const failing = (): Promise<unknown> => Promise.reject(new Error("offline"));
+    const files = importsOrFetches(
+      { "./languages/ko.json": failing, "./languages/es.json": failing },
+      { "./languages/ko.json": "/assets/ko-1.json", "./languages/es.json": "/assets/es-2.json" },
+    );
+    expect(Object.keys(files)).toEqual(["ko", "es"]);
+    await expect(files["es"]?.()).rejects.toThrow("offline");
+    await expect(files["es"]?.()).resolves.toEqual(CHINESE);
+    expect(fetched.mock.calls.map(([address]) => address)).toEqual(["/assets/es-2.json"]);
   });
 });
