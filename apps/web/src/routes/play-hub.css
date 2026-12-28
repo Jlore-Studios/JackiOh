@@ -196,6 +196,12 @@
   height: 100%;
 }
 
+/* The Tower's climber stands above the middle of the scene, where the crop would take the head off: this window sits higher. */
+.play-detail__art[data-art="meditative-008"] > .cf-art {
+  bottom: auto;
+  height: 160%;
+}
+
 .play-detail__body {
   display: flex;
   flex-direction: column;
