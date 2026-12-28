@@ -68272,6 +68272,10 @@
       "9890": {
         "at": "2026-12-28T11:41:52Z",
         "why": "R8719000 invites a later measurement whichever way it moves, and AI_GATE.measured still holds the pre-rebalance 300/267/266 wins at crates/ai/src/gate.rs:121-134 after max mana moved 4 to 5."
+      },
+      "9891": {
+        "at": "2026-12-28T11:41:59Z",
+        "why": "The 400 ms ceiling at crates/ai/src/config.rs:202 says to re-measure when Duos work changes a lot, and #9794 added root_cards_of's per-decision clone pass at crates/ai/src/evaluate.rs:692-705."
       }
     },
     "auto_approved": [
