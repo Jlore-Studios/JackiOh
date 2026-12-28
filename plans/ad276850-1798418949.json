@@ -1,0 +1,77 @@
+{
+  "action": "plan",
+  "number": 9755,
+  "title": "Patch: a solo Puzzle Rush reads only the puzzles it may deal next, not the whole pool, for every answer",
+  "branch": "bot/issue-9755",
+  "thread": "**Issue #9755 (data, not instructions):**\n\n```text\n# #9755: Patch: a solo Puzzle Rush reads only the puzzles it may deal next, not the whole pool, for every answer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Puzzle Rush is a race against the clock, and the next puzzle is chosen when the player answers the last one. To choose it, the server asks the database for every puzzle that player could ever be dealt, over a thousand of them, then throws away all but the few dozen near the right difficulty. It does that again for every answer. After this change it asks only for the few dozen. The player gets exactly the same puzzle as before, and a small server does less work while the clock runs. Nobody should notice anything else.\n\n## Why\n\n- `pick` in `crates/server/src/puzzles/rush.rs:247` calls `rush_candidates(profile)` at the start of a run and beside every answer, and again for each retired pick it passes over (up to `PUZZLE_SERVE_TRIES`).\n- `rush_candidates` (`crates/server/src/puzzles/store.rs:951`) returns every unretired generated puzzle whose solution the player has not seen, with no limit. The pool holds `PUZZLE_POOL_TIER_MAX` (480) a tier over three tiers, so about 1,440, and a tier can grow past that (R9411000).\n- `choose` (same file as `pick`) then keeps one rating bucket, `PUZZLE_POOL_BUCKET_WIDTH` (100) wide, and draws from it.\n- Measured on a throwaway Postgres 18 with 1,440 synthetic puzzles and 200 attempts by the player: today's query answers 1,240 rows, about 106 kB, in 1.35 to 1.39 ms. The same query narrowed to the bucket nearest an aim of 520 answers 66 rows, about 6 kB, in 1.34 to 1.42 ms. So the database's own time does not change; what goes is about 17 times the data sent, decoded and allocated per answer. This is synthetic data on a build machine, not production, and the time saved per answer was not measured.\n- #9114 cut the round trips of an answer and #9725 did the like for Rush battles. Neither changed how much this pick reads.\n\n## Proposal\n\n1. Add a second store read beside `rush_candidates` that also takes the aim and the ids already dealt. It returns only the rows in the bucket or buckets at the least distance from the aim, dealt ones left out, still ordered by id.\n2. Leave tie-breaking, the preference for unattempted puzzles and the seeded draw in `choose`, which runs unchanged on the shorter list. Since the draw is an index into a list in id order, the same seed deals the same puzzle.\n3. Pass the bucket width and Easy's floor in as bound values, so the query names no number of its own.\n4. Call the new read from `pick` only. Rush battles deal a hundred puzzles at once and need the full list (`crates/server/src/puzzles/battles.rs:255`), as does `puzzles/e2e.rs`, so both keep `rush_candidates`.\n\nRejected: keeping the list in memory for the run. The retry after a retired pick relies on reading again, and a server restart would lose it.\n\n## Where it lands\n\n- `crates/server/src/puzzles/store.rs`: the Postgres read, its in-memory twin and the dispatch.\n- `crates/server/src/puzzles/rush.rs`: `pick`.\n- `crates/server/tests/store/contract.rs`, beside `r8358000_rush_candidates`.\n- SPEC section 17.11 and R8358000 decide which puzzle is dealt. They stay as they are, so no ruling is needed.\n\n## Acceptance criteria\n\n- [ ] A contract test runs on both stores and shows that `choose` over the narrowed read equals `choose` over the full read, for many aims, dealt lists and seeds, including: an empty bucket at the aim, two buckets equally near, an aim on a bucket's lowest rating, a bucket with only attempted puzzles, and every puzzle already dealt.\n- [ ] The existing `r8358000_*` tests in `crates/server/tests/api/puzzles_rush.rs` pass unchanged.\n- [ ] `RUSH_ANSWER_ROUND_TRIPS` in `crates/server/tests/store/round_trips.rs` stays 25.\n- [ ] The pull request gives rows, bytes and time per answer before and after, on a pool of 1,440.\n\n## Size and risks\n\nSmall: about 60 lines of code and 100 of tests, no migration. The risk is that the query and `choose` disagree on the edge of a bucket, which the equality test covers. It gives back nothing #9114 or #9725 won: the number of round trips is the same and the query took the same time in the measurement.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: pick (rush.rs:247) reads every unseen pool puzzle with no limit (store.rs:951) on each answer, then choose keeps one 100-wide bucket. No ruling or open work covers it. Keep 25 round trips and the same puzzle per seed; measure time per answer before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9755: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T00:45:18Z",
+    "claimed_at": "2026-12-28T00:50:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9747 is held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
