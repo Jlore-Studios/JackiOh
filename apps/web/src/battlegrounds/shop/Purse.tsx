@@ -17,8 +17,8 @@ export function Purse(): ReactElement {
   if (own.gold > most) setMost(own.gold);
   const places = Math.min(Math.max(most, own.gold), goldMax);
   return (
-    <div className="bg-gold" data-testid={bgTestid.gold} data-gold={own.gold}>
-      <span className="bg-heard">{t("{amount} gold", { amount: formatNumber(own.gold) })}</span>
+    <div className="bg-gold">
+      <span className="bg-heard" data-testid={bgTestid.gold}>{t("{amount} gold", { amount: formatNumber(own.gold) })}</span>
       <span className="bg-gold__amount" aria-hidden="true">
         <Coin />
         {formatNumber(own.gold)}
