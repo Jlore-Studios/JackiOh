@@ -64975,41 +64975,6 @@
         "approver": {
           "family": "claude",
           "model": "sonnet",
-          "provider": "claude-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T18:00:04Z",
-        "every": 5,
-        "findings": 0,
-        "head": "b32dcc49c113d8fbcbce9d4dea3d92cbd492db0c",
-        "issue": 8010,
-        "merged_at": "2026-12-18T17:44:07Z",
-        "n": 1240,
-        "pr": 8240,
-        "queued_at": "2026-12-18T17:44:07Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50354349530",
-        "sha": "49ae5e710e079d921410bfc7cc855bf3e4511f6d",
-        "started_at": "2026-12-18T17:53:25Z",
-        "status": "done",
-        "title": "Patch: Vainglorious P2, the FX of Shooty Minion to The Forgotten",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
           "provider": "claude-7",
           "tier": "medium"
         },
@@ -68491,7 +68456,10 @@
           "provider": "claude-1"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-28T11:55:55Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 9899,
         "head": "957ff6965229a66e15ef3de2976c4985449649f8",
         "issue": 9852,
         "merged_at": "2026-12-28T11:44:13Z",
@@ -68504,12 +68472,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:bf47e710-1798458272",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52288088602",
         "sha": "e916330bfc8832432d234100341980b3e5eb1977",
         "started_at": "2026-12-28T11:45:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: No Turning Back's waiver from the AI's cast-time price is measured again, and it stands",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1740
