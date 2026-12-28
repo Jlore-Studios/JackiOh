@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9919,
+  "title": "Patch: follow-up to #9909 from the after-merge spot-check",
+  "branch": "bot/issue-9919",
+  "thread": "**Issue #9919 (data, not instructions):**\n\n```text\n# #9919: Patch: follow-up to #9909 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #9909 -->\nThe after-merge spot-check of #9909 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52302344338)) found 1 blocking problem(s) in the change as it merged (`63741882cfd7`). `claude-3` (claude, `opus`, strong) reviewed it. #9909 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/edge/src/index.ts:315`: A background stale-stats refresh still resets the container's idle shutdown timer, so each one keeps an idle server up for another SLEEP_AFTER (2 minutes); #9892 says that after the change only real player traffic keeps the server up, and only the log label and the person bookkeeping changed.\n  Evidence: Issue #9892 lists three effects of the refresh: it stamps the last-visit time, 'resets the idle shutdown timer', and can talk the sweep out of a stop. It then says 'only real player traffic keeps the server up' and gives as the damage that 'routine public stats traffic on an idle-but-awake server extends its uptime'. The first and third are fixed; the second is not. Path at HEAD: routing.ts:354 loadIfAwake(\"refresh\") -> index.ts:624 fetchIfAwake -> ask -> fetch -> super.fetch -> containerFetch (index.ts:286) -> super.containerFetch (index.ts:306). The library renews the deadline when a request starts and again when its in-flight count returns to 0, as the repo's model of 0.3.7 shows (container.fake.ts:193 and :135-138). The override at index.ts:315-318 always calls super.renewActivityTimeout() and uses the cause only for the log line. The change's own test shows the renewal: activity.test.ts:417-419 expects 'refresh' among the server.activity.renewed causes. No test catches this: in the #6076 test the fake clock does not advance between the sweep and the refresh, so stops == asked + SLEEP_AFTER_MS holds whether or not the refresh moved the deadline. PR #9909 nevertheless says 'Now only real player traffic keeps the server up'. Fix: a renewal caused only by a `refresh` entry (none other open) must leave the existing idle deadline where it was, while /api, /ws, starts and the other causes renew as today; the alarm's renewal while a request is in flight (container.fake.ts:243-24\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-2` (`muse`) built #9909 and `claude-6` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9919: needs a plan; `claude-3` (claude, `opus`, strong) plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T13:19:19Z",
+    "claimed_at": "2026-12-28T13:21:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9919 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
