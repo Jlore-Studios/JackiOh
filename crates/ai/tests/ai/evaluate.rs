@@ -60,10 +60,13 @@ fn assert_close(received: f64, expected: f64, digits: i32) {
     );
 }
 
+/// A deck no seat's turn draws run out within the evaluation's horizon (R9738000), a Hard seat's 8 included.
+const LONG_DECK: [&str; 12] = ["core-008"; 12];
+
 fn base() -> Value {
     json!({
-        "p1": { "hand": ["core-008"], "field": ["core-011"] },
-        "p2": { "hand": ["core-005"], "field": ["core-008"] },
+        "p1": { "hand": ["core-008"], "field": ["core-011"], "library": LONG_DECK },
+        "p2": { "hand": ["core-005"], "field": ["core-008"], "library": LONG_DECK },
     })
 }
 
@@ -2631,6 +2634,209 @@ mod r3822000_burn_and_toxic {
             let true_gain = eval(afflicted, AI) - eval(&plain, AI);
             assert!(true_gain != 0.0);
             assert_close(seen, true_gain, 9);
+        }
+    }
+}
+
+/// R9738000: the fatigue (§2.4) a deck running out is about to deal its owner's hero over
+/// `AI_AFFLICTION_TICKS` turn starts, counted with its Burn and Toxic.
+mod r9738000_coming_fatigue {
+    use super::*;
+    use jackioh_ai::AI_AFFLICTION_TICKS;
+    use jackioh_engine::state::PlayerModifier;
+    use jackioh_engine::testkit::{HUMAN_HANDICAP, Handicap, Scenario};
+    use jackioh_engine::{ModifierExpiry, ModifierKind, Slumber};
+
+    const VANILLA: &str = "core-008";
+    const INFINITE_RESERVES: &str = "core-075";
+    const WAR_HERO: &str = "stinkyscapeplus-030";
+    /// "Your opponent can draw at most 1 card each turn."
+    const PALANTIR: &str = "classic-004";
+    const FORCE_PROJECTOR: &str = "stinkyscapeplus-042";
+
+    fn hv(life: i32) -> f64 {
+        AI_EVAL.hero_health * (f64::from(life) * f64::from(HERO_HEALTH)).sqrt()
+    }
+
+    /// What `eval` gives the AI for `taken` life the human's hero, at `life`, is about to lose.
+    fn worth_of(life: i32, taken: i32) -> f64 {
+        AI_EVAL.hero_affliction * (hv(life) - hv(life - taken) + AI_EVAL.enemy_health * f64::from(taken))
+    }
+
+    /// The human's deck of `deck` cards and `backrow`, against an AI whose deck lasts; no turn ends by itself.
+    fn emptying(deck: usize, backrow: Value, ours: Value) -> Scenario {
+        register_cards();
+        let mut s = scenario(json!({
+            "seed": "r9738000",
+            "p1": { "library": LONG_DECK, "backrow": ours },
+            "p2": { "library": vec![VANILLA; deck], "backrow": backrow },
+        }));
+        for player in [AI, HUMAN] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn with_fatigue(state: &GameState, player: PlayerId, count: i32) -> GameState {
+        let mut out = clone(state);
+        out.players[player].fatigue_count = count;
+        out
+    }
+
+    /// `state` with the human immune to fatigue (R4353020), which prices at nothing of its own.
+    fn immune(state: &GameState) -> GameState {
+        let mut out = clone(state);
+        out.players[HUMAN].mods.push(PlayerModifier {
+            id: "immune".to_string(),
+            expiry: ModifierExpiry::Never,
+            kind: ModifierKind::FatigueImmune,
+        });
+        out
+    }
+
+    #[test]
+    fn r9738000_a_higher_fatigue_count_on_an_empty_deck_scores_worse_until_the_life_cap() {
+        let state = board(json!({ "p1": {}, "p2": {} }));
+        for player in [AI, HUMAN] {
+            let state = with_health(&state, player, 20);
+            let score = |count: i32| {
+                let score = eval(&with_fatigue(&state, player, count), AI);
+                if player == AI { score } else { -score }
+            };
+            // Four draws at a count of n deal 4n + 10: 10, 14 and 18 of the 19 life they may take.
+            assert!(score(0) > score(1) && score(1) > score(2) && score(2) > score(3));
+            assert_eq!(score(3), score(6));
+        }
+    }
+
+    #[test]
+    fn r9738000_a_deck_that_outlasts_the_coming_draws_scores_as_before() {
+        let hard = Some(AI_DIFFICULTY.hard);
+        for (handicap, lasts) in [(None, 4), (hard, 8)] {
+            for player in [AI, HUMAN] {
+                let differs = |deck: usize| {
+                    let library = vec![VANILLA; deck];
+                    let mut state =
+                        board(json!({ "p1": { "library": library }, "p2": { "library": library } }));
+                    state.players[player].handicap = handicap;
+                    eval(&with_fatigue(&state, player, 0), AI) != eval(&with_fatigue(&state, player, 6), AI)
+                };
+                assert!(!differs(lasts), "{lasts} cards last");
+                assert!(differs(lasts - 1), "{} cards do not", lasts - 1);
+            }
+        }
+    }
+
+    #[test]
+    fn r9738000_the_predicted_fatigue_is_what_the_engine_deals() {
+        let hard = AI_DIFFICULTY.hard;
+        let sparse = Handicap {
+            draw_every: Some(2),
+            ..HUMAN_HANDICAP
+        };
+        let none = || json!([]);
+        // The label, the scene, its handicap, Armor, Toxic, fatigue count, and the life the four turns take.
+        let cases = [
+            ("plain", emptying(0, none(), none()), None, 0, 0, 0, 10),
+            ("counted", emptying(0, none(), none()), None, 0, 0, 2, 18),
+            // 1 - 3, 2 - 2, 3 - 1, then 4 whole (R5183000).
+            ("Armor that wears", emptying(0, none(), none()), None, 3, 0, 0, 6),
+            ("a deck of 2", emptying(2, none(), none()), None, 0, 0, 0, 3),
+            // Each turn's Toxic 4 and fatigue meet one pool of 5: 0, 1, 2 and 3 pass.
+            (
+                "Toxic and a pool",
+                emptying(0, json!([FORCE_PROJECTOR]), none()),
+                None,
+                0,
+                4,
+                0,
+                6,
+            ),
+            // Two draws a turn off 5 cards: the sixth to the eighth hurt.
+            ("a Hard seat", emptying(5, none(), none()), Some(hard), 0, 0, 0, 6),
+            (
+                "every other turn",
+                emptying(0, none(), none()),
+                Some(sparse),
+                0,
+                0,
+                0,
+                3,
+            ),
+            (
+                "a draw limit",
+                emptying(0, none(), json!([PALANTIR])),
+                Some(hard),
+                0,
+                0,
+                0,
+                10,
+            ),
+            // The first draw of a turn is a Token while the deck holds its card: turn 1's second takes it.
+            (
+                "S+ #30",
+                emptying(1, json!([WAR_HERO]), none()),
+                Some(hard),
+                0,
+                0,
+                0,
+                21,
+            ),
+            (
+                "S+ #30 at one draw",
+                emptying(1, json!([WAR_HERO]), none()),
+                None,
+                0,
+                0,
+                0,
+                0,
+            ),
+        ];
+        for (label, mut s, handicap, armor, toxic, count, expected) in cases {
+            {
+                let side = &mut s.state_mut().players[HUMAN];
+                side.handicap = handicap;
+                side.hero.armor = armor;
+                side.hero_toxic = (toxic > 0).then_some(toxic);
+                side.fatigue_count = count;
+            }
+            let life = s.state().players[HUMAN].hero.health;
+            let mut spared = immune(s.state());
+            spared.players[HUMAN].hero_toxic = None;
+            let gain = eval(s.state(), AI) - eval(&spared, AI);
+            for _ in 1..=AI_AFFLICTION_TICKS {
+                s.end_turn();
+                s.end_turn();
+            }
+            let taken = life - s.state().players[HUMAN].hero.health;
+            assert_eq!(taken, expected, "{label}: the engine's");
+            assert_close(gain, worth_of(life, taken), 9);
+        }
+    }
+
+    #[test]
+    fn r9738000_an_immune_player_and_infinite_reserves_are_charged_nothing() {
+        let reads_fatigue = |state: &GameState| {
+            eval(&with_fatigue(state, HUMAN, 0), AI) != eval(&with_fatigue(state, HUMAN, 6), AI)
+        };
+        let bare = emptying(0, json!([]), json!([]));
+        assert!(reads_fatigue(bare.state()));
+        assert!(!reads_fatigue(&immune(bare.state())));
+        let reserves = emptying(0, json!([INFINITE_RESERVES]), json!([]));
+        assert!(!reads_fatigue(reserves.state()));
+        // R1839000: a Dormant card's text sleeps, so its controller's empty draws still hurt.
+        let mut dormant = clone(reserves.state());
+        let card = dormant.players[HUMAN].backrow[0].as_mut().expect("the Reserves");
+        card.slumber = Some(Slumber { turns: Some(9) });
+        assert!(reads_fatigue(&dormant));
+    }
+
+    #[test]
+    fn r9738000_greedy_eval_reads_no_fatigue() {
+        let state = board(json!({ "p1": {}, "p2": {} }));
+        let scored = |state: &GameState| evaluate(state, AI, NextSwing::Enemy, &GREEDY_EVAL);
+        for player in [AI, HUMAN] {
+            assert_eq!(scored(&with_fatigue(&state, player, 6)), scored(&state));
         }
     }
 }
