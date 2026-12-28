@@ -40,7 +40,7 @@ const chineseDictionary = importOrFetch<Dictionary>(
   () => import.meta.glob<string>("./zh-CN.json", { query: "?url", import: "default", eager: true })["./zh-CN.json"] ?? "",
 );
 
-/** Every language there is, in the order the button cycles those that are not hidden. */
+/** Every language there is, in the order the picker lists those that are not hidden. */
 export const LOCALES = {
   en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" }, matches: ["en"] },
   "zh-CN": {
@@ -91,7 +91,7 @@ function specOf(tag: Locale): LocaleSpec {
   return LOCALES[tag];
 }
 
-/** Every language a reader may pick, in the button's order (R9596000). */
+/** Every language a reader may pick, in the picker's order (R9596000, R9598000). */
 export const SHOWN_LOCALES: readonly Locale[] = (Object.keys(LOCALES) as Locale[]).filter((tag) => specOf(tag).hidden !== true);
 
 /** The shown language `raw` names; a hidden one, stored by an older build or by hand, is none. */
@@ -708,10 +708,6 @@ export function resetLocale(): Promise<Locale> {
   return apply(deviceLocale(), false, "start");
 }
 
-export function nextLocale(locale: Locale): Locale {
-  return SHOWN_LOCALES[(SHOWN_LOCALES.indexOf(locale) + 1) % SHOWN_LOCALES.length] ?? DEFAULT_LOCALE;
-}
-
 /** `text` opening with a capital, by the reader's own letters (a Turkish "i" opens as "İ"). */
 export function openingCapital(text: string): string {
   return reworded(text, (own, locale) => {
@@ -828,6 +824,14 @@ export function formatDay(iso: string): string {
 /** Test-only: how many entries the translation memo currently holds (#7641). */
 export function seenTranslationCountForTests(): number {
   return state.seen.size;
+}
+
+/** Test-only: `locale` in force with `dictionary`, a hidden language included, with nothing loaded or stored (R9598000). */
+export function setLocaleForTests(locale: Locale, dictionary: Dictionary): void {
+  latest++;
+  state = stateFor(locale, dictionary);
+  document.documentElement.lang = locale;
+  notify();
 }
 
 export function resetLocaleForTests(): void {

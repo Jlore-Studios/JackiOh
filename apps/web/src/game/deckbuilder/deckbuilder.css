@@ -827,7 +827,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 34px;
+  min-height: 34px;
   padding: 0 10px 0 3px;
   overflow: hidden;
   border: 1px solid var(--line);
@@ -902,16 +902,20 @@
   letter-spacing: var(--tracking-tighter);
 }
 
+/* R9598000: a name too long for one line takes two, inside the tile's height. */
 .db-tile-name {
   position: relative;
   z-index: 1;
+  display: -webkit-box;
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
+  overflow-wrap: break-word;
   color: var(--pal-slate-100);
   font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: max(1.1, var(--line-floor, 0));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   text-shadow:
     0 1px 2px var(--pal-black),
     0 0 6px color-mix(in srgb, var(--pal-black) 85%, transparent);
@@ -1367,7 +1371,7 @@
   }
 
   .deckbuilder.app-shell .db-tile {
-    height: 44px;
+    min-height: 44px;
   }
 
   /* The label is the checkbox's hit area, so the whole "Owned only" row answers a tap. */

@@ -6,8 +6,9 @@ import { cleanup, render } from "@testing-library/react";
 import { useRef, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FIT_FLOOR_PX, FIT_MIN, HAND_TEXT_BOX_MIN_CQH } from "./constants.ts";
-import { flushFits, LONG_ATTRIBUTE, LONGEST_ATTRIBUTE, NEED_PROPERTY, scheduleFit, SKIPPABLE_ATTRIBUTE, useFitText } from "./fit.ts";
+import { must } from "../test/stubServer.ts";
+import { FIT_FLOOR_PX, FIT_MIN, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TEXT_TIER_MAX } from "./constants.ts";
+import { faceLines, flushFits, LONG_ATTRIBUTE, LONGEST_ATTRIBUTE, NEED_PROPERTY, nameTier, scheduleFit, SKIPPABLE_ATTRIBUTE, textTier, useFitText } from "./fit.ts";
 
 type Model = {
   /** The font at full size (4.4cqh on a real face), in px. */
@@ -103,9 +104,9 @@ function modelLayout(model: Model): void {
   });
 }
 
-function Probe({ content, long }: { content: string; long?: boolean }): ReactElement {
+function Probe({ content, long, lang }: { content: string; long?: boolean; lang?: string }): ReactElement {
   const ref = useRef<HTMLSpanElement>(null);
-  useFitText(ref, content, { floorPx: FIT_FLOOR_PX, ...(long === undefined ? {} : { long }) });
+  useFitText(ref, content, { floorPx: FIT_FLOOR_PX, ...(long === undefined ? {} : { long }), ...(lang === undefined ? {} : { lang }) });
   return (
     <span className="cf">
       <span data-probe="text" ref={ref}>
@@ -594,5 +595,48 @@ describe("#3341 the rules box a hand card needs", () => {
     scheduleFit(text, { floorPx: FIT_FLOOR_PX });
     flushFits();
     expect(face.style.getPropertyValue(NEED_PROPERTY)).toBe("");
+  });
+});
+
+describe("R9598000 text in other languages", () => {
+  /** "The strong one", 14 characters of which 4 are marks over or under their consonant. */
+  const THAI = "ผู้แข็งแกร่งนี้";
+
+  it("R9598000 Thai marks do not count toward a tier", () => {
+    const wide = [...THAI].filter((char) => !/\p{M}/u.test(char)).length;
+    expect(wide).toBeLessThanOrEqual(NAME_TIER_MAX.s);
+    expect(THAI.length).toBeGreaterThan(NAME_TIER_MAX.s);
+    expect(nameTier(THAI)).toBe("s");
+    const text = THAI.repeat(Math.floor(TEXT_TIER_MAX.s / wide));
+    expect(text.length).toBeGreaterThan(TEXT_TIER_MAX.s);
+    expect(textTier(text)).toBe("s");
+    expect(textTier(`${text}${THAI}`)).toBe("m");
+  });
+
+  it("R9598000 text without spaces counts its lines", () => {
+    expect(faceLines("あ".repeat(28), 28)).toBe(1);
+    expect(faceLines("あ".repeat(29), 28)).toBe(2);
+    expect(faceLines("あ".repeat(85), 28)).toBe(4);
+    expect(faceLines(`${"あ".repeat(30)}\n${"い".repeat(30)}`, 28)).toBe(4);
+    // What is left of a broken word shares its line with the next one.
+    expect(faceLines(`${"a".repeat(30)} ${"b".repeat(25)}`, 28)).toBe(2);
+    expect(faceLines(`${"a".repeat(30)} ${"b".repeat(26)}`, 28)).toBe(3);
+  });
+
+  it("R9598000 a face refits when its language changes", () => {
+    const model: Model = { basePx: 12, tierScale: 1, box: 100, longBox: 120, need: 0.5 };
+    modelLayout(model);
+    const { container, rerender } = render(<Probe content="rules" lang="en" />);
+    flushFits();
+    const text = must(container.querySelector<HTMLElement>('[data-probe="text"]'), "the probe");
+    expect(fitOf(text)).toBe(1);
+    // The same words take more room in the other language's lines.
+    model.need = 0.9;
+    rerender(<Probe content="rules" lang="en" />);
+    flushFits();
+    expect(fitOf(text)).toBe(1);
+    rerender(<Probe content="rules" lang="th" />);
+    flushFits();
+    expect(fitOf(text)).toBeLessThan(1);
   });
 });

@@ -254,8 +254,8 @@
   background: var(--pal-brass-800);
 }
 
-/* #2877: one fixed width used or not, so the "Used" mark's coming and going never moves the
-   plate. The mark itself is an overlay hung off the chip's corner (below), out of flow. */
+/* #2877: one width used or not, so the "Used" mark's coming and going never moves the
+   plate; R9598000: a name longer than 14ch makes the chip wider rather than push the number out of it. The mark itself is an overlay hung off the chip's corner (below), out of flow. */
 .power-button,
 .power-tag {
   position: relative;
@@ -263,7 +263,8 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  width: 14ch;
+  min-width: 14ch;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1797,10 +1798,10 @@ button.modifier-badge[data-open="true"] {
 .card-name {
   display: block;
   flex: 0 0 auto;
-  max-height: 2.3em;
+  max-height: calc(2em * max(1.15, var(--line-floor, 0)));
   overflow: hidden;
   font-weight: var(--weight-bold);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   /* Whole words: a first word too long to sit beside the gem drops to the line under it rather
      than being split ("Stockpil / e"). A long word (ten letters or more: "Experimentation",
      "Transmogulate", "Carnivorous") may be hyphenated at a syllable instead, because on a phone
@@ -1809,7 +1810,7 @@ button.modifier-badge[data-open="true"] {
      browser with no hyphenation dictionary (headless Chrome has none) ends such a word with an
      ellipsis instead, so the cut at least shows. */
   overflow-wrap: normal;
-  word-break: normal;
+  word-break: var(--word-break, normal);
   -webkit-hyphens: auto;
   hyphens: auto;
   hyphenate-limit-chars: 10 4 4;
@@ -1827,7 +1828,7 @@ button.modifier-badge[data-open="true"] {
 .card-text {
   color: var(--text-dim);
   font-size: var(--type-xs-em);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   overflow: hidden;
 }
 
@@ -3645,6 +3646,11 @@ button.modifier-badge[data-open="true"] {
 
   .board .control {
     padding: var(--space-3) var(--space-6);
+  }
+
+  /* Past the finger's 44px: the chip's own least width (R9598000). */
+  .board .power-button {
+    min-width: 14ch;
   }
 
   .board .hero {

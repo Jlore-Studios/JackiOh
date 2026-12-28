@@ -25,7 +25,7 @@ import {
   readerTerms,
   resetCardTablesForTests,
 } from "./chinese.ts";
-import { LOCALE_STORAGE_KEY, getLocale, initLocale, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { LOCALE_STORAGE_KEY, getLocale, initLocale, resetLocaleForTests, setLocale, setLocaleForTests, t } from "../i18n/i18n.ts";
 import { resetCosmeticsForTests, writeCardLevel } from "./cosmetics.ts";
 import { DORMANT_STARSHIP_ID } from "./fused.ts";
 import { Glossary } from "./inspect/Glossary.tsx";
@@ -86,6 +86,26 @@ function withDefs(node: ReactElement): ReactElement {
 function text(root: Element, selector: string): string {
   return root.querySelector(selector)?.textContent ?? "";
 }
+
+describe("R9598000 the language a face names", () => {
+  it("R9598000 R1301 a flagged card is marked zh-CN for a reader of any language, and an English one is not", () => {
+    const langOf = (root: Element): string | null | undefined => root.querySelector(".cf")?.getAttribute("lang");
+    const flagged = card({ defId: "core-002", cost: 3, chinese: true });
+    const minion = unit("p1", { defId: "core-002", attack: 2, maxHealth: 2, health: 2, chinese: true });
+    const drawUnit = (view: UnitView): HTMLElement => render(<MinionFace face={inPlay(view)} unit={view} />).container;
+    for (const reader of ["en", "th", "zh-TW"] as const) {
+      setLocaleForTests(reader, {});
+      expect(langOf(draw(inPlay(flagged))), reader).toBe("zh-CN");
+      expect(langOf(drawUnit(minion)), reader).toBe("zh-CN");
+      const { chinese: _card, ...plain } = flagged;
+      const { chinese: _unit, ...plainUnit } = minion;
+      expect(langOf(draw(inPlay(plain))), reader).toBeNull();
+      expect(langOf(drawUnit(plainUnit)), reader).toBeNull();
+    }
+    expect(render(<Glossary entries={glossaryOf(inPlay(flagged))} chinese />).container.querySelector("ul")).toHaveAttribute("lang", "zh-CN");
+    expect(render(<Glossary entries={glossaryOf(inPlay(flagged))} />).container.querySelector("ul")).not.toHaveAttribute("lang");
+  });
+});
 
 describe("R1303 the frame's words", () => {
   it("R1303 the terms' glossary names exactly GLOSSARY's entries", () => {

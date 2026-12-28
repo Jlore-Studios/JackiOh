@@ -3,6 +3,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { ActionBody, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
 
 import { drawnName } from "../cards/chinese.ts";
+import { flaggedLang } from "../cards/model.ts";
 import { CardFace, useInspectTrigger } from "../cards/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { answerAction } from "./actions.ts";
@@ -75,7 +76,7 @@ function Lot(props: { option: PendingOption; money: Money; onPick: () => void })
         {...inspect.handlers}
       >
         <CardFace face={face} layout="full" eagerArt fetchPriority="high" />
-        <span className="market-caption">{caption}</span>
+        <span className="market-caption" lang={flaggedLang(props.option.chinese)}>{caption}</span>
         <span className="market-price">{priced(price, props.money)}</span>
       </button>
       {inspect.overlay}
@@ -103,7 +104,7 @@ function Barter(props: { option: PendingOption; money: Money; onPick: () => void
         }
         onClick={props.onPick}
       >
-        <span className="market-caption">{name}</span>
+        <span className="market-caption" lang={flaggedLang(props.option.chinese)}>{name}</span>
         <span className="market-price">+{priced(gain, props.money)}</span>
       </button>
     </li>

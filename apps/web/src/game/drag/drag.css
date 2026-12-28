@@ -382,7 +382,7 @@
   max-height: 3.45em;
   overflow: hidden;
   overflow-wrap: normal;
-  word-break: normal;
+  word-break: var(--word-break, normal);
   -webkit-hyphens: auto;
   hyphens: auto;
   hyphenate-limit-chars: 10 4 4;

@@ -1,7 +1,8 @@
 // R1916000: the language button leaves the top bar once the device has settled on its language; settings' Language row stays.
-// R7329000: the board draws none at any count.
+// R7329000: the board draws none at any count. R9598000: it opens the list of languages.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Board from "../game/Board.tsx";
@@ -21,7 +22,9 @@ import {
   LOCALE_STORAGE_KEY,
   LOCALE_VISITS_STORAGE_KEY,
   resetLocaleForTests,
+  SHOWN_LOCALES,
   type Dictionary,
+  type Locale,
 } from "./i18n.ts";
 
 beforeEach(() => {
@@ -41,6 +44,12 @@ function screens(): void {
       <Board view={fullBoardView()} />
     </>,
   );
+}
+
+/** Picks a language from the button's list, as a reader does. */
+function pick(tag: Locale): void {
+  fireEvent.click(screen.getByTestId("language-nav"));
+  fireEvent.click(screen.getByTestId(`language-option-${tag}`));
 }
 
 function settleDevice(): void {
@@ -89,7 +98,7 @@ describe("R1916000 the language button once the device has settled", () => {
       for (let i = 0; i < LANGUAGE_SETTLED_VISITS - 1; i++) countLocaleVisit();
     });
     expect(screen.getByTestId("language-nav")).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId("language-nav"));
+    pick("en");
     await vi.waitFor(() => {
       expect(getLocale()).toBe("en");
     });
@@ -158,7 +167,7 @@ describe("R6984000 a preference the device refused to keep", () => {
     });
     try {
       render(<LanguageButton placement="nav" />);
-      fireEvent.click(screen.getByTestId("language-nav"));
+      pick("zh-CN");
       await vi.waitFor(() => {
         expect(getLocale()).toBe("zh-CN");
       });
@@ -178,7 +187,7 @@ describe("R6984000 a preference the device refused to keep", () => {
 
   it("R6984000 with storage working the button never shows the notice", async () => {
     render(<LanguageButton placement="nav" />);
-    fireEvent.click(screen.getByTestId("language-nav"));
+    pick("zh-CN");
     await vi.waitFor(() => {
       expect(getLocale()).toBe("zh-CN");
     });
@@ -187,12 +196,14 @@ describe("R6984000 a preference the device refused to keep", () => {
   });
 });
 
-function stalledLoad(): { resolve: (dictionary: Dictionary) => void }[] {
-  const calls: { resolve: (dictionary: Dictionary) => void }[] = [];
+type Load = { resolve: (dictionary: Dictionary) => void; reject: (cause: Error) => void };
+
+function stalledLoad(): Load[] {
+  const calls: Load[] = [];
   vi.spyOn(LOCALES["zh-CN"] as { load: () => Promise<Dictionary> }, "load").mockImplementation(
     () =>
-      new Promise<Dictionary>((resolve) => {
-        calls.push({ resolve });
+      new Promise<Dictionary>((resolve, reject) => {
+        calls.push({ resolve, reject });
       }),
   );
   return calls;
@@ -212,7 +223,7 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     render(<LanguageButton placement="nav" />);
     const button = screen.getByTestId("language-nav");
     expect(button).toBeEnabled();
-    fireEvent.click(button);
+    pick("zh-CN");
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(screen.getByTestId("language-switching-nav")).toHaveTextContent("Switching to 简体中文…");
@@ -231,7 +242,7 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     const calls = stalledLoad();
     render(<LanguageButton placement="nav" />);
     const button = screen.getByTestId("language-nav");
-    fireEvent.click(button);
+    pick("zh-CN");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS - 1);
     });
@@ -249,7 +260,7 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     // No storage notice after a switch that did not happen.
     expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
 
-    fireEvent.click(button);
+    pick("zh-CN");
     expect(screen.queryByTestId("language-switch-failed-nav")).toBeNull();
     expect(button).toBeDisabled();
     await act(async () => {
@@ -290,7 +301,7 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
       throw new Error("storage setItem is unavailable");
     });
     render(<LanguageButton placement="nav" />);
-    fireEvent.click(screen.getByTestId("language-nav"));
+    pick("zh-CN");
     await act(async () => {
       calls[0]?.resolve({});
       await vi.advanceTimersByTimeAsync(0);
@@ -328,7 +339,7 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
 
     // The button's own switch now stalls past the timeout: nothing was written, so it says nothing about storage.
-    fireEvent.click(screen.getByTestId("language-nav"));
+    pick("zh-CN");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
     });
@@ -338,5 +349,95 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     expect(screen.getByTestId("language-switch-failed-nav")).toBeInTheDocument();
     expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
     setItem.mockRestore();
+  });
+});
+
+describe("R9598000 the list of languages", () => {
+  const rows = (): HTMLElement[] => screen.getAllByRole("menuitemradio");
+
+  it("R9598000 the list names every shown language in its own words, the current one checked", () => {
+    render(<LanguageButton placement="nav" />);
+    const button = screen.getByTestId("language-nav");
+    expect(button).toHaveAccessibleName("EN. Language: English");
+    expect(button).toHaveAttribute("aria-haspopup", "menu");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menu", { name: "Language" })).toHaveAttribute("id", button.getAttribute("aria-controls"));
+    expect(rows().map((row) => [row.lang, row.textContent, row.getAttribute("aria-checked")])).toEqual(
+      SHOWN_LOCALES.map((tag) => [tag, LOCALES[tag].name, String(tag === "en")]),
+    );
+    fireEvent.click(button);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("R9598000 arrows, Home, End, Enter and Escape work the list, and focus returns to the button after a switch and after a failed one", async () => {
+    const user = userEvent.setup();
+    render(<LanguageButton placement="nav" />);
+    const button = screen.getByTestId("language-nav");
+    const last = SHOWN_LOCALES.length - 1;
+    button.focus();
+    await user.keyboard("{Enter}");
+    expect(rows()[0]).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(rows()[1]).toHaveFocus();
+    await user.keyboard("{Home}{ArrowUp}");
+    expect(rows()[last]).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(rows()[0]).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(rows()[last]).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toHaveFocus();
+    expect(getLocale()).toBe("en");
+
+    // A browser takes the focus from a button that is disabled; jsdom does not, so the test does.
+    const calls = stalledLoad();
+    const pickByKeyboard = async (): Promise<void> => {
+      await user.keyboard("{Enter}{End}{Enter}");
+      expect(button).toBeDisabled();
+      button.blur();
+      expect(document.body).toHaveFocus();
+    };
+    await pickByKeyboard();
+    await act(async () => {
+      calls[0]?.reject(new Error("offline"));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId("language-switch-failed-nav")).toBeInTheDocument();
+      expect(button).toHaveFocus();
+    });
+    expect(getLocale()).toBe("en");
+
+    await pickByKeyboard();
+    await act(async () => {
+      calls[1]?.resolve({});
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(getLocale()).toBe("zh-CN");
+      expect(button).toHaveFocus();
+    });
+    await user.keyboard("{Enter}");
+    expect(rows()[SHOWN_LOCALES.indexOf("zh-CN")], "the list opens on the language in force").toHaveFocus();
+  });
+
+  it("R9598000 a press outside closes the list, and picking the language in force switches nothing", () => {
+    const calls = stalledLoad();
+    render(<LanguageButton placement="nav" />);
+    fireEvent.click(screen.getByTestId("language-nav"));
+    fireEvent.pointerDown(screen.getByRole("menu"));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+    pick("en");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByTestId("language-nav")).toBeEnabled();
+    expect(calls).toHaveLength(0);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
   });
 });

@@ -310,6 +310,12 @@
   cursor: var(--cursor-glove-point, pointer);
 }
 
+/* R9598000: each language's name is in the device's own faces, so the list downloads no web font. */
+.settings-select--languages,
+.settings-select--languages option {
+  font-family: var(--font-system);
+}
+
 .settings-select:focus-visible {
   outline: 2px solid var(--pal-ink-300);
   outline-offset: 0;

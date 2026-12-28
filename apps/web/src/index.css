@@ -130,8 +130,26 @@ body {
   color: var(--text);
   font-family: var(--font-text);
   font-size: var(--type-lg);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor));
   overflow-x: hidden;
+}
+
+/* R9598000: every element that names its language breaks its lines as that language does (fonts.css), a card in another
+   language than the page's included. */
+[lang] {
+  word-break: var(--word-break);
+  line-break: var(--line-break);
+}
+
+/* A `font-family` is resolved before it is inherited, so an element in another language than the page's (a flagged Simplified
+   card, R1301) names the stack again to take its own (fonts.css). It weighs nothing: a rule of the element's wins. */
+:where([lang]:not(html)) {
+  font-family: var(--font-text);
+}
+
+/* Korean keeps its words whole, but for one longer than its line. */
+[lang="ko"] {
+  overflow-wrap: break-word;
 }
 
 #root {
@@ -275,7 +293,7 @@ h3,
 
 .app-shell h1 {
   font-size: var(--type-4xl);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor));
   letter-spacing: var(--tracking-tight);
   margin: 0;
   font-weight: var(--weight-semibold);
@@ -283,7 +301,7 @@ h3,
 
 .app-shell h2 {
   font-size: var(--type-2xl);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor));
   margin: 0;
   font-weight: var(--weight-semibold);
 }

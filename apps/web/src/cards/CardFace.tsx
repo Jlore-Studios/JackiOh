@@ -156,7 +156,7 @@ import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCar
 import { lookIdOf } from "./lookOf.ts";
 import { FullArtSignature } from "./FullArtSignature.tsx";
 import { foilFor, frameRarity } from "./frame.ts";
-import type { FaceModel, RichText } from "./model.ts";
+import { flaggedLang, type FaceModel, type RichText } from "./model.ts";
 import { RulesText, printedValue } from "./RulesText.tsx";
 import { EquippedGear, StarshipPieces } from "./StarshipPieces.tsx";
 import { setAccentOf, setMarkOf, watermarkOf } from "./setMark.ts";
@@ -393,7 +393,7 @@ function CardFace({
   worn = false,
   ownHand = false, onBoard = false, defaultLooks = false, marksOffFace = false, gemDrain = null,
   tilt = "off", tiltAnchor, turn = false }: CardFaceProps): ReactElement {
-  useLocale();
+  const locale = useLocale();
   // R9260002: a Battlegrounds card prints its tier in the cost gem's place.
   const { tier: shopTier } = face;
   const settings = useCardSettings();
@@ -428,6 +428,7 @@ function CardFace({
   // while hover previews are off, as Card.tsx's root title does (B19).
   const tooltip = (settings.hoverPreviews && panelHover) || face.text.full === "" ? undefined : face.text.full;
   const printed = printedText(face, shown.full);
+  const lang = flaggedLang(face.chinese) ?? locale;
   const names = nameTier(face.name);
   const texts = textTier(printed);
   useFitText(
@@ -436,10 +437,11 @@ function CardFace({
       ? // Stryker disable next-line StringLiteral: a bare face's name holds no nameRef, so nothing fits, and this key differs from both name keys either way, so a fit runs on the same renders
         ""
       : showStaticName ? face.name : `hover ${face.name}`,
+    { lang },
   );
   // The rules box only exists on a full face; keying on the layout refits it when one appears. A face
   // that prints less than its text clamps at once, its art whole (#1017; fit.ts).
-  useFitText(textRef, full ? printed : "", { floorPx: FIT_FLOOR_PX, long: !less });
+  useFitText(textRef, full ? printed : "", { floorPx: FIT_FLOOR_PX, long: !less, lang });
 
   const scales = { "--cf-name-scale": String(TIER_SCALE[names]), "--cf-text-scale": String(TIER_SCALE[texts]) } as CSSProperties;
   const rarity = frameRarity(face);
@@ -539,6 +541,7 @@ function CardFace({
     <span
       ref={faceRef}
       className={cx("cf", `cf--${layout}`, className, moving && "cf-full-art--animated", signed && "cf-full-art--signed")}
+      lang={flaggedLang(face.chinese)}
       data-layout={layout}
       data-card-type={face.type}
       data-rarity={rarity ?? undefined}

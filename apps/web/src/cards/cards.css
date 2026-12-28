@@ -230,7 +230,7 @@
   color: var(--cf-ink);
   font-size: var(--type-lg);
   font-weight: var(--weight-regular);
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   text-align: center;
   pointer-events: none;
   user-select: none;
@@ -609,9 +609,9 @@
      "Knockoff Temu Glowy Jelly Bean" to "…Jelly Be…" on a 270px card. It returns with
      data-clamped, when even FIT_MIN will not fit. */
   text-overflow: clip;
-  word-break: normal;
+  word-break: var(--word-break, normal);
   -webkit-line-clamp: none;
-  line-height: 7.6cqh;
+  line-height: max(7.6cqh, var(--line-floor, 0) * 1em);
   font-family: var(--font-display);
   font-size: calc(5.2cqh * var(--cf-name-scale, 1) * var(--cf-fit, 1));
   font-weight: var(--weight-heavy);
@@ -687,10 +687,10 @@
   font-family: var(--font-display);
   font-size: calc(4.4cqh * var(--cf-text-scale, 1) * var(--cf-fit, 1));
   font-weight: var(--weight-medium);
-  line-height: 1.18;
+  line-height: max(1.18, var(--line-floor, 0));
   text-align: center;
   overflow-wrap: break-word;
-  word-break: normal;
+  word-break: var(--word-break, normal);
 }
 
 .cf .cf-text-base {
@@ -909,7 +909,7 @@
   color: var(--text);
   font-size: var(--type-md);
   font-weight: var(--weight-regular);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
   text-align: left;
   pointer-events: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--pal-black) 55%, transparent);
@@ -1728,7 +1728,7 @@
 .cf[data-layout="compact"] .card-name {
   top: 60cqh;
   height: 9cqh;
-  line-height: 9cqh;
+  line-height: max(9cqh, var(--line-floor, 0) * 1em);
   font-size: calc(6.2cqh * var(--cf-name-scale, 1) * var(--cf-fit, 1));
 }
 
@@ -1823,7 +1823,7 @@
     padding: 0 3.5cqw;
     border-radius: var(--radius-card-name);
     white-space: normal;
-    line-height: 1.04;
+    line-height: max(1.04, var(--line-floor, 0));
     font-size: calc(10.4cqh * var(--cf-band-scale, 1) * var(--cf-fit, 1));
     letter-spacing: normal;
     clip-path: none;
@@ -1943,7 +1943,7 @@
   padding: 0 4cqw;
   border-radius: 0;
   white-space: normal;
-  line-height: 1.04;
+  line-height: max(1.04, var(--line-floor, 0));
   /* 9cqh, on both size rules' declarations (#2107: no sheet gains a size of its own). */
   --cf-name-scale: calc(9 / 6.2);
   --cf-band-scale: calc(9 / 10.4);
@@ -2066,7 +2066,7 @@
   right: 3cqw;
   height: var(--mf-plate);
   padding: 0 4cqw;
-  line-height: var(--mf-plate);
+  line-height: max(var(--mf-plate), var(--line-floor, 0) * 1em);
   /* The floor: a board minion is 40 to 60px wide until task 7's zones grow, where 7.4cqh
      is a 4-6px name nobody can read. Below 7.5px the name stays readable and ends in an ellipsis
      instead (useFitText marks it data-clamped), and the hover preview shows it whole. */
@@ -2197,7 +2197,7 @@
    most Units, and the browser redraws a blur whenever the board moves. Its fill alone keeps the name readable. */
 .cf[data-layout="minion"] .card-name.card-name-compact-translucent {
   height: calc(var(--mf-plate) * 0.82);
-  line-height: calc(var(--mf-plate) * 0.82);
+  line-height: max(var(--mf-plate) * 0.82, var(--line-floor, 0) * 1em);
   background: rgb(0 0 0 / 0.62);
   box-shadow:
     0 0.4cqh 0.8cqh rgb(0 0 0 / 0.35),
@@ -2231,7 +2231,7 @@
   font-size: max(var(--card-floor-name), calc(7.4cqh * var(--cf-fit, 1)));
   font-weight: var(--weight-bold);
   letter-spacing: normal;
-  line-height: max(11cqh, 10px);
+  line-height: max(11cqh, 10px, var(--line-floor, 0) * 1em);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2252,7 +2252,7 @@
   height: max(22cqh, 18px);
   padding: 0 3cqw;
   font-size: calc(9cqh * var(--cf-fit, 1));
-  line-height: 1.04;
+  line-height: max(1.04, var(--line-floor, 0));
   white-space: normal;
 }
 
@@ -2269,7 +2269,7 @@
   right: 3cqw;
   height: var(--mf-plate);
   border-radius: var(--radius-card-name-minion);
-  line-height: var(--mf-plate);
+  line-height: max(var(--mf-plate), var(--line-floor, 0) * 1em);
 }
 
 .cf[data-layout][data-card-type]:hover .card-name.card-name-hover,
@@ -2331,7 +2331,7 @@
 /* A board Unit's plate is one line tall, so a past version's is two, growing up from the gems over the art. */
 .cf[data-layout="minion"][data-card-type] .card-name.card-name:has(> .card-name-stack) {
   height: calc(var(--mf-plate) * 1.7);
-  line-height: calc(var(--mf-plate) * 0.85);
+  line-height: max(var(--mf-plate) * 0.85, var(--line-floor, 0) * 1em);
 }
 
 @container cardface (max-height: 149px) {

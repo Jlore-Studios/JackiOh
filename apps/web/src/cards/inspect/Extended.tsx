@@ -11,7 +11,7 @@ import { t } from "../../i18n/i18n.ts";
 import { faceText, printsText } from "../CardFace.tsx";
 import { isGlitch } from "../glitch.ts";
 import { showsFullArt, useFullArt } from "../fullArt.ts";
-import type { FaceModel } from "../model.ts";
+import { flaggedLang, type FaceModel } from "../model.ts";
 import { RulesText } from "../RulesText.tsx";
 import { watermarkOf } from "../setMark.ts";
 import { useCardSettings } from "../settings.ts";
@@ -45,22 +45,23 @@ export function Extended({ face, ascentLevel }: { face: FaceModel; ascentLevel?:
   // R2718000: only a full-art face lacks a rules box of its own to hold the watermark.
   const watermark = setWatermarks && showsFullArt(face, fullArtOn) && !isGlitch(face.defId) ? watermarkOf(face.set) : null;
   const gained = face.gainedLine;
+  const lang = flaggedLang(face.chinese);
   const credits = face.creditsLine;
   return (
     <div className="inspect-printed inspect-extended" data-testid={INSPECT_EXTENDED} data-watermark={watermark?.kind}>
       {watermark !== null && <img className="inspect-watermark" src={watermark.srcOnDark} alt="" aria-hidden="true" draggable={false} />}
       <p className="inspect-printed-label">{t("Full text")}</p>
-      <p className="inspect-printed-text">
+      <p className="inspect-printed-text" lang={lang}>
         <RulesText rich={face.text} />
       </p>
-      {credits === "" ? null : <p className="inspect-printed-text inspect-extended-credits">{credits}</p>}
+      {credits === "" ? null : <p className="inspect-printed-text inspect-extended-credits" lang={lang}>{credits}</p>}
       {gained.full === "" ? null : (
-        <p className="inspect-printed-text inspect-extended-gained">
+        <p className="inspect-printed-text inspect-extended-gained" lang={lang}>
           <RulesText rich={gained} />
         </p>
       )}
       {face.grants.map((grant) => (
-        <p key={grant.full} className="inspect-printed-text">
+        <p key={grant.full} className="inspect-printed-text" lang={lang}>
           <RulesText rich={grant} />
         </p>
       ))}

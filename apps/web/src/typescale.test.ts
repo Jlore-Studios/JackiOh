@@ -31,6 +31,8 @@ const FAMILIES = [
   "inherit",
   "var(--font-display)",
   "var(--font-text)",
+  // R9598000: the device's own faces, for a list that names languages.
+  "var(--font-system)",
   "var(--font-mono)",
   "var(--font-signature)",
   // R2715002: the sets' signature hands, which only a Mythic full art's signature is set in.
@@ -210,9 +212,21 @@ describe("#2107 the type scale", () => {
       if (sheet !== "typescale.css") expect(css, sheet).not.toMatch(/--type-[a-z0-9-]+\s*:/);
       if (sheet !== "fonts.css") expect(css, sheet).not.toMatch(/--font-[a-z0-9-]+\s*:/);
     }
-    expect(tokenCaptures(read("fonts.css"), /^\s*(--font-[a-z0-9-]+):/).map(([name]) => name)).toEqual([
+    const [own = "", ...languages] = read("fonts.css").split(/^(?=\[lang="[a-zA-Z-]+"\] \{$)/m);
+    const tokens = (css: string): (string | undefined)[] => tokenCaptures(css, /^\s*(--font-[a-z0-9-]+):/).map(([name]) => name);
+    // R9598000: a language that names faces of its own states both stacks, and only those.
+    const stacks = languages.filter((block) => tokens(block).length > 0);
+    expect(stacks.map((block) => /^\[lang="([^"]+)"\]/.exec(block)?.[1])).toEqual(["zh-CN", "zh-TW", "ja", "ko"]);
+    for (const block of stacks) {
+      expect(tokens(block)).toEqual(["--font-display", "--font-text"]);
+      // Whole, after the web faces and their fallbacks: a `var()` would keep the page's under a nested `lang`.
+      expect(block).toMatch(/--font-display: "Alegreya", "Alegreya Fallback", "Hieroglyphs Fallback", [^;]*, Georgia, serif;/);
+      expect(block).toMatch(/--font-text: "Inter", "Inter Fallback", "Hieroglyphs Fallback", [^;]*, sans-serif;/);
+    }
+    expect(tokens(own)).toEqual([
       "--font-display",
       "--font-text",
+      "--font-system",
       "--font-mono",
       "--font-signature",
       "--font-signature-brush",

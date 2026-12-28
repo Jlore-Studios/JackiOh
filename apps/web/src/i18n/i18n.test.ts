@@ -53,7 +53,6 @@ import {
   initLocale,
   isLocaleUnsaved,
   nameCollator,
-  nextLocale,
   parseLocale,
   resetLocale,
   resetLocaleForTests,
@@ -543,6 +542,7 @@ describe("R711000 internationalisation and reader language", () => {
     expect(button).toHaveAttribute("data-locale", "en");
 
     fireEvent.click(button);
+    fireEvent.click(document.querySelector('[data-testid="language-option-zh-CN"]') ?? button);
     await vi.waitFor(() => {
       expect(button).toHaveTextContent("中文");
     });
@@ -552,6 +552,7 @@ describe("R711000 internationalisation and reader language", () => {
     expect(window.localStorage.getItem("jackioh.locale")).toBe("zh-CN");
 
     fireEvent.click(button);
+    fireEvent.click(document.querySelector('[data-testid="language-option-en"]') ?? button);
     await vi.waitFor(() => {
       expect(button).toHaveTextContent("EN");
     });
@@ -1805,7 +1806,6 @@ describe("R9596000 a language that is not finished", () => {
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
     expect(SHOWN_LOCALES).toEqual(["en", "zh-CN"]);
     expect(HIDDEN).toEqual(["es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
-    expect([nextLocale("en"), nextLocale("zh-CN")]).toEqual(["zh-CN", "en"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();

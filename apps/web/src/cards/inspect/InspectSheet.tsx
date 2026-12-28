@@ -63,7 +63,7 @@ export function InspectSheet({ face, onClose, note, noteDetail }: InspectSheetPr
             <StateNotes face={face} sheet />
             <Printed face={face} />
           </RefsInteractive>
-          <Glossary entries={face.glossary} />
+          <Glossary entries={face.glossary} chinese={face.chinese} />
           {face.known ? <Flavour defId={face.defId} easter={face.flagged === true} /> : null}
           <LocLine face={face} />
         </div>
