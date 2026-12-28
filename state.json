@@ -38532,14 +38532,15 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-28T05:41:33Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52233852774",
+      "run_id": "pending:c6f9202f-1798438719",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1710,
-      "started_at": "2026-12-28T05:43:57Z",
+      "started_at": "2026-12-28T06:19:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39592,9 +39593,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T06:18:23Z",
+    "at": "2026-12-28T06:19:12Z",
     "url": "",
-    "what": "review #9819 on muse-4"
+    "what": "spot-check #9807 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-28T05:51:40Z",
@@ -66013,7 +66014,15 @@
         "n": 1710,
         "pr": 9807,
         "queued_at": "2026-12-28T06:07:35Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:c6f9202f-1798438719",
         "sha": "10851242d1ca70ad75dc7c4165e764f4c006568a",
+        "started_at": "2026-12-28T06:19:12Z",
         "status": "queued",
         "title": "Patch: replay and GIF downloads save on browsers that ignore detached-anchor clicks",
         "tries": 0
