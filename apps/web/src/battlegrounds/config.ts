@@ -10,6 +10,9 @@ export const CLOCK_TICK_MS = 250;
 /** From this many seconds left the clock is drawn urgent. */
 export const CLOCK_URGENT_SECONDS = 10;
 
+/** A phase's deadline told again more than this much later is its clock started again (R9256002), not a slow answer. */
+export const CLOCK_RESTART_MS = 3000;
+
 /** How long a Radiant copy that was just fused shows it. */
 export const FUSED_SHOWN_MS = 2400;
 

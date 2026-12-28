@@ -17,7 +17,7 @@ import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind,
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { useWhenPlayable } from "./boardChunk.ts";
-import { RUSH_KINDS } from "./config.ts";
+import { RUSH_KINDS, RUSH_URGENT_MS } from "./config.ts";
 import { LeaveQuestion } from "./LeaveQuestion.tsx";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { RushPlay } from "./RushPlay.tsx";
@@ -224,7 +224,7 @@ function Run({
     <>
       {screen}
       {/* Above the board, which each puzzle dealt remounts, so one run warns once. */}
-      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} /> : null}
+      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} from={RUSH_URGENT_MS} /> : null}
       <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this Rush?")} body={t("The clock keeps running. What you solved so far still counts.")} />
     </>
   );

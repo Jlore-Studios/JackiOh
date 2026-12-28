@@ -21,7 +21,7 @@ import { BackLink, followInApp } from "../routes/nav.tsx";
 import { followChallenge } from "../together/follow.ts";
 import { noteRushOver, reloadSocial } from "../together/socialPoll.ts";
 import { useWhenPlayable } from "./boardChunk.ts";
-import { RUSH_TICK_MS } from "./config.ts";
+import { RUSH_TICK_MS, RUSH_URGENT_MS } from "./config.ts";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { moveLine } from "./PuzzleResult.tsx";
 import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
@@ -305,7 +305,7 @@ function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle
     <>
       {screen}
       {/* Above the board, which each puzzle dealt remounts, so one run warns once. */}
-      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} /> : null}
+      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} from={RUSH_URGENT_MS} /> : null}
       <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this battle?")} body={t("It goes on without you. What you solved so far still counts.")} />
     </>
   );

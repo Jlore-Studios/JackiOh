@@ -44,19 +44,21 @@ function show(view: BgView, ms: number): TestStore {
 const heroView = (): BgView => ({ ...shopView({ heroOffer: ["bg-hero-gary", "bg-hero-ky"] }), phase: "hero", round: 0, seats: shopView().seats.map(({ hero: _hero, ...seat }) => seat) });
 
 describe("the shop clock's warning", () => {
-  it("R506 ticks once for each of the shop's last 10 seconds, sharper every second", async () => {
-    show(shopView(), 10_500);
+  it("R506 ticks once for each of the shop's last 10 seconds, sharper every second, and not before", async () => {
+    show(shopView(), 35_000);
+    await pass(24_000);
     expect(screen.getByTestId(bgTestid.clock).dataset["urgent"]).toBeUndefined();
-    await pass(11_000);
+    expect(alarm.beats()).toEqual([]);
+    await pass(11_500);
     expect(screen.getByTestId(bgTestid.clock).dataset["urgent"]).toBe("true");
     expect(alarm.beats()).toEqual(TEN_TICKS);
     expect(alarm.vibrate).toHaveBeenCalledTimes(1);
   });
 
   it("R506 ticks in a hidden tab too", async () => {
-    show(shopView(), 11_500);
+    show(shopView(), 35_000);
     setVisibility("hidden");
-    await pass(12_000, 1_000);
+    await pass(36_000, 1_000);
     expect(alarm.beats()).toEqual(TEN_TICKS);
   });
 
@@ -87,6 +89,43 @@ describe("the shop clock's warning", () => {
     });
     await pass(3_000);
     expect(alarm.vibrate).toHaveBeenCalledTimes(2);
+  });
+
+  it("R9256002 warns at the new end when a server that came back starts the phase's clock again", async () => {
+    const store = show(shopView(), 15_000);
+    await pass(2_000);
+    act(() => {
+      store.set({ deadline: Date.now() + 40_000 });
+    });
+    await pass(29_000);
+    expect(alarm.beats()).toEqual([]);
+    expect(alarm.vibrate).not.toHaveBeenCalled();
+    await pass(11_500);
+    expect(alarm.beats()).toEqual(TEN_TICKS);
+    expect(alarm.vibrate).toHaveBeenCalledTimes(1);
+  });
+
+  it("R9256002 warns again when the clock starts again after its warning", async () => {
+    const store = show(shopView(), 10_500);
+    await pass(11_000);
+    act(() => {
+      store.set({ deadline: Date.now() + 35_000 });
+    });
+    await pass(35_500);
+    expect(alarm.beats()).toEqual([...TEN_TICKS, ...TEN_TICKS]);
+    expect(alarm.vibrate).toHaveBeenCalledTimes(2);
+  });
+
+  it("R6125000 a deadline told again a second later, on a reconnect, warns once", async () => {
+    const store = show(shopView(), 10_500);
+    const { deadline } = store.table();
+    await pass(1_000);
+    act(() => {
+      store.set({ deadline: (deadline ?? 0) + 1_000 });
+    });
+    await pass(11_000);
+    expect(alarm.beats()).toEqual(TEN_TICKS);
+    expect(alarm.vibrate).toHaveBeenCalledTimes(1);
   });
 
   it("R268 warns in the hero pick until a hero is picked", async () => {
