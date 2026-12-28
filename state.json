@@ -66831,6 +66831,10 @@
       "9854": {
         "at": "2026-12-28T09:12:00Z",
         "why": "It pins the one-query shape PRs #9792/#9725/#9787 built (batched read at pg.rs:8270 via queue.rs:1209) in fake-store budgets, since fake.rs:4551 counts nothing today, keeping upkeep to three numbers."
+      },
+      "9855": {
+        "at": "2026-12-28T09:12:07Z",
+        "why": "It bounds the unlimited per-call Roblox fetch at roblox.ts:50-53 ahead of the gate at index.ts:590, mirroring the client-errors allowance at config.rs:827-832 with a generous start for shared addresses."
       }
     },
     "auto_approved": [
