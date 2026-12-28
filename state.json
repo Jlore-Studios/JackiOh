@@ -43317,6 +43317,8 @@
     "9925": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -43324,15 +43326,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9918,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "Making all five parts new filenames sends both whole sweeps (about 24 minutes of browser time) through each run of the `e2e smoke (new specs, run k/3)` job, which has a 15-minute timeout, so the job is cancelled and the required check `e2e smoke` goes red: this pull request cannot merge and acceptance item 1 cannot be met.",
+          "evidence": ".github/workflows/ci.yml:1849-1899: job `e2e-new` has `timeout-minutes: 15`, and each of its 3 matrix legs runs one `cypress run --component --spec \"$SPECS\"` over everything `shard-specs.mjs --component-new` prints; the legs repeat the full list and do not divide it. `git diff --no-renames --diff-filter=A --name-only d11ab20b HEAD` (the filter both ci-scope.sh:493 and shard-specs.mjs:367 use) lists all five of card-faces-1/2/3 and card-diorama-1/2. This diff's own weights sum to 3*265 + 2*315 = 1425 s (23.8 min) before setup; even the fastest sampled runs noted in shard-specs.mjs (519 s + 558 s = 1077 s, 18 min) exceed 15 min. The `e2e-smoke` job then does `test \"$NEW\" = success` on a pull request, which fails. The timeout cannot be raised: .github/ is forbidden and raising a timeout is banned. Fix inside the allowed files: keep one part of each sweep under its existing filename (card-faces.cy.tsx, card-diorama.cy.tsx), which counts as edited and not added, and add only one new file per sweep, sized so the added files total well under 15 min with setup and the slow end of the range (even halves are about 397 + 315 = 712 s at the median but about 789 s at the slow end, so give the new files the smaller slices, e.g. a third each: about 265 + 210 = 475 s). Then update the weights, spec-map.json, R3350000's proven_in, the replay tests, HEAVY and the pointers to match. The kept parts must stay above the 180 s changed budget, and so must the new ones.",
+          "severity": "blocking",
+          "where": "e2e/cypress/component/card-faces-1.cy.tsx:1"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-28T14:22:01Z",
+      "queued_at": "2026-12-28T14:35:50Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52314706425",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T14:24:42Z",
       "stop_requested": false,
       "taken_asks": [],
