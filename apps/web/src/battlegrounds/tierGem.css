@@ -37,12 +37,12 @@
   content: "";
   position: absolute;
   inset: -8%;
-  z-index: -1;
+  z-index: var(--z-below);
 }
 
 .cf .cost-gem:is([data-tier], .bg-card *)::before {
   clip-path: polygon(50% 0.4%, 95.9% 19%, 95.9% 81%, 50% 99.6%, 4.1% 81%, 4.1% 19%);
-  background: linear-gradient(var(--pal-gold-300) 0 0) center / 80% 82% no-repeat, var(--pal-brass-300);
+  background: var(--pal-gold-300);
   filter: none;
 }
 
