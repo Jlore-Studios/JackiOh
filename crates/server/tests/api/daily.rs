@@ -1,5 +1,5 @@
 //! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000,
-//! R8433000, R8433001, R8433002, R8481000, R9175000.
+//! R8433000, R8433001, R8433002, R8481000, R9175000, R9988000.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -22,6 +22,7 @@ use jackioh_engine::{CardCost, CardDefs, ShippedCatalog};
 use jackioh_server::actor::checkpoint::RULES_FINGERPRINT;
 use jackioh_server::api::catalog::{LoadCatalogOptions, load_catalog};
 use jackioh_server::api::collection::grant_entire_catalog;
+use jackioh_server::api::game_records::refile_live_game;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
@@ -887,6 +888,57 @@ async fn r8481000_a_finished_daily_games_fold_refusal_is_logged_and_files_nothin
     assert!(app.bug_reports.recorded().is_empty(), "{:?}", app.bug_reports.recorded());
     let (_, after) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
     assert_eq!(after["games"][0]["result"], before["games"][0]["result"], "its result stands");
+}
+
+// R9988000: a finished daily game older than the build's rules, whose record does not fold, files nothing
+
+#[tokio::test]
+async fn r9988000_a_daily_game_of_an_earlier_version_whose_record_does_not_fold_files_nothing() {
+    const EARLIER: &str = "v-earlier";
+    for earlier in [true, false] {
+        let logs = record_logs();
+        let (app, ada, bo) = two_friends().await;
+        register_shipped(vec![ShippedCatalog::new(EARLIER, jackioh_cards::CATALOG.clone(), IndexMap::new())]);
+        let match_id = daily_game(&app, &ada, &bo, 3).await;
+        for n in 0..3 {
+            one_move(&app, [&ada, &bo], &match_id, n).await;
+        }
+        let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
+        let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+        let (status, body) =
+            send(&app, on_move, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+        assert_eq!((status, &body["over"]), (200, &json!(true)), "{body}");
+        let result = q!(app, results_get_by_match(&match_id)).expect("the result");
+
+        // The row that ended the game is one the build refuses, so the fold reaches no result.
+        plant_refused_row(&app, &match_id, seq + 1).await;
+        {
+            let mut fake = fake_lock(&app).await;
+            fake.tables.game_records.clear();
+            if earlier {
+                let row = fake.tables.matches.iter_mut().find(|row| row.id == match_id).expect("the match");
+                row.catalog_version = EARLIER.to_string();
+            }
+        }
+        assert!(refile_live_game(&app, &match_id).await.is_none());
+
+        let reports = app.bug_reports.recorded();
+        let said = logs.named("game.record.earlier_rules");
+        if earlier {
+            assert!(reports.is_empty(), "{reports:?}");
+            assert_eq!(said.len(), 1);
+            let data = said[0].data.to_string();
+            assert!(data.contains(&(seq + 1).to_string()), "names the refused row: {data}");
+            assert!(!data.contains("no-such-card"), "and no card: {data}");
+        } else {
+            assert!(said.is_empty());
+            assert_eq!(reports.len(), 1, "{reports:?}");
+            assert!(reports[0].title.contains("(FinishedLog/"), "{}", reports[0].title);
+        }
+        let after = q!(app, results_get_by_match(&match_id)).expect("the result");
+        assert_eq!(format!("{after:?}"), format!("{result:?}"), "the result stands");
+        clear_overrides();
+    }
 }
 
 // R3727000: an expired move loses for its holder, whether the sweep or a read finds it first
