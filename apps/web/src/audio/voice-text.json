@@ -10026,7 +10026,7 @@
     "battlegrounds-027": {
       "play": "I have a coupon for that.",
       "attack": "Two for one!",
-      "death": "Void where... prohibited..."
+      "death": "Void where prohibited..."
     },
     "battlegrounds-028": {
       "play": "Hello! I sit with you today?",
@@ -10050,18 +10050,18 @@
     },
     "battlegrounds-041": {
       "play": "The predators are in session.",
-      "attack": "All in favor? Bite!",
-      "death": "Meeting... adjourned."
+      "attack": "All in favor? Bite.",
+      "death": "Committee dissolved..."
     },
     "battlegrounds-042": {
       "play": "Hooks out. Something's drifting.",
       "attack": "Reeling you in!",
-      "death": "Tow me... home."
+      "death": "Tow me home..."
     },
     "battlegrounds-043": {
       "play": "Lay the keel true.",
       "attack": "Rivets away!",
-      "death": "She'll... still float."
+      "death": "She'll still float..."
     },
     "battlegrounds-061": {
       "cast": "Books open, please!"

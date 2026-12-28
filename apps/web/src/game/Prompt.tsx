@@ -83,6 +83,7 @@ import {
 import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { OwnCopy } from "../cards/fullArt.ts";
 import { drawnName } from "../cards/chinese.ts";
+import { FlaggedName } from "../cards/FlaggedName.tsx";
 import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
 import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
@@ -1135,6 +1136,7 @@ function CardOption(props: {
         data-code={code === null ? undefined : "true"}
         data-price={face === null ? undefined : props.item.price}
         data-over-budget={props.over === true ? "true" : undefined}
+        data-flagged-name={flagged && defId !== undefined ? name : undefined}
         aria-pressed={props.pressed}
         aria-disabled={props.over === true || props.readOnly === true ? "true" : undefined}
         aria-label={label}
@@ -1214,20 +1216,20 @@ function ChoiceOption(props: { item: PickerItem; seed: string; pressed: boolean;
 
 function ListOption(props: { item: PickerItem; pressed: boolean; readOnly?: boolean; onPick: () => void }) {
   const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face, props.item.past);
-  const name =
-    props.item.defId === undefined
-      ? props.item.label
-      : `${nameOf(props.item.defId, info, isFlagged(props.item), props.item.past)} — ${props.item.where ?? props.item.label}`;
+  const flagged = isFlagged(props.item);
+  const name = props.item.defId === undefined ? null : nameOf(props.item.defId, info, flagged, props.item.past);
+  const flaggedName = flagged ? name : null;
   return (
     <li>
       <button
         type="button"
         data-testid={`prompt-option-${props.item.key}`}
+        data-flagged-name={flaggedName ?? undefined}
         aria-pressed={props.pressed}
         aria-disabled={props.readOnly === true ? "true" : undefined}
         onClick={props.onPick}
       >
-        {name}
+        <FlaggedName text={name === null ? props.item.label : `${name} — ${props.item.where ?? props.item.label}`} name={flaggedName} />
       </button>
     </li>
   );

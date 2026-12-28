@@ -2,7 +2,7 @@
 
 import { MUSIC_ROTATION_KEY, MUSIC_STATIONS } from "./constants.ts";
 import { soundTablesNow } from "./soundTablesLoader.ts";
-import type { MusicCardEntry, MusicManifest, MusicStation, MusicTrack } from "./types.ts";
+import type { MusicCardEntry, MusicManifest, MusicStation, MusicStem, MusicTrack } from "./types.ts";
 import { isRecord } from "../wire/json.ts";
 import { getStored, setStored } from "../net/storage.ts";
 
@@ -22,6 +22,21 @@ function finite(value: unknown, path: string): number {
 
 function finiteOrNull(value: unknown, path: string): number | null {
   return value === null ? null : finite(value, path);
+}
+
+/** R9953001: at least one, each with a name of its own and its loop inside the file. */
+function stemsIn(raw: unknown, track: MusicTrack, at: string): MusicStem[] {
+  if (!Array.isArray(raw) || raw.length === 0 || track.loopStart === null) fail("music-manifest.json", `${at}.stems`, "must be a loop's stems");
+  const loopStart = track.loopStart;
+  const stems = raw.map((stem: unknown, index): MusicStem => {
+    const path = `${at}.stems[${String(index)}]`;
+    if (!isRecord(stem) || typeof stem.name !== "string") fail("music-manifest.json", path, "needs a name");
+    const read = { name: stem.name, at: finite(stem.at, `${path}.at`), loopEnd: finite(stem.loopEnd, `${path}.loopEnd`) };
+    if (read.loopEnd <= loopStart || read.at + read.loopEnd > track.duration) fail("music-manifest.json", path, "needs a loop within its file");
+    return read;
+  });
+  if (new Set(stems.map(({ name }) => name)).size !== stems.length) fail("music-manifest.json", `${at}.stems`, "must have names of their own");
+  return stems;
 }
 
 /** Total over the generator's output: every field checked, a loop's span inside its file. */
@@ -53,6 +68,7 @@ export function parseMusicManifest(raw: unknown): MusicManifest {
     } else if (track.handoff === null || track.handoff > track.duration) {
       fail("music-manifest.json", at, "a sting needs a handoff within its file");
     }
+    if (entry.stems !== undefined) track.stems = stemsIn(entry.stems, track, at);
     files[id] = track;
   }
   return { version: 1, format: typeof raw.format === "string" ? raw.format : "", files };
@@ -111,6 +127,16 @@ export function isStationTrack(id: string, manifest?: MusicManifest): boolean {
     return MUSIC_STATIONS.some((station) => id === dangerTrack(station) || stationTracks(station, m).includes(id));
   }
   return MUSIC_STATIONS.some((station) => id === dangerTrack(station) || (id.startsWith(`${station}-`) && /^\d+$/.test(id.slice(`${station}-`.length))));
+}
+
+/** Battlegrounds' own music (R9953000): `bg-tavern-1`…, `bg-combat-1`… in order, and its stings. */
+export function modeTracks(kind: "tavern" | "combat", manifest: MusicManifest): string[] {
+  return Object.keys(manifest.files).filter((id) => id.startsWith(`bg-${kind}-`));
+}
+
+/** What picks up where it left off: a station's music, and Battlegrounds' tavern (R9953000). */
+export function resumesTrack(id: string): boolean {
+  return id.startsWith("bg-tavern-") || isStationTrack(id);
 }
 
 export function readRotation(): number {

@@ -1,5 +1,6 @@
 // Which music plays (SPEC §10.11 "Music", R631): the menu theme without a board, else the newest board's.
 // Intros (R1350) are the newest board's alone; a leaving board cuts its intro (R1351) and sting (R3332002).
+// R9953000: a mode with music of its own (Battlegrounds) stands over its boards, whose intros play as stings.
 
 import { getMusicPlayer, type MusicRequest } from "./music.ts";
 import type { MusicSink } from "./musicDirector.ts";
@@ -9,11 +10,18 @@ type Claim = { request: MusicRequest | null; intro: boolean; sting: boolean };
 
 let menuHolders = 0;
 const claims: Claim[] = [];
+type ModeClaim = { request: MusicRequest | null };
+const modes: ModeClaim[] = [];
 let applyQueued = false;
 
 function apply(): void {
   try {
     const player = getMusicPlayer();
+    const mode = modes.at(-1);
+    if (mode !== undefined) {
+      if (mode.request !== null) player.request(mode.request);
+      return;
+    }
     const game = claims[claims.length - 1];
     if (game !== undefined) {
       // A board that has not asked for anything yet leaves the music as it is.
@@ -49,6 +57,39 @@ export function holdMenuMusic(): () => void {
   };
 }
 
+export type ModeMusic = {
+  request(request: MusicRequest): void;
+  prepare(ids: readonly string[]): void;
+  /** A new game: every tune from its start. */
+  resetResume(): void;
+  leave(): void;
+};
+
+/** R9953000: a mode's own music, over every board mounted in it until `leave()`. */
+export function enterModeMusic(): ModeMusic {
+  const claim: ModeClaim = { request: null };
+  modes.push(claim);
+  const holds = (): boolean => modes.at(-1) === claim;
+  return {
+    request(request) {
+      claim.request = request;
+      if (holds()) apply();
+    },
+    prepare(ids) {
+      if (holds()) getMusicPlayer().prepare(ids);
+    },
+    resetResume() {
+      if (holds()) getMusicPlayer().resetResume();
+    },
+    leave() {
+      const at = modes.indexOf(claim);
+      if (at < 0) return;
+      modes.splice(at, 1);
+      scheduleApply();
+    },
+  };
+}
+
 /** A mounted board's way to the music; `leave()` hands it back. */
 export function enterGameMusic(): MusicSink & { leave(): void } {
   const claim: Claim = { request: null, intro: false, sting: false };
@@ -61,6 +102,11 @@ export function enterGameMusic(): MusicSink & { leave(): void } {
     },
     playIntro(id) {
       if (!holds()) return;
+      if (modes.length > 0) {
+        claim.sting = true;
+        getMusicPlayer().playSting(id);
+        return;
+      }
       claim.intro = true;
       getMusicPlayer().playIntro(id);
     },
@@ -84,10 +130,10 @@ export function enterGameMusic(): MusicSink & { leave(): void } {
       if (holds()) getMusicPlayer().preloadIntros(ids);
     },
     resetResume() {
-      getMusicPlayer().resetResume();
+      if (modes.length === 0) getMusicPlayer().resetResume();
     },
     preload(ids) {
-      getMusicPlayer().preload(ids);
+      if (modes.length === 0) getMusicPlayer().preload(ids);
     },
     leave() {
       const at = claims.indexOf(claim);

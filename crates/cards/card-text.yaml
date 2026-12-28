@@ -19074,7 +19074,7 @@ battlegrounds-027: # Coupon Clipper
   voice:
     play: I have a coupon for that.
     attack: Two for one!
-    death: Void where... prohibited...
+    death: Void where prohibited...
   zh:
     name: 剪券达人
     base: "在你施放一个酒馆法术后，获得+1/+2。"
@@ -19179,8 +19179,8 @@ battlegrounds-041: # Apex Committee
   flavour: "They vote on every kill. It has always been unanimous."
   voice:
     play: "The predators are in session."
-    attack: "All in favor? Bite!"
-    death: "Meeting... adjourned."
+    attack: "All in favor? Bite."
+    death: "Committee dissolved..."
   zh:
     name: "顶级委员会"
     base: "一个友方野兽消灭一个单位后，使你的野兽获得+{attack}/+{health}。"
@@ -19190,7 +19190,7 @@ battlegrounds-042: # Salvage Tug
   voice:
     play: "Hooks out. Something's drifting."
     attack: "Reeling you in!"
-    death: "Tow me... home."
+    death: "Tow me home..."
   zh:
     name: "打捞拖船"
     base: "星舰部件\n战吼：发现一个不高于你酒馆等阶的星舰部件。"
@@ -19200,7 +19200,7 @@ battlegrounds-043: # Keel Layer
   voice:
     play: "Lay the keel true."
     attack: "Rivets away!"
-    death: "She'll... still float."
+    death: "She'll still float..."
   zh:
     name: "龙骨工"
     base: "你的星舰部件融合进你的星舰时，保留其已获得的攻击力和生命值。"

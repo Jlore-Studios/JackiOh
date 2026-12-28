@@ -28,6 +28,7 @@
 - [BG17. The switch, and opening](#bg17-the-switch-and-opening)
 - [BG18. The parts](#bg18-the-parts)
 - [BG19. Out of scope](#bg19-out-of-scope)
+- [BG20. Parity with All random and Best of 1](#bg20-parity-with-all-random-and-best-of-1)
 
 ## BG0. The mode in one page
 
@@ -279,12 +280,10 @@ Opening production is a part of its own, and it waits for the owner's word. It i
    `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
 4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
 
-Before it, on staging: measure the server's real delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts. The load
-test ran on guesses, and a ranked game's end is some 300 round trips one after another (R9258005), which its last two players
-wait out before they see their places: 1.0 s at 3 ms, 4.1 s at 12 ms, and 6.7 s at the 22 ms that a boot of production's old database
-came to at most. If the measured delay times 300 is over 2 s, fewer round trips come before the opening: in the transaction that ends the
-game (`crates/server/src/battlegrounds/records.rs`), one statement of many rows for the ratings, the statistics and the pay each, in place
-of one statement a row.
+The server's delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts, was measured on 2026-12-28: 28 to
+59 ms over five starts of staging and 15 ms at one start of production. A ranked game's last two players see their places once its end is
+saved, which is 12 round trips, up to 21 on a connection that has not saved one yet and two to four more for every 25th game (R10009000). The load test
+measured 0.7 s at 30 ms and 1.3 s at 60 ms. It was 150 to 270 round trips before issue #10009, some 9 to 16 s at 59 ms.
 
 ## BG18. The parts
 
@@ -293,4 +292,31 @@ them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating, guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
+
+## BG20. Parity with All random and Best of 1
+
+For now Battlegrounds has the same priority as the 1v1 card game (spec §1). This table is what All random and Best of 1 have that
+Battlegrounds lacks or does less well, as of 2026-12-28 (#9959). A **gap, no issue known** has no issue named in the
+repository or in #9959; the second pass (#9940) has parts that are not listed here, so look through them before
+opening an issue.
+
+| Area | All random and Best of 1 | Battlegrounds (evidence) | Verdict |
+| --- | --- | --- | --- |
+| Learning the mode | A tutorial of five lessons at `/tutorial` (§9.10) | One page of rules, `apps/web/src/battlegrounds/HowToPlay.tsx` | Gap, no issue known |
+| Quests, sets and proficiency | Games move them | A game moves none (R9259002, which leaves quests of its own open; BG19) | Gap, no issue known |
+| Jlore and XP | Paid by the ladder | A ranked game pays at the ladder's rates under the same daily cap (R9259002, `crates/shared/src/economy/rewards.rs`) | Level |
+| Profile and match history | `/account` lists past games (`apps/web/src/routes/account.tsx`) | `/account` has none; a player's last ranked games are only in the Yours tab (`apps/web/src/battlegrounds/YourStatistics.tsx`) | Gap, no issue known |
+| Replays | `/replays`, and shares with friends | No replay screen (`apps/web/src/routes/replays.tsx`), and a finished game is deleted after `GAME_RECORD_RAW_RETENTION_DAYS` (R9259005) | Gap, no issue known |
+| Friends: invites and presence | A private lobby and a direct challenge | A custom lobby's members invite friends (R9258000) and a friend reads as in a game (R9256005, `friendGroups.test.ts`), but no friend can be challenged straight from the Friends page (`crates/server/src/social/challenges.rs`) | Gap, no issue known |
+| Chat and emotes in a game | Emotes at the table (`apps/web/src/emotes/`) | `BattlegroundsScreen.tsx` draws none | Gap, no issue known |
+| Spectating | Friends watch a live game | None (BG19) | Gap, issue #9939 |
+| Reconnecting | The seat waits and the player comes back | The player comes back, a bot playing meanwhile (R9256001), and a restarted server plays the lobby on (R9256002; `BattlegroundsRoute.test.tsx`, `online.test.ts`, `crates/server/tests/actor/battlegrounds.rs`) | Level. The bot is a difference that should stay: seven other players are not made to wait |
+| Statistics | Card statistics, with the gather lane behind them | Public and personal figures (R9259001, R9259003); no gather lane (BG19) | Difference that should stay: the mode's balance is tuned by its own simulator (BG3, `crates/tools/src/battlegrounds.rs`) |
+| The hub card | Rank, expected wait and "Last used" | None of the three: `PlayHub.tsx` draws them for queue cards only, and the mode's rating is a number on its door (R9257001) | Gap, no issue known (the wait and "Last used") |
+| Phone layout | Held by the e2e specs | `e2e/cypress/e2e/66-battlegrounds.cy.ts` checks every menu size and a phone held sideways | Level |
+| Client error reports | A browser crash is reported by its screen | The same, with the lobby's and game's ids taken out (`ID_ROUTES`, `apps/web/src/net/clientErrors.ts`) | Level |
+| Server alerts | A panic on a live action raises `bug.found` | Unusual rejections, the sweeper and the purge alert (`crates/server/src/alerts.rs`), but `battlegrounds.step.panicked`, `.save.failed` and `.voided` are only logged (`actor.rs`, `registry.rs`) | Gap, no issue known |
+| Admin dashboard | Peaks and daily figures count the games | `crates/server/src/admin/peaks.rs` counts matches and co-op games, and `daily.rs` reads `public.matches`: neither counts Battlegrounds | Gap, no issue known |
+| Tests on every pull request | Rust and web tests, and e2e smoke specs that play them | Rust and web tests; specs 66 and 68 are not smoke specs and run only when `e2e/scripts/spec-map.json` maps the change to them | Gap, no issue known |
+| Daily tests | Sweeps and the full e2e run | Whole-lobby sweeps (`crates/tools/src/battlegrounds.rs`, `crates/run/src/battlegrounds/walk_tests.rs`) and specs 66 and 68 in the full e2e run | Level |
