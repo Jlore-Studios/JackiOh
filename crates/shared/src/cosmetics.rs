@@ -5453,6 +5453,8 @@ mod tests {
         let mut seen = (0, 0);
         for card in shipped_defs().keys() {
             let expected = match face_of(card) {
+                // R3343001, R674: the Glitch, printed Mythic (R9997000), keeps the normal face.
+                _ if card == GLITCH_DEF_ID => None,
                 Some(Rarity::Mythic) => Some(VERSION_FULL_ART_ID),
                 Some(Rarity::Legendary) => Some(VERSION_EXTENDED_ART_ID),
                 _ => None,
