@@ -245,6 +245,21 @@ describe("the damage", () => {
     expect(counted).toBeGreaterThan(capped);
   });
 
+  it("R9261001 every survivor in the sum has its picture and its name, a launched Starship too", () => {
+    let ships = 0;
+    for (const { view, fight } of someFights()) {
+      if (fight.parts === undefined || fight.result.winner === "draw") continue;
+      show({ view: { ...view, own: { ...view.own, ready: true } }, fight });
+      const survivors = [...at(bgTestid.sum).querySelectorAll("li")].slice(1);
+      expect(survivors.map((survivor) => survivor.querySelector(".cf-art") !== null && survivor.querySelector(".bg-heard")?.textContent !== "")).toEqual(
+        fight.parts.survivors.map(() => true),
+      );
+      ships += survivors.filter((survivor) => survivor.querySelector(".bg-heard")?.textContent === "Starship").length;
+      cleanup();
+    }
+    expect(ships).toBeGreaterThan(0);
+  });
+
   it("R9261001 what the hero is left with is what the next round's view says", () => {
     const { view, fight } = fightWhere((one) => one.parts?.left !== undefined && one.result.winner !== one.side && one.round === 1);
     const left = fight.parts?.left;
