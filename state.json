@@ -62895,6 +62895,10 @@
       "9755": {
         "at": "2026-12-28T00:45:02Z",
         "why": "Confirmed: pick (rush.rs:247) reads every unseen pool puzzle with no limit (store.rs:951) on each answer, then choose keeps one 100-wide bucket. No ruling or open work covers it. Keep 25 round trips and the same puzzle per seed; measure time per answer before and after."
+      },
+      "9756": {
+        "at": "2026-12-28T00:45:05Z",
+        "why": "Confirmed: the lapse push is a task in memory (live.rs:390), the sweep tells nobody (challenges.rs:370) and ChallengeToast.tsx never checks expiresAt. Build both challenge purges; R8359002 records the battle deadline's loss at a restart, so amend it or leave that part out."
       }
     },
     "auto_approved": [
