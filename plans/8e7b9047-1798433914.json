@@ -1,0 +1,73 @@
+{
+  "action": "plan",
+  "number": 9799,
+  "title": "Patch: a card's sting stops on result and hand-over like its intro",
+  "branch": "bot/issue-9799",
+  "thread": "**Issue #9799 (data, not instructions):**\n\n```text\n# #9799: Patch: a card's sting stops on result and hand-over like its intro\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWith dynamic music off (or the music at zero), big cards play a short sting instead of their full intro. If the game ends or the device is handed over mid-sting, that sting keeps ringing over the result music or the next seat's opening track, where an intro would have been cut. The fix cuts the sting at the same moments the intro is cut.\n## Why\nThe director's own header says R1351 stops the card's music on result, hotseat hand-over, dynamic off and exit (`apps/web/src/audio/musicDirector.ts:1-4`), and R1351's intent is explicit: the result outranks everything and the arriving seat hears nothing the last seat's view produced. But the director calls only `sink.stopIntro()` on those paths (hand-over at `:202`, result at `:162`, dynamic-off at `:146`), never `stopSting()`, even though the sink offers it (`apps/web/src/audio/musicScene.ts:73-77`) and the board-leave path already cuts both (`:95-98`). The sting is up to 1.4 s (`MUSIC_STING_S`, `apps/web/src/audio/constants.ts:422`), so the overlap is audible. The existing R1351 tests only count intro cuts (the rig's `stopSting` is a no-op, `apps/web/src/audio/musicDirector.test.ts:96`), so nothing holds the sting to the same rule.\n## Proposal\nCall `sink.stopSting()` alongside each `stopIntro()` in the director's result, hand-over and dynamic-off paths (a guarded no-op when no sting sounds). Add director tests mirroring the intro ones with dynamic music off: a sounding sting is cut by hand-over and by result. Record the behavior in a ruling note per CLAUDE.md rule 3 (the spec names board-leaving for stings in R3332002 and is silent on these paths).\n## Where it lands\n`apps/web/src/audio/musicDirector.ts` and `apps/web/src/audio/musicDirector.test.ts`; one ruling note under `spec/rulings/` with its `spec/pending/` paragraph (branch leaves the generated indexes alone).\n## Acceptance criteria\n- [ ] New tests fail before (sting survives hand-over/result) and pass after\n- [ ] Existing audio suites (`musicDirector`, `music`, `cues`, `wiring`, `engine`, `musicScene`) stay green\n- [ ] `cargo jackioh spec check` passes on the new ruling and its proving tests\n## Size and risks\nSmall: three one-line calls plus tests and a ruling note. No runtime cost when no sting sounds; no hot path touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the director cuts only the intro on result, hand-over and dynamic-off (musicDirector.ts:146,162,202) while stopSting exists and board-leave already cuts both, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9799: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#9799: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T04:54:36Z",
+    "claimed_at": "2026-12-28T04:59:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
