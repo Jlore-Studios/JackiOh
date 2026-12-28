@@ -38808,17 +38808,18 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-28T07:27:39Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52248281073",
+      "run_id": "pending:3522eb25-1798448449",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1725,
-      "started_at": "2026-12-28T07:29:48Z",
+      "started_at": "2026-12-28T09:01:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -40229,9 +40230,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T09:00:36Z",
+    "at": "2026-12-28T09:01:14Z",
     "url": "",
-    "what": "revise #9842 on claude-1"
+    "what": "spot-check #9818 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T08:45:15Z",
@@ -66639,7 +66640,15 @@
         "n": 1725,
         "pr": 9818,
         "queued_at": "2026-12-28T08:57:35Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:3522eb25-1798448449",
         "sha": "8709ea973dd9dcbf29e5c8b1eaee8621af8ebc53",
+        "started_at": "2026-12-28T09:01:14Z",
         "status": "queued",
         "title": "Patch: hit markers carry the card that caused them, and the legibility floors rise",
         "tries": 0
