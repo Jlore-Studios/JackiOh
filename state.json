@@ -37273,23 +37273,28 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong) twice",
+          "conflicts": [
+            "e2e/cypress/component/activate-driver.cy.tsx",
+            "e2e/cypress/component/tsconfig.json",
+            "e2e/scripts/spec-map.json",
+            "e2e/support/tutorial.ts"
+          ],
+          "from": "4d0e61deb5e274180c0acd8e0c5bbbf452f2218b",
+          "main": "c4f8c94fdad8b72e5909f1688e4326277f77c0a4"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "52212227545",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
             "provider": "claude-4",
-            "run": "52214840992",
+            "run": "52216285856",
             "tier": "strong"
           }
         ],
-        "sha": "4d0e61deb5e274180c0acd8e0c5bbbf452f2218b",
+        "sha": "475fb1f4a8021095d1f2f8b1f7c5081bee705c11",
         "tiers": {
           "claude": "strong"
         }
