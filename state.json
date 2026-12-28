@@ -36010,7 +36010,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-28T01:10:45Z",
+      "queued_at": "2026-12-28T01:33:09Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "strong",
       "round_tier": "medium",
