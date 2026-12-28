@@ -6282,13 +6282,14 @@ fn build(at: usize) -> ShippedCatalog {
 /// `version`'s definition of `id`, `now` the catalog's: patched back where `place` says so.
 fn placed(version: &str, id: &str, now: &CardDef, place: Place) -> CardDef {
     match place {
-        Place::Patched(patch) => patched(version, id, RAW.get(id), &PATCHES[patch]),
+        Place::Patched(patch) => patched(version, id, now, RAW.get(id), &PATCHES[patch]),
         Place::Absent | Place::Current => now.clone(),
     }
 }
 
-/// `version`'s definition of `id`: the catalog's raw entry with `patch` applied.
-fn patched(version: &str, id: &str, raw: Option<&Value>, patch: &DefPatch) -> CardDef {
+/// `version`'s definition of `id`: the catalog's raw entry with `patch` applied. A `Value` sorts an
+/// object's keys, so each face's grants go back to the order `now`, the catalog's own, has them in.
+fn patched(version: &str, id: &str, now: &CardDef, raw: Option<&Value>, patch: &DefPatch) -> CardDef {
     let mut entry = raw.and_then(Value::as_object).cloned().unwrap_or_default();
     for key in &patch.unset {
         entry.remove(key);
@@ -6296,9 +6297,16 @@ fn patched(version: &str, id: &str, raw: Option<&Value>, patch: &DefPatch) -> Ca
     for (key, value) in &patch.set {
         entry.insert(key.clone(), value.clone());
     }
-    serde_json::from_value(Value::Object(entry)).unwrap_or_else(|error| {
+    let mut def: CardDef = serde_json::from_value(Value::Object(entry)).unwrap_or_else(|error| {
         panic!("crates/cards/patches/{version}.json: \"{id}\" does not read as a card: {error}")
-    })
+    });
+    for (face, now) in [(&mut def.base, &now.base), (&mut def.radiant, &now.radiant)] {
+        if let (Some(grants), Some(now)) = (&mut face.grants, &now.grants) {
+            // One the catalog no longer has goes last.
+            grants.sort_by_key(|key, _| now.get_index_of(key).unwrap_or(now.len()));
+        }
+    }
+    def
 }
 
 /// R767000: the row of `kept` whose script `id` ran on `version`: the one kept at the earliest version
@@ -8235,6 +8243,30 @@ mod tests {
         assert_eq!(record("v1", "c", "v3"), None);
         // The walk stops at `from`.
         assert_eq!(record("v2", "a", "v2"), None);
+    }
+
+    #[test]
+    fn r767000_a_patched_definition_keeps_the_catalogs_key_order() {
+        // Fufuka names its two grants out of alphabetical order, as v0.10.1p shipped it.
+        let fufuka = &CATALOG["vaingloriousplus-010"];
+        let grants = fufuka.base.grants.as_ref().expect("grants");
+        assert!(
+            !grants.keys().is_sorted(),
+            "this test needs a card with unsorted grants"
+        );
+        let patch = DefPatch {
+            unset: vec!["flavor".to_string()],
+            ..DefPatch::default()
+        };
+        for (id, now) in CATALOG.iter() {
+            let mut expected = now.clone();
+            expected.flavor = None;
+            assert_eq!(
+                serde_json::to_string(&patched("v", id, now, RAW.get(id), &patch)).expect("serializes"),
+                serde_json::to_string(&expected).expect("serializes"),
+                "{id}"
+            );
+        }
     }
 
     #[test]
