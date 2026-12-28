@@ -9,6 +9,7 @@ import type { CardDef } from "@jackioh/shared";
 import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
+import { TierGem } from "./TierGem.tsx";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
@@ -139,6 +140,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     ...face,
     defId: drawn.id,
     tier: found.entry.tier,
+    TierMark: TierGem,
     // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
     glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),

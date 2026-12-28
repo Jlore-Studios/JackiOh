@@ -12,6 +12,9 @@ import { useBattlegroundsSound } from "./sound/useBattlegroundsSound.ts";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
+import "./picks.css";
+import "./places.css";
+import "./between.css";
 
 export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
   const { view, fight } = useBattlegrounds();

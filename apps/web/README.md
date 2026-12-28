@@ -1618,6 +1618,12 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
+- `ShopScreen.tsx` puts the shop's parts on one board (R9950000), each a file of its own in `shop/` with the sheet it needs:
+  `table.ts` holds what they share, `TavernBar.tsx` the controls round `TavernKeeper.tsx` (the bartender's place), `ShopRow.tsx`,
+  `Lanes.tsx`, `HeroSeat.tsx`, `HandRow.tsx`, `Purse.tsx`, and `ShopBar.tsx` the hint and the chosen card's buttons. `Note.tsx` is
+  a mark's words, on a rest, a hold or the keyboard's focus. `shop.css` alone says where each part stands at each size.
+- `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
+  `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the

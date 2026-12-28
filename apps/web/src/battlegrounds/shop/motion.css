@@ -1,0 +1,45 @@
+/* What motion.tsx draws over the table: copies that take no press and are gone when their motion ends. */
+.bg-stage {
+  position: fixed;
+  z-index: var(--z-drag);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-flight {
+  position: absolute;
+  container-type: size;
+}
+
+.bg-flight > .bg-card {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  animation: none;
+}
+
+.bg-flight > .bg-coin {
+  width: 100%;
+  height: 100%;
+}
+
+.bg-flight > [data-cast] {
+  outline: 3px solid var(--pal-ink-300);
+}
+
+.bg-rays,
+.bg-rays svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-rays__glow {
+  fill: var(--radiant);
+  opacity: 0.35;
+}
+
+.bg-rays__ray {
+  fill: var(--pal-gold-300);
+}
