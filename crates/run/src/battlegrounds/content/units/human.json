@@ -15,7 +15,7 @@
     "tier": 1,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "Cry: Give another friendly Human +1/+1.",
     "radiantText": "Cry: Give another friendly Human +2/+2.",
     "rules": [{"on": "cry", "target": {"tribe": "Human"}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}]}],
@@ -105,7 +105,7 @@
     "tier": 3,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 4
+    "health": 5
   },
   {
     "id": "bg-arm-of-the-jempire",
@@ -122,8 +122,8 @@
     "def": "meditative-061",
     "tier": 4,
     "tribes": ["Human"],
-    "attack": 3,
-    "health": 5,
+    "attack": 4,
+    "health": 6,
     "text": "End of turn: Give the Unit to the right of this +2/+2.",
     "radiantText": "End of turn: Give the Unit to the right of this +4/+4.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "right"}, "attack": 2, "health": 2}]}],
@@ -164,7 +164,7 @@
     "tier": 5,
     "tribes": ["Human"],
     "attack": 5,
-    "health": 6
+    "health": 7
   },
   {
     "id": "bg-bloodforged-crusader",
@@ -185,7 +185,7 @@
     "def": "battlegrounds-004",
     "tier": 5,
     "tribes": ["Human"],
-    "attack": 4,
+    "attack": 5,
     "health": 7
   },
   {

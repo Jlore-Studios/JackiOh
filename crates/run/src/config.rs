@@ -848,47 +848,47 @@ pub const BG_SEATS_MAX: usize = 8;
 pub const BG_TOP_PLACES: i32 = 4;
 /// BG0: Unit lanes, and backrow lanes behind them.
 pub const BG_LANES: usize = 5;
-/// BG2, a strawman: seconds to pick a hero.
+/// BG2: seconds to pick a hero.
 pub const BG_HERO_SECONDS: i32 = 30;
-/// BG2, a strawman: seconds of round 1's shop.
+/// BG2: seconds of round 1's shop.
 pub const BG_SHOP_SECONDS: i32 = 35;
-/// BG2, a strawman: seconds each later round's shop adds.
+/// BG2: seconds each later round's shop adds.
 pub const BG_SHOP_SECONDS_STEP: i32 = 5;
-/// BG2, a strawman: most seconds of a shop, before an augment round's.
+/// BG2: most seconds of a shop, before an augment round's.
 pub const BG_SHOP_SECONDS_MAX: i32 = 75;
-/// BG2, a strawman: seconds an augment round adds.
+/// BG2: seconds an augment round adds.
 pub const BG_AUGMENT_SECONDS: i32 = 15;
-/// BG13, a strawman: a slow lobby's shop, in percent of its normal seconds (R9258001).
+/// BG13: a slow lobby's shop, in percent of its normal seconds (R9258001).
 pub const BG_SHOP_SLOW_PERCENT: i32 = 150;
-/// BG13, a strawman: a fast lobby's shop, in percent of its normal seconds (R9258001).
+/// BG13: a fast lobby's shop, in percent of its normal seconds (R9258001).
 pub const BG_SHOP_FAST_PERCENT: i32 = 60;
-/// BG2, a strawman: most seconds a combat's playback takes.
+/// BG2: most seconds a combat's playback takes.
 pub const BG_COMBAT_SECONDS_MAX: i32 = 25;
-/// BG2, a strawman: gold on round 1.
-pub const BG_GOLD_START: i32 = 3;
-/// BG2, a strawman: gold each later round adds.
+/// BG2: gold on round 1.
+pub const BG_GOLD_START: i32 = 4;
+/// BG2: gold each later round adds.
 pub const BG_GOLD_STEP: i32 = 1;
-/// BG2, a strawman: most gold a round starts with, before what cards and augments add.
+/// BG2: most gold a round starts with, before what cards and augments add.
 pub const BG_GOLD_MAX: i32 = 10;
 /// BG3: the top tavern tier.
 pub const BG_TIER_MAX: i32 = 6;
-/// BG3, a strawman: Units a shop shows, by tavern tier from 1.
+/// BG3: Units a shop shows, by tavern tier from 1.
 pub const BG_SHOP_UNITS: [i32; 6] = [3, 4, 4, 5, 5, 5];
-/// BG3, a strawman: gold to reach tiers 2 to 6.
+/// BG3: gold to reach tiers 2 to 6.
 pub const BG_TIER_COST: [i32; 5] = [5, 7, 8, 9, 10];
-/// BG3, a strawman: what each round waited takes off the next tier.
+/// BG3: what each round waited takes off the next tier.
 pub const BG_TIER_COST_STEP: i32 = 1;
-/// BG3, a strawman: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
+/// BG3: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
 pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
-/// BG3, a strawman: open backrow slots, by tavern tier from 1.
+/// BG3: open backrow slots, by tavern tier from 1.
 pub const BG_BACKROW_SLOTS: [usize; 6] = [1, 2, 2, 3, 4, 5];
-/// BG3, a strawman: gold a Unit costs when its entry names no price.
+/// BG3: gold a Unit costs when its entry names no price.
 pub const BG_UNIT_PRICE: i32 = 3;
-/// BG3, a strawman: gold a sold Unit pays.
+/// BG3: gold a sold Unit pays.
 pub const BG_SELL_PRICE: i32 = 1;
-/// BG3, a strawman: gold a refresh costs.
+/// BG3: gold a refresh costs.
 pub const BG_REFRESH_PRICE: i32 = 1;
-/// BG3, a strawman: cards a hand holds.
+/// BG3: cards a hand holds.
 pub const BG_HAND_MAX: usize = 10;
 /// BG4: copies that fuse into a Radiant one.
 pub const BG_FUSE_COPIES: usize = 3;
@@ -904,7 +904,7 @@ pub const BG_AUGMENT_ROUNDS: [i32; 3] = [3, 6, 9];
 pub const BG_AUGMENT_OPTIONS: usize = 3;
 /// BG8: from this round a tribe augment is offered only to a warband that fields the tribe.
 pub const BG_AUGMENT_TRIBE_ROUND: i32 = 6;
-/// BG8, a strawman: the weights of a lobby's three augment tiers.
+/// BG8: the weights of a lobby's three augment tiers.
 pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
     use BgAugmentTier::{Gold as G, Prismatic as P, Silver as S};
     [
@@ -930,17 +930,17 @@ pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
 };
 /// BG8: the most fielded tribes `BgPassive::SharedTribes` makes one.
 pub const BG_SHARED_TRIBES: usize = 2;
-/// BG10, a strawman: the most damage a combat deals, by the last round it holds for.
+/// BG10: the most damage a combat deals, by the last round it holds for.
 pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
-/// BG10, a strawman: the most damage after `BG_DAMAGE_CAPS`' rounds.
+/// BG10: the most damage after `BG_DAMAGE_CAPS`' rounds.
 pub const BG_DAMAGE_CAP_LATE: i32 = 15;
-/// BG10, a strawman: with this many alive or fewer, damage has no cap.
+/// BG10: with this many alive or fewer, damage has no cap.
 pub const BG_DAMAGE_UNCAPPED_ALIVE: usize = 4;
 /// BG10: the tier a survivor that is no Unit of the pool counts as.
 pub const BG_TOKEN_TIER: i32 = 1;
-/// BG10, a strawman: the rounds a past opponent is avoided for, by players alive at least.
+/// BG10: the rounds a past opponent is avoided for, by players alive at least.
 pub const BG_REMATCH_ROUNDS: [(usize, usize); 3] = [(5, 3), (4, 2), (3, 1)];
-/// BG10, a strawman: the round after whose combat a game ends, ranking the living by Health.
+/// BG10: the round after whose combat a game ends, ranking the living by Health.
 pub const BG_ROUNDS_MAX: i32 = 30;
 /// Health a card or augment may take a hero down to: only a combat puts a player out (BG10).
 pub const BG_HEALTH_FLOOR: i32 = 1;

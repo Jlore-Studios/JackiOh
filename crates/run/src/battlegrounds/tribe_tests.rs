@@ -15,7 +15,7 @@ use super::rules::fielded_of;
 use super::testing::{Lobby, STRONG};
 
 const STEVEN: &str = "bg-spikey-steven";
-/// A 2/3 Starship Piece whose only other text is a Cry.
+/// A 2/2 Starship Piece whose only other text is a Cry.
 const TUG: &str = "bg-salvage-tug";
 const WALL: i32 = 900;
 const SEEDS: usize = 12;
@@ -59,10 +59,18 @@ fn deaths(fought: &Fought) -> usize {
         .count()
 }
 
+/// A Tug that waits in a Starship before the fight, at its whole 2/2.
+fn tug() -> StarshipPieceRecord {
+    StarshipPieceRecord {
+        def_id: "battlegrounds-042".into(),
+        ..StarshipPieceRecord::default()
+    }
+}
+
 #[test]
 fn ultra_capacitor_base_and_radiant() {
-    // 2/3 and two 2/3 Tugs, and +2/+2 for each of the two others; Radiant 4/6, and +4/+4.
-    for ((_, name), ship) in faces("bg-ultra-capacitor").into_iter().zip([(10, 13), (16, 20)]) {
+    // Half of 1/2 and of two 2/2 Tugs, and +2/+2 for each of the two others; Radiant 2/4, and +4/+4.
+    for ((_, name), ship) in faces("bg-ultra-capacitor").into_iter().zip([(7, 7), (11, 12)]) {
         let fought = against(&[&name, TUG, TUG], WALL);
         assert_eq!(fought.ship(), Some(ship));
     }
@@ -70,14 +78,14 @@ fn ultra_capacitor_base_and_radiant() {
 
 #[test]
 fn salvage_tug_base_and_radiant() {
-    for ((_, name), ship) in faces(TUG).into_iter().zip([(4, 6), (6, 9)]) {
-        assert_eq!(against(&[&name, TUG], WALL).ship(), Some(ship));
+    for ((_, name), ship) in faces(TUG).into_iter().zip([(3, 3), (4, 4)]) {
+        assert_eq!(against(&[&name, TUG, TUG], WALL).ship(), Some(ship));
     }
 }
 
 #[test]
 fn rr_5000_base_and_radiant() {
-    for ((_, name), own) in faces("bg-rr-5000").into_iter().zip([(2, 4), (4, 8)]) {
+    for ((_, name), own) in faces("bg-rr-5000").into_iter().zip([(1, 2), (2, 4)]) {
         let fought = against(&[&name], WALL);
         assert_eq!(
             stats(&fought, 2),
@@ -90,8 +98,8 @@ fn rr_5000_base_and_radiant() {
 
 #[test]
 fn starport_base_and_radiant() {
-    for ((_, name), ship) in faces("bg-starport").into_iter().zip([(2, 6), (4, 12)]) {
-        let fought = against(&[&name], WALL);
+    for ((_, name), ship) in faces("bg-starport").into_iter().zip([(3, 5), (3, 7)]) {
+        let fought = against(&[&name, TUG, TUG], WALL);
         assert_eq!(fought.ship(), Some(ship));
         assert_eq!(
             fought.summoned("stinkyscapeplus-060"),
@@ -103,20 +111,16 @@ fn starport_base_and_radiant() {
 
 #[test]
 fn starfleet_commander_base_and_radiant() {
-    let piece = || StarshipPieceRecord {
-        def_id: "battlegrounds-042".into(),
-        ..StarshipPieceRecord::default()
-    };
     for ((radiant, name), needed) in faces("bg-starfleet-commander").into_iter().zip([3, 2]) {
         for pieces in 1..=needed {
             let mut warband = fielded(&[&name, TUG]);
-            warband.starship = vec![piece(); pieces];
+            warband.starship = vec![tug(); pieces];
             let fought = fight_of("fleet", warband, weak(1, WALL));
             let launched = fought.ship();
             let size = pieces as i32;
             assert_eq!(
                 launched,
-                (pieces == needed).then_some((2 * size, 3 * size)),
+                (pieces == needed).then_some((2 * size, 2 * size)),
                 "radiant {radiant}, {pieces} pieces"
             );
             if launched.is_some() {
@@ -131,8 +135,9 @@ fn keel_layer_base_and_radiant() {
     let gained = AttackHealth { attack: 5, health: 4 };
     for ((_, name), times) in faces("bg-keel-layer").into_iter().zip([1, 2]) {
         for (first, times) in [(name.as_str(), times), (STEVEN, 0)] {
-            // The Tug falls first and its Unit beside it after.
+            // The Tug falls first and its Unit beside it after; the Starship held a Tug already, a whole 2/2.
             let mut warband = taunting(&[TUG, first], 0);
+            warband.starship = vec![tug()];
             warband.units[0].buffs = Some(gained);
             let mut wall = fielded(&[STEVEN]);
             wall.units[0].stats = Some(AttackHealth {
@@ -154,7 +159,7 @@ fn keel_layer_base_and_radiant() {
                 .map(|fought| fought.ship())
                 .collect();
             assert!(!ships.is_empty());
-            let ship = (2 + times * gained.attack, 3 + times * gained.health);
+            let ship = (3 + times * gained.attack, 3 + times * gained.health);
             assert!(ships.iter().all(|seen| *seen == Some(ship)), "{first}: {ships:?}");
         }
     }
@@ -163,7 +168,8 @@ fn keel_layer_base_and_radiant() {
 #[test]
 fn keel_layer_keeps_nothing_a_piece_lost() {
     for (_, name) in faces("bg-keel-layer") {
-        let warband = taunting(&[TUG, &name], 0);
+        let mut warband = taunting(&[TUG, &name], 0);
+        warband.starship = vec![tug()];
         let mut wall = fielded(&["bg-plagiarized-model-collapse"]);
         wall.units[0].stats = Some(AttackHealth {
             attack: WALL,
@@ -174,14 +180,14 @@ fn keel_layer_keeps_nothing_a_piece_lost() {
             .filter_map(|fought| fought.ship())
             .collect();
         assert!(!ships.is_empty());
-        assert!(ships.iter().all(|ship| *ship == (2, 3)), "{name}: {ships:?}");
+        assert!(ships.iter().all(|ship| *ship == (3, 3)), "{name}: {ships:?}");
     }
 }
 
 #[test]
 fn paragon_x_base_and_radiant() {
-    for ((radiant, name), own) in faces("bg-paragon-x").into_iter().zip([(10, 3), (20, 6)]) {
-        let fought = fight_of("paragon", fielded(&[&name]), weak(1, 45));
+    for ((radiant, name), own) in faces("bg-paragon-x").into_iter().zip([(8, 2), (16, 4)]) {
+        let fought = fight_of("paragon", fielded(&[&name]), weak(1, 40));
         assert_eq!(stats(&fought, 2), [own]);
         assert_eq!(fought.result.attacks, if radiant { 3 } else { 5 });
         let state = &fought.boards[2];
@@ -204,7 +210,7 @@ fn paragon_x_base_and_radiant() {
 fn a_wee_whelp_base_and_radiant() {
     for ((_, name), stands) in faces("bg-a-wee-whelp")
         .into_iter()
-        .zip([[(2, 1), (6, 5)], [(4, 2), (12, 10)]])
+        .zip([[(3, 2), (7, 6)], [(6, 4), (14, 12)]])
     {
         let fought = fight_of("whelp", fielded(&[&name]), weak(3, 1));
         assert_eq!(deaths(&fought), 3);
@@ -216,20 +222,20 @@ fn a_wee_whelp_base_and_radiant() {
 
 #[test]
 fn space_invader_base_and_radiant() {
-    for ((radiant, name), stat) in faces("bg-space-invader").into_iter().zip([2, 4]) {
+    for ((radiant, name), stat) in faces("bg-space-invader").into_iter().zip([(2, 3), (4, 6)]) {
         let fought = against(&[&name], 1);
-        let invader = ("stinkyscapeplus-161".to_string(), radiant, stat, stat);
+        let invader = ("stinkyscapeplus-161".to_string(), radiant, stat.0, stat.1);
         assert_eq!(fought.opened(), [invader.clone(), invader]);
         assert_eq!(fought.summoned("stinkyscapeplus-161"), 1, "a copy makes no copy");
         // Only the Radiant ones are Starship Pieces.
-        let ship = against(&[&name], WALL).ship();
-        assert_eq!(ship, radiant.then_some((8, 8)));
+        let ship = against(&[&name, TUG], WALL).ship();
+        assert_eq!(ship, radiant.then_some((5, 7)));
     }
 }
 
 #[test]
 fn lone_drifter_base_and_radiant() {
-    for ((_, name), (alone, full)) in faces("bg-lone-drifter").into_iter().zip([(2, 6), (4, 12)]) {
+    for ((_, name), (alone, full)) in faces("bg-lone-drifter").into_iter().zip([(3, 7), (6, 14)]) {
         assert_eq!(stats(&against(&[&name], 1), 0), [(alone, alone)]);
         let board = [name.as_str(), STEVEN, STEVEN, STEVEN, STEVEN];
         assert_eq!(stats(&against(&board, 1), 0)[0], (full, full));
@@ -250,7 +256,7 @@ fn litter_runt_base_and_radiant() {
 fn corpse_eater_base_and_radiant() {
     for ((_, name), stands) in faces("bg-corpse-eater")
         .into_iter()
-        .zip([[(2, 3), (4, 5)], [(4, 6), (8, 10)]])
+        .zip([[(3, 4), (5, 6)], [(6, 8), (10, 12)]])
     {
         // A Beast behind a Taunt falls first, then a Human; the foe's own Beasts are not its.
         let mut warband = taunting(&["bg-direwolf", STEVEN, &name], 0);
@@ -314,7 +320,7 @@ fn twin_tyrant_base_and_radiant() {
 
 #[test]
 fn mulch_muncher_base_and_radiant() {
-    for ((_, name), damage) in faces("bg-mulch-muncher").into_iter().zip([4, 8]) {
+    for ((_, name), damage) in faces("bg-mulch-muncher").into_iter().zip([1, 2]) {
         let mut foes = weak(3, 50);
         foes.units[1].keywords.push(Keyword::Taunt);
         let fought = fight_of("muncher", fielded(&[&name]), foes);
@@ -372,7 +378,7 @@ fn high_evolutionary_base_and_radiant() {
         }
         let fought = fight_of("evolution", warband, weak(1, WALL));
         let opened = stats(&fought, 2);
-        assert_eq!(opened[1..], [(4 + 3 * times, 4 + times), (4 + 3, 2 + 1)]);
+        assert_eq!(opened[1..], [(4 + 3 * times, 5 + times), (4 + 3, 2 + 1)]);
         assert_eq!(opened[0], stats(&fought, 0)[0], "it gained nothing itself");
     }
 }
@@ -396,7 +402,7 @@ fn r9253004_carnivorous_cube_base_and_radiant() {
             warband.units[0].memory = [("eaten".to_string(), meal)].into();
             let fought = against_wall(warband);
             assert_eq!(fought.summoned(wolf), copies, "radiant {radiant}");
-            let stats = if full { (8, 4) } else { (4, 2) };
+            let stats = if full { (8, 6) } else { (4, 3) };
             assert!(
                 fought
                     .stood(wolf)
@@ -492,6 +498,6 @@ fn tatches_the_totem_counts_once_for_each_tribe_in_a_fight() {
             .iter()
             .map(|unit| (unit.2, unit.3))
             .collect();
-        assert_eq!(stood, [(2, 3), (4, 5)]);
+        assert_eq!(stood, [(3, 4), (5, 6)]);
     }
 }

@@ -5,8 +5,8 @@
     "def": "stinkyscapeplusplus-028",
     "tier": 1,
     "tribes": ["Fleet"],
-    "attack": 3,
-    "health": 3
+    "attack": 2,
+    "health": 2
   },
   {
     "id": "bg-ultralight-chassis",
@@ -14,14 +14,14 @@
     "def": "stinkyscape-048",
     "tier": 1,
     "tribes": ["Fleet"],
-    "attack": 3,
+    "attack": 2,
     "health": 1
   },
   {
     "id": "bg-shield-booster",
     "name": "Shield Booster",
     "def": "stinkyscapeplus-012",
-    "tier": 1,
+    "tier": 3,
     "tribes": ["Fleet"],
     "attack": 2,
     "health": 1
@@ -32,7 +32,7 @@
     "def": "stinkyscape-049",
     "tier": 2,
     "tribes": ["Fleet"],
-    "attack": 4,
+    "attack": 3,
     "health": 1
   },
   {
@@ -41,14 +41,14 @@
     "def": "stinkyscapeplus-149",
     "tier": 2,
     "tribes": ["Fleet"],
-    "attack": 3,
+    "attack": 2,
     "health": 2
   },
   {
     "id": "bg-shield-amplifier",
     "name": "Shield Amplifier",
     "def": "stinkyscape-038",
-    "tier": 2,
+    "tier": 4,
     "tribes": ["Fleet"],
     "attack": 1,
     "health": 2
@@ -68,7 +68,7 @@
     "def": "stinkyscapeplus-016",
     "tier": 3,
     "tribes": ["Fleet"],
-    "attack": 3,
+    "attack": 2,
     "health": 3
   },
   {
@@ -77,8 +77,8 @@
     "def": "stinkyscape-098",
     "tier": 3,
     "tribes": ["Fleet"],
-    "attack": 3,
-    "health": 3
+    "attack": 1,
+    "health": 2
   },
   {
     "id": "bg-reality-stabilizer",
@@ -86,17 +86,17 @@
     "def": "stinkyscapeplusplus-032",
     "tier": 4,
     "tribes": ["Fleet"],
-    "attack": 3,
-    "health": 8
+    "attack": 2,
+    "health": 5
   },
   {
     "id": "bg-overdrive-module",
     "name": "Overdrive Module",
     "def": "stinkyscape-101",
-    "tier": 4,
+    "tier": 5,
     "tribes": ["Fleet"],
     "attack": 4,
-    "health": 4,
+    "health": 3,
     "text": "Starship Piece, Reborn",
     "radiantText": "Starship Piece, Reborn"
   },
@@ -106,8 +106,8 @@
     "def": "stinkyscape-108",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 6,
-    "health": 5
+    "attack": 4,
+    "health": 3
   },
   {
     "id": "bg-paragon-mk2",
@@ -115,7 +115,7 @@
     "def": "stinkyscape-073",
     "tier": 5,
     "tribes": ["Fleet"],
-    "attack": 7,
+    "attack": 6,
     "health": 2
   },
   {
@@ -124,8 +124,8 @@
     "def": "stinkyscapeplusplus-037",
     "tier": 6,
     "tribes": ["Fleet"],
-    "attack": 4,
-    "health": 4,
+    "attack": 3,
+    "health": 3,
     "text": "Starship Piece\nWhen launched, summon a copy of its Starship.",
     "radiantText": "Starship Piece\nWhen launched, summon 2 copies of its Starship."
   },
@@ -135,8 +135,8 @@
     "def": "battlegrounds-029",
     "tier": 3,
     "tribes": ["Fleet"],
-    "attack": 2,
-    "health": 3
+    "attack": 1,
+    "health": 2
   },
   {
     "id": "bg-salvage-tug",
@@ -145,7 +145,7 @@
     "tier": 3,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 3,
+    "health": 2,
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "times": 2}]}]
   },
@@ -155,8 +155,8 @@
     "def": "battlegrounds-030",
     "tier": 4,
     "tribes": ["Fleet"],
-    "attack": 2,
-    "health": 4,
+    "attack": 1,
+    "health": 2,
     "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 4}]}]
   },
@@ -166,8 +166,8 @@
     "def": "stinkyscapeplusplus-036",
     "tier": 4,
     "tribes": ["Fleet"],
-    "attack": 2,
-    "health": 6,
+    "attack": 1,
+    "health": 5,
     "text": "Starship Piece\nEnd of turn: Add a random Starship Piece of your tavern tier or lower to your hand.",
     "radiantText": "Starship Piece\nEnd of turn: Add 2 random Starship Pieces of your tavern tier or lower to your hand.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
@@ -179,8 +179,8 @@
     "def": "battlegrounds-031",
     "tier": 5,
     "tribes": ["Fleet", "Human"],
-    "attack": 5,
-    "health": 6
+    "attack": 4,
+    "health": 5
   },
   {
     "id": "bg-keel-layer",
@@ -197,8 +197,8 @@
     "def": "stinkyscape-074",
     "tier": 6,
     "tribes": ["Fleet"],
-    "attack": 10,
-    "health": 3,
+    "attack": 8,
+    "health": 2,
     "text": "Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Divine Shield",
     "radiantText": "Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Pierce, Divine Shield"
   }
