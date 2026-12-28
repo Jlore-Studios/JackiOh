@@ -43,6 +43,7 @@ async function main() {
       ranked: { type: "string", default: "5" },
       custom: { type: "string", default: "5" },
       duels: { type: "string", default: "10" },
+      flood: { type: "string", default: "0" },
       seconds: { type: "string", default: "120" },
       cpu: { type: "string", default: "0.5" },
       pace: { type: "string", default: "1" },
@@ -62,6 +63,7 @@ async function main() {
     ranked: number("ranked"),
     custom: number("custom"),
     duels: number("duels"),
+    flood: number("flood"),
     seconds: number("seconds"),
     cpu: number("cpu"),
     pace: number("pace"),
@@ -225,7 +227,7 @@ function table() {
 // ---- The people ----
 
 let pace = 1;
-/** The server takes `MATCH_ACTIONS_PER_SECOND` a second from one person. */
+/** Under what the server takes from one person, in a duel too (`MATCH_ACTIONS_PER_SECOND`). */
 const ACTION_GAP_MS = 250;
 const between = (low, high) => low + Math.random() * (high - low);
 
@@ -300,9 +302,11 @@ class Person {
 class Table {
   static all = [];
 
-  constructor(kind, rush) {
+  /** `flood`: the free shop actions a second each of its people presses once it is staged, never Ready. */
+  constructor(kind, rush, flood = 0) {
     this.kind = kind;
     this.rush = rush;
+    this.flood = flood;
     this.playing = new Set();
     this.ready = new Map();
     Table.all.push(this);
@@ -380,6 +384,13 @@ function playGame(person, gameId, table) {
         await sleep(ACTION_GAP_MS);
         await ready();
       };
+      if (table.flood > 0 && view.round >= rush) {
+        for (let on = true; here(); on = !on) {
+          socket.act("flood action", (nonce) => ({ type: "action", nonce, action: { type: "freeze", on } }));
+          await sleep(1_000 / table.flood);
+        }
+        return;
+      }
       if (view.phase === "hero") {
         await sleep(wait(3_000, 10_000));
         await act({ type: "pickHero", id: view.own.heroOffer[0] });
@@ -472,6 +483,18 @@ async function customTable(person, strength, rush, on) {
   }
 }
 
+/** One lobby of eight people who press as fast as `flood` a second (R9265002). */
+async function floodedTable(people, flood, rush) {
+  const [host] = people;
+  const { code } = await host.api("POST", "/api/battlegrounds/lobbies", { seats: 8 });
+  const at = `/api/battlegrounds/lobbies/${code}`;
+  for (const person of people.slice(1)) await person.api("POST", `${at}/join`);
+  for (const person of people) await person.api("POST", `${at}/ready`, { ready: true });
+  const { gameId } = await host.api("POST", `${at}/start`);
+  const table = new Table("flooded", rush, flood);
+  await Promise.all(people.map((person) => playGame(person, gameId, table)));
+}
+
 // ---- Duels ----
 
 function playDuel(person, matchId) {
@@ -522,6 +545,8 @@ async function dueler(person, on) {
 
 /** Rounds the first games are rushed through before the measuring, so that the lobbies are at every stage of a game. */
 const STAGES = [0, 3, 6, 9, 12, 14, 15];
+/** By then boards are full, and nobody is out. */
+const FLOODED_FROM = 8;
 
 async function run(opts, undo) {
   const dir = mkdtempSync(join(tmpdir(), "jackioh-load-"));
@@ -572,7 +597,8 @@ async function run(opts, undo) {
   const dailies = () => Number(psql(["-c", "select count(*) from public.puzzles where kind = 'daily'"]));
   for (const until = Date.now() + 180_000; dailies() < 3 && Date.now() < until; ) await sleep(1_000);
 
-  const count = opts.ranked * 8 + opts.custom + opts.duels * 2;
+  const flooders = opts.flood > 0 ? 8 : 0;
+  const count = flooders + opts.ranked * 8 + opts.custom + opts.duels * 2;
   const ids = Array.from({ length: count }, () => randomUUID());
   const terms = /TERMS_VERSION: &str = "([^"]+)"/u.exec(readFileSync(join(ROOT, "crates/server/src/config.rs"), "utf8"))[1];
   const listed = `(select unnest('{${ids.join(",")}}'::uuid[]) as id) as people`;
@@ -589,6 +615,7 @@ async function run(opts, undo) {
   const going = () => on;
   const failed = (error) => refused(error.message);
   const rushTo = (at) => STAGES[at % STAGES.length];
+  if (flooders > 0) floodedTable(people.splice(0, flooders), opts.flood, FLOODED_FROM).catch(failed);
   for (let at = 0; at < opts.ranked; at += 1) {
     rankedTable(people.splice(0, 8), rushTo(at), going).catch(failed);
     // So that the eight meet each other.
@@ -597,7 +624,7 @@ async function run(opts, undo) {
   for (let at = 0; at < opts.custom; at += 1) customTable(people.shift(), opts.strength, rushTo(at + 3), going).catch(failed);
   for (const person of people) dueler(person, going).catch(failed);
 
-  const lobbies = opts.ranked + opts.custom;
+  const lobbies = opts.ranked + opts.custom + (flooders > 0 ? 1 : 0);
   const staged = () => Table.all.filter((table) => table.staged).length;
   for (const until = Date.now() + 150_000; staged() < lobbies && Date.now() < until; ) await sleep(500);
   if (lobbies === 0) await sleep(15_000);
@@ -628,7 +655,7 @@ async function run(opts, undo) {
   on = false;
   const rounds = finished();
 
-  console.log(`\n${opts.ranked} ranked lobbies of 8 people, ${opts.custom} custom ones of 1 and 7 bots, ${opts.duels} duels, pace ${opts.pace}, ${Math.round(spent)} s`);
+  console.log(`\n${opts.ranked} ranked lobbies of 8 people, ${opts.custom} custom ones of 1 and 7 bots, ${opts.duels} duels, ${opts.flood > 0 ? `one lobby of 8 people pressing ${opts.flood} a second each, ` : ""}pace ${opts.pace}, ${Math.round(spent)} s`);
   console.log(`server: ${((used.cpu - cpu.cpu) / spent).toFixed(3)} CPU of ${opts.cpu || "all"}, ${used.mb} MB (most ${used.peakMb} MB); games live at the end: ${live}`);
   console.log(`CPU of each 10 s: ${shares.join(" ")}`);
   console.log(`games started ${Table.all.length - started}, ended ${rounds.length - ended}, of ${Math.round(rounds.reduce((sum, one) => sum + one, 0) / Math.max(1, rounds.length))} rounds on average`);

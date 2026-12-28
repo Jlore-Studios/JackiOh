@@ -40,6 +40,8 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("AUTH_SESSION_REFRESH_MARGIN_SECONDS", json!(c::AUTH_SESSION_REFRESH_MARGIN_SECONDS)),
         ("AUTH_SESSION_RENEWAL_FLOOR_SECONDS", json!(c::AUTH_SESSION_RENEWAL_FLOOR_SECONDS)),
         ("AUTH_SIGN_OUT_WAIT_SECONDS", json!(c::AUTH_SIGN_OUT_WAIT_SECONDS)),
+        // R9265002: the end-to-end spec keeps under it.
+        ("BG_ACTIONS_PER_SECOND", json!(c::BG_ACTIONS_PER_SECOND)),
         ("BIRTH_YEAR_EARLIEST", json!(c::BIRTH_YEAR_EARLIEST)),
         ("CATALOG_NUMBER_SET_OFFSETS", catalog_number_set_offsets()),
         ("CLIENT_ERROR_MESSAGE_MAX_CHARS", json!(c::CLIENT_ERROR_MESSAGE_MAX_CHARS)),

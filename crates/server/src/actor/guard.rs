@@ -32,8 +32,8 @@ fn prune(window: &mut VecDeque<i64>, now: i64, span: i64) {
     }
 }
 
-#[derive(Default)]
 pub struct SeatGuard {
+    actions_per_second: usize,
     actions: VecDeque<i64>,
     rejections: VecDeque<i64>,
     alerted: bool,
@@ -43,12 +43,29 @@ pub struct SeatGuard {
     hello_answered: Option<(u64, i64)>,
 }
 
+impl Default for SeatGuard {
+    fn default() -> Self {
+        Self::of(MATCH_ACTIONS_PER_SECOND)
+    }
+}
+
 impl SeatGuard {
+    pub fn of(actions_per_second: usize) -> Self {
+        Self {
+            actions_per_second,
+            actions: VecDeque::new(),
+            rejections: VecDeque::new(),
+            alerted: false,
+            malformed: VecDeque::new(),
+            hello_answered: None,
+        }
+    }
+
     /// §9.8 action flood limit (R109), one window per seat (SPEC §11 R137, §5.1), so a flooder cannot spend
     /// the opponent's budget. R157 does the same per account in `api/http.rs`.
     pub fn action_allowed(&mut self, now: i64) -> bool {
         prune(&mut self.actions, now, FLOOD_WINDOW_MS);
-        if self.actions.len() >= MATCH_ACTIONS_PER_SECOND {
+        if self.actions.len() >= self.actions_per_second {
             return false;
         }
         self.actions.push_back(now);

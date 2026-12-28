@@ -425,7 +425,7 @@ R190's, hashed.
 | `GET` and `POST /api/daily/unsubscribe?token=` | a UUID v4 token, 122 bits | none (an open route) | the general `API_REQUESTS_PER_MINUTE` | one; only the first `token` is read | `r4008000_the_unsubscribe_link_is_…`, `r4008000_an_unsubscribe_request_reads_one_token` |
 | `POST /api/friends/requests` | a `name#tag` | `FRIEND_REQUESTS_PER_HOUR` (R4008001) | `FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR` (R4008001) | one; an array is 400 | `r4008001_…` |
 | The code doors: `POST /api/rooms/:code/join`, `DELETE /api/rooms/:code`, `GET`, `POST …/join` and `DELETE /api/duos/rooms/:code`, `GET /api/lobbies/:code`, `POST /api/lobbies/:code/enter`, `GET /api/battlegrounds/lobbies/:code`, `POST /api/battlegrounds/lobbies/:code/join` | a room's, co-op room's or lobby's code, 30 bits | `CODE_TRIES_PER_ACCOUNT_PER_HOUR` distinct codes tried, right or wrong, in `CODE_TRY_WINDOW_SECONDS`, claimed before the answer; joining your own room, or entering a lobby you are a member of, claims nothing (R7618000); then every lookup is 429 | `CODE_TRIES_PER_ADDRESS_PER_HOUR`, the same | one, the path's | `r4008000_…` rooms, at once, right code, doors, address, people, Battlegrounds lobbies; `r7618000_…` own joins, another code |
-| Socket frames (`/ws/match`, `/ws/duos`, `/ws/battlegrounds`, `/ws/watch`, `/ws/social`) | nothing guessable: `hello` ignores `token`, `matchId` and `roomCode`, `joinRoom` is `malformed`, a watcher's `hello {matchId, friendId}` needs a friend (UUIDs), an action is one a frame at `MATCH_ACTIONS_PER_SECOND` | n/a | the upgrade is one `API_REQUESTS_PER_MINUTE` request (R2478000), and `WS_MAX_CONNECTIONS_PER_ADDRESS` | one | `r4008000_no_socket_frame_carries_a_code_or_checks_one` |
+| Socket frames (`/ws/match`, `/ws/duos`, `/ws/battlegrounds`, `/ws/watch`, `/ws/social`) | nothing guessable: `hello` ignores `token`, `matchId` and `roomCode`, `joinRoom` is `malformed`, a watcher's `hello {matchId, friendId}` needs a friend (UUIDs), an action is one a frame at `MATCH_ACTIONS_PER_SECOND` (`BG_ACTIONS_PER_SECOND` in Battlegrounds) | n/a | the upgrade is one `API_REQUESTS_PER_MINUTE` request (R2478000), and `WS_MAX_CONNECTIONS_PER_ADDRESS` | one | `r4008000_no_socket_frame_carries_a_code_or_checks_one` |
 
 Left out: a UUID id (122 bits, and ownership-checked, so a wrong one is 404 as an unknown one is); the auth provider's sign-in, sign-up, reset, email
 confirmation and authenticator code (the provider's own dashboard limits, not this crate's); and the e2e-only `/api/auth/signin`.
@@ -652,7 +652,7 @@ lobby:
   fails is `battlegrounds.save.failed` and the lobby plays on; one that finds the row another server's is
   `battlegrounds.row.lost`, closes the sockets with 1001 and lets go;
 - a phase's end that fails calls the game off (R9256003), its sockets closed with 4411;
-- each seat has a 1v1 seat's `SeatGuard` and hello gate, and the last `BG_NONCES_KEPT` nonces it had accepted are
+- each seat has a 1v1 seat's `SeatGuard`, at `BG_ACTIONS_PER_SECOND` (R9265002), and hello gate, and the last `BG_NONCES_KEPT` nonces it had accepted are
   answered again without being done again;
 - the loop `battlegrounds.sweeper` drops finished actors once nobody watches or `REMATCH_OFFER_TTL_MS` has passed,
   and resumes a live game nobody has saved for `BG_RESUME_AFTER_MS`; it deletes the custom lobbies whose time is out too;
@@ -2183,7 +2183,8 @@ what the duels feel alone. The first games are rushed to every stage of a game b
 It prints the server's CPU and memory, and the median, 95th and 99th percentile and most of: an action until its `ack`
 (refused ones apart), everyone's last Ready until the fights are there (`fights`: all four are made and the lobby is
 saved), until the next shop, and until the end of a ranked game, whose ratings, statistics and pay are written first.
-`--pace 4` plays the lobbies four times as fast, so 50 of them, `BG_LIVE_GAMES_MAX`, load it as 200 would. What it
+`--flood 10` adds a lobby of eight people who each freeze and unfreeze their shop ten times a second, at round 8 and on
+(R9265002). `--pace 4` plays the lobbies four times as fast, so 50 of them, `BG_LIVE_GAMES_MAX`, load it as 200 would. What it
 measured is in R9258005. Nothing else that is busy may run beside it.
 
 `tests/export_config.rs` writes `apps/web/src/wire/serverConfig.ts`, the constants the client and e2e
