@@ -93,4 +93,47 @@ describe("infra/amplify/amplify.jsonc", () => {
       expect(auth.socialProviders.google.clientId).toBe(page);
     });
   }
+
+  it("#9820 staging's server-side callback paths answer with no sign-in", () => {
+    // Amplify's backend fetches each staging userInfoUrl server-side during sign-in, carrying no Access
+    // identity, so infra/cloudflare.json must let exactly that path through without a sign-in.
+    // Cloudflare gives a policy its id when it is made: until then its application names it instead.
+    interface AccessPolicy {
+      id?: string;
+      name: string;
+      decision: string;
+      include: unknown;
+    }
+    interface AccessApplication {
+      domain: string;
+      policies: string[];
+    }
+    const { access } = JSON.parse(read("infra/cloudflare.json")) as {
+      access: { policies: AccessPolicy[]; applications: AccessApplication[] };
+    };
+    const providers = config.env.staging?.backend?.auth.plugins.genericOAuth?.providers ?? [];
+    const urls = providers
+      .map((provider) => provider["userInfoUrl"])
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => new URL(value))
+      .filter((url) => url.host === "staging.jackioh.com");
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      const domain = `${url.host}${url.pathname}`;
+      const apps = access.applications.filter((app) => app.domain === domain);
+      expect(apps, `infra/cloudflare.json's bypass application for ${domain}`).toHaveLength(1);
+      expect(apps[0]?.policies).toHaveLength(1);
+      const policies = access.policies.filter(({ id, name }) => (id ?? name) === apps[0]?.policies[0]);
+      expect(policies, `the policy of ${domain}`).toHaveLength(1);
+      expect(policies[0]?.decision).toBe("bypass");
+      expect(policies[0]?.include).toEqual([{ everyone: {} }]);
+    }
+    // The Roblox answer is the single path, never a prefix of it.
+    const roblox = urls.find((url) => url.pathname === ROBLOX_PROFILE_PATH);
+    expect(roblox?.href).toBe(`${PAGES["staging"]}${ROBLOX_PROFILE_PATH}`);
+    expect(`staging.jackioh.com${ROBLOX_PROFILE_PATH}`).toBe("staging.jackioh.com/api/auth/roblox-profile");
+    expect(access.applications.map((app) => app.domain)).toContain(
+      `staging.jackioh.com${ROBLOX_PROFILE_PATH}`,
+    );
+  });
 });
