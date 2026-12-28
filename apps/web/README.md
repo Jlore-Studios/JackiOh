@@ -1596,7 +1596,7 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
 places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262), with
-its leaderboard (#9263). `/dev/battlegrounds` is a game against seven bots with no server, in the dev and e2e
+its leaderboard and statistics (#9263). `/dev/battlegrounds` is a game against seven bots with no server, in the dev and e2e
 builds only: `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
@@ -1606,8 +1606,10 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
   `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
   (R9262004) and the rating at the end (R9262001).
-- `Leaderboard.tsx` is `/battlegrounds/leaderboard`, with the reader's own row above every page (R9263000). It is a
-  chunk of its own.
+- `Leaderboard.tsx` is `/battlegrounds/leaderboard`, with the reader's own row above every page (R9263000). `Statistics.tsx` is
+  `/battlegrounds/stats`: one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and
+  leaves a row with too few games its count alone (R9263001), and `YourStatistics.tsx` is the player's own tab, by its own read. Each
+  page is a chunk of its own. They say where their numbers come from as "players' ranked games".
 - No screen of a ranked game, nor any page about ranked games, may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
