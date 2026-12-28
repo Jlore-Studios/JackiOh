@@ -40792,6 +40792,13 @@
     "9862": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:50:11Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule line: hard needs engine rules, AI, cross-crate design, migration, or ~40 files \u2014 this is two web send paths plus their test files and a small ruling note, so none of the hard lines hold."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
