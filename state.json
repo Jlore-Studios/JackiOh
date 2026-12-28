@@ -40980,10 +40980,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T10:04:41Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-6` (claude, opus) rejected it: `apps/web/src/game/net.ts:764`: In the Battlegrounds shop, a move made while the socket is reconnecting is now dropped with no message if an earlier refusal was "
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
