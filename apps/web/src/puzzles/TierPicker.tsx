@@ -11,15 +11,19 @@ import { tierName } from "./words.ts";
 
 export function TierPicker({ tier, onPick }: { tier: PickedTier; onPick: (tier: PickedTier) => void }): ReactElement {
   return (
-    <Segmented
-      label={t("Difficulty")}
-      value={tier}
-      onChange={(picked) => {
-        setStored(PUZZLE_TIER_KEY, JSON.stringify({ tier: picked }));
-        onPick(picked);
-      }}
-      options={PICKED_TIERS.map((value) => ({ value, label: tierName(value), testId: puzzlesTestid.tier(value) }))}
-    />
+    <div className="puzzles-tier">
+      <span className="puzzles-tier__label">{t("Difficulty")}</span>
+      <Segmented
+        label={t("Difficulty")}
+        className="puzzles-tier__switch"
+        value={tier}
+        onChange={(picked) => {
+          setStored(PUZZLE_TIER_KEY, JSON.stringify({ tier: picked }));
+          onPick(picked);
+        }}
+        options={PICKED_TIERS.map((value) => ({ value, label: tierName(value), testId: puzzlesTestid.tier(value) }))}
+      />
+    </div>
   );
 }
 
