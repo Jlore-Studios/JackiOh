@@ -40661,42 +40661,32 @@
     "9861": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T09:14:59Z",
+      "feedback_since": "2026-12-28T10:12:00Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9855,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The allowance is keyed on the address that calls this route, but the legitimate caller is Amplify's backend, not the player's browser, so unrelated players' Roblox sign-ins share Amplify's few egress addresses and the 11th sign-in through one address in ten minutes gets a 429 and fails.",
-          "evidence": "roblox.ts:1-2 and :51 say Amplify asks here and 'alone asks'. infra/amplify/amplify.jsonc:98 sets this path as the genericOAuth provider's `userInfoUrl`. amplify.test.ts:98 says 'Amplify's backend fetches each staging userInfoUrl server-side during sign-in', and infra/cloudflare.json:124 says the same. R9324004 says 'Amplify asks our Worker who the player is'. A search finds no browser caller in apps/web/src. So CF-Connecting-IP here is Amplify's address, and ten calls per ten minutes caps sign-ins per Amplify egress address (per isolate), not per player. Anyone who starts eleven real Roblox sign-ins can also lock others out. This breaks the task's 'Normal Roblox sign-ins keep working'. The issue's NAT note and the client-errors comparison both assume the player's browser is the caller, which is wrong for this route. Suggested fix: do not spend the address allowance on a call Roblox accepts. Count per address only the calls Roblox refuses (401/403), which bounds a script sending junk tokens while Amplify's real sign-ins never spend it, and bound replay of one valid token with a separate allowance keyed on a SHA-256 of the bearer token (never the raw token, never a cached answer). Add a test that more than ROBLOX_PROFILE_REQUESTS_PER_ADDRESS different valid tokens from one address all get 200. If that departs too far from the issue's first criterion, drop the limiter and say why: infra/cloudflare.json:53-65 already declares a per-address flood guard for the API.",
-          "severity": "blocking",
-          "where": "apps/edge/src/roblox.ts:66"
-        },
-        {
-          "claim": "The tests lock in the harmful behaviour: they treat the calling address as one player and never model Amplify calling for many players from one address.",
-          "evidence": "'limits one address to its allowance' uses one token from one address. 'spends nothing on refusals and never serves a cached profile' sends two players' tokens from one address but stops exactly at the allowance, so it never shows that the next player's valid sign-in would be refused. No test covers more than ten distinct valid tokens from one address, which is the production traffic shape. Fix together with the finding above.",
-          "severity": "blocking",
-          "where": "apps/edge/src/roblox.test.ts:101"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-28T10:08:42Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52273306022",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T10:12:00Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
