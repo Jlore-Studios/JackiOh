@@ -980,6 +980,25 @@ describe("B19: what a face-up root adds", () => {
     expect(tones(enemyUnit(view, 5))).toEqual(["base", "base"]);
   });
 
+  it("R10022000 a 1v1 board still marks the same Unit against its 1v1 card", () => {
+    // Boulderfist Ogre is 6/7 in 1v1 and 4/5 in Battlegrounds.
+    const tones = (attack: number, health: number): [string | null, string | null] => {
+      const view = fullBoardView();
+      const unit = yourUnit(view, 1);
+      Object.assign(unit, { defId: "traininggrounds-004", radiant: false, attack, health, maxHealth: health });
+      renderBoard(view);
+      const root = cardRoot(unit.instanceId);
+      const read: [string | null, string | null] = [
+        inside(root, ".stat-attack").getAttribute("data-tone"),
+        inside(root, ".stat-health").getAttribute("data-tone"),
+      ];
+      cleanup();
+      return read;
+    };
+    expect(tones(6, 7)).toEqual(["base", "base"]);
+    expect(tones(5, 6)).toEqual(["reduced", "reduced"]);
+  });
+
   it("B19 with no catalog in context every minion's tones are the same, the engine holding the catalog", () => {
     const view = fullBoardView();
     const tones = () =>
