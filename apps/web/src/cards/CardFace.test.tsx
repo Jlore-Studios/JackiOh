@@ -33,7 +33,7 @@ import {
   TEXT_TIER_MAX,
   TIER_SCALE,
 } from "./constants.ts";
-import { flushFits, nameTier, textTier, useFitText, type LengthTier } from "./fit.ts";
+import { crowdsTagRow, flushFits, nameTier, textTier, useFitText, type LengthTier } from "./fit.ts";
 import { faceModel, type FaceSource } from "./model.ts";
 import {
   SET_MARK_MIN_FACE_PX,
@@ -1093,6 +1093,21 @@ describe("R503: the set mark and a token's printed rarity", () => {
 });
 
 /* R1382 */
+
+describe("R9598000: the type line and the tags row have room for a longer language", () => {
+  it("R9598000 a type line with no stats beside it takes their width, and every one is fitted", () => {
+    const lines = [catalogFace("core-005"), catalogFace("core-002")].map((cf) => one(cf, ".card-type"));
+    expect(lines.map((line) => line.getAttribute("data-wide"))).toEqual(["true", null]);
+    const sheet = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "cards.css"), "utf8");
+    expect(sheet).toContain("font-size: calc(3cqh * var(--cf-fit, 1));");
+  });
+
+  it("R9598000 no catalog card's English tags are crowded into two rows", () => {
+    const crowded = Object.values(CATALOG).filter((card) => crowdsTagRow(faceModel({ defId: card.id, def: card, radiant: false }).tagChips.map(({ text }) => text)));
+    expect(crowded.map(({ id }) => id)).toEqual([]);
+    expect(one(catalogFace("stinkyscapeplus-004"), ".cf-tags")).not.toHaveAttribute("data-crowded");
+  });
+});
 
 describe("R5375000: a tags line of two chips or more prints each tag short", () => {
   const withTags = (tags: readonly Tag[], chinese = false): HTMLElement => {

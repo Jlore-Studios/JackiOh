@@ -1577,6 +1577,23 @@
   text-overflow: ellipsis;
 }
 
+/* R9598000: tags too wide for one row (a longer language's: the English ones are printed short, R5375000) take two slim
+   rows, in the strip between the type line and the rules box's foot, so the rules lose no room to them. */
+.cf .cf-tags[data-crowded="true"] {
+  bottom: 6.1cqh;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  gap: 0.3cqh 1cqw;
+  height: auto;
+}
+
+.cf .cf-tags[data-crowded="true"] > .cf-tag {
+  height: max(3.2cqh, var(--line-floor, 0) * 1em);
+  padding: 0 1.4cqw;
+  font-size: 2.4cqh;
+  line-height: max(3.2cqh, var(--line-floor, 0) * 1em);
+}
+
 /* R5865552: the Vainglorious set's Item kinds and its Heroic tag wear chips of their own, an item shop's price tags:
    the chip takes its kind's tint over the wood and a rim of it (an outline, in place of the plain chip's inset rim), the same shape and type as every chip. An Item is
    brass, a Defense Item steel blue, a Power Item red, a Crystal Item cyan, a Utility Item jade, a Consumable ember
@@ -1636,13 +1653,23 @@
   margin: 0;
   overflow: hidden;
   color: color-mix(in srgb, var(--pal-white) 85%, transparent);
-  font-size: 3cqh;
+  font-size: calc(3cqh * var(--cf-fit, 1));
   font-weight: var(--weight-bold);
   line-height: max(4.4cqh, var(--line-floor, 0) * 1em);
   letter-spacing: var(--tracking-wide);
   text-transform: uppercase;
   text-shadow: var(--cf-outline);
   white-space: nowrap;
+  text-overflow: clip;
+}
+
+.cf .card-type[data-wide="true"] {
+  left: 8cqw;
+  right: 8cqw;
+}
+
+/* It did not fit at FIT_MIN either (fit.ts). The fit allows a pixel over, which "…" would answer by cutting a letter. */
+.cf .card-type[data-clamped="true"] {
   text-overflow: ellipsis;
 }
 
@@ -1742,7 +1769,7 @@
   bottom: 8cqh;
   left: 8cqw;
   right: 8cqw;
-  font-size: 4cqh;
+  font-size: calc(4cqh * var(--cf-fit, 1));
 }
 
 /* ------------------------------------------------ small faces: art, name and numbers only --- */

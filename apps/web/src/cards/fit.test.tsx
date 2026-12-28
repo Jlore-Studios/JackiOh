@@ -7,8 +7,8 @@ import { useRef, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { must } from "../test/stubServer.ts";
-import { FIT_FLOOR_PX, FIT_MIN, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TEXT_TIER_MAX } from "./constants.ts";
-import { faceLines, flushFits, LONG_ATTRIBUTE, LONGEST_ATTRIBUTE, NEED_PROPERTY, nameTier, scheduleFit, SKIPPABLE_ATTRIBUTE, textTier, useFitText } from "./fit.ts";
+import { FIT_FLOOR_PX, FIT_MIN, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TAG_CHIP_PAD_CHARS, TAG_ROW_MAX_CHARS, TEXT_TIER_MAX } from "./constants.ts";
+import { crowdsTagRow, faceLines, flushFits, LONG_ATTRIBUTE, LONGEST_ATTRIBUTE, NEED_PROPERTY, nameTier, scheduleFit, SKIPPABLE_ATTRIBUTE, textTier, useFitText } from "./fit.ts";
 
 type Model = {
   /** The font at full size (4.4cqh on a real face), in px. */
@@ -621,6 +621,18 @@ describe("R9598000 text in other languages", () => {
     // What is left of a broken word shares its line with the next one.
     expect(faceLines(`${"a".repeat(30)} ${"b".repeat(25)}`, 28)).toBe(2);
     expect(faceLines(`${"a".repeat(30)} ${"b".repeat(26)}`, 28)).toBe(3);
+  });
+
+  it("R9598000 tags wider than one row take two, a full-width letter counting as two", () => {
+    // The widest row English prints (R5375000) and the widest single chip stay on one.
+    expect(crowdsTagRow(["Hmn", "Feli", "Cata", "Accl"])).toBe(false);
+    expect(crowdsTagRow(["a".repeat(TAG_ROW_MAX_CHARS - TAG_CHIP_PAD_CHARS)])).toBe(false);
+    expect(crowdsTagRow(["a".repeat(TAG_ROW_MAX_CHARS - TAG_CHIP_PAD_CHARS + 1)])).toBe(true);
+    expect(crowdsTagRow(["Humano", "Felinor", "Aclamado"])).toBe(true);
+    expect(crowdsTagRow(["人间", "ひと", "사람"])).toBe(false);
+    expect(crowdsTagRow(["あ".repeat(11)])).toBe(false);
+    expect(crowdsTagRow(["あ".repeat(12)])).toBe(true);
+    expect(crowdsTagRow([])).toBe(false);
   });
 
   it("R9598000 a face refits when its language changes", () => {

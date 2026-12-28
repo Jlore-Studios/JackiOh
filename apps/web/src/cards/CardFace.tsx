@@ -147,7 +147,7 @@ import {
   TIER_SCALE,
 } from "./constants.ts";
 import { breaksFrame, glareFor, hasDepth, useDepthMotion } from "./depth.ts";
-import { nameTier, overLimit, textTier, useFitText } from "./fit.ts";
+import { crowdsTagRow, nameTier, overLimit, textTier, useFitText } from "./fit.ts";
 import { Icon } from "./icons.tsx";
 import { CardName } from "./CardName.tsx";
 import { isGlitch } from "./glitch.ts";
@@ -410,6 +410,7 @@ function CardFace({
   const fullArtOn = isFullBleed(cardLook.version);
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
+  const typeRef = useRef<HTMLSpanElement>(null);
   const faceRef = useRef<HTMLSpanElement>(null);
 
   // R1017001: a full-art card fills its full face with its art, and prints no words. R3046000: a compact face (a face-up
@@ -442,6 +443,9 @@ function CardFace({
   // The rules box only exists on a full face; keying on the layout refits it when one appears. A face
   // that prints less than its text clamps at once, its art whole (#1017; fit.ts).
   useFitText(textRef, full ? printed : "", { floorPx: FIT_FLOOR_PX, long: !less, lang });
+
+  // R9598000: a longer language's type line ("Token Field Spell") shrinks to its one line.
+  useFitText(typeRef, face.typeLine, { lang });
 
   const scales = { "--cf-name-scale": String(TIER_SCALE[names]), "--cf-text-scale": String(TIER_SCALE[texts]) } as CSSProperties;
   const rarity = frameRarity(face);
@@ -781,7 +785,12 @@ function CardFace({
 
         {stamp !== null && <ProficiencyStamp level={stamp} />}
 
-        {!fullArt && !artFirst && <span className="card-type">{face.typeLine}</span>}
+        {!fullArt && !artFirst && (
+          // No stats stand in the corners beside it, so the line takes their width.
+          <span className="card-type" ref={typeRef} data-wide={face.stats === null ? "true" : undefined}>
+            {face.typeLine}
+          </span>
+        )}
 
         {full && !fullArt && (
           <span
@@ -826,7 +835,7 @@ function CardFace({
         )}
 
         {full && !fullArt && !glitch && face.tagChips.length > 0 && (
-          <span className="cf-tags">
+          <span className="cf-tags" data-crowded={crowdsTagRow(face.tagChips.map(({ text }) => text)) ? "true" : undefined}>
             {face.tagChips.map((chip) => (
               // R5375000: a crowded row prints each tag short, its whole word the tooltip.
               <span key={chip.tag} className="cf-tag" data-tag={chip.tag} title={chip.text === chip.full ? undefined : chip.full}>

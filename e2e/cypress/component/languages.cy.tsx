@@ -50,6 +50,29 @@ const TYPES = ["Unit", "Spell", "Field Spell", "Trap", "Field Trap"] as const;
 
 const DEFS: readonly CardDef[] = Object.values(CATALOG);
 
+/** Whether `def` prints an attack and a health though it is no Unit: they stand beside its type line. */
+const statsOf = (def: CardDef): boolean => faceModel({ defId: def.id, def, radiant: false }).stats !== null;
+
+/**
+ * The cards with the longest type line, with stats beside it and without, and those with the widest tags, a Unit and not:
+ * the parts `longest()`'s cards print short.
+ */
+function longestFrames(): CardDef[] {
+  const by = (what: string, size: (def: CardDef) => number, among: (def: CardDef) => boolean): CardDef =>
+    must(DEFS.filter(among).sort((a, b) => size(b) - size(a))[0], what);
+  const typeLine = (def: CardDef): number => faceModel({ defId: def.id, def, radiant: false }).typeLine.length;
+  const tags = (def: CardDef): number => def.tags.join("").length;
+  const cards = [
+    by("a type line", typeLine, (def) => !statsOf(def)),
+    by("a type line beside stats", typeLine, (def) => def.type !== "Unit" && statsOf(def)),
+    by("a Unit's type line", typeLine, (def) => def.type === "Unit"),
+    by("a Unit's tags", tags, (def) => def.type === "Unit"),
+    by("another card's tags", tags, (def) => def.type !== "Unit"),
+  ];
+  expect(cards.slice(0, 2).map((def) => faceModel({ defId: def.id, def, radiant: false }).typeLine)).to.deep.eq(["Token Field Spell", "Token Field Spell"]);
+  return [...new Set(cards)];
+}
+
 /** For each type, the card whose text is the longest of those a face prints whole, and the one whose name is. */
 function longest(): CardDef[] {
   const by = (type: string, size: (def: CardDef) => number): CardDef =>
@@ -123,6 +146,23 @@ function partProblems(cell: Element, part: string, where: string, clampAllowed: 
   return problems;
 }
 
+/** How the tags of `cell`'s face fail to print whole, or stand on the rules above them or the type line below. */
+function tagProblems(cell: Element, def: CardDef, where: string): string[] {
+  const chips = [...cell.querySelectorAll<HTMLElement>(".cf-tag")];
+  const printed = faceModel({ defId: def.id, def, radiant: false }).tagChips.length;
+  if (chips.length !== printed) return [`${where}: ${String(chips.length)} of ${String(printed)} tags`];
+  if (printed === 0) return [];
+  const edge = (part: string): DOMRect => must(cell.querySelector(part) ?? undefined, part).getBoundingClientRect();
+  const row = edge(".cf-tags");
+  return [
+    ...chips
+      .filter((chip) => chip.scrollWidth > chip.clientWidth || chip.getBoundingClientRect().top < row.top - 1)
+      .map((chip) => `${where}: tag "${chip.textContent}" is cut`),
+    ...(row.top < edge(".card-text").bottom - 1 ? [`${where}: the tags stand on the rules`] : []),
+    ...(row.bottom > edge(".card-type").top + 1 ? [`${where}: the tags stand on the type line`] : []),
+  ];
+}
+
 /** R9598000: at 270 px a face prints its name and its text whole; at 170 px the text may end in "…", since the preview prints it. */
 function expectFacesFit(defs: readonly CardDef[], width: number, clampAllowed: boolean): void {
   cy.document({ timeout: FIT_SETTLE_TIMEOUT_MS }).should((doc) => {
@@ -133,9 +173,8 @@ function expectFacesFit(defs: readonly CardDef[], width: number, clampAllowed: b
       return [
         ...partProblems(cell, ".card-name", where, false),
         ...partProblems(cell, ".card-text", where, clampAllowed),
-        ...[...cell.querySelectorAll<HTMLElement>(".cf-type, .cf-tag")]
-          .filter((element) => element.scrollWidth > element.clientWidth + 1)
-          .map((element) => `${where}: .${element.className} "${element.textContent}" is cut`),
+        ...partProblems(cell, ".card-type", where, false),
+        ...tagProblems(cell, def, where),
       ];
     });
     expect(problems.join("\n")).to.eq("");
@@ -209,6 +248,16 @@ describe("R9598000 the longest card of each type", () => {
       cy.get(`[data-fit-box="${must(defs[0], "a card").id}"] .card-name`).should("have.text", stretch(must(defs[0], "a card").name));
       expectFacesFit(defs, width, clampAllowed);
       evidenceShot(`languages/stretched-cards-${String(width)}`);
+    });
+
+    it(`R9598000 the longest type lines and the widest tags fit in the stretched language at ${String(width)} px`, () => {
+      const defs = longestFrames();
+      cy.viewport(1280, 1200);
+      cy.wrap(null).then(() => speakStretched());
+      cy.mount(<Faces defs={defs} width={width} />);
+      cy.get(`[data-fit-box="${must(defs[0], "a card").id}"] .card-type`).should("have.text", stretch("Token Field Spell"));
+      expectFacesFit(defs, width, clampAllowed);
+      evidenceShot(`languages/stretched-frames-${String(width)}`);
     });
   }
 });

@@ -4,7 +4,7 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 
-import { FIT_MIN, FIT_STEPS, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TEXT_TIER_MAX } from "./constants.ts";
+import { FIT_MIN, FIT_STEPS, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TAG_CHIP_PAD_CHARS, TAG_ROW_MAX_CHARS, TEXT_TIER_MAX } from "./constants.ts";
 
 /** A text limit: the lines a rules box holds at the reading floor, and the characters in each. */
 export type TextLimit = { readonly charsPerLine: number; readonly lines: number };
@@ -63,6 +63,15 @@ export function nameTier(name: string): LengthTier {
 
 export function textTier(text: string): LengthTier {
   return tierOf(drawnLength(text), TEXT_TIER_MAX);
+}
+
+/** The letters drawn as wide as they are tall, about two of the Latin ones. */
+const FULL_WIDTH = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+
+/** R9598000: whether a face's tag chips are wider than one row, so that cards.css sets them in two. */
+export function crowdsTagRow(chips: readonly string[]): boolean {
+  const width = chips.reduce((sum, chip) => sum + drawnLength(chip.replace(FULL_WIDTH, "mm")) + TAG_CHIP_PAD_CHARS, 0);
+  return width > TAG_ROW_MAX_CHARS;
 }
 
 /** The one pixel of slack every measurement allows, for sub-pixel rounding. */
