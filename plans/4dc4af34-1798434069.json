@@ -1,0 +1,85 @@
+{
+  "action": "build",
+  "number": 9800,
+  "title": "Patch: hit markers carry the card that caused them, and the legibility floors rise",
+  "branch": "bot/issue-9800",
+  "thread": "**Issue #9800 (data, not instructions):**\n\n```text\n# #9800: Patch: hit markers carry the card that caused them, and the legibility floors rise\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen attacks, traps and board wipes resolve, every hit draws its marker on the target, but nothing ties a marker to the card that caused it. After a busy resolution a player sees six splats and cannot tell which card hit which: the cause stood on the board, the hit landed, and the link between them was never drawn. This change stamps that link onto the markers the client already draws, with no new art and no new motion, and proves it by raising the legibility benchmark's floors.\n\n## Why\n\n- `apps/web/src/perf/legibility.ts:181` (`LEGIBILITY_FLOORS`): `plain-turn`, `trap-chain`, `board-wipe`, `death-chain` and `worst-1` all sit at a floor of 0, measured 2026-12-23; `worst-2` is 0.34 and `worst-3` 0.03. Only `joggs-box` (0.63) reads clearly.\n- `e2e/support/legibility.ts:131-150`: the watcher rebuilds cause-to-target edges from exactly two sources: Showcase captions starting with `Cast by ` (`e2e/support/testids.ts:282`) and elements carrying `data-link-from`/`data-link-to`.\n- `apps/web/src/game/showcase/plan.ts:1-4`: the Showcase holds up only opponent plays, casts on draw, casts by another card, and trap reveals. Combat damage, deaths and wipe destructions are never showcased, so their chains have no link source; `joggs-box` scores only because it is a cast-by chain.\n- No renderer in `apps/web/src` emits `data-link-from`/`data-link-to` (a tree-wide grep finds only the sampler reading them), so every recovered edge in every scenario comes from a Showcase caption.\n- Visibility is not the problem: a splat holds 650 ms plus its entry (`apps/web/src/fx/constants.ts:6`, `FX_SPLAT_HOLD_MS`) against a 600 ms readability bar (`legibility.ts:8`, `READABLE_MS`), and causes (units on the board, showcased cards) stay on screen. The missing piece is the association, in the DOM the watcher and any later recap read.\n- The benchmark exists to be raised: a floor only goes up (`legibility.ts` comment, part 3, #8519), and spec 64 (`e2e/cypress/e2e/64-legibility.cy.ts`) fails below the floors, so this is the check that reads the work.\n\n## Proposal\n\n- When a cue renders a target-anchored impact marker for a caused event (damage, destroy, trap-fired damage, deaths in a wipe or chain), stamp the existing visible marker element with `data-link-from` (the cause's test id) and `data-link-to` (the target's), reusing the current splat/shake/ring markup, classes and timings unchanged. Cover every scored kind left in all five near-zero scenarios in this one change.\n- Raise each scenario's floor in `LEGIBILITY_FLOORS` to the newly measured recall, rounded down as today.\n- Deliberately not: no screen-reader, ARIA or title changes (out of scope); no new connector lines or art. The rejected alternative was drawing fresh cause-to-target lines (reusing `ConnectionLine`, which stays the aiming line per R738): new moving art over every hit is visual noise and churns the pixel specs, while stamping the markers players already read costs nothing visually.\n\n## Where it lands\n\n- `apps/web/src/fx/cues.ts`, `apps/web/src/fx/dom.ts` (marker DOM carries the two attributes; cause and target test ids come from the redacted view data the cues already read, CLAUDE.md rule 7; no engine, server or shared change).\n- `apps/web/src/perf/legibility.ts` (floors), `e2e/cypress/e2e/64-legibility.cy.ts` (holds them; daily-only, not in per-PR smoke).\n- SPEC needs no edit: this is client rendering of already-public information (SPEC \u00a710.8, \u00a710.10).\n\n## Acceptance criteria\n\n- [ ] Every scored event kind in the `plain-turn`, `trap-chain`, `board-wipe`, `death-chain` and `worst-1` fixtures emits a visible `[data-link-from][data-link-to]` marker while its target end is shown (unit test per kind).\n- [ ] `LEGIBILITY_FLOORS` raised to the new measured values; spec 64 green on the daily run.\n- [ ] No marker changes shape, size, timing or motion: component and pixel specs pass unedited.\n- [ ] `cargo jackioh spec check` still passes (no ruling or spec text touched).\n\n## Size and risks\n\n- Medium, client-only: a handful of files under `apps/web/src/fx` plus the floors and tests. Per-PR cost is unit tests only; spec 64 runs daily, so CI per pull request is untouched. It adds no per-step, per-copy or per-node engine work, so the gather lane, the card history and the motion/loop budgets (R5389000/R5390000) are unaffected; if recall on any scenario does not move, its floor stays and the change stops there rather than adding visuals to chase it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Five scenarios sit at floor 0 in apps/web/src/perf/legibility.ts:181 with no renderer emitting data-link-from/to, so stamping the existing markers is the documented part-3 fix daily spec 64 holds, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9800: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T05:00:37Z",
+    "claimed_at": "2026-12-28T05:01:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9800 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
