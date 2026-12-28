@@ -36320,6 +36320,18 @@
     "9759": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "at": "2026-12-28T01:32:04Z",
+        "built_by": "muse-3",
+        "by": "`muse` (medium), `claude` (strong)",
+        "sha": "9d38a822fb7500f1026caa686d840ecdd3f543df"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -36330,6 +36342,7 @@
       "issue": 9719,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-28T01:20:33Z",
