@@ -65929,7 +65929,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9820": {
+        "at": "2026-12-28T06:28:21Z",
+        "why": "Confirmed: apps/edge/src/roblox.ts:7 promises staging Access lets /api/auth/roblox-profile through, infra/amplify/amplify.jsonc:98 points the staging userInfoUrl there, and infra/cloudflare.json:118-128 holds only the stats-dev bypass, with the holding test pinning only staging userInfoUrl paths."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
