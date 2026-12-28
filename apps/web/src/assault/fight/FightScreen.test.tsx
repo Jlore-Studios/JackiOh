@@ -28,6 +28,7 @@ import { replayTestid } from "../../replay/ReplayPlayer.tsx";
 import { baseView, emptySide, opponentModifiers } from "../../test/fixtures.ts";
 import { AssaultFightScreen } from "./FightScreen.tsx";
 import type { AssaultLooks } from "../store.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import { assaultFightTestid } from "./testids.ts";
 
 const plan = vi.hoisted(() => ({ setup: null as unknown, asked: [] as { state: unknown; day: unknown }[] }));
@@ -88,6 +89,8 @@ const DAY = {
   seed: "assault-2026-11-23",
   levels: [],
 } as unknown as AssaultDay;
+
+type OnAction = (action: AssaultAction) => StatusLine | null;
 
 const WON: AssaultAction = { kind: "fightOver", won: true, turns: 7 };
 const LOST: AssaultAction = { kind: "fightOver", won: false, turns: 3 };
@@ -211,7 +214,7 @@ function fightHost(
 
 function renderFight(
   host: AssaultFightHost,
-  onAction: Mock<(action: AssaultAction) => void> = vi.fn(),
+  onAction: Mock<OnAction> = vi.fn<OnAction>(() => null),
   onLeave?: () => void,
   pacing: PracticePacing = PRACTICE_PACING_FAST,
   onHold: Mock<(action: AssaultAction) => void> = vi.fn(),
@@ -283,7 +286,7 @@ describe("R4582000 a level's fight starts a practice game from assaultFightSetup
 describe("R4582000 the fight's end goes to the attempt", () => {
   it("R4582000 a lost fight's report reaches onAction on Continue, once", async () => {
     const host = fightHost();
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
     expect(host.reports()).toBe(0);
@@ -304,7 +307,7 @@ describe("R4582000 the fight's end goes to the attempt", () => {
 
   it("R4582000 a won fight's report reaches onAction on Continue", async () => {
     const host = fightHost();
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
 
@@ -321,7 +324,7 @@ describe("R4582000 the fight's end goes to the attempt", () => {
 
   it("R4582000 a report the worker could not read shows why, and Retry asks again", async () => {
     const host = fightHost(["error"]);
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
     concedeOnBoard();
@@ -341,7 +344,7 @@ describe("R4582000 the fight's end goes to the attempt", () => {
 
   it("R4582000 the failed report retry reads \"Try again\"", async () => {
     const host = fightHost(["error"]);
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
     concedeOnBoard();
@@ -387,7 +390,7 @@ describe("R4582000 the fight's end goes to the attempt", () => {
 describe("R5474000 a fight a Glitch voided is dealt again, never reported", () => {
   it("R5474000 a voided fight asks for no report, offers no Continue, and Deal it again deals the same fight fresh from its setup", async () => {
     const host = fightHost([], "failed", 0, {}, false, false, { winner: "draw", reason: "voided" });
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const onHold = vi.fn<(action: AssaultAction) => void>();
     renderFight(host, onAction, undefined, PRACTICE_PACING_FAST, onHold);
     await screen.findByTestId(assaultFightTestid.screen);
@@ -420,7 +423,7 @@ describe("R5474000 a fight a Glitch voided is dealt again, never reported", () =
   it("R5474000 Menu after a void leaves to the day screen and sends the attempt nothing", async () => {
     at("/assault");
     const host = fightHost([], "failed", 0, {}, false, false, { winner: "draw", reason: "voided" });
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const onHold = vi.fn<(action: AssaultAction) => void>();
     const onLeave = vi.fn();
     renderFight(host, onAction, onLeave, PRACTICE_PACING_FAST, onHold);
@@ -475,7 +478,7 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
   it("R4582001 mid-fight Menu asks first: Stay keeps the fight, Leave goes back to the day screen", async () => {
     const host = fightHost();
     const onLeave = vi.fn();
-    renderFight(host, vi.fn(), onLeave);
+    renderFight(host, vi.fn<OnAction>(() => null), onLeave);
     await screen.findByTestId(assaultFightTestid.screen);
 
     fireEvent.click(screen.getByTestId(assaultFightTestid.menu));
@@ -517,7 +520,7 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
   it("R4582001 once the fight has its result, Menu sends the report and leaves without asking", async () => {
     at("/assault");
     const host = fightHost();
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const onLeave = vi.fn();
     renderFight(host, onAction, onLeave);
     await screen.findByTestId(assaultFightTestid.screen);
@@ -539,7 +542,7 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
   it("R4582001 a finished fight whose report could not be read still leaves through onLeave and sends nothing", async () => {
     at("/assault");
     const host = fightHost(["error"]);
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const onLeave = vi.fn();
     renderFight(host, onAction, onLeave);
     await screen.findByTestId(assaultFightTestid.screen);
@@ -557,7 +560,7 @@ describe("R4582001 a kept fight is picked up, and Menu asks before leaving", () 
 describe("R4733000 a finished fight keeps its result when the player leaves before Continue", () => {
   it("R4733000 the report is held on arrival, before Continue", async () => {
     const host = fightHost();
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const onHold = vi.fn<(action: AssaultAction) => void>();
     renderFight(host, onAction, undefined, PRACTICE_PACING_FAST, onHold);
     await screen.findByTestId(assaultFightTestid.screen);
@@ -576,7 +579,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
 
   it("R4733000 unmounting after the report sends it once, without Continue", async () => {
     const host = fightHost();
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
     concedeOnBoard();
@@ -593,7 +596,7 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
 
   it("R4733000 Continue then unmount sends nothing more", async () => {
     const host = fightHost();
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
     concedeOnBoard();
@@ -607,10 +610,62 @@ describe("R4733000 a finished fight keeps its result when the player leaves befo
     cleanup();
     expect(onAction).toHaveBeenCalledTimes(1);
   });
+
+  it("R4733000 the attempt's refusal of the report shows, and Continue may be pressed again", async () => {
+    const onAction = vi.fn<OnAction>(() => null);
+    onAction.mockReturnValueOnce({ say: () => "The attempt is over." });
+    renderFight(fightHost(), onAction);
+    await screen.findByTestId(assaultFightTestid.screen);
+    concedeOnBoard();
+    const proceed = await screen.findByTestId(assaultFightTestid.continue);
+    await waitFor(() => {
+      expect(proceed).toBeEnabled();
+    });
+    expect(screen.queryByTestId(assaultFightTestid.actRefusal)).toBeNull();
+
+    fireEvent.click(proceed);
+    const line = screen.getByTestId(assaultFightTestid.actRefusal);
+    expect(line).toHaveTextContent("The attempt is over.");
+    expect(line).toHaveAttribute("role", "alert");
+    expect(line.parentElement).toBe(proceed.parentElement);
+    expect(proceed).toBeEnabled();
+
+    fireEvent.click(proceed);
+    expect(onAction.mock.calls).toEqual([[LOST], [LOST]]);
+    expect(screen.queryByTestId(assaultFightTestid.actRefusal)).toBeNull();
+    expect(proceed).toBeDisabled();
+
+    fireEvent.click(proceed);
+    cleanup();
+    expect(onAction).toHaveBeenCalledTimes(2);
+  });
+
+  it("R4733000 Menu after a refused report still goes to the Play menu", async () => {
+    at("/assault");
+    const onAction = vi.fn<OnAction>(() => ({ say: () => "The attempt is over." }));
+    const onHold = vi.fn<(action: AssaultAction) => void>();
+    const onLeave = vi.fn();
+    renderFight(fightHost(), onAction, onLeave, PRACTICE_PACING_FAST, onHold);
+    await screen.findByTestId(assaultFightTestid.screen);
+    concedeOnBoard();
+    const proceed = await screen.findByTestId(assaultFightTestid.continue);
+    await waitFor(() => {
+      expect(proceed).toBeEnabled();
+    });
+    fireEvent.click(proceed);
+    expect(screen.getByTestId(assaultFightTestid.actRefusal)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(assaultFightTestid.resultMenu));
+    expect(window.location.pathname).toBe(paths.play);
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(screen.queryByTestId(assaultFightTestid.leaveDialog)).toBeNull();
+    expect(onHold.mock.calls).toEqual([[LOST]]);
+    at("/");
+  });
 });
 
 describe("R4742000 the Assault fight's result panel offers Main menu", () => {
-  async function finished(onAction: Mock<(action: AssaultAction) => void>, onLeave?: () => void): Promise<HTMLElement> {
+  async function finished(onAction: Mock<OnAction>, onLeave?: () => void): Promise<HTMLElement> {
     renderFight(fightHost(), onAction, onLeave);
     await screen.findByTestId(assaultFightTestid.screen);
     expect(screen.queryByTestId(assaultFightTestid.resultMenu)).toBeNull();
@@ -624,7 +679,7 @@ describe("R4742000 the Assault fight's result panel offers Main menu", () => {
 
   it("R4742000 the result panel's Main menu follows Continue, sends the report once and goes to the Play menu without calling onLeave", async () => {
     at("/assault");
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const onLeave = vi.fn();
     const proceed = await finished(onAction, onLeave);
 
@@ -646,7 +701,7 @@ describe("R4742000 the Assault fight's result panel offers Main menu", () => {
 
   it("R4742000 without a way back the panel's Main menu sends the report and goes to the Play menu", async () => {
     at("/assault");
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     await finished(onAction);
 
     fireEvent.click(screen.getByTestId(assaultFightTestid.resultMenu));
@@ -659,7 +714,7 @@ describe("R4742000 the Assault fight's result panel offers Main menu", () => {
 
 describe("R5125000 a finished fight's result offers its replay", () => {
   /** `kept`: the worker kept the conceded fight. */
-  async function conceded(kept: boolean, onAction: Mock<(action: AssaultAction) => void> = vi.fn()): Promise<AssaultFightHost> {
+  async function conceded(kept: boolean, onAction: Mock<OnAction> = vi.fn<OnAction>(() => null)): Promise<AssaultFightHost> {
     const host = fightHost([], "failed", 0, {}, false, kept);
     renderFight(host, onAction);
     await screen.findByTestId(assaultFightTestid.screen);
@@ -672,7 +727,7 @@ describe("R5125000 a finished fight's result offers its replay", () => {
   }
 
   it("R5125000 Watch the replay opens the kept fight through the worker with the enemy's name, and Back returns to the result", async () => {
-    const onAction = vi.fn<(action: AssaultAction) => void>();
+    const onAction = vi.fn<OnAction>(() => null);
     const host = await conceded(true, onAction);
     const watch = screen.getByTestId(assaultFightTestid.watchReplay);
     expect(watch).toHaveTextContent("Watch the replay");
@@ -777,7 +832,7 @@ describe("R9486000 a Tower fight wears the saved deck's portrait and looks", () 
 
   function fight(host: AssaultFightHost, looks?: AssaultLooks | null): void {
     render(
-      <AssaultFightScreen state={STATE} day={DAY} looks={looks} onAction={vi.fn()} onHold={vi.fn()} hostFactory={host.factory} pacing={PRACTICE_PACING_FAST} />,
+      <AssaultFightScreen state={STATE} day={DAY} looks={looks} onAction={vi.fn(() => null)} onHold={vi.fn()} hostFactory={host.factory} pacing={PRACTICE_PACING_FAST} />,
     );
   }
 
@@ -856,7 +911,7 @@ describe("R9486000 a Tower fight wears the saved deck's portrait and looks", () 
 /** #9589: the screen on its own host, whose practice worker the test drives. */
 function renderOnWorkers(): ReturnType<typeof practiceWorkers> {
   const workers = practiceWorkers();
-  render(<AssaultFightScreen state={STATE} day={DAY} onAction={vi.fn()} onHold={vi.fn()} pacing={PRACTICE_PACING_FAST} />);
+  render(<AssaultFightScreen state={STATE} day={DAY} onAction={vi.fn(() => null)} onHold={vi.fn()} pacing={PRACTICE_PACING_FAST} />);
   return workers;
 }
 
@@ -925,7 +980,7 @@ describe("R9589000 a fight whose worker never loaded", () => {
   });
 
   it("R9589000 the stopped screen offers Reload, which reloads the page", async () => {
-    renderFight(fightHost([], "failed", 1), vi.fn());
+    renderFight(fightHost([], "failed", 1));
     expect(await screen.findByTestId(assaultFightTestid.failed)).toBeInTheDocument();
     expect(reloadPage).not.toHaveBeenCalled();
 

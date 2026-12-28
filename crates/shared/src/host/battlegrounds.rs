@@ -31,6 +31,9 @@ pub struct BgFacts {
     pub seats: Vec<BgSeatFacts>,
     /// The steps of the round's longest fight, its starts of combat apart (R9254008).
     pub steps: i32,
+    /// R9265000: how long every phase lasts on an end-to-end server that was told so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock_ms: Option<i64>,
 }
 
 impl BgFacts {
@@ -55,17 +58,18 @@ impl BgFacts {
                 .max()
                 .and_then(|steps| i32::try_from(steps).ok())
                 .unwrap_or(0),
+            clock_ms: None,
         }
     }
 
     fn phase_ms(&self) -> i64 {
-        match self.phase {
+        self.clock_ms.unwrap_or_else(|| match self.phase {
             BgPhase::Hero => i64::from(BG_HERO_SECONDS) * MS_PER_SECOND,
             BgPhase::Shop => i64::from(bg_shop_seconds(self.round, self.pace)) * MS_PER_SECOND,
             BgPhase::Combat => (BG_PLAYBACK_LEAD_MS + i64::from(self.steps) * BG_PLAYBACK_ATTACK_MS)
                 .min(i64::from(BG_COMBAT_SECONDS_MAX) * MS_PER_SECOND),
             BgPhase::Over => 0,
-        }
+        })
     }
 }
 

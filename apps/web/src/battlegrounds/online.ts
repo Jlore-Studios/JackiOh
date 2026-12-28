@@ -7,10 +7,11 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { BgAction, BgFightView, BgView } from "@jackioh/run";
 
 import { INITIAL_SOCKET_STATE, createGameSocket, type SocketSeams, type SocketState } from "../game/gameSocket.ts";
-import { isNumberOrNull, type SocketFactory, type SocketLike } from "../game/net.ts";
+import { defaultTimers, isNumberOrNull, type SocketFactory, type SocketLike } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { BgServerMessage } from "../wire/generated/BgServerMessage.ts";
 import { isRecord } from "../wire/json.ts";
+import { SEEN_AGAIN_MS } from "./config.ts";
 import type { BgRefusal, BgStore, BgTable } from "./store.ts";
 
 const BATTLEGROUNDS_PATH = "/ws/battlegrounds";
@@ -53,11 +54,13 @@ const INITIAL: OnlineSnapshot = { ...INITIAL_SOCKET_STATE, table: null };
 
 export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
   const now = options.now ?? Date.now;
+  const timers = options.timers ?? defaultTimers;
   const listeners = new Set<() => void>();
   let snapshot = INITIAL;
   let refusals = 0;
   /** The round whose fight has been seen, and the socket that said so: another one says it again. */
   let seen: { round: number; on: SocketLike | null } | null = null;
+  let sayingAgain: unknown = null;
 
   const socket = createGameSocket({
     ...options,
@@ -122,6 +125,7 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
         return;
       case "error":
         socket.refused(frame);
+        if (frame.code === "rate_limited") saySeenAgain();
     }
   }
 
@@ -133,6 +137,15 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
     seen = { round: view.round, on: socket.live() };
     // Down, the next socket's first view says it again, and the phase's clock runs out without it.
     if (seen.on !== null) act({ type: "ready", round: view.round, phase: view.phase });
+  }
+
+  /** Nothing on screen says it a second time, and the lobby would wait for the phase's clock. */
+  function saySeenAgain(): void {
+    timers.clearTimeout(sayingAgain);
+    sayingAgain = timers.setTimeout(() => {
+      const view = snapshot.table?.view;
+      if (view?.phase === "combat" && view.round === seen?.round && !view.own.ready) saySeen(view);
+    }, SEEN_AGAIN_MS);
   }
 
   return {
@@ -149,7 +162,10 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
       if (view?.phase === "combat") saySeen(view);
     },
     connect: socket.connect,
-    close: socket.close,
+    close: () => {
+      timers.clearTimeout(sayingAgain);
+      socket.close();
+    },
     setToken: socket.setToken,
   };
 }

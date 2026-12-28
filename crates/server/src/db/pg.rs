@@ -4570,24 +4570,34 @@ pub async fn tickets_purge(t: &mut PgTx<'_>, cutoff: i64) -> Result<i64, StoreEr
 
 // Results (SPEC §2.5, §9.5)
 
-/// R8984000: the matches a bot token drove `$1`'s seat of: an arena or qualifier game by either seat
+/// R8984000: the matches a bot token drove `$player`'s seat of: an arena or qualifier game by either seat
 /// (`bot_arena_matches`), a ranked, casual or challenge game by its match, and every game of a Conquest series
 /// bound to a token, which has no row of its own (`bot_people_seats`, R7862009). A match is in one arm only,
 /// since no arena pairing holds two tokens of one account.
 macro_rules! token_driven_matches_sql {
-    () => {
-        "select a.match_id from public.bot_arena_matches a where a.p1_owner_id = $1::uuid
+    ($player:literal) => {
+        concat!(
+            "select a.match_id from public.bot_arena_matches a where a.p1_owner_id = ",
+            $player,
+            "
          union all
-         select a.match_id from public.bot_arena_matches a where a.p2_owner_id = $1::uuid
+         select a.match_id from public.bot_arena_matches a where a.p2_owner_id = ",
+            $player,
+            "
          union all
          select s.match_id from public.bot_people_seats s
-          where s.profile_id = $1::uuid and s.match_id is not null
+          where s.profile_id = ",
+            $player,
+            " and s.match_id is not null
          union all
          select (g.game ->> 'matchId')::uuid
            from public.bot_people_seats s
            join public.series x on x.id = s.series_id
           cross join lateral jsonb_array_elements(x.state -> 'games') g(game)
-          where s.profile_id = $1::uuid and g.game ->> 'matchId' is not null"
+          where s.profile_id = ",
+            $player,
+            " and g.game ->> 'matchId' is not null"
+        )
     };
 }
 
@@ -4640,7 +4650,7 @@ pub const RESULTS_RECORD_SQL: &str = concat!(
               where p2_profile_id = $1::uuid and p1_profile_id is distinct from $1::uuid
            ) seated
            join (",
-    token_driven_matches_sql!(),
+    token_driven_matches_sql!("$1::uuid"),
     ") driven using (match_id)
           where (select exists (select 1 from public.bot_arena_matches where p1_owner_id = $1::uuid)
                      or exists (select 1 from public.bot_arena_matches where p2_owner_id = $1::uuid)
@@ -8215,7 +8225,7 @@ pub const RESULTS_RECENT_OPPONENTS_SQL: &str = concat!(
        from public.results
       where (p1_profile_id = $1::uuid or p2_profile_id = $1::uuid)
         and match_id not in (",
-    token_driven_matches_sql!(),
+    token_driven_matches_sql!("$1::uuid"),
     ")
       order by ended_at desc, match_id desc
       limit $2::bigint"
@@ -8238,6 +8248,25 @@ pub async fn results_recent_opponents(
         .collect()
 }
 
+/// `RESULTS_RECENT_OPPONENTS_SQL` for each account of `$1`, R8984000's exclusion included.
+pub const RESULTS_RECENT_OPPONENTS_MANY_SQL: &str = concat!(
+    "select p.id as profile_id, r.opponent
+       from unnest($1::uuid[]) as p(id)
+      cross join lateral (
+            select case when x.p1_profile_id = p.id then x.p2_profile_id else x.p1_profile_id end
+                     as opponent,
+                   row_number() over (order by x.ended_at desc, x.match_id desc) as rank
+              from public.results x
+             where (x.p1_profile_id = p.id or x.p2_profile_id = p.id)
+               and x.match_id not in (",
+    token_driven_matches_sql!("p.id"),
+    ")
+             order by x.ended_at desc, x.match_id desc
+             limit $2::bigint
+           ) r
+      order by p.id, r.rank"
+);
+
 pub async fn results_recent_opponents_many(
     t: &mut PgTx<'_>,
     profile_ids: &[&str],
@@ -8254,25 +8283,12 @@ pub async fn results_recent_opponents_many(
         return Ok(vec![Vec::new(); profile_ids.len()]);
     }
     run_as(t, None).await?;
-    let rows = sqlx::query(
-        "select p.id as profile_id, r.opponent
-           from unnest($1::uuid[]) as p(id)
-          cross join lateral (
-                select case when x.p1_profile_id = p.id then x.p2_profile_id else x.p1_profile_id end
-                         as opponent,
-                       row_number() over (order by x.ended_at desc, x.match_id desc) as rank
-                  from public.results x
-                 where x.p1_profile_id = p.id or x.p2_profile_id = p.id
-                 order by x.ended_at desc, x.match_id desc
-                 limit $2::bigint
-               ) r
-          order by p.id, r.rank",
-    )
-    .bind(known)
-    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
-    .fetch_all(&mut **t)
-    .await
-    .map_err(db_error)?;
+    let rows = sqlx::query(RESULTS_RECENT_OPPONENTS_MANY_SQL)
+        .bind(known)
+        .bind(i64::try_from(limit).unwrap_or(i64::MAX))
+        .fetch_all(&mut **t)
+        .await
+        .map_err(db_error)?;
     let mut found: std::collections::BTreeMap<String, Vec<String>> = std::collections::BTreeMap::new();
     for row in &rows {
         found

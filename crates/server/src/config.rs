@@ -364,7 +364,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-27/2026-12-27";
+pub const TERMS_VERSION: &str = "2026-12-27/2026-12-28";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -1360,9 +1360,11 @@ pub const BG_RESUME_AFTER_MS: i64 = ((jackioh_run::config::BG_SHOP_SECONDS_MAX
 pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
 /// R9258000: a custom lobby's link, before its code.
 pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
-/// R9258005, a strawman: the live Battlegrounds games there may be at once, of every kind.
+/// R9258005: the live Battlegrounds games there may be at once, of every kind.
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
-/// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
+/// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
+pub const BG_ACTIONS_PER_SECOND: usize = 10;
+/// How many of a seat's latest accepted nonces its actor knows again: over six seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.
 pub const BG_BOARD_PAGE: usize = 50;
@@ -1546,6 +1548,8 @@ pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
 /// R6026000: each cohort a day follows: the accounts created this many days before it, and how many played.
 pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
+/// R9833000: the spans, in days, over which the summary counts the people last seen.
+pub const DASHBOARD_SEEN_DAYS: [i64; 3] = [1, 7, 30];
 /// R6026000: the percentile each time figure's middle is, by nearest rank.
 pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
 /// R6026000: the percentile each time figure's high end is, by nearest rank.
@@ -1595,6 +1599,9 @@ pub const CATALOG_SNAPSHOT_MAX_AGE_SECONDS: i64 = 86_400;
 /// R4691000: the route the Worker asks, as the server goes to sleep, when a sweep next has something due
 /// (`daily::notify::next_due`); outside `/api`.
 pub const DAILY_NEXT_PATH: &str = "/daily-next";
+/// R9833000: the route the Worker asks for the staff dashboard's summary (`admin::daily::summary_route`), as
+/// the server goes to sleep and after the daily wake; outside `/api`.
+pub const DASHBOARD_SUMMARY_PATH: &str = "/dashboard-summary";
 /// §9.13: how many times a request ends a game on time when another request moved first and its log row
 /// clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;

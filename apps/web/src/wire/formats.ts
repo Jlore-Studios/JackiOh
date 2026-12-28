@@ -20,7 +20,7 @@ export const FORMAT_RANDOM = "random";
 
 /** Whether a value is a format's id (not `"all"` or `"random"`). */
 export function isFormat(value: unknown): value is Format {
-  return typeof value === "string" && FORMAT_TABLE.some((row) => row.format === value);
+  return FORMAT_TABLE.some((row) => row.format === value);
 }
 
 /** Whether a value is a pick the server reads: `"all"`, `"random"` or a format's id. */
@@ -52,10 +52,9 @@ export function newestInFormat(pick: FormatPick): SetName | null {
  * nothing: a drawn format's server drops a lean outside it (R6370000).
  */
 export function leanInFormat(lean: LeanPick | null, pick: FormatPick): LeanPick | null {
-  if (lean === null) return null;
   const sets = formatSets(pick);
   if (sets === null || lean === LEAN_NEWEST) return lean;
-  return sets.includes(lean) ? lean : null;
+  return sets.find((set) => set === lean) ?? null;
 }
 
 /** The picks the picker lists after "All sets": "Random format", then each format. */

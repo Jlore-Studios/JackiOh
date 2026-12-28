@@ -1,6 +1,6 @@
 // R6371000: the Format pick as the client reads it: the engine's table, never restated here.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FORMAT_TABLE, SHIPPED_SETS } from "./engineConfig.ts";
 import {
@@ -27,6 +27,13 @@ describe("R6371000 the format table as the picker reads it", () => {
     for (const junk of ["Core", "", "ALL", null, undefined, 3]) expect(isFormatPick(junk)).toBe(false);
     expect(isFormat(FORMAT_ALL)).toBe(false);
     expect(formatPicks()).toEqual([FORMAT_RANDOM, ...FORMAT_TABLE.map((row) => row.format)]);
+  });
+
+  it("R6371000 the two picks that name no format are all and random", async () => {
+    vi.resetModules();
+    const fresh = await import("./formats.ts");
+    expect([fresh.FORMAT_ALL, fresh.FORMAT_RANDOM]).toEqual(["all", "random"]);
+    expect([FORMAT_ALL, FORMAT_RANDOM]).toEqual(["all", "random"]);
   });
 
   it("R6371000 all is the absent value: a request carries format only for another pick", () => {

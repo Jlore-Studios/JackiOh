@@ -2761,7 +2761,7 @@ impl Tx<'_> {
         dispatch!(self, results_recent_opponents(profile_id, limit))
     }
 
-    /// Asked for ladder bots only, whose seats no token drives.
+    /// `results_recent_opponents` for each of `profile_ids`, in their order (R8984000's exclusion included).
     pub async fn results_recent_opponents_many(
         &mut self,
         profile_ids: &[&str],

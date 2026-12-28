@@ -30,6 +30,7 @@ mod gate;
 mod gate_timing;
 mod golden;
 mod json_layout;
+mod languages;
 mod legibility;
 mod names;
 mod patches;
@@ -51,6 +52,7 @@ mod sweep;
 mod technical;
 mod think;
 mod trace;
+mod translations;
 mod win_probability;
 mod winrates;
 
@@ -141,6 +143,8 @@ enum Command {
     Puzzle(puzzle::Args),
     /// The legibility benchmark's scenarios (#8518): `legibility record`.
     Legibility(legibility::Args),
+    /// `translations [--lang <tag>] [--out <file>] [--prune]`: what each language lacks or has out of date (R9599000).
+    Translations(translations::Args),
 }
 
 fn main() -> ExitCode {
@@ -180,6 +184,7 @@ fn main() -> ExitCode {
         Command::BotPlay(args) => bot_play::run(args),
         Command::Puzzle(args) => puzzle::run(args),
         Command::Legibility(args) => legibility::run(args),
+        Command::Translations(args) => translations::run(args),
     };
     // R3925000: the measurement behind `RESOLUTION_EVENT_CAP`, the most events one interaction emitted in
     // the run (crates/tools/README.md, `JACKIOH_LOOP_PEAK`).

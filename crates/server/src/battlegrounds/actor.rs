@@ -35,8 +35,8 @@ use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::battlegrounds::{content, lobby, release};
 use crate::config::{
-    BG_NONCES_KEPT, MATCH_OVER_CLOSE_CODE, MATCH_RECORD_RESULT_ATTEMPTS, MATCH_RECORD_RESULT_BACKOFF_MS,
-    SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON,
+    BG_ACTIONS_PER_SECOND, BG_NONCES_KEPT, MATCH_OVER_CLOSE_CODE, MATCH_RECORD_RESULT_ATTEMPTS,
+    MATCH_RECORD_RESULT_BACKOFF_MS, SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON,
 };
 
 pub(crate) struct BgActorInput {
@@ -85,6 +85,13 @@ struct SeatIo {
 }
 
 impl SeatIo {
+    fn new() -> Self {
+        Self {
+            guard: SeatGuard::of(BG_ACTIONS_PER_SECOND),
+            ..Self::default()
+        }
+    }
+
     fn open(&self) -> Option<&Socket> {
         self.socket.as_ref().filter(|socket| socket.is_open())
     }
@@ -187,6 +194,13 @@ pub(crate) fn voided(id: &str, held: i64, seats: usize, at: i64) -> BgSave {
     }
 }
 
+fn facts_of(app: &Arc<App>, state: &BgState) -> BgFacts {
+    BgFacts {
+        clock_ms: registry(app).e2e.get().phase_ms,
+        ..BgFacts::of(state)
+    }
+}
+
 pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     let BgActorInput {
         id,
@@ -197,10 +211,10 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     } = input;
     let people: Vec<bool> = seats.iter().map(|seat| !seat.bot).collect();
     let core = Core {
-        host: BgHost::new(&people, BgFacts::of(&state)),
+        host: BgHost::new(&people, facts_of(&app, &state)),
         placed: state.seats.iter().filter(|seat| !seat.alive()).count(),
         state: Arc::new(state),
-        seats: seats.iter().map(|_| SeatIo::default()).collect(),
+        seats: seats.iter().map(|_| SeatIo::new()).collect(),
         timers: IndexMap::new(),
         version,
         finished_at: None,
@@ -293,7 +307,7 @@ impl BgActor {
 
     fn facts(&self) -> BgHostEvent {
         BgHostEvent::Stepped {
-            facts: BgFacts::of(&self.lock().state),
+            facts: facts_of(&self.shared.app, &self.lock().state),
         }
     }
 

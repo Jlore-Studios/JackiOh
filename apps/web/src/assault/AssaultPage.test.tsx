@@ -24,11 +24,14 @@ vi.mock("./store.ts", async (importOriginal) => ({
   useAssault: vi.fn(),
 }));
 
+/** What `onAction` answered the stand-in fight. */
+const answered = vi.hoisted(() => vi.fn());
+
 vi.mock("./fight/FightScreen.tsx", () => ({
   AssaultFightScreen: ({ looks, onAction, onLeave }: AssaultFightScreenProps) => (
     <div>
       <output data-testid="stand-in-looks">{JSON.stringify(looks)}</output>
-      <button type="button" onClick={() => { onAction({ kind: "fightOver", won: true, turns: 4 }); }}>Stand-in win</button>
+      <button type="button" onClick={() => { answered(onAction({ kind: "fightOver", won: true, turns: 4 })); }}>Stand-in win</button>
       <button type="button" onClick={onLeave}>Stand-in menu</button>
     </div>
   ),
@@ -133,13 +136,17 @@ describe("R1581000 the Tower's menus are one screen", () => {
     render(<AssaultPage />);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expectAboveRegion();
-    cleanup();
+  });
+});
 
-    // The fight's board is no menu: the line stays after it.
-    mockedAssault.mockReturnValue(fakeAssault({ state: { ...briefing, phase: "fight" }, act: vi.fn(refused) }));
+describe("R4733000 the attempt's refusal of a fight's report", () => {
+  it("R4733000 the page hands the fight the attempt's refusal and draws no second line", () => {
+    const refusal = { say: () => t("The attempt is over.") };
+    mockedAssault.mockReturnValue(fakeAssault({ state: { ...briefing, phase: "fight" }, act: vi.fn(() => refusal) }));
     render(<AssaultPage />);
     fireEvent.click(screen.getByRole("button", { name: "Stand-in win" }));
-    expect(screen.getByTestId(assaultTestid.refusal).parentElement).toBe(screen.getByTestId(assaultTestid.page));
+    expect(answered.mock.calls).toEqual([[refusal]]);
+    expect(screen.queryByTestId(assaultTestid.refusal)).toBeNull();
   });
 });
 

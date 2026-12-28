@@ -44,6 +44,7 @@ import { FightMenuButton, FightShell, fightNoSetup, fightShuffling, fightStopped
 import { BackLayer } from "../../net/backLayers.ts";
 import { navigate, paths, useLeaveGuard } from "../../net/navigate.ts";
 import { messageOf } from "../../net/errors.ts";
+import type { StatusLine } from "../../statusLine.ts";
 import "../../practice/practice.css";
 import ReplayPlayer from "../../replay/ReplayPlayer.tsx";
 import { useSetting } from "../../settings/store.ts";
@@ -59,7 +60,8 @@ export type AssaultFightScreenProps = {
   day: AssaultDay;
   /** R9486000: the looks of the saved deck the attempt carries; null or absent for any other deck. */
   looks?: AssaultLooks | null;
-  onAction: (action: AssaultAction) => void;
+  /** The attempt's refusal of the report, or null once it took it. */
+  onAction: (action: AssaultAction) => StatusLine | null;
   /** R4733000: held the moment the report arrives. */
   onHold: (action: AssaultAction) => void;
   /**
@@ -171,14 +173,18 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
   const shownReport = report !== null && report.controller === controller ? report : null;
   const action = shownReport !== null && "action" in shownReport ? shownReport.action : null;
 
-  // R4733000: the report goes once per fight, however the player leaves: Continue, Menu or unmount.
-  const [sent, setSent] = useState<PracticeController | null>(null);
+  /** The attempt's refusal of the sent report, or null once it took it. */
+  const [sent, setSent] = useState<{ controller: PracticeController; refusal: StatusLine | null } | null>(null);
+  const answer = sent !== null && sent.controller === controller ? sent : null;
+  // R4733000: sent once per fight however the player leaves: Continue, Menu or unmount. A refusal leaves
+  // it unsent, so Continue may retry.
   const sentRef = useRef<PracticeController | null>(null);
   const sendOnce = useCallback(() => {
     if (action === null || controller === null || sentRef.current === controller) return;
     sentRef.current = controller;
-    setSent(controller);
-    onActionRef.current(action);
+    const refusal = onActionRef.current(action);
+    if (refusal !== null) sentRef.current = null;
+    setSent({ controller, refusal });
   }, [action, controller]);
   // R4733000: held the moment it arrives, so leaving before Continue keeps the result.
   const heldFor = useRef<PracticeController | null>(null);
@@ -306,8 +312,8 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
           type="button"
           className="button-primary"
           data-testid={assaultFightTestid.continue}
-          // Once the attempt took the report this screen is gone; until then Continue sends it once.
-          disabled={action === null || sent === controller}
+          // Once the attempt took the report this screen is gone; a refusal may be sent again.
+          disabled={action === null || (answer !== null && answer.refusal === null)}
           onClick={sendOnce}
         >
           {t("Continue")}
@@ -320,6 +326,11 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
         <button type="button" data-testid={assaultFightTestid.watchReplay} onClick={onWatchReplay}>
           {t("Watch the replay")}
         </button>
+      )}
+      {answer === null || answer.refusal === null ? null : (
+        <p className="result-overlay__note" data-testid={assaultFightTestid.actRefusal} role="alert">
+          {answer.refusal.say()}
+        </p>
       )}
     </>
   );

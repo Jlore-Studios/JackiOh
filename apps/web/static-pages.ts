@@ -458,7 +458,7 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     section(
       "Why",
       "<p>To run your account and online games, rank players, balance cards, improve our AI opponents and " +
-        "prevent abuse.</p>",
+        "prevent abuse. We use the country your connection comes from to suggest a language.</p>",
     ) +
     section(
       "Who sees it",
