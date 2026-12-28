@@ -43,6 +43,7 @@ import { stubPhonePortrait } from "../test/phoneBar.ts";
 import { createSoundDirector } from "../audio/director.ts";
 import { getAudioEngine } from "../audio/engine.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
+import { formatClock } from "../game/Clock.tsx";
 import { testid } from "../game/contract.ts";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { modifierListTestid } from "../game/ModifierList.tsx";
@@ -1229,6 +1230,46 @@ describe("R2095000 both boards render side by side with the teammate's read-only
     });
     expect(reveal(within(mate).getByTestId(testid.handCard("t1")), ID.pass)).toBeNull();
     expect(board.onAction.mock.calls.length).toBe(before);
+  });
+
+  const CLOCK_MS = 45_000;
+  const CLOCK_ID = "chrome-clock";
+  const CHROME: DuosChrome = { clock: <span data-testid={CLOCK_ID}>live</span> };
+
+  // The server fills only the own duel's clock; the teammate's is set too, so its pane's guard is tested.
+  function clockedView(): DuosView {
+    const view = duosView();
+    return { ...view, own: { ...view.own, clockMs: CLOCK_MS }, teammate: { ...view.teammate, clockMs: CLOCK_MS } };
+  }
+
+  function snapshotClock(pane: HTMLElement): Element | null {
+    return pane.querySelector(".turn-mechanism-clock");
+  }
+
+  it("R2095000 with both boards open only the shown pane has a clock number (#9978)", () => {
+    renderDuosBoard({ view: clockedView() }, CHROME);
+    toggleBoth();
+    const expectOnlyOn = (shown: string, other: string): void => {
+      expect(within(screen.getByTestId(shown)).getByTestId(CLOCK_ID)).toBeInTheDocument();
+      expect(within(screen.getByTestId(other)).queryByTestId(CLOCK_ID)).toBeNull();
+      expect(snapshotClock(screen.getByTestId(other))).toBeNull();
+    };
+    expectOnlyOn(ID.boardOwn, ID.boardTeammate);
+    flipPortal();
+    expectOnlyOn(ID.boardTeammate, ID.boardOwn);
+    flipPortal();
+    expectOnlyOn(ID.boardOwn, ID.boardTeammate);
+  });
+
+  it("R2095000 a single board keeps its clock, and its snapshot where no clock is passed (#9978)", () => {
+    renderDuosBoard({ view: clockedView() }, CHROME);
+    expect(screen.getByTestId(CLOCK_ID)).toBeInTheDocument();
+    flipPortal();
+    expect(screen.getByTestId(CLOCK_ID)).toBeInTheDocument();
+    cleanup();
+
+    renderDuosBoard({ view: clockedView() });
+    expect(snapshotClock(screen.getByTestId("duos-board"))).toHaveTextContent(formatClock(CLOCK_MS));
   });
 });
 

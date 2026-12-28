@@ -598,7 +598,7 @@ export function DuosBoard({
       resultReason={teamReason}
       onOpenResult={openTeamResult}
       openResultTestId={openTeamResultTestId}
-      turnClock={chromed ? chrome?.clock : undefined}
+      turnClock={chromed ? chrome?.clock : false}
       matchStatus={chromed ? chrome?.status : undefined}
       matchStatusStays={chrome?.statusStays}
       boardRail={chromed ? rail : undefined}
@@ -652,7 +652,7 @@ export function DuosBoard({
               resultReason={teamReason}
               onOpenResult={openTeamResult}
               openResultTestId={openTeamResultTestId}
-              turnClock={showing === "teammate" ? chrome?.clock : undefined}
+              turnClock={showing === "teammate" ? chrome?.clock : false}
               matchStatus={showing === "teammate" ? chrome?.status : undefined}
               matchStatusStays={chrome?.statusStays}
               boardRail={showing === "teammate" ? rail : undefined}
