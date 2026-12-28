@@ -1604,10 +1604,14 @@
         "approvals": [],
         "builder": "muse",
         "built_by": "muse-1",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "4fcce77ff14c53e670e66f30778fc946a9ff6f31",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10011": {
