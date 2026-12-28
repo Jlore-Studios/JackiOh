@@ -76,6 +76,16 @@ pub(crate) fn give_hand_attack(state: &mut GameState, id: &str) {
     live.memory.insert(HAND_ATTACK_KEY.to_string(), Value::Bool(true));
 }
 
+/// Its attack from the hand was called off: what the turn lent it goes (R78).
+pub(crate) fn stay_in_hand(state: &mut GameState, id: &str) {
+    if owes_resummon(state, id)
+        && let Some(live) = find_instance_mut(state, id)
+    {
+        live.memory.shift_remove(HAND_ATTACK_KEY);
+        live.turn_buff = None;
+    }
+}
+
 pub(crate) fn owes_resummon(state: &GameState, id: &str) -> bool {
     find_instance(state, id).is_some_and(|card| {
         in_own_hand(card) && card.memory.get(HAND_ATTACK_KEY) == Some(&Value::from(state.turn))
@@ -99,4 +109,7 @@ pub(crate) fn resummon(sink: &mut EngineSink<'_>, id: &str) {
     let card = find_instance(sink.state, id).cloned().unwrap_or(card);
     let mut ctx = crate::resolve::make_context(sink, Some(&card), crate::resolve::HookOptions::default());
     crate::effects::summon::summon_existing_card(&mut ctx, &card, card.controller);
+    if let Some(live) = find_instance_mut(ctx.state, id).filter(|card| in_own_hand(card)) {
+        live.turn_buff = None;
+    }
 }

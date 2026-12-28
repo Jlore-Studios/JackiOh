@@ -98,6 +98,12 @@ pub(crate) fn gain_prevented(sink: &mut EngineSink<'_>, taker_id: &str, prevente
     if gain <= 0 {
         return;
     }
+    // Its own ability's gain, not the hitting card's (R8517000).
+    #[cfg(feature = "testkit")]
+    let judge = taker.clone();
+    let frame = crate::causes::open_card(sink, Some(taker_id.to_string()), None);
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
     if let Some(live) = find_instance_mut(sink.state, taker_id) {
         live.buffs.attack = live.buffs.attack.saturating_add(gain);
         live.buffs.health = live.buffs.health.saturating_add(gain);
@@ -107,6 +113,9 @@ pub(crate) fn gain_prevented(sink: &mut EngineSink<'_>, taker_id: &str, prevente
         attack: gain,
         health: gain,
     });
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_source_span(sink, run_from, Some(&judge));
+    crate::causes::close(sink, frame);
 }
 
 /// R7772001, R9131017: another friendly Unit stands in one of its lanes.

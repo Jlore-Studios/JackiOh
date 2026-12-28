@@ -1295,6 +1295,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
     }
     if !declared_attack_stands(sink.state, &open) {
         crate::items::drop_attack_rider(sink.state, &open.attacker_id);
+        crate::hand_attack::stay_in_hand(sink.state, &open.attacker_id);
         // R1203, MD-E15: a Prime whose target left in the window is canceled before any joiner musters.
         if let Some(prime) = find_instance(sink.state, &open.attacker_id)
             && is_active_on_field(sink.state, prime)
@@ -1375,6 +1376,7 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
             }
         } else {
             crate::items::drop_attack_rider(sink.state, &open.attacker_id);
+            crate::hand_attack::stay_in_hand(sink.state, &open.attacker_id);
             sink.events.push(GameEvent::AttackCancelled {
                 attacker_id: open.attacker_id.clone(),
                 target_id: open.target_id.clone(),

@@ -6920,6 +6920,17 @@ mod i21 {
         assert_eq!(i21(&state, &both_gone, &after), Vec::<String>::new());
         let one_gone = [marker(SPELL), gone(&shields[0]), buffed(&id)];
         only(&i21(&state, &one_gone, &after), &id, &["I21", "buffed"]);
+        // #9663: one transformed into another card is gone too; one given a new text in place is not.
+        let turned = |into: &str| -> GameEvent {
+            json_as(json!({
+                "type": "transformed", "instanceId": shields[1], "fromDefId": shield, "toDefId": PLAIN,
+                "newInstanceId": into,
+            }))
+        };
+        let other = [marker(SPELL), gone(&shields[0]), turned("c-new"), buffed(&id)];
+        assert_eq!(i21(&state, &other, &after), Vec::<String>::new());
+        let same = [marker(SPELL), gone(&shields[0]), turned(&shields[1]), buffed(&id)];
+        only(&i21(&state, &same, &after), &id, &["I21", "buffed"]);
         only(
             &i21(&state, &[marker(SPELL), buffed(&id)], &after),
             &id,

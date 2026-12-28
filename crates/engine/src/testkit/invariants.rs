@@ -672,6 +672,9 @@ const KEPT_IN_HAND: [&str; 1] = ["heroic"];
 /// R65, R226: the choices step 1 stamps on a card, kept where it waits to be announced (`waiting_plays`).
 const KEPT_BY_A_WAITING_PLAY: [&str; 3] = ["x", "embiggened", "setAs"];
 
+/// R9663030: what a first-attack rider (R5865217) lends a card whose attack from the hand is not over.
+const KEPT_BY_A_HAND_ATTACK: [&str; 2] = ["turnBuff", "attackRider"];
+
 /// R5262000, R3546002: a graveyard card's all-GIGA grants (FvH #100), made there since R78's reset drops
 /// field ones; an exiled card keeps them (R215 resets only one from a hand or library).
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
@@ -790,7 +793,13 @@ fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
 
 /// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
 /// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
-fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)], over: bool) -> Vec<String> {
+fn field_state_held(
+    state: &GameState,
+    card: &CardInstance,
+    zone: &Zone,
+    waiting: &[(String, Zone)],
+) -> Vec<String> {
+    let over = state.result.is_some();
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
     // Nearly every card off the field holds nothing the reset takes: no serializing for those.
@@ -812,11 +821,13 @@ fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]
     // R9157007: or did as the game ended.
     let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone)
         || (over && matches!(zone, Zone::Hand { .. } | Zone::Graveyard { .. }));
+    let attacks_here = crate::hand_attack::owes_resummon(state, &card.id);
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
             || (in_hand && KEPT_IN_HAND.contains(&field))
             || (waits_here && KEPT_BY_A_WAITING_PLAY.contains(&field))
+            || (attacks_here && KEPT_BY_A_HAND_ATTACK.contains(&field))
             || (evolved_here && KEPT_BY_AN_EVOLVE.contains(&field))
             || (giga_granted_here && KEPT_BY_A_GIGA_GRANT.contains(&field))
     };
@@ -878,7 +889,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                     ));
                 }
                 let gone = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. });
-                let state_held = field_state_held(card, zone, &waiting, state.result.is_some());
+                let state_held = field_state_held(state, card, zone, &waiting);
                 if !state_held.is_empty() {
                     found.push(format!(
                         "I16 field state off the field: {named} in {slot} still holds {} on turn {turn} (R78)",
@@ -1949,6 +1960,16 @@ fn immune_reach_findings(
                     .filter(|(aura, slot)| **slot == (*player, *row, *lane) && **aura != instance_id.as_str())
                     .map(|(aura, _)| *aura),
             );
+        }
+        // R5560001: an aura card transformed into another is gone.
+        if let GameEvent::Transformed {
+            instance_id,
+            new_instance_id,
+            ..
+        } = event
+            && instance_id != new_instance_id
+        {
+            left.insert(instance_id);
         }
         if let Some((moved, slot)) = field_move_to(event)
             && let Some(at) = slots.get_mut(moved)

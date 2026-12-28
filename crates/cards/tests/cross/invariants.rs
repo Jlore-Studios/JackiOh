@@ -534,6 +534,111 @@ mod i18_an_attacker_resummoned_from_the_hand {
     }
 }
 
+/// I16, R78 (fuzz seed 2965): what Tension Bow lends a Unit attacking from its hand.
+mod i16_a_rider_on_an_attack_from_the_hand {
+    use super::*;
+
+    const VAMOS_MACHINE: &str = "vaingloriousplus-006";
+    const TENSION_BOW: &str = "vainglorious-028";
+    const KILLER: &str = "stand-in (1) 14/14";
+
+    #[test]
+    fn r9663030_it_goes_with_the_attack_if_the_unit_stays_in_the_hand() {
+        for full in [false, true] {
+            let lanes = if full { 2..=5 } else { 2..=2 };
+            let field: Vec<Value> = lanes.map(|lane| json!({ "def": VANILLA, "lane": lane })).collect();
+            let mut g = scenario(json!({
+                "p1": { "hand": [VANILLA], "field": [{ "def": KILLER, "lane": 1 }] },
+                "p2": {
+                    "hand": [VANILLA, VANILLA],
+                    "field": field,
+                    "backrow": [VAMOS_MACHINE, { "def": TENSION_BOW, "radiant": true }],
+                    "mana": 10,
+                },
+            }));
+            let id = g.unit_at(PlayerId::P2, 2).id;
+            g.attack(KILLER, id.as_str());
+            g.end_turn();
+            if full {
+                for lane in [1, 2] {
+                    let extra = g
+                        .state()
+                        .players
+                        .p2
+                        .hand
+                        .iter()
+                        .find(|card| card.id != id && card.def_id == VANILLA)
+                        .expect("one")
+                        .id
+                        .clone();
+                    g.play(extra.as_str(), json!({ "zone": lane }));
+                }
+            }
+            let mut monitor = create_invariant_monitor(g.state());
+            let attack = ActionBody::Attack { attacker_id: id.clone(), target_id: "hero-p1".to_string() };
+            let _ = monitor.before(g.state(), PlayerId::P2, &attack);
+            g.act(attack, PlayerId::P2, "attack from the hand");
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+            g.expect_in_zone(id.as_str(), if full { "hand" } else { "field" });
+            assert_eq!(g.card(id.as_str()).turn_buff.is_none(), full, "Trample lasts the turn on the field");
+        }
+    }
+
+    #[test]
+    fn r9663030_an_attack_from_the_hand_called_off_leaves_nothing_on_the_unit() {
+        for trap in ["infiniteassault-029", "infiniteassault-148", "core-096"] {
+            let mut g = scenario(json!({
+                "p1": {
+                    "hand": [VANILLA],
+                    "field": [{ "def": KILLER, "lane": 1 }],
+                    "backrow": [{ "def": trap, "lane": 2 }],
+                },
+                "p2": {
+                    "hand": [VANILLA],
+                    "field": [{ "def": VANILLA, "lane": 2 }],
+                    "backrow": [VAMOS_MACHINE, { "def": TENSION_BOW, "radiant": true }],
+                },
+            }));
+            let id = g.unit_at(PlayerId::P2, 2).id;
+            g.attack(KILLER, id.as_str());
+            g.end_turn();
+            g.state_mut().players.p1.hero.health = 1;
+            let mut monitor = create_invariant_monitor(g.state());
+            let attack = ActionBody::Attack { attacker_id: id.clone(), target_id: "hero-p1".to_string() };
+            let _ = monitor.before(g.state(), PlayerId::P2, &attack);
+            g.act(attack, PlayerId::P2, "attack from the hand");
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations(), "{trap}");
+            let called_off = |event: &GameEvent| matches!(event, GameEvent::AttackCancelled { .. });
+            assert!(g.last_events().iter().any(called_off), "PREMISE: {trap}");
+        }
+    }
+}
+
+/// I21, R9663010 (fuzz seeds 2894 and 3065): VG+ #22.3 Vigor, Immune to Spells, gains what a Spell would deal its friend.
+mod i21_vigor_gains_from_a_spell_s_hit {
+    use super::*;
+
+    const VIGOR: &str = "vaingloriousplus-022-3";
+    const BOLT: &str = "traininggrounds-011";
+
+    #[test]
+    fn r9663010_the_gain_is_its_own_ability_s_not_the_spell_s() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [BOLT, VANILLA], "mana": 10 },
+            "p2": { "hand": [VANILLA], "field": [{ "def": VIGOR, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
+        }));
+        let vigor = g.unit_at(PlayerId::P2, 1).id;
+        let ward = g.unit_at(PlayerId::P2, 2).id;
+        find_instance_mut(g.state_mut(), &vigor).expect("Vigor").granted_keywords =
+            vec![json_as::<Keyword>(json!({ "kind": "Immune to Spells" }))];
+        let mut monitor = create_invariant_monitor(g.state());
+        start_run_record();
+        g.play(BOLT, json!({ "targets": [{ "pick": "instance", "instanceId": ward }] }));
+        assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+        assert!(g.card(vigor.as_str()).buffs.attack > 0, "PREMISE: it gained");
+    }
+}
+
 /// I2: a unit entering inside one action already holding Windfury (autopilot, R1183002; #1216).
 mod i2_a_windfury_unit_that_enters_inside_one_action {
     use super::*;
