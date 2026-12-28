@@ -15,7 +15,7 @@ The numbers and texts are only right because these hold. Each is decided: the ru
 7. **Burn** ticks once, after its side's turn to attack (R9253001). **Freeze** costs a Unit its next attack. Nothing in this pool applies Toxic.
 8. **Trample** does nothing here, since there is no hero behind the target: Mulch Muncher has Cleave instead.
 9. **Starship.** Pieces that die wait off the board at half their Battlegrounds stats (R9264002), without what they gained, and 3 or more launch free as one Unit when your last Unit dies. It works once a combat (R9253000). Prepare For Liftoff launches a copy (R9264003).
-10. **Summoned copies** never count toward a triple and sell for 0. Otherwise Duplicating Felinors gives a triple in two buys.
+10. **Summoned copies** count toward a triple and sell for 0. So Duplicating Felinors gives a triple in two buys, and is Tier 2 for it (#9942).
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.
 12. **A combat report.** A few cards act in the next shop on what happened in the fight (who died, how many, who won): Spark Plug, Felinor Forager, Scrap Prototype, Shadowstep, Insurance Fraud, Nine-Lives Accountant, Scandalous Top Hat, and the augments Last Words, Cull, Recycling Initiative and Hostile Takeover. The fight must hand the shop those facts.
 13. **"Created"** must be set on every Unit summoned in combat, for Assault Mainframe.
@@ -95,7 +95,6 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Personal Trainer | Human | restat | as is, new data |
 | Intrepid Initiate | Human | restat | as is, new data |
 | The Trickster | Human | restat | as is, new data |
-| Duplicating Felinors | Felinor | restat | as is |
 | 𓃠 | Felinor | rewrite | none needed |
 | Felinor Forager | Felinor | rewrite | NEW |
 | Plagiarized: Scrap Prototype | Plagiarized | rewrite | NEW |
@@ -116,6 +115,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Arg Arg Defender | Human | as printed | as is |
 | Knife Juggler | Human | restat | as is |
 | Cosplayer | Human, Felinor | restat | as is |
+| Duplicating Felinors | Felinor | restat | as is |
 | Right-Hand Felinor | Felinor | restat | as is, new data |
 | Tubbs | Felinor | restat | as is, new data |
 | Felinor Containment Chamber | Felinor, Fleet | restat | as is |

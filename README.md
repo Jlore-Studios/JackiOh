@@ -2,7 +2,9 @@
 
 A 1v1 card game: Hearthstone-style mana, combat and keywords played on Yu-Gi-Oh-style lanes with
 a hidden trap backrow. Games are short: 25-card decks with no duplicates, 5 max mana, 30 health
-and a 30-turn cap. Every card has a stronger Radiant form. A pure, seeded rules engine runs every
+and a 60-turn cap. Every card has a stronger Radiant form. Battlegrounds, a mode for up to eight
+players built on the same cards ([spec §18](spec/18-battlegrounds.md)), is a main mode beside the
+duel; it opens only where the server has it switched on. A pure, seeded rules engine runs every
 match, so any game replays exactly from its seed and action log. You can play a friend on
 one screen, play online, or practice against the AI.
 

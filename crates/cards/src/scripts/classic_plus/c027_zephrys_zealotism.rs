@@ -94,7 +94,7 @@ mod tests {
         if radiant {
             options["radiant"] = json!(true);
         }
-        subsystems::deal_perfect_hand(&resolving_state(setup), P1, json_as(options))
+        subsystems::deal_perfect_hand(&resolving_state(setup), P1, json_as(options), usize::MAX)
     }
 
     /// R767000: the ranking before #7407 dealt from, dead cards and all.

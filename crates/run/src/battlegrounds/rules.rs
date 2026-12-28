@@ -860,7 +860,7 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
         .hand
         .iter()
         .chain(own.board.iter().flatten())
-        .any(|card| card.id == id && !card.radiant && !card.created);
+        .any(|card| card.id == id && !card.radiant);
     copy || content.units.get(id).is_some_and(|unit| {
         BgTribe::expand(&unit.tribes)
             .iter()

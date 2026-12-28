@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import {
   ACTIVITY_JUST_CLOSED_MS,
   ACTIVITY_LOG_EVERY_MS,
+  ANSWER_STALL_MS,
   Activity,
   activityCause,
   isPersonCause,
@@ -299,6 +300,95 @@ describe("track", () => {
     expect(activity.size).toBe(0);
   });
 
+  /** A body of `pieces`, saying whether it was cancelled. */
+  function pieces(count: number): { body: ReadableStream<Uint8Array>; cancelled: () => boolean } {
+    let left = count;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (left-- > 0) controller.enqueue(new Uint8Array([left]));
+        else controller.close();
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    return { body, cancelled: () => cancelled };
+  }
+
+  it("#10000 cancels an answer nobody reads for ANSWER_STALL_MS, at its start or part way", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (const read of [0, 1]) {
+        const activity = new Activity(Date.now, recorder().log);
+        const { body, cancelled } = pieces(3);
+        const answer = track(activity, activity.begin("api"), null, new Response(body), FAKE_SOCKETS);
+        const reader = answer.body?.getReader();
+        for (let i = 0; i < read; i++) expect((await reader?.read())?.done).toBe(false);
+
+        vi.advanceTimersByTime(ANSWER_STALL_MS - 1);
+        await settle();
+        expect([activity.size, cancelled()]).toEqual([1, false]);
+        vi.advanceTimersByTime(1);
+        await settle();
+        expect([activity.size, cancelled()]).toEqual([0, true]);
+        await expect(reader?.read()).rejects.toThrow("left unread");
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#10000 starts the wait over with each piece, and never waits on a slow server", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const activity = new Activity(Date.now, recorder().log);
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+      const server = writable.getWriter();
+      const answer = track(activity, activity.begin("api"), null, new Response(readable), FAKE_SOCKETS);
+      const reader = answer.body?.getReader();
+      for (let i = 0; i < 3; i++) {
+        vi.advanceTimersByTime(ANSWER_STALL_MS - 1);
+        const asked = reader?.read();
+        await settle();
+        vi.advanceTimersByTime(ANSWER_STALL_MS * 2);
+        void server.write(new Uint8Array([i]));
+        expect(await asked).toEqual({ done: false, value: new Uint8Array([i]) });
+      }
+      void server.close();
+      expect((await reader?.read())?.done).toBe(true);
+      expect(activity.size).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("#10000 cancels the server's answer when its client aborts, before or after it came", async () => {
+    for (const early of [true, false]) {
+      const activity = new Activity(Date.now, recorder().log);
+      const client = new AbortController();
+      const { body, cancelled } = pieces(3);
+      if (early) client.abort();
+      track(activity, activity.begin("api"), client.signal, new Response(body), FAKE_SOCKETS);
+      client.abort();
+      await settle();
+      expect([activity.size, cancelled()]).toEqual([0, true]);
+    }
+  });
+
+  it("#10000 hands on a failure of the server's answer, and counts it over", async () => {
+    const activity = new Activity(Date.now, recorder().log);
+    const body = new ReadableStream<Uint8Array>({
+      pull() {
+        throw new Error("server went away");
+      },
+    });
+    const answer = track(activity, activity.begin("api"), null, new Response(body), FAKE_SOCKETS);
+    await expect(answer.text()).rejects.toThrow("server went away");
+    expect(activity.size).toBe(0);
+  });
+
   it("ends an answer with no body at once, and hands it on as it is", () => {
     const activity = new Activity(Date.now, recorder().log);
     const empty = new Response(null, { status: 204 });
@@ -415,6 +505,25 @@ describe("the container sleeps SLEEP_AFTER after the last client request", () =>
       expect.arrayContaining(["api", "next-due"]),
     );
     expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: SLEEP_AFTER_MS / 1000, open: 0, causes: {} }]);
+  });
+
+  it("#10000 after an answer its client left unread, once the wait for a reader is over", async () => {
+    const { server, library, ctx } = await sleepingServer();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date("2026-12-08T12:00:00Z"));
+    // Held, never read nor cancelled, and no abort says so: what the object sees of some clients that hang up.
+    const abandoned = await server.fetch(new Request("https://jackioh.com/api/stats/cards"));
+    await settle();
+    expect(library.inflightRequests).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(ANSWER_STALL_MS);
+    await settle();
+    expect(library.inflightRequests).toBe(0);
+    const given = Date.now();
+    await waitFor(library, SLEEP_AFTER_MS);
+    expect(ctx.container.running).toBe(false);
+    expect(library.stops).toEqual([given + SLEEP_AFTER_MS]);
+    expect(abandoned.status).toBe(200);
   });
 
   it("#6076 after the object's own asks, each left unread: the image check, the hourly sweep and a refresh", async () => {

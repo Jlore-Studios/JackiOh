@@ -1,8 +1,14 @@
-// The colors of the heroes who are no portrait of the card game, in the shape of its own six (`emotes/portraitLook.ts`).
+// Every hero's colors in the portraits' frame (`emotes/PortraitArt.tsx`). The first six are the card game's own.
 
-import type { PortraitLook } from "../emotes/portraitLook.ts";
+import { PORTRAIT_LOOKS, type PortraitLook } from "../emotes/portraitLook.ts";
 
 export const HERO_LOOKS: Readonly<Record<string, PortraitLook>> = {
+  "bg-hero-mr-vanilla": PORTRAIT_LOOKS.vanilla,
+  "bg-hero-gary": PORTRAIT_LOOKS.gary,
+  "bg-hero-tempo-timmy": PORTRAIT_LOOKS.timmy,
+  "bg-hero-big-d-fender": PORTRAIT_LOOKS.dfender,
+  "bg-hero-the-felinors": PORTRAIT_LOOKS.felinors,
+  "bg-hero-jlockeed-shredder-10": PORTRAIT_LOOKS.shredder,
   "bg-hero-ky": { ground: ["#8c7bff", "#170f45"], light: "#dcd6ff", rim: "#b3a6ff", mote: "#f0edff" },
   "bg-hero-yile": { ground: ["#4df0e0", "#06343f"], light: "#d5fffa", rim: "#7ff7ea", mote: "#e9fffc" },
   "bg-hero-silly-silas": { ground: ["#c6f24d", "#2c3a08"], light: "#f5ffd0", rim: "#dcff7a", mote: "#faffe6" },
