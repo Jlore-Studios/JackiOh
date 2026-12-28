@@ -38181,18 +38181,26 @@
       "taken_asks": []
     },
     "9803": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-28T05:17:52Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-28T05:18:11Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:98cf695f-1798435127",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T05:19:21Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "9804": {
       "owner": "muse-4",
@@ -38202,9 +38210,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T05:16:19Z",
+    "at": "2026-12-28T05:19:21Z",
     "url": "",
-    "what": "suggestions (rules) on muse-2"
+    "what": "build #9803 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-28T05:09:42Z",
