@@ -42081,6 +42081,13 @@
     "9891": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T12:42:56Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no hard line holds: line 2 covers the AI's decisions or search, and this changes only a gate's timing ceiling and its comment in crates/ai/src/config.rs, which no decision reads"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
