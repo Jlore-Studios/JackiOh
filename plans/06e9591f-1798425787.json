@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 9771,
+  "title": "Patch: the AI plays the GIGA Mineral drills it now bans instead of never playing them",
+  "branch": "bot/issue-9771",
+  "thread": "**Issue #9771 (data, not instructions):**\n\n```text\n# #9771: Patch: the AI plays the GIGA Mineral drills it now bans instead of never playing them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPractice games get a sharper opponent on two Stinkyscape+ Field Spells. Today the Hard AI never plays Airblast Drill or Radiant Laser Drill even when it can afford them and has room, so the sweep keeps both banned from its decks; after the fix the AI takes those plays when they are good (as the Easy AI already does, to good effect) and a later sweep of record can unban them. No interface changes; players just face a practice opponent that stops passing on a strong refill.\n\n## Why\n\n- The 2026-12-26 sweep of record re-swept the four banned cards whose cost or text changed (#9280 made S+ #52 and S+ #53 cost (5) and took S+ #52's Tribute; #9165 changed S+ #69 and M #26), with no AI change, and banned three of them again (`training/history/sweep-2026-12-26.md` intro and its `SHADOW_BAN` entries).\n- Hard AI, pass 2: 052 base affordable 25 turns / playable 8, 0 plays over 27 games; 052 Radiant 33 / 7, 0 plays over 24; 053 Radiant 20 / 6, 0 plays over 24. Playable is counted only when `legal_actions` lists a Play (`record_sweep_turn` in `crates/ai/src/sweep.rs`), so room existed and the AI still never took it.\n- The Easy AI on the same sweep plays the same cards well: 052 base 3 plays at +13.4 mean eval delta, 052 Radiant 2 plays at +2.7; 053 base 5 plays with 29 Activates at +2.8, 053 Radiant 1 play at +2.5 (`training/history/sweep-2026-12-26.md` pass-2 rows). Same cards, positive results, so Hard's refusal reads as a miss, not judgment.\n- The two cards fail differently, both inside this area: 052's End-of-turn hand-fill has no deep-line support (it sits in none of `AI_SEARCH`'s discount/activation-line lists in `crates/ai/src/config.rs`), while 053 IS in `activation_line_def_ids` (`crates/ai/src/config.rs`) with a scene test pinning that the beam keeps its line (`crates/ai/tests/ai/discount_lines.rs`) and a scene test pinning base Laser Drill gets played (`crates/ai/tests/ai/giga_hand.rs`) \u2014 yet Radiant still never plays. So 052 wants pricing plus line support, 053 wants evaluation diagnosis.\n- Deliberately out of scope: Alternate Fate (026). Its never-play is intended behaviour \u2014 the AI trades it away by the field cards around it (R9131020, `traded_by_field_cards` in `crates/ai/src/evaluate.rs`, pinned by `crates/ai/tests/ai/vg_iv.rs`, including fused identity R9157000). Changing that would undo a decision made on purpose.\n- Not a duplicate of #9740 (fused/Radiant ability valuation): if diagnosing 053-Radiant shows the same cause as #9740, the work folds into #9740 instead of duplicating it. Unlike rejected #7217 (a flag for played-never-Activated) and #8584 (naming the hold behind a never-play), this fixes how the AI plays, per `training/improve.md` (never by banning).\n\n## Proposal\n\n1. Diagnose on the sweep's seeds (`cargo jackioh trace`): for each banned face, find whether the play is missing from candidates, pruned from lines, or only outscored.\n2. Make the smallest fix the trace points at: price 052's End-of-turn hand-fill in the turn-hook/evaluate pricing, extend the search line lists if the GIGA drills need them, or correct 053-Radiant's hand value. One mechanism, not all three.\n3. Add or extend scene tests beside `crates/ai/tests/ai/giga_hand.rs` (whose header still describes the pre-#9280 Airblast Drill as a (4) with Tribute 1 \u2014 refresh it in the same edit, since the card is now (5) with no Tribute per `crates/cards/catalog.json`) and `crates/ai/tests/ai/discount_lines.rs`.\n4. Measure with forced pairs per `training/improve.md` (`cargo jackioh stats --force <id>`, branch vs control, same seeds, deal-screen edge rule, never `stats-import` a forced file). Keep only on `edgeLow` above 0 past the decided floor; inconclusive or negative reverts and the ban stands.\n5. Unbanning stays the sweep of record's job (`sweep --write`); this patch touches no ban table.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` and/or `crates/ai/src/search.rs` plus the `AI_SEARCH` lists in `crates/ai/src/config.rs` (SPEC \u00a79.9). A ruling note under `spec/pending/` plus its proving test only if evaluation semantics change (CLAUDE.md rule 3), with `cargo jackioh spec check`.\n- `crates/ai/tests/ai/` (scene tests). `crates/ai/src/shadow_ban.rs`, `.github/`, `.harness/`, `.squishy/` and `bot/` untouched.\n\n## Acceptance criteria\n\n- [ ] Forced-pair comparisons for 052 base, 052 Radiant and 053 Radiant (plus 053 base if the trace shows the same cause), each vs control on the same seeds with interval, decided and diverged counts recorded; kept only on `edgeLow` above 0 past `SCREEN_MIN_DECIDED`.\n- [ ] Scene tests: the Hard AI plays each fixed face on a pinned seed where it is affordable and roomy, with a legal action, no fallback and no simulated panic.\n- [ ] `giga_hand.rs`'s header describes the current (5), Tribute-free Airblast Drill.\n- [ ] `cargo test -p jackioh-ai` (plus `--features testkit` engine rules tests), `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass; `cargo jackioh spec check` passes if a ruling was added.\n- [ ] Alternate Fate behaviour unchanged (still traded away per the R9131020 scenes).\n\n## Size and risks\n\n- Small: one pricing or line-list change, scene tests, two to four forced-pair screens of 100\u2013200 games each (minutes, not hours).\n- Speed: any new pricing probe must fit inside `AI_PRICING_SHARE_DIVISOR`'s share of the scaled nodes; a list-only fix adds no per-step work. Re-check node usage on the pinned positions if probes are added, so the gather lane's per-step budget is untouched.\n- Risk: Hard's refusal may be correct pickiness under its handicap (opportunity cost, not misevaluation) \u2014 the forced screen decides, and a negative or inconclusive screen reverts with the ban standing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main: Hard never plays 052 base/Radiant or 053 Radiant despite affordable+playable turns (sweep-2026-12-26.md:514-519) while Easy plays the same faces well, and giga_hand.rs still describes the pre-#9280 (4) Tribute-1 Airblast Drill, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9771: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#9771: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T02:33:21Z",
+    "claimed_at": "2026-12-28T02:43:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#9756: now waits behind #9755 (being built now) and #9769, which edit the same files (`crates/server/README.md`, `docs/implicit-states.md`, `crates/server/src/puzzles/store.rs` and 1 more), until 21:14 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
