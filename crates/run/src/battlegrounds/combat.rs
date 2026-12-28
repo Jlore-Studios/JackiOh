@@ -210,6 +210,9 @@ pub struct CombatResult {
     pub first: PlayerId,
     /// The attacks declared, a Windfury's second counted.
     pub attacks: usize,
+    /// The other steps after both starts of combat, and the opening Spells: its thaws, launches and Burns.
+    #[serde(default)]
+    pub others: usize,
     pub survivors: PerPlayer<Vec<Survivor>>,
     /// `hash_state` of the final board, for a client to check its own fight by.
     pub hash: String,
@@ -355,6 +358,8 @@ struct Fight<'a> {
     thaws: usize,
     /// Every step that is no attack, a thaw among them.
     others: usize,
+    /// Those of them that are a side's start of combat.
+    starts: usize,
 }
 
 impl Fight<'_> {
@@ -446,6 +451,7 @@ impl Fight<'_> {
             }
             if start_side(&mut self.state, player).is_ok() {
                 self.stepped();
+                self.starts += 1;
             }
         }
         let mut last: PerPlayer<Option<Place>> = PerPlayer::default();
@@ -530,9 +536,10 @@ pub(super) fn fight_out(
         attacks: 0,
         thaws: 0,
         others: 0,
+        starts: 0,
     };
     let end = fight.run();
-    let (state, attacks) = (fight.state, fight.attacks);
+    let (state, attacks, others) = (fight.state, fight.attacks, fight.others - fight.starts);
 
     let survivors = PLAYER_IDS.map(|player| survivors_of(&state, player, &ids));
     let winner = match (end, survivors[0].is_empty(), survivors[1].is_empty()) {
@@ -546,6 +553,7 @@ pub(super) fn fight_out(
         end,
         first,
         attacks,
+        others,
         survivors: PerPlayer::new(ours, theirs),
         hash: hash_state(&state),
     })

@@ -39,11 +39,10 @@ function handed(views: readonly PlayerView[]): GameEvent[][] {
 }
 
 /** What the host's clock gives `fight` (`BgFacts::of`, crates/shared/src/host/battlegrounds.rs), its longest time aside. */
-function clockOf({ input, result }: Parameters<typeof playbackOf>[0]): number {
+function clockOf({ result }: Parameters<typeof playbackOf>[0]): number {
   const { BG_PLAYBACK_LEAD_MS: lead, BG_PLAYBACK_ATTACK_MS: attack } = practiceConstants() as unknown as Record<string, number>;
   if (lead === undefined || attack === undefined) throw new Error("no clock");
-  const spells = (input.p1.opening ?? []).length + (input.p2.opening ?? []).length;
-  return lead + attack * (result.attacks + spells);
+  return lead + attack * (result.attacks + result.others);
 }
 
 /** The attacks the fight's turns made, which the result counts, or those a card's text forced, which it does not. */
@@ -233,7 +232,7 @@ describe("the playback of a fight", () => {
     expect(JSON.stringify(views[0])).not.toMatch(/battlegrounds-0(?:59|60)/u);
   });
 
-  it("R9254000 a fight that opens with Spells and is soon over still shows each step for a second", () => {
+  it("R9254008 a fight that opens with Spells and is soon over still shows each step for a second", () => {
     const side = {
       units: [1, 2, 3].map((lane) => ({ card: VANILLA, lane, stats: { attack: 1, health: 1 } })),
       opening: [{ card: "battlegrounds-060" }, { card: "battlegrounds-060" }],

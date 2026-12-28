@@ -35,7 +35,7 @@ fn table(people: usize, bots: usize) -> Table {
         phase: BgPhase::Hero,
         pace: BgPace::Normal,
         seats: dealt.iter().map(|person| BgSeatFacts { alive: true, ready: false, bot: !person }).collect(),
-        attacks: 0,
+        steps: 0,
     };
     let mut table = Table {
         host: BgHost::new(&dealt, facts.clone()),
@@ -111,15 +111,14 @@ impl Table {
     }
 }
 
-/// A fight of `attacks` attacks whose sides open with `spells` Spells.
-fn fight(attacks: usize, spells: [usize; 2]) -> BgFight {
-    let side =
-        |count: usize| json!({ "units": [], "opening": vec![json!({ "card": "battlegrounds-059" }); count] });
+/// A fight of `attacks` attacks and `others` other steps.
+fn fight(attacks: usize, others: usize) -> BgFight {
+    let side = json!({ "units": [] });
     let fight = json!({
         "pair": {},
-        "input": { "seed": "", "p1": side(spells[0]), "p2": side(spells[1]) },
+        "input": { "seed": "", "p1": side, "p2": side },
         "result": {
-            "winner": "draw", "end": "wiped", "first": "p1", "attacks": attacks,
+            "winner": "draw", "end": "wiped", "first": "p1", "attacks": attacks, "others": others,
             "survivors": { "p1": [], "p2": [] }, "hash": "",
         },
         "damage": 0, "fell": [[], []], "deaths": [0, 0],
@@ -128,15 +127,15 @@ fn fight(attacks: usize, spells: [usize; 2]) -> BgFight {
 }
 
 #[test]
-fn r9254000_an_opening_spell_has_an_attacks_time_on_the_clock() {
-    for (fights, counted) in [
-        (vec![fight(3, [0, 0])], 3),
-        (vec![fight(3, [2, 1])], 6),
-        (vec![fight(3, [2, 1]), fight(5, [0, 0])], 6),
-        (vec![fight(3, [2, 1]), fight(7, [0, 0])], 7),
+fn r9254008_each_step_of_the_longest_fight_has_its_time_on_the_clock() {
+    for (fights, steps) in [
+        (vec![], 0),
+        (vec![fight(3, 0)], 3),
+        (vec![fight(3, 3), fight(5, 0)], 6),
+        (vec![fight(3, 3), fight(7, 0)], 7),
     ] {
         let state = BgState { fights, ..BgState::default() };
-        assert_eq!(BgFacts::of(&state).attacks, counted);
+        assert_eq!(BgFacts::of(&state).steps, steps);
     }
 }
 
@@ -147,7 +146,7 @@ fn r9256000_each_phase_ends_on_its_clock() {
     table.told(|facts| facts.seats[1].ready = true);
     let augment = BG_AUGMENT_ROUNDS[0];
     let long = BG_COMBAT_SECONDS_MAX;
-    for (round, phase, attacks, ms) in [
+    for (round, phase, steps, ms) in [
         (0, BgPhase::Hero, 0, seconds(BG_HERO_SECONDS)),
         (1, BgPhase::Shop, 0, seconds(bg_shop_seconds(1, BgPace::Normal))),
         (1, BgPhase::Combat, 0, BG_PLAYBACK_LEAD_MS),
@@ -157,7 +156,7 @@ fn r9256000_each_phase_ends_on_its_clock() {
         (augment, BgPhase::Combat, 1_000, seconds(long)),
     ] {
         if round > 0 {
-            table.facts.attacks = attacks;
+            table.facts.steps = steps;
             table.phase(round, phase);
         }
         assert_eq!(table.host.deadline(), Some(table.now + ms), "{phase:?} {round}");

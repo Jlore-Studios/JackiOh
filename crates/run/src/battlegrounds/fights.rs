@@ -90,6 +90,7 @@ fn unplayed() -> Resolved {
             end: CombatEnd::Stuck,
             first: PlayerId::P1,
             attacks: 0,
+            others: 0,
             survivors: PerPlayer::new(Vec::new(), Vec::new()),
             hash: String::new(),
         },

@@ -559,6 +559,7 @@ fn r9254008_a_fight_that_only_burns_ends_as_the_attack_cap_does() {
     );
     // The board as it is made, then every step there may be, each side's start of combat among them.
     assert_eq!(steps, 1 + BG_OTHER_STEP_CAP);
+    assert_eq!(result.others, BG_OTHER_STEP_CAP - 2);
 }
 
 /// The Spells a side opens with count as well.
