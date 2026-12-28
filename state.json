@@ -42529,6 +42529,13 @@
     "9906": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T13:23:57Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: a two-file web overlay fix, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
