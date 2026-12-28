@@ -1308,6 +1308,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::stats::post_refresh),
     ),
+    // R9898000: the staff's hidden mark on a synthetic account.
+    (
+        "POST",
+        "/api/dev/synthetic",
+        AuthLevel::Active,
+        h!(api::dev::synthetic),
+    ),
     // B52, before `GET /api/replays/:matchId`, which would read `shared` as an id.
     (
         "GET",

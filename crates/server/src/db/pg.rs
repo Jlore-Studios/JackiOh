@@ -43,8 +43,8 @@ use crate::auth::is_uuid;
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
     CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS, POOL_MAX_DEFAULT,
-    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, POOL_WAIT_WARN_EVERY_MS, POOL_WAIT_WARN_MS,
-    RANKED_LOCK_TIMEOUT_MS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START,
+    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, POOL_ROUND_TRIP_PINGS, POOL_WAIT_WARN_EVERY_MS,
+    POOL_WAIT_WARN_MS, RANKED_LOCK_TIMEOUT_MS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START,
     USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
@@ -1886,12 +1886,35 @@ pub async fn heartbeat_tick(pool: &PgPool) -> usize {
 }
 
 /// Keeps the warm connections open in a quiet spell, a beat every `POOL_HEARTBEAT_MS`, so the next request
-/// neither reconnects nor pings. `app::serve` runs it as the `db.heartbeat` loop.
+/// neither reconnects nor pings. `app::serve` runs it as the `db.heartbeat` loop. Its first beat with an idle
+/// connection logs `db.round_trip`.
 pub async fn heartbeat(pool: PgPool) {
+    let mut told = false;
     loop {
         tokio::time::sleep(millis(POOL_HEARTBEAT_MS)).await;
         heartbeat_tick(&pool).await;
+        if !told && let Some(median) = round_trip(&pool).await {
+            tracing::info!(event = "db.round_trip", medianMs = median.as_secs_f64() * 1_000.0);
+            told = true;
+        }
     }
+}
+
+/// How long the database takes to answer a ping: the median of `POOL_ROUND_TRIP_PINGS` on one idle connection.
+/// `None` with none idle, or when it stops answering.
+pub async fn round_trip(pool: &PgPool) -> Option<Duration> {
+    let mut conn = pool.try_acquire()?;
+    let mut took = Vec::with_capacity(POOL_ROUND_TRIP_PINGS);
+    for _ in 0..POOL_ROUND_TRIP_PINGS {
+        let asked = tokio::time::Instant::now();
+        let Ok(Ok(())) = tokio::time::timeout(millis(POOL_HEARTBEAT_MS), conn.ping()).await else {
+            conn.close_on_drop();
+            return None;
+        };
+        took.push(asked.elapsed());
+    }
+    took.sort_unstable();
+    took.get(took.len() / 2).copied()
 }
 
 pub async fn close(pool: &PgPool) {

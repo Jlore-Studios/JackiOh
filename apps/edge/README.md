@@ -129,8 +129,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   arrival (`Activity.personArrivedSince`).
 - **It keeps a summary for the studio's staff dashboard** (R9833000, #9833). Right after `/daily-next` as
   the server goes to sleep, and after each hourly sweep, the object asks `/dashboard-summary`
-  (`DASHBOARD_SUMMARY_PATH`, bounded by `SUMMARY_TIMEOUT_MS`): the figures by day and how many people have
-  accounts, counts alone. It keeps the answer's text under `SUMMARY_KEY`, and an unreadable answer leaves
+  (`DASHBOARD_SUMMARY_PATH`, bounded by `SUMMARY_TIMEOUT_MS`): the figures by day, how many people have
+  accounts and the newest accounts by username (R9898000). It keeps the answer's text under `SUMMARY_KEY`, and an unreadable answer leaves
   the last one. The `Dashboard` entrypoint's one method, `summary()`, answers that copy or null without
   the container, to a Worker of the same account that binds it. The studio's dashboard is that Worker, in
   a repository of its own, so nothing here binds it: ask before renaming or removing either

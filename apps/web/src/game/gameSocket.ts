@@ -29,6 +29,7 @@ import {
   letGo,
   nextNonce,
   pageWake,
+  shouldKeepSettledError,
   socketsFull,
   unconfirmedPatch,
   type SocketFactory,
@@ -247,6 +248,9 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
         // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
         // down: the first move may have landed, and the warning stays until an answer or a live send.
         if (pending.unanswered !== null || state().error === ACTION_UNCONFIRMED_ERROR) return;
+        // R9862000: a settled refusal or a taken seat keeps its own wording; a tap there writes nothing.
+        const shown = state();
+        if (shouldKeepSettledError(shown.connection, shown.errorCode)) return;
         // An intent formed against an older view is not replayed later.
         patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;

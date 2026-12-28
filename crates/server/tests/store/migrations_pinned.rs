@@ -150,6 +150,7 @@ const PINNED: &[(&str, &str)] = &[
     ("0137_battlegrounds_ranked.sql", "b7cca373"),
     ("0138_retire_short_puzzles.sql", "89b6cbb9"),
     ("0139_battlegrounds_stats.sql", "23773250"),
+    ("0140_synthetic_accounts.sql", "82424ac1"),
 ];
 
 /// `PINNED[name]`.

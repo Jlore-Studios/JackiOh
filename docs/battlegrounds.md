@@ -3,8 +3,8 @@
 2026-12-25 · written from the owner's request and answers of the same day (squishy-squooby)
 
 > **Status: the plan of record** (tracker #9248, part 1 #9249). The rules are spec §18 (`spec/18-battlegrounds.md`); where this plan and
-> the spec disagree, the spec wins and this file is the bug. A number marked _strawman_ is a named constant to
-> be tuned (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`). The tracker lists the parts.
+> the spec disagree, the spec wins and this file is the bug. The mode's numbers are named constants
+> (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`), tuned over simulated lobbies (BG3). The tracker lists the parts.
 
 ## Contents
 
@@ -69,7 +69,7 @@ Read into those, and open to a veto:
 
 ## BG2. The round
 
-| | Strawman |
+| | |
 | --- | --- |
 | Hero pick | 30 s |
 | Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
@@ -122,7 +122,7 @@ The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battleg
 
 **Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
 `bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
-vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, heal, …). Units, tavern
+vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, gain Armor, …). Units, tavern
 spells, hero powers and augments all use the same vocabulary.
 
 ## BG5. The backrow
@@ -139,7 +139,7 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   a Unit attacked, a Unit dying (the first, the Nth, the last), combat starting, damage. Hearthstone's own
   secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination: none touches
   Health or Armor. Two pay their player in the shop after the combat (Shadowstep, Insurance Fraud).
-- One Trap of each name at a time.
+- One Trap or Field Trap of each name at a time. A Trap armed in secret does not count, since a refusal would name it.
 
 ## BG6. Tavern spells
 
@@ -161,7 +161,7 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
   you have seen never comes back in that game.
 - Three tiers, **Silver, Gold, Prismatic**. One sequence of three tiers is drawn a game and is the same for the
   whole lobby, so nobody loses to luck of the tier; the options differ per player.
-- Strawman weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
+- Weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
 - An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
@@ -227,7 +227,7 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 ## BG13. Custom lobbies
 
 - A code and a link, as other lobbies have. The host picks the number of seats (2 to 8), fills any of them with bots of a strength they
-  choose, and sets the shop time (normal, slow at 150% or fast at 60%, both _strawmen_). One person and seven bots is a practice game.
+  choose, and sets the shop time (normal, slow at 150% or fast at 60%). One person and seven bots is a practice game.
 - Everyone presses Ready and the host starts. A host who leaves hands the role to whoever has been there longest. After the game the
   lobby is open again. Its bots say they are bots.
 - Unrated, unpaid and out of the public statistics.
@@ -267,13 +267,26 @@ deploy resumes it from there; if the new build no longer has a card it holds, th
 
 `BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
 `LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
-Opening production is a part of its own, and it waits for the owner's word. It is two things in one change: that line, and the Terms'
-"AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms' version moved. A
-scan fails the line without the words (R9257005).
+Opening production is a part of its own, and it waits for the owner's word. It is four things in one change:
+
+1. That line, turned `on`.
+2. The Terms' "AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms'
+   version moved. A scan fails the line without the words (R9257005).
+3. The patch note, moved from `crates/cards/patches/held/battlegrounds.json` to `crates/cards/patches/pending/`. It waits there because
+   `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
+4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
+
+Before it, on staging: measure the server's real delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts. The load
+test ran on guesses, and a ranked game's end is some 300 round trips one after another (R9258005), which its last two players
+wait out before they see their places: 1.0 s at 3 ms, 4.1 s at 12 ms, and 6.7 s at the 22 ms that a boot of production's old database
+came to at most. If the measured delay times 300 is over 2 s, fewer round trips come before the opening: in the transaction that ends the
+game (`crates/server/src/battlegrounds/records.rs`), one statement of many rows for the ratings, the statistics and the pay each, in place
+of one statement a row.
 
 ## BG18. The parts
 
-The night bot builds each part as its own pull request into `main`; a part names what it waits for ("Blocked by #n"). The tracker holds the list.
+Each part is its own pull request into `main` and names what it waits for ("Blocked by #n"). The night bot and a Claude session's agents built
+them. The tracker holds the list.
 
 ## BG19. Out of scope
 

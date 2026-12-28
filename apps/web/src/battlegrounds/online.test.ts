@@ -209,6 +209,17 @@ describe("a dropped socket", () => {
     expect(other.game.snapshot().table?.refusal?.text).toBe(NOT_CONNECTED_ERROR);
     expect(RECONNECT_DELAYS_MS.length).toBeGreaterThan(1);
   });
+
+  it("R9862000 a move pressed while down after a refused one is a new refusal, since the shop may have put the first away", () => {
+    const h = inGame(phased("shop"));
+    h.game.act({ type: "refresh", round: 1 });
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "Not enough gold.", nonce: h.socket().frames().at(-1)?.["nonce"] });
+    const first = must(h.game.snapshot().table?.refusal, "the refused move");
+    h.socket().drop();
+    expect(h.game.snapshot().table?.refusal, "a drop says nothing new").toBe(first);
+    h.game.act({ type: "refresh", round: 1 });
+    expect(h.game.snapshot().table?.refusal).toEqual({ text: NOT_CONNECTED_ERROR, count: first.count + 1 });
+  });
 });
 
 describe("a socket the server closes for good", () => {

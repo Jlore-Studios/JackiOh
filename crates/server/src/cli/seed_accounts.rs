@@ -135,7 +135,7 @@ fn fixture_username(index: i64) -> String {
 }
 
 /// R1435: gives the `index`-th seeded account its fixed username, `Fixture<index>` bare, with the
-/// prompt after activation answered and no cooldown running. A second run writes the same name over
+/// prompt after activation answered and no cooldown running, and marks it synthetic (R9898000). A second run writes the same name over
 /// itself. The key is written under the lock every claim of it takes (`db::pg::USERNAME_LOCK_SQL`, R1434);
 /// if another account holds the name bare, the unique index refuses the write and the seed stops.
 pub async fn name_seeded_account(client: &mut PgConnection, profile_id: &str, index: i64) -> Result<()> {
@@ -148,7 +148,7 @@ pub async fn name_seeded_account(client: &mut PgConnection, profile_id: &str, in
         .await?;
     sqlx::query(
         "update public.profiles set username_base = $2, username_key = $3, username_tag = null, \
-         username_changed_at = null, username_prompted = true where id = $1",
+         username_changed_at = null, username_prompted = true, synthetic = true where id = $1",
     )
     .bind(uuid_of(profile_id)?)
     .bind(&username)
