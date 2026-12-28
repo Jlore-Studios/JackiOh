@@ -40617,7 +40617,7 @@
       "verdict_rounds": 1
     },
     "9861": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "audit_waits": "f72e3a48c877fe04139bf55150c9ae99c3f9c5e5",
@@ -40650,7 +40650,7 @@
           "where": "apps/edge/src/roblox.ts:97"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-4",
@@ -40659,7 +40659,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52279905402",
+      "run_id": "pending:a6f2230d-1798456388",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -40679,7 +40679,7 @@
         "run": "52273306022"
       },
       "source": "cross-review",
-      "started_at": "2026-12-28T10:53:36Z",
+      "started_at": "2026-12-28T11:13:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -41966,9 +41966,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T11:12:51Z",
+    "at": "2026-12-28T11:13:38Z",
     "url": "",
-    "what": "review #9883 on claude-8"
+    "what": "revise #9861 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-28T10:50:09Z",
