@@ -2811,6 +2811,17 @@ describe("R9324004 the Roblox profile", () => {
     expect((await worker.fetch(new Request(url), site(""), REQUEST_CTX)).status).toBe(404);
     expect(get).not.toHaveBeenCalled();
   });
+
+  it("runs to its end though the caller hangs up, so the call still counts against its address", async () => {
+    const waitUntil = vi.fn<(promise: Promise<unknown>) => void>();
+    const env = { AMPLIFY_BACKEND_URL: "https://backend.example.test", ENGINE_SECRET_KEY: "a key" } as unknown as Env;
+    const answer = await worker.fetch(new Request(`https://jackioh.com${ROBLOX_PROFILE_PATH}`), env, {
+      waitUntil,
+      passThroughOnException: vi.fn(),
+    } as unknown as ExecutionContext);
+    expect(waitUntil).toHaveBeenCalledOnce();
+    expect(await waitUntil.mock.calls[0]?.[0]).toBe(answer);
+  });
 });
 
 describe("R9600000 the visitor's country", () => {

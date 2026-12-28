@@ -13,7 +13,8 @@ export const ROBLOX_TIMEOUT_MS = 10_000;
 /**
  * How many tokens Roblox may refuse from one address in `ROBLOX_PROFILE_WINDOW_MS` before the address waits.
  * Only refusals count: Amplify asks for every player from its own few addresses, always with a token Roblox
- * just issued, so a limit on all of an address's calls would refuse real sign-ins.
+ * just issued, so a limit on all of an address's calls would refuse real sign-ins. A call Roblox has yet to
+ * answer holds a place among them until it does, or calls sent at once would all pass before one counted.
  */
 export const ROBLOX_PROFILE_REFUSALS_PER_ADDRESS = 10;
 /** How many times one token may have the Worker ask Roblox in `ROBLOX_PROFILE_WINDOW_MS`. A sign-in asks once. */
@@ -24,6 +25,8 @@ export const ROBLOX_PROFILE_WINDOW_MS = 10 * 60 * 1000;
 /** Each key's hits, oldest first, with the key hit longest ago first. Best-effort: each isolate counts its own. */
 type Hits = Map<string, number[]>;
 const refusalsByAddress: Hits = new Map();
+/** How many calls from each address Roblox has yet to answer. */
+const askingByAddress = new Map<string, number>();
 /** Keyed by the token's hash, never the token. It holds counts alone, never an answer. */
 const callsByToken: Hits = new Map();
 
@@ -73,6 +76,25 @@ function waitMs(hits: Hits, key: string, limit: number, now: number): number {
   return blocking === undefined ? 0 : Math.max(0, blocking + ROBLOX_PROFILE_WINDOW_MS - now);
 }
 
+/** How long `address` waits: for its refusals to leave the window, or for the calls that hold its last places. */
+function addressWaitMs(address: string, now: number): number {
+  const wait = waitMs(refusalsByAddress, address, ROBLOX_PROFILE_REFUSALS_PER_ADDRESS, now);
+  if (wait > 0) return wait;
+  const places = ROBLOX_PROFILE_REFUSALS_PER_ADDRESS - (askingByAddress.get(address) ?? 0);
+  // Every call in flight is over by its timeout.
+  return places <= 0 || waitMs(refusalsByAddress, address, places, now) > 0 ? ROBLOX_TIMEOUT_MS : 0;
+}
+
+function holdPlace(address: string): void {
+  askingByAddress.set(address, (askingByAddress.get(address) ?? 0) + 1);
+}
+
+function releasePlace(address: string): void {
+  const left = (askingByAddress.get(address) ?? 0) - 1;
+  if (left > 0) askingByAddress.set(address, left);
+  else askingByAddress.delete(address);
+}
+
 function rateLimited(wait: number): Response {
   const refusal = answer({ error: "rate_limited" }, 429);
   // Whole seconds, rounded up, like the server's R192 refusals.
@@ -110,6 +132,7 @@ export function answersRobloxProfile(env: ServerSettings): boolean {
   return Boolean(env.AMPLIFY_BACKEND_URL) && Boolean(env.ENGINE_SECRET_KEY);
 }
 
+/** The caller keeps this running to its end (`waitUntil`), so a caller who hangs up is still counted. */
 export async function robloxProfile(request: Request, env: ServerSettings): Promise<Response> {
   if (request.method !== "GET") {
     const refusal = answer({ error: "method_not_allowed" }, 405);
@@ -125,11 +148,13 @@ export async function robloxProfile(request: Request, env: ServerSettings): Prom
   const address = addressKey(request.headers.get("CF-Connecting-IP") ?? "unknown");
   const now = Date.now();
   const wait = Math.max(
-    waitMs(refusalsByAddress, address, ROBLOX_PROFILE_REFUSALS_PER_ADDRESS, now),
+    addressWaitMs(address, now),
     waitMs(callsByToken, tokenHash, ROBLOX_PROFILE_CALLS_PER_TOKEN, now),
   );
   if (wait > 0) return rateLimited(wait);
+  // Nothing is awaited between the check and here, so no other call passes on the place this one takes.
   hit(callsByToken, tokenHash, now);
+  holdPlace(address);
   let profile: Record<string, unknown>;
   try {
     const asked = await fetch(ROBLOX_USERINFO_URL, {
@@ -146,6 +171,8 @@ export async function robloxProfile(request: Request, env: ServerSettings): Prom
     // Never the token, nor what Roblox said of the player.
     console.warn("roblox.profile_failed", error instanceof Error ? error.message : "unknown");
     return answer({ error: "unavailable" }, 502);
+  } finally {
+    releasePlace(address);
   }
   const id = profile.sub;
   if (typeof id !== "string" || !ROBLOX_ID.test(id)) {

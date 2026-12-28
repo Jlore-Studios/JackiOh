@@ -6,6 +6,7 @@ import {
   ROBLOX_PROFILE_PATH,
   ROBLOX_PROFILE_REFUSALS_PER_ADDRESS,
   ROBLOX_PROFILE_WINDOW_MS,
+  ROBLOX_TIMEOUT_MS,
   ROBLOX_USERINFO_URL,
   answersRobloxProfile,
   placeholderAddress,
@@ -144,6 +145,57 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
     // Another address still has its own allowance.
     expect((await askWith("junk-a-last", "203.0.113.22")).status).toBe(401);
     expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS + 1);
+  });
+
+  it("asks Roblox no more than the allowance for tokens sent all at once", async () => {
+    // Slow enough that every call of the burst is in before Roblox answers the first.
+    const fetched = roblox(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return new Response(null, { status: 401 });
+    });
+    const burst = Array.from({ length: 5 * ROBLOX_PROFILE_REFUSALS_PER_ADDRESS }, (_, n) =>
+      askWith(`junk-f${n}`, "203.0.113.29"),
+    );
+    const answers = await Promise.all(burst);
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
+    expect(answers.filter(({ status }) => status === 401)).toHaveLength(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
+    for (const limited of answers.filter(({ status }) => status !== 401)) await expectLimited(limited);
+    // The refusals count on once the burst is over.
+    await expectLimited(await askWith("junk-f-last", "203.0.113.29"));
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
+  });
+
+  it("holds a place for each call in flight beside the refusals, and gives it back once Roblox answers", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const address = "203.0.113.30";
+    robloxKnowing();
+    expect((await askWith("junk-g", address)).status).toBe(401);
+    const settle: ((answer: Response | Error) => void)[] = [];
+    const fetched = roblox(
+      () =>
+        new Promise((resolve, reject) => {
+          settle.push((answer) => {
+            if (answer instanceof Error) reject(answer);
+            else resolve(answer);
+          });
+        }),
+    );
+    const places = ROBLOX_PROFILE_REFUSALS_PER_ADDRESS - 1;
+    const asking = Array.from({ length: places }, (_, n) => askWith(`good-90${n}`, address));
+    await vi.waitFor(() => {
+      expect(fetched).toHaveBeenCalledTimes(places);
+    });
+    const limited = await askWith("good-9100", address);
+    expect(limited.headers.get("Retry-After")).toBe(`${ROBLOX_TIMEOUT_MS / 1000}`);
+    await expectLimited(limited);
+    // A profile, an error and a timeout each give their place back.
+    settle.forEach((answerWith, n) => {
+      answerWith([Response.json(PLAYER), new Response(null, { status: 500 }), new Error("timed out")][n % 3] ?? new Error("none"));
+    });
+    await Promise.all(asking);
+    robloxKnowing();
+    const next = await Promise.all(Array.from({ length: places }, (_, n) => askWith(`good-92${n}`, address)));
+    expect(next.map(({ status }) => status)).toEqual(Array<number>(places).fill(200));
   });
 
   it("R190: counts an IPv6 address by its /56, however it is written, and another /56 apart", async () => {
