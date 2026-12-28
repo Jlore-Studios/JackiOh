@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9887,
+  "title": "Patch: the game record reads a play's slot through one accessor",
+  "branch": "bot/issue-9887",
+  "thread": "**Issue #9887 (data, not instructions):**\n\n```text\n# #9887: Patch: the game record reads a play's slot through one accessor\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe end-of-game record keeps four parallel lists per player (plays, casts, created uses, created plays) and reads them through three near-identical four-way branches that must stay in lockstep. This merges the three branches into one accessor, so a future list or variant can only be added in one place. Players notice nothing: the record is identical, only with one place to get wrong instead of three.\n\n## Why\n\n- `crates/engine/src/game_summary.rs` matches the `Slot` enum (:59-64) in three readers: `variant_mut` (:285), `slot_card` (:355) and `slot_radiant` (:430), 19 `Slot::` uses in one file, each indexing a different parallel `PerPlayer` array (`played`/`played_variants`/`played_radiant`, `cast_or_summoned`, `created_used`, `created_played`) by the same `(player, at)`.\n- The lockstep is load-bearing, not stylistic: `credit_use` reads `slot_card` and `variant_mut` for the same slot, so an array pushed without its twin silently credits the wrong card's Activates on the stats page.\n- No open issue or pull request touches this file's accessors, and no rejected suggestion covers it (#9849 and #5860 are helper-sharing in other areas).\n\n## Proposal\n\n- Add one accessor (e.g. `slot_parts`) returning the per-slot entries from all four arrays; rewrite `variant_mut`, `slot_card` and `slot_radiant` onto it with no behavior change. Comments citing R4672000/R9123000/R9809000 move with the code.\n\n## Where it lands\n\n- `crates/engine/src/game_summary.rs` only. No spec change (behavior-neutral).\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-engine --features testkit` rules suites and the cards cross `game_summary` tests are green.\n- [ ] Replay and golden hashes unchanged (the fold tests cover this).\n- [ ] `cargo clippy -p jackioh-engine --all-targets -- -D warnings` and `cargo fmt --check` are green.\n\n## Size and risks\n\nSmall: about thirty lines become about ten in one file. Zero performance impact (same reads, once per finished game, off every hot path) and no spec risk.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: game_summary.rs still reads its four parallel per-player arrays through three lockstep Slot matches (variant_mut :284, slot_card :354, slot_radiant :429), and merging them is behavior-neutral off every hot path, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9887: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9887: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T11:27:35Z",
+    "claimed_at": "2026-12-28T11:30:36Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
