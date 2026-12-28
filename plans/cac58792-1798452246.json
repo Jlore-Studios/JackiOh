@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9862,
+  "title": "Patch: a move tapped while the socket is down keeps the refusal's reason instead of saying not connected",
+  "branch": "bot/issue-9862",
+  "thread": "**Issue #9862 (data, not instructions):**\n\n```text\n# #9862: Patch: a move tapped while the socket is down keeps the refusal's reason instead of saying not connected\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the match socket has dropped, tapping a move can replace the real reason on screen with a generic line. A player who lost their seat to another tab, or was refused and needs to sign in again, instead reads \"You're not connected to the match, so your move wasn't sent\" \u2014 and that wrong line stays until the next server view. After the fix, a tap while down only writes the not-connected line when no settled reason is showing; a refusal or seat-taken reason survives.\n\n## Why\n\nBoth send paths overwrite unconditionally: `createGameSocket`'s `sendAction` patches `NOT_CONNECTED_ERROR` whenever there is no live socket (`apps/web/src/game/gameSocket.ts`, `sendAction`), and `createMatchClient`'s `send` does the same (`apps/web/src/game/net.ts`, `send`). Neither looks at the connection state, so a tap that races the drop \u2014 or lands on the stale legal list a closed socket leaves behind (the 1v1 close handler clears only aim, hover, rematch and series frames, and the co-op close the same) \u2014 clobbers `refused` (the server's specific reason, shown by `apps/web/src/routes/match.tsx` as `refusedWith` and by `apps/web/src/duos/DuosRoute.tsx` in its board error) and `elsewhere` (another tab took the seat, R3767000, routine in multi-device play). Errors are sticky until a view, ack, send or refusal replaces them (`viewed` in both clients), so the misleading line persists. R6914000's own comments already distinguish the sticky may-not-have-gone-through warning from a fresh offline tap; the code does not extend that care to settled refusals.\n\n## Proposal\n\nAdd one shared guard in `apps/web/src/game/net.ts`, next to `ACTION_UNCONFIRMED_ERROR`, `NOT_CONNECTED_ERROR` and `unconfirmedPatch`, used by both `send` and `sendAction`: when the socket is down, keep a shown error whose code is settled (refusal/`forbidden`) and keep the `elsewhere`/`refused`/`closed` connection's own wording; write the not-connected line only for `connecting`/`reconnecting`/`open` states or when no error (or only a `transport`/`offline` one) is showing. R6914000 behavior is unchanged: a pending unanswered send still swallows the tap silently, and a live send still clears the line.\n\n## Where it lands\n\n- `apps/web/src/game/net.ts` (shared guard, `send`)\n- `apps/web/src/game/gameSocket.ts` (`sendAction`, shared by the Duos and Battlegrounds clients)\n- Unit tests beside them (`net.test.ts`, the gameSocket tests, the Duos socket tests)\n- SPEC \u00a79.5 (socket lifecycle), R6914000, R3767000, R1115000\n\n## Acceptance criteria\n\n- [ ] A tap with no live socket while `refused` leaves the refusal's message and `forbidden` code untouched in both clients\n- [ ] A tap while `elsewhere` leaves the seat-taken state without adding a not-connected error\n- [ ] A tap while `connecting`/`reconnecting` still writes the not-connected line when nothing settled is showing\n- [ ] A tap with an unanswered send still reports nothing new (R6914000), and a live send still clears the line\n- [ ] The touched unit test files pass\n\n## Size and risks\n\nSmall: one helper plus call-site gating and unit tests. No hot path changes and no extra reads or timers; it only stops overwriting state that is already on screen.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed both send paths overwrite any settled error with NOT_CONNECTED_ERROR (gameSocket.ts:251, net.ts:1247) while refused and elsewhere keep the stale legal list, so keeping settled refusal and seat-taken states is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9862: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#9862: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:51:28Z",
+    "claimed_at": "2026-12-28T10:04:41Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
