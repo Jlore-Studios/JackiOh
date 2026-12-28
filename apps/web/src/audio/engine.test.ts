@@ -2252,7 +2252,7 @@ describe("R9521000 the background sweep fetches what the game may need, not the 
   });
 
   it("R9967003 while a mode says no unseen card may come, only the shown cards' lines are fetched", async () => {
-    const r = rig({ engine: { manifest: UNSEEN_MANIFEST } });
+    const r = rig({ engine: { ...shipped, manifest: UNSEEN_MANIFEST } });
     unlocked(r);
     r.engine.showCards({ shown: ["core-001"], next: [], sets: ["Meditative"], unseen: false });
     await sweep(r);
