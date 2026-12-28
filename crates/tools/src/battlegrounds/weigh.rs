@@ -6,8 +6,7 @@ use std::collections::BTreeMap;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{AttackHealth, PLAYER_IDS, PlayerId, Winner};
 use jackioh_run::battlegrounds::combat::{CombatInput, Warband, run_combat};
-use jackioh_run::battlegrounds::{BgContent, BgState, BgUnit};
-use jackioh_run::config::BG_TOKEN_TIER;
+use jackioh_run::battlegrounds::{BgContent, BgState, BgUnit, bg_survivor_tiers};
 
 /// Seeds each side of a comparison is fought on.
 const SEEDS: usize = 6;
@@ -136,13 +135,9 @@ fn outcome(content: &BgContent, input: &CombatInput, tiers: [i32; 2], side: Play
                 continue;
             }
         };
-        let left = result.iter().flat_map(|result| &result.survivors[player]);
-        let left: i32 = left
-            .map(|unit| {
-                content
-                    .unit_of_def(&unit.card)
-                    .map_or(BG_TOKEN_TIER, |unit| unit.tier)
-            })
+        let left: i32 = result
+            .iter()
+            .flat_map(|result| bg_survivor_tiers(content, &result.survivors[player], tavern))
             .sum();
         let damage = f64::from(tavern + left);
         if player == side {

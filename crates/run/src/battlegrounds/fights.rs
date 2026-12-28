@@ -10,7 +10,7 @@ use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, Playe
 use serde_json::json;
 
 use super::combat::{
-    CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandPerk, WarbandUnit, ids_of,
+    CombatEnd, CombatInput, CombatResult, Survivor, Warband, WarbandCard, WarbandPerk, WarbandUnit, ids_of,
     watch_combat,
 };
 use super::content::{BgContent, BgPassive, BgTrigger};
@@ -330,8 +330,19 @@ pub(super) fn numbers_of(content: &BgContent, warbands: [&Warband; 2]) -> Skirmi
         .collect()
 }
 
-/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round. A Starship is of its captain's
-/// tavern tier (R9264001). `None` for a tie.
+/// The tier each of a winner's survivors damages by: a Starship its owner's `tavern` (R9264001).
+pub fn bg_survivor_tiers(content: &BgContent, survivors: &[Survivor], tavern: i32) -> Vec<i32> {
+    survivors
+        .iter()
+        .map(|unit| match content.unit_of_def(&unit.card) {
+            Some(entry) => entry.tier,
+            None if unit.card.contains(DORMANT_STARSHIP_DEF_ID) => tavern,
+            None => BG_TOKEN_TIER,
+        })
+        .collect()
+}
+
+/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round. `None` for a tie.
 fn parts_of(
     content: &BgContent,
     result: &CombatResult,
@@ -344,14 +355,7 @@ fn parts_of(
         Winner::P2 => &result.survivors.p2,
         Winner::Draw => return None,
     };
-    let survivors: Vec<i32> = survivors
-        .iter()
-        .map(|unit| match content.unit_of_def(&unit.card) {
-            Some(entry) => entry.tier,
-            None if unit.card.contains(DORMANT_STARSHIP_DEF_ID) => tier,
-            None => BG_TOKEN_TIER,
-        })
-        .collect();
+    let survivors = bg_survivor_tiers(content, survivors, tier);
     let cap = BG_DAMAGE_CAPS
         .iter()
         .find(|(last, _)| round <= *last)

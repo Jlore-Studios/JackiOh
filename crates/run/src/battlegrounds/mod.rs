@@ -71,6 +71,7 @@ pub use content::{
     BgDiscount, BgEffect, BgFilter, BgHero, BgKind, BgOnce, BgPassive, BgPick, BgPower, BgRule, BgSelect,
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
+pub use fights::bg_survivor_tiers;
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
 pub use offers::bg_offer_stands;
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};

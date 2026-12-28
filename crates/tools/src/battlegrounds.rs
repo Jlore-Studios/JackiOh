@@ -203,12 +203,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     }
     let played = play_all(&args, &content);
     if let Some(path) = &args.raw {
-        let mut lines = String::new();
-        for seat in played.iter().flatten().flat_map(|game| &game.seats) {
-            lines.push_str(&serde_json::to_string(seat)?);
-            lines.push('\n');
-        }
-        std::fs::write(path, lines).with_context(|| format!("writing {}", path.display()))?;
+        std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
     }
     let report = report(&args, &content, &played);
     if args.json {
@@ -220,6 +215,16 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         bail!("battlegrounds sim: {} faults", report.faults.len());
     }
     Ok(())
+}
+
+/// What `--raw` writes: each seat of each game on a line of its own.
+fn raw_lines(played: &[Result<Game, String>]) -> anyhow::Result<String> {
+    let mut lines = String::new();
+    for seat in played.iter().flatten().flat_map(|game| &game.seats) {
+        lines.push_str(&serde_json::to_string(seat)?);
+        lines.push('\n');
+    }
+    Ok(lines)
 }
 
 /// `content` with `trial` merged onto it.
@@ -747,6 +752,68 @@ mod tests {
             };
             assert!(check_strengths(&every).is_err());
         }
+    }
+
+    #[test]
+    fn a_gift_is_counted_for_each_seat_it_went_to() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        for gift in [Gift::Unit, Gift::Spell, Gift::Backrow] {
+            let given = SimArgs {
+                games: 1,
+                gift: Some(gift),
+                ..args(4)
+            };
+            let report = sim(&given, &content);
+            assert_eq!(report.faults, Vec::<String>::new());
+            let known = |name: &str| match gift {
+                Gift::Unit => content.units.values().any(|card| card.name == name),
+                Gift::Spell => content.spells.values().any(|card| card.name == name),
+                Gift::Backrow => content.backrow.values().any(|card| card.name == name),
+            };
+            assert!(!report.gifts.is_empty(), "{gift:?}");
+            for row in &report.gifts {
+                assert!(known(&row.name) && row.seats > 0, "{gift:?}: {}", row.name);
+            }
+        }
+    }
+
+    #[test]
+    fn a_weighed_sim_says_what_the_cards_of_its_fights_add() {
+        jackioh_cards::register_all();
+        let weighed = SimArgs {
+            games: 1,
+            weigh: Some(8),
+            ..args(4)
+        };
+        let report = sim(&weighed, &bg_content());
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert!(!report.units_add.is_empty() && !report.backrow_adds.is_empty());
+    }
+
+    #[test]
+    fn a_trial_changes_what_it_names_and_takes_away_a_null() {
+        let content = bg_content();
+        let trial = serde_json::json!({ "units": { "bg-krul": { "health": 90 }, "bg-siva-2": null } });
+        let changed = tried(&content, trial).expect("valid content");
+        let (was, now) = (&content.units["bg-krul"], &changed.units["bg-krul"]);
+        assert_eq!((now.attack, now.health), (was.attack, 90));
+        assert!(!changed.units.contains_key("bg-siva-2"));
+        assert_eq!(changed.units.len() + 1, content.units.len());
+        let broken = serde_json::json!({ "units": { "bg-krul": { "health": "much" } } });
+        assert!(tried(&content, broken).is_err());
+    }
+
+    #[test]
+    fn raw_lines_are_one_a_seat() {
+        jackioh_cards::register_all();
+        let lines = raw_lines(&play_all(&args(3), &bg_content())).expect("they serialize");
+        let seats: Vec<Value> = lines
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("JSON"))
+            .collect();
+        assert_eq!(seats.len(), 2 * 3);
+        assert!(seats.iter().all(|seat| seat["place"].as_i64() >= Some(1)));
     }
 
     #[test]
