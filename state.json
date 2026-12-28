@@ -39252,6 +39252,13 @@
     "9816": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T06:20:40Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 2 (the AI): it adds a pass-2 dealing seam in crates/ai/src/sweep.rs, and the replay is only right if it matches the search's own worlds, prices, beam and reply scoring; torn with medium, so the harder"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
