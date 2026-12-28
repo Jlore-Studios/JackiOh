@@ -43,6 +43,8 @@ export type PracticeControllerState = {
   failure: string | null;
   /** R8807000: a failed start or resume was refused, rather than failed to run. */
   refused: boolean;
+  /** R9589000: a failed start or resume never reached a worker: it did not load. */
+  unloaded: boolean;
 };
 
 export type PracticeTimers = {
@@ -91,6 +93,7 @@ export const PRACTICE_IDLE_STATE: PracticeControllerState = {
   thinking: false,
   failure: null,
   refused: false,
+  unloaded: false,
 };
 
 const CLOSED_MESSAGE = "the practice game was closed";
@@ -327,7 +330,8 @@ export function createPracticeController(options: PracticeControllerOptions): Pr
             // R3476000, R4582001: a missed fight resume keeps the free game's marker.
             const refused = response.type === "failed" && response.refused === true;
             if (refused && body.type === "resume" && !isModeFight(config)) clearPracticeResume();
-            set({ phase: "failed", thinking: false, failure: unexpected(response), refused });
+            const unloaded = response.type === "failed" && response.unloaded === true;
+            set({ phase: "failed", thinking: false, failure: unexpected(response), refused, unloaded });
           }
         }
         resolve(kept);

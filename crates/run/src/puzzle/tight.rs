@@ -152,7 +152,7 @@ pub(super) fn blank() -> Result<GameState, &'static str> {
 pub(super) fn stock<'p, 'c>(state: &GameState, pool: &'p [Card<'c>]) -> Stock<'p, 'c> {
     let units = |seat: Seat| {
         pool.iter()
-            .filter(|card| plain_unit(state, card.def, seat))
+            .filter(|card| card.stands && plain_unit(state, card.def, seat))
             .collect::<Vec<_>>()
     };
     let odd = [
@@ -184,10 +184,12 @@ pub(super) fn stock<'p, 'c>(state: &GameState, pool: &'p [Card<'c>]) -> Stock<'p
             .filter(even)
             .filter(|card| !has(card, KeywordKind::Lifesteal))
             .collect(),
+        // It strikes first or not alike: it only ever attacks, and nothing it meets kills it.
         raiders: enemies
             .iter()
             .copied()
-            .filter(even)
+            .filter(|card| card.def.base.attack.unwrap_or(0) > 0 && !has(card, KeywordKind::CantAttack))
+            .filter(|card| !has(card, KeywordKind::Taunt) && !has(card, KeywordKind::DivineShield))
             .filter(|card| has(card, KeywordKind::Frenzy))
             .collect(),
         spells: pool
@@ -226,7 +228,7 @@ fn hit_of(card: &Card, spell: Option<PlainSpell>) -> Option<Hit> {
 const MORE: u32 = 2;
 
 /// How many ways any part of the hand `mana` pays for does it, one card's copies counted once.
-fn answers(field: &[Hit], hand: &[(&str, i32, Hit)], mana: i32, marks: &[Mark], face: i32) -> u32 {
+fn answers(field: &[Hit], hand: &[(&str, i32, Hit)], mana: i32, marks: &[Mark]) -> u32 {
     let mut seen: BTreeSet<Vec<&str>> = BTreeSet::new();
     let mut found = 0;
     for part in 0..(1_u32 << hand.len()) {
@@ -247,7 +249,7 @@ fn answers(field: &[Hit], hand: &[(&str, i32, Hit)], mana: i32, marks: &[Mark], 
             .chain(taken().map(|(.., hit)| *hit))
             .collect();
         // A part that leaves a hit out is counted as its own.
-        found += ways(&hits, &mut marks.to_vec(), face, MORE);
+        found += ways(&hits, &mut marks.to_vec(), 0, MORE);
         if found >= MORE {
             break;
         }
@@ -276,16 +278,14 @@ fn weighted<'p, 'c>(
 /// action, so a deal holds the tier's fewest actions; the hand's first spell is one of `opener` where given.
 fn cards<'p, 'c>(
     stock: &Stock<'p, 'c>,
-    profile: Profile,
+    profile: &Profile,
     rng: &mut Rng,
     drainers: usize,
     opener: Option<fn(PlainSpell) -> bool>,
     wanted: impl Fn(PlainSpell) -> bool,
 ) -> Result<Cards<'p, 'c>, &'static str> {
     let field_count = UNIT_ZONES as usize;
-    let count = between(rng, profile.cards)
-        .max(profile.actions_min)
-        .min(field_count + profile.hand_max);
+    let count = between(rng, profile.cards).min(field_count + profile.hand_max);
     let mut marks: BTreeSet<String> = BTreeSet::new();
     let mut field: Vec<&Card> = Vec::new();
     for _ in 0..drainers {
@@ -326,7 +326,7 @@ fn cards<'p, 'c>(
 /// The distractors: plain cards that cost mana, so the solution's is spent on them.
 fn extras<'p, 'c>(
     stock: &Stock<'p, 'c>,
-    profile: Profile,
+    profile: &Profile,
     rng: &mut Rng,
     dealt: &Cards<'p, 'c>,
     wanted: impl Fn(PlainSpell) -> bool,
@@ -419,7 +419,7 @@ fn scattered<'p, 'c>(units: Vec<Placed<'p, 'c>>, step: usize, rng: &mut Rng) -> 
 
 pub(super) fn deal(
     (pool, pieces): (&[Card], &[Card]),
-    profile: Profile,
+    profile: &Profile,
     family: GoalFamily,
     rng: &mut Rng,
     seed: &str,
@@ -449,37 +449,34 @@ pub(super) fn deal(
     }
 }
 
-/// Every goal but Mirror: the hits are split into groups, each a Unit's whole health or, for Lethal, the hero's.
+/// Reach health and Survive: the hits are split into groups, each a Unit's whole health.
 /// Taunts among them make the order matter. Reach health's Units with Lifesteal heal in full only at the hero,
 /// so the other hits fell Taunts whose Armor would soak theirs. `None` when the numbers have another answer.
 fn kills(
     stock: &Stock,
     pieces: Option<&Pieces>,
-    profile: Profile,
+    profile: &Profile,
     family: GoalFamily,
     rng: &mut Rng,
     seed: &str,
 ) -> Result<Option<(Goal, Dealt)>, &'static str> {
-    let lethal = family == GoalFamily::Lethal;
     let heals = family == GoalFamily::ReachHealth;
-    // A heal would answer either of these by itself.
-    let saves = heals || family == GoalFamily::Survive;
     let fair = |spell: PlainSpell| match spell {
-        PlainSpell::Damage { lifesteal, .. } => !(saves && lifesteal),
-        PlainSpell::Heal { .. } => !saves,
-        PlainSpell::Destroy => !lethal && !heals,
-        PlainSpell::Buff { .. } | PlainSpell::Set { .. } | PlainSpell::Double | PlainSpell::Mana { .. } => {
-            false
-        }
+        // A heal would answer either goal by itself.
+        PlainSpell::Damage { lifesteal, .. } => !lifesteal,
+        PlainSpell::Destroy => !heals,
+        PlainSpell::Heal { .. }
+        | PlainSpell::Buff { .. }
+        | PlainSpell::Set { .. }
+        | PlainSpell::Double
+        | PlainSpell::Mana { .. } => false,
     };
     let drainers = if heals {
         between(rng, PUZZLE_TIGHT_DRAINERS)
     } else {
         0
     };
-    let dealt_cards = cards(stock, profile, rng, drainers, None, |spell| {
-        fair(spell) && !matches!(spell, PlainSpell::Heal { .. })
-    })?;
+    let dealt_cards = cards(stock, profile, rng, drainers, None, fair)?;
     let mut own: Vec<Placed> = dealt_cards
         .field
         .iter()
@@ -509,25 +506,24 @@ fn kills(
                 .filter_map(|(card, spell)| hit_of(card, Some(*spell))),
         )
         .collect();
-    let faces = usize::from(lethal);
     // The hero is one of Reach health's groups, its hits those with Lifesteal.
     let groups = between(rng, PUZZLE_TIGHT_GROUPS) - usize::from(heals);
     let mut split: Vec<Vec<Hit>> = vec![Vec::new(); groups];
     for hit in &hits {
-        let to = rng.int((groups - if hit.hero { 0 } else { faces }) as i32) as usize;
+        let to = rng.int(groups as i32) as usize;
         split[to].push(*hit);
     }
     if split.iter().any(Vec::is_empty) {
         return Ok(None);
     }
-    let taunts = match family {
-        GoalFamily::Lethal => groups - 1,
-        GoalFamily::ReachHealth => groups,
-        _ => between(rng, (1, groups - 1)),
+    let taunts = if heals {
+        groups
+    } else {
+        between(rng, (1, groups - 1))
     };
     let piece = match pieces {
         Some(pieces) => {
-            let idles = heals || taunts < groups - faces;
+            let idles = heals || taunts < groups;
             let Some(piece) = pieces.pick(dealt_cards.cost, idles, rng) else {
                 return Ok(None);
             };
@@ -537,7 +533,7 @@ fn kills(
     };
     let mut enemy: Vec<Placed> = Vec::new();
     let mut marks: Vec<Mark> = Vec::new();
-    for (at, group) in split.iter().enumerate().take(groups - faces) {
+    for (at, group) in split.iter().enumerate() {
         let from = if at < taunts { &stock.walls } else { &stock.foes };
         let bare: Vec<&Card> = from
             .iter()
@@ -547,7 +543,7 @@ fn kills(
             .collect();
         let mut foe = match piece {
             // The last group is one a Unit without Taunt may be.
-            Some(Piece::Idler(card)) if at + 1 == groups - faces => Placed::printed(card),
+            Some(Piece::Idler(card)) if at + 1 == groups => Placed::printed(card),
             _ => Placed::printed(rng.pick(&bare).copied().ok_or("the pool holds no unit")?),
         };
         let mut soaks = armor(foe.card);
@@ -575,14 +571,9 @@ fn kills(
         marks.push(Mark::new(foe.health, soaks, false));
         enemy.push(foe);
     }
-    let face = if lethal {
-        split[groups - 1].iter().map(|hit| hit.n).sum()
-    } else {
-        0
-    };
     let shielded = |card: &Card| has(card, KeywordKind::DivineShield);
     let extras = extras(stock, profile, rng, &dealt_cards, fair, |card| {
-        !(saves && (shielded(card) || has(card, KeywordKind::Lifesteal)))
+        !shielded(card) && !has(card, KeywordKind::Lifesteal)
     })?;
     let held: Vec<(&str, i32, Hit)> = dealt_cards
         .hand
@@ -598,26 +589,13 @@ fn kills(
             hit_of(card, spell).map(|hit| (card.def.id.as_str(), card.cost, hit))
         })
         .collect();
-    let spells: i32 = held
-        .iter()
-        .map(|(.., hit)| hit)
-        .filter(|hit| hit.hero)
-        .map(|hit| hit.n)
-        .sum();
-    if lethal && face <= spells {
-        return Ok(None);
-    }
-    if answers(&field, &held, dealt_cards.cost, &marks, face) != 1 {
+    if answers(&field, &held, dealt_cards.cost, &marks) != 1 {
         return Ok(None);
     }
     let total: i32 = hits.iter().map(|hit| hit.n).filter(|n| *n != FELLS).sum();
     let mut health = PUZZLE_DEAL_HEALTH;
-    let mut enemy_health = PUZZLE_DEAL_HEALTH;
+    let enemy_health;
     let (goal, enemy) = match family {
-        GoalFamily::Lethal => {
-            enemy_health = face;
-            (Goal::Lethal, scattered(enemy, 1, rng))
-        }
         GoalFamily::ReachHealth => {
             let most: i32 = held.iter().map(|(.., hit)| hit.n).filter(|n| *n != FELLS).sum();
             enemy_health = total + drained + most + 1;
@@ -628,7 +606,7 @@ fn kills(
             own = rng.shuffle(&own);
             (goal, scattered(enemy, 2, rng))
         }
-        GoalFamily::Survive => {
+        _ => {
             // One Frenzy Unit no plan kills goes first, through any Unit that defends, and its hit is taken.
             let mut raider = Placed::printed(
                 rng.pick(&stock.raiders)
@@ -653,7 +631,6 @@ fn kills(
             row.extend(order.into_iter().map(|at| rest[at].take()));
             (Goal::Survive, row)
         }
-        _ => (Goal::ClearBoard, scattered(enemy, 1, rng)),
     };
     if [health, enemy_health]
         .iter()
@@ -680,7 +657,7 @@ fn kills(
 fn breaks(
     stock: &Stock,
     pieces: &Pieces,
-    profile: Profile,
+    profile: &Profile,
     rng: &mut Rng,
     seed: &str,
 ) -> Result<Option<(Goal, Dealt)>, &'static str> {
@@ -739,7 +716,7 @@ fn breaks(
     let most: i32 = held.iter().map(|(.., hit)| hit.n).sum();
     let enemy_health = PUZZLE_DEAL_HEALTH.max(most + 1);
     if own.health.max(enemy_health) > PUZZLE_HEALTH_MAX
-        || answers(&[], &held, plan.cost, &[Mark::new(own.health, 0, false)], 0) != 1
+        || answers(&[], &held, plan.cost, &[Mark::new(own.health, 0, false)]) != 1
     {
         return Ok(None);
     }
@@ -769,7 +746,7 @@ fn breaks(
 fn mirror(
     stock: &Stock,
     pieces: Option<&Pieces>,
-    profile: Profile,
+    profile: &Profile,
     rng: &mut Rng,
     seed: &str,
 ) -> Result<(Goal, Dealt), &'static str> {

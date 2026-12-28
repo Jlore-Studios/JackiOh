@@ -8,6 +8,11 @@ use jackioh_engine::wire::{CardDef, CardType, KeywordKind};
 
 use crate::config::{SOLVER_PLAIN_ENEMY_KEYWORDS, SOLVER_PLAIN_SPELL_KEYWORDS, SOLVER_PLAIN_UNIT_KEYWORDS};
 
+const DEATH: &str = "death:";
+const CRY: &str = "cry:";
+const HURT: &str = "whenever this takes damage";
+const WORTH: &str = "worth ";
+
 /// R8445000: what a plain spell does to its one target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum PlainSpell {
@@ -36,6 +41,12 @@ pub(super) enum PlainSpell {
     },
 }
 
+/// Whether `word` is `keyword`, alone or with its number ("armor 1").
+fn names(word: &str, keyword: &str) -> bool {
+    word.strip_prefix(keyword)
+        .is_some_and(|rest| rest.is_empty() || rest.trim().parse::<i32>().is_ok())
+}
+
 /// A base face's text with its numbers written in, lowercased, cut into sentences, its keyword line dropped.
 fn sentences(def: &CardDef) -> Vec<String> {
     let mut text = def.base.text.to_lowercase();
@@ -58,9 +69,28 @@ fn sentences(def: &CardDef) -> Vec<String> {
             !sentence.is_empty()
                 && !sentence
                     .split(", ")
-                    .all(|word| keywords.iter().any(|keyword| keyword == word))
+                    .all(|word| keywords.iter().any(|keyword| names(word, keyword)))
         })
         .collect()
+}
+
+/// R9689004: whether a Unit that stands on a puzzle's board has no text there that never does anything: none past
+/// its keywords, or what it does as it dies or is hurt, beside no more than what it is worth as Tribute.
+pub(super) fn acts_where_it_stands(def: &CardDef) -> bool {
+    let sentences = sentences(def);
+    let starts = |word: &'static str| move |sentence: &&String| sentence.starts_with(word);
+    let acts = sentences.iter().filter(starts(DEATH)).count() + sentences.iter().filter(starts(HURT)).count();
+    let worth = sentences.iter().filter(starts(WORTH)).count();
+    sentences.is_empty() || (acts > 0 && acts + worth == sentences.len())
+}
+
+/// R9689004: whether a Unit in hand has none that never does: none past its keywords, or a Cry or a Death.
+pub(super) fn acts_when_played(def: &CardDef) -> bool {
+    let sentences = sentences(def);
+    sentences.is_empty()
+        || sentences
+            .iter()
+            .any(|sentence| sentence.starts_with(CRY) || sentence.starts_with(DEATH))
 }
 
 fn quiet(state: &GameState, def: &CardDef) -> bool {

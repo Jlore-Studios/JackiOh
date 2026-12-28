@@ -1924,6 +1924,10 @@ ladder bot with its rating, the season's games and top 4 places; `battlegrounds_
 whether a game is ranked, which ladder bot has a seat (one live seat a bot) and each seat's rating before and after. Server-only, as
 0132's. `tests/sql/81_battlegrounds_ranked.sql` checks what each row may hold and what a deletion takes.
 
+Migration 0138 (R9689006, #9689) retires every generated puzzle made before generator version 8, as `rules_changed`,
+so the pool fills again with the lab's. It rewrites `retired_at` and `retired_reason` alone, and touches no Daily puzzle
+and none of the Hall of Fame's.
+
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and
 after every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row while the match is played, and read by the next
