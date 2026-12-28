@@ -37240,6 +37240,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9773": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T00:14:01Z",
+      "issue": 9738,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
