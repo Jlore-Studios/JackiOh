@@ -32816,6 +32816,8 @@
           9599
         ],
         "ends": "2026-12-28T06:14:08Z",
+        "lifted": true,
+        "lifted_at": "2026-12-28T06:18:15Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/i18n/language.css",
@@ -32825,7 +32827,8 @@
           "spec/10-engine-guide/10.10-client-rendering.md",
           "apps/web/src/cards/chinese.test.tsx"
         ],
-        "since": "2026-12-28T04:14:08Z"
+        "since": "2026-12-28T04:14:08Z",
+        "why": "it waited 120 minutes behind #9599, #9747, #9805 and #9808, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
