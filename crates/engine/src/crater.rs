@@ -24,15 +24,9 @@ fn lock(sink: &mut EngineSink<'_>, slot: ZoneSlot) {
     });
 }
 
-/// R4693000: the zones Crater Locks: a GIGA's four (`giga::spanned_slots`, R3546000), else one.
+/// R4693000: the zones Crater Locks: every one the card fills (R3546000, R9762000).
 fn crater_zones(card: &CardInstance, at: ZoneSlot) -> Vec<ZoneSlot> {
-    if crate::giga::is_giga(card)
-        && let Some(span) = crate::giga::spanned_slots(at)
-    {
-        span
-    } else {
-        vec![at]
-    }
+    crate::giga::size_of(card).slots(at).unwrap_or_else(|| vec![at])
 }
 
 /// Lock each zone (R4693000), in order.

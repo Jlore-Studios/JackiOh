@@ -486,6 +486,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         tags: None,
         embiggen_cost: None,
         tribute: None,
+        wide: None,
         attack: None,
         health: None,
         power: None,
@@ -674,10 +675,13 @@ fn with_embiggen_cost(mut view: CardView, state: &GameState, card: &CardInstance
     view
 }
 
-/// R2268000: a play's Tributes, so no client works them out (CLAUDE.md rule 7); own hand.
+/// R2268000, R9762003: a play's Tributes and whether it fills its whole side, so no client works them out
+/// (CLAUDE.md rule 7); own hand.
 fn with_tribute(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     let tribute = tribute_cost_of(state, card);
     view.tribute = (tribute > 0).then_some(tribute);
+    let whole_side = crate::giga::enters_wide(state, card) && crate::giga::enters_giga(state, card);
+    view.wide = whole_side.then_some(true);
     view
 }
 
@@ -1178,6 +1182,7 @@ fn backrow_view(
             marks: with_backrow_marks(state, card),
             // R3546004: public face-down too.
             giga: card.giga,
+            wide: card.wide,
         }));
     }
     let grade = card.counters.grade;
@@ -1193,6 +1198,7 @@ fn backrow_view(
         evolved: view.evolved,
         // R3546004: its size, from the instance.
         giga: card.giga,
+        wide: card.wide,
         tags: view.tags,
         cost: view.cost,
         attack: view.attack,

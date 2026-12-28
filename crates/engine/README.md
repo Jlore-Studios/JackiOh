@@ -214,10 +214,12 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   `evolve_now` verb body, the settled state check's `evolve_standing`, the deck-marking
   `mark_library`, the `Evolved` event and the per-player `evolutions` count.
 - `afflictions.rs` is Burn and Toxic (§6.3, R3540000–R3540005); the verbs are `effects/burn_toxic.rs`.
-- `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
-  `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
-  the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,
-  `occupant_at`, `adjacent_slots`, `lanes_meet`), and the room reads a script asks (`summon_lands_for`,
+- `giga.rs` is a permanent's size (§3, §6.1): `Size` is one zone, a wide Unit's three (R5865215), a
+  GIGA's four (R3546000–R3546004) or a wide GIGA's whole side (R9762000), with the zones each fills
+  (`slots`, `fits`, `first_anchor`). `size_of` reads a card on the field, `entry_size` one about to
+  enter; `covering` and `entry_anchor` read them off the state. Then where a card a Fuse kept on the
+  field anchors as the fusion makes it GIGA (`grown_anchor`, R5359000), the every-lane reads
+  (`lanes_of`, `occupant_at`, `adjacent_slots`, `lanes_meet`), and the room reads a script asks (`summon_lands_for`,
   `card_summon_lands`, `pool_summon_lands`, R5966000).
 - `woozy.rs` is Woozy X (§6.1, R3548000–R3548001): the counter (`stamp_for`, `add_on_play`,
   `decay_at_turn_start`), the chance (`blur_chance`) and the owner's-view-only blur (`blur_for`,

@@ -17,15 +17,15 @@
 //! At every step, INVARIANTS: every invariant `testkit::invariants` lists, where each is described, holds on
 //! every applicable state or action (stage "invariant"). Only the costly I6, I8 and I14 are sampled, by their
 //! strides (I14 also at setup); I13, I15 and the AI's concealed copy (R222, R686, R4592003, R1714000, #7583)
-//! ride I6's. The summary's `forecast attacks judged:` (`--json`'s `forecastJudged`) shows an I18 filter that
-//! judges nothing.
+//! ride I6's. Each game carries its `Strides`: a test asks for every state only when it tests that. The summary's `forecast attacks judged:`
+//! (`--json`'s `forecastJudged`) shows an I18 filter that judges nothing.
 //!
 //! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
 //! largest number on any card instance and the instances in play; a seed fails in the "growth" stage
 //! when one passes its bound, at the step that grew (R874000's fusion, R884000's University), before
 //! the settle cap (§10.3) panics or memory runs out.
 //!
-//! On every `probe_stride()`-th state, PROBES (#1386): forged actions never logged, each owed a refusal
+//! On every `PROBE_GATE_STRIDE`-th state, PROBES (#1386): forged actions never logged, each owed a refusal
 //! with no events and the state kept exactly (nonce memory included): a wrong seat (§9.3), a reused nonce
 //! (§10.1, §10.2), a malformed answer to an open prompt (§10.6) and an action with one choice made
 //! impossible (§10.5 step 1, R90, R265). A failure is the "probe" stage naming the step and the probe.
@@ -484,6 +484,38 @@ fn shown_ids(ids: &[String]) -> String {
     }
 }
 
+// Strides
+
+/// Each sampled check runs on every that-many-th state of a game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Strides {
+    /// I6, with I13, I15 and the AI's concealed copy; also on the last state.
+    pub(crate) hidden: usize,
+    pub(crate) unlisted: usize,
+    /// I14; also at setup.
+    pub(crate) listed: usize,
+    pub(crate) probes: usize,
+}
+
+impl Strides {
+    /// The command line's: both 1v1 waves, the corpus and `--duos`.
+    pub(crate) const FUZZ: Strides = Strides {
+        hidden: I6_GATE_STRIDE,
+        unlisted: I8_GATE_STRIDE,
+        listed: I14_GATE_STRIDE,
+        probes: PROBE_GATE_STRIDE,
+    };
+
+    /// I14, the costliest, keeps its stride.
+    #[cfg(test)]
+    pub(crate) const EVERY_STATE: Strides = Strides {
+        hidden: 1,
+        unlisted: 1,
+        probes: 1,
+        ..Strides::FUZZ
+    };
+}
+
 // Wave size
 
 /// BUILD M4 gate: seeds 1–1000, one game each.
@@ -492,31 +524,11 @@ pub const WAVE_SEEDS: u32 = 1000;
 /// The smoke wave `cargo test` runs (seeds 1–20).
 pub const SWEEP_SEEDS: u32 = 20;
 
-/// Whether this process is the test build's sweep; any other caller gets the full 1,000.
-fn is_whole_suite_sweep() -> bool {
-    cfg!(test)
-}
-
-/// I6's stride: every state in the test sweep, every I6_GATE_STRIDE-th in the gate.
-pub fn hidden_stride() -> usize {
-    if is_whole_suite_sweep() { 1 } else { I6_GATE_STRIDE }
-}
-
-/// I8's stride: every state in the test sweep, every I8_GATE_STRIDE-th in the gate and handicapped wave.
-pub fn unlisted_stride() -> usize {
-    if is_whole_suite_sweep() { 1 } else { I8_GATE_STRIDE }
-}
-
-/// I14's stride: I14_GATE_STRIDE in the gate, the handicapped wave and the test sweep alike.
-pub fn listed_stride() -> usize {
-    I14_GATE_STRIDE
-}
-
 pub fn wave_size(raw: Option<u32>) -> u32 {
     match raw {
         Some(parsed) if parsed >= 1 => parsed,
         _ => {
-            if is_whole_suite_sweep() {
+            if cfg!(test) {
                 SWEEP_SEEDS
             } else {
                 WAVE_SEEDS
@@ -1702,6 +1714,7 @@ pub(crate) struct GameSetup {
     radiant: usize,
     /// R6369000: the format the game is set up in, if any.
     format: Option<Format>,
+    strides: Strides,
 }
 
 impl GameSetup {
@@ -1721,6 +1734,7 @@ impl GameSetup {
             recorded: false,
             radiant: 0,
             format: None,
+            strides: Strides::FUZZ,
         }
     }
 
@@ -1743,6 +1757,7 @@ impl GameSetup {
             recorded: false,
             radiant: 0,
             format: None,
+            strides: Strides::FUZZ,
         }
         .with_drawn_start()
         .with_drawn_endings()
@@ -1966,10 +1981,12 @@ fn play_game_with_options(
         .then(|| Rng::new(&setup.stream("endings-steps-"), 0));
     let mut log: Vec<Action> = Vec::new();
     let mut monitor = create_invariant_monitor(&state);
-    let stride = hidden_stride();
-    let unlisted_stride = unlisted_stride();
-    let listed_stride = listed_stride();
-    let probe_stride = probe_stride();
+    let Strides {
+        hidden: stride,
+        unlisted: unlisted_stride,
+        listed: listed_stride,
+        probes: probe_stride,
+    } = setup.strides;
     let max_actions = max_actions_per_game();
     let mut heaviest = Heaviest::default();
     // The events the last logged action returned, which a probe of its nonce is owed.
@@ -3089,8 +3106,7 @@ pub(crate) fn duos_growth_breach(
 
 // Forged-action probes (#1386)
 
-/// Probes under the gate, the handicapped wave and `--duos`: every this-many-th state; the test sweep
-/// probes every state.
+/// Probes under the gate, the handicapped wave and `--duos`: every this-many-th state (`Strides::FUZZ`).
 pub const PROBE_GATE_STRIDE: usize = 10;
 
 pub(crate) const WRONG_SEAT_PROBE: &str = "wrong-seat";
@@ -3102,14 +3118,6 @@ pub(crate) const MALFORMED_ANSWER_PROBE: &str = "malformed-answer";
 pub(crate) const MALFORMED_ACTION_PROBE: &str = "malformed-action";
 
 pub(crate) const PROMPT_OPEN_PROBE: &str = "prompt-open";
-
-pub fn probe_stride() -> usize {
-    if is_whole_suite_sweep() {
-        1
-    } else {
-        PROBE_GATE_STRIDE
-    }
-}
 
 /// What a probe's forged action or a checkpoint's continuation goes through: `reduce`, or a test's broken
 /// or slow one.
@@ -3886,29 +3894,41 @@ struct Passed {
     checkpoint_ms: u128,
     start: StartKind,
     coverage: Coverage,
+    #[cfg(test)]
+    strides: Strides,
 }
 
 /// One seed through the four assertions: no panic, termination by hero death or the R2 cap, and
-/// `(seed, log)` folding to the same hash; a failure names every card in the seed's decks.
-fn fuzz_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
-    let decks = GameSetup::gate(seed).decks(forcing.for_seed(seed).len());
-    forcing.play(seed, decks, |decks| fuzz_deal(seed, decks))
+/// `(seed, log)` folding to the same hash; a failure names every card in the seed's decks. `setup` is its
+/// game in either 1v1 wave or the Radiant rotation; its decks hold `forcing`'s cards (`GameSetup::decks`).
+fn play_setup(setup: &GameSetup, forcing: &Forcing) -> Result<Passed, Failure> {
+    let decks = setup.decks(forcing.for_seed(setup.seed).len());
+    forcing.play(setup.seed, decks, |decks| run_seed(setup, decks, reduce))
 }
 
+/// One seed of the gate at the fuzz's strides.
+#[cfg(test)]
+fn fuzz_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
+    play_setup(&GameSetup::gate(seed), forcing)
+}
+
+#[cfg(test)]
 fn fuzz_deal(seed: u32, decks: (Vec<String>, Vec<String>)) -> Result<Passed, Failure> {
     fuzz_deal_probed(seed, decks, reduce)
 }
 
+#[cfg(test)]
 fn fuzz_deal_probed(seed: u32, decks: (Vec<String>, Vec<String>), probe: Reducer) -> Result<Passed, Failure> {
     run_seed(&GameSetup::gate(seed), decks, probe)
 }
 
-/// One seed of the handicapped wave through the gate's checks (`handicap_for_seed`, `GameSetup::decks`).
+/// One seed of the handicapped wave (`handicap_for_seed`) at the fuzz's strides.
+#[cfg(test)]
 fn fuzz_handicap_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
-    let decks = GameSetup::handicapped(seed).decks(forcing.for_seed(seed).len());
-    forcing.play(seed, decks, |decks| fuzz_handicap_deal(seed, decks, reduce))
+    play_setup(&GameSetup::handicapped(seed), forcing)
 }
 
+#[cfg(test)]
 fn fuzz_handicap_deal(
     seed: u32,
     decks: (Vec<String>, Vec<String>),
@@ -3918,14 +3938,7 @@ fn fuzz_handicap_deal(
 }
 
 /// One seed of the Radiant rotation: a dungeon-fight start with the forced cards pinned Radiant.
-fn fuzz_radiant_seed(seed: u32, forcing: &Forcing) -> Result<Passed, Failure> {
-    let pinned = forcing.for_seed(seed).len();
-    let decks = GameSetup::radiant(seed, pinned).decks(pinned);
-    forcing.play(seed, decks, |decks| {
-        fuzz_radiant_deal(seed, pinned, decks, reduce)
-    })
-}
-
+#[cfg(test)]
 fn fuzz_radiant_deal(
     seed: u32,
     pinned: usize,
@@ -3973,6 +3986,8 @@ fn run_seed_with_options(
             coverage: Coverage::of_game(&run.decks, run.played)
                 .with_radiant(run.radiant)
                 .with_forecast_judged(run.forecast_judged),
+            #[cfg(test)]
+            strides: setup.strides,
         })
     }));
     let (stage, message, turn, actions, trace) = match caught {
@@ -4039,6 +4054,7 @@ struct Wave {
     /// #7192: the seeds a stall stopped before they finished, none of them past the bound: neither passed nor
     /// failed, so the base is never asked to replay them.
     not_run: Vec<u32>,
+    strides: Strides,
 }
 
 /// The plain wave's `--json` over seeds `from..from + ran` (`legibility record`).
@@ -4057,49 +4073,50 @@ pub(crate) fn gate_log(seed: u32) -> anyhow::Result<(CreateGameOptions, Vec<Acti
 }
 
 fn play_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    let owned = forcing.clone();
-    play_seeds(false, from, ran, forcing, GameSetup::gate, move |seed| {
-        fuzz_seed(seed, &owned)
-    })
+    play_wave_at(Strides::FUZZ, from, ran, forcing)
+}
+
+fn play_wave_at(strides: Strides, from: u32, ran: u32, forcing: &Forcing) -> Wave {
+    play_seeds(strides, false, from, ran, forcing, GameSetup::gate)
 }
 
 fn play_handicap_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    let owned = forcing.clone();
-    play_seeds(true, from, ran, forcing, GameSetup::handicapped, move |seed| {
-        fuzz_handicap_seed(seed, &owned)
-    })
+    play_handicap_wave_at(Strides::FUZZ, from, ran, forcing)
+}
+
+fn play_handicap_wave_at(strides: Strides, from: u32, ran: u32, forcing: &Forcing) -> Wave {
+    play_seeds(strides, true, from, ran, forcing, GameSetup::handicapped)
 }
 
 fn play_radiant_wave(from: u32, ran: u32, forcing: &Forcing) -> Wave {
-    let owned = forcing.clone();
     let dealt = forcing.clone();
-    play_seeds(
-        false,
-        from,
-        ran,
-        forcing,
-        move |seed| GameSetup::radiant(seed, dealt.for_seed(seed).len()),
-        move |seed| fuzz_radiant_seed(seed, &owned),
-    )
+    play_seeds(Strides::FUZZ, false, from, ran, forcing, move |seed| {
+        GameSetup::radiant(seed, dealt.for_seed(seed).len())
+    })
 }
 
 fn play_seeds(
+    strides: Strides,
     handicapped: bool,
     from: u32,
     ran: u32,
     forcing: &Forcing,
-    setup_of: impl Fn(u32) -> GameSetup + Sync + Send + 'static,
-    seed: impl Fn(u32) -> Result<Passed, Failure> + Sync + Send + 'static,
+    setup_of: impl Fn(u32) -> GameSetup + Clone + Sync + Send + 'static,
 ) -> Wave {
     record_panic_locations();
     register_all();
     let started_at = Instant::now();
+    let setup_of = move |seed| GameSetup {
+        strides,
+        ..setup_of(seed)
+    };
+    let (played, owned) = (setup_of.clone(), forcing.clone());
     let outcome = crate::seed_watch::watched(
         wave_name(handicapped),
         from,
         ran,
         |at| reproduce_command(at, handicapped, forcing),
-        seed,
+        move |seed| play_setup(&played(seed), &owned),
     );
     // #7192: a seed past the bound is a stall; one the stall stopped short of it is not run.
     let mut not_run = Vec::new();
@@ -4145,6 +4162,7 @@ fn play_seeds(
         forcing: forcing.clone(),
         coverage: Coverage::default(),
         not_run,
+        strides,
     };
     for result in results {
         let start = match &result {
@@ -4249,10 +4267,10 @@ impl Wave {
             self.checkpoint_max_ms,
             FUZZ_POOL.len(),
             POOL_EXCLUSIONS.len(),
-            hidden_stride(),
-            unlisted_stride(),
-            listed_stride(),
-            probe_stride(),
+            self.strides.hidden,
+            self.strides.unlisted,
+            self.strides.listed,
+            self.strides.probes,
             round(self.elapsed_ms / MS_PER_SECOND),
         );
         let starts = self
@@ -4908,7 +4926,68 @@ pub(crate) mod tests {
     }
 
     mod fuzz_m4_gate {
+        use super::fuzz_regression_corpus::sound;
+        use super::fuzz_step_trace::empty_wave;
         use super::*;
+
+        #[test]
+        fn every_setup_checks_at_the_fuzz_s_strides_unless_told() {
+            assert_eq!(
+                Strides::FUZZ,
+                Strides {
+                    hidden: I6_GATE_STRIDE,
+                    unlisted: I8_GATE_STRIDE,
+                    listed: I14_GATE_STRIDE,
+                    probes: PROBE_GATE_STRIDE,
+                }
+            );
+            // What the tests that name it are promised.
+            assert_eq!(
+                Strides::EVERY_STATE,
+                Strides {
+                    hidden: 1,
+                    unlisted: 1,
+                    listed: I14_GATE_STRIDE,
+                    probes: 1,
+                }
+            );
+            let setups = [
+                ("plain", GameSetup::plain(1)),
+                ("gate", GameSetup::gate(1)),
+                ("handicapped", GameSetup::handicapped(1)),
+                ("radiant", GameSetup::radiant(1, 1)),
+                ("pinned", GameSetup::pinned(1, false, StartKind::Plain, None)),
+                (
+                    "pinned handicapped",
+                    GameSetup::pinned(1, true, StartKind::Plain, None),
+                ),
+                ("a corpus record's", sound(1).setup()),
+            ];
+            for (name, setup) in setups {
+                assert_eq!(setup.strides, Strides::FUZZ, "{name}");
+            }
+        }
+
+        #[test]
+        fn a_wave_s_summary_prints_the_strides_it_was_checked_at() {
+            for strides in [Strides::FUZZ, Strides::EVERY_STATE] {
+                let summary = Wave {
+                    strides,
+                    ..empty_wave(1)
+                }
+                .summary();
+                let Strides {
+                    hidden,
+                    unlisted,
+                    listed,
+                    probes,
+                } = strides;
+                let line = format!(
+                    "I6 every {hidden} state(s), I8 every {unlisted} state(s), I14 every {listed} state(s), probes every {probes} state(s)"
+                );
+                assert!(summary.contains(&line), "{summary}");
+            }
+        }
 
         #[test]
         fn draws_both_decks_from_the_seed_alone() {
@@ -5035,6 +5114,7 @@ pub(crate) mod tests {
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
                 not_run: Vec::new(),
+                strides: Strides::FUZZ,
             };
             assert!(wave(2500).summary().starts_with("[M4 fuzz] FULL GATE\n"));
             assert!(wave(WAVE_SEEDS).summary().starts_with("[M4 fuzz] FULL GATE\n"));
@@ -5063,6 +5143,7 @@ pub(crate) mod tests {
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
                 not_run: Vec::new(),
+                strides: Strides::FUZZ,
             };
             assert!(
                 wave(WAVE_SEEDS)
@@ -5081,7 +5162,8 @@ pub(crate) mod tests {
         #[ignore = "daily: 20 seeds; a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave plays three through the same wave per pull request"]
         fn plays_the_seeded_games_to_a_result_and_replays_each_to_the_same_hash_short_wave() {
             let ran = wave_size(None);
-            let wave = play_wave(first_seed(None), ran, &Forcing::default());
+            let wave = play_wave_at(Strides::EVERY_STATE, first_seed(None), ran, &Forcing::default());
+            assert_eq!(wave.strides, Strides::EVERY_STATE);
             print!("{}", wave.summary());
             let detail = if wave.failures.is_empty() {
                 String::new()
@@ -6258,6 +6340,7 @@ pub(crate) mod tests {
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
                 not_run: Vec::new(),
+                strides: Strides::FUZZ,
             };
             let summary = wave.summary();
             assert!(
@@ -6318,9 +6401,14 @@ pub(crate) mod tests {
             reduce(&fresh, action)
         }
 
+        /// Probes every state: the fuzz's strides can step over the ones these reducers give way on.
         fn assert_caught(seed: u32, probe: Reducer, name: &str) {
             register_all();
-            let Some(failure) = fuzz_deal_probed(seed, decks_for_seed(seed), probe).err() else {
+            let setup = GameSetup {
+                strides: Strides::EVERY_STATE,
+                ..GameSetup::gate(seed)
+            };
+            let Some(failure) = run_seed(&setup, decks_for_seed(seed), probe).err() else {
                 panic!("a reducer that breaks the {name} probe must fail seed {seed}");
             };
             assert_names_the_probe(seed, &failure, name);
@@ -6928,7 +7016,7 @@ pub(crate) mod tests {
         }
 
         /// A handicapped wave with no game in it; `ran` is at least the failures planted in it (`Wave::passed`).
-        fn empty_wave(ran: u32) -> Wave {
+        pub(super) fn empty_wave(ran: u32) -> Wave {
             register_all();
             Wave {
                 handicapped: true,
@@ -6950,6 +7038,7 @@ pub(crate) mod tests {
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
                 not_run: Vec::new(),
+                strides: Strides::FUZZ,
             }
         }
 
@@ -8148,7 +8237,8 @@ pub(crate) mod tests {
         fn r180_seeds_with_one_seat_on_medium_or_hard_no_throw_a_real_ending_and_a_replay_that_matches() {
             let from = first_seed(None);
             let size = wave_size(None);
-            let wave = play_handicap_wave(from, size, &Forcing::default());
+            let wave = play_handicap_wave_at(Strides::EVERY_STATE, from, size, &Forcing::default());
+            assert_eq!(wave.strides, Strides::EVERY_STATE);
             print!("{}", wave.summary());
             let detail = if wave.failures.is_empty() {
                 String::new()
@@ -8161,7 +8251,8 @@ pub(crate) mod tests {
         /// One seed of the wave the daily test above plays 20 of.
         #[test]
         fn r180_a_handicapped_seed_plays_through_its_wave_and_replays() {
-            let wave = play_handicap_wave(1, 1, &Forcing::default());
+            let wave = play_handicap_wave_at(Strides::EVERY_STATE, 1, 1, &Forcing::default());
+            assert_eq!(wave.strides, Strides::EVERY_STATE);
             assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
         }
 
@@ -8412,6 +8503,7 @@ pub(crate) mod tests {
             for start in DRAWN_STARTS {
                 let setup = GameSetup {
                     start,
+                    strides: Strides::EVERY_STATE,
                     ..GameSetup::plain(1)
                 };
                 let passed = run_seed(&setup, decks_for_seed(1), reduce).unwrap_or_else(|failure| {
@@ -8423,6 +8515,7 @@ pub(crate) mod tests {
                     )
                 });
                 assert_eq!(passed.start, start);
+                assert_eq!(passed.strides, Strides::EVERY_STATE);
             }
         }
 
@@ -8486,7 +8579,8 @@ pub(crate) mod tests {
         fn a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave() {
             for start in DRAWN_STARTS {
                 let seed = first_seed_drawing(start);
-                let wave = play_wave(seed, 1, &Forcing::default());
+                let wave = play_wave_at(Strides::EVERY_STATE, seed, 1, &Forcing::default());
+                assert_eq!(wave.strides, Strides::EVERY_STATE);
                 assert!(wave.failures.is_empty(), "{}", report(&wave.failures, 1, 0.0));
                 for measure in MEASURES {
                     let heaviest = wave.heaviest.list(measure);
@@ -8548,6 +8642,7 @@ pub(crate) mod tests {
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
                 not_run: Vec::new(),
+                strides: Strides::FUZZ,
             };
             let summary = wave.summary();
             assert!(
@@ -8778,8 +8873,6 @@ pub(crate) mod tests {
 
         /// A wave's `GameSetup` for a seed.
         type SetupOf = fn(u32) -> GameSetup;
-        /// One seed of a wave through the gate's checks (`fuzz_seed`, `fuzz_handicap_seed`).
-        type PlaySeed = fn(u32, &Forcing) -> Result<Passed, Failure>;
         /// A wave's seeds `from..from + ran` played together (`play_wave`, `play_handicap_wave`).
         type PlayWave = fn(u32, u32, &Forcing) -> Wave;
 
@@ -8794,7 +8887,7 @@ pub(crate) mod tests {
                 .collect()
         }
 
-        /// The first Run seed of a wave, and `fuzz_seed` or `fuzz_handicap_seed` to play it.
+        /// The first Run seed of a wave.
         fn first_run_seed(setup_of: SetupOf) -> u32 {
             *run_seeds(setup_of)
                 .first()
@@ -8975,14 +9068,16 @@ pub(crate) mod tests {
         #[ignore = "daily: six games; a_run_seed_of_the_gate_plays_clean_and_is_counted_as_run plays one and a_run_start_is_the_same_on_every_call_and_the_engine_takes_it holds the start per pull request"]
         fn a_run_start_game_plays_monitor_clean_and_folds_back_to_its_live_hash() {
             register_all();
-            let waves: [(SetupOf, PlaySeed); 2] = [
-                (GameSetup::gate, fuzz_seed),
-                (GameSetup::handicapped, fuzz_handicap_seed),
-            ];
-            for (setup_of, play) in waves {
+            for (_, setup_of) in WAVES {
                 let seed = first_run_seed(setup_of);
-                let first = passed(play(seed, &Forcing::default()));
-                let again = passed(play(seed, &Forcing::default()));
+                let setup = GameSetup {
+                    strides: Strides::EVERY_STATE,
+                    ..setup_of(seed)
+                };
+                let first = passed(play_setup(&setup, &Forcing::default()));
+                let again = passed(play_setup(&setup, &Forcing::default()));
+                assert_eq!(first.strides, Strides::EVERY_STATE, "seed {seed}");
+                assert_eq!(again.strides, Strides::EVERY_STATE, "seed {seed}");
                 assert_eq!(first.start, StartKind::Run, "seed {seed}");
                 assert_eq!(
                     first.hash, again.hash,
@@ -8991,9 +9086,10 @@ pub(crate) mod tests {
                 // The same seed from the plain start, over the wave's own decks.
                 let plain_setup = GameSetup {
                     start: StartKind::Plain,
-                    ..setup_of(seed)
+                    ..setup
                 };
                 let plain = passed(run_seed(&plain_setup, plain_setup.decks(0), reduce));
+                assert_eq!(plain.strides, Strides::EVERY_STATE, "seed {seed}");
                 assert_ne!(first.hash, plain.hash, "seed {seed}");
             }
         }
@@ -9078,6 +9174,7 @@ pub(crate) mod tests {
                 forcing: Forcing::default(),
                 coverage: Coverage::default(),
                 not_run: Vec::new(),
+                strides: Strides::FUZZ,
             };
 
             let run = failure(StartKind::Run, GameSetup::gate(seed).decks(0));

@@ -440,7 +440,8 @@ mod e18_the_ai_answers_the_new_prompt_kinds {
         install();
         let mut state = scenario(json!({
             "seed": "e18-pickle",
-            "p1": { "hand": [PICKLE], "library": ["core-053", "core-030", "core-037"] },
+            // Twelve cards, so the AI is not about to fatigue (R9738000).
+            "p1": { "hand": [PICKLE], "library": (["core-053", "core-030", "core-037"].repeat(4)) },
             "p2": { "hand": ["core-005", "core-011", "core-035"], "library": ["core-053", "core-030", "core-037"] },
         }))
         .state()

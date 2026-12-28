@@ -3440,8 +3440,9 @@ impl Tx<'_> {
         dispatch!(self, challenges_accept_room(code, guest, now))
     }
 
-    /// Deletes every challenge lapsed by `now`, open or closed, so none outlives its `CHALLENGE_TTL_MS`.
-    pub async fn challenges_purge(&mut self, now: i64) -> StoreResult<i64> {
+    /// Deletes every challenge lapsed by `now`, open or closed, so none outlives its `CHALLENGE_TTL_MS`;
+    /// answers the rows that went, in no promised order (R9756000).
+    pub async fn challenges_purge(&mut self, now: i64) -> StoreResult<Vec<ChallengeRow>> {
         dispatch!(self, challenges_purge(now))
     }
 

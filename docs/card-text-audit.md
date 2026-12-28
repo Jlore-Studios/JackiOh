@@ -1571,7 +1571,7 @@ No script was found to disagree with its card's rules.
 | M #97.4 Mega Church | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | M #97.5 Bunker | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | M #97.6 University | kept | One short effect that names what it hits or gives. | | |
-| M #97.7 The Great Wall | kept | One short effect that names what it hits or gives. | | |
+| M #97.7 The Great Wall | kept | Keywords and one short fact about its size, as Mr. Wide prints it. | | |
 | M #97.8 Prison | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | M #97.9 Jlockeed's Headquarters | kept | One short effect that names what it hits or gives. | | |
 | M #98 Showdown | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
