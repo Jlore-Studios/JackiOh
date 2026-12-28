@@ -41573,7 +41573,7 @@
       }
     },
     "9879": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -41593,16 +41593,16 @@
           "where": "apps/web/src/game/net.ts:764"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-28T11:33:46Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52284555502",
+      "run_id": "pending:5a0e5aa2-1798457702",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-28T11:22:26Z",
+      "started_at": "2026-12-28T11:35:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41832,9 +41832,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T11:30:36Z",
+    "at": "2026-12-28T11:35:35Z",
     "url": "",
-    "what": "build #9887 on claude-1"
+    "what": "revise #9879 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T11:14:01Z",
