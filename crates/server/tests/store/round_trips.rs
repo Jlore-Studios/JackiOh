@@ -1537,6 +1537,9 @@ async fn pins_a_battlegrounds_start_whatever_its_people() {
     let proxy = Proxy::start(&url).await;
     let pool = store_pool(&proxy, &url);
     let app = app_over(&pool).await;
+    // As a boot leaves it, whatever other tests did to the one row.
+    let epoch = sqlx::query_scalar("select epoch from app.seat_epoch").fetch_one(&admin).await;
+    app.seats.set_epoch(epoch.expect("the epoch"));
     let mut costs = Vec::new();
     for people in [8, 1, 8] {
         let mut players = Vec::new();
@@ -1551,9 +1554,16 @@ async fn pins_a_battlegrounds_start_whatever_its_people() {
         settle(&pool).await;
         let ready = proxy.ready();
         let busy = |_| jackioh_server::api::http::ApiError::internal("busy");
-        start_game(&app, players, busy).await.unwrap_or_else(|error| panic!("a start: {}", error.message));
+        let started = start_game(&app, players, busy).await;
+        let id = started.unwrap_or_else(|error| panic!("a start: {}", error.message));
         settle(&pool).await;
         costs.push(proxy.ready() - ready);
+        // Nobody else's test finds it live.
+        sqlx::query("delete from public.battlegrounds_games where id = $1::uuid")
+            .bind(&id)
+            .execute(&admin)
+            .await
+            .expect("the game is gone");
     }
     println!("a start {costs:?}");
     assert_eq!(costs[1..], [BATTLEGROUNDS_START_ROUND_TRIPS; 2]);
