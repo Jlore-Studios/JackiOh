@@ -11,6 +11,7 @@ import { puzzlesTestid } from "../../../apps/web/src/puzzles/testids.ts";
 import { RUSH_BATTLE_POLL_MS, RUSH_GRACE_MS, RUSH_STRIKES } from "../../../apps/web/src/wire/serverConfig.ts";
 import { accounts, apiUrl, E2E_RESEED_PATH, routes, timeouts } from "../../support/config.ts";
 import { expectOwnRow, failPuzzle, solvePuzzle, stockPuzzles, visitPuzzles } from "../../support/puzzles.ts";
+import { followPlayCard } from "../../support/play.ts";
 import { PLAY_PUZZLES, ts } from "../../support/testids.ts";
 
 /** Time to solve one puzzle on a slow runner, and short enough to wait out. */
@@ -39,7 +40,7 @@ describe("65 Puzzles", () => {
   it("solves an Infinite, a Daily and a Hall of Fame puzzle, each counted on the leaderboards", () => {
     stockPuzzles(player).then((lines) => {
       visitPuzzles(player, routes.play());
-      cy.get(ts(PLAY_PUZZLES), { timeout: timeouts.view }).click();
+      followPlayCard(PLAY_PUZZLES);
       cy.get(ts(puzzlesTestid.hub), { timeout: timeouts.view }).should("exist");
       cy.location("pathname").should("eq", "/puzzles");
 
