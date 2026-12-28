@@ -1359,9 +1359,11 @@ pub const BG_RESUME_AFTER_MS: i64 = ((jackioh_run::config::BG_SHOP_SECONDS_MAX
 pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
 /// R9258000: a custom lobby's link, before its code.
 pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
-/// R9258005, a strawman: the live Battlegrounds games there may be at once, of every kind.
+/// R9258005: the live Battlegrounds games there may be at once, of every kind.
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
-/// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
+/// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
+pub const BG_ACTIONS_PER_SECOND: usize = 10;
+/// How many of a seat's latest accepted nonces its actor knows again: over six seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.
 pub const BG_BOARD_PAGE: usize = 50;

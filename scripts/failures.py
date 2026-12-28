@@ -12,7 +12,7 @@ log's kind is its file name's first word:
                  (`seed N: …`), fused pairs and carried eras, each only with its own `reproduce:` line
                  (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines, with that line or without)
   cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
-  cypress-*.log  Cypress: each failing test's spec, title and error block
+  cypress-*.log  Cypress: each failing test's spec, title and error block, and each spec whose page died
   vitest-*.log   vitest: each failing test's file, title and error block
   gate-*.log     `jackioh gate merge`: each matchup whose wins fell short of the wins it needs
 
@@ -367,6 +367,16 @@ CY_FAILING = re.compile(r"^\s*\d+ failing\s*$")
 CY_NUMBERED = re.compile(r"^  (\d+)\) (.*)$")
 CY_END = re.compile(r"^\s*\(Results\)|^\s*\(Run Finished\)|Running:\s|^\s*[┌│└╔║╚]")
 CY_ERROR = re.compile(r"^\s+(\w*(Error|Exception)\b|Error:)")
+#: A page or a browser that died: Cypress fails the spec with no `N failing` block (#9791).
+CY_CRASHED = re.compile(r"^\s*We detected that the .+ process just crashed")
+#: What e2e/support/stallWatch.ts (STALL_MARK) prints as it kills the page of a spec that never ends.
+CY_STALLED = re.compile(r"^\[e2e\] stalled: ")
+#: The most lines before a crash that its failure shows: the suite or the last test the spec printed.
+CY_CRASH_LINES = 4
+
+
+def cypress_replay(spec: str, mode: str) -> str:
+    return f"pnpm --dir e2e exec cypress run {mode}--browser chrome --spec {shlex.quote('cypress/**/' + Path(spec).name)}"
 
 
 def cypress(lines: list[str], component: bool) -> list[dict]:
@@ -374,10 +384,21 @@ def cypress(lines: list[str], component: bool) -> list[dict]:
     spec = "?"
     i = 0
     mode = "--component " if component else ""
+    began = 0
+    crashed = False
     while i < len(lines):
         m = CY_RUNNING.search(lines[i])
         if m:
             spec = m.group(1)
+            began = i + 1
+            crashed = False
+        if CY_CRASHED.match(lines[i]) and not crashed:
+            crashed = True
+            before = [line for line in lines[began:i] if line.strip()]
+            stalled = any(CY_STALLED.match(line) for line in before)
+            what = "the page never returned and was killed" if stalled else "the page or the browser crashed"
+            found.append(failure(f"{spec}: {what}", before[-CY_CRASH_LINES:] + [lines[i]], cypress_replay(spec, mode),
+                                 [f"spec {spec}: {what}"]))
         if CY_FAILING.match(lines[i]):
             i += 1
             while i < len(lines) and not CY_END.search(lines[i]):
@@ -398,10 +419,7 @@ def cypress(lines: list[str], component: bool) -> list[dict]:
                         error.append(stripped)
                     i += 1
                 name = " > ".join(t.rstrip(":") for t in title)
-                found.append(failure(f"{spec}: {name}", error,
-                                     f"pnpm --dir e2e exec cypress run {mode}--browser chrome "
-                                     f"--spec {shlex.quote('cypress/**/' + Path(spec).name)}",
-                                     [f"spec {spec}: {name}"]))
+                found.append(failure(f"{spec}: {name}", error, cypress_replay(spec, mode), [f"spec {spec}: {name}"]))
             continue
         i += 1
     return found
@@ -524,9 +542,12 @@ def ran_out(folder: Path) -> dict:
         return failure("the job ran out of time (or was stopped) before a test step wrote any output: "
                        "a build or a setup step, which the job's page names", [], "")
     last = logs[-1]
-    lines = [line for line in clean(last.read_text(errors="replace")) if line.strip()]
+    lines = [line for line in clean(last.read_text(errors="replace")) if line.strip()][-DETAIL_LINES:]
+    # `detail` keeps a failure's first characters; here the newest lines say where the job was (#9791).
+    while len(lines) > 1 and len("\n".join(lines)) > DETAIL_CHARS:
+        lines.pop(0)
     return failure(f"the job ran out of time (or was stopped) in the step that writes {last.name}, whose last lines were:",
-                   lines[-DETAIL_LINES:], "")
+                   lines, "")
 
 
 def tail(text: str, step: str = "") -> dict:

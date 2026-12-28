@@ -91,7 +91,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **A round** is a shop and then a combat, in this order: its pairs are drawn ([[§18.9]]); gold is dealt; what was put off to this round happens; "start of turn" rules run; the shop is filled; an augment is offered on its rounds ([[§18.7]]); players shop; the shop closes; "end of turn" rules run; unspent gold is lost; the warbands fight; damage lands; the dead are placed; "won", "lost" and "died" rules run; Traps are discarded; the next round starts.
 - **Chance** ([[R9249010]]) comes from the lobby's seed and from a salt the host adds to each step as it happens, so nothing a player has seen says what comes next. The log holds the salts, and folds to the same game.
 - **No clock in the rules.** A phase ends when the host says so: when its time is up, or once every person still playing their seat is there and Ready ([[R9256000]]). The time is `BG_HERO_SECONDS` for the heroes and, for a shop, `BG_SHOP_SECONDS` and `BG_SHOP_SECONDS_STEP` more each round up to `BG_SHOP_SECONDS_MAX`, with `BG_AUGMENT_SECONDS` more on an augment round. A custom lobby may be slow or fast: its shops, and nothing else, take `BG_SHOP_SLOW_PERCENT` or `BG_SHOP_FAST_PERCENT` of that ([[R9258001]]). **The shop's time starts after the combat has been watched**, never during it: a combat's time is its longest fight's playback, `BG_COMBAT_SECONDS_MAX` at most.
-- **An action names what it acts on**: the card, hero or augment, and for Ready the round and phase, so one that arrives late is refused rather than done to something else. A player may take `BG_ACTIONS_MAX` actions a shop.
+- **An action names what it acts on**: the card, hero or augment, and for Ready the round and phase, so one that arrives late is refused rather than done to something else. A player may take `BG_ACTIONS_MAX` actions a shop, and on the server `BG_ACTIONS_PER_SECOND` a second ([[R9265002]]).
 - **What a player leaves open is settled for them** as the phase ends ([[R9249000]]): the first hero, the first augment, the first card of each find.
 - **Gold** is `BG_GOLD_START` on round 1 and `BG_GOLD_STEP` more each round, `BG_GOLD_MAX` at most.
 - A game still going after round `BG_ROUNDS_MAX` ends there, the living ranked as the dead are.
@@ -195,6 +195,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
 - The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
+- The whole path in a browser against the real server, on an end-to-end server's own clocks ([[R9265000]]), and a load test of the live lobbies on production's half a CPU, which holds the cap on them ([[R9258005]]) (issue #9265).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked

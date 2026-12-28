@@ -1193,21 +1193,25 @@ async fn pair_with_bots(
     })?;
     let hour = hour_of(now);
     let mut busy: IndexSet<String> = bot_busy.into_iter().collect();
+    // R9573000: the recent opponents only narrow the choice, so with no bot free for this ticket they are
+    // not read. Only the pre-check survivors enter the one batched read below.
+    let candidates: Vec<&Ticket> = due
+        .into_iter()
+        .filter(|ticket| choose_bot(*ticket, &bots, &[], &busy, hour, &app.catalog.version).is_some())
+        .collect();
+    if candidates.is_empty() {
+        return Ok(0);
+    }
+    let ids: Vec<&str> = candidates
+        .iter()
+        .map(|ticket| ticket.profile_id.as_str())
+        .collect();
+    let recents = one_tx!(app.db, |t| {
+        t.results_recent_opponents_many(&ids, BOT_RECENT_OPPONENTS)
+            .await?
+    })?;
     let mut made = 0;
-    for ticket in due {
-        // R9573000: the recent opponents only narrow the choice, so with no bot free for this ticket they are
-        // not read.
-        if choose_bot(ticket, &bots, &[], &busy, hour, &app.catalog.version).is_none() {
-            continue;
-        }
-        let recent = {
-            let mut tx = app.db.begin(Some(&ticket.profile_id)).await?;
-            let recent = tx
-                .results_recent_opponents(&ticket.profile_id, BOT_RECENT_OPPONENTS)
-                .await?;
-            tx.commit().await?;
-            recent
-        };
+    for (ticket, recent) in candidates.into_iter().zip(recents) {
         let Some(bot) = choose_bot(ticket, &bots, &recent, &busy, hour, &app.catalog.version) else {
             continue;
         };

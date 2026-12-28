@@ -374,31 +374,27 @@ pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(ok(json!({ "lobby": code })))
 }
 
-/// R4008000: `load` behind the code allowance, a member's own lobby excepted.
-async fn look_up(app: &App, req: &Req, caller: &str) -> Result<BgLobby, ApiError> {
-    let code = code_of(req).ok_or_else(not_open)?;
-    Box::pin(
-        app.code_guesses
-            .lookup(req, caller, load(app, &code, caller), |lobby| {
-                lobby.seat_of(caller).is_some()
-            }),
-    )
-    .await
-}
-
 /// `GET /api/battlegrounds/lobbies/:code`, for whoever holds the code.
 pub async fn get_lobby(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
-    let lobby = look_up(app, &req, &profile.id).await?;
-    view(app, &lobby, &profile.id).await
+    let code = code_of(&req).ok_or_else(not_open)?;
+    let loaded = load(app, &code, &profile.id).await;
+    // R4008000: a member reads their own with the allowance spent, by them or by another at their address.
+    let own = matches!(&loaded, Ok(lobby) if lobby.seat_of(&profile.id).is_some());
+    app.code_guesses.claim(&req, &profile.id, own)?;
+    view(app, &loaded?, &profile.id).await
 }
 
 /// `POST /api/battlegrounds/lobbies/:code/join`: the first empty seat, `200 {code}`.
 pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
-    let lobby = look_up(app, &req, &profile.id).await?;
+    let code = code_of(&req).ok_or_else(not_open)?;
+    let door = load(app, &code, &profile.id);
+    // R7618000
+    let own = |lobby: &BgLobby| lobby.seat_of(&profile.id).is_some();
+    let lobby = Box::pin(app.code_guesses.lookup(&req, &profile.id, door, own)).await?;
     if lobby.seat_of(&profile.id).is_some() {
         return Ok(ok(json!({ "code": lobby.code })));
     }

@@ -120,6 +120,36 @@ describe("the frames", () => {
   });
 });
 
+describe("a seen fight the server refused", () => {
+  const { view } = fightWhere(() => true);
+  const waiting: BgView = { ...view, own: { ...view.own, ready: false } };
+  const seen = { type: "ready", round: view.round, phase: "combat" };
+  const refusedWith = (code: string): Harness => {
+    const h = inGame(waiting);
+    h.game.next();
+    h.socket().deliver({ type: "error", code, message: "too many actions; slow down", nonce: h.socket().frames().at(-1)?.["nonce"] });
+    expect(actions(h.socket()), "not at once").toEqual([seen]);
+    return h;
+  };
+
+  it("R9265002 is told again a moment later when it was refused for the rate", () => {
+    const h = refusedWith("rate_limited");
+    h.runTimers();
+    expect(actions(h.socket())).toEqual([seen, seen]);
+  });
+
+  it.each([
+    ["the server has heard it", "rate_limited", { ...waiting, own: { ...waiting.own, ready: true } }],
+    ["the round is over", "rate_limited", { ...waiting, phase: "shop" as const, round: view.round + 1 }],
+    ["it was refused for another reason", "illegal_action", waiting],
+  ])("is not told again when %s", (_why, code, then) => {
+    const h = refusedWith(code);
+    h.socket().deliver({ type: "view", view: then });
+    h.runTimers();
+    expect(actions(h.socket())).toEqual([seen]);
+  });
+});
+
 describe("a dropped socket", () => {
   it.each(["hero", "shop", "combat", "over"] as const)("comes back to the %s phase with the server's view", (phase) => {
     const view = phased(phase);
