@@ -41292,9 +41292,11 @@
     "9874": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T09:47:47Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T10:35:03Z",
         "family": "muse",
@@ -41304,6 +41306,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the answered mulligan countdown repaints once a second\"} -->\n- Changed the answered mulligan countdown from 5 repaints a second to 1, with no change to words, sounds, or deadlines.\n- What changed and why:\n- - [`clockUrgency.ts`](apps/web/src/game/clockUrgency.ts) \u2014 `tickMsFor` takes a third parameter `mulliganAnswered = false`. A mulligan-kind prompt with answered true falls through to the slow pace; every other prompt, the fuse, and the turn-clock lead-in stay fast. The default keeps the safe directi\u2026\n- - [`Clock.tsx`](apps/web/src/game/Clock.tsx) \u2014 the interval call site passes `props.mulliganAnswered === true` into `tickMsFor`.\n- - [`clockConstants.ts`](apps/web/src/game/clockConstants.ts) \u2014 restated the fast-tick comment to unanswered mulligan.\n- - No ruling or spec change: the shared 45s deadline and silent-after-answer behavior are exactly what R268 already states, so no new ruling id was introduced.\n- How I tested it (all commands run, all output seen):\n- - `pnpm --dir apps/web test src/game/Clock.tick.test.tsx` \u2014 8 passed, including the 2 new tests: `tickMsFor` returns slow for an answered mulligan readout, fast for unanswered/omitted, and fast for a real prompt, fuse, or lead-in with answered true; and a Profiler-based test showing an answered mul\u2026\n- - Neighboring suites (`Clock.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`) \u2014 55 passed.\n- - Web typecheck clean, eslint on the four changed files clean, `cargo jackioh spec check` ok, `cargo jackioh comments check` ok, `cargo fmt --check` clean. No Rust code touched, so no clippy run was needed.\n- Decisions the issue left open:\n- - Threaded the flag as a plain third boolean parameter rather than extending `ClockReadout`/`readClock` or using an options object, since the readout is a shared pure shape and one boolean is the smallest change.\n- - Gated only on `prompt.kind === \"mulligan\"`, not the side-line kinds, so the no-frame mulligan fallback (already slow today) and genuine prompts are untouched.\n- - Fixed the third stale \"mulligan shows \u2192 fast\" comment in `clockConstants.ts`, which the plan didn't list, so the next reader doesn't re-report this.\n- - One environment note: the web typecheck OOMs under the default 2GB Node heap in this worktree, so I reran it with `NODE_OPTIONS=--max-old-space-size=6144` and it passed; that's unrelated to the change.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9857 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9857/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9857,
       "kind": "review",
       "live": "reviewing",
