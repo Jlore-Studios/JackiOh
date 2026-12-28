@@ -36515,6 +36515,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9757": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -62971,13 +62974,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -64367,6 +64363,13 @@
         "at": "2026-12-28T00:45:21Z",
         "number": 9756,
         "title": "Patch: a friend's challenge that ran out leaves the screen even when the server restarted meanwhile",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T00:45:34Z",
+        "number": 9757,
+        "title": "Patch: a bot is no longer suspended for its account's shared request limit while inside its own",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
