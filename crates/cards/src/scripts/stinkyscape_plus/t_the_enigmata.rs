@@ -134,7 +134,15 @@ mod tests {
 
         #[test]
         fn r3569004_r5183004_radiant_enigmata_gives_armor_8_first() {
-            let mut s = game("enigmata-radiant", true);
+            // A Counter a Box set answers the next Box, whose turn its player then keeps.
+            let seed = seed_where("enigmata-radiant", |seed| {
+                let mut s = game(seed, true);
+                s.play(ID, json!({}));
+                s.end_turn();
+                play_out(&mut s);
+                s.state().result.is_some()
+            });
+            let mut s = game(&seed, true);
             s.play(ID, json!({}));
             assert_eq!(s.state().players[P1].hero.armor, 8);
             assert_eq!(s.state().players[P2].hero.armor, 0, "only the caster's hero");
