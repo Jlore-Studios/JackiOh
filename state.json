@@ -38215,12 +38215,12 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
+          "provider": "claude-3",
           "tier": "strong"
         },
-        "at": "2026-12-28T07:47:58Z",
+        "at": "2026-12-28T07:59:03Z",
         "built_by": "claude-1",
-        "by": "`claude` (strong)",
+        "by": "`claude` (strong) twice",
         "sha": "0afc79f5f74cad5f654139c6f07c273d23f4298d"
       },
       "cross_rounds": 0,
@@ -38234,7 +38234,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-1",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
