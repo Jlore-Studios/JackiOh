@@ -43245,9 +43245,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:48:11Z",
+    "at": "2026-12-28T12:48:54Z",
     "url": "",
-    "what": "review #9909 on claude-6"
+    "what": "suggestions (tests) on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T12:34:22Z",
@@ -69715,6 +69715,41 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:30:59Z",
+        "number": 7143,
+        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T00:17:00Z",
+        "number": 7129,
+        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -71078,46 +71113,21 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-28T12:01:53Z",
-        "number": 9901,
-        "reason": "It undoes R3060000, which says the draw offer and its answers are never dropped (spec/rulings/R3060000.md:8), without naming that exclusion or what changed",
-        "title": "Patch: a repeated draw offer or answer sends once",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-28T12:01:59Z",
-        "number": 9900,
-        "title": "Patch: the remaining whole-second countdowns repaint once a second",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-28T12:20:54Z",
-        "number": 9907,
-        "reason": "It adds a test pinning which catalog key Offer reads for the lookup at Marketplace.tsx:114, while its own Why admits the lookup is cheap and pixels, words and timing stay identical",
-        "title": "Patch: a fair marketplace offer never loads the Glitch card's definition",
-        "verdict": "auto-rejected",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-28T12:20:59Z",
-        "number": 9905,
-        "title": "Patch: the dungeon start builder virtualizes its card pool",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2026-12-28T12:21:08Z",
-        "number": 9906,
-        "title": "Patch: a greyed marketplace Buy explains itself without moving the offers",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
+      {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
@@ -72305,31 +72315,26 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2026-12-28T12:01:53Z",
-        "number": 9901,
-        "reason": "It undoes R3060000, which says the draw offer and its answers are never dropped (spec/rulings/R3060000.md:8), without naming that exclusion or what changed",
-        "title": "Patch: a repeated draw offer or answer sends once",
-        "why": "rejected by the judge"
-      },
-      {
-        "at": "2026-12-28T12:20:54Z",
-        "number": 9907,
-        "reason": "It adds a test pinning which catalog key Offer reads for the lookup at Marketplace.tsx:114, while its own Why admits the lookup is cheap and pixels, words and timing stay identical",
-        "salvage": "Read the Glitch definition only on the glitched path in Marketplace.tsx:114, or move the glitched caption into GlitchFace, holding only the existing Marketplace.test.tsx cases green.",
-        "title": "Patch: a fair marketplace offer never loads the Glitch card's definition",
-        "why": "rejected by the judge"
       }
     ],
-    "idle_since": "2026-12-28T11:58:29Z",
-    "last_area": "ui",
-    "last_run": "2026-12-28T11:58:29Z",
+    "idle_since": "2026-12-28T12:48:54Z",
+    "last_area": "tests",
+    "last_run": "2026-12-28T12:48:54Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2026-12-28T11:58:29Z",
+    "running": {
+      "1": {
+        "area": "tests",
+        "count": 4,
+        "last_run": "2026-12-28T12:48:54Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:84c93d86-1798462106",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2026-12-28T12:48:54Z",
     "taken_asks": []
   },
   "usage": null,
