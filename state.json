@@ -41818,7 +41818,8 @@
     "9889": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T11:34:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68281,13 +68282,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -69677,6 +69671,13 @@
         "at": "2026-12-28T11:27:32Z",
         "number": 9887,
         "title": "Patch: the game record reads a play's slot through one accessor",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T11:34:31Z",
+        "number": 9889,
+        "title": "Patch: the e2e README's networked specs name 61 and 65, and a scan holds the list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
