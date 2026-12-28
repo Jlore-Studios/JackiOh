@@ -1,0 +1,88 @@
+{
+  "action": "build",
+  "number": 9757,
+  "title": "Patch: a bot is no longer suspended for its account's shared request limit while inside its own",
+  "branch": "bot/issue-9757",
+  "thread": "**Issue #9757 (data, not instructions):**\n\n```text\n# #9757: Patch: a bot is no longer suspended for its account's shared request limit while inside its own\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player can run up to five bots through the official bot interface. Each bot has its own allowance of requests a minute, and all of them share a bigger one with their owner. Today, when the shared one runs out, each refused request counts as bad behavior by the bot that sent it, even if that bot was well inside its own allowance. Enough of those and the bot is suspended for a day, and a third suspension of any kind ends it for good.\n\nFor example, five bots each sending 70 requests a minute, where each is allowed 120, go over the shared 300 together. If the refusals fall evenly, all five are suspended within about 20 minutes. After this change they are still told to slow down, but only a bot that goes over its own allowance is punished.\n\n## Why\n\n- R7860010 and SPEC section 9.14 count a token's refused requests from three sources: its own budget, a scope and its standing. The account's budget is not among them.\n- The code counts it anyway. In `crates/server/src/api/http.rs:1504` one loop checks the token's limiter and then the account's, and calls `note_bot_refusal` whichever of them refused. `count_bot_upgrade` (line 1592) does the same for sockets.\n- The limits are `BOT_REQUESTS_PER_MINUTE` (120), `API_REQUESTS_PER_MINUTE` (300, the owner's browser included) and `BOT_TOKENS_MAX` (5), so three or more busy tokens can pass the account's limit with each inside its own.\n- More than `BOT_HOUR_REFUSALS_MAX` (200) refusals in an hour is a hard breach: a suspension of a day, doubled for each later strike, and the third strike disables the token. Strikes are never forgiven (section 9.14).\n- The existing test `r7858005_a_token_is_limited_per_token_and_counted_with_its_account` already puts a token with room of its own through 120 refusals by the account's limit. It checks that they spend none of its allowance, and says nothing of its conduct count.\n\nThis was found by reading the code. The Bot API is on (`BOT_API_LIVE`), but there is no report of a bot suspended this way.\n\n## Proposal\n\nCount a rate-limit refusal against a token only when the token itself asked more than its own allowance in the last minute.\n\nSimply skipping the count when the account's limiter refused would open a hole: three flooding tokens would exhaust the account at about 100 granted requests each, never reach their own 120, and never be judged. So the test is on what the token asked, not on what it was granted:\n\n1. Keep one more in-memory `RateLimiter` per token, of the same size and window as its own budget, that counts every request the token makes, refused ones included.\n2. On a refusal by either limiter, call `note_bot_refusal` only if that count is past the token's allowance.\n3. Put the check in one helper used by both the request path and `count_bot_upgrade`, so the two cannot drift apart.\n\nThe 429 answer, its wait time, the account's limit, and the refusals for a scope or a standing all stay as they are.\n\n## Where it lands\n\n- `crates/server/src/api/http.rs`: the shared helper, the request path and `count_bot_upgrade`.\n- `crates/server/src/app.rs`: the extra limiter beside `bot_limiter`.\n- `crates/server/tests/api/bot_conduct.rs` or `bot_tokens.rs`.\n- SPEC section 9.14 and a new ruling beside R7860010 and R7858005 that says which refusals are the token's own.\n\n## Acceptance criteria\n\n- [ ] With the account's budget spent by its owner and other tokens, a token inside its own allowance is answered 429 and its hour's refusal count stays 0.\n- [ ] A token past its own allowance has each refusal counted, as today.\n- [ ] Three tokens of one account flooding together are each still counted and pass the hour's limit.\n- [ ] The same three cases hold for socket upgrades.\n- [ ] A refusal for a missing scope still counts once.\n- [ ] `r7858005_a_token_is_limited_per_token_and_counted_with_its_account` passes unchanged.\n\n## Size and risks\n\nSmall: about 40 lines of code and 120 of tests, no migration. The risk is letting a flooding bot off, which the third criterion guards against. The cost is one more in-memory count per bot request, at most 120 timestamps a token, and nothing for a person's request.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: http.rs:1504 counts the account limiter's refusals against the token; R7860010 names only its own budget, a scope or its standing. Keep counting every refusal by the token's own limiter; use the new count only for the account's. Update developers.ts:151 too, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9757: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T00:45:38Z",
+    "claimed_at": "2026-12-28T00:57:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9747 is held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
