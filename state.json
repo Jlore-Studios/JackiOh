@@ -48053,6 +48053,7 @@
       "died": 0,
       "difficulty": "hard",
       "feedback_since": "2026-12-28T19:12:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T19:57:18Z",
         "family": "claude",
@@ -48066,6 +48067,7 @@
       "issue": 9937,
       "last_findings": [],
       "live": "reviewing",
+      "pending_request": false,
       "provider": "claude-3",
       "question": "Re-run all jobs of CI run https://github.com/Jlore-Studios/JackiOh/actions/runs/52374205509 on pull request #9995 (Actions, Re-run all jobs). Its first job, `what the change touches`, produced no outputs, so every other job was skipped and rust, web, e2e smoke and db failed without running a test. No code change is needed. The bot cannot clear this itself: its harness re-runs CI without a commit only after the reviewer approves, and the reviewer cannot approve while CI is red. If that first job fails again, its log says why. Once CI is green, comment `/harness revise CI is green` so the bot picks it up again.",
       "run_id": "52374489102",
