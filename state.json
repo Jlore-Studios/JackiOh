@@ -2639,6 +2639,8 @@
       }
     },
     "10031": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T17:05:23Z",
@@ -2652,8 +2654,11 @@
         "trail": "ommand\": \"sed -n 1945,1990p crates/engine/src/wire/view.rs; grep -rn 'unlocked: \\\\|\\\\.unlocked\\\\b\\\\|HeroicView' crates/engine/src --include=*.rs | grep -v '^crates/engine/src/effects/locks' | head\u2026\n- Bash: {\"command\": \"grep -n 'ClickTarget' -A10 apps/web/src/game/actions.ts | head -30; grep -rn '<Card$\\\\|<Card ' apps/web/src --include=*.tsx | grep -v test\", \"description\": \"Read ClickTarget and Card usa\u2026\n- Bash: {\"command\": \"grep -n 'export type ClickTarget' -A20 apps/web/src/game/contract.ts; sed -n 150,200p apps/web/src/game/Zone.tsx; sed -n 640,665p apps/web/src/game/Board.tsx; grep -n 'conditionTargets' \u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nFollowing the plan above. Editing client (glow.ts, Card.tsx, highlights.css), then tests, ruling, 10.10.\\\\n\\\\n## Log\\\\n- read code; plan matches. Editing now.\\\\n' >\u2026\n- said: Now the tests in `glow-render.test.tsx`.\n- Bash: {\"command\": \"cat >> apps/web/src/test/ux/glow-render.test.tsx <<'EOF'\\n\\n/** A board holding the viewer's `hand`, and both rows of units. */\\nfunction mightyView(hand: CardView[], mine: ReturnType<ty\u2026\n- said: All 197 tests in those six files pass. Next, the browser spec, using real Heroic cards for the screenshot.\n- Bash: {\"command\": \"for f in c038_miho c044_catherine c054_viola c106_lyra; do sed -n '1,25p' crates/cards/src/scripts/vainglorious/$f.rs; done; grep -n 'export function card\\\\b\\\\|export function unit\\\\b' -\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"e2e/cypress/component/mobile-ux.cy.tsx\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\nmarker = \\\"// B29: touch targets\\\\n\\\"\\nassert s.count(marker) == 1\\nblock = r\\\"\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"e2e/cypress/component/mobile-ux.cy.tsx\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\nold = s[s.index(' // The pull request\\\\'s picture:'):s.index('// B29: touch tar\u2026\n- Read: {\"file_path\": \"/tmp/e2e-10011/component/screenshots/mobile-ux.cy.tsx/r7760040-mighty-glow.png\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"spec/rulings/R7760040.md\\\"\\ns = open(p, encoding=\\\"utf-8\\\").read()\\nnew = \\\"\\\"\\\"---\\nid: R7760040\\ntitle: \\\"The Mighty look: a Heroic card the engine calls Might\u2026\n- said: The web typecheck crashed inside Node (exit 134) rather than reporting a type error. That looks like heap exhaustion, so I'm rerunning it with a larger heap to check.\n- Bash: {\"command\": \"free -g; grep '\\\"typecheck\\\"' apps/web/package.json; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc-10011.log 2>&1; echo exit=$?; head -30 /tmp/tc-10011.l\u2026\n- Bash: {\"command\": \"echo \\\"NODE_OPTIONS=${NODE_OPTIONS-unset}\\\"; node -e 'console.log(require(\\\"v8\\\").getHeapStatistics().heap_size_limit/1e9)'; pnpm --dir apps/web exec tsc -p tsconfig.json --extendedDiagn\u2026\n- Grep: {\"pattern\": \"max-old-space-size|NODE_OPTIONS\", \"path\": \"/home/runner/work/_temp/work/item-10011\", \"glob\": \"{.github/**,scripts/**,bot/**,apps/web/package.json,docs/**}\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"pnpm --dir apps/web test > /tmp/web-10011.log 2>&1; echo web-exit=$?; tail -30 /tmp/web-10011.log\", \"description\": \"Run all web unit tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -4; cargo jackioh patches check 2>&1 | tail -3; cargo test -p jackioh-scans 2>&1 | grep -E 'test result|FAILED|panicked' | head; git status --sho\u2026\n- Grep: {\"pattern\": \"fragment|Titles\", \"path\": \"/home/runner/work/_temp/work/item-10011/docs/issues-and-patches.md\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10011/docs/issues-and-patches.md\", \"offset\": 112, \"limit\": 70}\n- Bash: {\"command\": \"ls patches/pending 2>/dev/null | head; ls -d patches* crates/cards/patches* 2>/dev/null\", \"description\": \"List pending patch fragments\"}\n- tool error: Exit code 2 crates/cards/patches\n- Bash: {\"command\": \"cat spec/rulings/R2529000.md; ls crates/cards/patches | tail -8; ls crates/cards/patches/pending 2>/dev/null | head; cat \\\"crates/cards/patches/pending/$(ls crates/cards/patches/pending \u2026\n- said: No patch-note fragment is needed: R2529000 asks for one only when `apps/web/src/cards/` changes, and this change is in `src/game/`. I'll confirm that with the classifier while the web suite runs.\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; git diff apps/web/src/game\", \"description\": \"Run classifier and review client diff\", \"timeout\": 600000}\n- said: The classifier says `Internal` and `--claims` passes. Waiting for the full web suite.\n- Bash: {\"command\": \"printf -- '- typecheck (8GB heap), eslint, fmt, spec/comments/patches check, scans, classify green; waiting on full web suite (/tmp/web-10011.log), then report\\\\n' >> .bot-notes.md; time\u2026\n- said: The full web run was stopped at its 20-minute background limit. I'm checking the log for failures that happened before the cut.\n- Bash: {\"command\": \"wc -l /tmp/web-10011.log; grep -nE '\\u2717|\\u00d7|FAIL|\\u2718|Test Files|Tests |AssertionError|Error:' /tmp/web-10011.log | grep -v 'Not implemented' | head -40; grep '\\\"test\\\"\\\\|\\\"prete\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/gate-10011.log 2>&1; echo gate-exit=$? >> /tmp/gate-10011.log\", \"description\": \"Run the harness web test gate\", \"timeout\": 3600000, \"run_in_backg\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"gate-exit=\\\" /tmp/gate-10011.log; do sleep 10; done'; head -20 /tmp/gate-10011.log; echo ----; grep -nE '\\u2717|\\u00d7|FAIL|Test Files|Tests |Asserti\u2026\n- Bash: {\"command\": \"printf -- '- web gate green (277 files, 6951 passed, 21 skipped). Work complete; only the report left.\\\\n' >> .bot-notes.md && git status --short\", \"description\": \"Record completion and \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Mighty Heroic card lights up with the condition-met glow\"} --> A Mighty Heroic card now wears the same condition-met glow as any card whose condition is met. In hand it replaces the green when the card is playable, and on the field it shows for either\u2026"
       },
       "issue": 10011,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T18:19:27Z",
         "from_run": "52343574296",
         "gates": [
           {
@@ -2772,7 +2777,14 @@
         "source": "build",
         "until": "2026-12-28T18:48:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T18:18:09Z",
+      "run_id": "pending:9f0614c3-1798481935",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T18:19:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46854,9 +46866,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T18:11:24Z",
+    "at": "2026-12-28T18:19:27Z",
     "url": "",
-    "what": "review #10030 on claude-4"
+    "what": "review #10031 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T18:08:47Z",
