@@ -65977,42 +65977,6 @@
           "family": "claude",
           "provider": "claude-6"
         },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T00:33:53Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8166,
-        "head": "c822a3b68dcbcb226d9fb6104cf9ea0584cd8b0c",
-        "issue": 7765,
-        "merged_at": "2026-12-17T23:44:32Z",
-        "n": 1185,
-        "pr": 7799,
-        "queued_at": "2026-12-17T23:44:32Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50190425496",
-        "sha": "cb97bdb825525ae516c742492ef1e1618a47ed9d",
-        "started_at": "2026-12-18T00:14:02Z",
-        "status": "done",
-        "title": "Patch: a wake only the hourly daily-games sweep caused sleeps once the sweep is done",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
         "difficulty": "hard",
         "done_at": "2026-12-18T01:15:51Z",
         "every": 5,
@@ -69487,7 +69451,9 @@
           "provider": "claude-6"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-28T00:05:53Z",
         "every": 5,
+        "findings": 0,
         "head": "51c53a328b54e544b84e56bd884cbbaef128b424",
         "issue": 9732,
         "merged_at": "2026-12-27T23:55:33Z",
@@ -69500,12 +69466,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:ff058364-1798416079",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52191908268",
         "sha": "90cca43a4277904cce60959b192a4af3464d3b39",
         "started_at": "2026-12-28T00:01:48Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: daily super run failed",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1685
