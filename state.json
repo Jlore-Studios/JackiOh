@@ -37578,27 +37578,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "52222508276",
-            "tier": "medium"
-          }
-        ],
-        "sha": "9552726d4d174723ddd5b4ae64259dd46cc3c32a",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a1f6fdb929ab8257aea8930f619372ae0c045c79",
+        "tiers": {}
       }
     },
     "9793": {
