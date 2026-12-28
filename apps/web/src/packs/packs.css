@@ -521,7 +521,7 @@
   .pack-scene .pack-slot__outcome,
   .pack-scene .pack-slot__cosmetic-rarity {
     font-size: var(--type-xs);
-    line-height: 1.25;
+    line-height: max(1.25, var(--line-floor, 0));
     overflow-wrap: anywhere;
   }
 

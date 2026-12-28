@@ -34,6 +34,11 @@ import {
 } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import { NAV_BACK, deckRowId, ts } from "../../support/testids.ts";
 import { DESKTOP_FIELD_FONT_PX, expectFontPx, expectNoFocusZoom } from "../../support/focusZoom.ts";
+import { resetLocaleForTests } from "../../../apps/web/src/i18n/i18n.ts";
+import { speakStretched } from "../../../apps/web/src/test/stretched.ts";
+import { evidenceShot } from "../../support/evidence.ts";
+import { expectNoHorizontalOverflow } from "../../support/layout.ts";
+import { expectRoomInStretched } from "../../support/room.ts";
 import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
 import {
   INSPECT_CLOSE,
@@ -655,4 +660,22 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
       }
     });
   });
+});
+
+// R9598000: the workshop with a deck open, and a card's detail, in words about a third longer than English.
+describe("R9598000 the deck builder in a longer language", () => {
+  afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  for (const viewport of VIEWPORTS) {
+    it(`R9598000 the stretched language fits on a ${viewport.label} at ${String(viewport.width)}x${String(viewport.height)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      mountWorkshop(FULL_DECKS, DECK_NAMES);
+      poolWindowed();
+      expectRoomInStretched(ts(WORKSHOP), speakStretched);
+      expectNoHorizontalOverflow(viewport);
+      evidenceShot(`languages/stretched-decks-${viewport.label}`, { capture: "viewport" });
+    });
+  }
 });
