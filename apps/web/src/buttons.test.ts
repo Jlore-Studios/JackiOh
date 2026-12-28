@@ -166,7 +166,7 @@ describe("#3219 the button roles", () => {
     };
     const HOSTS = ["app-shell tavern", "app-shell tavern deckbuilder", "app-shell", "board"];
 
-    it("#3219 each role draws the same background and color inside and outside .tavern", () => {
+    it("#3219 R9987001 each role, the plaque among them, draws the same background and color inside and outside .tavern", () => {
       const drawn: string[] = [];
       const expected: string[] = [];
       for (const [name, [background, color]] of Object.entries(SKINS)) {

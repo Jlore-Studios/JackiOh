@@ -1,4 +1,5 @@
-import { afterEach, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { PUBLIC_PAGES, PAGE_TEXT } from "../../static-pages.ts";
 import { assaultTurnsWord } from "../game/countWords.ts";
@@ -6,8 +7,17 @@ import zh from "../i18n/zh-CN.json";
 import { paths } from "../net/navigate.ts";
 import { setAssaultOpenForTests } from "./config.ts";
 import { playCards } from "../routes/playModes.ts";
+import { TowerPicker } from "./TowerPicker.tsx";
+import { assaultTestid } from "./testids.ts";
 
 afterEach(() => { setAssaultOpenForTests(true); });
+
+it("R9987002 the version picker says how long until the Infinite Assault's next tower, and nothing else of it", () => {
+  // Wednesday, 2026-12-30, 15:48 UTC: the week turns on Monday at midnight.
+  vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 30, 15, 48));
+  render(<TowerPicker />);
+  expect(screen.getByTestId(assaultTestid.version("infinite-assault"))).toHaveTextContent(/^Infinite Assault ?New tower in 4d 8h$/u);
+});
 
 it("the Tower card (id assault) shows since the release, after Dungeon run, and hides while a test closes ASSAULT_OPEN", () => {
   const cards = playCards({ signedIn: false, dailyWaiting: 0 });
