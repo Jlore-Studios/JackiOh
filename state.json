@@ -45123,6 +45123,7 @@
       "queued_at": "2026-12-28T16:18:24Z",
       "run_id": "52335637526",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1760,
       "started_at": "2026-12-28T16:20:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71864,9 +71865,33 @@
         "title": "Patch: a greyed marketplace Buy explains itself without moving the offers",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "1df41872f8d58119853ae7a4f5b25031ac749550",
+        "issue": 9955,
+        "merged_at": "2026-12-28T16:56:04Z",
+        "n": 1760,
+        "pr": 9992,
+        "queued_at": "2026-12-28T16:56:04Z",
+        "sha": "9b7c73bf1ab78cf7de542e6199f61695f92e655a",
+        "status": "queued",
+        "title": "Patch: the Battlegrounds simulation says which comps are broken, not only which cards",
+        "tries": 0
       }
     ],
-    "count": 1759
+    "count": 1760
   },
   "statistics": {
     "at": "2026-12-28T16:44:18Z"
