@@ -400,9 +400,10 @@ pub struct AiSearch {
     pub fat_budget_nodes: i32,
     /// The cards whose simulated Play `simulate` charges `expensive_def_nodes` (its `surcharge_nodes`):
     /// resolving one ranks every shipped card for the state (the §10.7 scorer, R29's Zephyrs faces), about
-    /// a hundred ordinary reduces. A fused card holding one is charged the same (`stands_for_any`, #1240),
+    /// a hundred ordinary reduces in a search's world (R9665000). A fused card holding one is charged the same (`stands_for_any`, #1240),
     /// and one a step casts without playing it once the step has run (`announced_surcharge_nodes`, #1347).
-    /// Test-pinned: Spells; and each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155).
+    /// Test-pinned: a Cry; each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155), and each whose
+    /// script calls the scorer is here or in `turn_scorer_def_ids` (R9665001).
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
@@ -549,7 +550,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_min_nodes: 150,
     fat_min_lethal: 60,
     fat_budget_nodes: 600,
-    expensive_def_ids: &["core-097", "classicplus-027"],
+    expensive_def_ids: &["core-097", "classicplus-027", "vaingloriousplus-002"],
     expensive_def_nodes: 100,
     playable_first_def_ids: &["classicplus-027"],
     playable_first_nodes: 100,
@@ -2543,6 +2544,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-068", LISTING_CANDIDATE),
     ("stinkyscapeplus-069-1", DISCOUNT_UNFOUND),
     ("stinkyscapeplus-075-1", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-081", DISCOUNT_OFF_PLAY),
     ("stinkyscapeplus-082", DISCOUNT_OFF_PLAY),
     ("stinkyscapeplus-096", DISCOUNT_UNFOUND),
     ("stinkyscapeplus-097", DISCOUNT_UNFOUND),
@@ -2799,10 +2801,6 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-168",
         "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
-    ),
-    (
-        "vaingloriousplus-002",
-        "its Cry ranks the 219 Vainglorious cards alone (R9663090); sweep-2026-12-28.md: 14 plays, no timeout",
     ),
 ];
 
@@ -5372,7 +5370,13 @@ mod tests {
             has_launch_trigger,
         );
         of_type("clear_def_ids", AI_SEARCH.clear_def_ids, CardType::Spell);
-        of_type("expensive_def_ids", AI_SEARCH.expensive_def_ids, CardType::Spell);
+        // R9665001: a Unit ranks as its Cry resolves, in its play's own step as a Spell does.
+        on_both_faces(
+            "expensive_def_ids",
+            AI_SEARCH.expensive_def_ids,
+            "a Cry",
+            |script| script.cry.is_some(),
+        );
         on_both_faces(
             "turn_scorer_def_ids",
             AI_SEARCH.turn_scorer_def_ids,

@@ -12450,6 +12450,77 @@ fn raw_ai_asks(text: &str) -> Vec<usize> {
     found.into_iter().collect()
 }
 
+/// R9665001: what a card script calls to rank a pool with the §10.7 scorer.
+const RANKING_CALLS: &[&str] = &[
+    "top_three(",
+    "top_three_of(",
+    "rank_perfect_hand(",
+    "deal_perfect_hand(",
+    "replace_hand_with_perfect(",
+    "helpful_cast(",
+];
+
+/// R9665001: the scripts whose ranking another card's price covers, each with why.
+const RANKING_PRICED_ELSEWHERE: &[(&str, &str)] = &[(
+    "vainglorious-190",
+    "`blob_acts` ranks as Stinkyscape #147.2's Start of turn, which turn_scorer_def_ids prices",
+)];
+
+/// The card id of a script whose live code ranks a pool, if it does.
+fn ranking_script(text: &str) -> Option<String> {
+    let live = without_line_comments(&without_test_items(text));
+    if !RANKING_CALLS.iter().any(|call| live.contains(call)) {
+        return None;
+    }
+    let id = live.split("pub const ID: &str = \"").nth(1)?.split('"').next()?;
+    Some(id.to_owned())
+}
+
+/// The ids `field` lists in `AI_SEARCH`.
+fn ai_search_ids(config: &str, field: &str) -> String {
+    config
+        .split(&format!("\n    {field}: &["))
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .unwrap_or_else(|| panic!("AI_SEARCH.{field} moved"))
+        .to_owned()
+}
+
+#[test]
+fn r9665001_every_card_whose_script_ranks_a_pool_is_priced_for_the_search() {
+    let mut files = Vec::new();
+    rust_sources(&repo().join("crates/cards/src/scripts"), &mut files);
+    let config = fs::read_to_string(repo().join("crates/ai/src/config.rs")).expect("the AI's constants");
+    let priced = ai_search_ids(&config, "expensive_def_ids") + &ai_search_ids(&config, "turn_scorer_def_ids");
+    let ranking: Vec<String> = files
+        .iter()
+        .filter_map(|file| ranking_script(&fs::read_to_string(file).expect("a card script")))
+        .collect();
+    assert!(
+        ranking.contains(&"core-097".to_owned()),
+        "the calls moved: {ranking:?}"
+    );
+    let missing: Vec<&String> = ranking
+        .iter()
+        .filter(|id| !priced.contains(&format!("\"{id}\"")))
+        .filter(|id| !RANKING_PRICED_ELSEWHERE.iter().any(|(waived, _)| waived == id))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "each ranks a pool with the §10.7 scorer, about a hundred steps, and pays one node: list it in AI_SEARCH.expensive_def_ids or turn_scorer_def_ids: {missing:?}"
+    );
+}
+
+#[test]
+fn r9665001_the_scan_finds_a_script_that_ranks_a_pool() {
+    let script = |body: &str| format!("pub const ID: &str = \"x-1\";\nfn cry() {{ {body} }}\n");
+    assert_eq!(
+        ranking_script(&script("subsystems::top_three_of(at.state, seat, &options, set)")),
+        Some("x-1".to_owned())
+    );
+    assert_eq!(ranking_script(&script("draw(1) // top_three(state)")), None);
+}
+
 #[test]
 fn r9455000_no_ai_list_is_asked_a_raw_def_id() {
     let sources = repo().join("crates/ai/src");

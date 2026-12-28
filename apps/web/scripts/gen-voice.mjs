@@ -12,7 +12,8 @@
 // assignment that is only an effect, or a list of effects, renders nothing. Which hooks a card may carry is voiceData.ts's to check (CARD_HOOKS); this script holds
 // every catalog card to SPEC §10.11's lines: a Unit's play and death, anything else's cast.
 // A card of a set that has not shipped (R1420) is held to its lines too, but renders no file until its
-// set ships: no player meets it before then, and its files are owed with the patch that ships it.
+// set ships: no player meets it before then, and its files are owed with the patch that ships it. A held
+// set that a mode of its own plays (VOICED_HELD_SETS) renders its files as a shipped one does (R9967002).
 //
 //   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--root <webDir>] [--catalog <file>]
 //   pnpm --filter @jackioh/web gen:voice
@@ -103,6 +104,8 @@ const JOBS = 2;
 const SAPI_BATCH = 60;
 /** SPEC §10.11: the lines every card of a kind has. */
 const LINES_BY_KIND = { unit: ["play", "attack", "death"], spell: ["cast"], trap: ["cast"] };
+/** R9967002: the held sets whose cards are met outside the card game: they never ship, and they speak. */
+const VOICED_HELD_SETS = ["Battlegrounds"];
 const KIND_OF_TYPE = { Unit: "unit", Spell: "spell", "Field Spell": "spell", Trap: "trap", "Field Trap": "trap" };
 // R644's hero-portrait emotes (issue §3): the `emotes` section of card-audio.json5, one entry per
 // portrait id, each with the five voice lines below. Files are keyed `emote-<portrait>-<line>`.
@@ -466,13 +469,14 @@ function shippedSets() {
 /**
  * R1420: a card of a set that has not shipped renders no file yet. Its lines are written and
  * checked like any card's, and their files are owed when its set ships, since no player meets the
- * card before then. An entry that names no set (a test's fixture) counts as shipped.
+ * card before then. An entry that names no set (a test's fixture) counts as shipped. R9967002: a held
+ * set that a mode plays is voiced.
  */
 function dropUnshipped(catalog, expected) {
-  const shipped = shippedSets();
+  const voiced = new Set([...shippedSets(), ...VOICED_HELD_SETS]);
   for (const [key, want] of [...expected]) {
     const set = isObject(catalog) && isObject(catalog[want.defId]) ? catalog[want.defId].set : undefined;
-    if (typeof set === "string" && !shipped.has(set)) expected.delete(key);
+    if (typeof set === "string" && !voiced.has(set)) expected.delete(key);
   }
 }
 

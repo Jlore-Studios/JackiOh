@@ -7,8 +7,9 @@
  * target while targeting, the prompt's cells, and End Turn once nothing else is left).
  *
  * Yellow, `data-condition-active="true"`: the engine says the card's printed condition holds now
- * (R195). On a glowing card it replaces the green. On a field or backrow card it shows without the
- * green. On a hand card that can't be played it shows nothing, as in Hearthstone.
+ * (R195), or that the card is Mighty (R7760040). On a glowing card it replaces the green. On a field or
+ * backrow card it shows without the green. On a hand card that can't be played it shows nothing, as in
+ * Hearthstone (a Mighty one keeps a thin outline).
  *
  * The contract the component spec measures: a glowing element's FIRST box-shadow layer is
  * `0 0 0 2px <token>`, unmixed, so its computed value contains rgb(78, 201, 138) or
@@ -124,10 +125,12 @@
     0 0 10px 2px color-mix(in srgb, var(--glow-condition) 45%, transparent);
 }
 
-/* R7760040: the Mighty look, a Heroic card the engine says is Mighty (`data-mighty`, Card.tsx), framed in the
-   yellow of the condition glow. An inset outline, so it keeps clear of the glows' box-shadow; the counted
-   ring and the Pareto hint, outlines too, take its place while they show. */
-.card[data-mighty="true"]:not([data-counted="true"]):not([data-pareto-optimal="true"]) {
+/* R7760040: a Mighty card (`data-mighty`, Card.tsx) wears the condition glow above. Where that glow is not
+   drawn, a hand card that can't be played and an opponent's card lit green as a target, a thin outline in
+   the same yellow says it is Mighty. An inset outline, so it keeps clear of the glows' box-shadow; the
+   counted ring and the Pareto hint, outlines too, take its place while they show. */
+.card[data-mighty="true"]:not([data-condition-active="true"]):not([data-selected="true"]):not([data-counted="true"]):not([data-pareto-optimal="true"]),
+.card-hand[data-mighty="true"]:not([data-glow="ready"]):not([data-selected="true"]):not([data-counted="true"]):not([data-pareto-optimal="true"]) {
   outline: 2px solid var(--glow-condition);
   outline-offset: -3px;
 }

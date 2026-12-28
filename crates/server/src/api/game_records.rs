@@ -9,7 +9,8 @@
 //! Telemetry never costs a result: it runs after the result's transaction, and every failure is logged and
 //! swallowed. It is keyed by match id, so a result written twice files the game once; the reaper's ceiling
 //! draws (R112) leave none. R1596000: the retention loop files a failed filing again while the log is held.
-//! R1044000: the store folds each record into the totals in the same transaction.
+//! R1044000: the store folds each record into the totals in the same transaction. R9985000: a log that misses
+//! its result files a bug report only when the match started on the build's own catalog version.
 
 use jackioh_engine::{
     FoldArgs, FoldError, GameMode, GameRecord, GameSource, GameSummary, PerPlayer, Pilot, PlayerId,
@@ -307,8 +308,9 @@ fn build_of(played_on: Option<&str>, seated: &Seated) -> Option<RecordBuild> {
     RecordBuild::of(played_on, generation, &seated.began)
 }
 
-/// Files the record of a folded match, the shared end of both paths. A fold with no result is a
-/// determinism break and files a bug report instead.
+/// Files the record of a folded match, the shared end of both paths. A fold with no result files none: on
+/// the build's own catalog version it is a determinism break and files a bug report, and on an earlier one
+/// it is only logged (R9985000).
 async fn file_game(
     app: &App,
     row: &MatchRow,
@@ -320,6 +322,17 @@ async fn file_game(
 ) -> Result<Option<GameRecord>, String> {
     let Some(game) = folded.game else {
         let actions = log.len();
+        if row.catalog_version != app.catalog.version {
+            // R9985000: rules changed since the match began may refuse its rows by design (R767000).
+            tracing::warn!(
+                event = "game.record.rules_changed",
+                matchId = %row.id,
+                catalogVersion = %row.catalog_version,
+                actions = actions,
+                errors = ?folded.refused,
+            );
+            return Ok(None);
+        }
         // A fold that does not reach the result is a determinism break (§9.3): file it for the night bot
         // (`bug_reports.rs`).
         tracing::error!(event = "game.record.unfinished", matchId = %row.id, actions = actions);
