@@ -13,6 +13,9 @@
 //! ([`backfill_pass`]) builds the older days in range that were never built, a few at a time. A build merges its groups into the
 //! stored object, so a group it does not build (R6081000's peaks, on a rebuild) is kept. No figure names a
 //! player.
+//!
+//! R9833000: `GET /dashboard-summary` answers the stored rows with how many people have accounts, for the
+//! site's Worker to keep ([`summary_route`]).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,7 +29,7 @@ use time::{Date, OffsetDateTime};
 use crate::admin::peaks::{DayPeaks, sample};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 
-use crate::api::http::log_warn;
+use crate::api::http::{ApiError, ApiResult, Req, log_warn, ok};
 use crate::app::{App, now_ms};
 use crate::config::{
     ADMIN_DAILY_BACKFILL_MAX, ADMIN_DAILY_BUILD_INTERVAL_SECONDS, ADMIN_DAILY_COHORT_DAYS,
@@ -382,6 +385,49 @@ pub async fn store_peaks(app: &App, now: i64) -> StoreResult<Vec<String>> {
     Ok(written)
 }
 
+/// R9833000: how many people have accounts, and how many of them were last seen within each of
+/// `DASHBOARD_SEEN_DAYS`.
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountCounts {
+    pub people: i64,
+    pub seen: Vec<SeenWithin>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct SeenWithin {
+    pub days: i64,
+    pub people: i64,
+}
+
+/// `GET /dashboard-summary`: `{ asOf, accounts, rows }`, `rows` as `GET /api/admin/stats/daily` has them.
+/// Builds the open days first, so what was just played counts; a failed build answers what is stored.
+pub async fn summary_route(app: &Arc<App>, _req: Req) -> ApiResult {
+    let now = now_ms();
+    if let Err(error) = build_pass(app, now).await {
+        log_warn(
+            "admin.daily.build_failed",
+            json!({ "message": error.to_string() }),
+        );
+    }
+    let today = utc_day_bounds(now).0;
+    let mut tx = app.db.begin(None).await?;
+    let accounts = tx.account_counts(now).await?;
+    let rows = tx
+        .admin_daily_range(
+            &day_of(today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY),
+            &day_of(today),
+        )
+        .await?;
+    tx.commit().await?;
+    let accounts = serde_json::to_value(&accounts).map_err(|error| ApiError::internal(error.to_string()))?;
+    let rows: Vec<Value> = rows
+        .iter()
+        .map(|row| json!({ "day": row.day, "figures": row.figures, "builtAt": row.built_at }))
+        .collect();
+    Ok(ok(json!({ "asOf": now, "accounts": accounts, "rows": rows })))
+}
+
 /// The build's loop: a sample every `ADMIN_PEAKS_SAMPLE_MINUTES` (R6081000), and a pass at once, since the
 /// server sleeps when idle and a boot is what finishes yesterday on a quiet day, then one every
 /// `ADMIN_DAILY_BUILD_INTERVAL_SECONDS`.
@@ -459,6 +505,11 @@ impl Tx<'_> {
     /// The rows of the days `from` to `to`, inclusive, oldest first.
     pub async fn admin_daily_range(&mut self, from: &str, to: &str) -> StoreResult<Vec<AdminDailyRow>> {
         daily_dispatch!(self, range(from, to))
+    }
+
+    /// R9833000: the people with accounts at `now`, bots left out.
+    pub async fn account_counts(&mut self, now: i64) -> StoreResult<AccountCounts> {
+        daily_dispatch!(self, account_counts(now))
     }
 }
 
@@ -608,6 +659,18 @@ pub const COSMETICS_SQL: &str = concat!(
     ms!("$2")
 );
 
+/// R9833000: the people with accounts, and the same last seen at or after `$1`. Reads `profiles` whole, once
+/// a sleep.
+pub const ACCOUNTS_SQL: &str = concat!(
+    "select count(*) as people,
+            count(*) filter (where s.last_seen >= ",
+    ms!("$1"),
+    ") as seen
+       from public.profiles p
+       left join public.presence s on s.profile_id = p.id
+      where p.kind = 'human'"
+);
+
 mod pg {
     use serde_json::Value;
     use sqlx::Row;
@@ -616,10 +679,11 @@ mod pg {
     use time::OffsetDateTime;
 
     use super::{
-        AdminDailyRow, COHORT_SQL, COSMETICS_SQL, DayBounds, DayCohort, DayGame, DayJlore, DayRows, DaySeat,
-        GAMES_SQL, JLORE_SQL, PACKS_SQL, PRACTICE_SQL, RUNS_SQL, TURNS_SQL, WAITS_SQL, cohort_offsets,
+        ACCOUNTS_SQL, AccountCounts, AdminDailyRow, COHORT_SQL, COSMETICS_SQL, DayBounds, DayCohort, DayGame,
+        DayJlore, DayRows, DaySeat, GAMES_SQL, JLORE_SQL, PACKS_SQL, PRACTICE_SQL, RUNS_SQL, SeenWithin,
+        TURNS_SQL, WAITS_SQL, cohort_offsets,
     };
-    use crate::config::MS_PER_DAY;
+    use crate::config::{DASHBOARD_SEEN_DAYS, MS_PER_DAY};
     use crate::db::pg::{PgTx, ms_of, run_as};
     use crate::db::store::StoreError;
 
@@ -805,14 +869,37 @@ mod pg {
         .await?;
         rows.iter().map(row_of).collect()
     }
+
+    pub async fn account_counts(t: &mut PgTx<'_>, now: i64) -> Result<AccountCounts, StoreError> {
+        run_as(t, None).await?;
+        let mut counts = AccountCounts {
+            people: 0,
+            seen: Vec::new(),
+        };
+        for days in DASHBOARD_SEEN_DAYS {
+            let row = sqlx::query(ACCOUNTS_SQL)
+                .bind(now - days * MS_PER_DAY)
+                .fetch_one(&mut **t)
+                .await?;
+            counts.people = row.try_get("people")?;
+            counts.seen.push(SeenWithin {
+                days,
+                people: row.try_get("seen")?,
+            });
+        }
+        Ok(counts)
+    }
 }
 
 mod fake {
     use indexmap::IndexMap;
     use serde_json::Value;
 
-    use super::{AdminDailyRow, DayBounds, DayCohort, DayGame, DayJlore, DayRows, DaySeat, cohort_offsets};
-    use crate::config::MS_PER_DAY;
+    use super::{
+        AccountCounts, AdminDailyRow, DayBounds, DayCohort, DayGame, DayJlore, DayRows, DaySeat, SeenWithin,
+        cohort_offsets,
+    };
+    use crate::config::{DASHBOARD_SEEN_DAYS, MS_PER_DAY};
     use crate::db::fake::{FakeTables, FakeTx, match_mode_in, person_seats};
     use crate::db::store::{MatchStatus, ProfileKind, ResultRow, StoreError, TicketStatus};
     use crate::economy::store::EconomyReason;
@@ -1026,6 +1113,31 @@ mod fake {
             .collect();
         kept.sort_by(|a, b| a.day.cmp(&b.day));
         Ok(kept)
+    }
+
+    pub fn account_counts(f: &mut FakeTx<'_>, now: i64) -> Result<AccountCounts, StoreError> {
+        crate::db::fake::call(f, "admin.daily.accounts")?;
+        let tables: &FakeTables = f.tables();
+        let people: Vec<&str> = tables
+            .profiles
+            .iter()
+            .filter(|profile| profile.kind == ProfileKind::Human)
+            .map(|profile| profile.id.as_str())
+            .collect();
+        let seen_since = |since: i64| {
+            let seen = |id: &&&str| tables.social.presence.get(**id).is_some_and(|at| *at >= since);
+            people.iter().filter(seen).count() as i64
+        };
+        Ok(AccountCounts {
+            people: people.len() as i64,
+            seen: DASHBOARD_SEEN_DAYS
+                .iter()
+                .map(|days| SeenWithin {
+                    days: *days,
+                    people: seen_since(now - days * MS_PER_DAY),
+                })
+                .collect(),
+        })
     }
 }
 

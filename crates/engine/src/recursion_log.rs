@@ -84,19 +84,22 @@ pub fn kept(state: &GameState) -> bool {
     if state.players.p1.recursion.is_some() || state.players.p2.recursion.is_some() {
         return true;
     }
+    crate::state::every_instance(state).any(|card| keeps_log(state, card))
+}
+
+/// Whether `card` alone has the log kept (`kept`).
+pub fn keeps_log(state: &GameState, card: &CardInstance) -> bool {
     // R5237013: so a Plagiarized reprint (FV4) of a Recursion card reads the log with no Assault card.
-    crate::state::every_instance(state).any(|card| {
-        crate::catalog::find_def(Some(state), &card.def_id).is_some_and(|def| {
-            crate::config::RECURSION_LOG_SETS.contains(&def.set)
-                || def
-                    .tags
-                    .iter()
-                    .any(|tag| crate::config::RECURSION_LOG_TAGS.contains(tag))
-                // R7087000: the tag first (R5698000: it marks every chaos table), so the registry is read
-                // only for a Call to Chaos; through it a fold reads its kept script's table (R767000).
-                || (def.tags.contains(&Tag::CallToChaos)
-                    && crate::subsystems::chaos_table_of(&card.def_id).is_some_and(casts_log_readers))
-        })
+    crate::catalog::find_def(Some(state), &card.def_id).is_some_and(|def| {
+        crate::config::RECURSION_LOG_SETS.contains(&def.set)
+            || def
+                .tags
+                .iter()
+                .any(|tag| crate::config::RECURSION_LOG_TAGS.contains(tag))
+            // R7087000: the tag first (R5698000: it marks every chaos table), so the registry is read
+            // only for a Call to Chaos; through it a fold reads its kept script's table (R767000).
+            || (def.tags.contains(&Tag::CallToChaos)
+                && crate::subsystems::chaos_table_of(&card.def_id).is_some_and(casts_log_readers))
     })
 }
 

@@ -286,7 +286,7 @@ fn catalog_def(def_id: &str) -> Option<&'static CardDef> {
 /// R767000: a shipped catalog version: its definitions, index and kept scripts (`<id>@<version>`, R388).
 pub struct ShippedCatalog {
     version: String,
-    defs: CardDefs,
+    defs: Cow<'static, CardDefs>,
     index: IndexMap<String, usize, IdHash>,
     scripts: IndexMap<String, CardScripts, IdHash>,
     /// R1266000: this version's win-rate table.
@@ -336,6 +336,23 @@ impl CardLists {
 impl ShippedCatalog {
     /// R767000: `version`'s catalog with an empty win-rate table (R1266000).
     pub fn new(version: &str, defs: CardDefs, scripts: IndexMap<String, CardScripts>) -> ShippedCatalog {
+        ShippedCatalog::over(version, Cow::Owned(defs), scripts)
+    }
+
+    /// R767000: as `new`, over definitions already kept for the whole run, borrowed rather than copied.
+    pub fn borrowing(
+        version: &str,
+        defs: &'static CardDefs,
+        scripts: IndexMap<String, CardScripts>,
+    ) -> ShippedCatalog {
+        ShippedCatalog::over(version, Cow::Borrowed(defs), scripts)
+    }
+
+    fn over(
+        version: &str,
+        defs: Cow<'static, CardDefs>,
+        scripts: IndexMap<String, CardScripts>,
+    ) -> ShippedCatalog {
         let index = defs.keys().enumerate().map(|(at, id)| (id.clone(), at)).collect();
         ShippedCatalog {
             version: version.to_string(),

@@ -8,15 +8,15 @@ import { describe, expect, it } from "vitest";
 import { animTestid, planEntries, type AnimationEntry } from "../../game/animations.ts";
 import { testid } from "../../game/contract.ts";
 import { fullBoardView, withEvents } from "../../test/fixtures.ts";
-import { endOf, envOf } from "../../test/signatures.ts";
+import { endOf, envOf, run } from "../../test/signatures.ts";
 import { planCardMotif } from "../cardFx.ts";
 import { FX_CARD_TABLE, type FxCardEntry } from "../cards/tables.ts";
-import { FX_INTENSITY_SCALE, FX_MAX_TAIL_MS, FX_MOTIF_SCALE_MAX, FX_MOTIF_TRAUMA } from "../constants.ts";
+import { FX_INTENSITY_SCALE, FX_MAX_TAIL_MS, FX_MOTIF_BARRAGE_MAX, FX_MOTIF_SCALE_MAX, FX_MOTIF_TRAUMA } from "../constants.ts";
 import { planFx } from "../cues.ts";
 import { FLAVOR_LOOKS, FLAVOR_SUB_LOOKS, paletteLook, type FxPalette } from "../flavors.ts";
 import { flavorLookOf } from "../flavorSource.ts";
 import type { FxBurstCue, FxCue, FxPlanEnv } from "../types.ts";
-import { MOTIF_TUNING, motifScale, timesOf, type MotifSpec } from "./build.ts";
+import { hit, MOTIF_TUNING, motifScale, timesOf, type MotifSpec } from "./build.ts";
 import { galleryEntry, gallerySource, motifFixture } from "./gallery.ts";
 import { motifReplaces, planMotif } from "./index.ts";
 import { FX_DRAWN_MOTIFS, type DrawnMotif } from "./names.ts";
@@ -166,6 +166,105 @@ describe("R2784000 the damage and removal motifs", () => {
 
   it("R2784000 with `row: keep` a motif draws no numbers (no splat, no Armor flash), leaving them to the event's own recipe", () => {
     for (const motif of FX_DRAWN_MOTIFS) expect(planned(motif, 400, { row: "keep" }).some((cue) => cue.kind === "splat" || cue.kind === "shield"), motif).toBe(false);
+  });
+
+  it("Issue #9800 links a motif-replace splat to its cause", () => {
+    const view = fullBoardView();
+    const source = view.you.units[0]?.instanceId ?? "";
+    const target = view.opponent.units[0]?.instanceId ?? "";
+    const event: GameEvent = { type: "damage", sourceId: source, targetId: target, amount: 4, combat: false };
+    const land = timesOf(400).L;
+    const cause = { kind: "testid", testid: testid.card(source) } as const;
+    const at = { kind: "testid", testid: testid.card(target) } as const;
+    const linked = hit(specOf("bolt"), event, at, 400, land, MOTIF_TUNING.land, cause).find((cue) => cue.kind === "splat");
+    expect(linked).toMatchObject({ kind: "splat", tone: "damage", amount: 4, link: { from: testid.card(source), to: testid.card(target) } });
+    // With no cause the splat mounts no link, exactly as before.
+    const bare = hit(specOf("bolt"), event, at, 400, land, MOTIF_TUNING.land, null).find((cue) => cue.kind === "splat");
+    expect(bare).toBeDefined();
+    expect(bare).not.toHaveProperty("link");
+  });
+
+  describe("Issue #9800 each damage motif's splats name their cause", () => {
+    const DAMAGE_MOTIFS = ["bolt", "volley", "barrage", "lance", "nova", "scorch"] as const satisfies readonly DrawnMotif[];
+    /** Every damage splat's link, and the one it should carry: `from` to the target it lands on. */
+    const expectLinked = (cues: readonly FxCue[], from: string, count: number, label: string): void => {
+      const splats = cues.filter((cue) => cue.kind === "splat");
+      expect(splats, label).toHaveLength(count);
+      for (const splat of splats) expect(splat.link, label).toEqual({ from, to: splat.at.kind === "testid" ? splat.at.testid : "" });
+    };
+    const hitsFrom = (sourceId: string | null, targets: readonly string[]): GameEvent[] =>
+      targets.map((targetId) => ({ type: "damage", sourceId, targetId, amount: 2, combat: false }));
+
+    for (const motif of DAMAGE_MOTIFS) {
+      it(`Issue #9800 ${motif} links every splat from the card on the board that dealt it`, () => {
+        const view = fullBoardView();
+        const source = view.you.units[1]?.instanceId ?? "";
+        // Ten hits, so a barrage's ones past FX_MOTIF_BARRAGE_MAX are read too.
+        const targets = [...view.opponent.units, ...view.opponent.units].map((unit) => unit?.instanceId ?? "");
+        expect(targets.length).toBeGreaterThan(FX_MOTIF_BARRAGE_MAX);
+        const entry = { ...galleryEntry(hitsFrom(source, targets), view), durationMs: 400 };
+        expectLinked(planMotif(specOf(motif), entry, view, envOf()), testid.card(source), targets.length, motif);
+      });
+
+      it(`Issue #9800 ${motif} links an opponent's face-down Trap by its zone, not its controller's hero`, () => {
+        const view = fullBoardView();
+        expect(view.opponent.backrow[1]).toEqual({ faceDown: true });
+        const targets = view.you.units.map((unit) => unit?.instanceId ?? "");
+        const events = hitsFrom("trap", targets);
+        const env = envOf();
+        env.memory.remember([{ type: "trapFired", instanceId: "trap", defId: "traininggrounds-013", controller: "p2", row: "backrow", lane: 2 }, ...events]);
+        const entry = { ...galleryEntry(events, view), durationMs: 400 };
+        expectLinked(planMotif(specOf(motif), entry, view, env), testid.zone("opponent", "backrow", 2), targets.length, motif);
+      });
+
+      it(`Issue #9800 ${motif} links a played Spell by its caster's hero, and stamps nothing for a hit with no source or a hidden one`, () => {
+        const view = fullBoardView();
+        const targets = view.you.units.map((unit) => unit?.instanceId ?? "");
+        const plan = (sourceId: string | null, playedId: string): FxCue[] => {
+          const events = hitsFrom(sourceId, targets);
+          const env = envOf();
+          env.memory.remember([played("p2", playedId, "core-035"), ...events]);
+          return planMotif(specOf(motif), { ...galleryEntry(events, view), durationMs: 400 }, view, env);
+        };
+        expectLinked(plan("spell", "spell"), testid.hero("opponent"), targets.length, motif);
+        for (const cues of [plan(null, "spell"), plan("hidden", "hidden")]) {
+          const splats = cues.filter((cue) => cue.kind === "splat");
+          expect(splats, motif).toHaveLength(targets.length);
+          for (const splat of splats) expect(splat, motif).not.toHaveProperty("link");
+        }
+      });
+    }
+
+    it("Issue #9800 every card's own recipe or motif that draws a damage number links it to its card, under its play and its hooks", () => {
+      const view = fullBoardView();
+      const target = view.opponent.units[0]?.instanceId ?? "";
+      // The card itself stands on the board as "ex", the id `run` plays or resolves it under.
+      const units = view.you.units.map((unit, k) => (k === 1 && unit !== null ? { ...unit, instanceId: "ex" } : unit));
+      const standing: PlayerView = { ...view, you: { ...view.you, units } };
+      const drew = new Set<string>();
+      for (const defId of FX_CARD_TABLE.keys()) {
+        for (const hook of [undefined, "startOfTurn", "endOfTurn", "whenever", "activate", "death"] as const) {
+          const [one] = run(defId, hitsFrom("ex", [target]), 400, "p1", standing, hook);
+          const splats = (one?.cues ?? []).filter((cue) => cue.kind === "splat" && cue.tone === "damage");
+          if (splats.length === 0) continue;
+          drew.add(defId);
+          expectLinked(splats, testid.card("ex"), splats.length, `${defId} ${hook ?? "play"}`);
+        }
+      }
+      // Both recipes that plan their own damage number are among the ones read.
+      expect([...drew]).toEqual(expect.arrayContaining(["meditative-007", "meditative-049-2"]));
+    });
+
+    it("Issue #9800 the damaging Traps the table gives a motif link their zone when an opponent's fires, the shot still flying from the hero", () => {
+      for (const defId of ["traininggrounds-013", "traininggrounds-014", "vainglorious-114"]) {
+        const view = fullBoardView();
+        const target = view.you.units[0]?.instanceId ?? "";
+        const planned = planAll([{ type: "trapFired", instanceId: "trap", defId, controller: "p2", row: "backrow", lane: 2 }, ...hitsFrom("trap", [target])], view);
+        const cues = planned.filter(({ entry }) => entry.type === "damage").flatMap((one) => one.cues);
+        expectLinked(cues, testid.zone("opponent", "backrow", 2), 1, defId);
+        expect(cues.find((cue) => cue.kind === "shot"), defId).toMatchObject({ from: { kind: "testid", testid: testid.hero("opponent") } });
+      }
+    });
   });
 
   it("R2784000 reduced motion and the effects off: no shake, no flash, nothing at all", () => {

@@ -28,6 +28,8 @@ describe("R700 a Unit the viewer can see lands with its size's weight", () => {
     expect(landingOf(summoned("c", 1, "p2", "hidden"))).toBeNull();
     expect(landingOf({ type: "summoned", player: "p1", instanceId: "d", defId: "core-004", row: "backrow", lane: 1 })).toBeNull();
     expect(landingOf({ type: "animated", player: "p1", instanceId: "e", defId: "hidden", backrowLane: 1, unitLane: 1 })).toBeNull();
+    // An event of another kind lands nothing, whatever it names.
+    expect(landingOf({ type: "trapFired", instanceId: "f", defId: "core-004", controller: "p1", row: "units", lane: 1 })).toBeNull();
     const entries = plan([summoned("c", 1, "p2", "hidden")], baseView(), () => "massive");
     expect(entries.every((entry) => entry.slam === undefined), "a hidden Unit never slams").toBe(true);
   });
@@ -83,6 +85,18 @@ describe("R701 a landing is its own animation entry, staggered and capped per ac
     expect(sum("anticipationMs")).toBeLessThanOrEqual(SLAM_BURST.anticipationMs);
     expect(slams[0]?.hitStopMs, "the first still lands at full weight").toBe(UNIT_SLAM.massive.hitStopMs);
     expect(plan([summoned("e", 5)], baseView(), () => "massive")[0]?.slam?.hitStopMs).toBe(UNIT_SLAM.massive.hitStopMs);
+  });
+
+  it("R700 a landing its resolver gives no tier plays as it did", () => {
+    const planned = planEntries([summoned("a", 1)], baseView(), false);
+    expect(slamEntries(planned, () => null, false)).toEqual(planned);
+  });
+
+  it("R701 an entry that plays no time, or Reduce motion, takes no anticipation", () => {
+    const planned = planEntries([summoned("a", 1)], baseView(), false);
+    const still = planned.map((entry) => ({ ...entry, durationMs: 0 }));
+    expect(slamEntries(still, () => "massive", false)[0]).toMatchObject({ durationMs: 0, slam: { anticipationMs: 0 } });
+    expect(slamEntries(planned, () => "massive", true)[0]).toMatchObject({ durationMs: planned[0]?.durationMs, slam: { anticipationMs: 0 } });
   });
 
   it("R701 under Reduce motion there is no anticipation and no shake; the hit-stop stays", () => {

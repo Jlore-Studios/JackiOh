@@ -551,7 +551,7 @@ jobs:
           node: "false"
       - name: the LLVM tools
         run: rustup component add llvm-tools-preview
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2
         with:
           tool: cargo-llvm-cov
       - name: line coverage, held to the floor in .github/coverage-floor.txt

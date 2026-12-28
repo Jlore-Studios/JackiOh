@@ -40,7 +40,7 @@ function InfiniteAssault(): ReactElement {
   const tower = { day: assault.day, content: assault.content, constants: assault.constants, record: assault.record };
   const fight = state === null ? null : `${String(state.setup.attempt)}-${String(state.level)}`;
   // R1581000: a menu screen is the window's height, so it draws the refusal itself, above its scrolling region;
-  // the fight's board keeps it after the screen.
+  // the fight's result panel words its own (R4733000).
   const refusalLine =
     refusal === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.refusal}>{refusal.say()}</p>;
 
@@ -68,6 +68,7 @@ function InfiniteAssault(): ReactElement {
           if (result === null && action.kind === "fightOver" && action.won && state.level < assault.constants.levels) {
             setAfterLevel(state.level);
           }
+          return result;
         }}
         // R4733000
         onHold={(action) => { assault.hold(action); }}
@@ -141,7 +142,6 @@ function InfiniteAssault(): ReactElement {
   return (
     <div className="assault" data-testid={assaultTestid.page}>
       {screen}
-      {kind === "fight" ? refusalLine : null}
     </div>
   );
 }

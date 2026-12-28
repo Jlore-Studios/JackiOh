@@ -311,10 +311,11 @@ export function readerKeyword(text: string): string {
   const words: Record<string, string> = {};
   for (const [id, entry] of Object.entries(terms.glossary)) words[id] = entry.label;
   Object.assign(words, terms.keywords);
-  const id = Object.keys(words)
-    .filter((candidate) => text === candidate || text.startsWith(`${candidate} `))
-    .sort((a, b) => b.length - a.length)[0];
-  if (id === undefined) return text;
-  const rest = text.slice(id.length);
-  return `${words[id] ?? id}${isZhCn() ? rest.trim() : rest}`;
+  const found = Object.entries(words)
+    .filter(([term]) => text === term || text.startsWith(`${term} `))
+    .sort(([a], [b]) => b.length - a.length)[0];
+  if (found === undefined) return text;
+  const [term, word] = found;
+  const rest = text.slice(term.length);
+  return `${word}${isZhCn() ? rest.trim() : rest}`;
 }

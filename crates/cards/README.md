@@ -516,4 +516,7 @@ same change ([`docs/ADDING_CARDS.md`](../../docs/ADDING_CARDS.md)).
 
 Every other language's card words are `languages/<tag>.yaml` (R9596000), which may be short; the same
 export checks each and writes its `<tag>.json` for the client to download. `apps/web/README.md`
-(Internationalisation) has the steps.
+(Internationalisation) has the steps. An entry's `from` fingerprints the English name and faces it
+translates: once they change, the card reads in English there (R9599000). An entry for a card, term or
+sentence there no longer is, is a leftover: it fails nothing, and `cargo jackioh translations --prune`
+removes it.

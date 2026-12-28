@@ -466,6 +466,7 @@ async fn r9574000_a_poll_waiting_for_the_store_keeps_its_battlegrounds_ticket() 
     sweeping.await.expect("the sweep").expect("a sweep");
     let (status, own) = poll.await.expect("the poll");
     assert_eq!((status, &own["battlegroundsQueued"]), (200, &json!(true)), "{own}");
+    assert_eq!(waiting(&app).await.len(), 1, "and the ticket is there after both");
 }
 
 #[tokio::test(start_paused = true)]

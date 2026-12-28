@@ -2,7 +2,8 @@
 // user-visible sentence goes through. Presentation only (rule 7): no rule reads it, and nothing about it reaches the engine, the wire or the server.
 // The English stays inline in `t()` and reads as itself where the language has no entry. The engine's and the server's English arrives complete
 // from Rust, so a key holding `{name}` tokens also matches a filled-in sentence. A language is one `<tag>.json`, its card tables and one line of
-// LOCALES, loaded on demand; apps/web/README.md (Internationalisation) lists the steps, R9596000 the rules. Only the language button writes the choice down, never the browser's pick. The button stays until the device settles (R1916000).
+// LOCALES, loaded on demand; apps/web/README.md (Internationalisation) lists the steps, R9596000 the rules. Only a reader's press writes the choice down
+// (the language button, settings, or Yes to the offer of R9600000), never the browser's pick. The button stays until the device settles (R1916000).
 // Never call `t()` at module scope: it would freeze the language the module loaded in.
 
 import { useSyncExternalStore } from "react";
@@ -140,6 +141,8 @@ let state: State = stateFor(DEFAULT_LOCALE, {});
 let latest = 0;
 /** R9564000: the language a start asked for, until it is in force or anything is chosen, here or in another tab. */
 let owed: Locale | null = null;
+/** R9600000: a language was chosen since the page opened: a switch that happened, settings' reset, or another tab's. */
+let chosenHere = false;
 const listeners = new Set<() => void>();
 /** Whether this boot found the device settled (R1916000); a language change clears it. */
 let settled = false;
@@ -452,6 +455,7 @@ function onLocaleStorage(event: StorageEvent): void {
   if (stored === null) return;
   // R9564000: a choice ends a failed start's tries, one that names the language already shown too.
   endStartTries();
+  chosenHere = true;
   // Already in force, or already loading it: no second load. Storage now holding the language in
   // force means storage and memory agree again (R6984000), so a refused persist is owed no more.
   if (stored === (localeSwitch.switching ?? state.locale)) {
@@ -637,6 +641,7 @@ async function apply(locale: Locale, remember: boolean, wait: Wait): Promise<Loc
   if (remember) {
     persist(locale);
     restartLocaleVisits();
+    chosenHere = true;
   }
   try {
     document.documentElement.lang = locale;
@@ -653,6 +658,11 @@ function endStartTries(): void {
   if (owed === null) return;
   owed = null;
   notify();
+}
+
+/** R9600000: whether a language has been chosen since the page opened, which takes the offer away. */
+export function isLocaleChosenHere(): boolean {
+  return chosenHere;
 }
 
 /** R9564000: whether the start's language has still not arrived and nothing has been chosen since. */
@@ -674,15 +684,33 @@ export function setLocale(locale: Locale): Promise<Locale> {
   return apply(locale, true, "switch");
 }
 
-/** The device's choice, else the best match of `navigator.languages`, else English. */
-function deviceLocale(): Locale {
-  let languages: readonly string[] = [];
+function browserLanguages(): readonly string[] {
   try {
-    languages = navigator.languages.length > 0 ? navigator.languages : [navigator.language];
+    return navigator.languages.length > 0 ? navigator.languages : [navigator.language];
   } catch {
     // No navigator: English.
+    return [];
   }
-  return readStored() ?? bestLocale(languages);
+}
+
+/** The device's choice, else the best match of `navigator.languages`, else English. */
+function deviceLocale(): Locale {
+  return readStored() ?? bestLocale(browserLanguages());
+}
+
+/**
+ * R9600000: whether the country may suggest a language: nothing chosen on this device or this page, the browser's list
+ * reading English or none of `offered`, and English what the page asked for and shows, with no other language still owed
+ * (an address's or a device's that did not load shows English too, R9564000).
+ */
+export function isLocaleOfferDue(offered: readonly Locale[] = SHOWN_LOCALES): boolean {
+  return (
+    !chosenHere &&
+    readStored() === null &&
+    bestLocale(browserLanguages(), offered) === DEFAULT_LOCALE &&
+    state.locale === DEFAULT_LOCALE &&
+    owed === null
+  );
 }
 
 /**
@@ -705,6 +733,7 @@ export function resetLocale(): Promise<Locale> {
   localeUnsaved = false;
   restartLocaleVisits();
   endStartTries();
+  chosenHere = true;
   return apply(deviceLocale(), false, "start");
 }
 
@@ -840,6 +869,7 @@ export function resetLocaleForTests(): void {
   if (hasWindow()) window.removeEventListener("storage", onLocaleStorage);
   localeUnsaved = false;
   settled = false;
+  chosenHere = false;
   try {
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
     window.localStorage.removeItem(LOCALE_VISITS_STORAGE_KEY);

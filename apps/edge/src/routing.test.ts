@@ -14,6 +14,7 @@ import {
   isEdgeCachedRead,
   DAILY_NEXT_PATH,
   DAILY_SWEEP_PATH,
+  DASHBOARD_SUMMARY_PATH,
   HEALTH_PATH,
   READY_PATH,
   PLAY_RATES_EDGE_FRESH_SECONDS,
@@ -42,7 +43,11 @@ import {
   notFound,
   precompressedModule,
   settingsFingerprint,
+  wakesOf,
+  withWake,
+  WAKES_KEPT,
   type ServerSettings,
+  type Wake,
 } from "./routing.ts";
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
@@ -94,7 +99,7 @@ describe("R6003000 only a path the server routes is handed on", () => {
 
   it("R6003000 the list holds only the two prefixes, so the Worker's own calls are routed for nobody outside", () => {
     for (const [, pattern] of SERVER_ROUTE_TABLE) expect(isServerPath(pattern), pattern).toBe(true);
-    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH]) {
+    for (const path of [READY_PATH, HEALTH_PATH, DAILY_SWEEP_PATH, DAILY_NEXT_PATH, DASHBOARD_SUMMARY_PATH]) {
       for (const method of ["GET", "POST", "OPTIONS"]) {
         expect(isRoutedRequest(method, path, false), `${method} ${path}`).toBe(false);
       }
@@ -906,5 +911,21 @@ describe("R4691000 nextDueOf", () => {
     for (const [at, body] of bodies.entries()) {
       expect(nextDueOf(body), `body ${at}: ${String(body)}`).toBeUndefined();
     }
+  });
+});
+
+describe("#6022 the wakes kept", () => {
+  const wakes = (count: number): Wake[] => Array.from({ length: count }, (_, at) => ({ kind: at % 2 === 0 ? "start" : "stop", at }));
+
+  it("#6022 reads at most WAKES_KEPT of what is stored, the first ones, and passes over what is no wake", () => {
+    expect(wakesOf(wakes(WAKES_KEPT + 3))).toEqual(wakes(WAKES_KEPT));
+    const [start] = wakes(1);
+    expect(wakesOf([undefined, null, 4, "start", { kind: "nap", at: 1 }, { kind: "stop", at: "3" }, { kind: "stop", at: Number.NaN }, start])).toEqual([start]);
+  });
+
+  it("#6022 puts the new wake first and drops the oldest past WAKES_KEPT", () => {
+    const wake: Wake = { kind: "start", at: 1_000 };
+    expect(withWake(wakes(WAKES_KEPT), wake)).toEqual([wake, ...wakes(WAKES_KEPT - 1)]);
+    expect(withWake(undefined, wake)).toEqual([wake]);
   });
 });

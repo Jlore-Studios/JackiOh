@@ -67,6 +67,7 @@ import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
 import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
+import { startLanguageOffer } from "./net/languageOffer.ts";
 import { battlegroundsGameOf, useQueueFollow, useWaiting } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { writeHead } from "./net/writeHead.ts";
@@ -910,6 +911,8 @@ if (import.meta.env.MODE !== "test") {
   // tables do (#4180): no screen waits on it, and a failed load shows no flavour. #4714: the module's download asks for a low priority, and the
   // cosmetic offers start with the scene tables (`loadSceneData`). R9647000: on `/` they wait for paint and idle, or intent.
   startEngineAtBoot(localeReady);
+  // R9600000: after the first paint, a first-time English reader may be offered their country's language.
+  startLanguageOffer(localeReady);
   void localeReady.then(() => {
     createRoot(host).render(
       <StrictMode>

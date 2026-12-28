@@ -20,7 +20,7 @@ const INTENT_EVENTS = [...PRESS_EVENTS, "pointerover", "focusin"];
 const PRESSABLE = 'a[href], button, [role="button"], [data-route]';
 
 /** `run` after two frames, the first of which paints what is drawn now, once the browser is idle. A hidden tab draws none. */
-function afterPaintAndIdle(run: () => void): void {
+export function afterPaintAndIdle(run: () => void): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       if (typeof window.requestIdleCallback === "function") {
@@ -32,7 +32,7 @@ function afterPaintAndIdle(run: () => void): void {
   });
 }
 
-function afterPageLoad(run: () => void): void {
+export function afterPageLoad(run: () => void): void {
   if (document.readyState === "complete") run();
   else window.addEventListener("load", run, { once: true });
 }

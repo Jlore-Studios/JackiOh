@@ -13,6 +13,10 @@ use serde::{Deserialize, Serialize};
 #[path = "../src/json_layout.rs"]
 mod json_layout;
 
+/// R9599000: the language files, shared with `cargo jackioh translations`.
+#[path = "../src/languages.rs"]
+mod languages;
+
 /// R9596000: every other language's card words, a file each.
 mod language_data;
 
