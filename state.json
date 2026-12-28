@@ -38241,17 +38241,18 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-28T07:48:14Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52251889246",
+      "run_id": "pending:fcace9ce-1798446698",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1720,
-      "started_at": "2026-12-28T07:55:10Z",
+      "started_at": "2026-12-28T08:32:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -40355,9 +40356,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T08:28:33Z",
+    "at": "2026-12-28T08:32:18Z",
     "url": "",
-    "what": "build #9846 on claude-7"
+    "what": "spot-check #9805 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T08:22:23Z",
@@ -66757,7 +66758,15 @@
         "n": 1720,
         "pr": 9805,
         "queued_at": "2026-12-28T08:30:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:fcace9ce-1798446698",
         "sha": "b55c44ddbd90cb312eea2623b8733f295ebce78f",
+        "started_at": "2026-12-28T08:32:18Z",
         "status": "queued",
         "title": "Patch: a first-time visitor gets the game in their own language, or is offered it",
         "tries": 0
