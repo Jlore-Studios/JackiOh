@@ -45040,9 +45040,11 @@
     "9990": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T15:42:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T16:07:43Z",
         "family": "muse",
@@ -45052,6 +45054,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shop clock names its countdown like every other clock does\"} -->\n- ## What changed\n- - [ShopClock.tsx](/home/runner/work/_temp/work/item-9977/apps/web/src/battlegrounds/ShopClock.tsx:24) prepends a visible `<span class=\"bg-clock__label\" aria-hidden=\"true\">{t(\"Time left\")}</span>` before the unchanged `formatClock(left)` value. `role=\"timer\"`, `aria-label`, `data-testid`, `data-urge\u2026\n- - [battlegrounds.css](/home/runner/work/_temp/work/item-9977/apps/web/src/battlegrounds/battlegrounds.css:80) makes `.bg-clock` an `inline-flex` baseline row (keeping `white-space: nowrap`) and adds `.bg-clock__label` in `var(--type-sm)`, `var(--weight-regular)`, `var(--text-dim)`, so the header ke\u2026\n- - [ShopClock.test.tsx](/home/runner/work/_temp/work/item-9977/apps/web/src/battlegrounds/ShopClock.test.tsx:92) switches the three exact `textContent` assertions to `toContain` (the label now shares the element's text) and adds `names the countdown visibly as Time left`, which asserts the label tex\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/battlegrounds/ShopClock.test.tsx` \u2014 5 passed.\n- - `pnpm --dir apps/web test` on `screens`, `ShopAlarm`, `BattlegroundsRoute`, `layout` \u2014 94 passed.\n- - `pnpm --dir apps/web test src/typescale.test.ts` \u2014 11 passed (token check for the new CSS).\n- - `cargo fmt --check` \u2014 clean; `pnpm exec eslint` on both touched TSX files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 clean with `NODE_OPTIONS=--max-old-space-size=6144`; it OOMs at the default ~2 GB heap, which is environmental, not from this change.\n- - No Rust touched, no ruling cited, so no `clippy` findings from this change and no `spec check` impact; `git status` shows only the three intended files.\n- ## Decisions the issue left open\n- - Class `bg-clock__label` (BEM, matching `bg-pick__head` and `puzzle-clock__label`) instead of the issue's `bg-clock-label`.\n- - Label marked `aria-hidden=\"true\"` with `aria-label` kept, so the accessible name does not change \u2014 presentation only, no ruling (CLAUDE.md rule 7).\n- - Value left as a bare text node (no wrapper element); only the label was added.\n- - Phone fit handled inside `.bg-clock` alone rather than restyling either header.\n- ## For the reviewer\n- The wide-window (`min-width: 900px`) and landscape (`max-height: 500px`) blocks set `.bg-clock` font sizes that now apply to the flex row while the label keeps its own `var(--type-sm)` size \u2014 worth a glance at a ~360 px width and in those two breakpoints to confirm no overlap.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9977 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9977/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9977,
       "kind": "review",
       "live": "reviewing",
