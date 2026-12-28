@@ -1833,6 +1833,62 @@ fn r5693000_a_tuned_number_moves_the_long_description() {
     assert!(!base.contains(&format!("by {catalog_heal}X")), "{base}");
 }
 
+/// R8855000: the count stays beside the summon, ahead of the stop condition the text states (R5686000).
+#[test]
+fn r8855000_wax_ragers_count_sits_beside_its_summon() {
+    let cases = [
+        (false, Locale::En, "Death: Summon a Wax Rager {1/1}, unless "),
+        (true, Locale::En, "Death: Summon a Radiant Wax Rager {1/1}, unless "),
+        (false, Locale::ZhCn, "亡语：召唤一个狂怒蜡人 {1/1}，除非"),
+        (true, Locale::ZhCn, "亡语：召唤一个光辉狂怒蜡人 {1/1}，除非"),
+    ];
+    for (radiant, locale, start) in cases {
+        let label = if radiant { "Summon a Radiant Wax Rager" } else { "Summon a Wax Rager" };
+        let face = in_play(
+            "stinkyscapeplusplus-010",
+            radiant,
+            locale,
+            json!({ "inPlay": { "preview": [{ "label": label, "value": 1, "display": "1/1" }] } }),
+        );
+        let text = words(&face.text.spans);
+        assert!(text.starts_with(start), "{text}");
+    }
+}
+
+/// R7167002, R3800004: both Disruptors' long descriptions say when a Unit is not attacked.
+#[test]
+fn r5693000_the_warp_disruptors_say_when_they_stop() {
+    for id in ["stinkyscape-023", "stinkyscape-024"] {
+        for radiant in [false, true] {
+            let long = long_words_of(&printed(id, radiant, Locale::En));
+            assert!(long.contains("This answers each Unit at most once a turn"), "{id}: {long}");
+            assert!(
+                long.contains(
+                    "no Unit that arrives later in the same action and turn is attacked by either card"
+                ),
+                "{id}: {long}"
+            );
+        }
+    }
+}
+
+#[test]
+fn r5693000_stinky_call_to_chaos_states_its_caps() {
+    use jackioh_engine::config::{
+        CALL_TO_CHAOS_CHAIN_CAP, CHAOS_STINKY_DEATH_WATCH_CAP, CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN,
+    };
+    for radiant in [false, true] {
+        let long = long_words_of(&printed("stinkyscape-150", radiant, Locale::En));
+        for cap in [
+            format!("at most {CHAOS_STINKY_DEATH_WATCH_CAP} of these watches"),
+            format!("at most {CHAOS_STINKY_DEATH_WATCH_CASTS_PER_TURN} Calls to Chaos for you in a turn"),
+            format!("one chain of them casts at most {CALL_TO_CHAOS_CHAIN_CAP}."),
+        ] {
+            assert!(long.contains(&cap), "{cap}: {long}");
+        }
+    }
+}
+
 #[test]
 fn r5693000_none_without_words_in_play_for_an_older_text_or_in_chinese() {
     assert_eq!(printed("core-020", false, Locale::En).long, None, "a card without words");
