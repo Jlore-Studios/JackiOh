@@ -3102,6 +3102,8 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-28T23:19:56Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52407979509",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T23:24:49Z",
