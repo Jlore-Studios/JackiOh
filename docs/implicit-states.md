@@ -1783,8 +1783,8 @@ store (`crates/server/src/bot_api/store.rs`'s `bot_standing_*`, `bot_hour_counts
 `bot_hour_counts`) and T (the server's `HourTally`, counts not yet flushed).
 
 **What moves it:** a result's commit, an hour count past a hard limit, a block (each `reassess`, R7860012); a
-request or upgrade refused (T, R7860010); the token's once-a-minute touch (T flushed into H); a read that meets an
-ended suspension (`admission`, then `reassess`, R7860020); the owner's revoke; a restart (T gone). Its rows are BC1 to
+request or upgrade refused (T, R7860010, R9757000); the token's once-a-minute touch (T flushed into H); a read that
+meets an ended suspension (`admission`, then `reassess`, R7860020); the owner's revoke; a restart (T gone). Its rows are BC1 to
 BC12 (BC for bot conduct).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |

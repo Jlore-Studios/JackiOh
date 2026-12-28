@@ -148,7 +148,7 @@ impl BgOffer {
 }
 
 /// The augments one drawn to stand beside `others` is drawn from: unseen, offered on this round, of the round's tier
-/// while that has one, and never making the offer all economy or all tribe.
+/// while that has one, and beside them by the guard (`may_stand_beside`).
 pub(super) fn augments_left(
     state: &BgState,
     content: &BgContent,
@@ -159,14 +159,9 @@ pub(super) fn augments_left(
     let Some(slot) = BG_AUGMENT_ROUNDS.iter().position(|at| *at == round) else {
         return Vec::new();
     };
-    let alike = |category: BgAugmentCategory| {
-        others.len() + 1 == BG_AUGMENT_OPTIONS
-            && others.iter().all(|id| {
-                content
-                    .augments
-                    .get(id)
-                    .is_some_and(|other| other.category == category)
-            })
+    let beside = |augment: &BgAugment| {
+        let mut others = others.iter().filter_map(|id| content.augments.get(id));
+        others.all(|other| may_stand_beside(augment.category, other.category))
     };
     let fielded = |augment: &BgAugment| {
         round < BG_AUGMENT_TRIBE_ROUND
@@ -184,15 +179,25 @@ pub(super) fn augments_left(
                 .values()
                 .filter(|augment| augment.tier == tier && augment.rounds.contains(&round))
                 .filter(|augment| !own.seen_augments.contains(&augment.id) && fielded(augment))
-                .filter(|augment| {
-                    !matches!(
-                        augment.category,
-                        BgAugmentCategory::Economy | BgAugmentCategory::Tribe
-                    ) || !alike(augment.category)
-                })
+                .filter(|augment| beside(augment))
                 .map(|augment| augment.id.clone())
                 .collect::<Vec<String>>()
         })
         .find(|ids| !ids.is_empty())
         .unwrap_or_default()
+}
+
+/// BG8's guard (R9249008): an offer has no category twice, and no economy beside a streak.
+fn may_stand_beside(one: BgAugmentCategory, other: BgAugmentCategory) -> bool {
+    use BgAugmentCategory::{Economy, Streak};
+    one != other && !matches!((one, other), (Economy, Streak) | (Streak, Economy))
+}
+
+/// Whether `options` may stand in one offer.
+pub fn bg_offer_stands(content: &BgContent, options: &[String]) -> bool {
+    let augments: Vec<&BgAugment> = options.iter().filter_map(|id| content.augments.get(id)).collect();
+    let pairs = augments.iter().enumerate();
+    pairs
+        .flat_map(|(at, one)| augments[at + 1..].iter().map(move |other| (one, other)))
+        .all(|(one, other)| may_stand_beside(one.category, other.category))
 }

@@ -1077,36 +1077,16 @@ pub struct SummonCopyWithArgs {
 
 /// `summon_copy` with riders (R9663073).
 pub fn summon_copy_with(with: SummonCopyWithArgs) -> Effect {
-    let args = with.copy;
     Effect::new("summonCopy", move |ctx| {
         // R57: "a unit on the field": one gone earlier in the list (#22's sacrifice) is not copied (R174),
         // nor a graveyard card.
-        let Some(source) = instance_of(ctx, &args.of) else {
+        let Some(source) = instance_of(ctx, &with.copy.of) else {
             return;
         };
         if source.zone.z() != ZoneName::Field {
             return;
         }
-        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let Some(row) = row_of(card_type_of(ctx.state, &source)) else {
-            return;
-        };
-
-        // Zone first, so a fizzle creates nothing and takes no id. R2248000: a Flying copy may stand in the
-        // backrow.
-        let at = args.placement();
-        let flies = summon_flies(ctx.state, &source);
-        // R3546000: a copy of a GIGA lands whole or not at all.
-        let giga = crate::giga::enters_giga(ctx.state, &source);
-        let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, giga) else {
-            return;
-        };
-        let mut copy = clone_of(ctx, &source, player, &args);
-        copy.radiant |= with.radiant == Some(true);
-        if let Some(stats) = with.stats {
-            super::health::write_set_stats(ctx.state, &mut copy, stats);
-        }
-        summon_onto(ctx, &mut copy, &slot, &at, None, stands);
+        summon_copy_ridden(ctx, &source, &with);
     })
 }
 
@@ -1157,6 +1137,40 @@ pub fn summon_mirror(args: SummonMirrorArgs) -> Effect {
             .insert(MIRROR_OF_KEY.to_string(), Value::String(source.id.clone()));
         summon_onto(ctx, &mut copy, &slot, &at, None, stands);
     })
+}
+
+/// `summon_copy` of `source` as handed over, wherever it is by now.
+pub(crate) fn summon_copy_of(ctx: &mut EffectContext<'_>, source: &CardInstance, args: &SummonCopyArgs) {
+    let with = SummonCopyWithArgs {
+        copy: args.clone(),
+        radiant: None,
+        stats: None,
+    };
+    summon_copy_ridden(ctx, source, &with);
+}
+
+fn summon_copy_ridden(ctx: &mut EffectContext<'_>, source: &CardInstance, with: &SummonCopyWithArgs) {
+    let args = &with.copy;
+    let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+    let Some(row) = row_of(card_type_of(ctx.state, source)) else {
+        return;
+    };
+
+    // Zone first, so a fizzle creates nothing and takes no id. R2248000: a Flying copy may stand in the
+    // backrow.
+    let at = args.placement();
+    let flies = summon_flies(ctx.state, source);
+    // R3546000: a copy of a GIGA lands whole or not at all.
+    let giga = crate::giga::enters_giga(ctx.state, source);
+    let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, giga) else {
+        return;
+    };
+    let mut copy = clone_of(ctx, source, player, args);
+    copy.radiant |= with.radiant == Some(true);
+    if let Some(stats) = with.stats {
+        super::health::write_set_stats(ctx.state, &mut copy, stats);
+    }
+    summon_onto(ctx, &mut copy, &slot, &at, None, stands);
 }
 
 /// `summonRandom`'s arguments.
