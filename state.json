@@ -66937,6 +66937,10 @@
       "9857": {
         "at": "2026-12-28T09:42:17Z",
         "why": "Confirmed tickMsFor stays fast while any prompt or mulligan shows (clockUrgency.ts:71) while the answered mulligan alarm stays silent (Clock.tsx:450), so an answered whole-second countdown repaints five times a second and the plan keeps fast for unanswered prompts fuse and lead-in with a before-after measure."
+      },
+      "9858": {
+        "at": "2026-12-28T09:42:23Z",
+        "why": "Confirmed black-hole-count has no tabular-nums in board.css:1525 and pile-cap and pile-marked have no rule at all while pile-n does in board.css:626 with all three rendered through formatNumber in geometry.ts:26 and Hand.tsx:251, so the plan audits every formatNumber site and holds it with one small assertion."
       }
     },
     "auto_approved": [
