@@ -2201,6 +2201,18 @@
     "10027": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "at": "2026-12-28T19:10:28Z",
+        "built_by": "claude-3",
+        "by": "`claude` (strong)",
+        "sha": "99d9909f84482975d4a6c4fc26485862f189a361"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T17:06:15Z",
@@ -2216,6 +2228,7 @@
       "issue": 10012,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-28T17:56:12Z",
