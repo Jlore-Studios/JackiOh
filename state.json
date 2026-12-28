@@ -44208,6 +44208,22 @@
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
     },
+    "9963": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-28T15:20:19Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "muse-3",
+      "run_id": "pending:c4d4e335-1798471184",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T15:20:19Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "9964": {
       "failures": 0,
       "forced": false,
@@ -44515,9 +44531,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T15:19:28Z",
+    "at": "2026-12-28T15:20:19Z",
     "url": "",
-    "what": "build #9946 on muse-2"
+    "what": "build #9963 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T15:03:26Z",
