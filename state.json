@@ -39638,13 +39638,29 @@
         "sha": "5efe33afa513a47f280502c6a58c2bbe74a07a31",
         "tiers": {}
       }
+    },
+    "9831": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-28T07:09:03Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "muse-3",
+      "run_id": "pending:98a1fbcf-1798441712",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T07:09:03Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T07:08:20Z",
+    "at": "2026-12-28T07:09:03Z",
     "url": "",
-    "what": "review #9830 on muse-2"
+    "what": "build #9831 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T06:52:28Z",
