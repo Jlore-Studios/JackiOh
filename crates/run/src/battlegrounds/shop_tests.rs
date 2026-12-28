@@ -572,7 +572,7 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
         let mut before = lobby.seat(0).clone();
         lobby.act(0, cast(Some(unit)));
         before.hand.retain(|card| card.uid != uid);
-        before.counts = lobby.seat(0).counts.clone();
+        before.counts = lobby.seat(0).counts;
         before.spells_cast = lobby.seat(0).spells_cast;
         assert_ne!(before, *lobby.seat(0), "{id} changed nothing");
     }

@@ -103,7 +103,8 @@ impl Fought {
     /// The step in which `card` springs or, if a Field Trap reveals itself, is revealed.
     fn sprung(&self, card: &str) -> Option<usize> {
         self.steps.iter().zip(&self.shown).position(|(events, shown)| {
-            let fires = |event| matches!(event, &GameEvent::TrapFired { ref def_id, .. } if def_id == card);
+            let fires =
+                |event: &GameEvent| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == card);
             *shown || events.iter().any(fires)
         })
     }
