@@ -46117,12 +46117,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "queued_at": "2026-12-28T16:32:05Z",
-      "run_id": "52338120593",
+      "run_id": "pending:b9777bea-1798480318",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1765,
-      "started_at": "2026-12-28T16:34:42Z",
+      "started_at": "2026-12-28T17:52:30Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46149,9 +46150,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T17:49:20Z",
+    "at": "2026-12-28T17:52:30Z",
     "url": "",
-    "what": "review #10025 on muse-2"
+    "what": "spot-check #9998 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T17:41:52Z",
@@ -72560,7 +72561,15 @@
         "n": 1765,
         "pr": 9998,
         "queued_at": "2026-12-28T17:45:47Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:b9777bea-1798480318",
         "sha": "6e1f0f3292cf54a9290c5cd2075e02dc01d8a3af",
+        "started_at": "2026-12-28T17:52:30Z",
         "status": "queued",
         "title": "Patch: every Battlegrounds Unit of the same name fuses into a Radiant copy, and Duplicating Felinors is Tier 2",
         "tries": 0
