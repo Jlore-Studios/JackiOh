@@ -65736,17 +65736,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "3": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-28T01:46:47Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "52204649896",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-28T01:46:47Z",
     "taken_asks": []
   },
