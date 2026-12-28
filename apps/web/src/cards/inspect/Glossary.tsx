@@ -3,6 +3,7 @@
 
 import type { ReactElement } from "react";
 import type { GlossaryEntry } from "../../wire/generated/GlossaryEntry.ts";
+import { flaggedLang } from "../model.ts";
 import { INSPECT_GLOSSARY } from "./testids.ts";
 
 /** Entries of every list in order, each term once. */
@@ -19,10 +20,11 @@ export function mergeGlossary(...lists: readonly (readonly GlossaryEntry[])[]): 
   return merged;
 }
 
-export function Glossary({ entries }: { entries: readonly GlossaryEntry[] }): ReactElement | null {
+/** `chinese`: the card is drawn in Simplified Chinese, its entries among it (R1301). */
+export function Glossary({ entries, chinese }: { entries: readonly GlossaryEntry[]; chinese?: boolean | undefined }): ReactElement | null {
   if (entries.length === 0) return null;
   return (
-    <ul className="inspect-glossary" data-testid={INSPECT_GLOSSARY}>
+    <ul className="inspect-glossary" lang={flaggedLang(chinese)} data-testid={INSPECT_GLOSSARY}>
       {entries.map((entry) => (
         <li key={entry.id} className="inspect-glossary-entry" data-glossary-term={entry.id}>
           <strong className="inspect-glossary-label">{entry.label}</strong>{" "}

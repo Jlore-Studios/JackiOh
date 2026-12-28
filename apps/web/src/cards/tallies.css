@@ -28,7 +28,7 @@
   font-size: var(--type-2xs-em);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-heavy);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
   white-space: nowrap;
 }
 
