@@ -3,14 +3,15 @@
 //
 // Green is `data-glow="ready"`: the element's testid is in `Highlight.glow`, which `highlightFor` derived
 // from `legalActions` alone. Yellow is `data-condition-active="true"`: the engine put
-// `conditionActive: true` on the card's view (R195, CLAUDE.md rule 7). Neither is decided here; these
+// `conditionActive: true` on the card's view (R195, CLAUDE.md rule 7), or its `heroic` view calls the
+// card Mighty (R7760040). Neither is decided here; these
 // helpers return `undefined` so React omits the attribute rather than writing "false". `highlights.css`
 // paints them. A third mark, `data-counted="true"`, rings the cards a hand card's preview names
 // (#991, R583), read off the view like the yellow.
 
 import type { CardView, PlayerView, UnitView } from "@jackioh/shared";
 
-import { testid, type Highlight } from "./contract.ts";
+import { testid, type Highlight, type Side } from "./contract.ts";
 
 export type GlowAttr = "ready";
 
@@ -25,7 +26,8 @@ export function conditionAttr(card: Pick<CardView, "conditionActive"> | null | u
 
 /**
  * R7760040: `data-mighty`, the Mighty look: the engine's `heroic` view says the card resolved Mighty
- * (`mighty`) or its terms open its Mighty play in hand (`unlocked`, R7760010). `highlights.css` frames it yellow.
+ * (`mighty`) or its terms open its Mighty play in hand (`unlocked`, R7760010). `mightyConditionAttr` glows it,
+ * and `highlights.css` outlines it in the same yellow where that glow is not drawn.
  */
 export function mightyAttr(
   card: Pick<CardView, "heroic"> | null | undefined,
@@ -33,6 +35,19 @@ export function mightyAttr(
 ): "true" | undefined {
   const mighty = (view: CardView["heroic"]): boolean => view?.mighty === true || view?.unlocked === true;
   return mighty(card?.heroic) || mighty(unit?.heroic) ? "true" : undefined;
+}
+
+/**
+ * R7760040: a Mighty card's `data-condition-active`, so it wears the condition-met glow on either side. An
+ * opponent's card lit as a target is the exception: yellow there says the aim's own condition holds against
+ * it (R1121, R9663091, `conditionTargetAttr`), so it stays green until the aim ends.
+ */
+export function mightyConditionAttr(
+  mighty: "true" | undefined,
+  side: Side | undefined,
+  glow: GlowAttr | undefined,
+): "true" | undefined {
+  return side === "opponent" && glow === "ready" ? undefined : mighty;
 }
 
 /**

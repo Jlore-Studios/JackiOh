@@ -393,7 +393,7 @@ describe("#4511 the sampler deals from a few draws, not every card's faces", () 
   });
 
   it("#4511 dealing a returning player's fan costs at most LANDING_DEAL_FACE_BUDGET face calls", () => {
-    for (const seed of [7, 8, 9]) {
+    for (const seed of SEEDS.slice(0, 40)) {
       // From cold caches, as a fresh page load deals: today's full filter would cross for every
       // shipped card's two faces, the sampler only for the cards it draws.
       resetLandingFanCachesForTests();
@@ -491,7 +491,7 @@ describe("R9366000 a full-art card whose equipped look prints its words is held 
   });
 
   it("R9366000 the deal keeps LANDING_DEAL_FACE_BUDGET with every full-art card printing its words", () => {
-    for (const seed of [7, 8, 9]) {
+    for (const seed of SEEDS.slice(0, 40)) {
       resetLandingFanCachesForTests();
       faceCalls.length = 0;
       const hand = dealLandingFan(seeded(seed), shippedPool(), favoringFullArt(featureWeight, true), true, (def) =>
