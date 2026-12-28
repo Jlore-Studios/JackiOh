@@ -38145,6 +38145,13 @@
     "9798": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T05:28:13Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "medium, for the rest: one web helper fix touching no hard line (no engine, AI, cross-crate, migration, or 40-file scope)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
