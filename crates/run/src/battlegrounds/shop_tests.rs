@@ -1867,9 +1867,10 @@ fn r9255003_given_tribes_count_everywhere_but_in_a_shop() {
         5
     );
     lobby.next_shop();
+    // R9946000: the lone runt's Mandate tribes make it All, so the others see All.
     assert_eq!(
         lobby.seat(0).tribe,
-        Some(BgTribe::Beast),
+        Some(BgTribe::All),
         "the others see what it is"
     );
 }

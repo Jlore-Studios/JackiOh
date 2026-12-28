@@ -788,11 +788,12 @@ impl<'a> Table<'a> {
                     .units
                     .values()
                     .filter(|unit| {
+                        let tribes = BgTribe::expand(&unit.tribes);
                         !unit.token
                             && within(unit.tier, low)
                             && !skip.contains(&unit.id)
-                            && (kin.is_empty() || unit.tribes.iter().any(|tribe| kin.contains(tribe)))
-                            && entry_fits(unit, &unit.tribes, &unit.keywords, &pick.filter)
+                            && (kin.is_empty() || tribes.iter().any(|tribe| kin.contains(tribe)))
+                            && entry_fits(unit, &tribes, &unit.keywords, &pick.filter)
                     })
                     .filter_map(|unit| {
                         let left = self.state.pool.get(&unit.id).copied().unwrap_or(0);
@@ -861,14 +862,14 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
         .chain(own.board.iter().flatten())
         .any(|card| card.id == id && !card.radiant && !card.created);
     copy || content.units.get(id).is_some_and(|unit| {
-        unit.tribes
+        BgTribe::expand(&unit.tribes)
             .iter()
             .any(|tribe| fielded_of(content, own, *tribe) > 0)
     })
 }
 
 /// The tribes of a card `own` has: every rule reads them here, so what gives a card one is written once. A card of
-/// its shop, or of a find, is not its Unit yet (R9255003).
+/// its shop, or of a find, is not its Unit yet (R9255003); an All entry is every tribe (R9946000).
 pub(super) fn tribes_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Vec<BgTribe> {
     let mut tribes = printed_tribes(content, card);
     for passive in held_passives(content, own) {
@@ -898,13 +899,16 @@ pub(super) fn tribes_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Vec
 }
 
 /// The `BG_SHARED_TRIBES` tribes `own` fields most of, the most first, by the tribes its Units bring; of as many, by
-/// `BG_TRIBES`.
+/// `BG_TRIBES`. An All entry counts toward each tribe, as does a Unit an unconditional `EveryTribe` passive covers;
+/// `SharedTribes` still resolves from printed tribes alone, so no circle (R9255003, R9946000).
 pub(super) fn most_fielded(content: &BgContent, own: &BgSeat) -> Vec<BgTribe> {
+    let every = every_tribe(content, own);
     let mut fielded: Vec<(usize, BgTribe)> = BG_TRIBES
         .into_iter()
         .map(|tribe| {
             let units = own.board.iter().flatten();
-            let of = units.filter(|card| printed_tribes(content, card).contains(&tribe));
+            let of = units
+                .filter(|card| printed_tribes(content, card).contains(&tribe) || every.contains(&card.uid));
             (of.count(), tribe)
         })
         .filter(|(count, _)| *count > 0)
@@ -924,13 +928,30 @@ fn printed_tribes(content: &BgContent, card: &BgCard) -> Vec<BgTribe> {
         .chain(worn)
         .filter_map(|id| content.units.get(id))
     {
-        for tribe in &unit.tribes {
-            if !tribes.contains(tribe) {
-                tribes.push(*tribe);
+        for tribe in BgTribe::expand(&unit.tribes) {
+            if !tribes.contains(&tribe) {
+                tribes.push(tribe);
             }
         }
     }
     tribes
+}
+
+/// The board Units an unconditional `EveryTribe` passive covers, by uid (R9946000).
+fn every_tribe(content: &BgContent, own: &BgSeat) -> Vec<u32> {
+    let mut covered = Vec::new();
+    for passive in held_passives(content, own) {
+        match passive {
+            BgPassive::EveryTribe { leftmost: true } => {
+                covered.extend(leftmost(own).map(|first| first.uid));
+            }
+            BgPassive::EveryTribe { leftmost: false } => {
+                covered.extend(own.board.iter().flatten().map(|card| card.uid));
+            }
+            _ => {}
+        }
+    }
+    covered
 }
 
 fn this<'s>(own: &'s BgSeat, scene: &Scene) -> Option<&'s BgCard> {

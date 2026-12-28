@@ -646,7 +646,7 @@ fn r9253003_the_beast_list_is_the_contents() {
     let beasts = content
         .units
         .values()
-        .filter(|unit| unit.tribes.contains(&BgTribe::Beast));
+        .filter(|unit| unit.tribes.contains(&BgTribe::Beast) || unit.tribes.contains(&BgTribe::All));
     let mut defs: Vec<&str> = beasts.map(|unit| unit.def.as_str()).collect();
     defs.sort_unstable();
     let mut listed = jackioh_cards::battlegrounds_beasts::BEASTS.to_vec();

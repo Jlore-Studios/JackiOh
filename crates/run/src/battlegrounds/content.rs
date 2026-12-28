@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use super::combat::WarbandPerk;
 use crate::config::{BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
-/// BG4: the five tribes, all in every game.
+/// BG4: the five tribes, all in every game, and All: a Unit of every one (R9946000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -27,6 +27,7 @@ pub enum BgTribe {
     Plagiarized,
     Fleet,
     Beast,
+    All,
 }
 
 pub const BG_TRIBES: [BgTribe; 5] = [
@@ -38,13 +39,22 @@ pub const BG_TRIBES: [BgTribe; 5] = [
 ];
 
 impl BgTribe {
-    /// The card game's tag for it, which scripts read; the mode's own two have none.
+    /// The card game's tag for it, which scripts read; the mode's own two and All have none.
     pub fn tag(self) -> Option<Tag> {
         match self {
             BgTribe::Human => Some(Tag::Human),
             BgTribe::Felinor => Some(Tag::Felinor),
             BgTribe::Plagiarized => Some(Tag::Plagiarized),
-            BgTribe::Fleet | BgTribe::Beast => None,
+            BgTribe::Fleet | BgTribe::Beast | BgTribe::All => None,
+        }
+    }
+
+    /// What an entry's tribes mean for a rule: an All entry is every tribe (R9946000).
+    pub fn expand(tribes: &[BgTribe]) -> Vec<BgTribe> {
+        if tribes.contains(&BgTribe::All) {
+            BG_TRIBES.to_vec()
+        } else {
+            tribes.to_vec()
         }
     }
 }

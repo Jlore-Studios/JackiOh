@@ -81,7 +81,7 @@ Everything with teeth. **Play pattern:** Attack first, grow on kills, attack aga
 
 **Mindustrial is not one of the five.** Its Units would work, but nearly all are Ranged guns and flyers with no card that names the tribe, and that is the space Fleet fills with a real payoff (the Starship). Swap it for Plagiarized if you prefer a third older tribe.
 
-Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor Fiender gain a Felinor tag they do not print.
+Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and Felinor Fiender gain a Felinor tag they do not print.
 
 ## Units
 
@@ -226,6 +226,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Blackclaw | Beast | rewrite | NEW |
 | Z'Zoth | – | rewrite | NEW |
 | A'Zoth | – | rewrite | NEW |
+| Genn | All | rewrite | NEW |
 
 ## Backrow
 
