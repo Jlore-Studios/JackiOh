@@ -65790,13 +65790,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -67188,15 +67181,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T06:08:51Z",
+        "number": 9817,
+        "reason": "The committed report already names the failing seed, seat and message (sweep-2026-12-24-2.md:859: sweep:hard:stinkyscapeplus-081:radiant:5, p1 fallback endTurn), so the evidence is not gone and no re-sweep is needed",
+        "title": "Patch: re-sweep Stinkyscape+ #81 Doomsayer to catch its flagged error, and fix what threw it",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
@@ -68390,6 +68385,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T06:08:51Z",
+        "number": 9817,
+        "reason": "The committed report already names the failing seed, seat and message (sweep-2026-12-24-2.md:859: sweep:hard:stinkyscapeplus-081:radiant:5, p1 fallback endTurn), so the evidence is not gone and no re-sweep is needed",
+        "salvage": "Replay committed seed sweep:hard:stinkyscapeplus-081:radiant:5 (sweep-2026-12-24-2.md:859) to triage its p1 fallback endTurn via record_counts (crates/ai/src/sweep.rs:150), fixing at its home or noting a non-repro.",
+        "title": "Patch: re-sweep Stinkyscape+ #81 Doomsayer to catch its flagged error, and fix what threw it",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
