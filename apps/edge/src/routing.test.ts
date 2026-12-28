@@ -42,7 +42,11 @@ import {
   notFound,
   precompressedModule,
   settingsFingerprint,
+  wakesOf,
+  withWake,
+  WAKES_KEPT,
   type ServerSettings,
+  type Wake,
 } from "./routing.ts";
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
@@ -906,5 +910,21 @@ describe("R4691000 nextDueOf", () => {
     for (const [at, body] of bodies.entries()) {
       expect(nextDueOf(body), `body ${at}: ${String(body)}`).toBeUndefined();
     }
+  });
+});
+
+describe("#6022 the wakes kept", () => {
+  const wakes = (count: number): Wake[] => Array.from({ length: count }, (_, at) => ({ kind: at % 2 === 0 ? "start" : "stop", at }));
+
+  it("#6022 reads at most WAKES_KEPT of what is stored, the first ones, and passes over what is no wake", () => {
+    expect(wakesOf(wakes(WAKES_KEPT + 3))).toEqual(wakes(WAKES_KEPT));
+    const [start] = wakes(1);
+    expect(wakesOf([undefined, null, 4, "start", { kind: "nap", at: 1 }, { kind: "stop", at: "3" }, { kind: "stop", at: Number.NaN }, start])).toEqual([start]);
+  });
+
+  it("#6022 puts the new wake first and drops the oldest past WAKES_KEPT", () => {
+    const wake: Wake = { kind: "start", at: 1_000 };
+    expect(withWake(wakes(WAKES_KEPT), wake)).toEqual([wake, ...wakes(WAKES_KEPT - 1)]);
+    expect(withWake(undefined, wake)).toEqual([wake]);
   });
 });

@@ -203,7 +203,6 @@ pub(super) struct Card<'a> {
     pub(super) words: String,
     pub(super) marks: BTreeSet<String>,
     pub(super) cost: i32,
-    pub(super) unit: bool,
     pub(super) rng_free: bool,
     /// R9689004: whether a Unit's text does something this turn where it stands, and once played; one with no text
     /// hides nothing.
@@ -250,7 +249,6 @@ pub(super) fn card_of(def: &CardDef) -> Card<'_> {
     Card {
         def,
         cost: query_cost(def),
-        unit: def.type_ == CardType::Unit,
         rng_free: !rolls_dice_or_coins(def)
             && !casts_call_to_chaos(def)
             && !PUZZLE_RNG_WORDS.iter().any(|word| words.contains(word)),
@@ -404,8 +402,8 @@ pub(super) fn deals_on(dealt: u32, nodes: u64) -> bool {
     dealt < GENERATOR_MAX_CANDIDATES && nodes < GENERATOR_MAX_NODES
 }
 
-struct Spent {
-    nodes: u64,
+pub(super) struct Spent {
+    pub(super) nodes: u64,
 }
 
 impl Spent {
@@ -614,45 +612,39 @@ fn within(order: OrderShare, max: u32) -> bool {
     order.won * PERCENT.unsigned_abs() <= max * order.tried
 }
 
+/// `deal` serves Easy alone: its solution fills neither the lanes nor, with its distractors, the hand.
+const _: () = assert!(
+    EASY_SOLUTION_CARDS.1 <= UNIT_ZONES as usize
+        && EASY_SOLUTION_CARDS.1 + EASY_DISTRACTORS.1 <= HAND_CAP as usize
+        && EASY_DISTRACTORS.1 <= 1
+);
+
 struct Placed<'p, 'c> {
     hand: Vec<&'p Card<'c>>,
     field: Vec<&'p Card<'c>>,
     cost: i32,
-    hand_room: usize,
     field_percent: i32,
 }
 
 impl<'p, 'c> Placed<'p, 'c> {
-    fn field_room(&self) -> bool {
-        self.field.len() < UNIT_ZONES as usize
-    }
-
-    /// A hand Unit needs a free lane to be played into, and text that acts once it is, or none.
+    /// The mana pays for it, and its text acts once it is played, or it has none.
     fn hand_takes(&self, card: &Card) -> bool {
-        let lanes = self.field.len() + self.hand.iter().filter(|held| held.unit).count();
-        card.plays
-            && self.hand.len() < self.hand_room
-            && self.cost + card.cost <= PUZZLE_MANA_MAX
-            && (!card.unit || lanes < UNIT_ZONES as usize)
+        card.plays && self.cost + card.cost <= PUZZLE_MANA_MAX
     }
 
     fn fits(&self, card: &Card) -> bool {
-        (card.stands && self.field_room()) || self.hand_takes(card)
+        card.stands || self.hand_takes(card)
     }
 
-    fn place(&mut self, card: &'p Card<'c>, rng: &mut Rng) -> bool {
-        let stands = card.stands && self.field_room();
-        if stands && rng.int(PERCENT) < self.field_percent {
-            self.field.push(card);
-        } else if self.hand_takes(card) {
+    /// A card that `fits`: one the hand does not take stands on the field.
+    fn place(&mut self, card: &'p Card<'c>, rng: &mut Rng) {
+        let stands = card.stands && rng.int(PERCENT) < self.field_percent;
+        if !stands && self.hand_takes(card) {
             self.cost += card.cost;
             self.hand.push(card);
-        } else if stands {
-            self.field.push(card);
         } else {
-            return false;
+            self.field.push(card);
         }
-        true
     }
 }
 
@@ -699,8 +691,8 @@ fn field_entry(def_id: &str, lane: i32) -> FieldSetup {
     })
 }
 
-/// R8354000: the dealer.
-fn deal(
+/// R8354000: the dealer, Easy's.
+pub(super) fn deal(
     pool: &[Card],
     profile: &Profile,
     family: GoalFamily,
@@ -711,16 +703,12 @@ fn deal(
         .iter()
         .filter(|card| !profile.rng_free || card.rng_free)
         .collect();
-    let count = between(rng, profile.cards).min(UNIT_ZONES as usize + profile.hand_max);
+    let count = between(rng, profile.cards);
     let distractors = between(rng, profile.distractors);
-    let hand_room = (HAND_CAP as usize)
-        .saturating_sub(distractors)
-        .min(profile.hand_max);
     let mut dealt = Placed {
         hand: Vec::new(),
         field: Vec::new(),
         cost: 0,
-        hand_room,
         field_percent: profile.field_percent,
     };
     let mut marks: BTreeSet<String> = BTreeSet::new();
@@ -736,17 +724,14 @@ fn deal(
     for (none, cards) in firsts {
         let fits: Vec<&Card> = cards.into_iter().filter(|card| dealt.fits(card)).collect();
         let card = *rng.pick(&fits).ok_or(none)?;
-        if !dealt.place(card, rng) {
-            return Err("the first card does not fit");
-        }
+        dealt.place(card, rng);
         marks.extend(card.marks.iter().cloned());
     }
     while dealt.hand.len() + dealt.field.len() < count {
         let fits: Vec<&Card> = fair.iter().copied().filter(|card| dealt.fits(card)).collect();
         let card = pick_weighted(rng, &fits, &marks).ok_or("no pool card fits the solution")?;
-        if dealt.place(card, rng) {
-            marks.extend(card.marks.iter().cloned());
-        }
+        dealt.place(card, rng);
+        marks.extend(card.marks.iter().cloned());
     }
     let Placed {
         hand, field, cost, ..
@@ -793,13 +778,8 @@ fn deal(
         .filter(|card| card.plays && card.cost > 0)
         .collect();
     let mut extra: Vec<&Card> = Vec::new();
-    for at in 0..distractors.min(HAND_CAP as usize - hand.len()) {
-        let card = if at % 2 == 0 {
-            pick_weighted(rng, &priced, &marks)
-        } else {
-            rng.pick(&priced).copied()
-        };
-        extra.push(card.ok_or("the pool holds no distractor")?);
+    for _ in 0..distractors {
+        extra.push(pick_weighted(rng, &priced, &marks).ok_or("the pool holds no distractor")?);
     }
     let draws = solution
         .iter()
@@ -854,7 +834,7 @@ fn deal(
 }
 
 /// R8354001: Easy's slack.
-fn slack(rng: &mut Rng) -> i32 {
+pub(super) fn slack(rng: &mut Rng) -> i32 {
     rng.int(EASY_GOAL_SLACK + 1)
 }
 
@@ -866,8 +846,8 @@ fn in_bounds(health: i32) -> Result<i32, &'static str> {
     }
 }
 
-/// R8354001: the goal set at the optimum.
-fn set_goal(
+/// R8354001: an Easy goal, set at the optimum less its slack.
+pub(super) fn set_goal(
     mut position: GamePosition,
     family: GoalFamily,
     rng: &mut Rng,

@@ -451,7 +451,7 @@ export const WAKES_KEPT = 20;
 function isWake(value: unknown): value is Wake {
   if (typeof value !== "object" || value === null) return false;
   const { kind, at } = value as { kind?: unknown; at?: unknown };
-  return (kind === "start" || kind === "stop") && typeof at === "number" && Number.isFinite(at);
+  return (kind === "start" || kind === "stop") && Number.isFinite(at);
 }
 
 /** #6022: the valid stored wakes, newest first. */
