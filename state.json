@@ -67218,6 +67218,10 @@
       "9863": {
         "at": "2026-12-28T09:51:15Z",
         "why": "Confirmed openOnlineMatchReplay gives up after 5 attempts 1000 ms apart (config.ts:13-14, sources.ts:103-110) while the server answers 409 until the result is written (replays.rs:603-607), so extending the 409-only retry is sound."
+      },
+      "9864": {
+        "at": "2026-12-28T09:51:20Z",
+        "why": "Confirmed routeOf buckets only two-segment paths (clientErrors.ts:61-66) so /battlegrounds/lobby/:code and /battlegrounds/game/:id report as unknown while every other parameterized route is covered (navigate.ts:395-415)."
       }
     },
     "auto_approved": [
