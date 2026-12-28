@@ -51,7 +51,7 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 | `PUZZLE_LAB_THEMES` | How often a lab deal is about each theme, weights, strawmen: Deaths 1, Lanes 3, Locks 5, Space 3, Terminus 4, Sky 2, Luck 3 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_SHELF` | How many cards of each part one deal draws from, strawmen: 5 Units with a Death, 4 with none, 2 Field Spells for either side and 2 for the solver's, 3 Spells and 2 of its theme's own | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_DRAWS_PERCENT` | How many shelves of a hundred ask for a card that draws, a strawman: 70 | [[§17.5]], [[R9983013]] |
-| `PUZZLE_LAB_STRONG`, `PUZZLE_LAB_STRONG_PERCENT` | The cards the climb makes the most of, War Drum, Sheeople, Updraft and Book of Knowledge, and how many deals of a hundred may have them on the shelf, a strawman: 35 | [[§17.5]], [[R9983013]] |
+| `PUZZLE_LAB_STRONG`, `PUZZLE_LAB_STRONG_PERCENT` | The cards the climb makes the most of, War Drum, Corpse Recycler, Sheeople, Updraft and Book of Knowledge, and how many deals of a hundred may have them on the shelf, a strawman: 35 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_SHELVES` | How many shelves a seed's positions are for, a strawman: 4 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_HELD_PERCENT` | How many of a hundred of a theme's cards that could stand on the field start in the hand, a strawman: 50 | [[§17.5]], [[R9983013]] |
 | `PUZZLE_LAB_LOCKS` | The zones Locked at the start of a deal about Locks, fewest and most, strawmen: 2 to 6 | [[§17.5]], [[R9983013]] |
@@ -335,28 +335,28 @@ Five boards rank the numbers `puzzle_profiles` keeps, which the attempts, Rushes
 
 ### 17.14 The Puzzle Hall of Fame
 
-Twenty fixed puzzles, `puzzle::hall_of_fame()` ([[R8365002]]), that climb from medium to very hard, each played on the catalog version it was solved on and rated by hand. None asks for Mirror or Reach health, which name the moves they want. Fifteen are the lab's ([[R9689000]]): the shortest answer to each is proven by a finished walk, 7 to 14 moves long, and four of them ask for Clear all ([[R9689001]]). The other five have one answer, proven by a finished search. A puzzle that takes another's place takes its id, so an account's solved marks stay. The table gives each puzzle's idea and never its line.
+Twenty fixed puzzles, `puzzle::hall_of_fame()` ([[R8365002]]), that climb from medium to very hard, each played on the catalog version it was solved on and rated by hand. None asks for Mirror or Reach health, which name the moves they want. Fifteen are the lab's ([[R9689000]]): the shortest answer to each is proven by a finished walk, 7 to 14 moves long. Three of them ask for Clear all ([[R9689001]]) and one for Win, by Coda Aeterna ([[R9983015]]), and eight are the ones that took the places of puzzles leaning on War Drum and Corpse Recycler ([[R9983013]]). The other five have one answer, proven by a finished search. A puzzle that takes another's place takes its id, so an account's solved marks stay. The table gives each puzzle's idea and never its line.
 
 | # | Title | Goal | Rating | The idea |
 | --- | --- | --- | --- | --- |
 | 1 | Open the Box | Win | 1200 | The Puzzle Box stands on your side, so your own spells must break it. |
 | 2 | Wide Load | Clear the board | 1300 | One wounded giant and two small Units share five attackers and one kind of spell. |
-| 3 | Next Card Down | Clear the board | 1400 | Two mana against a wall with 12 Health, and what you need is still in your deck. |
+| 3 | Call It in the Air | Lethal | 1400 | Two coins to flip, and the enemy's own Weighted Coin says how they land. |
 | 4 | Leave Nothing | Clear all | 1480 | Everything goes, on both sides, and one card in your hand is made for only one Field Spell. |
 | 5 | Encore | Lethal | 1580 | The enemy has 39 Health, and your three attackers reach 10 between them. |
-| 6 | Clean Sweep | Clear all | 1700 | Two Units against four, and whatever is left of yours counts against you. |
+| 6 | Under Lock | Clear the board | 1700 | Five zones start Locked, and every Unit that dies can Lock more. |
 | 7 | Pull Together | Lethal | 1780 | Four Levers and a Domino: the damage is in what one spell sets off. |
 | 8 | One Mana | Clear the board | 1860 | A 9/9, a 6/4 and a golem that will not budge, and you start with one mana. |
 | 9 | Full Recovery | Win | 1940 | Aestheticize the Game wins at 100 health, and one swing has to heal for the rest. |
-| 10 | Eye of the Storm | Lethal | 2020 | Whirlwind hurts your side as much as theirs, so choose who is standing when it blows. |
+| 10 | Other Side of the Table | Lethal | 2020 | You can swap boards with the enemy, so work out whose Units you want to end with. |
 | 11 | Last One Standing | Survive | 2100 | Four attackers wait, and only three of them can be stopped. |
 | 12 | Top of the Deck | Clear all | 2200 | Two Units and a hand that looks short, but your deck is open and you can read ahead. |
-| 13 | Twelve and Twelve | Clear the board | 2300 | A 12/12 holds the middle, and your best Unit has 4 Attack. |
-| 14 | About Face | Lethal | 2400 | Six Health to take, behind a Taunt that dares you to attack it. |
-| 15 | No Survivors | Clear all | 2500 | Three Units a side and two Field Spells, all of them yours to be rid of. |
-| 16 | Thirty-Four to Two | Lethal | 2600 | The enemy has 34 Health, you have 2, and your own Blood Idol would finish you. |
+| 13 | Close Quarters | Clear all | 2300 | A 10/20 GIGA has to go, and three Trapdoors have to fit around the Locks. |
+| 14 | Elbow Room | Clear the board | 2400 | One spell makes a Unit GIGA and crushes whatever stands beside it. |
+| 15 | Last to Leave | Win | 2500 | Coda Aeterna wins as it dies, once nothing else of yours is left. |
+| 16 | Eviction Notice | Lethal | 2600 | Six zones start Locked, and one spell empties every one of them, yours too. |
 | 17 | Three Trapdoors | Clear the board | 2700 | Every enemy Trapdoor opens under a lane of yours, and the golem has 16 Health. |
-| 18 | Second Wind | Clear the board | 2800 | A golem with 16 Health, and three Units with 6 Attack between them. |
+| 18 | Assembly Line | Lethal | 2800 | The enemy has 49 Health, and each Death moves a row of Units one lane along. |
 | 19 | Thirteen Steps | Lethal | 2900 | One attack at a time does not reach 12, and hardly any move looks like progress. |
 | 20 | The Long Fuse | Lethal | 3000 | Fourteen moves, two War Drums and an enemy Fault Line under everyone's feet. |
 

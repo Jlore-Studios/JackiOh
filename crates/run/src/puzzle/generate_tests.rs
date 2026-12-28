@@ -42,36 +42,36 @@ const ASSAULTER: &str = "infiniteassault-003";
 
 /// R8354000: each goal family's fixed Easy seed, each kept soon.
 const EASY_SEEDS: [(GoalFamily, &str); 7] = [
-    (GoalFamily::Lethal, "p1"),
+    (GoalFamily::Lethal, "p8"),
     (GoalFamily::Mirror, "q2"),
     (GoalFamily::ClearBoard, "p1"),
-    (GoalFamily::ClearAll, "p8"),
+    (GoalFamily::ClearAll, "p5"),
     (GoalFamily::Survive, "q1"),
     (GoalFamily::ReachHealth, "q1"),
     (GoalFamily::Win, "p2"),
 ];
 
 const MEDIUM_SEEDS: [(GoalFamily, &str); 6] = [
-    (GoalFamily::Lethal, "s2"),
+    (GoalFamily::Lethal, "s4"),
     (GoalFamily::Mirror, "s3"),
-    (GoalFamily::ClearBoard, "s1"),
-    (GoalFamily::ClearAll, "s4"),
+    (GoalFamily::ClearBoard, "s7"),
+    (GoalFamily::ClearAll, "s5"),
     (GoalFamily::Survive, "s0"),
     (GoalFamily::ReachHealth, "s4"),
 ];
 
 const HARD_SEEDS: [(GoalFamily, &str); 4] = [
-    (GoalFamily::Lethal, "h5"),
-    (GoalFamily::ClearBoard, "h4"),
-    (GoalFamily::ClearAll, "h3"),
+    (GoalFamily::Lethal, "h18"),
+    (GoalFamily::ClearBoard, "h3"),
+    (GoalFamily::ClearAll, "h2"),
     (GoalFamily::Win, "h7"),
 ];
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x7e51_af82_ce42_f2ee;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0xa4f9_8ab2_6fb2_811f;
-const HARD_SWEEP_GOLDEN: u64 = 0xd36f_5e5e_c4db_faa9;
+const EASY_SWEEP_GOLDEN: u64 = 0x7c6e_b8fc_715b_0a28;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0xfdf5_df83_70fa_4860;
+const HARD_SWEEP_GOLDEN: u64 = 0x0d7a_2c40_135a_a916;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
@@ -886,7 +886,7 @@ fn r8365000_an_extreme_deal_is_longer_than_hard() {
 }
 
 /// The seeds each lab goal of a tier has in the daily sweep of what cards its puzzles hold.
-const DAILY_SHARE_SEEDS: [(Tier, usize); 2] = [(Tier::Easy, 40), (Tier::Medium, 15)];
+const DAILY_SHARE_SEEDS: [(Tier, usize); 3] = [(Tier::Easy, 30), (Tier::Medium, 12), (Tier::Hard, 3)];
 
 /// R9983013: no card is in more than `PUZZLE_LAB_SHARE_MAX` percent of a sweep's puzzles.
 #[test]

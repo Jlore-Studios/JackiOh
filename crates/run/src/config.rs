@@ -773,9 +773,15 @@ pub const PUZZLE_LAB_SHELF: LabShelf = LabShelf {
 };
 /// R9983013, a strawman: how many shelves of a hundred have a card that draws, one of two.
 pub const PUZZLE_LAB_DRAWS_PERCENT: i32 = 70;
-/// R9983013: the cards the climb makes the most of, War Drum, Sheeople, Updraft and Book of Knowledge, and how many deals of a hundred may have
-/// them on the shelf at all, a strawman.
-pub const PUZZLE_LAB_STRONG: [&str; 4] = ["puzzlebox-026", "classic-082", "puzzlebox-029", "classic-024"];
+/// R9983013: the cards the climb makes the most of, War Drum, Corpse Recycler, Sheeople, Updraft and Book of Knowledge,
+/// and how many deals of a hundred may have each on the shelf at all, a strawman.
+pub const PUZZLE_LAB_STRONG: [&str; 5] = [
+    "puzzlebox-026",
+    "traininggrounds-035",
+    "classic-082",
+    "puzzlebox-029",
+    "classic-024",
+];
 pub const PUZZLE_LAB_STRONG_PERCENT: i32 = 35;
 /// R9983013, a strawman: how many shelves a seed's positions are for: it keeps to one until its share is spent, so a
 /// strong card gets no second chance to be drawn.
