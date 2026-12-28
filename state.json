@@ -40562,7 +40562,8 @@
     "9860": {
       "owner": "muse-4",
       "owner_since": "2026-12-28T09:42:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -67038,13 +67039,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -68435,6 +68429,13 @@
         "at": "2026-12-28T09:42:49Z",
         "number": 9858,
         "title": "Patch: every remaining board number holds tabular figures",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T09:42:58Z",
+        "number": 9860,
+        "title": "Patch: the prompt budget reads through the shared count words",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
