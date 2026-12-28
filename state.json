@@ -45198,6 +45198,13 @@
         "sha": "2bc9f3524bf1eeed4ca67b26b8366fc6da8d158e",
         "tiers": {}
       }
+    },
+    "9992": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T15:05:59Z",
+      "issue": 9955,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
