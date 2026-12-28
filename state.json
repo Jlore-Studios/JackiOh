@@ -38495,6 +38495,7 @@
       "review_notes": "",
       "run_id": "52233852774",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1710,
       "started_at": "2026-12-28T05:43:57Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65679,9 +65680,33 @@
         "title": "Patch: the AI counts the damage an empty deck is about to deal it, so it stops emptying its own deck while it is winning",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "52ce80bf6b06761e78c78cddfecceb18f3009e56",
+        "issue": 9798,
+        "merged_at": "2026-12-28T06:07:35Z",
+        "n": 1710,
+        "pr": 9807,
+        "queued_at": "2026-12-28T06:07:35Z",
+        "sha": "10851242d1ca70ad75dc7c4165e764f4c006568a",
+        "status": "queued",
+        "title": "Patch: replay and GIF downloads save on browsers that ignore detached-anchor clicks",
+        "tries": 0
       }
     ],
-    "count": 1709
+    "count": 1710
   },
   "statistics": {
     "at": "2026-12-28T06:07:28Z"
