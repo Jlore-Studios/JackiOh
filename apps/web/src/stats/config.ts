@@ -116,3 +116,14 @@ export const STATS_LAST_UPDATED_IDLE_ASKS = 10;
 
 /** R5219000: how much of `STATS_LOADING_SHARE_MAX` the bar has filled at the time to expect; it keeps creeping after. */
 export const STATS_LOADING_SHARE_AT_EXPECTED = 0.75;
+
+/** R9961000: the key and version of the device's count of finished Battlegrounds games (`battlegroundsTally.ts`). */
+export const BATTLEGROUNDS_TALLY_KEY = "jackioh.battlegroundsTally.v1";
+
+export const BATTLEGROUNDS_TALLY_VERSION = 1;
+
+/** R9961000: the live games kept at once, not yet counted, the oldest dropped first. A person has one at a time. */
+export const BATTLEGROUNDS_OPEN_GAMES_MAX = 10;
+
+/** R9961000: how long the homescreen holds its hand for Battlegrounds' code and the server's answer, in ms. */
+export const BATTLEGROUNDS_FAN_WAIT_MS = 4000;

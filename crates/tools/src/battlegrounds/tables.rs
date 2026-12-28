@@ -7,14 +7,17 @@ use jackioh_run::config::BG_COMBAT_SECONDS_MAX;
 use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
+use super::comps::{COMP_SEATS_MIN, CompRow, Comps, comps};
 use super::targets::{ALIKE, TARGETS, missed};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
 
 /// The rows each table prints at most.
 const ROWS_MAX: usize = 130;
+/// The rows the short list and each table of comps print: from the top, and as many from the bottom.
+const COMP_ROWS: usize = 15;
 /// The Units of one tribe that make it a warband's main tribe.
-const MAIN_TRIBE: usize = 3;
+pub const MAIN_TRIBE: usize = 3;
 /// The start of the round after the second augment, where a comeback is counted from.
 const COMEBACK_ROUND: usize = 7;
 
@@ -154,6 +157,7 @@ pub struct Report {
     pub faults: Vec<String>,
     /// The heroes and augments no seat was offered, or none picked.
     pub unpicked: Vec<String>,
+    pub comps: Comps,
     pub pace: Pace,
     pub variety: Variety,
     pub backrow_use: BackrowUse,
@@ -520,6 +524,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults: faults.collect(),
         unpicked,
+        comps: comps(&seats, args.seats, args.deal),
         pace: pace(&games),
         variety: variety(&games),
         backrow_use: BackrowUse {
@@ -557,11 +562,85 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
     report
 }
 
+fn print_comp(row: &CompRow, before: &str) {
+    println!(
+        "{:<62}{:>7}{:>7.2}{:>6.0}%{:>5.0}%{:>8}{:>6.2}",
+        format!("{before}{}", row.name),
+        row.seats,
+        row.average_place,
+        100.0 * row.top_half,
+        100.0 * row.first,
+        format!("{:+.2}", row.apart),
+        row.error
+    );
+}
+
+fn comp_heading(title: &str) {
+    println!(
+        "\n{title:<62}{:>7}{:>7}{:>7}{:>6}{:>8}{:>6}",
+        "seats", "place", "top", "1st", "apart", "±"
+    );
+}
+
+/// The cards and comps out of line, and what the bots cannot judge of them.
+fn print_listed(comps: &Comps) {
+    comp_heading("Out of line with seats of the same strength, tier and round");
+    if comps.listed.is_empty() {
+        println!("  nothing that chance does not explain");
+    }
+    let (cards, together) = comps
+        .listed
+        .split_at(comps.listed.partition_point(|one| one.row.kind.is_card()));
+    for block in [cards, together] {
+        for one in block.iter().take(COMP_ROWS) {
+            print_comp(&one.row, if one.strong { "strong  " } else { "weak    " });
+        }
+        if block.len() > COMP_ROWS {
+            println!("  and {} more in --json", block.len() - COMP_ROWS);
+        }
+    }
+    for line in &comps.cannot_judge {
+        println!("{line}");
+    }
+    println!();
+}
+
+fn print_comps(comps: &Comps) {
+    for (title, rows) in [
+        ("Card, from its first round fielded", &comps.cards),
+        ("Two Units", &comps.pairs),
+        ("Three Units", &comps.threes),
+        ("Unit with a backrow card", &comps.with_backrow),
+    ] {
+        if rows.is_empty() {
+            continue;
+        }
+        comp_heading(title);
+        let left_out = rows.len().saturating_sub(2 * COMP_ROWS);
+        for (at, row) in rows.iter().enumerate() {
+            if left_out > 0 && at == COMP_ROWS {
+                println!("  {left_out} between, in --json");
+            }
+            if at < COMP_ROWS || at >= COMP_ROWS + left_out {
+                print_comp(row, "");
+            }
+        }
+    }
+    if !comps.tribe_counts.is_empty() {
+        comp_heading("Units of a tribe, over every round");
+        for row in &comps.tribe_counts {
+            print_comp(row, "");
+        }
+    }
+    println!("\nA card or comp with under {COMP_SEATS_MIN} seats is left out.");
+}
+
 pub fn print(report: &Report) {
     println!(
         "battlegrounds sim: {} games of {} bots, {:.1} rounds a game (longest {}), {:.0} steps a game",
         report.games, report.seats, report.average_rounds, report.longest_game, report.average_steps
     );
+    print_listed(&report.comps);
     println!(
         "{} fights, {:.1}% ties, {:.1}% with no attack, the longest {} attacks",
         report.fights,
@@ -706,6 +785,7 @@ pub fn print(report: &Report) {
             );
         }
     }
+    print_comps(&report.comps);
     if !report.unpicked.is_empty() {
         println!("\nNever picked: {}", report.unpicked.join(", "));
     }
