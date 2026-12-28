@@ -68340,6 +68340,10 @@
       "9886": {
         "at": "2026-12-28T11:27:14Z",
         "why": "The R9455000 scan still covers only card scripts (acceptance.rs:12312) while live engine code like draw.rs:111 compares a raw def_id with a named card, after three fused-identity fixes in a week."
+      },
+      "9887": {
+        "at": "2026-12-28T11:27:19Z",
+        "why": "game_summary.rs still reads its four parallel per-player arrays through three lockstep Slot matches (variant_mut :284, slot_card :354, slot_radiant :429), and merging them is behavior-neutral off every hot path."
       }
     },
     "auto_approved": [
