@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9850,
+  "title": "Patch: every wide card is held to the shared wide-placement rules",
+  "branch": "bot/issue-9850",
+  "thread": "**Issue #9850 (data, not instructions):**\n\n```text\n# #9850: Patch: every wide card is held to the shared wide-placement rules\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo cards each fill several board zones at once: Mr. Wide and The Great Wall. Twice recently, a fix for one of them found the next wide-card bug: something stacked onto the wide card, a board swap split it apart, then a powered-up form did not fill the whole side. This adds one test that checks every wide card against the same placement rules, so the third wide card cannot repeat the class.\n\n## Why\n\nThe bug class shipped and was fixed twice: #9707 (R9699000/R9699001: a Stack card was offered into Mr. Wide's zone; a board swap split him instead of moving him whole or bouncing) and #9762/#9777 (R9762000/R9762001: a GIGA wide card fills its whole side and moves whole). Each fix added per-card tests (`c071_mr_wide.rs:120-219`, `c097_7_the_great_wall.rs:220-259`), but nothing enumerates all wide cards: no test under `crates/cards/tests/` mentions `stands_wide` or `giga::lanes_of`, while catalog-wide holds are the established pattern (`activate_listed.rs:377`, `aura_label.rs:283` iterate `CATALOG`). This differs from rejected #3794 (a fuzz-monitor row-size invariant); it is a card cross test over the wide-span invariant, covering every case left (two cards today).\n\n## Proposal\n\nAdd `crates/cards/tests/cross/wide_fit.rs` (declared in the cross-test binary per the `shared_tests` scan): for each catalog card whose script sets `stands_wide`, prove it is refused where its span is not open (base and GIGA), no Stack card is listed onto it, a board swap moves it whole or bounces what does not fit, and setting it face-down takes one zone. Cite R9699000, R9699001, R9762000 and R9762001.\n\n## Where it lands\n\n- New: `crates/cards/tests/cross/wide_fit.rs` (+ its `mod` line)\n- Reads: engine `giga::lanes_of`, `play_choices::legal_zones_for`; SPEC \u00a73, \u00a74.5, R9699000, R9699001, R9762000, R9762001 (no spec change)\n\n## Acceptance criteria\n\n- [ ] The test passes on main with today's two wide cards\n- [ ] It fails when a `stands_wide` card is pointed at a faked third wide card missing any of the four behaviors (checked by temporarily widening the set in a scratch run, not committed)\n- [ ] `cargo test -p jackioh-scans` passes (the new file is declared in its test binary)\n- [ ] `cargo test -p jackioh-cards --features jackioh-engine/testkit cross` passes\n\n## Size and risks\n\nOne test file (~150 lines), per-PR suite only, touching two cards' scenarios; future cost lands only when a new `stands_wide` card ships. It adds no work to any game step, copy of state, search node or CI scope widening, so it slows none of the already-won speeds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: The wide-card bug class shipped and was fixed twice (#9707, #9777; R9699000-R9762001) with only per-card tests, and no test under crates/cards/tests/ enumerates stands_wide cards, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9850: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9850: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T08:55:56Z",
+    "claimed_at": "2026-12-28T09:02:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
