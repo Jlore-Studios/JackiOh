@@ -41902,7 +41902,8 @@
     "9892": {
       "owner": "muse-2",
       "owner_since": "2026-12-28T11:47:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9893": {
       "owner": "muse-2",
@@ -68425,13 +68426,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -69824,6 +69818,13 @@
         "title": "Patch: the dashboard's last-request time ignores the Worker's own checks",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-28T11:47:40Z",
+        "number": 9892,
+        "title": "Patch: the edge's own stats refresh stops counting as a player visit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
