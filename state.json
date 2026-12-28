@@ -1359,6 +1359,8 @@
   },
   "items": {
     "10001": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T16:12:28Z",
@@ -1372,8 +1374,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git log --oneline -1; grep -n \\\"clock\\\\|ownBoard\\\\|showing\\\\|chrome\\\\|<Game\\\" apps/web/src/duos/DuosBoard.tsx; grep -n \\\"turnClock\\\\|clockMs\\\" apps/web/src/game/Board.\u2026\n- Bash: {\"command\": \"cat apps/web/src/duos/DuosBoard.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src/duos; grep -n \\\"function ownDuel\\\\|function teammateDuel\\\\|function renderDuosBoard\\\\|function duosView\\\\|describe(\\\\|R2095000\\\\|flip\\\\|Both boards\\\\|both-boards\\\\|format\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9978 && python3 - <<'E'\\np='apps/web/src/duos/DuosBoard.tsx'; s=open(p).read()\\nfor a,b in [('turnClock={chromed ? chrome?.clock : undefined}','turnC\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/game/Board.tsx'; s=open(p).read()\\na=' {turnClock ?? (view.clockMs !== null &&'\\nassert s.count(a)==1\\ns=s.replace(a,\\\" {/* `false` leaves the slot empty\u2026\n- Bash: {\"command\": \"sed -i '0,/^import { testid } from \\\"..\\\\/game\\\\/contract.ts\\\";/s//import { formatClock } from \\\"..\\\\/game\\\\/Clock.tsx\\\";\\\\n&/' apps/web/src/duos/DuosBoard.test.tsx\\necho \\\"- fix + tests\u2026\n- said: The new test fails on the unfixed `DuosBoard.tsx`, showing the stale `45s` on the off pane, and the fix is now restored. Next I'm running the test files and the other checks.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/duos/DuosBoard.test.tsx src/game/Board.clock.test.tsx src/duos/DuosRoute.test.tsx src/duos/DuosReplay.test.tsx src/routes/match.test.tsx 2>&1 | tail -15; pnp\u2026\n- said: The typecheck crashed with a Node out-of-memory abort rather than a type error, so I'm rerunning it with more heap. I'm also checking the comments check's exit code.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"typecheck exit ${PIPESTATUS[0]}\\\"; cargo jackioh comments check >/tmp/c.txt 2>&1; echo \\\"comm\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/duos apps/web/src/game/Board.tsx; echo \\\"eslint exit $?\\\"; python3 - <<'E'\\ns=open('.bot-notes.md').read()\\nopen('.bot-notes.md','w').write(\\\"## State\\\\nDon\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Both-boards mode stops showing a frozen clock on the pane without a live one\"} --> With Both boards open in Duos, the pane that doesn't hold the live clock now shows no clock number. **Where the bug actually showed.** It is narrower than the issue says.\u2026"
       },
       "issue": 9978,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T16:41:30Z",
         "from_run": "52334077559",
         "gates": [
           {
@@ -1492,7 +1497,14 @@
         "source": "build",
         "until": "2026-12-28T17:10:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T16:40:11Z",
+      "run_id": "pending:6304485d-1798476054",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T16:41:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45949,9 +45961,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T16:35:32Z",
+    "at": "2026-12-28T16:41:30Z",
     "url": "",
-    "what": "review #9843 on claude-6"
+    "what": "review #10001 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T16:11:09Z",
