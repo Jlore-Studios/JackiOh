@@ -213,7 +213,7 @@
   font-family: var(--font-display);
   font-size: clamp(var(--type-5xl), 15vw, var(--type-7xl));
   font-weight: var(--weight-bold);
-  line-height: 1;
+  line-height: max(1, var(--line-floor, 0));
   letter-spacing: normal;
   padding: 0 0.06em 0.08em;
   max-width: 100%;

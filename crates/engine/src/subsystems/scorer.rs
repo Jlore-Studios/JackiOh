@@ -16,7 +16,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::index_rank;
 use crate::config::{
-    DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_WEIGHTS, WINDFURY_ATTACKS,
+    DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_SEARCH_SAMPLE, SCORER_WEIGHTS,
+    WINDFURY_ATTACKS,
 };
 use crate::damage::DamageTarget;
 use crate::layers::AuraTable;
@@ -884,16 +885,34 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
     rank_of(state, viewer, options, &candidate_defs())
 }
 
+/// R9665000: whether a ranking of `pool` cards dry-runs its card number `at`: every one in a game, and in a
+/// search's world one in so many that about `SCORER_SEARCH_SAMPLE` are; the rest score by printed data.
+pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
+    !state.searched.0 || at.is_multiple_of(pool.div_ceil(SCORER_SEARCH_SAMPLE).max(1))
+}
+
+/// Each card of `pool` scored, in its order: one copy for every dry run, each put back, and one aura table
+/// (#892).
+pub(crate) fn score_pool(
+    state: &GameState,
+    viewer: PlayerId,
+    options: &ScorerOptions,
+    pool: &[&CardDef],
+) -> Vec<Scored> {
+    let mut base = dry_run_base(state, viewer);
+    let auras = AuraTable::lazy(state);
+    pool.iter()
+        .enumerate()
+        .map(|(at, def)| {
+            let base = base.as_mut().filter(|_| dry_runs_in(state, pool.len(), at));
+            score_def_in(&auras, viewer, def, options, base)
+        })
+        .collect()
+}
+
 /// `rank` of the cards of `pool` alone.
 fn rank_of(state: &GameState, viewer: PlayerId, options: &ScorerOptions, pool: &[&CardDef]) -> Vec<Scored> {
-    // One copy for every dry run, each put back.
-    let mut base = dry_run_base(state, viewer);
-    // #892.
-    let auras = AuraTable::lazy(state);
-    let mut scored: Vec<Scored> = pool
-        .iter()
-        .map(|def| score_def_in(&auras, viewer, def, options, base.as_mut()))
-        .collect();
+    let mut scored = score_pool(state, viewer, options, pool);
     scored.sort_by(compare_scored);
     scored
 }

@@ -4,23 +4,39 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 
-import { FIT_MIN, FIT_STEPS, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TEXT_TIER_MAX } from "./constants.ts";
+import { FIT_MIN, FIT_STEPS, HAND_TEXT_BOX_MIN_CQH, NAME_TIER_MAX, TAG_CHIP_PAD_CHARS, TAG_ROW_MAX_CHARS, TEXT_TIER_MAX } from "./constants.ts";
 
 /** A text limit: the lines a rules box holds at the reading floor, and the characters in each. */
 export type TextLimit = { readonly charsPerLine: number; readonly lines: number };
 
-/** The lines `text` takes wrapped by words at `charsPerLine`, each of its own lines starting a new one. */
+/** The marks a letter wears above or below it, which take no width of their own. */
+const MARKS = /\p{M}/gu;
+
+/** R9598000: the characters of `text` that take width: a Thai vowel or tone mark sits on its consonant and takes none. */
+function drawnLength(text: string): number {
+  return text.replace(MARKS, "").length;
+}
+
+/**
+ * The lines `text` takes wrapped by words at `charsPerLine`, each of its own lines starting a new one. A word longer
+ * than a line breaks at the limit (R9598000), as a paragraph of Thai or Japanese, which has no spaces, does.
+ */
 export function faceLines(text: string, charsPerLine: number): number {
   let count = 0;
   for (const line of text.split("\n")) {
     let width = 0;
     count += 1;
     for (const word of line.split(" ")) {
-      if (width === 0) width = word.length;
-      else if (width + 1 + word.length <= charsPerLine) width += 1 + word.length;
+      const length = drawnLength(word);
+      if (width === 0) width = length;
+      else if (width + 1 + length <= charsPerLine) width += 1 + length;
       else {
         count += 1;
-        width = word.length;
+        width = length;
+      }
+      while (width > charsPerLine) {
+        count += 1;
+        width -= charsPerLine;
       }
     }
   }
@@ -42,11 +58,20 @@ function tierOf(length: number, max: { s: number; m: number; l: number; xl: numb
 }
 
 export function nameTier(name: string): LengthTier {
-  return tierOf(name.length, NAME_TIER_MAX);
+  return tierOf(drawnLength(name), NAME_TIER_MAX);
 }
 
 export function textTier(text: string): LengthTier {
-  return tierOf(text.length, TEXT_TIER_MAX);
+  return tierOf(drawnLength(text), TEXT_TIER_MAX);
+}
+
+/** The letters drawn as wide as they are tall, about two of the Latin ones. */
+const FULL_WIDTH = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+
+/** R9598000: whether a face's tag chips are wider than one row, so that cards.css sets them in two. */
+export function crowdsTagRow(chips: readonly string[]): boolean {
+  const width = chips.reduce((sum, chip) => sum + drawnLength(chip.replace(FULL_WIDTH, "mm")) + TAG_CHIP_PAD_CHARS, 0);
+  return width > TAG_ROW_MAX_CHARS;
 }
 
 /** The one pixel of slack every measurement allows, for sub-pixel rounding. */
@@ -87,6 +112,8 @@ export type FitOptions = {
    * layouts, its whole text standing beside the face instead (the face model's short form). True when absent.
    */
   long?: boolean;
+  /** R9598000: the language the face is drawn in: another one takes other faces and line rules, so the same words fit anew. */
+  lang?: string;
 };
 
 function overflows(element: HTMLElement): boolean {
@@ -376,7 +403,7 @@ function watchFonts(): void {
 
 /** Fits text on resize or content changes; overflowing text clamps and rules text preserves its floor. */
 export function useFitText(ref: RefObject<HTMLElement | null>, content: string, options: FitOptions = {}): void {
-  const { floorPx, long } = options;
+  const { floorPx, long, lang } = options;
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return undefined;
@@ -420,5 +447,5 @@ export function useFitText(ref: RefObject<HTMLElement | null>, content: string, 
       if (frame !== undefined) cancelAnimationFrame(frame);
       cancel();
     };
-  }, [ref, content, floorPx, long]);
+  }, [ref, content, floorPx, long, lang]);
 }
