@@ -222,6 +222,34 @@
   font-size: clamp(var(--type-md), 2dvh, var(--type-3xl));
 }
 
+/* The power and the augments beside the viewer's hero, in two rows; one that acts swells as it lights. */
+.bg-battle .bg-fight-augments {
+  position: absolute;
+  display: grid;
+  inset-block: 0;
+  inset-inline-start: calc(100% + var(--space-6));
+  align-content: center;
+  padding: 0;
+  gap: var(--space-2) var(--space-3);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  pointer-events: auto;
+}
+
+.bg-battle .bg-fight-augments > :is(.bg-augicon, .bg-powericon) {
+  width: calc(var(--face) * 0.46);
+  height: calc(var(--face) * 0.46);
+}
+
+.bg-fight-augments > .bg-augicon {
+  transition: scale calc(var(--motion-base) * var(--anim-scale)) var(--ease-overshoot);
+}
+
+.bg-fight-augments > .bg-augicon[data-lit="true"] {
+  z-index: var(--z-content);
+  scale: 1.35;
+}
+
 .bg-battle[data-ghost="true"] .hero-opponent .bg-portrait {
   opacity: 0.6;
 }
@@ -235,7 +263,7 @@ body:has(.bg-battle:not([data-stage="board"])) .showcase {
 /* An upright tablet has room for the log beside the viewer's hero; a phone keeps it behind its button. */
 @media (min-width: 601px) and (orientation: portrait) {
   .bg-battle .board > .log {
-    width: calc(50% - var(--face) / 2 - var(--space-7));
+    width: calc(50% - var(--face) * 1.75);
     height: 100%;
     min-height: 0;
     max-height: none;
@@ -334,6 +362,20 @@ body:has(.bg-battle:not([data-stage="board"])) .showcase {
     inset-inline: 0;
     width: auto;
     text-align: center;
+  }
+
+  .bg-battle .bg-fight-augments {
+    display: flex;
+    inset-block: 100% auto;
+    inset-inline: calc(-1 * var(--space-4));
+    justify-content: center;
+    padding-block-start: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .bg-battle .bg-fight-augments > :is(.bg-augicon, .bg-powericon) {
+    width: calc(var(--face) * 0.27);
+    height: calc(var(--face) * 0.27);
   }
 
   .bg-battle__round {

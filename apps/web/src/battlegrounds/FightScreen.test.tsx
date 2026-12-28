@@ -79,7 +79,7 @@ describe("the fight on screen", () => {
   });
 
   it("R9261000 plays every step in the time it has, then shows the damage and waits", () => {
-    const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks === 2));
+    const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks === 4));
     const steps = Number(at(bgTestid.battle).dataset["steps"]);
     expect(steps).toBeGreaterThan(2);
     const seen = new Set<string>();

@@ -5,7 +5,11 @@ import type { BgRule } from "./BgRule";
 /**
  * BG7. `price` is absent for a passive power, whose rules and passives always hold.
  */
-export type BgPower = { name: string, text: string, price?: number, 
+export type BgPower = { name: string, text: string, 
+/**
+ * The pictogram `bgIcons.tsx` draws for it, distinct across powers.
+ */
+icon: string, price?: number, 
 /**
  * Usable once every so many rounds.
  */

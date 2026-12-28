@@ -10,6 +10,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
+import { AugmentIcon } from "./bgIcons.tsx";
 import { WarbandRow } from "./Warband.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
@@ -55,7 +56,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
   const { finish } = seat;
   const key = bgTestid.placed(seat.seat);
   const side = seat.seat === view.seat ? "you" : "opponent";
-  const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [t(augments[id].name)]));
+  const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [{ id, name: t(augments[id].name) }]));
   return (
     <li className="bg-placed" data-testid={key} data-self={seat.seat === view.seat ? "true" : undefined}>
       <span className="bg-placed__place">
@@ -74,8 +75,11 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
       </div>
       {picked.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
-          {picked.map((name, index) => (
-            <li key={index}>{name}</li>
+          {picked.map(({ id, name }, index) => (
+            <li key={index}>
+              <AugmentIcon id={id} size="sm" />
+              <span>{name}</span>
+            </li>
           ))}
         </ul>
       )}

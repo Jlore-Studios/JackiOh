@@ -3,7 +3,7 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
-import type { BgFightView } from "@jackioh/run";
+import type { BgFightView, PerkFiring } from "@jackioh/run";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
@@ -21,6 +21,7 @@ import { TierStar } from "./TierStar.tsx";
 import { WayOut } from "./WayOut.tsx";
 import { COMBAT_SEEN_MS, FINALE_READ_MS } from "./config.ts";
 import { bgLookup } from "./face.ts";
+import { FightStrip, shownStep } from "./fight/FightStrip.tsx";
 import { Finale } from "./fight/Finale.tsx";
 import { Moments } from "./fight/Moments.tsx";
 import { momentsOf } from "./fight/moments.ts";
@@ -57,6 +58,7 @@ const withHero = (side: Side, { health, armor }: Stats): Side => ({ ...side, her
 type FightBoardProps = {
   fight: BgFightView;
   views: readonly PlayerView[];
+  firings: readonly PerkFiring[];
   stage: Stage;
   setStage: (next: (now: Stage) => Stage) => void;
   sent: boolean;
@@ -64,7 +66,7 @@ type FightBoardProps = {
 };
 
 /** Every step in order: one that is skipped would take its events with it. */
-function FightBoard({ fight, views, stage, setStage, sent, onSeen }: FightBoardProps): ReactElement {
+function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: FightBoardProps): ReactElement {
   const locale = useLocale();
   const cards = useMemo(() => bgLookup(locale), [locale]);
   const store = useContext(BattlegroundsContext);
@@ -129,8 +131,14 @@ function FightBoard({ fight, views, stage, setStage, sent, onSeen }: FightBoardP
   }, [seats, hit, lost, left, fight.side]);
   const aside = useMemo(() => {
     const tier = (seat: typeof seats.you): ReactElement | undefined => (seat === undefined ? undefined : <TierStar tier={seat.tier} className="bg-seat-tier" />);
-    return { own: tier(seats.you), enemy: tier(seats.opponent) };
-  }, [seats]);
+    const own = (
+      <>
+        {tier(seats.you)}
+        <FightStrip fight={fight} firings={firings} shown={playing ? shownStep(views[at]) : null} />
+      </>
+    );
+    return { own, enemy: tier(seats.opponent) };
+  }, [seats, fight, firings, playing, views, at]);
   const foe = foeName(view, fight.foe);
   return (
     <div
@@ -239,7 +247,7 @@ export function FightScreen(): ReactElement {
   }, [stage, seen]);
 
   if (shown && played?.playback.kind === "steps") {
-    return <FightBoard fight={played.fight} views={played.playback.views} stage={stage} setStage={setStage} sent={sent} onSeen={seen} />;
+    return <FightBoard fight={played.fight} views={played.playback.views} firings={played.playback.firings} stage={stage} setStage={setStage} sent={sent} onSeen={seen} />;
   }
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>
