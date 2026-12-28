@@ -40369,6 +40369,13 @@
     "9854": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:21:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line fires: server-crate-only fake-store counter plus three tests, touching none of engine rules, AI, cross-crate design, migrations, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
