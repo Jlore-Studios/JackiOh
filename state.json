@@ -42328,7 +42328,8 @@
     "9906": {
       "owner": "muse-4",
       "owner_since": "2026-12-28T12:20:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9907": {
       "owner": "muse-4",
@@ -68807,13 +68808,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -70205,6 +70199,13 @@
         "at": "2026-12-28T12:20:59Z",
         "number": 9905,
         "title": "Patch: the dungeon start builder virtualizes its card pool",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T12:21:08Z",
+        "number": 9906,
+        "title": "Patch: a greyed marketplace Buy explains itself without moving the offers",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
