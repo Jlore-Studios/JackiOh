@@ -181,6 +181,22 @@ describe("R2789000 the combat keyword beats", () => {
     expect(plain.beats.cues).toEqual([]);
   });
 
+  it("Issue #9800 Cleave, Trample and a First Strike's counter link their splat from the unit that struck", () => {
+    const linksAt = (events: readonly GameEvent[], at: number): unknown[] => {
+      const played = must(stream(events)[at], "the entry");
+      return planFx(played.entry, played.entry.view, played.env).flatMap((cue) => (cue.kind === "splat" ? [cue.link] : []));
+    };
+    expect(linksAt([attack(MINE, FOE_2), hitOf(MINE, FOE_2, 3), hitOf(MINE, FOE_3, 2, "Cleave")], 2), "Cleave").toEqual([
+      { from: testid.card(MINE), to: testid.card(FOE_3) },
+    ]);
+    expect(linksAt([attack(MINE, FOE_2), hitOf(MINE, FOE_2, 5), diedOf(FOE_2, MINE), hitOf(MINE, "hero-p2", 2, "Trample")], 3), "Trample").toEqual([
+      { from: testid.card(MINE), to: testid.hero("opponent") },
+    ]);
+    expect(linksAt([attack(MINE, FOE_2), hitOf(MINE, FOE_2, 1, "First Strike"), hitOf(FOE_2, MINE, 3)], 2), "the counter").toEqual([
+      { from: testid.card(FOE_2), to: testid.card(MINE) },
+    ]);
+  });
+
   it("R2789000 Lifesteal: red motes stream from the damage back to the hero, landing with the heal's splat", () => {
     const events: GameEvent[] = [attack(MINE, FOE_2), hitOf(MINE, FOE_2, 3), { type: "healed", targetId: "hero-p1", amount: 3, via: "Lifesteal" }];
     expect(kinds(pinned(events, 2))).toEqual(["callout@0", "projectile@0", "burst@180", "splat@180"]);

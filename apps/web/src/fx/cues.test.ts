@@ -50,8 +50,9 @@ import {
   FX_TRAP_BURST_AT,
 } from "./constants.ts";
 import { FLAVOR_LOOKS, chaosFlavor, type FlavorLook } from "./flavors.ts";
-import { delayCues, planExecution, planFx, planHandover, planLethal, planResult, playTrauma, sourceAnchor, traumaForShakePx } from "./cues.ts";
+import { delayCues, planExecution, planFx, planHandover, planLethal, planResult, playTrauma, traumaForShakePx } from "./cues.ts";
 import { createFxMemory } from "./memory.ts";
+import { sourceAnchor } from "./source.ts";
 import { entranceEchoMs } from "./takeover.ts";
 import type { FxAnchor, FxCardFacts, FxCue, FxPlanEnv, FxPoint } from "./types.ts";
 import { stable } from "../test/fxPlan.ts";

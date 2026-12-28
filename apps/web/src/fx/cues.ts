@@ -39,6 +39,7 @@ import { planBattleship } from "./battleship.ts";
 import { planTerminus, planTerminusFollow } from "./terminus/index.ts";
 import { planWin } from "./wins/index.ts";
 import { shiftCues } from "./terminus/build.ts";
+import { sourceAnchor } from "./source.ts";
 import { planStarship } from "./starship.ts";
 import { shotCue } from "./stage.ts";
 import { entranceCues, entranceEchoMs, entranceLandMs } from "./takeover.ts";
@@ -92,7 +93,6 @@ import type {
   FxCardFacts,
   FxCrackCue,
   FxCue,
-  FxMemory,
   FxOutcome,
   FxPlanEnv,
   FxPoint,
@@ -282,48 +282,6 @@ function pushShake(cues: FxCue[], intensity: number, base: number, delayMs: numb
     const cue: FxShakeCue = { kind: "shake", trauma, delayMs };
     cues.push(cue);
   }
-}
-
-/* Sources */
-
-type FxSourceKind = "unit" | "backrow" | "hand" | "trap" | "hero";
-
-/** Where `id` is rendered in `view` and as what, mirroring `locateInstance`'s search order. */
-function renderedSource(view: PlayerView, id: string): { anchor: FxAnchor; kind: FxSourceKind } | null {
-  for (const side of SIDES) {
-    const sv = side === "you" ? view.you : view.opponent;
-    for (const unit of sv.units) {
-      if (unit !== null && unit.instanceId === id) return { anchor: anchor(testid.card(id)), kind: "unit" };
-    }
-    for (const slot of sv.backrow) {
-      if (slot !== null && slot.faceDown === false && slot.instanceId === id) {
-        return { anchor: anchor(testid.card(id)), kind: "backrow" };
-      }
-    }
-  }
-  const hand = view.you.hand;
-  if (Array.isArray(hand) && hand.some((card) => card.instanceId === id)) {
-    return { anchor: anchor(testid.handCard(id)), kind: "hand" };
-  }
-  return null;
-}
-
-/** Where a non-combat damage source is drawn, or null. */
-export function sourceAnchor(
-  sourceId: string | null,
-  view: PlayerView,
-  memory: FxMemory,
-): { anchor: FxAnchor; kind: FxSourceKind } | null {
-  if (sourceId === null || sourceId === HIDDEN_ID) return null;
-  const rendered = renderedSource(view, sourceId);
-  if (rendered !== null) return rendered;
-  const zone = memory.trapZoneOf(sourceId);
-  if (zone !== undefined) {
-    return { anchor: anchor(testid.zone(sideOf(view, zone.player), zone.row, zone.lane)), kind: "trap" };
-  }
-  const caster = memory.casterOf(sourceId);
-  if (caster !== undefined) return { anchor: anchor(testid.hero(sideOf(view, caster))), kind: "hero" };
-  return null;
 }
 
 /* R2784000: the generic rows drawn as motifs (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md) */
