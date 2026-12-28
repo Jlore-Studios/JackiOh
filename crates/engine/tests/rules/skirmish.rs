@@ -471,6 +471,7 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
     let card = live(&state, &trap.id);
     assert_eq!((card.face_up, card.memory.len()), (Some(false), 0));
     assert_eq!(card.zone, trap.zone);
+    assert!(!named(&state), "face down");
     let before = hash_state(&state);
     assert!(
         set_down(&mut state, &plain.id).is_err(),
