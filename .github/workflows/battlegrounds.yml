@@ -43,7 +43,7 @@ permissions:
 
 env:
   # The lobbies a job plays, the gifts' shared by their three kinds. A lobby took 0.18 seconds of one core and
-  # is saved in 26 KB, 2.5 KB packed (measured 2026-12-28): a day is 30 MB of artifacts, two weeks 430 MB.
+  # is saved in 26 KB, 2.5 KB packed (measured 2026-12-28): a day is 30 MB of artifacts, two weeks 420 MB.
   GAMES: "4000"
   GAMES_MOST: "30000"
   # The days one report adds up. It holds one kind of run at a time, 92 KB a lobby, so two weeks take 5 GB of the
