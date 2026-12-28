@@ -1,8 +1,8 @@
 //! S+ Cold Sun, a Terminus Starship (SPEC §8.12 row T-terminus-starship-cold-sun;
 //! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
-//! One of the ten #6216 added, 7 mana of pieces since #7368 put Beam mk5 (4) by Chancemaker (3, R6510000;
+//! One of the ten #6216 added; #7368 gave it Beam mk5 (4) by Chancemaker (3, R6510000;
 //! R7368001): No Turning Back and The Far Vagabond summon it holding its loadout; its script is the shared
-//! Terminus hull (`c080_the_last_voyage::terminus_hull`). Its old Beam mk4 stays for replays (R767000).
+//! Terminus hull (`c080_the_last_voyage::terminus_hull`). #9994 put Beam mk4 (3) back.
 
 use jackioh_engine::prelude::*;
 
