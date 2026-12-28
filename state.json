@@ -38922,6 +38922,8 @@
       }
     },
     "9813": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T04:56:00Z",
@@ -38935,8 +38937,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | head -60; sed -n 25,75p crates/ai/src/config.rs; git log --oneline -1; echo $CARGO_TARGET_DIR; ls $CARGO_TARGET_DIR $CARGO_TARGET_DIR/release/jacki\u2026\n- Bash: {\"command\": \"git merge-base --is-ancestor 50ea26e06 HEAD && echo repriced; git status --short; (time cargo build --release -p jackioh-tools) 2>&1 | tail -5; ls -l ${CARGO_TARGET_DIR:-target}/release/\u2026\n- Bash: {\"command\": \"set -e\\nmkdir -p ../screen-9772 && S=$(realpath ../screen-9772)\\ncp $CARGO_TARGET_DIR/release/jackioh $S/control-jackioh\\nsed -i 's/^pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;/pub c\u2026\n- Bash: {\"command\": \"grep -n -i -E \\\"threads|jobs|workers|available_parallelism|--save|--games\\\" crates/tools/src/arena.rs crates/tools/src/arena/*.rs 2>/dev/null | head -40; grep -n -A25 \\\"arena\\\" crates/to\u2026\n- Bash: {\"command\": \"S=$(realpath ../screen-9772); echo \\\"- screen started $(date -u +%H:%M)\\\" >> .bot-notes.md\\ntime $S/candidate-jackioh arena --a self --b bin:$S/control-jackioh --set improve-dev --a-skil\u2026\n- Bash: {\"command\": \"(time nice -n 19 cargo test -j2 -p jackioh-ai --no-run) 2>&1 | tail -6; ls crates/ai/tests; uptime\", \"description\": \"Prebuild the AI crate's tests at low priority\", \"timeout\": 600000}\n- said: The screen has all four cores, so I won't start any more work until it finishes.\n- Bash: {\"command\": \"T=/tmp/claude-1001/-home-runner-work--temp-work-item-9772/3f07fcfe-edd2-48d4-a35b-ed189edf7509/tasks\\nfor i in $(seq 115); do grep -q '^exit' $T/bjs56xh8d.output && break; sleep 5; done;\u2026\n- said: The low end of the edge interval is \u22120.027, with 67 deals decided. By the keep rule that's **reverted**, so 4.0 stays. I'll restore it and record the screen.\n- Bash: {\"command\": \"S=$(realpath ../screen-9772)\\npython3 - <<'E'\\np='crates/ai/src/config.rs'; s=open(p).read()\\ns=s.replace(\\\"AI_SKILL_MISS_TEMPERATURE: f64 = 3.0;\\\",\\\"AI_SKILL_MISS_TEMPERATURE: f64 = 4.0\u2026\n- said: The extra decided deal isn't necessarily \"level\", so I'll check what the split leaves out. The prebuild is still going, so I'll let that finish alongside.\n- Bash: {\"command\": \"sed -n 1485,1530p crates/tools/src/arena.rs; grep '\\\"draw\\\":true' ../screen-9772/screen.log | cut -c1-120; python3 - <<'E'\\nimport json\\ng={}\\nfor l in open('../screen-9772/screen.log'):\u2026\n- Bash: {\"command\": \"T=$(ls /tmp/claude-1001/-home-runner-work--temp-work-item-9772/*/tasks/b74ie4el7.output); for i in $(seq 110); do pgrep -f 'cargo test -j2' >/dev/null || break; sleep 5; done; cat $T; up\u2026\n- said: The 67th deal was a win plus a draw, so I'll correct the wording, then run clippy and the tests at the same time.\n- Bash: {\"command\": \"sed -i 's/67 decided (38\\u201328, one level), 192$/67 decided (38\\u201328, one a win and a draw),/; s|^/// diverged vs control a7aa5fb5f: reverted\\\\.|/// 192 diverged vs control a7aa5fb5\u2026\n- said: The comment takes `crates/ai` a few bytes over its comment ceiling. I'll shorten my own text and rerun the checks on the final file.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'; s=open(p).read()\\ni=s.index(\\\"/// tooling, before the mana-5\\\"); j=s.index(\\\"pub const AI_SKILL_MISS_TEMPERATURE\\\")\\ns=s[:i]+\\\"\\\"\\\"/// tooli\u2026\n- Bash: {\"command\": \"rm -r ../screen-9772; echo \\\"- ALL DONE: 4.0 kept, comment shortened for the ceiling, clippy/tests/fmt/spec/patches/comments green. Nothing left.\\\" >> .bot-notes.md; git status --short\",\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the skill miss temperature is re-screened after the mana-5 repricing\"} --> ## What changed `AI_SKILL_MISS_TEMPERATURE` stays at 4.0. The new screen of 3.0 did not meet the keep rule, so the diff is two comment lines in `crates/ai/src/config.rs` recordin\u2026"
       },
       "issue": 9772,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T06:03:33Z",
         "from_run": "52227731861",
         "gates": [
           {
@@ -39064,7 +39069,11 @@
         "source": "build",
         "until": "2026-12-28T06:29:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T05:59:55Z",
+      "run_id": "pending:5f0fc122-1798437776",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18026375238,
@@ -39082,6 +39091,9 @@
         "provider": "claude-3",
         "run": "52227731861"
       },
+      "started_at": "2026-12-28T06:03:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39269,9 +39281,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T06:02:42Z",
+    "at": "2026-12-28T06:03:33Z",
     "url": "",
-    "what": "review #9814 on claude-8"
+    "what": "review #9813 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T05:37:43Z",
