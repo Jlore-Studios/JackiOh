@@ -38444,6 +38444,13 @@
         "sha": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e",
         "tiers": {}
       }
+    },
+    "9807": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T04:58:20Z",
+      "issue": 9798,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
