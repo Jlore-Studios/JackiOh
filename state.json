@@ -2569,9 +2569,11 @@
     "10035": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T15:20:19Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T18:36:00Z",
         "family": "muse",
@@ -2586,6 +2588,7 @@
         "by": "squishy-squooby",
         "to": "human"
       },
+      "interruptions": 0,
       "issue": 9963,
       "kind": "review",
       "live": "reviewing",
