@@ -39679,8 +39679,24 @@
     "what": "build #9828 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-28T06:52:28Z",
-    "notes": [],
+    "at": "2026-12-28T06:59:37Z",
+    "notes": [
+      "delivered review #9814 on claude-7 (run 52244109850): reviewed",
+      "delivered suggest on muse-3 (run 52240850794): suggested",
+      "delivered build #9820 on muse-2 (run 52240108715): built",
+      "delivered revise #9747 on claude-7 (run 52232406735): approved",
+      "started review #9830 on muse-2 (run 52245227476)",
+      "started build #9831 on muse-3 (run 52245328736)",
+      "started build #9827 on claude-7 (run 52245452924)",
+      "started build #9828 on claude-7 (run 52245593746)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9815 behind #9793 and #9813 (`crates/ai/src/config.rs`, `crates/ai/README.md`), until 02:45 at most; #9816 behind #9599 (being built now) and #9793 (`crates/ai/README.md`, `crates/tools/src/main.rs`, `crates/tools/README.md`), until 02:31 at most",
+      "pruned 3 plan file(s) older than 7 days",
+      "#9831: typed it Bug",
+      "#9828: typed it Task",
+      "#9827: typed it Task",
+      "#9824: typed it Task",
+      "#9823: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -40402,7 +40418,7 @@
     "52245452924": "2026-12-28T07:10:08Z",
     "52245593746": "2026-12-28T07:11:07Z"
   },
-  "loop_tick": "2026-12-28T06:52:28Z",
+  "loop_tick": "2026-12-28T06:59:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
