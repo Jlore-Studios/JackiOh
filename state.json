@@ -43001,7 +43001,7 @@
       "started_at": "2026-12-28T13:21:40Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9920": {
       "action": "review",
