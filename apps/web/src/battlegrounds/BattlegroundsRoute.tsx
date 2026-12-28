@@ -18,6 +18,7 @@ import { followInApp } from "../routes/nav.tsx";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { enterRanked } from "./Door.tsx";
+import { RatingMove } from "./RatingMove.tsx";
 import { END_READ_ATTEMPTS, END_RETRY_MS } from "./config.ts";
 import { useOnlineGame } from "./online.ts";
 import { BattlegroundsContext, WayOutContext } from "./store.ts";
@@ -76,18 +77,10 @@ function useOwnEnd(gameId: string, stage: "in" | "out" | "over"): OwnEnd | null 
   return end;
 }
 
-/** The rating and what the game did to it, as the leaderboard rounds them. */
 function RatingChange({ end }: { end: OwnEnd | null }): ReactElement | null {
   if (end?.ranked !== true) return null;
   if (end.rating === null) return end.over ? null : <p>{t("Your rating changes once the game is over.")}</p>;
-  const { before, after } = end.rating;
-  const change = after - before;
-  const signed = change > 0 ? `+${formatNumber(change)}` : change < 0 ? `−${formatNumber(-change)}` : formatNumber(0);
-  return (
-    <p className="bg-rated" data-testid={bgTestid.ratingChange} data-change={change}>
-      {t("Rating {rating}", { rating: formatNumber(after) })} <strong data-way={change > 0 ? "up" : change < 0 ? "down" : undefined}>{signed}</strong>
-    </p>
-  );
+  return <RatingMove {...end.rating} testid={bgTestid.ratingChange} />;
 }
 
 function Notice({ testid, words, children }: { testid: string; words: string; children: ReactNode }): ReactElement {

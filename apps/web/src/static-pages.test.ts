@@ -558,6 +558,29 @@ describe("the static pages", () => {
       }
     }
   });
+
+  it("R9591000 every page loads old-browser.js before the entry script", () => {
+    const outDir = realDir ?? "";
+    const pages = [
+      ...PUBLIC_PAGES.map(({ path }) => join(path, "index.html")),
+      "zh-cn/index.html",
+      "almanac/core-001.html",
+      NOINDEX_FILE,
+      SIGNED_IN_FILE,
+      NOT_FOUND_FILE,
+    ];
+    for (const path of pages) {
+      const doc = new DOMParser().parseFromString(readFileSync(join(outDir, path), "utf8"), "text/html");
+      const scripts = [...doc.querySelectorAll("script[src]")];
+      expect(
+        scripts.map((script) => script.getAttribute("src")),
+        path,
+      ).toEqual(["/old-browser.js", "/src/main.tsx"]);
+      // A classic script that waits for nothing: it must be listening when the module fails. (The build moves the
+      // module's tag into <head>, where it is still deferred, so it runs after this one all the same.)
+      expect([...scripts[0]!.attributes].map((a) => a.name), path).toEqual(["src"]);
+    }
+  });
 });
 
 describe("R9229000 what each page tells a search engine", () => {

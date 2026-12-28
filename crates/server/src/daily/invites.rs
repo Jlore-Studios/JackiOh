@@ -15,7 +15,9 @@
 //! An account holds at most `DAILY_MAX_ACTIVE_GAMES` running games, open seeks and sent challenges
 //! together (`daily_full`), and none is a seat of R1523000's ledger (R3727004). Each is counted again in
 //! the transaction that writes it, under `Tx::daily_lock_account`, so simultaneous requests never pass
-//! the cap (#3842).
+//! the cap (#3842). A seek opens only in a transaction that has just checked, under the mode and time's
+//! seeks lock (`Tx::daily_lock_seeks`), that nobody fitting waits, so two fitting seeks at once never
+//! both wait (R9592000).
 
 use std::sync::Arc;
 
@@ -27,10 +29,7 @@ use crate::api::decks::{FrozenChoice, ModeChoiceInput, format_played, freeze_cho
 use crate::api::http::{ApiError, ApiResult, Req, account_key, now_ms, rate_limited, to_json};
 use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first};
 use crate::app::App;
-use crate::config::{
-    DAILY_CHALLENGE_TTL_DAYS, DAILY_MAX_ACTIVE_GAMES, DAILY_SEEK_PAIR_ATTEMPTS, DAILY_SEEK_TTL_DAYS,
-    MS_PER_DAY,
-};
+use crate::config::{DAILY_CHALLENGE_TTL_DAYS, DAILY_MAX_ACTIVE_GAMES, DAILY_SEEK_TTL_DAYS, MS_PER_DAY};
 use crate::daily::games::{NewDaily, prepare_daily, settle_overdue};
 use crate::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, ProfileStatus, QueueMode, Tx};
 use crate::economy::idempotency::{RequestKey, keep_as, replayed};
@@ -440,7 +439,9 @@ pub async fn cancel_seek(app: &Arc<App>, req: Req) -> ApiResult {
 const SEEK_ROUTE: &str = "/api/daily/seeks";
 
 /// `POST /api/daily/seeks`: `201 {matchId}` when it paired at once, else `201 {seekId}`; the waiting
-/// seek's claim and the game commit together (R5440000). R9566000: the answer is kept under the request's
+/// seek's claim and the game commit together (R5440000). A seek opens only in a transaction that has
+/// just checked, under the mode and time's seeks lock, that nobody fitting waits, so two fitting seeks
+/// at once never both wait (R9592000). R9566000: the answer is kept under the request's
 /// `Idempotency-Key` in the transaction that writes the game or the seek; the key is read before every
 /// check, since what the first send made may now fill the cap, and again under the account's lock, so two
 /// sends at once make one.
@@ -464,16 +465,61 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         return full();
     }
     let frozen = freeze_choice(app, &me, &choice).await?;
-    // R5440000: the waiting seek is read, not claimed; the game is prepared against it (the statistics'
-    // first load can take a minute, the client gives up at 75 s); then one transaction claims it by id
-    // and writes the game, so a request cut off before that commit leaves the seek open.
-    for _ in 0..DAILY_SEEK_PAIR_ATTEMPTS {
+    let format = format_pick_of(&frozen);
+    // R9592000: the opening transaction holds the account's lock and the mode and time's seeks lock
+    // across its recount and its peek, so two seeks at once open in turn: the second's peek, its own
+    // statement after the lock, sees what the first committed. A lost claim loops back to it: the row
+    // stopped fitting (taken, canceled, blocked, banned or lapsed since the read), and the claim and the
+    // peek share one filter and one `now`, so the loop always moves on.
+    loop {
         let mut tx = app.db.begin(Some(&me)).await?;
-        let waiting = tx
-            .daily_seek_peek(mode, days, format_pick_of(&frozen), &me, now)
-            .await?;
+        // R3727004, #3842: the account's lock first, as `has_room_locked`; the seeks lock after it.
+        tx.daily_lock_account(&me).await?;
+        if let Some(kept) = replayed::<Value>(&mut tx, &me, request.as_ref()).await? {
+            tx.commit().await?;
+            return kept.answer();
+        }
+        if !has_room_locked(&mut tx, &me, now).await? {
+            tx.commit().await?;
+            return full();
+        }
+        tx.daily_lock_seeks(mode, days).await?;
+        let waiting = tx.daily_seek_peek(mode, days, format, &me, now).await?;
+        let Some(other) = waiting else {
+            let row = DailyInviteRow {
+                id: new_uuid(),
+                kind: DailyInviteKind::Seek,
+                from_profile: me.clone(),
+                to_profile: None,
+                mode,
+                per_move_days: days,
+                choice: to_json(&frozen)?,
+                state: DailyInviteState::Open,
+                match_id: None,
+                created_at: now,
+                expires_at: now + DAILY_SEEK_TTL_DAYS * MS_PER_DAY,
+            };
+            let opened = tx.daily_invites_create(&row, now).await?;
+            let answer = json!({ "seekId": row.id });
+            if opened {
+                keep_as(&mut tx, &me, request.as_ref(), CREATED, &answer).await?;
+            }
+            tx.commit().await?;
+            if !opened {
+                return refused(
+                    409,
+                    "already_seeking",
+                    "You're already looking for a daily game like that one.",
+                );
+            }
+            push_social(app, &[&me]);
+            return Ok(created(answer));
+        };
         tx.commit().await?;
-        let Some(other) = waiting else { break };
+        // R5440000: the waiting seek is read, not claimed; the game is prepared against it (the statistics'
+        // first load can take a minute, the client gives up at 75 s); then one transaction claims it by id
+        // and writes the game, so a request cut off before that commit leaves the seek open. The seeks
+        // lock is never held across the prepare.
         let game = prepare_between(app, &other, new_uuid(), &me, &frozen, now).await?;
         let mut tx = app.db.begin(Some(&me)).await?;
         tx.daily_lock_account(&me).await?;
@@ -487,13 +533,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             return full();
         }
         let claimed = tx
-            .daily_seek_claim(
-                &other.id,
-                (mode, days, format_pick_of(&frozen)),
-                &me,
-                game.match_id(),
-                now,
-            )
+            .daily_seek_claim(&other.id, (mode, days, format), &me, game.match_id(), now)
             .await?;
         if claimed.is_none() {
             // Taken, canceled, blocked, banned or lapsed since the read: nothing was written.
@@ -521,43 +561,4 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         .await;
         return Ok(created(answer));
     }
-    let row = DailyInviteRow {
-        id: new_uuid(),
-        kind: DailyInviteKind::Seek,
-        from_profile: me.clone(),
-        to_profile: None,
-        mode,
-        per_move_days: days,
-        choice: to_json(&frozen)?,
-        state: DailyInviteState::Open,
-        match_id: None,
-        created_at: now,
-        expires_at: now + DAILY_SEEK_TTL_DAYS * MS_PER_DAY,
-    };
-    let mut tx = app.db.begin(Some(&me)).await?;
-    tx.daily_lock_account(&me).await?;
-    if let Some(kept) = replayed::<Value>(&mut tx, &me, request.as_ref()).await? {
-        tx.commit().await?;
-        return kept.answer();
-    }
-    // R3727004, #3842: as `has_room_locked`.
-    if !has_room_locked(&mut tx, &me, now).await? {
-        tx.commit().await?;
-        return full();
-    }
-    let opened = tx.daily_invites_create(&row, now).await?;
-    let answer = json!({ "seekId": row.id });
-    if opened {
-        keep_as(&mut tx, &me, request.as_ref(), CREATED, &answer).await?;
-    }
-    tx.commit().await?;
-    if !opened {
-        return refused(
-            409,
-            "already_seeking",
-            "You're already looking for a daily game like that one.",
-        );
-    }
-    push_social(app, &[&me]);
-    Ok(created(answer))
 }

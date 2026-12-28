@@ -96,6 +96,8 @@
 /battlegrounds/how-to-play/ /noindex/ 200
 /battlegrounds/leaderboard /noindex/ 200
 /battlegrounds/leaderboard/ /noindex/ 200
+/battlegrounds/stats /noindex/ 200
+/battlegrounds/stats/ /noindex/ 200
 /battlegrounds/lobby/:id /noindex/ 200
 /battlegrounds/lobby/:id/ /noindex/ 200
 /battlegrounds/game/:id /noindex/ 200
