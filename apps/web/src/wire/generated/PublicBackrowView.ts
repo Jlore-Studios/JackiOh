@@ -47,7 +47,11 @@ evolved?: true,
  * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
  * `false`.
  */
-giga?: true, cost: number, attack?: number, health?: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, keywords?: Array<Keyword>, marks?: Array<CardMark>, activations?: Array<ActivationView>, 
+giga?: true, 
+/**
+ * R9762003: with `giga`, fills its whole side from here.
+ */
+wide?: true, cost: number, attack?: number, health?: number, power?: string, conditionActive?: true, counteredOnPlay?: true, preview?: Array<PreviewValue>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, keywords?: Array<Keyword>, marks?: Array<CardMark>, activations?: Array<ActivationView>, 
 /**
  * R8688001: `CardView.modeCards`, on its controller's view.
  */

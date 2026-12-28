@@ -555,8 +555,9 @@ point they will deal it, up to its health, and a Divine Shield they spend costs 
 worth; Armor meets Burn, Toxic pierces it, the unit's own cap holds both, and an Indestructible unit takes
 none. A unit the nth tick kills keeps `1 − unit_doomed / n` of itself, or its Brittle share if that is
 smaller; a Fragile unit's first tick that deals it anything kills it (R5236010), and takes no more of its health
-than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
-pools (R4064000), as `afflicted` reads a unit's, leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
+than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `HeroHitSteps` and its side's refilled
+pools (R4064000), as `afflicted` reads a unit's, and with them the fatigue of the turn draws its deck will not cover over the same turn starts (`coming_empty_draws`, R9738000: the seat's own
+draws a turn, draw limits and Armor wear included; nothing for an immune seat, under a face-up Infinite Reserves, or while the deck outlasts them), leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
 at `enemy_health`. The reply already plays one tick a side. `GREEDY_EVAL` keeps all three at 0, and the
 learned features leave both counters out until a refit (R3535002).
 While a Feng Shui acts on either side (Meditative #40, R984), the seat's next face-up play counts by the

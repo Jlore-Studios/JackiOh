@@ -20,6 +20,9 @@ pub const DORMANT_STARSHIP_NAME: &str = "Dormant Starship";
 /// What the Fuse joins its ingredients' texts with (`fuse.rs` `fused_face`), and a Chinese face its table's.
 pub(crate) const FUSED_LINE: &str = "\n";
 
+/// The part a language's template for a Fused token's name fills (R9596000).
+pub(crate) const FUSED_NAME: &str = "word";
+
 /// The catalog cards a definition is made of, in ingredient order, a fusion of fusions walked to its leaves:
 /// `[id]` for a card that is no fusion. `listed` answers the ingredient ids a definition the reader holds
 /// lists (R468); one it does not hold (the view carries the definitions its cards name, R243, not those

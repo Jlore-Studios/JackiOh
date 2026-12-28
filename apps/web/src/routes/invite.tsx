@@ -19,7 +19,7 @@ import MoveToExisting from "../auth/MoveToExisting.tsx";
 import { deadlineAfter, useAddressCooldown, useMsUntil } from "../auth/cooldown.ts";
 import { INVITE_CODE_FORMAT, attemptsText, waitInWords } from "../auth/codeInput.ts";
 import { inviteTestid } from "../auth/testids.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, together } from "../i18n/i18n.ts";
 import {
   ApiRequestError,
   getCodeStatus,
@@ -392,9 +392,12 @@ function InviteScreen({ account }: { account: Account }) {
   const [confirmBefore = "", confirmAfter = ""] = t(
     "Confirm your email address first: open the link we emailed to {address}, then check again here. If you already have, check again in a moment.",
   ).split("{address}");
-  const [noCodeBefore = "", noCodeAfter = ""] = t(
+  const [noCode = "", playAi = ""] = together(
     "No code yet? Online play is invite-only for now, and the JackiOh team hands out the codes. In the meantime, {play}, which needs no code.",
-  ).split("{play}");
+    "play against the AI",
+  );
+  const [noCodeBefore = "", noCodeAfter = ""] = noCode.split("{play}");
+  const [signedInAs = "", noAddress = ""] = together("Signed in as", "an account with no email address");
 
   const title = redeemed ? t("You're in") : active ? t("You're all set") : t("Enter your invite code");
 
@@ -405,9 +408,9 @@ function InviteScreen({ account }: { account: Account }) {
           <div className="invite-screen__account">
             {account.kind === "ready" ? (
               <span className="invite-screen__who">
-                {t("Signed in as")}{" "}
+                {email === null ? signedInAs : t("Signed in as")}{" "}
                 <span className="invite-screen__email" data-testid={inviteTestid.accountEmail}>
-                  {email ?? t("an account with no email address")}
+                  {email ?? noAddress}
                 </span>
               </span>
             ) : null}
@@ -648,7 +651,7 @@ function InviteScreen({ account }: { account: Account }) {
             <p className="invite-screen__where" data-testid={inviteTestid.whereFrom}>
               {noCodeBefore}
               <a href={paths.practice} data-testid={inviteTestid.playAi} onClick={followInApp(paths.practice)}>
-                {t("play against the AI")}
+                {playAi}
               </a>
               {noCodeAfter}
             </p>

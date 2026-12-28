@@ -13,6 +13,7 @@
 
 import { Fragment, useContext, useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
+import { GIGA_LANES } from "@jackioh/engine/config";
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { CatalogContext } from "./catalog.ts";
@@ -81,22 +82,26 @@ export function hitSlopsOf(pads: ReadonlyMap<string, Box>): Map<string, GigaSlop
   return out;
 }
 
-/** The oblong over the 2×2 block a GIGA played at this anchor would take. */
+/** The oblong over the block a GIGA played at this anchor would take. */
 export function gigaOblongTestid(row: Row, lane: number): string {
   return `giga-placement-${row}-${lane}`;
 }
 
 export { gigaTargetTestid };
 
+function placementLabel({ row, lane, lanes = GIGA_LANES }: GigaAnchor): string {
+  return `GIGA placement: ${row} lanes ${lane} ${lanes === GIGA_LANES ? "and" : "to"} ${lane + lanes - 1}`;
+}
+
 function keyOf(anchor: GigaAnchor): string {
   return `${anchor.row}:${anchor.lane}`;
 }
 
-/** What one anchor's four zones measure: the oblong's box and the pad's. */
+/** What one anchor's zones measure: the oblong's box and the pad's. */
 type Placed = { oblong: Box; pad: Box };
 
 /**
- * The union box of the anchor's four zones, pushed out by the oblong's outset, and the pad centred
+ * The union box of the anchor's zones, pushed out by the oblong's outset, and the pad centered
  * on the union's midpoint (the outset is symmetric, so the midpoint is the zones' own). The pad is
  * a square a gap smaller than the zones' smaller side, so two pads a lane apart never touch.
  * Pure over the zone boxes `useBoxes` measured: an anchor with a zone missing from the page has
@@ -123,7 +128,7 @@ function placeOfAnchor(ids: readonly string[], zones: ReadonlyMap<string, Box>):
   };
 }
 
-/** The oblongs and pads over every anchor whose four zones are all on the page. */
+/** The oblongs and pads over every anchor whose zones are all on the page. */
 function boxesOf(anchors: readonly GigaAnchor[], zones: ReadonlyMap<string, Box>): ReadonlyMap<string, Placed> {
   const out = new Map<string, Placed>();
   for (const anchor of anchors) {
@@ -207,7 +212,7 @@ export default function GigaPlacement(props: {
               className="giga-placement-pad"
               data-testid={gigaTargetTestid(anchor.row, anchor.lane)}
               data-active={active === key ? "true" : undefined}
-              aria-label={`GIGA placement: ${anchor.row} lanes ${anchor.lane} and ${anchor.lane + 1}`}
+              aria-label={placementLabel(anchor)}
               onClick={() => onClick?.(target)}
               style={{
                 translate: `${place.pad.left}px ${place.pad.top}px`,

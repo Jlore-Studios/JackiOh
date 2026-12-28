@@ -33,7 +33,8 @@ const WHELP: &str = "stinkyscapeplus-101";
 const VANILLA: &str = "core-008";
 const SHEEPISH: &str = "core-041";
 const MY_PAWN: &str = "core-096";
-const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
+/// Enough that neither side is about to fatigue (R9738000).
+const LIBRARY: &[&str] = &[VANILLA; 12];
 
 fn board(seed: &str, mut p1: Value, mut p2: Value) -> GameState {
     register_cards();

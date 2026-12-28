@@ -5,7 +5,8 @@
 //! `Prices` the rest read: Deaths, turn hooks, Activates, attack hooks, wake triggers, evolutions and
 //! event-answering text. Also: `float_credit`, Burn and Toxic (R3822000), Feng Shui (R3951100), dead
 //! Tradable cards (R4154400), Spice's Credits (R4440002) and Living Bomb (R4154402). It reads only what the
-//! seat may know or a determinization sampled, never a handicap or difficulty (R180).
+//! seat may know or a determinization sampled, never a difficulty, and of a handicap only the turn draws a
+//! deck running out is read by (R180, R9738000).
 
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -17,9 +18,9 @@ use jackioh_engine::bind::bound_turns;
 use jackioh_engine::casts_on_draw;
 use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
-    BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
-    HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
-    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
+    BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DRAW_EVERY_TURN, DRAWS_PER_TURN, DUOS_OWN_HEALTH,
+    DURABILITY_SPENT_OUT, FATIGUE_DAMAGE, FIRST_GRADE, HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT,
+    JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
 };
 use jackioh_engine::discard_cast::casts_on_discard;
 use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
@@ -33,7 +34,7 @@ use jackioh_engine::geometry::is_void;
 use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::revealed_hand::hand_card_revealed_to;
-use jackioh_engine::script::{InsteadRedirect, ReplacementMoment, ReplacementWhere};
+use jackioh_engine::script::{InsteadRedirect, ReplacementMoment, ReplacementWhere, StaticFlags};
 use jackioh_engine::scripts::face_ref;
 use jackioh_engine::state::{GrantOn, KnownAs};
 use jackioh_engine::zones::BOTH_ROWS;
@@ -49,20 +50,21 @@ use jackioh_engine::{
     attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by,
     burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat,
     cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack,
-    declared_or, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance,
-    find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute, frozen_forever,
-    frozen_next_turn, gauntlet_acts, giga, has_keyword, has_stat_line, heal_multiplier_of, hero_armor_of,
-    hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
-    is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open, is_sick,
-    is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type,
-    lasting_text_dormant, lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of,
-    lucky_on, modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
-    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
-    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, run_resume, script_of, scripts_for,
-    settle, slots_of, slumber_turns_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs,
-    stays_sick, stolen_mana_crystals_of, subsystems, sums_across_sources, sync_fused_scripts, tags_of,
-    takes_move, takes_strike_back_in, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap,
-    unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    declared_or, draw_limit_of, effective_cost, effective_life, exit_mark, face_of, fatigue_immune, find_def,
+    find_instance, find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute,
+    frozen_forever, frozen_next_turn, gauntlet_acts, giga, handicap_of, has_keyword, has_stat_line,
+    heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by,
+    in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open,
+    is_sick, is_skirmish, is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable,
+    is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after, legal_actions,
+    lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance, outcome_for,
+    override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource, pile_at,
+    plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance,
+    run_resume, script_of, scripts_for, settle, slots_of, slumber_turns_of, starship_pieces_of,
+    start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of, subsystems,
+    sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
+    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
+    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use jackioh_engine::{card_type_of, times_played_of};
 use serde::{Deserialize, Serialize};
@@ -421,9 +423,8 @@ fn death_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: 
     }
 }
 
-/// R9740000: the Death price of `card`, no entry its own, which stood as `root` at the decision's root: made
-/// Radiant, or a Starship hull, its root entry's; fused, the sum over its ingredients, since a fusion runs each
-/// one's Death (R77).
+/// R9740000: the Death price of `card`, changed from `root`: made Radiant, or a Starship hull, its root entry's;
+/// fused, the sum over its ingredients, since a fusion runs each one's Death (R77).
 fn changed_death(
     state: &GameState,
     card: &CardInstance,
@@ -593,7 +594,7 @@ fn lane_hook_lane(card: &CardInstance) -> Option<i32> {
 }
 
 /// R5156000, R9740000: a root price keyed by a card's definition, which a Starship hull's fuse rewrites
-/// (R3539004), and its face, which an upgrade does: both, and every other part of its key (`same_but_face`).
+/// (R3539004), its face, which an upgrade does, and the rest of its key (`same_but_face`).
 trait HullKeyed {
     fn def_id(&self) -> &str;
     fn radiant(&self) -> bool;
@@ -607,9 +608,8 @@ trait HullKeyed {
 /// R5156000: the entry of `entries` priced for `card`: its exact definition's first, then, for a Starship
 /// hull holding fused pieces (R3539004) that none keys, the first whose definition maps to the same hull,
 /// its other keys alike. So a shipyard whose piece fused in at a turn start the reply played still reads
-/// its root's prices. A fusion reads an ingredient's entry (R7405001). A card changed since the root reads, before
-/// an ingredient's but after its hull's, the entry it read there, and last `part_entry`'s (R9740000); every
-/// other card its exact one or none.
+/// its root's prices. A fusion reads an ingredient's entry (R7405001). A card changed since the root reads, after
+/// its hull's, the entry it read there, then `part_entry`'s (R9740000); every other card its exact one or none.
 fn priced_entry<'a, T: HullKeyed>(
     state: &GameState,
     prices: &Prices,
@@ -654,8 +654,7 @@ fn hull_entry<'a, T: HullKeyed>(state: &GameState, entries: &'a [T], card: &Card
         .find(|entry| entry.same_but_def(card) && hull_def_of(state, entry.def_id()) == hull)
 }
 
-/// R9740000: the entry `card` read as `root`, the card it was at the decision's root, every other part of its
-/// key read on `card` as it is now.
+/// R9740000: the entry `card` read as `root`, every other part of its key read on `card` as it is now.
 fn root_entry<'a, T: HullKeyed>(entries: &'a [T], root: &CardInstance, card: &CardInstance) -> Option<&'a T> {
     entries.iter().find(|entry| {
         entry.def_id() == root.def_id && entry.radiant() == root.radiant && entry.same_but_face(card)
@@ -687,9 +686,8 @@ fn nested_ingredients(state: &GameState, def_id: &str) -> Vec<String> {
 }
 
 /// R9740000: the cards a decision of `seat`'s can change and read, as they stand on its probe world: each side's
-/// units on the field, Dormant and carried ones too, its other backrow cards the seat can read, never a
-/// face-down enemy one (each sampled world gives it a definition of its own under one id, R185), and the seat's
-/// hand.
+/// units on the field, Dormant and carried ones too, its other backrow cards but a face-down enemy one (each
+/// sampled world redefines it under one id, R185), and the seat's hand.
 pub(crate) fn root_cards_of(world: &GameState, seat: PlayerId) -> Vec<CardInstance> {
     let mut cards: Vec<CardInstance> = Vec::new();
     for player in PLAYER_IDS {
@@ -739,8 +737,7 @@ pub struct Prices {
     pub created_since: Option<CreatedSince>,
     /// R9127000: what one firing of each rest-of-game effect gives its holder.
     pub held_effects: Vec<HeldEffectPrice>,
-    /// R9740000: the cards the seat could read as the root held them (`root_cards_of`), which tell a card the
-    /// searched line fused into or made Radiant from one it left alone. Empty outside a decision.
+    /// R9740000: the cards the seat could read as the root held them (`root_cards_of`). Empty outside a decision.
     pub root_cards: Vec<CardInstance>,
 }
 
@@ -839,9 +836,8 @@ impl Prices {
         root_cards: Vec::new(),
     };
 
-    /// R9740000: `card` as the root held it, when a line changed it since under the same controller: made it
-    /// Radiant, or fused it, so that its root definition is now among its ingredients. `None` for every other
-    /// card, one the root could not read among them.
+    /// R9740000: `card` as the root held it, when a line since made it Radiant or fused it (its root definition is
+    /// among its ingredients) under the same controller; `None` for every other card.
     fn changed_from(&self, state: &GameState, card: &CardInstance) -> Option<&CardInstance> {
         let root = self.root_cards.iter().find(|root| root.id == card.id)?;
         let changed = if root.def_id == card.def_id {
@@ -1361,7 +1357,7 @@ fn quest_holders(state: &GameState, player: PlayerId, seat: PlayerId) -> Vec<&Ca
 
 /// R9126000: `player`'s open quests by `prices`: each reward's price times the square of its quest's share, so
 /// the last steps count most, inside the card's Brittle and Plague share. R9740000: a card changed since the root
-/// reads each quest's price as it read there, the only quests a Fuse keeps being the kept card's.
+/// reads each quest's price there, a Fuse keeping only the kept card's quests.
 fn quests_worth(
     state: &GameState,
     player: PlayerId,
@@ -2471,25 +2467,12 @@ fn steal_lands(state: &GameState, thief: PlayerId, unit: &CardInstance, taken: &
     };
     let open = |slot: ZoneSlot| is_open(state, slot) && !taken.contains(&slot);
     let empty = |slot: ZoneSlot| takes_move(state, slot) && !in_hole(state, slot) && !taken.contains(&slot);
-    let filled = if is_giga(unit) {
-        Some(own)
-            .filter(|anchor| giga::fits(*anchor, open))
-            .or_else(|| giga::first_anchor(thief, row, open))
-            .or_else(|| giga::first_anchor(thief, row, empty))
-            .and_then(giga::spanned_slots)
-    } else if row == Row::Units && giga::is_wide(unit) {
-        Some(own)
-            .filter(|anchor| giga::wide_fits(*anchor, open))
-            .or_else(|| giga::first_wide_anchor(thief, open))
-            .and_then(giga::wide_slots)
-    } else {
-        let lanes = slots_of(thief, row);
-        Some(own)
-            .filter(|slot| open(*slot))
-            .or_else(|| lanes.iter().copied().find(|slot| open(*slot)))
-            .or_else(|| lanes.iter().copied().find(|slot| empty(*slot)))
-            .map(|slot| vec![slot])
-    };
+    let size = giga::size_of(unit);
+    let filled = Some(own)
+        .filter(|anchor| size.fits(*anchor, open))
+        .or_else(|| size.first_anchor(thief, row, open))
+        .or_else(|| size.first_anchor(thief, row, empty))
+        .and_then(|anchor| size.slots(anchor));
     let Some(filled) = filled else {
         return false;
     };
@@ -2985,10 +2968,10 @@ fn yard_fuses(unit: &CardInstance, w: &EvalWeights) -> f64 {
     (w.yard_launch_pieces - held).max(1.0)
 }
 
-/// R3822000: the life `player`'s hero loses to its Burn and Toxic over the next `AI_AFFLICTION_TICKS` turn
-/// starts, each tick a piercing hit as `projected_hero_damage` reads it (R3540001, R7203000), at most all but
-/// 1 life, since the reply plays out a killing tick; 0 at a zero
-/// `hero_affliction`. Pools as in `afflicted` (R4064000).
+/// R3822000: the life `player`'s hero loses to its Burn and Toxic, and to the turn-start draws its deck will
+/// not cover (R9738000, `coming_empty_draws`), over the next `AI_AFFLICTION_TICKS` turn starts: a tick pierces
+/// (R3540001, R7203000), a fatigue hit meets the Armor and wears it (R5183000). At most all but 1 life, since
+/// the reply plays out a killing hit; 0 at a zero `hero_affliction`. Pools as in `afflicted` (R4064000).
 fn coming_hero_ticks(state: &GameState, player: PlayerId, w: &EvalWeights) -> i32 {
     hero_ticks(
         state,
@@ -3002,24 +2985,86 @@ fn coming_hero_ticks(state: &GameState, player: PlayerId, w: &EvalWeights) -> i3
 /// `coming_hero_ticks` with `burn` and `toxic` in place of the hero's counters.
 fn hero_ticks(state: &GameState, player: PlayerId, burn: i32, toxic: i32, w: &EvalWeights) -> i32 {
     let life = effective_life(state, player);
-    if w.hero_affliction == 0.0 || (burn == 0 && toxic == 0) || life <= 1 {
+    if w.hero_affliction == 0.0 || life <= 1 {
         return 0;
     }
+    let empty_draws = coming_empty_draws(state, player);
+    if burn == 0 && toxic == 0 && empty_draws.is_none() {
+        return 0;
+    }
+    let steps = HeroHitSteps::of(state, player);
     let pool = refilled_pool(state, player, w);
+    let mut fatigue = state.players[player].fatigue_count;
+    let mut worn: i32 = 0;
     let mut taken: i32 = 0;
-    for tick in 1..=AI_AFFLICTION_TICKS {
+    for (tick, drawn_empty) in (1..=AI_AFFLICTION_TICKS).zip(empty_draws.unwrap_or_default()) {
         let burning = burning_at(burn, tick);
         let mut left = pool;
         if burning > 0 {
-            let hit = subsystems::projected_hero_damage(state, player, burning, true);
+            let hit = steps.wearing(burning, true, &mut worn);
             taken = taken.saturating_add(soaked(&mut left, hit));
         }
         if toxic > 0 {
-            let hit = subsystems::projected_hero_damage(state, player, toxic, true);
+            let hit = steps.wearing(toxic, true, &mut worn);
+            taken = taken.saturating_add(soaked(&mut left, hit));
+        }
+        // §2.2: the draw follows the turn start's ticks, against what they left of the pools.
+        for _ in 0..drawn_empty {
+            fatigue = fatigue.saturating_add(1);
+            let hit = steps.wearing(FATIGUE_DAMAGE(fatigue), false, &mut worn);
             taken = taken.saturating_add(soaked(&mut left, hit));
         }
     }
     taken.min(life - 1)
+}
+
+/// R9738000: the fatigue draws (§2.4) of each of `player`'s next `AI_AFFLICTION_TICKS` turn starts, as
+/// `draw::draw_one` makes them from the deck as it stands: the seat's own turn draws (R183, R3582000) within a
+/// draw limit (R457), S+ #30's first draw of a turn leaving a deck that holds a card as it is (R3553002).
+/// `None` when no such draw hurts: the deck outlasts them (asked first, so a full deck costs a length check),
+/// a skirmish, which draws nothing (R9249020), fatigue immunity (R4353020), or a face-up Core #75 Infinite
+/// Reserves.
+fn coming_empty_draws(state: &GameState, player: PlayerId) -> Option<[i32; AI_AFFLICTION_TICKS as usize]> {
+    let side = &state.players[player];
+    let handicap = handicap_of(side);
+    let per_turn = DRAWS_PER_TURN + handicap.extra_draws_per_turn;
+    let mut deck = side.library.len() as i32;
+    if deck >= per_turn * AI_AFFLICTION_TICKS
+        || is_skirmish(state)
+        || fatigue_immune(state, player)
+        || backrow_declares(state, player, |flags| flags.infinite_reserves)
+    {
+        return None;
+    }
+    let per_turn = draw_limit_of(state, player).map_or(per_turn, |limit| per_turn.min(limit));
+    let warhero = backrow_declares(state, player, |flags| flags.warhero_draws);
+    let every = handicap
+        .draw_every
+        .unwrap_or(DRAW_EVERY_TURN)
+        .max(DRAW_EVERY_TURN);
+    let mut empty = [0; AI_AFFLICTION_TICKS as usize];
+    for (turn, drawn_empty) in (side.turns_started + 1..).zip(empty.iter_mut()) {
+        if turn % every != 0 {
+            continue;
+        }
+        let from_deck = if warhero && deck > 0 {
+            (per_turn - 1).max(0)
+        } else {
+            per_turn
+        };
+        *drawn_empty = (from_deck - deck).max(0);
+        deck = (deck - from_deck).max(0);
+    }
+    empty.iter().any(|draws| *draws > 0).then_some(empty)
+}
+
+/// Whether a card in `player`'s backrow has the picked flag in force, where `draw::draw_one` looks for the
+/// two that change a draw: a face-down or Dormant card's text sleeps (R1487000).
+fn backrow_declares(state: &GameState, player: PlayerId, pick: fn(&StaticFlags) -> Option<bool>) -> bool {
+    slots_of(player, Row::Backrow)
+        .into_iter()
+        .filter_map(|slot| card_at(state, slot))
+        .any(|card| !lasting_text_off(state, card) && pick(&flags_of(state, card)) == Some(true))
 }
 
 /// R5229000: the extra life `more_burn` Burn and `more_toxic` Toxic on `player`'s hero take over the coming
@@ -5011,8 +5056,8 @@ fn stays_once_played(world: &GameState, card: &CardInstance) -> bool {
 }
 
 /// R923001: hand Unit `card` of `seat`'s, a fresh copy of its definition and face, spawned where a summon
-/// would go (`first_entry_zone`; on a full row the first single-card pile is removed first); R5309000: a GIGA
-/// one at a summon's anchor (`spawn_hand_giga`). `None`: counter refused; `Some(None)`: no zone can be made,
+/// would go (`first_entry_zone`; on a full row the first single-card pile is removed first); R5309000, R9762001: a
+/// GIGA or a wide one at a summon's anchor (`spawn_hand_sized`). `None`: counter refused; `Some(None)`: no zone can be made,
 /// or a tool is refused.
 fn spawn_hand_unit(
     world: &GameState,
@@ -5020,8 +5065,9 @@ fn spawn_hand_unit(
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
-    if giga::enters_giga(world, card) {
-        return spawn_hand_giga(world, seat, card, Row::Units, counter);
+    let size = giga::entry_size(world, card, Row::Units);
+    if size != giga::Size::One {
+        return spawn_hand_sized(world, seat, card, size, Row::Units, counter);
     }
     let cleared;
     let (room, slot) = match first_entry_zone(world, seat, Row::Units) {
@@ -5083,8 +5129,9 @@ fn spawn_hand_field_spell(
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
-    if giga::enters_giga(world, card) {
-        return spawn_hand_giga(world, seat, card, Row::Backrow, counter);
+    let size = giga::entry_size(world, card, Row::Backrow);
+    if size != giga::Size::One {
+        return spawn_hand_sized(world, seat, card, size, Row::Backrow, counter);
     }
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
         return Some(None);
@@ -5092,12 +5139,13 @@ fn spawn_hand_field_spell(
     spawn_at(world, seat, card, slot, counter)
 }
 
-/// R391, R5309000: the leftmost anchor in `row` of `seat`'s side whose four zones (`giga::spanned_slots`) are
+/// R391, R5309000: the leftmost anchor in `row` of `seat`'s side whose zones at `size` (`Size::slots`) are
 /// each open or freed by tributing at most `tribute` of the seat's own Units (`freed_by_tribute`), with those
 /// Units' ids; `None` when none is in reach.
 fn tribute_anchor(
     world: &GameState,
     seat: PlayerId,
+    size: giga::Size,
     row: Row,
     tribute: usize,
 ) -> Option<(jackioh_engine::ZoneSlot, Vec<String>)> {
@@ -5107,7 +5155,7 @@ fn tribute_anchor(
         .collect();
     slots_of(seat, row).into_iter().find_map(|anchor| {
         let mut paid: Vec<String> = Vec::new();
-        for slot in giga::spanned_slots(anchor)? {
+        for slot in size.slots(anchor)? {
             if is_open(world, slot) {
                 continue;
             }
@@ -5123,22 +5171,23 @@ fn tribute_anchor(
     })
 }
 
-/// R5309000: hand card `card` of `seat`'s that enters GIGA (R3546002), spawned into `row` at a play's anchor
+/// R5309000: hand card `card` of `seat`'s that enters at `size` (R3546002), spawned into `row` at a play's anchor
 /// (R3546000): the leftmost fit (`giga::entry_anchor`), else the leftmost its Tribute can clear
 /// (`tribute_anchor`, R391), those Units removed first. `None`: counter refused; `Some(None)`: no anchor can
 /// be made, or a tool is refused.
-fn spawn_hand_giga(
+fn spawn_hand_sized(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
+    size: giga::Size,
     row: Row,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
-    let (anchor, paid) = match giga::entry_anchor(world, seat, row) {
+    let (anchor, paid) = match giga::entry_anchor(world, seat, size, row) {
         Some(anchor) => (anchor, Vec::new()),
         None => {
             let tribute = usize::try_from(tribute_cost_of(world, card)).unwrap_or(0);
-            let Some(found) = tribute_anchor(world, seat, row, tribute) else {
+            let Some(found) = tribute_anchor(world, seat, size, row, tribute) else {
                 return Some(None);
             };
             found
@@ -8392,7 +8441,8 @@ fn score_board(
     let progress = ((f64::from(state.turn) - w.closing_from).max(0.0) / span).min(1.0);
     let closing = w.closing_weight * progress * f64::from(starting_life(state, opp) - opp_life);
 
-    // R3822000: the life each hero's coming Burn and Toxic take; the enemy's counts at the race's rate too.
+    // R3822000, R9738000: the life each hero's coming Burn, Toxic and fatigue take; the enemy's counts at the
+    // race's rate too.
     let seat_ticks = coming_hero_ticks(state, seat, w);
     let opp_ticks = coming_hero_ticks(state, opp, w);
     let race = w.enemy_health * (f64::from(opp_life) - w.hero_affliction * f64::from(opp_ticks));

@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscapeplusplus-010": {"id":"stinkyscapeplusplus-010","index":"10","name":"Wax Rager","set":"Stinkyscape++","type":"Unit","tags":[],"rarity":"Epic","token":false,"cost":3,"refs":["stinkyscapeplusplus-010"],"loc":31,"base":{"attack":5,"health":1,"keywords":[],"text":"Death: Summon a Wax Rager, unless a Wax Rager's Death summoned this one this turn."},"radiant":{"attack":10,"health":2,"keywords":[],"text":"Death: Summon a Radiant Wax Rager, unless a Wax Rager's Death summoned this one this turn."}}
+  }
+}

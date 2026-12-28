@@ -1,6 +1,7 @@
 // Lesson 3 data (§9.10, R291, R2434001, R2533001); ../scripts/casting.ts is the coach: units the first two
 // lessons taught and spells, no Aura, Death, backrow card, Legendary or Mythic, the pool hold on. Deck order
-// fixes this seed's deal (`scripts/lesson-deal.ts casting`). "-81" wins within 9 turns and shows every moment.
+// fixes this seed's deal (`scripts/lesson-deal.ts casting`). "-9" wins within 9 turns and shows every moment;
+// #9738 moved it, since the opponent now counts the fatigue its 12 cards run into and plays the late turns differently.
 
 import type { TutorialLesson } from "../lessons.ts";
 
@@ -10,7 +11,7 @@ export const lesson: TutorialLesson = {
   title: "Spells",
   summary: "Cards that act once and are gone: damage, removal, healing and more.",
   discoveries: ["spell", "removal"],
-  seed: "tg-casting-81",
+  seed: "tg-casting-9",
   humanSeat: "p1",
   poolHold: true,
   humanDeck: [

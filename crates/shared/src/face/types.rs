@@ -10,8 +10,9 @@ use jackioh_engine::wire::{
 };
 use serde::{Deserialize, Serialize};
 
-/// The reader's language (#711, R711000): the words around a card in its dictionary and, for Chinese, every
-/// card's name and text from the Chinese table (R1301).
+/// The reader's language (#711, R711000): the words around a card in its dictionary and every card's name and
+/// text from its card table (R1301). English and Simplified Chinese are compiled in; any other reads from the
+/// `Language` its host loaded, and in English until it has (R9596000).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -24,6 +25,22 @@ pub enum Locale {
     En,
     #[serde(rename = "zh-CN")]
     ZhCn,
+    #[serde(rename = "es")]
+    Es,
+    #[serde(rename = "pt-BR")]
+    PtBr,
+    #[serde(rename = "id")]
+    Id,
+    #[serde(rename = "zh-TW")]
+    ZhTw,
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "th")]
+    Th,
+    #[serde(rename = "vi")]
+    Vi,
+    #[serde(rename = "tr")]
+    Tr,
 }
 
 // ---- the spans a face's text is made of

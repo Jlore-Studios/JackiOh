@@ -1,6 +1,6 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009, R9699000, R9699001). It stands in three neighbouring front-row zones
-//! (`stands_wide`): played only where three are open, an attack at any of them is at it. Set face-down in the
-//! backrow it is one card in one zone.
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009, R9699000, R9699001, R9762000). It stands in three neighbouring front-row zones
+//! (`stands_wide`): played only where three are open, an attack at any of them is at it. GIGA, it fills its whole
+//! side. Set face-down in the backrow it is one card in one zone.
 
 use jackioh_engine::prelude::*;
 
@@ -77,6 +77,54 @@ mod tests {
     #[test]
     fn radiant_it_needs_three_open_in_a_row_and_fills_them() {
         check(true);
+    }
+
+    /// R9762000: GIGA-ify's pick in the hand, he fills all ten zones of an empty side and enters no other.
+    fn giga_he_fills_his_whole_side(radiant: bool) {
+        const GIGA_IFY: &str = "stinkyscapeplus-023";
+        const TRAP: &str = "core-096"; // My Pawn
+        let giga_in_hand = |field: Value, backrow: Value| {
+            let mut s = crate::scenario(json!({
+                "seed": "mr-wide-giga",
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, GIGA_IFY, VANILLA], "field": field,
+                        "backrow": backrow, "library": crate::filler(4), "mana": 10 },
+                "p2": { "hand": [FILLER], "field": [{ "def": VANILLA, "lane": 3 }], "library": crate::filler(4) },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let wide = held(&s).id;
+            s.play(GIGA_IFY, json!({ "targets": pick::id(&wide) }));
+            (s, wide)
+        };
+        let at = |def: &str, lane: i32| json!([{ "def": def, "lane": lane }]);
+        for (field, backrow) in [(at(VANILLA, 5), json!([])), (json!([]), at(TRAP, 5))] {
+            let (mut s, wide) = giga_in_hand(field, backrow);
+            assert!(lanes_offered(&s).is_empty());
+            s.expect_refused(|s| s.play(wide.as_str(), json!({ "zone": 1 })));
+        }
+        let (mut s, wide) = giga_in_hand(json!([]), json!([]));
+        assert_eq!(lanes_offered(&s), vec![1]);
+        s.play(wide.as_str(), json!({ "zone": 1 }));
+        assert_eq!(jackioh_engine::giga::lanes_of(s.card(wide.as_str())), vec![1, 2, 3, 4, 5]);
+        for row in [Row::Units, Row::Backrow] {
+            for lane in 1..=5 {
+                let zone = ZoneSlot { player: P1, row, lane };
+                assert!(!is_empty(s.state(), zone), "{row} {lane}");
+            }
+        }
+        s.expect_refused(|s| s.play(VANILLA, json!({})));
+        assert_eq!(s.unit_at(P2, 3).def_id, VANILLA, "the other side is left alone");
+    }
+
+    #[test]
+    fn r9762000_base_giga_he_fills_his_whole_side() {
+        giga_he_fills_his_whole_side(false);
+    }
+
+    #[test]
+    fn r9762000_radiant_giga_he_fills_his_whole_side() {
+        giga_he_fills_his_whole_side(true);
     }
 
     #[test]
@@ -210,7 +258,7 @@ mod tests {
             Zone::Field { player, row, lane } => {
                 assert!(jackioh_engine::giga::is_wide(&card), "still wide");
                 let at = ZoneSlot { player, row, lane };
-                assert!(jackioh_engine::giga::wide_slots(at).is_some(), "its span fits the row at {lane}");
+                assert!(jackioh_engine::giga::Size::Wide.slots(at).is_some(), "its span fits the row at {lane}");
                 Some(lane)
             }
             Zone::Hand { .. } => None,

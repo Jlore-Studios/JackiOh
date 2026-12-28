@@ -32,4 +32,8 @@ marks?: Array<CardMark>,
  * R3546004: fills four zones from here, the other three shown empty; public even face-down, never
  * `false`.
  */
-giga?: true, };
+giga?: true, 
+/**
+ * R9762003: with `giga`, fills its whole side from here; public as `giga` is.
+ */
+wide?: true, };

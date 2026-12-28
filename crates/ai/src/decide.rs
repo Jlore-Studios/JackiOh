@@ -2056,9 +2056,11 @@ mod tests {
         const COIN: &str = "core-t-coin";
         const DEATH_UNIT: &str = "core-081"; // Radiant Saintess, whose Death is priced
         jackioh_cards::register_all();
+        // Four cards, so neither side is about to fatigue (R9738000).
+        let library = [VANILLA; 4];
         let mut s = scenario(json!({
-            "p1": { "backrow": [IN_TOO_DEEP], "graveyard": [COIN], "hand": [], "library": [VANILLA], "mana": 3 },
-            "p2": { "field": [DEATH_UNIT], "library": [VANILLA] },
+            "p1": { "backrow": [IN_TOO_DEEP], "graveyard": [COIN], "hand": [], "library": library, "mana": 3 },
+            "p2": { "field": [DEATH_UNIT], "library": library },
         }));
         let quest = s.card(IN_TOO_DEEP).id.clone();
         jackioh_engine::testkit::find_instance_mut(s.state_mut(), &quest)

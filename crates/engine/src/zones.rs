@@ -10,6 +10,7 @@ use crate::brittle_count::{drop_spent_brittle, start_brittle_on_field};
 use crate::catalog::def_of;
 use crate::config::{BACKROW_ZONES, UNIT_ZONES};
 use crate::faces::card_type_of;
+use crate::giga::Size;
 use crate::own_library::show_to_owner;
 use crate::script::EngineSink;
 use crate::scripts::flags_of;
@@ -783,26 +784,19 @@ fn place_with(
         return false;
     }
     // R3546002: the size is stamped on entering the field (printed, granted or embiggened); a move keeps it.
-    let giga = if instance.zone.z() == ZoneName::Field {
-        crate::giga::is_giga(instance)
+    let size = if instance.zone.z() != ZoneName::Field {
+        crate::giga::entry_size(state, instance, slot.row)
+    } else if slot.row == Row::Backrow && !crate::giga::is_giga(instance) {
+        // R5865855: a wide Unit is one card in one backrow zone.
+        Size::One
     } else {
-        crate::giga::enters_giga(state, instance)
+        crate::giga::size_of(instance)
     };
-    // R3546000: a GIGA lands only on four free zones (a caller such as Crater empties them).
-    if giga && !crate::giga::fits(slot, |s| is_empty(state, s) && !is_reserved(state, s)) {
-        return false;
-    }
-    // R5865215: a wide Unit lands only on three free unit zones.
-    // R5865855: set in the backrow it is one card in one zone.
-    let wide = slot.row == Row::Units
-        && if instance.zone.z() == ZoneName::Field {
-            crate::giga::is_wide(instance)
-        } else {
-            crate::giga::enters_wide(state, instance)
-        };
-    if wide
-        && !crate::giga::wide_fits(slot, |s| {
-            s == slot || (is_empty(state, s) && !is_reserved(state, s))
+    // R3546000, R5865215, R9762000: a bigger card lands only on zones all free (a caller such as Crater empties
+    // them); what a wide Unit's own zone holds is read below, as for a card of one zone.
+    if size != Size::One
+        && !size.fits(slot, |s| {
+            (size == Size::Wide && s == slot) || (is_empty(state, s) && !is_reserved(state, s))
         })
     {
         return false;
@@ -881,8 +875,8 @@ fn place_with(
     // R1852000: a Starship's hull starts its memory.
     crate::starship::start_starship_on_field(state, instance, from_off_field, as_unit);
     // R3546000: the stored card carries the size checked above.
-    instance.giga = giga.then_some(true);
-    instance.wide = wide.then_some(true);
+    instance.giga = size.is_giga().then_some(true);
+    instance.wide = size.is_wide().then_some(true);
 
     let placed = instance.clone();
     match landing {
@@ -2036,8 +2030,9 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
     if let Some(live) = find_instance_mut(state, &current.id) {
         forget_set_stats(live);
         reset_instance(live);
-        // R3546002: Flicker keeps the size R78's reset takes off.
+        // R3546002, R9762000: Flicker keeps the size R78's reset takes off.
         live.giga = current.giga;
+        live.wide = current.wide;
         if let Some(face) = token_face {
             live.stats_override = face.stats_override;
             live.armor_override = face.armor_override;

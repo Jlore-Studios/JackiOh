@@ -1,8 +1,6 @@
-//! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R688, R1136000, R1260, R4353001).
-//! The Cry, when played (R1), Locks each of your five unit zones (§6.3 Lock, occupied ones included,
-//! since a Lock evicts nothing, §3.2); no Unit, a Stack play included, may be played there until
-//! Unlocked (R688), while summons, moves and 'fill your board' effects still enter (R688, R1136000).
-//! The Locks outlast the Wall (R1260). One script serves both faces.
+//! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R391, R688, R1136000, R1260, R4353001,
+//! R5865215, R9762000, R9762002). It stands in three neighboring unit zones (`stands_wide`), played only where
+//! three are open once its Tribute is paid, or in its whole side once it is GIGA. One script serves both faces.
 
 use jackioh_engine::prelude::*;
 
@@ -13,6 +11,24 @@ const TRIBUTE_COST: i32 = 3;
 
 fn the_great_wall() -> Script {
     Script {
+        static_flags: Some(StaticFlags {
+            tribute: Some(TRIBUTE_COST),
+            stands_wide: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    let base = the_great_wall();
+    let radiant = the_great_wall();
+    CardScripts { base, radiant }
+}
+
+/// R9762002, R767000: the one-zone Wall before #9762, whose Cry Locks its side's five unit zones (R1260).
+pub fn script_before_9762() -> CardScripts {
+    let one_zone = || Script {
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE_COST),
             ..StaticFlags::default()
@@ -27,19 +43,17 @@ fn the_great_wall() -> Script {
                 .collect()
         })),
         ..Script::default()
+    };
+    CardScripts {
+        base: one_zone(),
+        radiant: one_zone(),
     }
-}
-
-pub fn script() -> CardScripts {
-    let base = the_great_wall();
-    let radiant = the_great_wall();
-    CardScripts { base, radiant }
 }
 
 // Every scenario keeps spare cards in each hand and library, so R82 does not end the turn.
 #[cfg(test)]
 mod tests {
-    use super::{ID, TRIBUTE_COST, script};
+    use super::{ID, TRIBUTE_COST, script, script_before_9762};
     use crate::testing::*;
 
     const FILLER: &str = "core-010"; // Rapid Replenish: a Spell
@@ -72,6 +86,11 @@ mod tests {
         }))
     }
 
+    /// Three Vanillas in lanes 1 to 3.
+    fn trio() -> Value {
+        json!([VANILLA, VANILLA, VANILLA])
+    }
+
     /// Three Vanillas in lanes 1 to 3 and a Timmy in lane 5.
     fn crowd() -> Value {
         json!([
@@ -82,12 +101,28 @@ mod tests {
         ])
     }
 
+    /// The Units in lanes 1 to 3, the Tribute every test pays.
+    fn tributes(s: &Scenario) -> Vec<String> {
+        (1..=3)
+            .map(|lane| s.unit(P1, lane).expect("a Unit to tribute").id)
+            .collect()
+    }
+
     /// Plays the Wall into lane 1 paying with the Units in lanes 1 to 3.
     fn play_wall(s: &mut Scenario) {
-        let tributes: Vec<String> = (1..=3)
-            .map(|lane| s.unit(P1, lane).expect("a Unit to tribute").id)
-            .collect();
+        let tributes = tributes(s);
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
+    }
+
+    fn lanes_offered(s: &Scenario) -> Vec<i32> {
+        jackioh_engine::play_choices::legal_zones_for(s.state(), P1, s.card(ID), &tributes(s))
+            .into_iter()
+            .map(|zone| zone.lane)
+            .collect()
+    }
+
+    fn wall_lanes(s: &Scenario) -> Vec<i32> {
+        jackioh_engine::giga::lanes_of(s.card(ID))
     }
 
     fn locked_events(s: &Scenario) -> usize {
@@ -129,12 +164,45 @@ mod tests {
         assert_eq!(def.params, None);
         let scripts = script();
         for face in [&scripts.base, &scripts.radiant] {
-            assert_eq!(
-                face.static_flags.as_ref().and_then(|flags| flags.tribute),
-                Some(TRIBUTE_COST)
-            );
-            assert!(face.cry.is_some());
+            let flags = face.static_flags.as_ref().expect("its flags");
+            assert_eq!((flags.tribute, flags.stands_wide), (Some(TRIBUTE_COST), Some(true)));
+            assert!(face.cry.is_none());
         }
+    }
+
+    /// R9762002: on either face it fills lanes 1 to 3 and Locks nothing, so lane 4 takes a play.
+    fn stands_in_three_zones_and_locks_nothing(radiant: bool) {
+        let mut s = setup(radiant, &[VANILLA], crowd());
+        assert_eq!(lanes_offered(&s), vec![1, 2], "lanes 3 to 5 hold the Timmy");
+        play_wall(&mut s);
+        assert_eq!(wall_lanes(&s), vec![1, 2, 3]);
+        assert_eq!(locked_events(&s), 0);
+        assert_eq!(crate::locked_zones(&s), Vec::<String>::new());
+        s.expect_refused(|s| s.play(VANILLA, json!({ "zone": 2 })));
+        s.play(VANILLA, json!({ "zone": 4 }));
+        assert_eq!(s.unit_at(P1, 4).def_id, VANILLA);
+    }
+
+    /// R9762000: a GIGA Wall fills its side's ten zones, from lane 1 and only where its Tribute leaves all free.
+    fn giga_it_fills_its_whole_side(radiant: bool) {
+        let mut s = setup(radiant, &[VANILLA], crowd());
+        crate::hold_lasting_giga(&mut s, P1);
+        assert_eq!(lanes_offered(&s), Vec::<i32>::new(), "the Timmy stands in lane 5");
+
+        let mut s = setup(radiant, &[VANILLA], trio());
+        crate::hold_lasting_giga(&mut s, P1);
+        assert_eq!(lanes_offered(&s), vec![1]);
+        play_wall(&mut s);
+        assert_eq!(wall_lanes(&s), LANES.to_vec());
+        for row in [Row::Units, Row::Backrow] {
+            for lane in LANES {
+                let zone = ZoneSlot { player: P1, row, lane };
+                assert!(!jackioh_engine::zones::is_empty(s.state(), zone), "{row} {lane}");
+                let theirs = ZoneSlot { player: P2, row, lane };
+                assert!(jackioh_engine::zones::is_empty(s.state(), theirs), "p2 {row} {lane}");
+            }
+        }
+        s.expect_refused(|s| s.play(VANILLA, json!({})));
     }
 
     mod base {
@@ -149,93 +217,23 @@ mod tests {
         }
 
         #[test]
-        fn r1260_its_cry_locks_all_five_unit_zones_its_own_and_occupied_ones_and_evicts_nothing() {
-            let mut s = setup(false, &[], crowd());
-            let timmy = s.unit(P1, 5).expect("the Timmy").id;
-            play_wall(&mut s);
-            for lane in LANES {
-                assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
-                assert!(!is_locked(s.state(), slot(P2, lane)), "p2 lane {lane}");
-            }
-            assert_eq!(locked_events(&s), 5);
-            assert_eq!(s.unit(P1, 5).map(|unit| unit.id), Some(timmy));
-            assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(ID.to_string()));
+        fn r9762002_it_stands_in_three_unit_zones_and_locks_nothing() {
+            stands_in_three_zones_and_locks_nothing(false);
         }
 
         #[test]
-        fn r1260_a_zone_locked_already_is_skipped() {
-            let mut s = setup(false, &[], crowd());
-            lock_zone(s.state_mut(), slot(P1, 4));
-            play_wall(&mut s);
-            assert_eq!(locked_events(&s), 4);
-            for lane in LANES {
-                assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
-            }
-        }
-
-        #[test]
-        fn r1260_r688_no_unit_may_then_be_played_there() {
-            let mut s = setup(false, &[VANILLA], crowd());
-            play_wall(&mut s);
-            s.expect_refused_with(|s| s.play(VANILLA, json!({ "zone": 2 })), "not open");
-            s.expect_refused(|s| s.play(VANILLA, json!({})));
-        }
-
-        #[test]
-        fn r1136000_r1260_a_summon_and_a_fill_both_land_in_its_locked_zones() {
-            let mut s = setup(
-                false,
-                &[],
-                json!([
-                    { "def": VANILLA, "lane": 1 },
-                    { "def": VANILLA, "lane": 2 },
-                    { "def": VANILLA, "lane": 3 },
-                    { "def": HEADQUARTERS, "lane": 4 },
-                    { "def": SCHOOL, "lane": 5 },
-                ]),
-            );
-            play_wall(&mut s);
-            // The School's summon lands in the leftmost zone, all being Locked (R688) ...
-            s.activate(SCHOOL, json!({}));
-            let units = summoned(&s);
-            assert_eq!(units.len(), 1);
-            assert_eq!(s.unit(P1, 2).map(|unit| unit.id), Some(units[0].id.clone()));
-            // ... and the Headquarters' fill takes the other, Locked too (R1136000).
-            s.activate(HEADQUARTERS, json!({}));
-            let filled = summoned(&s);
-            assert_eq!(filled.len(), 1);
-            assert_eq!(s.unit(P1, 3).map(|unit| unit.id), Some(filled[0].id.clone()));
-            for lane in [2, 3] {
-                assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane} stays Locked");
-            }
-        }
-
-        #[test]
-        fn r1260_r4353001_the_locks_outlast_the_wall_a_spell_destroying_it() {
-            let mut s = setup(false, &[HIT_JOB], crowd());
-            play_wall(&mut s);
-            s.end_turn().end_turn();
+        fn r9762002_immutable_it_takes_no_giga_that_names_it() {
+            const GIGA_IFY: &str = "stinkyscapeplus-023";
+            let mut s = setup(false, &[GIGA_IFY], trio());
             let wall = s.card(ID).id.clone();
-            // Immutable bars no aim (R4353001): Hit Job may target the Wall and destroys it.
-            s.play(
-                HIT_JOB,
-                json!({ "targets": [{ "pick": "instance", "instanceId": wall }] }),
-            );
-            assert!(s.unit(P1, 1).is_none_or(|unit| unit.def_id != ID));
-            for lane in LANES {
-                assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
-            }
+            s.play(GIGA_IFY, json!({ "targets": pick::id(&wall) }));
+            assert!(!jackioh_engine::giga::enters_giga(s.state(), s.card(ID)));
+            assert_eq!(lanes_offered(&s), vec![1, 2, 3]);
         }
 
         #[test]
-        fn r1260_an_unlock_frees_them() {
-            let mut s = setup(false, &[SOFTLOCK], crowd());
-            play_wall(&mut s);
-            s.end_turn().end_turn();
-            s.play(SOFTLOCK, json!({}));
-            for lane in LANES {
-                assert!(!is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
-            }
+        fn r9762000_giga_it_fills_its_whole_side() {
+            super::giga_it_fills_its_whole_side(false);
         }
     }
 
@@ -243,13 +241,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1260_the_radiant_wall_locks_all_five_and_has_armor_2_at_0_100() {
+        fn r9762002_the_radiant_wall_stands_in_three_and_has_armor_2_at_0_100() {
+            stands_in_three_zones_and_locks_nothing(true);
             let mut s = setup(true, &[], crowd());
             play_wall(&mut s);
-            for lane in LANES {
-                assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
-            }
-            assert_eq!(locked_events(&s), 5);
             s.expect_stats(ID, json!({ "attack": 0, "maxHealth": 100 }));
             let wall = s.card(ID).clone();
             let keywords = js(&s.stats(&wall).keywords);
@@ -258,6 +253,94 @@ mod tests {
                     .as_array()
                     .is_some_and(|list| list.contains(&json!({ "kind": "Armor", "n": 2 })))
             );
+        }
+
+        #[test]
+        fn r9762000_giga_the_radiant_wall_fills_its_whole_side() {
+            super::giga_it_fills_its_whole_side(true);
+        }
+    }
+
+    /// R1260: the Wall a game before #9762 plays (R767000).
+    mod before_9762 {
+        use super::*;
+
+        fn then<T>(run: impl FnOnce() -> T) -> T {
+            crate::under_kept(ID, script_before_9762(), run)
+        }
+
+        #[test]
+        fn r1260_its_cry_locks_every_unit_zone_not_locked_yet_and_evicts_nothing_on_both_faces() {
+            for radiant in [false, true] {
+                then(|| {
+                    let mut s = setup(radiant, &[VANILLA], crowd());
+                    lock_zone(s.state_mut(), slot(P1, 4));
+                    let timmy = s.unit(P1, 5).expect("the Timmy").id;
+                    play_wall(&mut s);
+                    assert_eq!(wall_lanes(&s), vec![1]);
+                    for lane in LANES {
+                        assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
+                        assert!(!is_locked(s.state(), slot(P2, lane)), "p2 lane {lane}");
+                    }
+                    assert_eq!(locked_events(&s), 4);
+                    assert_eq!(s.unit(P1, 5).map(|unit| unit.id), Some(timmy));
+                    s.expect_refused_with(|s| s.play(VANILLA, json!({ "zone": 2 })), "not open");
+                });
+            }
+        }
+
+        #[test]
+        fn r1136000_r1260_a_summon_and_a_fill_both_land_in_its_locked_zones() {
+            then(|| {
+                let mut s = setup(
+                    false,
+                    &[],
+                    json!([
+                        { "def": VANILLA, "lane": 1 },
+                        { "def": VANILLA, "lane": 2 },
+                        { "def": VANILLA, "lane": 3 },
+                        { "def": HEADQUARTERS, "lane": 4 },
+                        { "def": SCHOOL, "lane": 5 },
+                    ]),
+                );
+                play_wall(&mut s);
+                // The School's summon lands in the leftmost zone, all being Locked (R688) ...
+                s.activate(SCHOOL, json!({}));
+                let units = summoned(&s);
+                assert_eq!(units.len(), 1);
+                assert_eq!(s.unit(P1, 2).map(|unit| unit.id), Some(units[0].id.clone()));
+                // ... and the Headquarters' fill takes the other, Locked too (R1136000).
+                s.activate(HEADQUARTERS, json!({}));
+                let filled = summoned(&s);
+                assert_eq!(filled.len(), 1);
+                assert_eq!(s.unit(P1, 3).map(|unit| unit.id), Some(filled[0].id.clone()));
+                for lane in [2, 3] {
+                    assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane} stays Locked");
+                }
+            });
+        }
+
+        #[test]
+        fn r1260_r4353001_the_locks_outlast_the_wall_and_an_unlock_frees_them() {
+            then(|| {
+                let mut s = setup(false, &[HIT_JOB, SOFTLOCK], crowd());
+                play_wall(&mut s);
+                s.end_turn().end_turn();
+                let wall = s.card(ID).id.clone();
+                // Immutable bars no aim (R4353001): Hit Job may target the Wall and destroys it.
+                s.play(
+                    HIT_JOB,
+                    json!({ "targets": [{ "pick": "instance", "instanceId": wall }] }),
+                );
+                assert!(s.unit(P1, 1).is_none_or(|unit| unit.def_id != ID));
+                for lane in LANES {
+                    assert!(is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
+                }
+                s.play(SOFTLOCK, json!({}));
+                for lane in LANES {
+                    assert!(!is_locked(s.state(), slot(P1, lane)), "p1 lane {lane}");
+                }
+            });
         }
     }
 }

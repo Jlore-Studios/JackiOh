@@ -29,6 +29,34 @@ fn aliases_of(name: &str) -> &'static [&'static str] {
 /// #39.2); "Fortify Mind" (M #22.1) holds "Fortify" (Training Grounds #12) and still names itself (R2198004).
 const RULES_PHRASES: [&str; 2] = ["Jade Counter", "Fortify Mind"];
 
+/// How a text names a card and its Radiant face (R279).
+#[derive(Clone, Copy, Debug)]
+pub struct RefStyle<'a> {
+    /// What stands right before a name, or right after it, that points at the Radiant face.
+    pub before: &'a str,
+    pub after: &'a str,
+    /// R9596000: whether a name may take an ending ("Kedi'yi", "카드를"), so only its start needs an edge.
+    pub suffixed: bool,
+}
+
+impl<'a> RefStyle<'a> {
+    pub fn exact(before: &'a str) -> RefStyle<'a> {
+        RefStyle {
+            before,
+            after: "",
+            suffixed: false,
+        }
+    }
+}
+
+/// The last Latin letter before the scripts that write no space between words, less the Vietnamese block.
+const LATIN_END: char = '\u{024F}';
+const VIETNAMESE: std::ops::RangeInclusive<char> = '\u{1E00}'..='\u{1EFF}';
+
+fn is_latin(c: Option<&char>) -> bool {
+    c.is_some_and(|c| c.is_alphanumeric() && (*c <= LATIN_END || VIETNAMESE.contains(c)))
+}
+
 fn is_word_char(c: Option<&char>) -> bool {
     c.is_some_and(|c| c.is_ascii_alphanumeric() || *c == '\'' || *c == '-')
 }
@@ -79,18 +107,20 @@ fn inside_rules_phrase(text: &[char], start: usize, end: usize) -> bool {
     })
 }
 
-fn occurrences(text: &[char], name: &[char]) -> Vec<(usize, usize)> {
+fn occurrences(text: &[char], name: &[char], suffixed: bool) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     let mut from = 0;
     while let Some(at) = find_from(text, name, from) {
         let mut end = at + name.len();
-        if text.get(end) == Some(&PLURAL) {
-            end += 1;
-        }
-        if !(at > 0 && is_word_char(text.get(at - 1)))
-            && !is_word_char(text.get(end))
-            && !inside_rules_phrase(text, at, end)
-        {
+        let whole = if suffixed {
+            !(at > 0 && is_latin(text.get(at - 1)) && is_latin(name.first()))
+        } else {
+            if text.get(end) == Some(&PLURAL) {
+                end += 1;
+            }
+            !(at > 0 && is_word_char(text.get(at - 1))) && !is_word_char(text.get(end))
+        };
+        if whole && !inside_rules_phrase(text, at, end) {
             found.push((at, end));
         }
         from = at + 1;
@@ -121,10 +151,10 @@ impl Shortened {
 }
 
 /// The names in `text` that point at one of `refs`, in order, never overlapping: of two starting together
-/// the longer wins; one inside another is none. `radiant_word` precedes a name pointing at the Radiant face
+/// the longer wins; one inside another is none. `style` says what marks a name pointing at the Radiant face
 /// (a Chinese text, R1301, writes "光辉" right before it).
-pub fn find_refs(text: &[char], refs: &[CardDef], radiant_word: &str) -> Vec<RefMatch> {
-    find_named(text, refs, &Shortened::default(), radiant_word)
+pub fn find_refs(text: &[char], refs: &[CardDef], style: RefStyle<'_>) -> Vec<RefMatch> {
+    find_named(text, refs, &Shortened::default(), style)
 }
 
 /// `find_refs` over written words, which may name a card in short (R9650000).
@@ -132,9 +162,10 @@ pub fn find_named(
     text: &[char],
     refs: &[CardDef],
     shortened: &Shortened,
-    radiant_word: &str,
+    style: RefStyle<'_>,
 ) -> Vec<RefMatch> {
-    let radiant_word: Vec<char> = radiant_word.chars().collect();
+    let before: Vec<char> = style.before.chars().collect();
+    let after: Vec<char> = style.after.chars().collect();
     let mut candidates: Vec<RefMatch> = Vec::new();
     for def in refs {
         let short = shortened
@@ -145,13 +176,14 @@ pub fn find_named(
         let always_radiant = shortened.radiant.contains(&def.id);
         for name in names_of(def).into_iter().chain(short) {
             let name: Vec<char> = name.chars().collect();
-            for (start, end) in occurrences(text, &name) {
-                let from = start.saturating_sub(radiant_word.len());
+            for (start, end) in occurrences(text, &name, style.suffixed) {
+                let from = start.saturating_sub(before.len());
                 candidates.push(RefMatch {
                     start,
                     end,
                     id: def.id.clone(),
-                    radiant: always_radiant || text[from..start] == radiant_word[..],
+                    radiant: always_radiant
+                        || (text[from..start] == before[..] && text[end..].starts_with(&after)),
                 });
             }
         }
@@ -185,7 +217,7 @@ mod tests {
 
     fn found(text: &str, refs: &[CardDef]) -> Vec<(usize, usize, String, bool)> {
         let text: Vec<char> = text.chars().collect();
-        find_refs(&text, refs, RADIANT_WORD)
+        find_refs(&text, refs, RefStyle::exact(RADIANT_WORD))
             .into_iter()
             .map(|m| (m.start, m.end, m.id, m.radiant))
             .collect()
@@ -288,5 +320,26 @@ mod tests {
     #[test]
     fn a_name_that_is_all_parenthesis_has_no_bare_name() {
         assert_eq!(bare_name("(Edition)"), "");
+    }
+
+    /// R9596000: an ending may follow a name in another language, and a longer word never holds one.
+    #[test]
+    fn r9596000_a_name_is_found_before_a_suffix_and_not_inside_a_word() {
+        let named = |name: &str, text: &str| {
+            let mut def = jackioh_cards::CATALOG["core-001"].clone();
+            def.name = name.to_string();
+            let style = RefStyle {
+                before: "",
+                after: " brila",
+                suffixed: true,
+            };
+            let text: Vec<char> = text.chars().collect();
+            let found = find_refs(&text, &[def], style);
+            found.first().map(|found| (found.start, found.radiant))
+        };
+        assert_eq!(named("Kedi", "Bir Kedi'yi al"), Some((4, false)));
+        assert_eq!(named("카드", "이카드를 뽑는다"), Some((1, false)));
+        assert_eq!(named("Kedi", "éKedi"), None);
+        assert_eq!(named("Kedi", "Al Kedi brila"), Some((3, true)));
     }
 }

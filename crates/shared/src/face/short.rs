@@ -32,6 +32,7 @@ use jackioh_engine::wire::PreviewValue;
 
 use super::data::{SHORT_FORMS, ShortForm, find};
 use super::diff::is_space;
+use super::language::Tongue;
 
 /// Meditative #8 Reach the Summit.
 pub const SUMMIT_DEF_ID: &str = "meditative-008";
@@ -67,25 +68,19 @@ pub fn short_form_of(def_id: &str, radiant: bool) -> Option<ShortForm> {
     if radiant { *on_radiant } else { *base }
 }
 
-/// R3941001: the form a face takes in the reader's language. A written form with no Chinese words of its own
-/// clamps on a Chinese face.
-pub fn in_language(form: ShortForm, chinese: bool) -> ShortForm {
+/// R3941001: the form a face takes in the reader's language. A written form with no words of its own in
+/// that language clamps.
+pub fn in_language(form: ShortForm, tongue: Tongue<'_>) -> ShortForm {
     match form {
-        ShortForm::Written { zh: None, .. } if chinese => ShortForm::Clamp,
+        ShortForm::Written { en, zh, .. } if tongue.written(en, zh).is_none() => ShortForm::Clamp,
         other => other,
     }
 }
 
 /// R3941001: the words written for a face in the reader's language, `{key}`s unfilled; `None` if none.
-pub fn written_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static str> {
+pub fn written_words<'a>(def_id: &str, radiant: bool, tongue: Tongue<'a>) -> Option<&'a str> {
     match short_form_of(def_id, radiant)? {
-        ShortForm::Written { en, zh, .. } => {
-            if chinese {
-                zh
-            } else {
-                Some(en)
-            }
-        }
+        ShortForm::Written { en, zh, .. } => tongue.written(en, zh),
         _ => None,
     }
 }
@@ -247,13 +242,13 @@ mod tests {
             zh: Some("抽{draw}张牌。"),
             names: &[],
         };
-        assert_eq!(in_language(english_only, false), english_only);
-        assert_eq!(in_language(english_only, true), ShortForm::Clamp);
-        assert_eq!(in_language(both, true), both);
-        assert_eq!(in_language(ShortForm::Colon, true), ShortForm::Colon);
-        assert!(written_words("classic-023", false, false).is_some());
-        assert_eq!(written_words("classic-023", false, true), None);
-        assert_eq!(written_words("core-001", false, false), None);
+        assert_eq!(in_language(english_only, Tongue::English), english_only);
+        assert_eq!(in_language(english_only, Tongue::Chinese), ShortForm::Clamp);
+        assert_eq!(in_language(both, Tongue::Chinese), both);
+        assert_eq!(in_language(ShortForm::Colon, Tongue::Chinese), ShortForm::Colon);
+        assert!(written_words("classic-023", false, Tongue::English).is_some());
+        assert_eq!(written_words("classic-023", false, Tongue::Chinese), None);
+        assert_eq!(written_words("core-001", false, Tongue::English), None);
     }
 
     /// #814: the ellipsis takes a last stop's place only: a cut ending in a word keeps it, one ending in

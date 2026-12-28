@@ -29,6 +29,7 @@ import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts"
 import InviteRoute from "./invite.tsx";
 import { navTestid } from "./nav.tsx";
 import { flushMicrotasks } from "../test/flush.ts";
+import { expectOneLanguage } from "../test/oneLanguage.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/api.ts")>();
@@ -1233,5 +1234,29 @@ describe("R3147002 the code screen offers a new account's way back to an older o
     render(<InviteRoute />);
     await screen.findByTestId(inviteTestid.notNeeded);
     expect(screen.queryByTestId("move-to-existing")).toBeNull();
+  });
+});
+
+describe("R9596000 the invite screen's sentences in two pieces", () => {
+  it("R9596000 the way to play without a code, and an account with no address, read in one language", async () => {
+    vi.mocked(getMe).mockResolvedValue({ ...meBody("pending", true), email: null });
+    const { rerender } = render(<InviteRoute />);
+    await screen.findByTestId(inviteTestid.accountEmail);
+    const drawn = (read: () => string | null | undefined) => () => {
+      rerender(<InviteRoute />);
+      return read() ?? null;
+    };
+    expectOneLanguage(
+      {
+        "No code yet? Online play is invite-only for now, and the JackiOh team hands out the codes. In the meantime, {play}, which needs no code.":
+          "¿Sin código? Mientras tanto, {play}, que no lo pide.",
+        "play against the AI": "juega contra la IA",
+      },
+      drawn(() => screen.getByTestId(inviteTestid.whereFrom).textContent),
+    );
+    expectOneLanguage(
+      { "Signed in as": "Sesión iniciada con", "an account with no email address": "una cuenta sin correo" },
+      drawn(() => screen.getByTestId(inviteTestid.accountEmail).parentElement?.textContent),
+    );
   });
 });

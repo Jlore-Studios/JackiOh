@@ -1112,6 +1112,7 @@ describe("the Worker's routes", () => {
     expect(answer.headers.get("X-Frame-Options")).toBe("DENY");
     expect(answer.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(answer.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
+    expect(answer.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("hands the object no caller-set container port, on a request, a socket's upgrade and the loading check", async () => {
@@ -1194,6 +1195,7 @@ describe("#6003 R6003000 a path the server does not route starts no container", 
       expect(answer.status, path).toBe(404);
       expect(answer.headers.get("X-Content-Type-Options"), path).toBe("nosniff");
       expect(answer.headers.get("Strict-Transport-Security"), path).toBe("max-age=31536000; includeSubDomains");
+      expect(answer.headers.get("Cache-Control"), path).toBe("no-store");
     }
     expect(env.SERVER.get).not.toHaveBeenCalled();
     expect(library.containerFetch).not.toHaveBeenCalled();
@@ -2494,6 +2496,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
 
       expect(answer.status).toBe(404);
       expect(answer.headers.get("X-Content-Type-Options")).toBe("nosniff");
+      expect(answer.headers.get("Cache-Control")).toBe("no-store");
       expect(get).not.toHaveBeenCalled();
       expect(library.fetch).not.toHaveBeenCalled();
       expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
@@ -2508,6 +2511,7 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
     expect(answer.status).toBe(405);
     expect(await answer.text()).toBe("Method not allowed");
     expect(answer.headers.get("Allow")).toBe("GET");
+    expect(answer.headers.get("Cache-Control")).toBe("no-store");
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) expect(answer.headers.get(name)).toBe(value);
     expect(get).not.toHaveBeenCalled();
   });

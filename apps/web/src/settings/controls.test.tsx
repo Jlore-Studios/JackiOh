@@ -15,7 +15,7 @@ import {
   resetHapticsSettingsForTests,
   writeHapticsSettings,
 } from "../haptics/settings.ts";
-import { LOCALES, getLocale, isLocaleUnsaved, resetLocaleForTests } from "../i18n/i18n.ts";
+import { LOCALES, SHOWN_LOCALES, getLocale, isLocaleUnsaved, resetLocaleForTests } from "../i18n/i18n.ts";
 import {
   BoardNamesSelect,
   DeviceTiltSwitch,
@@ -393,13 +393,14 @@ describe("R669 the Vibration switch", () => {
 });
 
 describe("R711000 the Language select", () => {
-  it("R711000 as a page load builds it, offers every language, each named in its own words", async () => {
+  it("R711000 as a page load builds it, offers every language that is not hidden, each named in its own words", async () => {
     const { controls } = await freshControls();
     render(<controls.LanguageSelect />);
     const select = screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement;
     expect([...select.options].map((option) => [option.value, option.text])).toEqual(
-      Object.entries(LOCALES).map(([tag, spec]) => [tag, spec.name]),
+      SHOWN_LOCALES.map((tag) => [tag, LOCALES[tag].name]),
     );
+    expect([...select.options].map((option) => option.value)).toEqual(["en", "zh-CN"]);
   });
 
   it("R711000 a value that is no language neither switches nor cancels a language still loading", async () => {
