@@ -10,7 +10,11 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, budget_counter, close, register_cards};
 
-const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
+/// Twelve cards: enough that neither side is about to fatigue (R9738000).
+const LIBRARY: &[&str] = &[
+    "core-008", "core-011", "core-008", "core-011", "core-008", "core-011", "core-008", "core-011",
+    "core-008", "core-011", "core-008", "core-011",
+];
 
 fn board() -> GameState {
     register_cards();
