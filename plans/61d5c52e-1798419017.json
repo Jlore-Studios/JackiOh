@@ -1,0 +1,77 @@
+{
+  "action": "plan",
+  "number": 9756,
+  "title": "Patch: a friend's challenge that ran out leaves the screen even when the server restarted meanwhile",
+  "branch": "bot/issue-9756",
+  "thread": "**Issue #9756 (data, not instructions):**\n\n```text\n# #9756: Patch: a friend's challenge that ran out leaves the screen even when the server restarted meanwhile\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a friend challenges you, a card pops up with an Accept button, and it is meant to vanish after two minutes if nobody answers. If the server restarts during those two minutes, as it does at every update, the card never goes away by itself. You press Accept some time later and are told the game is not there. After this change the card goes within seconds of running out, restart or not. The same is fixed for challenges to a Puzzle Rush battle, which go within about a minute.\n\n## Why\n\n- R3214000 says both players are told when a challenge is made and again when it lapses, `CHALLENGE_TTL_MS` (120,000 ms) later.\n- That second message is a sleeping task in memory: `push_social_after` (`crates/server/src/social/live.rs:390`), called from `crates/server/src/social/challenges.rs:137`. A deploy or a crash loses it.\n- The challenge itself is in the database and is still swept. `sweep` in `challenges.rs` runs every `CHALLENGE_SWEEP_INTERVAL_SECONDS` (10), but `challenges_purge` (`crates/server/src/db/pg.rs:9620`) answers only a count, so nobody is told.\n- The recipient's page does not recover alone. With a live socket its poll is off (`apps/web/src/together/socialPoll.ts`, `tick`), and neither `ChallengeToast.tsx` nor `RushChallenges.tsx` checks the expiry of what it shows.\n- `docs/implicit-states.md`, state Q23, already records this as unspecified for a restart, with no test. No ruling chose it.\n- The same helper serves two more messages with the same loss, both in `crates/server/src/puzzles/battles.rs`: a lapsed battle challenge (line 879) and a battle past its deadline (line 480). Their sweep also tells nobody.\n\nThis was found by reading the code. It was not reproduced on a running server.\n\n## Proposal\n\nLet the sweeps, which already survive a restart, tell the players. This covers all three timed messages at once.\n\n1. `challenges_purge` answers the two accounts of each row it deleted that was still open, along with its count. Rows already declined, canceled, accepted or replaced tell nobody.\n2. `battle_challenges_purge` does the same. Its rows are all open, since an answered one is deleted.\n3. After the commit, each sweep calls `push_social` for those accounts. The Rush sweep also does so for the players of each battle it settles.\n4. The timers stay, so a server that did not restart still tells players at once.\n\nRejected: a check on the page alone. It would hide the card but leave the server breaking its own rule, and would have to be repeated in each place that shows a challenge.\n\n## Where it lands\n\n- `crates/server/src/social/challenges.rs` and `crates/server/src/puzzles/battles.rs`: the two sweeps.\n- `crates/server/src/db/pg.rs`, `db/fake.rs`, `db/store.rs` and `crates/server/src/puzzles/store.rs`: the two purges, on both stores.\n- `crates/server/tests/actor/social_live.rs`, `crates/server/tests/store/contract.rs`.\n- SPEC section 9.5, a new ruling beside R3214000 and R8359002 for the restart, and state Q23 in `docs/implicit-states.md`.\n\n## Acceptance criteria\n\n- [ ] A test puts an open challenge straight into the store, so no timer exists, connects both players' sockets, lets it lapse and sweeps: both receive a social frame without the challenge.\n- [ ] The same test for a Rush battle challenge, and one for a battle the sweep settles.\n- [ ] A declined, canceled or accepted challenge purged at its lapse sends nothing.\n- [ ] Both stores answer the same accounts from each purge, and the existing purge tests keep every check on which rows go.\n- [ ] A sweep that deletes nothing sends nothing.\n- [ ] `r3214000_a_lapsed_challenge_leaves_both_sockets` passes unchanged.\n\n## Size and risks\n\nSmall: about 60 lines of code and 120 of tests, no migration and no change to the web client. The cost is one extra social read for each of the two players with a page open, once per challenge nobody answered, since on a server that did not restart both the timer and the sweep speak. A player with no open page costs no read.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: the lapse push is a task in memory (live.rs:390), the sweep tells nobody (challenges.rs:370) and ChallengeToast.tsx never checks expiresAt. Build both challenge purges; R8359002 records the battle deadline's loss at a restart, so amend it or leave that part out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9756: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T00:45:28Z",
+    "claimed_at": "2026-12-28T00:51:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9747 is held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
