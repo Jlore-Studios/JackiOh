@@ -36187,6 +36187,20 @@
         "why": "no line of the rule holds: one server store read and its call site in crates/server, three files, no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9744,
+          9592
+        ],
+        "building": [
+          9592
+        ],
+        "ends": "2026-12-28T03:08:36Z",
+        "paths": [
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-28T01:08:36Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-28T00:52:46Z",
