@@ -9,8 +9,8 @@ use super::rules::{Stream, Table};
 use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
     BgAction, BgDamageParts, BgEffect, BgEntry, BgFightView, BgFile, BgFilter, BgFoe, BgHeld, BgHeroLeft,
-    BgOutcome, BgPace, BgPair, BgPhase, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWho, bg_all_ready,
-    bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
+    BgOutcome, BgPace, BgPair, BgPhase, BgResult, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWho,
+    bg_all_ready, bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HERO_HEALTH, BG_HERO_OPTIONS,
@@ -350,6 +350,62 @@ fn r9249006_everyone_meets_everyone_before_anyone_twice() {
             assert_eq!(lobby.seat(seat).results.len(), cycle);
         }
     }
+}
+
+/// A ghost fight is not meeting its player (SPEC §18.9): a seat whose only history against B is fighting B's
+/// ghost copy still owes B a real meeting, so B stays due as its ghost template.
+#[test]
+fn r9249006_ghost_template_ignores_ghost_fights() {
+    let mut lobby = Lobby::new("ghost-template", 5);
+    // What round 1's combats append to each seat: its real foe, or for the seat meeting a copy, that ghost.
+    // (The template lends its warband and fights its own normal bout too.)
+    let mut coming = [(0, false); 5];
+    for pair in &lobby.state.pairs {
+        if pair.ghost {
+            coming[pair.a] = (pair.b, true);
+        } else {
+            coming[pair.a] = (pair.b, false);
+            coming[pair.b] = (pair.a, false);
+        }
+    }
+    let real = |other: usize| BgResult {
+        foe: BgFoe {
+            seat: other,
+            ghost: false,
+        },
+        ..BgResult::default()
+    };
+    let ghosted = |other: usize| BgResult {
+        foe: BgFoe {
+            seat: other,
+            ghost: true,
+        },
+        ..BgResult::default()
+    };
+    // Bury B behind a ghost fight: real meetings with everyone else, plus a ghost of B. Under the old
+    // predicate the ghost counts and an earlier real meeting stays due instead; under the fix B is the only
+    // unmet seat either way, so no draw is left to the seed.
+    let mut template_of = [0; 5];
+    for seat in 0..5 {
+        let (foe, ghost) = coming[seat];
+        let rest: Vec<usize> = (0..5).filter(|other| *other != seat && *other != foe).collect();
+        template_of[seat] = rest[0];
+        let mut planted = vec![real(rest[1]), real(rest[2]), ghosted(rest[0])];
+        if ghost {
+            planted.insert(2, real(foe));
+        }
+        lobby.seat_mut(seat).results = planted;
+    }
+    lobby.next_shop();
+    let ghosts: Vec<BgPair> = lobby
+        .state
+        .pairs
+        .iter()
+        .filter(|pair| pair.ghost)
+        .copied()
+        .collect();
+    assert_eq!(ghosts.len(), 1);
+    assert_eq!(ghosts[0].b, template_of[ghosts[0].a]);
 }
 
 /// BG10's window: how many of its last opponents a seat is kept from with `alive` left.
