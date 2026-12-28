@@ -541,7 +541,9 @@ fn r9946000_fifth_tribe_makes_all() {
         BG_TRIBES.map(|tribe| super::rules::fielded_of(table.content, own, tribe))
     });
     assert_eq!(counts, [1, 1, 1, 1, 1]);
-    lobby.whole();
+    // Derived All counts as All where it shows: the lone five-tribe Unit concedes as All.
+    lobby.act(0, BgAction::Concede);
+    assert_eq!(lobby.seat(0).tribe, Some(BgTribe::All));
 }
 
 /// R9946000: an All Unit meets a tribe card of each of the five.
