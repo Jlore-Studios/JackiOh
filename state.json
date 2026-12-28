@@ -43600,6 +43600,13 @@
     "9927": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T14:20:59Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 'The AI: its decisions or its search (crates/ai/src/)' decides it because the fix is refill pricing in crates/ai/src/evaluate.rs/config.rs"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
