@@ -2205,6 +2205,7 @@
   "Your cards gain \"Combo: draw {amount}\"": "你的牌获得“连击：抽{amount}张牌”",
   "Your cards gain \"Combo X: X damage to the enemy hero\"": "你的牌获得“连击X：对敌方英雄造成X点伤害”",
   "The next card you play becomes Radiant": "你打出的下一张牌变为光辉",
+  "Each card you play becomes Radiant": "你打出的每张牌变为光辉",
   "Your turn ends": "你的回合结束",
   "Your turn ends after {n} more action": "你的回合将在{n}次行动后结束",
   "Your turn ends after {n} more actions": "你的回合将在{n}次行动后结束",

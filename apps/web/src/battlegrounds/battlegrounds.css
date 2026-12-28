@@ -59,6 +59,36 @@
   height: 100%;
 }
 
+/* A hero's bust. Its colors are flat, so the frame's light is thinner over it than over a card's picture. */
+.bg-bust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-bust ~ .portrait-art-light {
+  opacity: 0.3;
+}
+
+.bg-portrait:is([data-state="hurt"], [data-state="won"]) .portrait-art-rim {
+  border: 2px solid var(--pal-lacquer-400);
+}
+
+.bg-portrait[data-state="won"] .portrait-art-rim {
+  border-color: var(--pal-gold-300);
+}
+
+.bg-portrait[data-state="out"] {
+  filter: grayscale(0.9) brightness(0.75);
+}
+
+/* On the fight's board the portrait fills the seat's oval. */
+.hero-portrait-art > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
 /* ---- the room ------------------------------------------------------------------------------- */
 
 .bg-backdrop {

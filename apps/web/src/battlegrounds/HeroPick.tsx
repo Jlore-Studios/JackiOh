@@ -47,7 +47,7 @@ export function HeroPick(): ReactElement {
           return [
             <li key={id} className="bg-hero" data-picked={picked === id ? "true" : undefined}>
               <span className="bg-hero__round">
-                <HeroPortrait hero={id} idle />
+                <HeroPortrait hero={id} moving />
                 <span className="bg-own__armor">
                   <span aria-hidden="true">{formatNumber(hero.armor)}</span>
                   <span className="bg-heard">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</span>

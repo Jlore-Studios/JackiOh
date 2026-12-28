@@ -132,10 +132,6 @@
   color: var(--text-dim);
 }
 
-.bg-hit[data-out="true"] .bg-portrait {
-  opacity: 0.4;
-}
-
 /* The standings stand where the shop had them. */
 @media (orientation: landscape) {
   .bg-between {

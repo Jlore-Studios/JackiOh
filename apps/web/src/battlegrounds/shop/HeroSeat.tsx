@@ -10,8 +10,10 @@ import { augmentTierWord } from "../AugmentPick.tsx";
 import { Coin } from "../Coin.tsx";
 import { powerPrice } from "../HeroPick.tsx";
 import { HeroPortrait } from "../HeroPortrait.tsx";
+import { lastOf } from "../Standings.tsx";
 import { bgContent } from "../content.ts";
 import { entryName } from "../face.ts";
+import { seatState } from "../heroState.ts";
 import { powerMove } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
 import { useNote } from "./Note.tsx";
@@ -82,7 +84,7 @@ function AugmentMark({ id }: { id: string }): ReactElement | null {
 
 export function HeroSeat({ onOpen }: { onOpen: () => void }): ReactElement {
   useLocale();
-  const { own, me, hero } = useShop();
+  const { view, own, me, hero } = useShop();
   const [health, armor] = [me?.health ?? 0, me?.armor ?? 0];
   const vitals = t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) });
   return (
@@ -94,7 +96,7 @@ export function HeroSeat({ onOpen }: { onOpen: () => void }): ReactElement {
         onClick={onOpen}
       >
         <span className="bg-heard">{[t("Your hero"), hero === undefined ? "" : entryName(hero), vitals].filter((word) => word !== "").join(". ")}</span>
-        <HeroPortrait hero={me?.hero} />
+        <HeroPortrait hero={me?.hero} state={me === undefined ? "idle" : seatState(me, lastOf(view, me))} />
         {armor > 0 && (
           <span className="bg-own__armor" aria-hidden="true">
             {formatNumber(armor)}

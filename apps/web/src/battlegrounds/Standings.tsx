@@ -12,6 +12,7 @@ import { Icon } from "../icons/Icon.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgConstants, bgContent } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
+import { seatState } from "./heroState.ts";
 import { useNote } from "./shop/Note.tsx";
 import { bgTestid } from "./testids.ts";
 import "./standings.css";
@@ -60,6 +61,12 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined):
 /** The share of a full bar, in percent; what a hero gained past its first Health fills no more than the bar. */
 const share = (amount: number): string => `${String(Math.min(100, Math.max(0, (amount / bgConstants().heroHealth) * 100)))}%`;
 
+/** The seat's fight of the round just over: nothing while a combat has results still to come. */
+export function lastOf(view: BgView, seat: BgRivalView): BgResult | undefined {
+  const round = lastRound(view);
+  return seat.results.findLast((result) => result.round === round);
+}
+
 function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgResult | undefined }): ReactElement {
   const { ref, handlers, read, draw } = useNote<HTMLButtonElement>({ beside: true });
   const next = view.next?.seat === seat.seat;
@@ -76,7 +83,7 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
       <button type="button" className="button-secondary bg-standing__press" ref={ref} {...handlers} onClick={read}>
         <span className="bg-heard">{words}</span>
         <span className="bg-standing__face" aria-hidden="true">
-          <HeroPortrait hero={seat.hero} />
+          <HeroPortrait hero={seat.hero} state={seatState(seat, last)} />
           {seat.place === null && (
             <span className="bg-standing__tier">
               <svg viewBox="-1 -1 2 2">
@@ -123,11 +130,10 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
 
 export function Standings({ view }: { view: BgView }): ReactElement {
   useLocale();
-  const round = lastRound(view);
   return (
     <ol className="bg-standings" data-testid={bgTestid.standings} aria-label={t("Standings")}>
       {ranked(view.seats).map((seat) => (
-        <Seat key={seat.seat} view={view} seat={seat} last={seat.results.findLast((result) => result.round === round)} />
+        <Seat key={seat.seat} view={view} seat={seat} last={lastOf(view, seat)} />
       ))}
     </ol>
   );
