@@ -44899,7 +44899,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T15:06:45Z",
       "issue": 9951,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "aaf58015116ab5eee8f7c81bd06b58dc09c4ac25",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
