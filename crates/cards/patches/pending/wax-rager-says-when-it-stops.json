@@ -1,0 +1,18 @@
+{
+  "title": "Wax Rager and the Warp Disruptors say when they stop",
+  "sources": "#9723",
+  "notes": "R5686000, R5693000: words only, no script changes. Wax Rager's text states the condition its Death already had; the long descriptions of S #23, S #24 and S #150 claim no card.",
+  "player": {
+    "title": "Cards that say when they stop",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "Wax Rager now says when it stops, and the Warp Disruptors and Call to Chaos (Stinky Edition) spell out their limits in their detail view."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscapeplusplus-010"
+  ]
+}

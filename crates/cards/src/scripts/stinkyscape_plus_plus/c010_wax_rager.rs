@@ -225,5 +225,10 @@ mod tests {
         hit(&mut s, &made.id);
         s.expect_in_zone(made.id.as_str(), "graveyard");
         assert!(ragers(&s).is_empty(), "made this turn, its death summons nothing");
+        let def = crate::card_def(ID);
+        for (face, summoned) in [(&def.base, "a Wax Rager"), (&def.radiant, "a Radiant Wax Rager")] {
+            let condition = "unless a Wax Rager's Death summoned this one this turn.";
+            assert_eq!(face.text, format!("Death: Summon {summoned}, {condition}"), "the card says so");
+        }
     }
 }

@@ -1237,7 +1237,7 @@
   "stinkyscapeplusplus-007": {"name":"月蜜瓜","base":"将{cards}张随机异源牌置入你的手牌。","radiant":"将{cards}张随机光辉异源牌置入你的手牌。每张牌的法力值消耗减少({discount})点。"},
   "stinkyscapeplusplus-008": {"name":"催化剂大会","base":"随机召唤{units}个催化剂单位。每个单位都会触发其战吼。","radiant":"随机召唤{units}个光辉催化剂单位。每个单位都会触发其战吼。"},
   "stinkyscapeplusplus-009": {"name":"下季度再议","base":"使所有表侧表示的永久物休眠{turns}个回合。","radiant":"使所有表侧表示的敌方永久物休眠{turns}个回合。"},
-  "stinkyscapeplusplus-010": {"name":"狂怒蜡人","base":"亡语：召唤一个狂怒蜡人。","radiant":"亡语：召唤一个光辉狂怒蜡人。","previews":{"Summon a Wax Rager":"召唤一个狂怒蜡人","Summon a Radiant Wax Rager":"召唤一个光辉狂怒蜡人"}},
+  "stinkyscapeplusplus-010": {"name":"狂怒蜡人","base":"亡语：召唤一个狂怒蜡人，除非此牌在本回合由狂怒蜡人的亡语召唤。","radiant":"亡语：召唤一个光辉狂怒蜡人，除非此牌在本回合由狂怒蜡人的亡语召唤。","previews":{"Summon a Wax Rager":"召唤一个狂怒蜡人","Summon a Radiant Wax Rager":"召唤一个光辉狂怒蜡人"}},
   "stinkyscapeplusplus-011": {"name":"雪花片片","base":"脆弱","radiant":"脆弱，圣盾"},
   "stinkyscapeplusplus-012": {"name":"心理战","base":"使所有单位获得易碎{brittle}。\n加码(+1)：改为仅限敌方单位。","radiant":"使所有单位获得易碎{brittle}。\n加码(+1)：改为仅限敌方单位。"},
   "stinkyscapeplusplus-013": {"name":"精密采矿机mk4","base":"星舰部件\n激活：发现一个臭臭星景资源。","radiant":"星舰部件\n激活：发现一个光辉臭臭星景资源。"},

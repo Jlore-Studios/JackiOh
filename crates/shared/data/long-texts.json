@@ -844,6 +844,22 @@
         "en": "Indestructible.\nAt the start of each of your turns, before you draw, this votes to remove you if you Floated on your last turn. Once three different cards have voted to remove you in the same turn, you lose the game.\nActivate: Allure a random enemy Unit and a random Unit card in your opponent's hand."
       }
     },
+    "stinkyscape-023": {
+      "base": {
+        "en": "Stack, Brittle 3.\nDormant for {dormant|turn|turns}: until it awakens, neither its Aura nor its attacks happen.\nAura: no Unit, yours or your opponent's, can be in Defense Position, and every Unit has +{attack} Attack.\nAfter your opponent summons a Unit (a played one after its Cry), one random friendly Unit that is able to attack it attacks it.\nThat is this card answering the Unit, and it counts even if none of your Units can attack it.\nThis answers each Unit at most once a turn, so one that dies and returns that turn is not attacked again by it.\nOnce any Warp Disruptor or Warp Disruptor II, on either side, has answered a Unit, no Unit that arrives later in the same action and turn is attacked by either card, whatever brought it: for example one summoned because an attack killed a Unit."
+      },
+      "radiant": {
+        "en": "Stack.\nAura: no Unit, yours or your opponent's, can be in Defense Position, and every Unit has +{attack} Attack.\nAfter your opponent summons a Unit (a played one after its Cry), one random friendly Unit that is able to attack it attacks it.\nThat is this card answering the Unit, and it counts even if none of your Units can attack it.\nThis answers each Unit at most once a turn, so one that dies and returns that turn is not attacked again by it.\nOnce any Warp Disruptor or Warp Disruptor II, on either side, has answered a Unit, no Unit that arrives later in the same action and turn is attacked by either card, whatever brought it: for example one summoned because an attack killed a Unit."
+      }
+    },
+    "stinkyscape-024": {
+      "base": {
+        "en": "Stack, Brittle 5.\nDormant for {dormant|turn|turns}: until it awakens, neither its Aura nor its attacks happen.\nAura: no Unit, yours or your opponent's, can be in Defense Position, and every Unit has +{attack} Attack.\nAfter your opponent summons a Unit (a played one after its Cry), each of your Units that is able to attack it attacks it, one after another in the order of their lanes, until it leaves the field.\nThat is this card answering the Unit, and it counts even if none of your Units can attack it.\nThis answers each Unit at most once a turn, so one that dies and returns that turn is not attacked again by it.\nOnce any Warp Disruptor or Warp Disruptor II, on either side, has answered a Unit, no Unit that arrives later in the same action and turn is attacked by either card, whatever brought it: for example one summoned because an attack killed a Unit."
+      },
+      "radiant": {
+        "en": "Stack.\nAura: no Unit, yours or your opponent's, can be in Defense Position, and every Unit has +{attack} Attack.\nAfter your opponent summons a Unit (a played one after its Cry), each of your Units that is able to attack it attacks it, one after another in the order of their lanes, until it leaves the field.\nThat is this card answering the Unit, and it counts even if none of your Units can attack it.\nThis answers each Unit at most once a turn, so one that dies and returns that turn is not attacked again by it.\nOnce any Warp Disruptor or Warp Disruptor II, on either side, has answered a Unit, no Unit that arrives later in the same action and turn is attacked by either card, whatever brought it: for example one summoned because an attack killed a Unit."
+      }
+    },
     "stinkyscape-026": {
       "base": {
         "en": "Tribute 1.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon {pieces|random Starship Piece|random Starship Pieces}\" for as long as it stays on the field."
@@ -994,6 +1010,14 @@
       },
       "radiant": {
         "en": "Aura: During each of your turns, an AI marks the cards in your hand it judges optimal to play.\nAt the start of each of your turns, before you draw, the AI picks the best Radiant card for you from every non-token card of every released set, other than Wardrum Blob, and casts it Radiant for free, with you making its choices."
+      }
+    },
+    "stinkyscape-150": {
+      "base": {
+        "en": "One random effect from this list, named to both players before it happens:\n- Add a Radiant Faction: ETHICS and a Radiant Faction: Vanguard Coalition to your hand.\n- Summon A Very Dandy Lad and add an Arctic Citadel to your hand.\n- Summon 3 random Quest or Wincon Field Spells from any set into your backrow, as far as it has room.\n- Add a random Acclaimed Stinkyscape Unit to your hand and replenish as much mana as its printed cost; if your hand is full, it burns and you replenish nothing.\n- Switch every enemy Unit to Attack Position and Freeze them; a Unit Immune to Spells is passed by.\n- Summon 5 random Human Stinkyscape Units, as far as your board has room.\n- Allure every enemy Unit.\n- Summon two Siva 1. For the rest of the game, whenever an Acclaimed card you control dies, cast a random Call to Chaos. You hold at most 3 of these watches, each casting for each such death, and together they cast at most 5 Calls to Chaos for you in a turn.\n- Summon a Stinkyscape Golem.\n- Cast a random Call to Chaos.\nA Call to Chaos cast by another is its base face, and one chain of them casts at most 20."
+      },
+      "radiant": {
+        "en": "Three different random effects from this list, named to both players, then resolved in the order listed:\n- Add a Radiant Faction: ETHICS and a Radiant Faction: Vanguard Coalition to your hand.\n- Summon A Very Dandy Lad and add an Arctic Citadel to your hand.\n- Summon 3 random Quest or Wincon Field Spells from any set into your backrow, as far as it has room.\n- Add a random Acclaimed Stinkyscape Unit to your hand and replenish as much mana as its printed cost; if your hand is full, it burns and you replenish nothing.\n- Switch every enemy Unit to Attack Position and Freeze them; a Unit Immune to Spells is passed by.\n- Summon 5 random Human Stinkyscape Units, as far as your board has room.\n- Allure every enemy Unit.\n- Summon two Siva 1. For the rest of the game, whenever an Acclaimed card you control dies, cast a random Call to Chaos. You hold at most 3 of these watches, each casting for each such death, and together they cast at most 5 Calls to Chaos for you in a turn.\n- Summon a Stinkyscape Golem.\n- Cast a random Call to Chaos.\nA Call to Chaos cast by another is its base face, and one chain of them casts at most 20."
       }
     },
     "stinkyscape-154": {
