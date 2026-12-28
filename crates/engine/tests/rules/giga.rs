@@ -1,18 +1,20 @@
 //! GIGA (#3546, R3546000–R3546004): a permanent two lanes wide in both rows, in both lanes for every
 //! lane-reading rule; the mark making a card GIGA from hand or on embiggen. R5359000, R5359001: a keeping
-//! Fuse leaving a field card GIGA grows it, bouncing what it covers. On `fixtures/giga.rs`.
+//! Fuse leaving a field card GIGA grows it, bouncing what it covers. R9762000, R9762001: a wide Unit that is
+//! GIGA fills its whole side, and moves and holds its zones as a GIGA does. On `fixtures/giga.rs`.
 
 use jackioh_engine::config::HAND_CAP;
 use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::effects::transform::vanilla;
 use jackioh_engine::effects::{SwapArgs, grant_keyword, grant_keyword_cards, steal, summon, swap};
-use jackioh_engine::giga::{is_giga, lanes_of};
+use jackioh_engine::giga::{is_giga, lanes_of, occupant_at};
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::subsystems::rotation::rotate_rings;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::view_for;
+use jackioh_engine::zones::{PlaceOnFieldOptions, place_on_field};
 
 use super::fixtures::giga::*;
 use super::fixtures::harness::{Bench, live, live_mut, run_effect, run_on_sink as run, slot};
@@ -1182,5 +1184,293 @@ mod r5359001_what_it_covers_is_bounced {
         let grown = live(state, &kept);
         assert_eq!(where_is(state, &grown), "p1 units 4");
         assert_eq!(lanes_of(&grown), vec![4, 5]);
+    }
+}
+
+/// The zones of `player`'s side nothing may enter, row by row: ten with a whole-side Unit there.
+fn filled(state: &GameState, player: PlayerId) -> Vec<(Row, i32)> {
+    let mut zones = Vec::new();
+    for row in [Row::Units, Row::Backrow] {
+        zones.extend((1..=5).map(|lane| (row, lane)));
+    }
+    zones.retain(|(row, lane)| !is_empty(state, slot(player, *row, *lane)));
+    zones
+}
+
+const SIDE_ZONES: usize = 10;
+
+mod r9762000_a_giga_wide_unit_fills_its_whole_side {
+    use super::*;
+
+    #[test]
+    fn r9762000_it_is_played_from_lane_1_and_only_onto_an_empty_side() {
+        let mut s = board(
+            "r9762000-play",
+            json!({ "mana": 4, "hand": [SIDE_UNIT, PLAIN, PLAIN_TRAP] }),
+            json!({ "field": [field_unit(PLAIN, 3)] }),
+        );
+        let id = s.card(SIDE_UNIT).id.clone();
+        assert_eq!(zone_pairs(&s, &id), vec![(Row::Units, 1)]);
+        s.expect_refused(|s| s.play(id.as_str(), json!({ "zone": 2 })));
+        s.play(id.as_str(), json!({ "zone": 1 }));
+        let state = s.state();
+        let landed = live(state, &id);
+        assert_eq!((landed.giga, landed.wide), (Some(true), Some(true)));
+        assert_eq!(lanes_of(&landed), vec![1, 2, 3, 4, 5]);
+        assert_eq!(filled(state, P1).len(), SIDE_ZONES);
+        assert_eq!(
+            filled(state, P2),
+            vec![(Row::Units, 3)],
+            "the other side is left alone"
+        );
+        for held in [PLAIN, PLAIN_TRAP] {
+            assert!(zone_pairs(&s, &s.card(held).id).is_empty(), "no room for {held}");
+        }
+    }
+
+    #[test]
+    fn r9762000_one_card_anywhere_on_its_side_keeps_it_out() {
+        for blocker in [field_unit(PLAIN, 5), backrow_card(PLAIN_TRAP, 4)] {
+            let mut s = board(
+                "r9762000-blocked",
+                json!({ "mana": 4, "hand": [SIDE_UNIT], "field": [blocker] }),
+                json!({}),
+            );
+            let id = s.card(SIDE_UNIT).id.clone();
+            assert!(zone_pairs(&s, &id).is_empty(), "{blocker}");
+            s.expect_refused_with(
+                |s| s.play(id.as_str(), json!({ "zone": 1 })),
+                "every zone on its side",
+            );
+            let summoned = run_effect(s.state_mut(), summon(json_as(json!({ "defId": SIDE_UNIT }))), P1);
+            assert!(summoned.is_empty(), "nor is it summoned: {blocker}");
+        }
+    }
+
+    #[test]
+    fn r9762000_it_is_met_in_every_lane_of_its_row() {
+        let s = board(
+            "r9762000-lanes",
+            json!({ "field": [field_unit(PLAIN, 5)] }),
+            json!({ "field": [field_unit(SIDE_UNIT, 1)] }),
+        );
+        let state = s.state();
+        let id = s.unit(P2, 1).expect("no Unit in lane 1").id;
+        for lane in 1..=5 {
+            let met = occupant_at(state, slot(P2, Row::Units, lane)).map(|unit| unit.id.clone());
+            assert_eq!(met, Some(id.clone()), "lane {lane}");
+        }
+        let view = view_for(state, P1);
+        let anchor = view.opponent.units[0].as_ref().expect("no anchor unit");
+        assert_eq!((anchor.giga, anchor.wide), (Some(true), Some(true)));
+        assert!(view.opponent.units[1..].iter().all(Option::is_none));
+        assert!(view.opponent.backrow.iter().all(Option::is_none));
+    }
+
+    #[test]
+    fn r9762000_a_fusion_that_makes_a_wide_unit_giga_grows_it_from_lane_1_and_bounces_the_rest() {
+        let mut s = board(
+            "r9762000-grows",
+            json!({
+                "hand": [GIGA_UNIT],
+                "field": [
+                    { "def": WIDE_UNIT, "lane": 3, "damage": 1 },
+                    field_unit(PLAIN, 1),
+                    backrow_card(PLAIN_TRAP, 5),
+                ],
+            }),
+            json!({}),
+        );
+        let kept = s.unit(P1, 3).expect("no wide Unit in lane 3").id;
+        let covered = [
+            s.unit(P1, 1).expect("no plain in lane 1").id,
+            s.backrow(P1, 5).expect("no trap in backrow 5").id,
+        ];
+        let giga = s.card(GIGA_UNIT).id.clone();
+        assert_eq!(lanes_of(&live(s.state(), &kept)), vec![3, 4, 5], "PREMISE: wide");
+        let (_, events) = fuse_into_kept(s.state_mut(), &giga, &kept);
+        let state = s.state();
+        let grown = live(state, &kept);
+        assert_eq!(where_is(state, &grown), "p1 units 1");
+        assert_eq!(
+            (grown.giga, grown.wide, grown.damage),
+            (Some(true), Some(true), 1)
+        );
+        assert_eq!(filled(state, P1).len(), SIDE_ZONES);
+        for id in &covered {
+            assert!(bounced(&events, id));
+            assert_eq!(live(state, id).zone, Zone::Hand { player: P1 });
+        }
+    }
+}
+
+mod r9762001_a_bigger_card_moves_and_holds_whole {
+    use super::*;
+
+    fn stolen(seed: &str, def: &str, mine: Value) -> (Scenario, CardInstance) {
+        let mut s = board(
+            seed,
+            json!({ "field": mine }),
+            json!({ "field": [field_unit(def, 1)] }),
+        );
+        let id = s.unit(P2, 1).expect("no Unit in lane 1").id;
+        run_effect(s.state_mut(), steal(json_as(json!({ "instanceId": id }))), P1);
+        let card = live(s.state(), &id);
+        (s, card)
+    }
+
+    #[test]
+    fn r9762001_a_whole_side_unit_changes_sides_only_onto_an_empty_one() {
+        let (s, taken) = stolen("r9762001-steal", SIDE_UNIT, json!([]));
+        assert_eq!(where_is(s.state(), &taken), "p1 units 1");
+        assert_eq!(filled(s.state(), P1).len(), SIDE_ZONES);
+        assert!(filled(s.state(), P2).is_empty());
+
+        let (s, stayed) = stolen(
+            "r9762001-steal-blocked",
+            SIDE_UNIT,
+            json!([backrow_card(PLAIN_TRAP, 5)]),
+        );
+        assert_eq!(where_is(s.state(), &stayed), "p2 units 1");
+        assert_eq!(stayed.marked_destroyed, Some(true), "R4205000");
+    }
+
+    #[test]
+    fn r9762001_a_stolen_wide_unit_takes_locked_zones_when_no_open_three_are_left() {
+        let mut s = board(
+            "r9762001-steal-locked",
+            json!({ "field": [field_unit(PLAIN, 1)] }),
+            json!({ "field": [field_unit(WIDE_UNIT, 1)] }),
+        );
+        lock_zone(s.state_mut(), slot(P1, Row::Units, 3));
+        let id = s.unit(P2, 1).expect("no Unit in lane 1").id;
+        run_effect(s.state_mut(), steal(json_as(json!({ "instanceId": id }))), P1);
+        assert_eq!(lanes_of(&live(s.state(), &id)), vec![2, 3, 4]);
+    }
+
+    #[test]
+    fn r9762001_a_rotation_sends_a_whole_side_unit_home() {
+        let mut s = board(
+            "r9762001-rotation",
+            json!({ "field": [field_unit(SIDE_UNIT, 1)] }),
+            json!({}),
+        );
+        let id = s.unit(P1, 1).expect("no Unit in lane 1").id;
+        rotate(s.state_mut(), "right");
+        assert_eq!(live(s.state(), &id).zone.z(), ZoneName::Hand);
+        assert!(filled(s.state(), P1).is_empty());
+    }
+
+    #[test]
+    fn r9762001_a_reborn_one_returns_at_its_size_into_the_zones_it_held() {
+        for (def, giga, held) in [(REBORN_WIDE, None, 3), (REBORN_SIDE, Some(true), SIDE_ZONES)] {
+            let mut s = board(
+                "r9762001-reborn",
+                json!({ "field": [field_unit(def, 1)] }),
+                json!({}),
+            );
+            let id = s.unit(P1, 1).expect("no Reborn Unit in lane 1").id;
+            let state = s.state_mut();
+            lethal_damage(state, &id);
+            let mut bench = Bench::new(&*state);
+            state_check(&mut bench.sink(state));
+            let state = s.state();
+            let back = live(state, &id);
+            assert_eq!(where_is(state, &back), "p1 units 1", "{def}");
+            assert_eq!((back.giga, back.wide), (giga, Some(true)), "{def}");
+            assert_eq!(back.reborn_spent, Some(true));
+            assert_eq!(filled(state, P1).len(), held, "{def}");
+        }
+    }
+
+    #[test]
+    fn r9762001_r4693000_crater_locks_every_zone_it_fills() {
+        for (def, zones) in [(WIDE_UNIT, 3), (SIDE_UNIT, SIDE_ZONES)] {
+            let mut s = board("r9762001-crater", json!({ "mana": 4, "hand": [def] }), json!({}));
+            let id = s.card(def).id.clone();
+            live_mut(s.state_mut(), &id)
+                .granted_keywords
+                .push(Keyword::Crater);
+            s.play(id.as_str(), json!({ "zone": 1 }));
+            let locked: usize = [Row::Units, Row::Backrow]
+                .into_iter()
+                .map(|row| {
+                    (1..=5)
+                        .filter(|lane| is_locked(s.state(), slot(P1, row, *lane)))
+                        .count()
+                })
+                .sum();
+            assert_eq!(locked, zones, "{def}");
+        }
+    }
+
+    #[test]
+    fn r9762001_r391_a_reborn_wide_units_zones_stay_held_when_it_is_tributed() {
+        for (def, frees) in [(WIDE_UNIT, vec![1, 2, 3, 4, 5]), (REBORN_WIDE, vec![4, 5])] {
+            let s = board(
+                "r9762001-tribute",
+                json!({ "mana": 4, "hand": [TRIBUTE_PLAIN], "field": [field_unit(def, 1)] }),
+                json!({}),
+            );
+            assert_eq!(unit_lanes(&s, &s.card(TRIBUTE_PLAIN).id), frees, "{def}");
+        }
+    }
+}
+
+mod r9762003_the_view_carries_the_size {
+    use super::*;
+
+    #[test]
+    fn r9762003_the_owners_wide_giga_hand_card_says_so_and_the_enemys_view_does_not() {
+        let s = board(
+            "r9762003-hand",
+            json!({ "hand": [SIDE_UNIT, WIDE_UNIT, PLAIN] }),
+            json!({}),
+        );
+        let state = s.state();
+        let hand = json!(view_for(state, P1).you.hand);
+        let wide_of = |def: &str| {
+            let held = hand.as_array().expect("the owner's hand is a list");
+            let card = held
+                .iter()
+                .find(|card| card["defId"] == def)
+                .expect("a hand card");
+            card.get("wide").cloned()
+        };
+        assert_eq!(wide_of(SIDE_UNIT), Some(json!(true)));
+        assert_eq!(
+            wide_of(WIDE_UNIT),
+            None,
+            "not GIGA: it lights one anchor, as any card does"
+        );
+        assert_eq!(wide_of(PLAIN), None);
+        let enemy = serde_json::to_string(&view_for(state, P2).opponent).expect("the view serializes");
+        assert!(!enemy.contains("\"wide\""), "{enemy}");
+    }
+
+    #[test]
+    fn r9762003_a_face_down_card_shows_its_size_only_while_it_fills_its_side() {
+        for (def, shown) in [(SIDE_UNIT, Some(true)), (WIDE_UNIT, None)] {
+            let mut s = board("r9762003-face-down", json!({ "hand": [def] }), json!({}));
+            let mut card = s.card(def).clone();
+            let turn = s.state().turn;
+            s.state_mut().players[P1].hand.clear();
+            card.set_as = Some(SetAs {
+                reveal: RevealAt::Cloaked,
+                set_turn: turn,
+                echo: None,
+                revealing: None,
+            });
+            let at = slot(P1, Row::Backrow, 1);
+            let landed = place_on_field(s.state_mut(), &mut card, at, PlaceOnFieldOptions::default());
+            assert!(landed, "{def}");
+            let view = view_for(s.state(), P2);
+            match &view.opponent.backrow[0] {
+                Some(BackrowView::FaceDown(face)) => {
+                    assert_eq!((face.giga, face.wide), (shown, shown), "{def}")
+                }
+                other => panic!("no face-down {def} at the anchor: {other:?}"),
+            }
+        }
     }
 }

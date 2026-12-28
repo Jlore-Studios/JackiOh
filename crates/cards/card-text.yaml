@@ -4695,8 +4695,8 @@ meditative-097-7: # The Great Wall
     death: The wall has fallen.
   zh:
     name: 长城
-    base: "献祭3，不可变，无法攻击\n战吼：锁定你这一侧的每个单位区。"
-    radiant: "献祭3，不可变，无法攻击，护甲2\n战吼：锁定你这一侧的每个单位区。"
+    base: "献祭3，不可变，无法攻击\n占据3个单位区。"
+    radiant: "献祭3，不可变，无法攻击，护甲2\n占据3个单位区。"
 meditative-097-8: # Prison
   flavour: Three square meals and all the time in the world.
   voice:
