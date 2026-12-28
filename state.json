@@ -40192,6 +40192,7 @@
     "9850": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T10:09:19Z",
         "difficulty": "medium",
