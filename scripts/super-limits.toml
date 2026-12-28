@@ -25,7 +25,9 @@
 # 4,674 and 400, and two of the five ran past 90 minutes (run 50201007390, #7926): a shard of 6. At
 # 1,498 cards a shard of 6 played 3,895 and 334 in 64 to 84 minutes on some runners and ran past 90
 # twice on a slow one (run 50532960995, #8389); at the slowest pace measured, a shard of 7 is 81 minutes.
-fuzz = 7
+# At 1,611 cards a shard of 7 is 86 by the tool's estimate, and one failed without naming a seed (run
+# 52122976088, #10045); a shard of 8 plays 3,142 and 250: 76 minutes.
+fuzz = 8
 # `ai gates (k/K)`: `jackioh gate --full --shard k/K`, held together by `gate merge`. 3 to 5 minutes
 # a shard (run 48093893129).
 gate-shard = 4
@@ -56,9 +58,12 @@ db = 30
 # 2026-11-23 and past 60 on 2026-11-26 (#4984), so each has a leg of its own. With the AI's, `crates` ran
 # past its 60 in three of the five runs from 2026-12-18 to 2026-12-22 (#8286): 28 minutes building, 17 to
 # 24 of the AI's games, then 14 of the dungeon run's, the server's and the shared crate's.
+# Without the AI's it still ran past 60 on 2026-12-25 and 2026-12-28 (#10045). Its tests take about 8 minutes
+# on four idle cores (the dungeon run's 5.4, the hosts' sweep 2, 6.5 before it was split, the server's 0.5);
+# the rest is the build, which only super.yml's targets for the leg can make smaller: 75.
 [daily-tests-minutes]
 ai = 60
-crates = 60
+crates = 75
 tools = 60
 pool-probe-cards = 90
 pool-probe-ai = 90
