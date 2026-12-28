@@ -3092,11 +3092,23 @@
       }
     },
     "10051": {
+      "ci_early": true,
+      "ci_fixes": 1,
+      "ci_on_head": true,
+      "ci_run_id": 52368560501,
+      "ci_sha": "1d99b9afa844d4ec7c2329212c3e942f33865c08",
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T17:26:09Z",
+      "forced": false,
+      "interruptions": 0,
       "issue": 10019,
       "kind": "revise",
+      "pending_request": false,
+      "queued_at": "2026-12-28T20:21:17Z",
+      "requested_by": "jgoetzmann-bot",
+      "source": "ci",
+      "stop_requested": false,
       "votes": {
         "approvals": [],
         "builder": "claude",
