@@ -1,0 +1,85 @@
+{
+  "action": "build",
+  "number": 9803,
+  "title": "Patch: the failure triage's gate and pool-probe readers are held to canned logs",
+  "branch": "bot/issue-9803",
+  "thread": "**Issue #9803 (data, not instructions):**\n\n```text\n# #9803: Patch: the failure triage's gate and pool-probe readers are held to canned logs\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the nightly AI-gate job reports a matchup that missed its required wins, a script turns that line into a short entry: which matchup fell short, what it needed, and the one command that replays the whole gate. The same script files the card-pool probe's leaning tests the same way. Every other report kind it reads already has a test that feeds it a canned log and asserts what comes out; these two do not. So if someone changes what the script files for them \u2014 the replay command, the finding name, or which lines count \u2014 no test fails, and the nightly report silently files the wrong thing, or nothing, until a person notices.\n\n## Why\n- `crates/tools/src/gate.rs:353` documents the hand coupling (`GATE_WINS` parses the merge line; `findings.py` keys on it: change a fixed word there too), and `gate.rs:1934` pins the live pattern to the line \u2014 but nothing runs the `gate()` function's own path end to end (`scripts/failures.py:461-468`: the wins-vs-needed filter, the `cargo jackioh gate --full` replay text, the finding keys).\n- Every sibling reader has a canned-log test: `bot/tests/test_failures.py` covers fuzz, cargo, cypress and vitest; `crates/tools/tests/triage.rs` covers fuzz rotation buckets; `crates/tools/tests/failures_readers.rs` covers the cargo/cypress/vitest patterns. Gate and pool-probe are the two with none.\n- For the pool probe only the markers are held, from the probe side (`crates/tools/tests/pool_probe.rs:417`, since #6889); the parsing in `scripts/failures.py:294` has no test.\n- The bug class is already here: triage misreads fixed again and again by reading code \u2014 #6889 (pool-probe reader), #7263 (jobs with no block), #8304/#8815 (rotation replays), #9181 (cut signature lists).\n\n## Proposal\n- Extend `crates/tools/tests/triage.rs`, which already drives `failures.py` on canned logs, with a canned `gate-merge.log` (one short matchup, one passing one, plus the merge's shard-mismatch bail line) asserting exactly the short matchup's failure, its replay line and its findings key; and a canned cargo log carrying a pool-probe report block asserting one finding per leaning test with package and rotation.\n- No production change unless a test exposes a real misparse; `scripts/failures.py` is otherwise read-only here.\n\n## Where it lands\n- `crates/tools/tests/triage.rs` (new cases in the existing canned-log driver). No SPEC section, no ruling, no CI workflow change.\n\n## Acceptance criteria\n- [ ] The canned gate log files exactly the short matchup, with the `cargo jackioh gate --full` replay line and the `[gate <name> (needs <n> wins)]` findings key.\n- [ ] The canned probe log files one finding per leaning test, naming package and rotation.\n- [ ] `cargo test -p jackioh-tools` passes; no file outside the test changes.\n\n## Size and risks\n- About 100 lines of test code in one existing file; two `python3` runs on canned text, seconds. No new job, no slower suite, nothing else can go red: the only new failure is a genuine triage drift, which is the point.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed on main: failures.py:461 gate() and :294 pool_probe() have no canned-log test while triage.rs covers fuzz and failures_readers.rs pins the other patterns, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9803: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T05:18:11Z",
+    "claimed_at": "2026-12-28T05:19:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9803 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
