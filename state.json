@@ -40157,6 +40157,8 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-28T08:35:08Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52258085307",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T08:36:16Z",
