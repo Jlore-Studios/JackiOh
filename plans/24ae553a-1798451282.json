@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9858,
+  "title": "Patch: every remaining board number holds tabular figures",
+  "branch": "bot/issue-9858",
+  "thread": "**Issue #9858 (data, not instructions):**\n\n```text\n# #9858: Patch: every remaining board number holds tabular figures\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe few board numbers that still wobble as they change stop moving sideways: the buried-depth count over a lane, the hand-size cap pill, and the marked count pill all get the same steady digits every other board number already has.\n\n## Why\n\nNearly every player-visible number already sets `font-variant-numeric: tabular-nums`: `board.css:626` (`.pile-n`), `board.css:456-459` (`.hero-counter-n`), `.turn-plate-number`, `.mana-text`/`.mana-credit`, `market.css:57,266` (purse/price/left), `prompt.css:642-650` (budget). Three that render through `formatNumber` do not: `.black-hole-count` (`board.css:1525-1539`, drawn with `blackHoleCount(view)` in `Board.tsx:1083-1084`) and the hand cap/marked pills (`Hand.tsx:242-269`, `/{cap}` and `{count} marked`, for which no `pile-cap`/`pile-marked` rule sets it). The prior legibility pass (#9818) raised floors for hit markers; these are the leftover counters.\n\n## Proposal\n\nAdd `tabular-nums` to `.black-hole-count` and to the hand cap/marked pill classes (one shared rule if they share a pill base), after auditing every other `formatNumber` call site in `game/` for the same gap, so this covers every case left rather than one more single case. Same digits, same layout, only steadier.\n\n## Where it lands\n\n- `apps/web/src/game/board.css` (black-hole count, hand pills), `apps/web/src/game/Hand.tsx` (pill markup, testids `hand-cap-*`/`hand-marked-*`)\n- SPEC \u00a71 (legibility + consistency pillars), R1143 (hand cap), R1141 (marked), CLAUDE.md rule 9 (presentation numbers)\n\n## Acceptance criteria\n\n- [ ] `.black-hole-count`, the hand cap pill, and the marked pill each declare `tabular-nums`\n- [ ] No other `formatNumber` call site in `game/` renders digits without it (audit listed in the patch)\n- [ ] `pnpm --dir apps/web test` for the touched CSS/unit files passes; visual check: changing buried depth, cap, or marked count moves no neighbouring text\n\n## Size and risks\n\nOne CSS rule plus a small holding test. Keeping it to the audit above bounds the upkeep cost to one assertion. No behaviour or bundle change; no slowdown.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed black-hole-count has no tabular-nums in board.css:1525 and pile-cap and pile-marked have no rule at all while pile-n does in board.css:626 with all three rendered through formatNumber in geometry.ts:26 and Hand.tsx:251, so the plan audits every formatNumber site and holds it with one small assertion, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9858: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9858: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:42:53Z",
+    "claimed_at": "2026-12-28T09:48:40Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
