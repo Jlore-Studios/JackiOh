@@ -64632,6 +64632,10 @@
       "9798": {
         "at": "2026-12-28T04:54:14Z",
         "why": "Confirmed downloadFile clicks a detached anchor (download.ts:74-83) shared by all three save paths, with no attachment test; one attach-click-remove fixes every caller."
+      },
+      "9799": {
+        "at": "2026-12-28T04:54:20Z",
+        "why": "Confirmed the director cuts only the intro on result, hand-over and dynamic-off (musicDirector.ts:146,162,202) while stopSting exists and board-leave already cuts both."
       }
     },
     "auto_approved": [
