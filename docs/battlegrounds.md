@@ -281,12 +281,10 @@ Opening production is a part of its own, and it waits for the owner's word. It i
    `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
 4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
 
-Before it, on staging: measure the server's real delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts. The load
-test ran on guesses, and a ranked game's end is some 300 round trips one after another (R9258005), which its last two players
-wait out before they see their places: 1.0 s at 3 ms, 4.1 s at 12 ms, and 6.7 s at the 22 ms that a boot of production's old database
-came to at most. If the measured delay times 300 is over 2 s, fewer round trips come before the opening: in the transaction that ends the
-game (`crates/server/src/battlegrounds/records.rs`), one statement of many rows for the ratings, the statistics and the pay each, in place
-of one statement a row.
+The server's delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts, was measured on 2026-12-28: 28 to
+59 ms over five starts of staging and 15 ms at one start of production. A ranked game's last two players see their places once its end is
+saved, which is 12 round trips, up to 21 on a connection that has not saved one yet and two to four more for every 25th game (R10009000). The load test
+measured 0.7 s at 30 ms and 1.3 s at 60 ms. It was 150 to 270 round trips before issue #10009, some 9 to 16 s at 59 ms.
 
 ## BG18. The parts
 
@@ -295,7 +293,7 @@ them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
 
 ## BG20. Parity with All random and Best of 1
 

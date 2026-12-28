@@ -233,7 +233,7 @@
   background: var(--bg-raised);
   color: var(--text);
   font-size: inherit;
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
   transform-origin: 22px 100%;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--pal-black) 45%, transparent);
   animation: emote-bubble var(--emote-hold, 2s) ease-out both;
@@ -556,7 +556,7 @@
 .portrait-name {
   font-size: var(--type-xs-em);
   text-align: center;
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .portrait-preview-toggle {

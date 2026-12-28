@@ -722,7 +722,7 @@
   font-family: var(--font-display);
   font-size: clamp(var(--type-3xl), min(7vw, 12vh), var(--type-6xl));
   font-weight: var(--weight-black);
-  line-height: 1.05;
+  line-height: max(1.05, var(--line-floor, 0));
   white-space: nowrap;
   animation: fx-banner-in var(--fx-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -941,7 +941,7 @@
   font-family: var(--font-display);
   font-size: clamp(var(--type-5xl), min(14vw, 24vh), var(--type-7xl));
   font-weight: var(--weight-black);
-  line-height: 1;
+  line-height: max(1, var(--line-floor, 0));
   white-space: nowrap;
   background: linear-gradient(
     180deg,
@@ -1530,7 +1530,7 @@
     transform: translateY(0);
   }
   to {
-    transform: translateY(calc(var(--fx-steps, 0) * -1.3em));
+    transform: translateY(calc(var(--fx-steps, 0) * -1em * max(1.3, var(--line-floor, 0))));
   }
 }
 
@@ -1571,7 +1571,7 @@
   font-family: var(--font-display);
   font-size: clamp(var(--type-sm), min(3.4vw, 5vh), var(--type-4xl));
   font-weight: var(--weight-heavy);
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
   animation: fx-chaos-in var(--fx-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -1585,7 +1585,7 @@
   position: relative;
   width: 100%;
   min-width: min(22em, 90vw);
-  height: 1.3em;
+  height: calc(1em * max(1.3, var(--line-floor, 0)));
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: linear-gradient(180deg, color-mix(in srgb, var(--pal-black) 55%, transparent), color-mix(in srgb, var(--pal-white) 6%, transparent) 50%, color-mix(in srgb, var(--pal-black) 55%, transparent));
@@ -1611,7 +1611,7 @@
 
 .fx-chaos-cell {
   display: block;
-  height: 1.3em;
+  height: calc(1em * max(1.3, var(--line-floor, 0)));
   padding: 0 0.6em;
   overflow: hidden;
   color: var(--fx-steel);
@@ -1744,7 +1744,7 @@
   font-family: var(--font-display);
   font-weight: var(--weight-heavy);
   font-size: clamp(var(--type-md), 3.4vw, var(--type-3xl));
-  line-height: 1.3;
+  line-height: max(1.3, var(--line-floor, 0));
   animation: fx-roll-in var(--fx-ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -12215,7 +12215,7 @@
   font-family: var(--font-display);
   font-weight: var(--weight-black);
   font-size: clamp(var(--type-xl), 5vmin, var(--type-3xl));
-  line-height: 1.1;
+  line-height: max(1.1, var(--line-floor, 0));
   color: var(--fx-white);
   -webkit-text-stroke: 1px var(--fx-ink);
   text-shadow: 0 0 16px var(--fx-tint-glow);
