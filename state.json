@@ -68725,6 +68725,10 @@
       "9905": {
         "at": "2026-12-28T12:20:41Z",
         "why": "DeckBuilder's CardBrowser at DeckBuilder.tsx:128 passes no virtual while DeckEditor.tsx:526 and almanac.tsx:200 do, so PoolGrid.tsx:380 sends the dungeon pool to StagedPool, which mounts every unlocked card at once."
+      },
+      "9906": {
+        "at": "2026-12-28T12:20:47Z",
+        "why": "Marketplace.tsx:152-156 draws the greyed-Buy reason in-flow inside a tile of the grid at market.css:269-278, so on the two-per-row phone layout at market.css:381-382 a shown reason stretches its row, while words, timing and role=status stay pinned by Marketplace.test.tsx:107-183."
       }
     },
     "auto_approved": [
