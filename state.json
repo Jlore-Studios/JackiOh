@@ -38236,7 +38236,7 @@
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-28T05:25:17Z",
+      "queued_at": "2026-12-28T05:46:35Z",
       "review_floor": "strong",
       "run_id": "52231593228",
       "runs_on": "ubuntu-latest",
