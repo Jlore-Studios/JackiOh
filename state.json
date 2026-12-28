@@ -36838,6 +36838,13 @@
     "9764": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T02:52:10Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: single-component web UI change, no engine rules, no AI, no cross-crate design, no migration, four files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
