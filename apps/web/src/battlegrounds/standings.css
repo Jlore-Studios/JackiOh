@@ -216,6 +216,11 @@
     font-size: var(--type-xs);
   }
 
+  .bg-screen .bg-standing[data-out="true"] .bg-standing__press {
+    padding-inline-start: var(--space-1);
+    gap: 0;
+  }
+
   .bg-standing__plus {
     display: none;
   }
