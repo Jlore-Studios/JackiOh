@@ -40011,13 +40011,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "approvals": [
+          "claude"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "b51854a7f4fdd9726aad4318d0ecba1cae6d3e9b",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "52338276919",
+            "tier": "strong"
+          }
+        ],
+        "sha": "4d9a74ed4a6f9cddf13d77e35958b30b281083f2",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9844": {
