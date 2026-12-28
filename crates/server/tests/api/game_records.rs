@@ -408,6 +408,45 @@ mod live_game_records {
 
         assert!(refile_live_game(&h.app, MATCH_ID).await.is_none());
         assert_eq!(logs.count("game.record.unfinished"), 1);
+        assert_eq!(logs.count("game.record.rules_changed"), 0);
+        let reports = h.app.bug_reports.recorded();
+        assert_eq!(reports.len(), 1, "{reports:?}");
+        assert!(reports[0].title.contains("(FinishedLog/"), "{}", reports[0].title);
+    }
+
+    /// R9985000: rules changed since an earlier version may refuse its log by design, so that is no bug.
+    #[tokio::test(start_paused = true)]
+    async fn r9985000_an_earlier_versions_log_that_misses_its_result_is_logged_and_files_nothing() {
+        let (logs, _guard) = log_lines();
+        jackioh_cards::register_all();
+        register_shipped(vec![ShippedCatalog::new(
+            STARTED_ON,
+            jackioh_cards::CATALOG.clone(),
+            IndexMap::new(),
+        )]);
+        let mut h = live_match_on(Some("bo1"), Some(STARTED_ON)).await;
+        play_to_concession(&mut h).await;
+        let result = q!(h.app, results_get_by_match(MATCH_ID)).map(|result| to_json(&result));
+        assert!(result.is_some());
+        {
+            let mut data = fake_lock(&h.app).await;
+            data.tables.game_records.clear();
+            // The concession that ended the game becomes an attack the engine refuses.
+            let last = data.tables.match_actions.last_mut().expect("the concession's row");
+            last.action = from(json!({
+                "type": "attack", "attackerId": "no-such-card", "targetId": "hero-p1",
+                "playerId": "p2", "nonce": last.action.nonce,
+            }));
+        }
+
+        assert!(refile_live_game(&h.app, MATCH_ID).await.is_none());
+        clear_overrides();
+        assert_eq!(game_records(&h.app).await, json!([]));
+        assert_eq!(logs.count("game.record.rules_changed"), 1);
+        assert_eq!(logs.count("game.record.unfinished"), 0);
+        assert!(h.app.bug_reports.recorded().is_empty(), "{:?}", h.app.bug_reports.recorded());
+        let after = q!(h.app, results_get_by_match(MATCH_ID)).map(|result| to_json(&result));
+        assert_eq!(after, result, "its result stands");
     }
 
     #[tokio::test(start_paused = true)]

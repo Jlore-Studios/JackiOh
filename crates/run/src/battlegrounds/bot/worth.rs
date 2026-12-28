@@ -227,7 +227,7 @@ impl Bot<'_> {
 
     /// What its copies already owned add to one more: a pair is a promise, the last copy a Radiant Unit and its find.
     pub(super) fn matched(&self, card: &BgCardView) -> i32 {
-        let Some(unit) = self.unit(card).filter(|_| !card.radiant && !card.created) else {
+        let Some(unit) = self.unit(card).filter(|_| !card.radiant) else {
             return 0;
         };
         let copies = self
@@ -235,7 +235,7 @@ impl Bot<'_> {
             .hand
             .iter()
             .chain(self.units())
-            .filter(|held| held.id == card.id && held.uid != card.uid && !held.radiant && !held.created)
+            .filter(|held| held.id == card.id && held.uid != card.uid && !held.radiant)
             .count();
         let need = self
             .passives()

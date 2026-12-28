@@ -3,18 +3,26 @@
 //! (`exileBoard`, R3539002: no Death, no graveyard); then one card is drawn from the Terminus pool, every
 //! shipped Terminus card, tokens included (R3552001, R380, R382), through the generator, so never this card
 //! (R387) and R673's Glitch odds apply. Radiant adds it Radiant. It is added even if the exile left nothing.
+//! It costs its declared `setCost`, (0) (R9981000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-081";
 
+/// R9981000: the added card's cost, `None` (its printed one) under a definition from before #9981, which
+/// declares no `setCost` (R767000).
+fn set_cost(ctx: &EffectContext<'_>) -> Option<i32> {
+    jackioh_engine::params::param_decl_of(ctx.state, ID, "setCost").map(|_| param(ctx, "setCost"))
+}
+
 fn doomsayer(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![
                 exile_board(json_as(json!({}))),
                 add_random_from_catalog(json_as(json!({
                     "query": crate::query::terminus_cards(),
+                    "costOverride": set_cost(ctx),
                     "radiant": radiant,
                 }))),
             ]
@@ -65,6 +73,34 @@ mod tests {
             .into_iter()
             .filter(|card| card.def_id != "core-005")
             .collect()
+    }
+
+    /// R767000: a replay from before #9981 adds the card at its printed cost.
+    #[test]
+    fn r9981000_a_replay_from_before_leaves_the_cards_cost_alone() {
+        crate::register_all();
+        let shipped = crate::shipped_catalog("v0.10.0").expect("v0.10.0 is carried");
+        for radiant in [false, true] {
+            let mut s = game("doomsayer-before", radiant);
+            jackioh_engine::with_shipped(Some(shipped), || next_turn_of(&mut s, P1));
+            let made = added(&s);
+            assert_eq!(made.len(), 1);
+            assert_eq!((made[0].cost_override, made[0].radiant), (None, radiant));
+            assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()));
+        }
+    }
+
+    #[test]
+    fn r9981000_the_terminus_card_costs_0_on_both_faces() {
+        for radiant in [false, true] {
+            for n in 0..6 {
+                let mut s = game(&format!("doomsayer-cost-{n}"), radiant);
+                next_turn_of(&mut s, P1);
+                let made = added(&s);
+                assert_eq!(made.len(), 1);
+                assert_eq!(cost_now(s.state(), &made[0]), 0, "{}", made[0].def_id);
+            }
+        }
     }
 
     mod base {

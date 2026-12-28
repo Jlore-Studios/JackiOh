@@ -264,7 +264,86 @@ export function relaySocket(
   return outer;
 }
 
-/** Counts `answer` open until its socket closes, its body ends, or its client aborts. */
+/**
+ * #10000: the longest an answer waits for its reader to ask for the next piece. The object is not always
+ * told that a client hung up: the answer is then neither read on nor cancelled, and the library's count of
+ * it would keep the server, and the database behind it, awake until the next restart.
+ */
+export const ANSWER_STALL_MS = 60_000;
+
+/**
+ * #10000: `body`, piece by piece as its reader asks, calling `end` once it is over: read to its end, failed,
+ * cancelled, its client gone, or unread for `ANSWER_STALL_MS`. The last three cancel `body` too, which gives
+ * the library's own count back. The wait runs only between asks, so a slow server is never a stall.
+ */
+function untilUnread(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal | null,
+  end: () => void,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  let stall: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  let giveUp = (_why: string): void => undefined;
+  const hangUp = (): void => {
+    giveUp("the client hung up");
+  };
+  const wait = (): void => {
+    stall = setTimeout(() => {
+      giveUp("the answer was left unread");
+    }, ANSWER_STALL_MS);
+  };
+  const settle = (): void => {
+    over = true;
+    clearTimeout(stall);
+    signal?.removeEventListener("abort", hangUp);
+    end();
+  };
+  return new ReadableStream<Uint8Array>(
+    {
+      start(controller) {
+        giveUp = (why) => {
+          const reason = new Error(why);
+          settle();
+          controller.error(reason);
+          // A body that has already failed gave its count back itself.
+          reader.cancel(reason).catch(() => undefined);
+        };
+        if (signal?.aborted === true) {
+          hangUp();
+          return;
+        }
+        signal?.addEventListener("abort", hangUp, { once: true });
+        wait();
+      },
+      async pull(controller) {
+        clearTimeout(stall);
+        try {
+          const { done, value } = await reader.read();
+          if (over) return;
+          if (done) {
+            settle();
+            controller.close();
+            return;
+          }
+          controller.enqueue(value);
+          wait();
+        } catch (error) {
+          settle();
+          throw error;
+        }
+      },
+      async cancel(reason) {
+        settle();
+        await reader.cancel(reason);
+      },
+    },
+    // Nothing is read ahead: an ask is the reader's own.
+    { highWaterMark: 0 },
+  );
+}
+
+/** Counts `answer` open until its socket closes or its body is over (`untilUnread`). */
 export function track(
   activity: Activity,
   id: number,
@@ -287,14 +366,9 @@ export function track(
     );
     return runtime.answer(answer.status, outer, answer.headers);
   }
-  // A client that hung up never reads the rest; its count is given back now.
-  if (signal?.aborted === true) end();
-  signal?.addEventListener("abort", end, { once: true });
   if (answer.body === null) {
     end();
     return answer;
   }
-  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
-  answer.body.pipeTo(writable).then(end, end);
-  return new Response(readable, answer);
+  return new Response(untilUnread(answer.body, signal, end), answer);
 }

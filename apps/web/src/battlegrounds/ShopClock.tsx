@@ -21,6 +21,9 @@ export function ShopClock({ deadline }: { deadline: number | null }): ReactEleme
       data-testid={bgTestid.clock}
       data-urgent={left <= CLOCK_URGENT_SECONDS * 1000 ? "true" : undefined}
     >
+      <span className="bg-clock__label" aria-hidden="true">
+        {t("Time left")}
+      </span>{" "}
       {formatClock(left)}
     </span>
   );
