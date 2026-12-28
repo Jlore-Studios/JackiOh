@@ -2326,6 +2326,20 @@ pub struct GameState {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub views: crate::views::StillViews,
+    /// R9665000: this is a search's world (`reduce_unpiloted`), where a ranking dry-runs a sample of its pool.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub searched: SearchedWorld,
+}
+
+/// R9665000's mark; like the other derived fields, equality ignores it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SearchedWorld(pub bool);
+
+impl PartialEq for SearchedWorld {
+    fn eq(&self, _other: &SearchedWorld) -> bool {
+        true
+    }
 }
 
 /// R676: what a Glitch reset deals again — `create_game`'s decks, dealt seats and deck marks (R2702000).
@@ -3561,6 +3575,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         fused_scripts: crate::scripts::FusedScripts::default(),
         texts: crate::texts::GameTexts::default(),
         views: crate::views::StillViews::default(),
+        searched: SearchedWorld::default(),
     };
 
     // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids

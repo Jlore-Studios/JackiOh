@@ -7,11 +7,10 @@ use std::cmp::Ordering;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use crate::layers::AuraTable;
 use crate::prelude::json_as;
 use crate::script::Effect;
 use crate::state::{CardInstance, GameState};
-use crate::subsystems::scorer::{Scored, ScorerOptions, dry_run_base, perfect_pool, score_def_in};
+use crate::subsystems::scorer::{Scored, ScorerOptions, dry_run_base, perfect_pool, score_pool};
 use crate::wire::{PlayerId, Zone};
 
 /// `rank_perfect_hand`'s options.
@@ -43,18 +42,12 @@ pub fn rank_perfect_hand(
     viewer: PlayerId,
     options: RankPerfectHandOptions,
 ) -> Vec<Scored> {
-    let mut base = dry_run_base(state, viewer);
     let pool = perfect_pool(Some(state), options.self_def_id.as_deref());
     let radiant = options.radiant == Some(true);
     let scorer_options = ScorerOptions {
         radiant: Some(radiant),
     };
-    // #892: one aura table.
-    let auras = AuraTable::lazy(state);
-    let mut ranked: Vec<Scored> = pool
-        .into_iter()
-        .map(|def| score_def_in(&auras, viewer, def, &scorer_options, base.as_mut()))
-        .collect();
+    let mut ranked = score_pool(state, viewer, &scorer_options, &pool);
     // NaN ties; ties go by id.
     ranked.sort_by(|a, b| match b.score.partial_cmp(&a.score) {
         Some(Ordering::Equal) | None => a.def.id.cmp(&b.def.id),
@@ -64,21 +57,34 @@ pub fn rank_perfect_hand(
 }
 
 /// R7407000: `rank_perfect_hand`, the cards playable after a Refresh (R364) first; off main, as ranked.
+/// Its top `count` cards: once as many are playable, no other is tried.
 pub fn deal_perfect_hand(
     state: &GameState,
     viewer: PlayerId,
     options: RankPerfectHandOptions,
+    count: usize,
 ) -> Vec<Scored> {
     let radiant = options.radiant == Some(true);
-    let ranked = rank_perfect_hand(state, viewer, options);
+    let mut ranked = rank_perfect_hand(state, viewer, options);
     let Some(mut refreshed) = dry_run_base(state, viewer) else {
+        ranked.truncate(count);
         return ranked;
     };
     crate::mana::refresh_some_mana(&mut refreshed.players[viewer], i32::MAX);
-    let (mut playable, dead): (Vec<Scored>, Vec<Scored>) = ranked
-        .into_iter()
-        .partition(|scored| playable_now(&mut refreshed, viewer, &scored.def.id, radiant));
+    let mut playable: Vec<Scored> = Vec::new();
+    let mut dead: Vec<Scored> = Vec::new();
+    for scored in ranked {
+        if playable.len() == count {
+            break;
+        }
+        if playable_now(&mut refreshed, viewer, &scored.def.id, radiant) {
+            playable.push(scored);
+        } else {
+            dead.push(scored);
+        }
+    }
     playable.extend(dead);
+    playable.truncate(count);
     playable
 }
 
@@ -110,7 +116,7 @@ pub fn replace_hand_with_perfect(args: ReplaceHandWithPerfectArgs) -> Effect {
             self_def_id,
         };
         let picks = if args.playable_first == Some(true) {
-            deal_perfect_hand(ctx.sink.state, ctx.controller, options)
+            deal_perfect_hand(ctx.sink.state, ctx.controller, options, hand.len())
         } else {
             rank_perfect_hand(ctx.sink.state, ctx.controller, options)
         };
