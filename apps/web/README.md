@@ -355,7 +355,7 @@ game's paid result, which `announceWallet()` with no balance calls; it also has 
 
 A move between two menus cross-fades (R2117000): `net/navigate.ts`'s `showMove` runs it inside `document.startViewTransition`, the render flushed with `flushSync`. A move into or out of a board's route (`isBoardPath`), off a board on screen, within one screen, under Reduce motion (`settings/motion.ts`) or without the API is drawn at once; a move the leave guard holds (R1754000) waits for it.
 
-A tab left open across a deploy loads the next build on its next menu move (R4605000): the build writes `dist/version.json` naming its entry script, the tab checks it when it wakes (at most once per `UPDATE_CHECK_MIN_MS`), and with an update waiting the move is a full page load to the target instead — the cross-fade above is skipped and the tab-memory read cache starts empty, one extra read per screen once. Never over a board: moves stay in place until it is gone. A screen that still fails on a stale chunk reloads once by itself, bounded by a `sessionStorage` key per entry, and so does a puzzle of a catalog version the build does not carry (R9308000): both ask `claimUpdateReload` (`net/update.ts`).
+A tab left open across a deploy loads the next build on its next menu move (R4605000): the build writes `dist/version.json` naming its entry script, the tab checks it when it wakes (at most once per `UPDATE_CHECK_MIN_MS`), and with an update waiting the move is a full page load to the target instead — the cross-fade above is skipped and the tab-memory read cache starts empty, one extra read per screen once. Never over a board: moves stay in place until it is gone. A screen that still fails on a stale chunk reloads once by itself, bounded by a `sessionStorage` key per entry, and so does a puzzle of a catalog version the build does not carry (R9308000): both ask `claimUpdateReload` (`net/update.ts`). So does the practice host when its worker never loads (R9589000): it holds its requests while the deployed version is read, and a stopped screen of practice or of a fight offers Reload beside Try again.
 
 An `<a>` to a screen of the app (`href={paths.…}` or an address starting with `/`) carries `onClick={followInApp(…)}` (`routes/nav.tsx`), which moves in place and leaves a modified or middle click to the browser, or opens a new tab (`target="_blank"`); a bare one reloads the site, emptying the read cache and reloading the engine. `src/in-app-links.test.ts` holds it, with the links that load the page on purpose (`FULL_LOADS`) and why.
 
@@ -1451,13 +1451,15 @@ src/practice/
                       caps, the public catalog, a preset's cards and a lesson's decks put into the config)
   practice.worker.ts  the worker entry: driver.handle per message
   host.ts             a module Worker in a browser, the in-thread driver in jsdom; one answer per
-                      request, strictly in order
+                      request, strictly in order; a worker that never loaded on an outdated build
+                      reloads the page (R9589000)
   controller.ts       one request in flight, and the pacing loop that plays the AI's turn one
                       visible action at a time (think indicator, gaps from config.ts)
   aiTable.ts          the hooks that pace the AI at a table (controller state, board busy, the voice and
                       showcase holds), shared by the route, a dungeon fight's screen and an Infinite Assault fight's screen
   FightStages.tsx     the screens around a dungeon fight's and an Infinite Assault fight's board: the shell, the
-                      no-setup, stopped and shuffling stages and the board's Menu, each screen passing its test ids
+                      no-setup, stopped (Try again, Reload) and shuffling stages and the board's Menu, each
+                      screen passing its test ids
   savedDecks.ts       `useSavedDecks`: the one loader of the saved decks the route's and the Assault's deck pickers
                       offer, each with its portrait and board cosmetics (R9486000)
                       (a puzzle config, R8355000, rides the same driver: built from its position, no save,

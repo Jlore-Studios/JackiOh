@@ -8,8 +8,10 @@ export const fightTestid = {
   loading: "dungeon-fight-loading",
   /** The worker refused the game or failed; role="alert". */
   failed: "dungeon-fight-failed",
-  /** Deals the fight again from its seed. */
+  /** A new worker: the fight dealt again from its seed, or resumed after one that never loaded (R9589000). */
   retry: "dungeon-fight-retry",
+  /** R9589000: reloads the page, on the stopped screen. */
+  reload: "dungeon-fight-reload",
   noSetup: "dungeon-fight-no-setup",
   /** B22 */
   enemy: "dungeon-fight-enemy",

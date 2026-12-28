@@ -1,7 +1,7 @@
 // R4582000–R4582002 (#4582), R5125000 (#5125): an Infinite Assault fight's screen, with a mocked
 // `assaultFightSetup`, a scripted worker as in `routes/practice.test.tsx`, and `onAction` recording.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -13,7 +13,10 @@ import { cosmeticsOf, resetCosmeticsForTests, writeCosmetics, type CosmeticKind 
 import { paths } from "../../net/navigate.ts";
 import { resetLocaleForTests } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
-import { at } from "../../test/stubServer.ts";
+import { settle } from "../../test/settle.ts";
+import { at, must } from "../../test/stubServer.ts";
+import { reloadPage } from "../../net/update.ts";
+import { practiceWorkers, requestsOf, stubDeployedBuild } from "../../test/practiceWorker.ts";
 
 import { PRACTICE_PACING_FAST, type PracticePacing } from "../../practice/config.ts";
 import type { PracticeHost } from "../../practice/host.ts";
@@ -55,6 +58,11 @@ const LEVEL: AssaultLevel = {
   marks: [],
   handicap: { deckSize: 1, manaBonus: 0, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0, heroHealth: 30 },
 };
+
+vi.mock("../../net/update.ts", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  reloadPage: vi.fn(),
+}));
 
 const SETUP: AssaultFightSetup = {
   seed: "ASSAULTSED-1-3",
@@ -219,6 +227,7 @@ function concedeOnBoard(): void {
 }
 
 beforeEach(() => {
+  vi.mocked(reloadPage).mockClear();
   plan.setup = SETUP;
   plan.asked = [];
   vi.stubGlobal(
@@ -841,5 +850,86 @@ describe("R9486000 a Tower fight wears the saved deck's portrait and looks", () 
     await waitFor(() => {
       expect(heroPortraits()).toEqual(drawn);
     });
+  });
+});
+
+/** #9589: the screen on its own host, whose practice worker the test drives. */
+function renderOnWorkers(): ReturnType<typeof practiceWorkers> {
+  const workers = practiceWorkers();
+  render(<AssaultFightScreen state={STATE} day={DAY} onAction={vi.fn()} onHold={vi.fn()} pacing={PRACTICE_PACING_FAST} />);
+  return workers;
+}
+
+function started(id: number): PracticeResponse {
+  return { id, type: "started", snapshot: snapshotFor(), defs: {}, aiSeat: "p2" };
+}
+
+describe("R9589000 a fight whose worker never loaded", () => {
+  it("R9589000 on an outdated build the fight reloads once, and its worker is never sent a start", async () => {
+    stubDeployedBuild("stale");
+    const workers = renderOnWorkers();
+    const worker = must(workers()[0], "worker 0");
+    act(() => {
+      worker.fail();
+    });
+    await waitFor(() => {
+      expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+    await settle({ ticks: 10 });
+
+    expect(requestsOf(worker).map((request) => request.type)).toEqual(["resume"]);
+    expect(screen.getByTestId(assaultFightTestid.loading)).toBeInTheDocument();
+    expect(screen.queryByTestId(assaultFightTestid.failed)).toBeNull();
+  });
+
+  it("R9589000 after a worker that never loaded, Try again makes a new worker and resumes the kept fight", async () => {
+    stubDeployedBuild("current");
+    const workers = renderOnWorkers();
+    act(() => {
+      must(workers()[0], "worker 0").fail();
+    });
+    expect(await screen.findByTestId(assaultFightTestid.failed)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(assaultFightTestid.retry));
+    expect(workers()).toHaveLength(2);
+    const next = must(workers()[1], "worker 1");
+    const [resume] = requestsOf(next);
+    expect(resume?.type).toBe("resume");
+    act(() => {
+      next.answer(started(resume?.id ?? 0));
+    });
+    await screen.findByTestId(assaultFightTestid.screen);
+    expect(requestsOf(next).map((request) => request.type), "the kept fight is not dealt over").toEqual(["resume"]);
+  });
+
+  it("R9589000 a fresh deal whose worker never loaded is dealt fresh again", async () => {
+    stubDeployedBuild("current");
+    const workers = renderOnWorkers();
+    const first = must(workers()[0], "worker 0");
+    // No save folds, and the deal that follows fails.
+    for (const message of ["no practice game is saved on this device", "the fight could not be dealt"]) {
+      await act(async () => {
+        first.answer({ id: requestsOf(first).at(-1)?.id, type: "failed", message });
+        await Promise.resolve();
+      });
+      await settle({ ticks: 10 });
+    }
+    fireEvent.click(await screen.findByTestId(assaultFightTestid.retry));
+    act(() => {
+      must(workers()[1], "worker 1").fail();
+    });
+    fireEvent.click(await screen.findByTestId(assaultFightTestid.retry));
+
+    expect(workers()).toHaveLength(3);
+    expect(requestsOf(must(workers()[2], "worker 2")).map((request) => request.type)).toEqual(["start"]);
+  });
+
+  it("R9589000 the stopped screen offers Reload, which reloads the page", async () => {
+    renderFight(fightHost([], "failed", 1), vi.fn());
+    expect(await screen.findByTestId(assaultFightTestid.failed)).toBeInTheDocument();
+    expect(reloadPage).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(assaultFightTestid.reload));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 });

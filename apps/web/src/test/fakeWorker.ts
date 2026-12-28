@@ -1,4 +1,5 @@
-// A `Worker` a test drives by hand, for `net/steadyInterval.ts` (R8986000): jsdom has none. `fakeWorkers`
+// A `Worker` a test drives by hand, for `net/steadyInterval.ts` (R8986000) and the practice host
+// (R9589000): jsdom has none. `fakeWorkers`
 // stubs the global and keeps every worker made, newest last: what each was told, whether it was ended, and
 // ticks or a failure on demand. The test restores the global with `vi.unstubAllGlobals()`.
 
@@ -48,6 +49,16 @@ export class FakeWorker {
   tick(): void {
     if (this.terminated) return;
     for (const id of this.waits().keys()) this.deliver(id);
+  }
+
+  /** What it was told, for a worker that speaks another protocol (practice's). */
+  told(): readonly unknown[] {
+    return this.posted;
+  }
+
+  /** One message of that protocol, from the worker. */
+  answer(data: unknown): void {
+    (this.onmessage as ((event: { data: unknown }) => void) | null)?.({ data });
   }
 
   /** The `error` event of a worker that could not load or threw; returns it, for its `defaultPrevented`. */
