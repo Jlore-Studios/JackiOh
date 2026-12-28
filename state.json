@@ -38522,6 +38522,8 @@
       }
     },
     "9808": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T04:32:39Z",
@@ -38535,8 +38537,11 @@
         "trail": "- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p,pairs):\\n t=open(p,encoding='utf8').read()\\n for a,b in pairs:\\n assert t.count(a)==1,(p,a,t.count(a)); t=t.replace(a,b)\\n open(p,'w',encoding\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-cards -- c007_the_greatest_heist r9722000 > /tmp/t.log 2>&1; echo \\\"exit $?\\\" >> /tmp/t.log)\", \"timeout\": 3000000, \"run_in_background\": true}\n- Bash: {\"command\": \"for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do CARGO_TARGET_DIR=target cargo run -q --release -p jackioh-tools -- $c 2>&1 | tail -4; done\", \"timeout\":\u2026\n- Bash: {\"command\": \"tail -5 /tmp/t.log; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9795/95404b15-6a01-4468-84fd-ceaeb3dc6cf7/tasks/bgrd585y8.output; nproc; uptime; ls apps/web/src/wasm/pkg 2>/de\u2026\n- said: Both Rust builds are still compiling. The i18n test can run alongside them, called directly so it doesn't trigger a third Rust build.\n- Bash: {\"command\": \"grep -n '\\\"pretest\\\"\\\\|\\\"test\\\"' apps/web/package.json; cd apps/web && timeout 300 pnpm exec vitest run src/i18n/i18n.test.ts 2>&1 | tail -25\", \"timeout\": 320000}\n- said: The i18n test needs the WASM build. One of the running compiles already holds 8.8 GB, over half the memory, so I'll start the WASM build only after those two finish.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9795; for i in $(seq 58); do grep -q '^exit' /tmp/t.log && break; sleep 10; done; tail -30 /tmp/t.log; cat /tmp/claude-1001/-home-runner-work--temp-w\u2026\n- said: The new test and the R9722000 table pass, and so do the four tool checks. Next are clippy and the web test, both in the background and side by side now that memory is free.\n- Bash: {\"command\": \"cargo clippy -p jackioh-cards --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"exit $?\\\" >> /tmp/clippy.log\", \"timeout\": 2400000, \"run_in_background\": true}\n- Bash: {\"command\": \"pnpm --dir apps/web test src/i18n/i18n.test.ts > /tmp/web.log 2>&1; echo \\\"exit $?\\\" >> /tmp/web.log\", \"timeout\": 2400000, \"run_in_background\": true}\n- Bash: {\"command\": \"echo '- cards tests (18 + 4), spec/comments/patches/catalog checks green; running clippy and web i18n test (/tmp/clippy.log, /tmp/web.log)' >> .bot-notes.md; for i in $(seq 57); do grep \u2026\n- said: The web test passes. Clippy was killed with SIGKILL, which looks like it ran out of memory while sharing the machine with the WASM build. It reported no lint, so I'm running it again on its own.\n- Bash: {\"command\": \"timeout 590 cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5; echo \\\"exit ${PIPESTATUS[0]}\\\"; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #9783 from the after-merge spot-check\"} --> The finding holds. All three kept scripts of S #7 The Greatest Heist (`script_before_5382`, `script_v0_6_9i`, `script_v0_6_9c`) share one Discover. On the Radiant face it gave a Radiant card but s\u2026"
       },
       "issue": 9795,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T05:39:53Z",
         "from_run": "52224920658",
         "gates": [
           {
@@ -38670,7 +38675,11 @@
         "source": "build",
         "until": "2026-12-28T06:08:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-28T05:38:37Z",
+      "run_id": "pending:f430adb8-1798436359",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18023739224,
@@ -38688,6 +38697,9 @@
         "provider": "claude-1",
         "run": "52224920658"
       },
+      "started_at": "2026-12-28T05:39:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38701,9 +38713,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T05:32:49Z",
+    "at": "2026-12-28T05:39:53Z",
     "url": "",
-    "what": "revise #9747 on claude-7"
+    "what": "review #9808 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T05:23:41Z",
