@@ -40116,6 +40116,13 @@
     "9846": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T09:52:22Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: about 21 files of Cypress specs, a README line and one text scan, with no engine, AI, cross-crate design or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
