@@ -1499,16 +1499,11 @@ async fn run_route(
         Some(resolved) => account_key(&resolved.profile.id),
     };
     let now = now_ms();
-    // R7858005: a token's own allowance, counted with its account's; neither is spent on a refusal.
-    if let Some(bot_key) = caller.as_ref().and_then(Caller::bot_key) {
-        for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
-            let wait = limiter.retry_after_ms(key, now);
-            if wait > 0 {
-                note_bot_refusal(app, caller.as_ref(), now);
-                return Err(refuse_rate_limited(app, path, key, now, wait));
-            }
-        }
-        app.bot_limiter.allow(&bot_key, now);
+    // R7858005: a token's own allowance, counted with its account's.
+    if let Some(resolved) = &caller
+        && let Some(bot_key) = resolved.bot_key()
+    {
+        count_bot_budgets(app, path, resolved, &bot_key, &key, now)?;
     }
     if !app.limiter.allow(&key, now) {
         // R192: the refusal says how long until the oldest counted request leaves the window.
@@ -1577,7 +1572,34 @@ fn end_unheard(hold: Option<PresenceHold>) {
     }
 }
 
-/// R7860010: a token's refused request (its budget or a scope) counts in its hour.
+/// R7858005: a token's request or upgrade against its own budget, then its account's (`account`). The
+/// first spent refuses it with that one's wait, and a refusal spends neither. Otherwise the token's own is
+/// spent here and the account's by the caller. R9757000: the token's asks are recorded, refused ones too. A
+/// refusal by its own budget counts in its hour; one by its account's only when it asked past its own
+/// allowance.
+fn count_bot_budgets(
+    app: &App,
+    path: &str,
+    caller: &Caller,
+    bot_key: &str,
+    account: &str,
+    now: i64,
+) -> Result<(), ApiError> {
+    let past_allowance = !app.bot_asked.allow(bot_key, now);
+    for (limiter, key, own) in [(&app.bot_limiter, bot_key, true), (&app.limiter, account, false)] {
+        let wait = limiter.retry_after_ms(key, now);
+        if wait > 0 {
+            if own || past_allowance {
+                note_bot_refusal(app, Some(caller), now);
+            }
+            return Err(refuse_rate_limited(app, path, key, now, wait));
+        }
+    }
+    app.bot_limiter.allow(bot_key, now);
+    Ok(())
+}
+
+/// R7860010, R9757000: counts in a token's hour a refusal that is its own (a rate limit or a scope).
 fn note_bot_refusal(app: &App, caller: Option<&Caller>, now: i64) {
     if let Some(Caller {
         via: Via::Bot { token_id, .. },
@@ -1595,14 +1617,7 @@ pub(crate) fn count_bot_upgrade(app: &App, path: &str, caller: &Caller) -> Resul
     };
     let key = account_key(&caller.profile.id);
     let now = now_ms();
-    for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
-        let wait = limiter.retry_after_ms(key, now);
-        if wait > 0 {
-            note_bot_refusal(app, Some(caller), now);
-            return Err(refuse_rate_limited(app, path, key, now, wait));
-        }
-    }
-    app.bot_limiter.allow(&bot_key, now);
+    count_bot_budgets(app, path, caller, &bot_key, &key, now)?;
     app.limiter.allow(&key, now);
     Ok(())
 }

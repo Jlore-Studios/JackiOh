@@ -1,9 +1,11 @@
 //! A bot token's conduct standing on the server (SPEC §9.14, Conduct; #7860): reassessing after a game
 //! (R7860012), what each standing admits (R7860017), a lapse's hour (R7860022), the review strike (R7860018,
 //! its moderation list in `api/admin.rs`), the owner's feed (R7860019), the standing route (R7860020) and a
-//! block's objection (R7860008). The socket's refusals are `actor/bot_token_seat.rs`'s.
+//! block's objection (R7860008), and which rate-limit refusals a token's hour counts (R9757000). The socket's
+//! refusals are `actor/bot_token_seat.rs`'s.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use serde_json::{Value, json};
 
@@ -12,19 +14,21 @@ use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::conduct::{Change, admit, hour_start, reassess};
 use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingRow, BotStandingUpdate};
+use jackioh_server::bot_api::token_hash;
 use jackioh_server::config::{
-    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES, BOT_GAME_MALFORMED_MAX,
-    BOT_GAME_REFUSED_MAX, BOT_HOUR_REFUSALS_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS,
-    BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR,
+    API_REQUESTS_PER_MINUTE, BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES,
+    BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX, BOT_HOUR_REFUSALS_MAX, BOT_REQUESTS_PER_MINUTE,
+    BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR,
 };
 use jackioh_server::db::store::MatchRow;
 use jackioh_server::notifications::store::NotificationKind;
 use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, ConductReading, ConductSignal, GameEnding};
 
-use crate::support::common::{api_expect, bot_app, bot_call, mint_bot};
+use crate::support::common::{api, api_expect, bot_app, bot_call, mint_bot};
 use crate::support::deps::{TEST_CATALOG_VERSION, record_logs};
 use crate::support::engine::fake_deck;
 use crate::support::store::{Account, account, fake_lock, from, q};
+use crate::support::test_app::API_RATE_WINDOW_MS;
 
 const PLAY: &[&str] = &["play:ranked", "account:read"];
 
@@ -524,4 +528,117 @@ async fn r9412000_a_strike_in_the_pass_that_lapses_a_suspension_writes_its_own_r
     assert_eq!((again.from, again.to, again.strikes), (BotStanding::Suspended, BotStanding::Suspended, 2));
     assert_eq!(signals(&again.reasons), vec![ConductSignal::GameMalformed]);
     assert_eq!(row_of(&b).await.reasons, again.reasons);
+}
+
+// ---- R9757000: which rate-limit refusals a token's hour counts ----
+
+/// Another of the owner's tokens, with `scopes`, and its id.
+pub(crate) async fn another_token(b: &Bench, scopes: &[&str]) -> (String, String) {
+    let token = mint_bot(&b.app, &b.owner, scopes).await;
+    let id = q!(b.app, bot_tokens_by_hash(&token_hash(&token))).expect("the minted token").id;
+    (token, id)
+}
+
+/// One request of `token`'s: its status.
+async fn ask(b: &Bench, token: &str) -> u16 {
+    bot_call(&b.app, "GET", "/api/bot/v1/me", token, json!(null), None).await.0
+}
+
+/// The refusals `token_id` has counted and not yet flushed, taken.
+pub(crate) fn refused(b: &Bench, token_id: &str) -> usize {
+    let rows = b.app.bot_tally.take(token_id);
+    usize::try_from(rows.iter().map(|row| row.refusals).sum::<i32>()).expect("a count")
+}
+
+/// The owner's browser spends what is left of the account's budget.
+pub(crate) async fn owner_spends_the_account(b: &Bench) {
+    for _ in 0..=API_REQUESTS_PER_MINUTE {
+        let (status, body) = api(&b.app, "GET", "/api/account/bots", &b.owner.token, json!(null)).await;
+        if status == 429 {
+            return;
+        }
+        assert_eq!(status, 200, "{body}");
+    }
+    panic!("the account's budget never ran out");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_an_account_refusal_inside_the_tokens_allowance_is_not_counted() {
+    let b = bench().await;
+    let (busy, _) = another_token(&b, PLAY).await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_eq!(ask(&b, &busy).await, 200);
+    }
+    owner_spends_the_account(&b).await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_eq!(ask(&b, &b.token).await, 429);
+    }
+    assert_eq!(refused(&b, &b.token_id), 0);
+    // One past its own allowance is its own, though the account's limit answers it.
+    assert_eq!(ask(&b, &b.token).await, 429);
+    assert_eq!(refused(&b, &b.token_id), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_a_token_past_its_own_allowance_has_each_refusal_counted() {
+    let b = bench().await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_eq!(ask(&b, &b.token).await, 200);
+    }
+    for _ in 0..5 {
+        assert_eq!(ask(&b, &b.token).await, 429);
+    }
+    assert_eq!(refused(&b, &b.token_id), 5);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_the_tokens_own_limiter_always_counts() {
+    let half = Duration::from_millis(u64::try_from(API_RATE_WINDOW_MS).expect("a window") / 2);
+    let past_half = half + Duration::from_millis(1);
+    let b = bench().await;
+    owner_spends_the_account(&b).await;
+    tokio::time::advance(half).await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_eq!(ask(&b, &b.token).await, 429);
+    }
+    assert_eq!(refused(&b, &b.token_id), 0);
+    // The account has room again. The window of what the token asked is still full of the refused requests,
+    // so these granted ones are not recorded in it.
+    tokio::time::advance(past_half).await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_eq!(ask(&b, &b.token).await, 200);
+    }
+    // That window is empty now, and the token's own budget is still spent.
+    tokio::time::advance(past_half).await;
+    assert_eq!(ask(&b, &b.token).await, 429);
+    assert_eq!(refused(&b, &b.token_id), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_three_tokens_flooding_together_are_each_counted() {
+    let b = bench().await;
+    let tokens =
+        [(b.token.clone(), b.token_id.clone()), another_token(&b, PLAY).await, another_token(&b, PLAY).await];
+    let over = usize::try_from(BOT_HOUR_REFUSALS_MAX).expect("a max");
+    let mut granted = [0_usize; 3];
+    for _ in 0..BOT_REQUESTS_PER_MINUTE + over + 1 {
+        for (granted, (token, _)) in granted.iter_mut().zip(&tokens) {
+            if ask(&b, token).await == 200 {
+                *granted += 1;
+            }
+        }
+    }
+    for (granted, (_, token_id)) in granted.into_iter().zip(&tokens) {
+        assert!(granted < BOT_REQUESTS_PER_MINUTE, "the account's limit, not its own, refused it: {granted}");
+        let counted = refused(&b, token_id);
+        assert!(counted > over, "past the hour's limit: {counted}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_a_missing_scope_still_counts_once() {
+    let b = bench().await;
+    let (token, token_id) = another_token(&b, &["play:ranked"]).await;
+    assert_eq!(ask(&b, &token).await, 403);
+    assert_eq!(refused(&b, &token_id), 1);
 }
