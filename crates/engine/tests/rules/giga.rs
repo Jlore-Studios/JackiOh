@@ -1421,8 +1421,12 @@ mod r9762003_the_view_carries_the_size {
     use super::*;
 
     #[test]
-    fn r9762003_the_owners_wide_hand_card_says_so_and_the_enemys_view_does_not() {
-        let s = board("r9762003-hand", json!({ "hand": [SIDE_UNIT, PLAIN] }), json!({}));
+    fn r9762003_the_owners_wide_giga_hand_card_says_so_and_the_enemys_view_does_not() {
+        let s = board(
+            "r9762003-hand",
+            json!({ "hand": [SIDE_UNIT, WIDE_UNIT, PLAIN] }),
+            json!({}),
+        );
         let state = s.state();
         let hand = json!(view_for(state, P1).you.hand);
         let wide_of = |def: &str| {
@@ -1434,6 +1438,11 @@ mod r9762003_the_view_carries_the_size {
             card.get("wide").cloned()
         };
         assert_eq!(wide_of(SIDE_UNIT), Some(json!(true)));
+        assert_eq!(
+            wide_of(WIDE_UNIT),
+            None,
+            "not GIGA: it lights one anchor, as any card does"
+        );
         assert_eq!(wide_of(PLAIN), None);
         let enemy = serde_json::to_string(&view_for(state, P2).opponent).expect("the view serializes");
         assert!(!enemy.contains("\"wide\""), "{enemy}");

@@ -2850,12 +2850,11 @@ fn refuse_zone(
         let row = row_for_card(state, card);
         // §3.2: a permanent needs an open or Tribute-emptied zone in its row (R391).
         if default_zone_for(state, player, card, tributes).is_none() {
-            // R3546000, R5865215, R9762000: a bigger card needs every zone it fills free.
+            // R3546000, R9762000: a GIGA needs every zone it fills free.
             return refuse(match crate::giga::entry_size(state, card, row) {
                 Size::Giga => format!("{name} is GIGA: it needs two lanes side by side free in both rows"),
-                Size::Wide => format!("{name} takes up 3 unit zones: it needs three side by side open"),
                 Size::Side => format!("{name} is GIGA: it needs every zone on its side free"),
-                Size::One => format!("no free {row} zone"),
+                Size::Wide | Size::One => format!("no free {row} zone"),
             });
         }
         return Ok(());

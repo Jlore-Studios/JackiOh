@@ -89,8 +89,8 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tribute: Option<i32>,
-    /// R9762003: on the viewer's own hand card that stands wide (R5865215), so a GIGA one's landing is drawn
-    /// over its whole side; never `false`.
+    /// R9762003: on the viewer's own hand card that is GIGA and wide (R9762000), so its landing is drawn over
+    /// its whole side; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub wide: Option<bool>,

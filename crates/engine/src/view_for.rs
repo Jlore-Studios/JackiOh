@@ -675,12 +675,13 @@ fn with_embiggen_cost(mut view: CardView, state: &GameState, card: &CardInstance
     view
 }
 
-/// R2268000, R9762003: a play's Tributes and whether it stands wide, so no client works them out (CLAUDE.md
-/// rule 7); own hand.
+/// R2268000, R9762003: a play's Tributes and whether it fills its whole side, so no client works them out
+/// (CLAUDE.md rule 7); own hand.
 fn with_tribute(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     let tribute = tribute_cost_of(state, card);
     view.tribute = (tribute > 0).then_some(tribute);
-    view.wide = crate::giga::enters_wide(state, card).then_some(true);
+    let whole_side = crate::giga::enters_wide(state, card) && crate::giga::enters_giga(state, card);
+    view.wide = whole_side.then_some(true);
     view
 }
 
