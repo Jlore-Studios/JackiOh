@@ -43252,6 +43252,13 @@
         "sha": "c0987987ed9f27d3bb666aacc8747c613b4078ce",
         "tiers": {}
       }
+    },
+    "9916": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T11:52:00Z",
+      "issue": 9893,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
