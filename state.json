@@ -40279,6 +40279,13 @@
         "sha": "0584ada8b9292090ac8f1ee8f9cdc48acb662176",
         "tiers": {}
       }
+    },
+    "9844": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T07:31:32Z",
+      "issue": 9824,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
