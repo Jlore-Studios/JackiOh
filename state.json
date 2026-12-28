@@ -4155,6 +4155,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10083": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T21:32:10Z",
+      "issue": 10041,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
