@@ -3,20 +3,29 @@
 
 import type { ReactElement } from "react";
 
+import { BoardLinesContext } from "../audio/boardLines.ts";
 import { BattlegroundsMusic } from "./BattlegroundsMusic.tsx";
 import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
+import { useBattlegroundsSound } from "./sound/useBattlegroundsSound.ts";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
 
 function Phase(end: FinalScreenProps): ReactElement {
   const { view, fight } = useBattlegrounds();
+  const lines = useBattlegroundsSound(view);
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
   // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
-  if (!out && view.phase === "combat") return <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />;
+  if (!out && view.phase === "combat") {
+    return (
+      <BoardLinesContext.Provider value={lines}>
+        <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />
+      </BoardLinesContext.Provider>
+    );
+  }
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>
       {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}

@@ -65,6 +65,8 @@ export type SfxId =
   | "packCharge"
   // R5571000: a new card's stamp slam.
   | "packStamp"
+  // R9967004: gold changing hands in the Battlegrounds shop.
+  | "coin"
   // #5190: the spell verbs' recipes (card-audio.json5's verb table).
   | "elementWindUp" | "elementBolt" | "elementTail" | "windUp" | "sparkleTail" | "hush" | "shatter" | "morph" | "revealGlint";
 
@@ -83,7 +85,7 @@ export type SfxParams = {
    * blast). organ (R3338000): set piece 1 to 9. starshipDock (R3334000): pieces docked (default 1).
    */
   amount?: number;
-  /** true when the event is the viewer's own (turnStart, mana): a brighter variant. */
+  /** true when the event is the viewer's own (turnStart, mana): a brighter variant. coin: gold coming to them. */
   mine?: boolean;
   /** summon and spell: the card's family (see SfxTimbre). */
   timbre?: SfxTimbre;
@@ -370,6 +372,8 @@ export type ShownCards = {
   shown: readonly string[];
   next: readonly string[];
   sets: readonly SetName[];
+  /** false: the sweep fetches no unseen card's lines, in a mode that knows which cards may come (R9967003). */
+  unseen?: boolean;
 };
 
 export type AudioEngine = SoundSink & {
