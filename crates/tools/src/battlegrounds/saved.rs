@@ -1,8 +1,8 @@
 //! A run's games on disk, so that runs can be added (`battlegrounds add`): the options and content they were played with
 //! on the first line, then a game a line. The games are kept rather than the report, whose averages do not add.
 //!
-//! Two runs are on the same content when nothing a shop or a fight reads differs (R9956000): the content but for its
-//! words, and the code, which `rules` tells by a few fixed games played on it.
+//! Two runs are on the same content when nothing a shop or a fight reads differs (R9956000): the content, its words
+//! too, since the bots read them, and the code, which `rules` tells by a few fixed games played on it.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -11,7 +11,6 @@ use std::path::Path;
 use anyhow::{Context, bail};
 use jackioh_run::battlegrounds::BgContent;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use super::{Game, Gift, SimArgs, play_all};
 
@@ -37,32 +36,14 @@ impl Header {
 
     /// One name for all a fight and a shop read.
     pub fn mark(&self) -> String {
-        hash(&format!("{}{}", read_in_play(&self.content), self.rules))
+        let content = serde_json::to_string(&self.content).unwrap_or_default();
+        hash(&format!("{content}{}", self.rules))
     }
 }
 
 fn header(name: &str, line: &str) -> anyhow::Result<Header> {
     serde_json::from_str(line)
         .with_context(|| format!("{name} does not start as a run this build saved with --save"))
-}
-
-/// `content` without its words, which no game reads.
-fn read_in_play(content: &BgContent) -> Value {
-    let mut whole = serde_json::to_value(content).unwrap_or_default();
-    drop_words(&mut whole);
-    whole
-}
-
-fn drop_words(value: &mut Value) {
-    match value {
-        Value::Object(fields) => {
-            fields
-                .retain(|key, value| !(value.is_string() && matches!(key.as_str(), "text" | "radiantText")));
-            fields.values_mut().for_each(drop_words);
-        }
-        Value::Array(items) => items.iter_mut().for_each(drop_words),
-        _ => {}
-    }
 }
 
 /// FNV-1a, 64 bits.
@@ -213,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn r9956000_a_mark_moves_with_a_number_or_a_rule_and_not_with_a_word() {
+    fn r9956000_a_mark_moves_with_a_number_a_word_or_a_rule() {
         jackioh_cards::register_all();
         let content = bg_content();
         let mut words = content.clone();
@@ -223,11 +204,12 @@ mod tests {
             .for_each(|unit| unit.text = "Other".into());
         let mut numbers = content.clone();
         numbers.units.values_mut().for_each(|unit| unit.health += 1);
-        assert_eq!(mark(&content, "a"), mark(&words, "a"));
+        assert_eq!(mark(&content, "a"), mark(&content.clone(), "a"));
+        assert_ne!(mark(&content, "a"), mark(&words, "a"));
         assert_ne!(mark(&content, "a"), mark(&numbers, "a"));
         assert_ne!(mark(&content, "a"), mark(&content, "b"));
         let rules = |content| probed(content, 1).expect("they serialize");
-        assert_eq!(rules(&content), rules(&words));
+        assert_eq!(rules(&content), rules(&content));
         assert_ne!(rules(&content), rules(&numbers));
     }
 }

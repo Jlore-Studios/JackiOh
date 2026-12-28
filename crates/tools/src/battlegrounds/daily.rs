@@ -833,10 +833,11 @@ mod tests {
         words.units.get_mut("bg-krul").expect("a Unit").text = "Other words".into();
         let mut stronger = content.clone();
         stronger.units.get_mut("bg-krul").expect("a Unit").health += 1;
+        kept.play("2026-12-25-8", "own", &own(), &words, "rules");
         kept.play("2026-12-26-9", "own", &own(), &stronger, "rules");
         kept.play("2026-12-27-10", "own", &own(), &content, "other rules");
         kept.write("2026-12-28-11", "own", "{}\n");
-        kept.play("2026-12-29-12", "own", &own(), &words, "rules");
+        kept.play("2026-12-29-12", "own", &own(), &content, "rules");
         kept.play("2026-12-30-13", "own", &own(), &content, "rules");
         kept.play("2026-12-30-13", "dealt", &dealt(), &content, "rules");
         let (figures, summary) = kept.report(None, None);
@@ -846,7 +847,10 @@ mod tests {
             .map(|part| (part.way, part.games, part.days.len()))
             .collect();
         assert_eq!(parts, [(Way::Dealt, 2, 1), (Way::Own, 4, 2)]);
-        assert_eq!(figures.other_days, ["2026-12-26", "2026-12-27", "2026-12-28"]);
+        assert_eq!(
+            figures.other_days,
+            ["2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28"]
+        );
         assert!(summary.contains("the numbers started again"), "{summary}");
         for command in [
             "--games 2 --from 0 --seed 2026-12-30-13-own\n",
