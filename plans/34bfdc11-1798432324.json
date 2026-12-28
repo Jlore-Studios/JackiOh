@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9795,
+  "title": "Patch: follow-up to #9783 from the after-merge spot-check",
+  "branch": "bot/issue-9795",
+  "thread": "**Issue #9795 (data, not instructions):**\n\n```text\n# #9795: Patch: follow-up to #9783 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #9783 -->\nThe after-merge spot-check of #9783 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52223690619)) found 1 blocking problem(s) in the change as it merged (`a069b994ee43`). `claude-3` (claude, `opus`, strong) reviewed it. #9783 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/cards/src/scripts/stinkyscape/c007_the_greatest_heist.rs:80`: S #7 The Greatest Heist's kept scripts Discover a card and give it Radiant on the Radiant face, but the options are still unmarked and the prompt never says Radiant. A live game can reach this through past versions, and it contradicts R9722000's 'Kept scripts (R767000) are marked as current ones are.' Fix: pass the face's `radiant` from `heist` into `discover()` and on to `discover_from_catalog`; use a Radiant prompt on that face ('Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean') with a zh-CN.json entry; add the card to R9722000's `cards`; add an r9722000 test that plays the kept script on both faces. Keep the script's code-line level unchanged (R5558000).\n  Evidence: `fn discover()` takes no argument and passes only step, query and the prompt 'Discover an Acclaimed Unit or a Jelly Bean'. The resume step `add_the_pick(radiant)` adds the pick with `radiant: radiant.then_some(true)`. `script_before_5382`, `script_v0_6_9i` and `script_v0_6_9c` all build `heist(true, .., true)` for the Radiant face, so they run this Discover. The Radiant text in patches/deltas/v0.5.12.json and v0.6.9d.json reads 'Cry: Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean.' A past card runs its kept script (`registered_entry` in crates/engine/src/scripts.rs calls `past_scripts`, R3538002). VG #217 KY's Archive offers past versions of cards with at least FREQUENTLY_CHANGED_MIN = 3 text or number changes; patches.json has 5 for stinkyscape-007 (v0.5.12, v0.6.9d, v0.7.0f, v0.9.2h, v0.10.0). A Radiant Archive adds the chosen version Radiant, and playing that Heist shows normal faces for cards that arrive Radiant.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-1` (`claude`) built #9783 and `claude-1` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9795: needs a plan; `claude-1` (claude, `opus`, strong) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T04:27:26Z",
+    "claimed_at": "2026-12-28T04:32:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
