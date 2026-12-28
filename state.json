@@ -42803,6 +42803,8 @@
       }
     },
     "9912": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T11:52:49Z",
@@ -42816,8 +42818,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; grep -n \\\"R7862003\\\\|unranked queue is not open\\\\|BOT_API_LIVE\\\\|bot_api_live\\\" -r crates apps/web/src spec docs/*.md --include=* 2>/dev/null | grep -v node_modules | \u2026\n- Bash: {\"command\": \"sed -n 1770,1850p crates/server/src/api/queue.rs; echo ----; cat spec/rulings/R7862003.md; echo ----; grep -n \\\"r7862003\\\\|fn person_queue\\\\|^use\\\\|^ \\\\w*,$\\\\|dark_app\\\\|bot_app\\\" crates\u2026\n- Bash: {\"command\": \"sed -n 470,560p crates/server/tests/api/bot_people.rs; sed -n 135,165p crates/server/tests/api/bot_people.rs; sed -n 995,1045p crates/server/tests/api/bot_people.rs; sed -n 480,520p crat\u2026\n- Bash: {\"command\": \"sed -n 75,134p crates/server/tests/api/bot_people.rs; grep -n \\\"queue_tickets\\\\b\\\\|tables\\\\.queue\\\\|tickets_\\\\w*(\\\" crates/server/tests/api/bot_people.rs | head; grep -n \\\"pub queue\\\\w*:\u2026\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) == count, (path, old, s.count(old))\\n p.w\u2026\n- said: Both `r7862003` tests pass. rustfmt wants the new line wrapped, so I'll apply that and then run the queue tests, the ruling and comment checks, and clippy.\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check; echo fmt=$?; git diff --stat; cargo test -p jackioh-server --test server api::queue:: 2>&1 | tail -8; cargo test -p jackioh-server --test server api::bot_\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; echo spec=${PIPESTATUS[0]}; cargo jackioh comments check 2>&1 | tail -3; echo comments=${PIPESTATUS[0]}; cargo jackioh patches check 2>&1 | tail \u2026\n- Bash: {\"command\": \"echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; grep -rn \\\"CARGO_MANIFEST_DIR\\\\|fn repo_root\\\" crates/tools/src/main.rs crates/tools/src/spec*.rs crates/tools/src/lib.rs 2>/dev/null | head;\u2026\n- Grep: {\"pattern\": \"CARGO_MANIFEST_DIR|fn (repo|workspace)_root\", \"path\": \"/home/runner/work/_temp/work/item-9894/crates/tools/src\", \"output_mode\": \"content\", \"head_limit\": 15}\n- said: The target directory is shared with the main checkout, so I'm making sure `spec check` read this worktree's files and not the other copy.\n- Bash: {\"command\": \"ls crates/tools/src | grep -i -E \\\"spec|main|comment\\\"; grep -rn \\\"repo_root\\\\|current_dir\\\\|CARGO_MANIFEST\\\" crates/tools/src/spec*.rs crates/tools/src/spec 2>/dev/null | head; strings \u2026\n- said: The binary was built from this worktree, so `spec check` covered these files. Last is CI's `classify --claims` gate, which the harness's list doesn't include.\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; echo exit=${PIPESTATUS[0]}; git status --porcelain\", \"description\": \"Run the change classification with claims check\",\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone. Plan followed as written; nothing left. Changes: queue.rs, bot_people.rs (new test), R7862003.md, server README row.\\n\\n## Log\\n- Built th\u2026\n- Grep: {\"pattern\": \"ranked: ?false|ModeChoice =|unranked queue is not open\", \"path\": \"/home/runner/work/_temp/work/item-9894/apps/web/src/net\", \"output_mode\": \"content\", \"-A\": 5}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a closed unranked queue answers unavailable instead of bad request\"} --> `POST /api/queue` with `ranked: false` while the Bot API is off now answers 503 `unavailable` instead of 400, with the same message: `the unranked queue is not open`. The body is w\u2026"
       },
       "issue": 9894,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T12:41:22Z",
         "from_run": "52289289859",
         "gates": [
           {
@@ -42936,7 +42941,11 @@
         "source": "build",
         "until": "2026-12-28T13:07:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T12:37:13Z",
+      "run_id": "pending:c27d1e03-1798461656",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18050885716,
@@ -42954,6 +42963,9 @@
         "provider": "claude-3",
         "run": "52289289859"
       },
+      "started_at": "2026-12-28T12:41:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43154,9 +43166,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:40:41Z",
+    "at": "2026-12-28T12:41:22Z",
     "url": "",
-    "what": "review #9913 on claude-1"
+    "what": "review #9912 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T12:19:05Z",
