@@ -34196,7 +34196,7 @@
       "started_at": "2026-12-27T21:28:32Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "9688": {
       "action": "revise",
