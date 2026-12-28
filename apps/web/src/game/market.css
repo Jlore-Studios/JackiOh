@@ -191,6 +191,9 @@
   max-height: 70vh;
   max-height: 70dvh;
   overflow-y: auto;
+  /* #9906: the reason overlay can extend the scrollable area; the gutter stays reserved so showing it
+     never narrows the tiles with a new scrollbar (overlay scrollbars ignore this). */
+  scrollbar-gutter: stable;
   /* R4773000: the shop scrolls inside itself while the page is locked. */
   overscroll-behavior: contain;
   touch-action: pan-y;
@@ -276,6 +279,7 @@
 }
 
 .marketplace-offer {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: var(--space-2);
@@ -310,10 +314,6 @@
 
 /* R8190004: a Glitch hovering over a lot, as a charm floats over a shop slot: raised over the lot's own card,
    bobbing (stilled under reduced motion, as every animation is). */
-.marketplace-offer[data-glitch="true"] {
-  position: relative;
-}
-
 .market-glitch {
   position: absolute;
   top: var(--space-2);
@@ -358,13 +358,22 @@
   cursor: not-allowed;
 }
 
-/* R3768000: a press on a greyed Buy says why, under the button (Marketplace.tsx). */
+/* R3768000: a press on a greyed Buy says why, in a line under its button (Marketplace.tsx). The line is
+   an overlay anchored to its tile's foot (#9906): out of the grid's flow, so showing it stretches no row
+   and moves no other lot. It covers the tile below instead, on the popover layer over the sibling tiles,
+   with the panel's own background so it stays readable over the next lot's card. */
 .marketplace-reason {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: var(--z-popover);
   min-width: 0;
   margin: 0;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
   font-size: var(--type-md);
   text-align: center;
   overflow-wrap: anywhere;
