@@ -62421,41 +62421,6 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-18T08:30:53Z",
-        "every": 5,
-        "findings": 0,
-        "head": "f9a9e0fff3739da97255fe21daff6b09960f1564",
-        "issue": 8185,
-        "merged_at": "2026-12-18T08:21:44Z",
-        "n": 1210,
-        "pr": 8212,
-        "queued_at": "2026-12-18T08:21:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50256504129",
-        "sha": "b36491148dfa4151291017603200c4cb2676bc2e",
-        "started_at": "2026-12-18T08:24:28Z",
-        "status": "done",
-        "title": "Patch: the FvH #92 row reads the Log2 reach its rulings decided",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-18T10:02:43Z",
         "every": 5,
         "findings": 0,
@@ -65929,7 +65894,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T06:27:43Z",
         "every": 5,
+        "findings": 0,
         "head": "52ce80bf6b06761e78c78cddfecceb18f3009e56",
         "issue": 9798,
         "merged_at": "2026-12-28T06:07:35Z",
@@ -65942,12 +65909,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:c6f9202f-1798438719",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52238407917",
         "sha": "10851242d1ca70ad75dc7c4165e764f4c006568a",
         "started_at": "2026-12-28T06:19:12Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: replay and GIF downloads save on browsers that ignore detached-anchor clicks",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1711
