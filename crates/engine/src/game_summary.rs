@@ -63,6 +63,14 @@ enum Slot {
     CreatedPlayed(PlayerId, usize),
 }
 
+/// What a `Slot` names, whichever list holds it.
+struct SlotParts<'a> {
+    player: PlayerId,
+    card: &'a str,
+    radiant: bool,
+    variant: &'a mut Option<PlayVariant>,
+}
+
 /// R4672000: a play until `cardResolved`, with its script's steps answered so an Echo repeat adds nothing.
 struct OpenPlay {
     player: PlayerId,
@@ -280,20 +288,27 @@ fn play_variant(modes: Option<&[String]>, x: Option<i32>, embiggened: Option<boo
     })
 }
 
-/// R4672000: an entry's variant.
-fn variant_mut(reading: &mut Reading, slot: Slot) -> Option<&mut Option<PlayVariant>> {
-    match slot {
-        Slot::Played(player, at) => reading.played_variants[player].get_mut(at),
-        Slot::Cast(player, at) => reading.cast_or_summoned[player]
-            .get_mut(at)
-            .map(|cast| &mut cast.variant),
-        Slot::CreatedUsed(player, at) => reading.created_used[player]
-            .get_mut(at)
-            .map(|used| &mut used.variant),
-        Slot::CreatedPlayed(player, at) => reading.created_played[player]
-            .get_mut(at)
-            .map(|played| &mut played.variant),
-    }
+/// R4672000: an entry's seat, card, face and variant: the one place that knows which list a `Slot` indexes.
+fn slot_parts(reading: &mut Reading, slot: Slot) -> Option<SlotParts<'_>> {
+    let (player, entry) = match slot {
+        Slot::Played(player, at) => {
+            return Some(SlotParts {
+                player,
+                card: reading.played[player].get(at)?,
+                radiant: *reading.played_radiant[player].get(at)?,
+                variant: reading.played_variants[player].get_mut(at)?,
+            });
+        }
+        Slot::Cast(player, at) => (player, reading.cast_or_summoned[player].get_mut(at)?),
+        Slot::CreatedUsed(player, at) => (player, reading.created_used[player].get_mut(at)?),
+        Slot::CreatedPlayed(player, at) => (player, reading.created_played[player].get_mut(at)?),
+    };
+    Some(SlotParts {
+        player,
+        card: &entry.card,
+        radiant: entry.radiant,
+        variant: &mut entry.variant,
+    })
 }
 
 /// R4672000: opens a play that listed entries; R4707000: its card's rolls join its last entry while it keeps
@@ -351,42 +366,22 @@ fn chain_root(reading: &Reading, state: &GameState, def_id: &str, maker: Option<
     Some(reading.chains.get(parent).unwrap_or(parent).clone())
 }
 
-fn slot_card(reading: &Reading, slot: Slot) -> Option<(PlayerId, &str)> {
-    let (player, card) = match slot {
-        Slot::Played(player, at) => (player, reading.played[player].get(at)),
-        Slot::Cast(player, at) => (
-            player,
-            reading.cast_or_summoned[player].get(at).map(|cast| &cast.card),
-        ),
-        Slot::CreatedUsed(player, at) => (
-            player,
-            reading.created_used[player].get(at).map(|used| &used.card),
-        ),
-        Slot::CreatedPlayed(player, at) => (
-            player,
-            reading.created_played[player].get(at).map(|played| &played.card),
-        ),
-    };
-    card.map(|card| (player, card.as_str()))
-}
-
 /// R4707000: a card's roll joins its play's entry or its chain's first play's, if (R8850001) that entry is
 /// `player`'s and, outside a chain, the card's own.
 fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll: RolledOutcome) {
     let chained = reading.chains.get(instance_id);
+    let in_chain = chained.is_some();
     let roller = chained.map_or(instance_id, String::as_str);
     let Some(slot) = reading.rollers.get(roller).copied() else {
         return;
     };
-    let its_own = slot_card(reading, slot)
-        .is_some_and(|(seat, card)| seat == player && (chained.is_some() || card == roll.card()));
-    if !its_own {
-        return;
-    }
-    let Some(variant) = variant_mut(reading, slot) else {
+    let Some(entry) = slot_parts(reading, slot) else {
         return;
     };
-    let rolled = &mut variant.get_or_insert_with(PlayVariant::default).rolled;
+    if entry.player != player || !(in_chain || entry.card == roll.card()) {
+        return;
+    }
+    let rolled = &mut entry.variant.get_or_insert_with(PlayVariant::default).rolled;
     // R8850000: a play's crit rolls are one entry.
     if let RolledOutcome::Crit {
         rolls,
@@ -415,27 +410,15 @@ fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll:
 /// yet. `state` is the step's end: a card fused or crafted in the step has its definition there alone.
 fn rolls_for(reading: &mut Reading, state: &GameState, instance_id: &str, slot: Slot) {
     reading.rollers.insert(instance_id.to_string(), slot);
-    if slot_card(reading, slot)
-        .is_some_and(|(_, card)| has_activates(state, card, slot_radiant(reading, slot)))
-        && let Some(variant) = variant_mut(reading, slot)
+    if let Some(entry) = slot_parts(reading, slot)
+        && has_activates(state, entry.card, entry.radiant)
     {
-        variant
+        entry
+            .variant
             .get_or_insert_with(PlayVariant::default)
             .activated
             .get_or_insert_default();
     }
-}
-
-fn slot_radiant(reading: &Reading, slot: Slot) -> bool {
-    let radiant = match slot {
-        Slot::Played(player, at) => reading.played_radiant[player].get(at).copied(),
-        Slot::Cast(player, at) => reading.cast_or_summoned[player].get(at).map(|cast| cast.radiant),
-        Slot::CreatedUsed(player, at) => reading.created_used[player].get(at).map(|used| used.radiant),
-        Slot::CreatedPlayed(player, at) => reading.created_played[player]
-            .get(at)
-            .map(|played| played.radiant),
-    };
-    radiant == Some(true)
 }
 
 /// R9123000: whether the card's own script on that face has an Activate ability; R9809000: a fused or crafted
@@ -470,14 +453,15 @@ fn credit_use(
     let copied = find_instance(before, instance_id)
         .is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).0 != def_id);
     if copied
-        || slot_card(reading, slot) != Some((player, def_id))
+        || slot_parts(reading, slot).is_none_or(|entry| (entry.player, entry.card) != (player, def_id))
         || !is_own_ability(before, def_id, ability)
     {
         return;
     }
     let modes = std::mem::take(&mut reading.activating);
-    if let Some(variant) = variant_mut(reading, slot) {
-        variant
+    if let Some(entry) = slot_parts(reading, slot) {
+        entry
+            .variant
             .get_or_insert_with(PlayVariant::default)
             .activated
             .get_or_insert_default()
@@ -542,7 +526,10 @@ fn answer_use(reading: &mut Reading, asker: Option<&str>, player: PlayerId, chos
     if asker != Some(instance_id.as_str()) || seat != player {
         return;
     }
-    if let Some(Some(variant)) = variant_mut(reading, slot)
+    if let Some(SlotParts {
+        variant: Some(variant),
+        ..
+    }) = slot_parts(reading, slot)
         && let Some(used) = variant.activated.as_mut().and_then(|uses| uses.last_mut())
     {
         used.modes.extend(modes_of(chosen));
@@ -614,8 +601,9 @@ fn answer(reading: &mut Reading, before: &GameState, action: &Action) {
                 return;
             }
             for slot in play.slots.clone() {
-                if let Some(variant) = variant_mut(reading, slot) {
-                    variant
+                if let Some(entry) = slot_parts(reading, slot) {
+                    entry
+                        .variant
                         .get_or_insert_with(PlayVariant::default)
                         .modes
                         .extend(modes.iter().cloned());
@@ -1360,6 +1348,68 @@ mod tests {
             IndexSet::new(),
             1,
         )
+    }
+
+    /// Every list holds an entry of its own at the same index, so a reader that crosses two of them fails.
+    #[test]
+    fn each_slot_reads_its_own_list_entry() {
+        let named = |mode: &str| {
+            Some(PlayVariant {
+                modes: vec![mode.to_string()],
+                ..PlayVariant::default()
+            })
+        };
+        let entry = |card: &str, radiant: bool| CreatedUse {
+            card: card.to_string(),
+            turn: 1,
+            radiant,
+            variant: named(card),
+            source: None,
+        };
+        let mut reading = reading();
+        for (seat, name) in [(PlayerId::P1, "p1"), (PlayerId::P2, "p2")] {
+            // Index 0 is a decoy; each list's faces differ between its two entries and the seats.
+            for at in 0..2 {
+                let radiant = (at == 1) == (seat == PlayerId::P1);
+                reading.played[seat].push(format!("{name}-played-{at}"));
+                reading.played_radiant[seat].push(radiant);
+                reading.played_variants[seat].push(named(&format!("{name}-played-{at}")));
+                reading.cast_or_summoned[seat].push(entry(&format!("{name}-cast-{at}"), !radiant));
+                reading.created_used[seat].push(entry(&format!("{name}-used-{at}"), radiant));
+                reading.created_played[seat].push(entry(&format!("{name}-created-{at}"), !radiant));
+            }
+        }
+        type Build = fn(PlayerId, usize) -> Slot;
+        let slots: [(Build, &str, bool); 4] = [
+            (Slot::Played, "played", true),
+            (Slot::Cast, "cast", false),
+            (Slot::CreatedUsed, "used", true),
+            (Slot::CreatedPlayed, "created", false),
+        ];
+        for (seat, name) in [(PlayerId::P1, "p1"), (PlayerId::P2, "p2")] {
+            for (slot, list, p1_radiant) in slots {
+                let card = format!("{name}-{list}-1");
+                let parts = slot_parts(&mut reading, slot(seat, 1)).expect("the entry");
+                assert_eq!((parts.player, parts.card), (seat, card.as_str()));
+                assert_eq!(parts.radiant, p1_radiant == (seat == PlayerId::P1), "{card}");
+                // Still its first value: no earlier slot's write reached it.
+                assert_eq!(*parts.variant, named(&card));
+                *parts.variant = None;
+                assert!(slot_parts(&mut reading, slot(seat, 2)).is_none(), "{card}");
+            }
+        }
+        // Each write landed in its own list.
+        for seat in PLAYER_IDS {
+            assert_eq!(reading.played_variants[seat][1], None);
+            for list in [
+                &reading.cast_or_summoned,
+                &reading.created_used,
+                &reading.created_played,
+            ] {
+                assert_eq!(list[seat][1].variant, None);
+                assert!(list[seat][0].variant.is_some());
+            }
+        }
     }
 
     /// core-008 "Vanilla" in hand, under the engine's test catalog.
