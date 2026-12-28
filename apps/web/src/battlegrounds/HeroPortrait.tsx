@@ -1,30 +1,37 @@
-// A hero's portrait (BG7): the card game's own where the hero is one of its six, else the hero's card in the same frame.
+// A hero's portrait (BG7, #9951): a bust of their own in the card game's portrait frame, never their card's picture.
 
 import type { ReactElement } from "react";
 
-import { CATALOG } from "@jackioh/cards";
-import { PORTRAIT_IDS } from "@jackioh/shared";
-
-import { PortraitArt, PortraitFrame } from "../emotes/PortraitArt.tsx";
+import { PortraitFrame } from "../emotes/PortraitArt.tsx";
 import { portraitMotes } from "../emotes/portraitLook.ts";
-import { portraitDefs } from "../emotes/portraits.ts";
-import { bgContent } from "./content.ts";
 import { HERO_LOOKS } from "./heroLooks.ts";
+import { BUST_SIDE, HERO_ART } from "./portraits/index.ts";
+import type { HeroState } from "./portraits/ink.ts";
 
-/** `idle`: its light and motes move, for the pick; a strip of eight stands still. */
-export function HeroPortrait({ hero, idle = false }: { hero: string | undefined; idle?: boolean }): ReactElement {
+export type HeroPortraitProps = {
+  hero: string | undefined;
+  /** Its light and motes move, for the pick; a strip of eight stands still. */
+  moving?: boolean;
+  /** The face they wear (R9951000). */
+  state?: HeroState;
+};
+
+export function HeroPortrait({ hero, moving = false, state = "idle" }: HeroPortraitProps): ReactElement {
   return (
-    <span className="bg-portrait" data-loop-motion={idle ? undefined : "held"} aria-hidden="true">
-      {hero !== undefined && <Art hero={hero} />}
+    <span className="bg-portrait" data-state={state} data-loop-motion={moving ? undefined : "held"} aria-hidden="true">
+      {hero !== undefined && <Art hero={hero} state={state} />}
     </span>
   );
 }
 
-function Art({ hero }: { hero: string }): ReactElement | null {
-  const defId = bgContent().heroes[hero]?.def;
-  const known = PORTRAIT_IDS.find((id) => portraitDefs()[id].defId === defId);
-  if (known !== undefined) return <PortraitArt portrait={known} />;
-  const [def, look] = [defId === undefined ? undefined : CATALOG[defId], HERO_LOOKS[hero]];
-  if (def === undefined || look === undefined) return null;
-  return <PortraitFrame id={hero} def={def} look={look} motes={portraitMotes(hero)} />;
+function Art({ hero, state }: { hero: string; state: HeroState }): ReactElement | null {
+  const [Bust, look] = [HERO_ART[hero], HERO_LOOKS[hero]];
+  if (Bust === undefined || look === undefined) return null;
+  return (
+    <PortraitFrame id={hero} look={look} motes={portraitMotes(hero)}>
+      <svg className="bg-bust" viewBox={`0 0 ${BUST_SIDE} ${BUST_SIDE}`}>
+        <Bust state={state} />
+      </svg>
+    </PortraitFrame>
+  );
 }

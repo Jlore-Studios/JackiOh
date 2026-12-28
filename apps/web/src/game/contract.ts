@@ -359,8 +359,8 @@ export type HeroEmotes = {
 /** R642: both seats' portraits, by seat. */
 export type SeatPortraits = Readonly<Record<PlayerId, PortraitId>>;
 
-/** A seat's picture on a board with no emote session: its portrait, or the card of a hero that is none (Battlegrounds'). */
-export type SeatFace = PortraitId | { card: string };
+/** A seat's picture on a board with no emote session: its portrait, or a picture of the caller's own (a Battlegrounds hero's). */
+export type SeatFace = PortraitId | { art: ReactNode };
 
 /**
  * DR14 (#2706): a route's slot beside each hero, as `boardRail` is one in the rail: `own` beside the
