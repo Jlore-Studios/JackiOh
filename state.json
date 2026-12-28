@@ -43070,7 +43070,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T12:23:43Z",
       "issue": 9906,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "bd958ee5ccc421ab6078cbc1e04dc1097bc6baaa",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
