@@ -61,7 +61,7 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made.vanilla).toBe(true);
     expect(made.text.full).not.toContain("destroys");
     expect(made.keywords.map((keyword) => keyword.kind)).toEqual(["Taunt"]);
-    expect(made.glossary.map((entry) => entry.id)).toEqual(["Taunt", "Vanilla", "Human"]);
+    expect(made.glossary.map((entry) => entry.id)).toEqual(["Vanilla", "Taunt", "Human"]);
     expect(made.glossary.find(({ id }) => id === "Vanilla")?.rule).toContain("all it gained");
     expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
   });
