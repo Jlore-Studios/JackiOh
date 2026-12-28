@@ -42173,6 +42173,13 @@
     "9894": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T12:36:49Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one status code in crates/server/src/api/queue.rs, one test, and the R7862003 note and server README row that state the old 400; no engine, AI, migration or cross-crate design, 4 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
