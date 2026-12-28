@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9815,
+  "title": "Patch: price hand swaps and symmetric mana denial, so Hard plays Ego Death and Alternate Fate where they win",
+  "branch": "bot/issue-9815",
+  "thread": "**Issue #9815 (data, not instructions):**\n\n```text\n# #9815: Patch: price hand swaps and symmetric mana denial, so Hard plays Ego Death and Alternate Fate where they win\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTwo cards the AI is regularly dealt sit dead in its hand every game: a swap-hands spell and a field spell that shuts off natural mana for both sides while filling both backrows with Wells. After this change the AI plays each one on the turns its effect is worth more than holding the card, and keeps holding it where the evidence says holding is right. Players meet an AI that uses its whole deck, and a later sweep of record can lift either card on evidence instead of on zeros.\n\n## Why\n- `crates/ai/src/shadow_ban.rs:84` bans `felinorsvshumans-173`: `neverPlayed: hard: affordable in hand on 43 turns and playable on 43 over 24 pass-2 games, never played`. Line 88 bans `meditative-026` the same way: 23 affordable turns and 21 playable, 0 plays (plus a Radiant clause, 8 affordable and 7 playable, 0 plays).\n- Their texts explain why a static evaluation scores them at zero. FvH #173 (`spec/08-catalog/8.14-felinors-vs-humans.md:215`) swaps hands and discounts the cards received; M #26 (`spec/08-catalog/8.8-meditative.md:34`) stops both players generating mana naturally and then summons a Mana Well into every empty backrow zone of both sides. A grep for `swap` over `crates/ai/src/` finds no hand-swap pricing at all: the only swaps the AI names are whole-deck swaps in the last-resort classifier (`crates/ai/src/config.rs:4946`) and Trade swaps, so the swap reads as standing still minus its cost and the hold always wins.\n- No screen has covered either card. `training/history/screen-8631-weak-cards.md` diagnosed four other never-played cards (drills, Doomsayer, Last Hurrah) and `training/history/screen-9771-giga-drills.md` re-ran the drills on current `main`; neither names Ego Death or Alternate Fate, and no open issue (#9739, #9740, #9772, #9684, #9747) touches them.\n- The #8631 lesson cuts both ways: its scenes showed Hard holding the drills on full hands is correct play, so this proposal diagnoses before it prices, and drops with a record if holding is right (as #9771 did).\n\n## Proposal\n1. Deal analysis games the way the sweep does (`sweep_at_risk`, `crates/ai/src/sweep.rs:1129`) for the two cards and list every turn start where a play of the card was legal but unplayed, as screen-9771 does.\n2. For each decline position, compare Hard's planned line against the card's line on fresh worlds (the screen-9771 better/worse tally), to separate correctly-held symmetric effects (M #26 handing the opponent five Wells against your four) from unpriced ones.\n3. Only where a scene shows a better play going unplayed, price it in the evaluation (Ego Death: expected received-hand value less own-hand value at the discount; Alternate Fate: Wells gained less mana denied), with scenes in `crates/ai/tests/ai/competence_plays.rs` beside #8631's, and take the one screen `training/improve.md` allows (deal screen, or forced pairs; never both, R850001).\n4. Write `training/history/screen-<issue>-ego-death-alternate-fate.md` with the verdict either way, as #9771 does; the shadow-ban tables stay the sweep of record's to rewrite (R186).\n\n## Where it lands\n- `crates/ai/src/evaluate.rs` (or the pricing module the scenes point to) plus the knob's `crates/ai/src/config.rs` comment with the screen tally, per `training/improve.md`.\n- `crates/ai/tests/ai/competence_plays.rs` (new scenes), `training/history/screen-<issue>-*.md` (the record). No SPEC change: AI internals price what the cards already do.\n\n## Acceptance criteria\n- [ ] Analysis games dealt as `sweep_at_risk` does reproduce the sweep's decline counts within noise for both cards.\n- [ ] Every decline position gets a better/worse world tally; positions where holding wins are named, not priced.\n- [ ] Any pricing change is held by new scenes in `competence_plays.rs` and by its one screen (`edgeLow` above 0, or a recorded drop).\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass; no banned table edited by hand.\n\n## Size and risks\nMedium, difficulty hard (AI pricing plus a 400-game deal screen, 25-45 minutes on two cores per `training/improve.md`). It slows nothing already won: no per-step, per-copy or per-node work is added, no CI job is added, and the screen runs on demand. Risk is a drop verdict after the analysis (holding proves correct); that still leaves the record the next sweep reads.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main: shadow_ban.rs:84-89 bans both cards neverPlayed at 0 plays over dozens of playable turns, ai/src prices no hand swap, and neither screen-8631 nor screen-9771 names either card, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9815: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T06:08:58Z",
+    "claimed_at": "2026-12-28T06:12:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
