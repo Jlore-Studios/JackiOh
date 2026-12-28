@@ -3273,7 +3273,8 @@
     "10064": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T21:00:06Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10065": {
       "owner": "muse-1",
@@ -73914,13 +73915,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -75310,6 +75304,13 @@
         "at": "2026-12-28T21:00:20Z",
         "number": 10063,
         "title": "Patch: the prompt's board preview and highlight note read as one line",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T21:00:29Z",
+        "number": 10064,
+        "title": "Patch: every empty list says it the same way",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
