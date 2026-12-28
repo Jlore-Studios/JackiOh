@@ -41435,6 +41435,8 @@
       }
     },
     "9871": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T09:09:13Z",
@@ -41448,8 +41450,11 @@
         "trail": "- said: Building the control from the untouched base, then the candidate with `max_first_turn: 1`, then the screen. The 400-game screen is the fixed minimum, so it can't be shortened; it runs in the background.\n- Bash: {\"command\": \"cat > /tmp/note.py <<'E'\\nimport sys\\np='/home/runner/work/_temp/work/item-9853/.bot-notes.md'\\nopen(p,'a').write(sys.argv[1]+'\\\\n')\\nE\\ngrep -n \\\"^## \\\" .bot-notes.md; python3 /tmp/note\u2026\n- Bash: {\"command\": \"bash /tmp/s9853/run1.sh > /tmp/s9853/run1.log 2>&1\", \"description\": \"Build control and candidate, then play the 400-game screen\", \"timeout\": 7200000, \"run_in_background\": true}\n- Bash: {\"command\": \"for i in $(seq 1 55); do [ -f /home/runner/work/_temp/work/item-9853/.screen1.jsonl ] && break; sleep 10; done; cat /tmp/s9853/run1.log | grep -v Compiling | tail -12; ls -la .screen1.js\u2026\n- tool error: Exit code 2 \u001b[1m\u001b[92m Finished\u001b[0m `release` profile [optimized] target(s) in 6m 01s crates/ai/src/config.rs | 2 +- 1 file changed, 1 insertion(+), 1 deletion(-) ls: cannot access '.screen1.jsonl': N\u2026\n- said: The control is built and the candidate is compiling. I'll use short waits from here.\n- Bash: {\"command\": \"for i in $(seq 1 11); do [ -f .screen1.jsonl ] && break; sleep 10; done; grep -v Compiling /tmp/s9853/run1.log | tail -5; wc -l .screen1.jsonl; uptime\", \"timeout\": 120000}\n- Bash: {\"command\": \"for i in $(seq 1 11); do [ -f .screen1.jsonl ] && break; sleep 10; done; grep -v Compiling /tmp/s9853/run1.log | tail -5; wc -l .screen1.jsonl; uptime\", \"timeout\": 120000}\n- said: The screen is running on its own copied binaries, so I can edit `config.rs` safely. I'll write the tribute-allowance record while it plays.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'; s=open(p).read()\\na='''/// has laid X down. The greedy baseline's mulligan never reads it.\\npub const AI_MULLIGAN_TRIBUTE_ALLOWANCE'''\\nasse\u2026\n- said: The pace is about 8 deals a minute, so the screen needs about 25 minutes. I'm watching only the number of finished deals, not who wins.\n- Bash: {\"command\": \"sleep 570; date; wc -l .screen1.jsonl\", \"timeout\": 590000}\n- Bash: {\"command\": \"sleep 570; date; wc -l .screen1.jsonl\", \"timeout\": 590000}\n- said: 109 lines means 108 of 200 deals are done, at about 10 a minute, so roughly 9 minutes remain.\n- Bash: {\"command\": \"for i in $(seq 1 57); do [ -s /tmp/s9853/screen1.txt ] && break; sleep 10; done; date; wc -l .screen1.jsonl; tail -2 /tmp/s9853/screen1.txt | cut -c1-900\", \"timeout\": 590000}\n- Bash: {\"command\": \"for i in $(seq 1 28); do [ -s /tmp/s9853/screen1.txt ] && break; sleep 10; done; date; wc -l .screen1.jsonl; tail -2 /tmp/s9853/screen1.txt | cut -c1-900; tail -2 /tmp/s9853/run1.log\", \"\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'; s=open(p).read()\\na=''' max_first_turn: 1,\\n'''\\nassert s.count(a)==1\\ns=s.replace(a,''' // #9853, at 1, after the mana-5 repricing: 400 gam\u2026\n- said: Checks pass. Next I build the AI crate's tests once, then run the lib, the mulligan scenes and the full suite.\n- Bash: {\"command\": \"(cargo test -p jackioh-ai --no-fail-fast > /tmp/s9853/full.log 2>&1; echo \\\"exit $?\\\" >> /tmp/s9853/full.log)\", \"description\": \"Run the AI crate's whole test suite\", \"timeout\": 2400000, \u2026\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^exit\\\" /tmp/s9853/full.log && break; sleep 10; done; grep -E \\\"Running|^test result|FAILED|^exit|^error\\\" /tmp/s9853/full.log | cut -c1-200; tail -1 /\u2026\n- Bash: {\"command\": \"for i in $(seq 1 28); do grep -q \\\"^exit\\\" /tmp/s9853/full.log && break; sleep 10; done; grep -E \\\"Running|^test result|FAILED|^exit|^error\\\" /tmp/s9853/full.log | cut -c1-200; wc -l /tm\u2026\n- Bash: {\"command\": \"python3 /tmp/note.py '- all checks green (jackioh-ai suite 220+2045+197 passed). DONE; only the report is left.'; rm -rf /tmp/s9853 /tmp/note.py; git status --porcelain; git diff --stat\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's mulligan curve is re-screened for max mana 5\"} --> No keep proved stronger, so the AI's mulligan is unchanged. This pull request only adds the measurements to the comments in `crates/ai/src/config.rs`; no value moves. ## What was measured | Kno\u2026"
       },
       "issue": 9853,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T10:29:58Z",
         "from_run": "52263124204",
         "gates": [
           {
@@ -41577,7 +41582,11 @@
         "source": "build",
         "until": "2026-12-28T10:58:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-28T10:28:36Z",
+      "run_id": "pending:b2e95b8e-1798453763",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18041142534,
@@ -41595,6 +41604,9 @@
         "provider": "claude-4",
         "run": "52263124204"
       },
+      "started_at": "2026-12-28T10:29:58Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41608,9 +41620,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T10:25:44Z",
+    "at": "2026-12-28T10:29:58Z",
     "url": "",
-    "what": "review #9851 on claude-7"
+    "what": "review #9871 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-28T10:14:09Z",
