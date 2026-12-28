@@ -39023,6 +39023,8 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-28T06:34:39Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52241961915",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T06:45:00Z",
