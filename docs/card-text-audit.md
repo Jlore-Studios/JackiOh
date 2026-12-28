@@ -459,7 +459,7 @@ No script was found to disagree with its card's rules.
 
 ## Vainglorious+
 
-30 entries: 4 changed, 26 kept.
+30 entries: 3 changed, 27 kept.
 
 | Entry | Verdict | Why | Before | After |
 |---|---|---|---|---|
@@ -479,7 +479,7 @@ No script was found to disagree with its card's rules.
 | VG+ #12 Midnight Tumulation | changed | Now "randomly split among", as S #19's and S #129's. | Cry: Spend 0 to {most} mana to deal 1, 2, 4, 7, 11 or 16 damage, split among all enemy Units.<br>Radiant: Cry: Spend 0 to {most} mana to deal 2, 4, 8, 14, 22 or 32 damage, split among all enemy Units. | Cry: Spend 0 to {most} mana to deal 1, 2, 4, 7, 11 or 16 damage, randomly split among all enemy Units.<br>Radiant: Cry: Spend 0 to {most} mana to deal 2, 4, 8, 14, 22 or 32 damage, randomly split among all enemy Units. |
 | VG+ #13 Soul Mirror | kept | "Each copy attacks its original": the mirror-attack no older face prints. | | |
 | VG+ #14 J-lease V-Vain EX-plorer | kept | "Craft a custom ..." as VG #95's, and "different Costs" as §5.4's comparisons print it; the Radiant line names its secret options (R9663072). | | |
-| VG+ #15 Jel Japo | changed | Now "Shuffle ... into your deck", as VG #107's. | Cry: Smuggle {cards\|random BUSTED card\|random BUSTED cards} into your deck.<br>Radiant: Cry: Smuggle {cards\|random Radiant BUSTED card\|random Radiant BUSTED cards} into your deck. | Cry: Shuffle {cards\|random BUSTED card\|random BUSTED cards} into your deck.<br>Radiant: Cry: Shuffle {cards\|random Radiant BUSTED card\|random Radiant BUSTED cards} into your deck. |
+| VG+ #15 Jel Japo | flavor | "Smuggle" stays word for word: it is flavor for "shuffle into" and no keyword, by the designer's call (`docs/vainglorious-plus-set.md`, call 7). | | |
 | VG+ #16 Wastes Titan | kept | "Cry and when this attacks" as C #45's, and "Recruit a backrow card" as the Recruit faces'; the backrow Tributes are its script's flag (R9663143). | | |
 | VG+ #17 Itembin Oomen | kept | One short effect that names what it hits or gives. | | |
 | VG+ #18 Jufufu | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |

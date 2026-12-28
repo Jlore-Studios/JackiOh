@@ -1903,7 +1903,7 @@
   "vaingloriousplus-012": {"name":"午夜埋葬","base":"穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成1、2、4、7、11或16点伤害，随机分配到所有敌方单位身上。","radiant":"穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的毒素。\n战吼：花费0至{most}点法力值，造成2、4、8、14、22或32点伤害，随机分配到所有敌方单位身上。"},
   "vaingloriousplus-013": {"name":"灵魂之镜","base":"召唤你对手的单位的复制。每个复制攻击其本体。","radiant":"召唤你对手的单位的光辉复制。每个复制攻击其本体。"},
   "vaingloriousplus-014": {"name":"J虚荣EX探险家","base":"战吼：如果你在本局对战中打出过{cards}张法力值消耗各不相同的牌，制作一张自定义场地牌。","radiant":"战吼：如果你在本局对战中打出过{cards}张法力值消耗各不相同的牌，制作一张自定义场地牌。发掘秘密的额外选项。","previews":{"different Costs":"法力值消耗各不相同"}},
-  "vaingloriousplus-015": {"name":"杰尔·贾波","base":"献祭1，闪回\n战吼：将{cards}张随机BUSTED牌洗入你的牌库。","radiant":"献祭1，闪回\n战吼：将{cards}张随机光辉BUSTED牌洗入你的牌库。"},
+  "vaingloriousplus-015": {"name":"杰尔·贾波","base":"献祭1，闪回\n战吼：将{cards}张随机BUSTED牌偷运进你的牌库。","radiant":"献祭1，闪回\n战吼：将{cards}张随机光辉BUSTED牌偷运进你的牌库。"},
   "vaingloriousplus-016": {"name":"废土泰坦","base":"献祭2\n可以将你的后场牌用于献祭。\n战吼及当此单位攻击时：招募一张后场牌。","radiant":"献祭1\n可以将你的后场牌用于献祭。\n战吼及当此单位攻击时：招募一张后场牌。"},
   "vaingloriousplus-017": {"name":"伊滕宾·奥门","base":"战吼：召唤一件法力值消耗为({cost})的随机装备。","radiant":"战吼：召唤一件法力值消耗为({cost})的随机光辉装备。"},
   "vaingloriousplus-018": {"name":"啾福福","base":"灵巧，先攻\n当此单位切换为攻击表示时，获得+{attack}攻击力。","radiant":"灵巧，先攻\n当此单位切换为攻击表示时，获得+{attack}攻击力。"},

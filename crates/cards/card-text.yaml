@@ -19494,8 +19494,8 @@ vaingloriousplus-015: # Jel Japo
     death: They found the tunnel.
   zh:
     name: "杰尔·贾波"
-    base: "献祭1，闪回\n战吼：将{cards}张随机BUSTED牌洗入你的牌库。"
-    radiant: "献祭1，闪回\n战吼：将{cards}张随机光辉BUSTED牌洗入你的牌库。"
+    base: "献祭1，闪回\n战吼：将{cards}张随机BUSTED牌偷运进你的牌库。"
+    radiant: "献祭1，闪回\n战吼：将{cards}张随机光辉BUSTED牌偷运进你的牌库。"
 vaingloriousplus-016: # Wastes Titan
   flavour: It eats what you built, and what you were going to build walks out of the rubble.
   voice:

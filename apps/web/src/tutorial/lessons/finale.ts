@@ -4,7 +4,7 @@
 // no Legendary or Mythic (R2533001). Deck order fixes the seed's deal (`scripts/lesson-deal.ts finale`); a
 // change that moves those random effects' pools (Fruit pools keep to the five Grapes, R382) moves the seed.
 // "-20" is the seed that wins within the lesson's turns, every Legendary and Mythic played; #9663 moved it, since
-// Vainglorious+ joins what the random effects draw. #10053 moves it to "-28", since the audit's four rewordings
+// Vainglorious+ joins what the random effects draw. #10053 moves it to "-28", since the audit's three rewordings
 // add their old faces to what Goetzmann Game Design draws (a pending change deals the pools its ship will), and
 // "-20"'s line no longer plays every Legendary and Mythic.
 
