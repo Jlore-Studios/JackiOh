@@ -40734,7 +40734,7 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
-      "audit_waits": "f72e3a48c877fe04139bf55150c9ae99c3f9c5e5",
+      "audit_waits": "30f4ea40af5545991146daaccfb19ccc707aa56e",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -40772,7 +40772,7 @@
       "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-28T12:25:25Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52294724119",
