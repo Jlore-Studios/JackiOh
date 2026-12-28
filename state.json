@@ -64906,7 +64906,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9809": {
+        "at": "2026-12-28T05:47:26Z",
+        "why": "Confirmed game_summary.rs:433-448 uses registered_entry only, which never holds fused ids (scripts.rs:105), so a fused Twinspell's two Activates (fused_hooks.rs:421) never credit."
+      }
+    },
     "auto_approved": [
       "2026-12-27T05:21:52Z",
       "2026-12-27T05:21:52Z",
