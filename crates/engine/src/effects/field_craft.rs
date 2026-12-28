@@ -4,10 +4,13 @@
 use indexmap::IndexMap;
 use serde_json::{Value, json};
 
+use crate::config::FIELD_CRAFT_EFFECTS;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext, Hook, hook};
-use crate::subsystems::field_craft::{field_cost_named, field_names, field_offers, field_recipe};
-use crate::wire::CraftFieldOption;
+use crate::subsystems::field_craft::{
+    field_cost_named, field_names, field_offers, field_recipe, field_recipe_before_10006,
+};
+use crate::wire::{CraftFieldOption, CraftRecipe};
 
 use super::choose::{choose_mode, chosen_options};
 use super::craft::{CraftCardArgs, craft_card};
@@ -15,6 +18,8 @@ use super::craft::{CraftCardArgs, craft_card};
 pub const FIELD_CRAFT_COST_STEP: &str = "fieldCraftCost";
 pub const FIELD_CRAFT_FIRST_STEP: &str = "fieldCraftFirst";
 pub const FIELD_CRAFT_SECOND_STEP: &str = "fieldCraftSecond";
+
+type RecipeOf = fn(i32, [CraftFieldOption; FIELD_CRAFT_EFFECTS]) -> Option<CraftRecipe>;
 
 const COST_KEY: &str = "cost";
 const FIRST_KEY: &str = "first";
@@ -65,6 +70,15 @@ fn cost_kept(ctx: &EffectContext<'_>) -> Option<i32> {
 
 /// For a card's `resume`. The crafted card is on its base face.
 pub fn field_craft_steps(secrets: bool) -> IndexMap<&'static str, Hook> {
+    steps_crafting(secrets, field_recipe)
+}
+
+/// R10006000: the steps of games before it, whose card has an Activate for each effect.
+pub fn field_craft_steps_before_10006(secrets: bool) -> IndexMap<&'static str, Hook> {
+    steps_crafting(secrets, field_recipe_before_10006)
+}
+
+fn steps_crafting(secrets: bool, recipe_of: RecipeOf) -> IndexMap<&'static str, Hook> {
     let cost_chosen: Hook = hook(move |ctx| {
         let picked = chosen_options(ctx).into_iter().next();
         match picked.as_deref().and_then(field_cost_named) {
@@ -85,7 +99,7 @@ pub fn field_craft_steps(secrets: bool) -> IndexMap<&'static str, Hook> {
             None => vec![],
         }
     });
-    let second_chosen: Hook = hook(|ctx| {
+    let second_chosen: Hook = hook(move |ctx| {
         let second = chosen_options(ctx).into_iter().next();
         let second = second.as_deref().and_then(effect_named);
         let first = ctx
@@ -95,7 +109,7 @@ pub fn field_craft_steps(secrets: bool) -> IndexMap<&'static str, Hook> {
             .and_then(effect_named);
         let recipe = cost_kept(ctx)
             .zip(first.zip(second))
-            .and_then(|(cost, (first, second))| field_recipe(cost, [first, second]));
+            .and_then(|(cost, (first, second))| recipe_of(cost, [first, second]));
         match recipe {
             Some(recipe) => vec![craft_card(CraftCardArgs {
                 recipe,

@@ -1625,6 +1625,10 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
+- `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
+  off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
+  if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how
+  intense a fight is at each step (R9953001): anything that follows a fight's shape reads it, and computes none of its own.
 - `HeroPortrait.tsx` draws a hero everywhere: a bust of their own (`portraits/`, by hero id) in the card game's portrait frame, never
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
@@ -1731,6 +1735,10 @@ fluid-soundfont-gm ffmpeg`); with any of them missing it exits 2.
   live in the manifest. The renderer crossfades into the audio before the loop's start, ending 0.1 s
   before the loop's end, and copies the loop's start from there to the file's end. So the jump is
   sample-exact even for a decoder that keeps AAC's 48 ms of encoder priming.
+- A track may be several stems that play in step (R9953001, `scripts/music/battlegrounds.mjs`): they lie one after another in its
+  file, each with its own loop, and the manifest's `stems` says where. They share the tempo, meter and intro, and each body is a
+  whole number of the track's `turn`, in bars. One gain is set from the stems' sum, or one for each where they never sound
+  together (`apart`). A request's `stems` sets their gains, and a change lands on the beat.
 - `node apps/web/scripts/gen-music.mjs --check` needs no renderer, runs anywhere, and is what
   `music-assets.test.ts` calls.
 - Each track is fetched under its manifest hash (`/audio/music/<id>.m4a?v=<hash>`), so Cloudflare caches
