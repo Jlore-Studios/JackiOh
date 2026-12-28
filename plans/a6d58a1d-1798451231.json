@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9857,
+  "title": "Patch: the answered mulligan countdown repaints once a second",
+  "branch": "bot/issue-9857",
+  "thread": "**Issue #9857 (data, not instructions):**\n\n```text\n# #9857: Patch: the answered mulligan countdown repaints once a second\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player who has already answered the mulligan watches the same shared countdown as before, but the page behind it does a fifth of the work: the number still ticks once a second while the hidden 200ms repaint loop stops.\n\n## Why\n\n`tickMsFor` in `apps/web/src/game/clockUrgency.ts:65-79` returns fast (`CLOCK_FAST_TICK_MS`, 200ms) while any prompt line shows, including a mulligan. `Clock.tsx:433-458` restarts its interval on that pace and keeps it running hidden for the alarms. The mulligan alarm is already silent once answered (`Clock.tsx` R268 comment and `mulliganAnswered !== true` gate), so the answered countdown is a whole-second readout (`formatClock` rounds up, `clockConstants.ts:31`) repainting five times a second for no beat and no fuse. #9844 already moved the other whole-second readouts to once a second; this is the one case left.\n\n## Proposal\n\nPass the answered flag into `tickMsFor` (or its caller) so a mulligan the viewer has answered uses `CLOCK_SLOW_TICK_MS`, keeping fast only while the viewer still owes an answer, while any prompt clock shows, or while the fuse/lead-in needs it. No words, sounds, or deadlines change.\n\n## Where it lands\n\n- `apps/web/src/game/clockUrgency.ts` (`tickMsFor`), `apps/web/src/game/Clock.tsx` (interval + mulligan alarm call site)\n- SPEC \u00a72.1, R268 (shared mulligan countdown), R79 (prompt/turn clocks), R439/R506 (urgency + hidden-tab lookahead)\n\n## Acceptance criteria\n\n- [ ] `tickMsFor` (or equivalent) returns 1000ms for a mulligan readout the viewer has answered, 200ms while unanswered, unchanged for prompt/fuse/lead-in cases\n- [ ] `pnpm --dir apps/web test src/game/Clock.test.tsx src/game/clockUrgency.test.ts` (or the covering files) passes\n- [ ] Manual: answer the mulligan with the clock visible; the countdown still reaches zero on time and no alarm sounds after answering\n\n## Size and risks\n\nSmall, two files plus tests. It removes repaints (about 4 fewer renders per second per client during an answered mulligan), touching none of the already-won speeds (CI, gather, card history). Risk is near zero: the alarm it slows is already gated silent when answered.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed tickMsFor stays fast while any prompt or mulligan shows (clockUrgency.ts:71) while the answered mulligan alarm stays silent (Clock.tsx:450), so an answered whole-second countdown repaints five times a second and the plan keeps fast for unanswered prompts fuse and lead-in with a before-after measure, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9857: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:42:44Z",
+    "claimed_at": "2026-12-28T09:47:47Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
