@@ -109,8 +109,22 @@ pub(crate) fn my_unit_hurt(ctx: &EffectContext<'_>, event: &GameEvent) -> Option
     else {
         return None;
     };
-    let unit = find_instance(&*ctx.state, target_id)?;
-    (*amount > 0 && unit.controller == ctx.controller).then_some(*amount)
+    (*amount > 0 && controller_when_hit(ctx, target_id)? == ctx.controller).then_some(*amount)
+}
+
+/// Whose `id` was. A combat's deaths come before its hits are answered, and a dead Token is nowhere to be
+/// found (R11), so a death names its controller: in this action's events, or in those a prompt left owed.
+fn controller_when_hit(ctx: &EffectContext<'_>, id: &str) -> Option<PlayerId> {
+    let owed = ctx.state.dispatch.iter().map(|item| &item.event);
+    let died = owed.chain(ctx.events.iter()).rev().find_map(|event| match event {
+        GameEvent::Destroyed {
+            instance_id,
+            controller,
+            ..
+        } if instance_id == id => Some(*controller),
+        _ => None,
+    });
+    died.or_else(|| find_instance(&*ctx.state, id).map(|unit| unit.controller))
 }
 
 pub(crate) fn instance(id: &str) -> Value {
@@ -145,6 +159,8 @@ pub(crate) mod stage {
 
     pub(crate) const PREY: &str = "stand-in (1) 0/1";
     pub(crate) const WALL: &str = "stand-in (1) 0/40";
+    /// Rush Token, a 3/3.
+    pub(crate) const TOKEN: &str = "core-t-rush";
 
     /// p1's `trap` face-down beside `mine`; p2's `theirs`, to attack.
     pub(crate) fn staged(trap: &str, radiant: bool, mine: &[&str], theirs: &[&str]) -> Scenario {
