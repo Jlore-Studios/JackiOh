@@ -44965,13 +44965,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "aaf58015116ab5eee8f7c81bd06b58dc09c4ac25",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "52330120727",
+            "tier": "strong"
+          }
+        ],
+        "sha": "6560a6b6e2d28dc45c6e893ed3d51830a3978fba",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9985": {
