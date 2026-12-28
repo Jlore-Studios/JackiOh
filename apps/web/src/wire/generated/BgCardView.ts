@@ -24,6 +24,10 @@ keywords: Array<Keyword>, dormant: number,
  */
 gold: number, 
 /**
+ * Its player may sell it, for `gold`.
+ */
+sells?: boolean, 
+/**
  * The Units it may be aimed at as it is played, of the board or of the shop, absent when it is not aimed, and for
  * a Unit in the shop.
  */
