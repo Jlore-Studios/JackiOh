@@ -127,6 +127,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 - **Slots** open with the tavern tier: `BG_BACKROW_SLOTS`. A card may be set over another, which is lost.
 - **A Trap** is armed for the next combat only and discarded after it, sprung or not ([[R9249003]]). **Field Spells and Field Traps** are permanent, and a Field Trap is hidden again and may spring again in every combat ([[R9254001]]).
+- **A Field Trap** has one rule: it stays, it springs once each combat when its moment comes, and it is set again for the next. Its numbers are multiples of its player's tavern tier, and its moment is one most combats have ([[R9947000]]).
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count: a refusal would name it.
 - **No Trap prevents a player from going out.** One may turn a lost combat into a tie or a win; none stops the damage of a lost one or touches Health or Armor ([[R9254002]]).
 - **Two Traps pay after the combat**, in the next shop: Shadowstep and Insurance Fraud ([[R9254003]]).

@@ -180,7 +180,7 @@ impl Fight<'_> {
     /// Back on its lane, unless its own text took it elsewhere than the graveyard. A Field Trap never left it.
     fn set_again(&mut self, player: PlayerId, trap: &CardInstance) -> bool {
         if is_field_trap(&self.state, trap) {
-            return set_down(&mut self.state, &trap.id).is_ok();
+            return set_down(&mut self.state, trap).is_ok();
         }
         let spent = find_instance(&self.state, &trap.id);
         let Zone::Field { lane, .. } = trap.zone else {

@@ -40,10 +40,12 @@ use rayon::prelude::*;
 use serde::Serialize;
 use serde_json::Value;
 
+mod springs;
 mod tables;
 mod targets;
 mod weigh;
 
+use springs::{Springs, note_springs};
 use tables::{STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
@@ -181,6 +183,8 @@ struct Game {
     /// Each seat's shops, in nanoseconds; empty without `--time`.
     shops: Vec<u64>,
     weighed: Weighed,
+    /// By each Field Trap's name.
+    springs: BTreeMap<String, Springs>,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -413,6 +417,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut rounds: Vec<RoundNote> = Vec::new();
     let mut longest = 0;
     let mut weighed = Weighed::default();
+    let mut springs = BTreeMap::new();
     let units_of = |card: &str| content.unit_of_def(card).map(|unit| unit.name.clone());
     let mut capped = Vec::new();
     let mut shops = Vec::new();
@@ -478,6 +483,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 };
                 note_round(&state, &mut note);
                 rounds.push(note);
+                note_springs(&mut springs, content, &state);
                 if let Some(each) = args.weigh {
                     weigh(&mut weighed, content, &state, each);
                 }
@@ -532,6 +538,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         steps: count,
         shops,
         weighed,
+        springs,
     })
 }
 
@@ -634,6 +641,25 @@ mod tests {
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
+        }
+    }
+
+    #[test]
+    fn r9947000_a_sim_reports_how_often_each_field_trap_springs() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let given = SimArgs {
+            games: 4,
+            gift: Some(Gift::Backrow),
+            ..args(8)
+        };
+        let report = sim(&given, &content);
+        assert!(!report.field_traps.is_empty());
+        for row in &report.field_traps {
+            let named = content.backrow.values().find(|card| card.name == row.name);
+            assert!(named.is_some_and(|card| card.kind == BgBackrowKind::FieldTrap && card.tier == row.tier));
+            assert!(row.sprang > 0 && row.sprang <= row.combats, "{}", row.name);
+            assert_eq!(row.share, f64::from(row.sprang) / f64::from(row.combats));
         }
     }
 

@@ -49,12 +49,18 @@ function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
 function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const damage = def.params?.find((param) => param.key === "damage");
   const grown = card.grown?.["damage"];
+  const multiplier = def.params?.find((param) => param.key === "multiplier");
+  const tier = card.grown?.["tavernTier"];
   const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
   const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
   return [
     ...(damage === undefined || grown === undefined
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
+    // R9947000: a Field Trap's X, a multiple of its player's tavern tier.
+    ...(multiplier === undefined || tier === undefined
+      ? []
+      : [t("X is now {amount}.", { amount: formatNumber((card.radiant ? multiplier.radiant : multiplier.base) * tier) })]),
     ...(will === undefined ? [] : [t("Death: Add a {name} to your hand.", { name: entryName(will) })]),
     ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
@@ -110,6 +116,23 @@ function modeRule(entry: FaceModel["glossary"][number]): FaceModel["glossary"][n
   };
 }
 
+/** R9947000: how long a Trap or a Field Trap lasts, which the card game's glossary has no term for. */
+function trapRules({ kind, entry }: BgCardEntry): FaceModel["glossary"] {
+  if (kind !== "backrow" || entry.kind === "fieldSpell") return [];
+  const stays = entry.kind === "fieldTrap";
+  return [
+    {
+      id: stays ? "Field Trap" : "Trap",
+      label: stays ? t("Field Trap") : t("Trap"),
+      rule: stays
+        ? t("Stays until you replace it. It springs once in a fight, when its moment comes, and is set again for your next fight")
+        : t("Lasts for one fight, even if nothing sets it off"),
+      section: "§5.1",
+      tip: true,
+    },
+  ];
+}
+
 /** The face of a card, or null for a Trap its own player may not see. */
 export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceModel | null {
   if (card.id === undefined) return null;
@@ -140,7 +163,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     defId: drawn.id,
     tier: found.entry.tier,
     // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
-    glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
+    glossary: [...trapRules(found), ...face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule)],
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
 }

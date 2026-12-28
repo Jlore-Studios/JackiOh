@@ -267,7 +267,10 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Level Up! | as printed | as is |
 | Double Counting | rewrite | as is, its passive in the shop |
 | Corpse Recycler | rewrite | battlegrounds-057 |
-| Siphon Squad (Field Trap) | restat | battlegrounds-058 |
+| Siphon Squad (Field Trap) | rewrite: answers damage, no longer an Aura | battlegrounds-058 |
+| Intern Stimmy (Field Trap) | rewrite | battlegrounds-066 |
+| Masochism Unmasked (Field Trap) | rewrite | battlegrounds-067 |
+| Plagiarized: Core Dump (Field Trap) | rewrite | battlegrounds-068 |
 | Jlockeed's Weapons | as printed | as is |
 
 ## Tavern spells

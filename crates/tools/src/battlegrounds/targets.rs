@@ -26,6 +26,8 @@ pub struct Targets {
     pub traps: f64,
     /// Winning warbands with a Field Spell or a Field Trap.
     pub fields: f64,
+    /// The combats it is set in that each Field Trap springs in (R9947000).
+    pub springs: f64,
     /// Lobbies in which more than `ALIKE` seats took the same hero, and the same augment.
     pub alike: f64,
     /// What a row may miss its target by, in standard errors.
@@ -41,6 +43,8 @@ pub const ALIKE: usize = 4;
 pub const LEAN: i32 = 80;
 /// A row with fewer seats says nothing yet.
 pub const SEATS_MIN: u32 = 200;
+/// A Field Trap set in fewer combats says nothing yet.
+pub const COMBATS_MIN: u32 = 100;
 
 pub const TARGETS: Targets = Targets {
     rounds: (11.0, 15.0),
@@ -52,6 +56,7 @@ pub const TARGETS: Targets = Targets {
     ties: 0.08,
     traps: 0.5,
     fields: 0.5,
+    springs: 0.5,
     alike: 0.15,
     errors: 2.0,
 };
@@ -68,6 +73,7 @@ pub const DAILY: Targets = Targets {
     ties: 0.11,
     traps: 0.5,
     fields: 0.5,
+    springs: 0.5,
     alike: 0.3,
     errors: 3.0,
 };
@@ -157,6 +163,11 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
             targets.alike,
         ),
     ] {
+        hold(stands, miss);
+    }
+    for row in report.field_traps.iter().filter(|row| row.combats >= COMBATS_MIN) {
+        let what = format!("combats {} springs in", row.name);
+        let (stands, miss) = least_of(&what, row.share, targets.springs);
         hold(stands, miss);
     }
     let told: u32 = report.tribes.iter().map(|row| row.seats).sum();

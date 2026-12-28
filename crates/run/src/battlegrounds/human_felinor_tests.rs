@@ -204,6 +204,7 @@ fn r9251000_a_death_as_the_board_is_made_ends_no_combat() {
             card: "core-046".into(),
             lane: 1,
             radiant: false,
+            ..WarbandCard::default()
         });
         let mut foes = fielded(&["bg-tubbs"]);
         for side in [&mut mined, &mut foes] {
@@ -349,6 +350,7 @@ fn bg_recurring_felinor_in_combat() {
                         card: FALSE_POSITIVE.into(),
                         lane,
                         radiant: false,
+                        ..WarbandCard::default()
                     })
                     .collect();
                 fight_of(

@@ -126,6 +126,10 @@ pub struct WarbandCard {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
+    /// What its script knows from the shop: a Field Trap, its side's tavern tier (R9947000).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
+    pub memory: BTreeMap<String, Value>,
 }
 
 /// One Spell a side casts as the combat starts.
@@ -302,6 +306,10 @@ pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay
     Ok(CombatReplay { steps, fresh, result })
 }
 
+fn remembered<M: FromIterator<(String, Value)>>(memory: &BTreeMap<String, Value>) -> Option<Box<M>> {
+    (!memory.is_empty()).then(|| Box::new(memory.clone().into_iter().collect()))
+}
+
 fn setup_of(warband: &Warband) -> SideSetup {
     let named = |card: &str| DefRef {
         def: None,
@@ -320,7 +328,7 @@ fn setup_of(warband: &Warband) -> SideSetup {
             granted_tags: unit.tags.clone(),
             counters: unit.counters,
             stack: unit.stack.then_some(true),
-            memory: (!unit.memory.is_empty()).then(|| Box::new(unit.memory.clone().into_iter().collect())),
+            memory: remembered(&unit.memory),
             ..FieldEntry::default()
         })
     });
@@ -330,6 +338,7 @@ fn setup_of(warband: &Warband) -> SideSetup {
             row: Some(Row::Backrow),
             lane: Some(card.lane),
             radiant: Some(card.radiant),
+            memory: remembered(&card.memory),
             ..FieldEntry::default()
         })
     });

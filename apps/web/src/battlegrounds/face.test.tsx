@@ -95,6 +95,29 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(rule()).toContain("一半的攻击力和生命值");
   });
 
+  it("R9947000 a Field Trap and a Trap each say how long they last, in both languages", async () => {
+    const said = (id: string): (string | undefined)[] => face(id).glossary.slice(0, 1).map((entry) => `${entry.label}: ${entry.rule}`);
+    for (const entry of Object.values(bgContent().backrow)) {
+      const first = said(entry.id)[0] ?? "";
+      if (entry.kind === "fieldTrap") expect(first, entry.id).toMatch(/^Field Trap: Stays until you replace it\. It springs once in a fight/u);
+      else if (entry.kind === "trap") expect(first, entry.id).toMatch(/^Trap: Lasts for one fight/u);
+      else expect(first, entry.id).not.toContain("Trap:");
+    }
+    await setLocale("zh-CN");
+    expect(said("bg-tesla")[0]).toContain("重新布置");
+    expect(said("bg-explosive-trap")[0]).toContain("只持续一场战斗");
+  });
+
+  it("R9947000 a Field Trap prints what X is at its player's tavern tier", () => {
+    const words = (id: string, tier?: number, radiant = false): string =>
+      face(id, { radiant, ...(tier === undefined ? {} : { grown: { tavernTier: tier } }) }).text.full;
+    expect(words("bg-motion-sensor")).toContain("X is 2× your tavern tier.");
+    expect(words("bg-motion-sensor")).not.toContain("now");
+    expect(words("bg-motion-sensor", 3)).toMatch(/\nX is now 6\.$/u);
+    expect(words("bg-motion-sensor", 3, true)).toMatch(/\nX is now 12\.$/u);
+    expect(words("bg-intern-stimmy", 3), "it has no X").not.toContain("now");
+  });
+
   it("R9260002 a tribe the card game has no tag for is a chip like any other", () => {
     const [fleet] = Object.values(bgContent().units).filter((unit) => unit.tribes?.includes("Fleet"));
     expect(face(fleet?.id ?? "").tagChips.map((chip) => chip.full)).toEqual(fleet?.tribes);

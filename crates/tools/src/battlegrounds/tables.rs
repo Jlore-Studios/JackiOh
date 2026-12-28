@@ -7,6 +7,7 @@ use jackioh_run::config::BG_COMBAT_SECONDS_MAX;
 use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
+use super::springs::Springs;
 use super::targets::{ALIKE, TARGETS, missed};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
@@ -54,6 +55,17 @@ pub struct AddedRow {
     pub error: f64,
     /// In shares of the win.
     pub won: f64,
+}
+
+/// How often a Field Trap springs, over the combats its side set it in.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpringRow {
+    pub name: String,
+    pub tier: i32,
+    pub combats: u32,
+    pub sprang: u32,
+    pub share: f64,
 }
 
 /// One round over all games.
@@ -170,6 +182,7 @@ pub struct Report {
     pub gifts: Vec<Row>,
     pub units_add: Vec<AddedRow>,
     pub backrow_adds: Vec<AddedRow>,
+    pub field_traps: Vec<SpringRow>,
     /// The targets of the balance pass it misses.
     pub misses: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -426,6 +439,25 @@ fn added(content: &BgContent, weights: &BTreeMap<String, Weight>) -> Vec<AddedRo
     rows
 }
 
+fn spring_rows(content: &BgContent, games: &[&Game]) -> Vec<SpringRow> {
+    let mut all: BTreeMap<&String, Springs> = BTreeMap::new();
+    for (name, springs) in games.iter().flat_map(|game| &game.springs) {
+        all.entry(name).or_default().join(springs);
+    }
+    let mut rows: Vec<SpringRow> = all
+        .into_iter()
+        .map(|(name, springs)| SpringRow {
+            name: name.clone(),
+            tier: tier_of(content, name),
+            combats: springs.combats,
+            sprang: springs.sprang,
+            share: share(springs.sprang as usize, springs.combats as usize),
+        })
+        .collect();
+    rows.sort_by_key(|row| row.tier);
+    rows
+}
+
 fn tier_of(content: &BgContent, name: &str) -> i32 {
     let units = content.units.values().filter(|unit| !unit.token);
     let units = units.map(|unit| (&unit.name, unit.tier));
@@ -550,6 +582,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         gifts,
         units_add: added(content, &weighed.units),
         backrow_adds: added(content, &weighed.backrow),
+        field_traps: spring_rows(content, &games),
         misses: Vec::new(),
         shop,
     };
@@ -610,6 +643,15 @@ pub fn print(report: &Report) {
         backrow.fields_bought,
         backrow.spells_bought
     );
+    for row in &report.field_traps {
+        println!(
+            "Field Trap {} (tier {}) springs in {:.0}% of the {} combats it is set in",
+            row.name,
+            row.tier,
+            100.0 * row.share,
+            row.combats
+        );
+    }
     if let Some(shop) = &report.shop {
         println!(
             "{} shops of a bot, {:.1} µs each, the worst {:.1} µs",

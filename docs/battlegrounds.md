@@ -133,6 +133,9 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   it, sprung or not. Opponents see a face-down card in the fight and nothing before it.
 - **Field Spells and Field Traps** cost 2 to 7 gold and are permanent. Field Spells are face up; Field Traps stay
   hidden until they spring, and are hidden again in the next combat.
+- **A Field Trap has one rule**: it stays, it springs once each combat when its moment comes, and it is set again for
+  the next. There is one a tavern tier. Each waits for something most fights have (an attack, a death, damage) and its
+  numbers are multiples of your tavern tier, so one bought early still counts late (R9947000).
 - **Slots open with your tier** (the table above), so a slot spent on a permanent card is a slot you no longer bluff
   with. A placed card can be replaced; it is lost.
 - **Which Traps are in the mode.** Combat plays no cards, so only Traps that fire on what combat holds are used:

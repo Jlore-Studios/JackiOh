@@ -75,6 +75,7 @@ export default function HowToPlay(): ReactElement {
             {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
           </p>
           <p>{t("A Trap lasts for one fight, even if nothing sets it off. A Field Spell or a Field Trap stays until you replace it.")}</p>
+          <p>{t("A Field Trap springs once in a fight, when its moment comes, and is set again for your next fight.")}</p>
           <p>{t("Your opponent can't see what a Trap or a Field Trap is until something sets it off.")}</p>
         </Part>
         <Part id="augments" title={t("Augments")}>
