@@ -45554,42 +45554,32 @@
     "9990": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T15:42:04Z",
+      "feedback_since": "2026-12-28T17:01:57Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9977,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "`display: inline-flex` on `.bg-clock` left-aligns the shop clock in the desktop layout, where the title, gold, tier and buttons around it are all centered.",
-          "evidence": "At `(min-width: 900px) and (orientation: landscape)` (line 1040) `.bg-head` is a column with `align-items: stretch; text-align: center`. The clock is stretched to the full 192px column, and `text-align` does not position the items of a flex container, so they pack at flex-start. I measured a static mock of the header in headless Chrome, using the repo's stylesheets, at 1280x800. The column spans x=1082..1274. On the base, the clock text is at 1152..1204, which is centered. With this change it is at 1082..1185, hard against the left edge, while gold stays at 1150..1206 and tier at 1156..1200. Fix: add `justify-content: center` to `.bg-clock`, or drop the inline-flex and keep it inline (the JSX already has a `{\" \"}` between label and value).",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/battlegrounds.css:80"
-        },
-        {
-          "claim": "The shop header no longer keeps one row at phone width: the label squeezes the round title onto two lines at 360px, and also at 390px once the button says Waiting, so the issue's second acceptance criterion is not met.",
-          "evidence": "Same mock, with fallback fonts because the /fonts URLs do not load from file://. At 360x740 with `Round 8 / 10 gold / Tier 4 / Ready`, the title box goes from 24px tall (y 22..46, one line) on the base to 49px (12..61, two lines). The Ready button is squeezed from 65px to 53px wide, and its text runs to x=303, past the button's right edge at 302. With `Waiting` the text runs to 309, 7px past the edge and into the gap before the Leave button at 310. At 390x844 with `Waiting`, the title also goes from one line to two. At 320px the header's scrollWidth becomes 339 in a 308px box, where the base had no overflow. The builder did no width check and asked the reviewer to look at 360px. `.bg-head` has six items and no spare room for about 50px more, so `.bg-clock` alone cannot absorb it. Fix: make room in the `max-width: 600px` block while keeping the label visible, for example by stacking the label above the value there (`flex-direction: column; align-items: center; gap: 0`, label at `--type-2xs` or `--type-xs`), add `white-space: nowrap` to `.bg-head .page-title`, and re-measure at 360 and 390 with both Ready and Waiting.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/battlegrounds.css:80"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-28T16:53:33Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52342956414",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T17:01:57Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
