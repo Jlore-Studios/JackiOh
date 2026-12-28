@@ -2109,11 +2109,6 @@
       "kind": "revise",
       "last_findings": [],
       "live": "revising",
-      "paused": {
-        "at": "2026-12-28T19:52:30Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-28T19:46:38Z",
