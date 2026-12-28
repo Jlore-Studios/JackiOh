@@ -287,7 +287,6 @@ export const COSMETIC_DEFAULT_LOOKS: Readonly<Record<string, string>> = {
   "classic-080": "version-extended-art",
   "classic-085": "version-extended-art",
   "classic-090": "version-full-art",
-  "classic-t-glitch": "version-full-art",
   "classicplus-012": "version-extended-art",
   "classicplus-012-1": "version-extended-art",
   "classicplus-012-2": "version-extended-art",
