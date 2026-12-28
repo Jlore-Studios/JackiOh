@@ -49,7 +49,7 @@ const SETTLE_TIMEOUT_MS = 8_000;
 function dress(): void {
   writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, fullArt: false });
   writeCardLevel("core-052", VERSION_ALT_ART_ID);
-  // R3350000: a Mythic's normal picture draws its diorama (card-diorama.cy.tsx); in Alt art it draws the four planes here.
+  // R3350000: a Mythic's normal picture draws its diorama (card-diorama-1.cy.tsx and card-diorama-2.cy.tsx); in Alt art it draws the four planes here.
   writeCardLevel("core-100", VERSION_ALT_ART_ID);
 }
 

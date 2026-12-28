@@ -297,7 +297,7 @@ const SAME_PIXEL_DELTA_MIN = 16;
 /** Enough room for the faces to mount and the art to draw. */
 const SETTLE_TIMEOUT_MS = 8_000;
 
-/** The inspect-sized and hand-sized full faces card-faces.cy.tsx measures (B15). */
+/** The inspect-sized and hand-sized full faces the card-faces thirds measure (B15). */
 const WIDTHS = [270, 170] as const;
 
 /** What a face's parts must keep apart from the signature: none of them may cover it, nor it them. */

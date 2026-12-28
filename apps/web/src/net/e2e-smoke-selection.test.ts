@@ -143,7 +143,7 @@ const P8669 = [
   "apps/web/src/game/position-switch.test.tsx",
   "crates/cards/patches/pending/a-marked-field-card-on-a-phone-keeps-showing-its-cost-in-its.json",
   "e2e/cypress/component/board-layout.cy.tsx",
-  "e2e/cypress/component/card-faces.cy.tsx",
+  "e2e/cypress/component/card-faces-1.cy.tsx",
 ];
 const BOARD = ["apps/web/src/game/Board.tsx"];
 
@@ -286,7 +286,9 @@ describe("e2e-smoke-selection", () => {
     expect(res.specs.slice(0, 2)).toEqual(res.edited.sort((a, b) => script.componentWeight(a) - script.componentWeight(b) || (a < b ? -1 : 1)));
     expect(res.load).toBeLessThanOrEqual(script.COMPONENT_CHANGED_BUDGET_S);
     expect(res.load).toBe(res.specs.reduce((sum, spec) => sum + script.componentWeight(spec), 0));
-    expect(res.left).toContain("card-faces.cy.tsx");
+    for (const part of ["card-faces-1.cy.tsx", "card-faces-2.cy.tsx", "card-faces-3.cy.tsx"]) {
+      expect(res.left).toContain(part);
+    }
     expect(script.componentSelection(component, ["crates/engine/src/reduce.rs"], new Map()).specs).toEqual([]);
   });
 
@@ -325,20 +327,28 @@ describe("e2e-smoke-selection", () => {
     expect(components(BOARD).res.specs).toContain("board-layout.cy.tsx");
   });
 
-  it("#9226 replaying #8669 leaves card-faces and plays the specs after it", () => {
+  it("#9226 replaying #8669 leaves the faces thirds and diorama halves and plays the specs after them", () => {
     const { res } = components(P8669);
-    expect(res.left).toContain("card-faces.cy.tsx");
+    for (const part of [
+      "card-faces-1.cy.tsx",
+      "card-faces-2.cy.tsx",
+      "card-faces-3.cy.tsx",
+      "card-diorama-1.cy.tsx",
+      "card-diorama-2.cy.tsx",
+    ]) {
+      expect(res.left).toContain(part);
+    }
     expect(res.specs[0]).toBe("board-layout.cy.tsx");
     expect(res.specs.length).toBeGreaterThan(1);
   });
 
-  it("#9391 an edit to card-faces-board plays it, and card-faces is still left to the daily run", () => {
+  it("#9391 an edit to card-faces-board plays it, and an edit to a faces third is still left to the daily run", () => {
     const board = "e2e/cypress/component/card-faces-board.cy.tsx";
     expect(components([board]).res.specs[0]).toBe("card-faces-board.cy.tsx");
 
-    const { res } = components([board, "e2e/cypress/component/card-faces.cy.tsx"]);
+    const { res } = components([board, "e2e/cypress/component/card-faces-1.cy.tsx"]);
     expect(res.specs).toContain("card-faces-board.cy.tsx");
-    expect(res.left).toContain("card-faces.cy.tsx");
+    expect(res.left).toContain("card-faces-1.cy.tsx");
     expect(res.budget).toBe(180);
   });
 

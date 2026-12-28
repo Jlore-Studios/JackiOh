@@ -29,7 +29,7 @@ interface Shards {
 }
 
 const LIGHT = "cypress/component/dungeon-tiles.cy.tsx";
-const HEAVY = "card-faces.cy.tsx";
+const HEAVY = "card-diorama-1.cy.tsx";
 /** The heaviest e2e spec by WEIGHTS (214 s when #9845 landed). */
 const E2E_HEAVY = "36-meditative-play-through.cy.ts";
 const PAGE_PID = 4242;

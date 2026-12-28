@@ -13,7 +13,7 @@ import { componentWeight } from "../scripts/shard-specs.mjs";
 
 /** The least a spec may take before it counts as stalled: every spec of no listed weight ends within a minute. */
 export const STALL_FLOOR_MS = 5 * 60_000;
-/** A heavy spec may take this many times its measured weight; card-faces, the heaviest, then still ends inside its job. */
+/** A heavy spec may take this many times its measured weight; card-diorama-1, the heaviest, then still ends inside its job. */
 export const STALL_WEIGHT_FACTOR = 2;
 /** How long the renderers' CPU time is measured over, to tell a page that loops from one that waits. */
 export const STALL_SAMPLE_MS = 1_000;

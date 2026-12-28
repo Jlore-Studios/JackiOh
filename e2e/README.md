@@ -192,7 +192,7 @@ A spec's pictures for a person to look at are taken only with `--expose shots=1`
 alike, since nothing keeps a passing run's; a failing test takes its own `(failed)` picture either way:
 
 ```
-pnpm exec cypress run --component --browser chrome --spec cypress/component/card-diorama.cy.tsx --expose shots=1
+pnpm exec cypress run --component --browser chrome --spec cypress/component/card-diorama-1.cy.tsx --expose shots=1
 ```
 
 A spec takes one with `evidenceShot(name, options?, selector?)` (`support/evidence.ts`), and puts a test that

@@ -1,6 +1,6 @@
 // Polish 6, slice B: the tall card face in jsdom (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md, "CardFace DOM": B8's gem,
 // B10's `RulesText`, B12–B14, the jsdom half of B15). jsdom has no layout, so this checks the DOM
-// contract only; the pixel half of B15 is e2e/cypress/component/card-faces.cy.tsx. The rules every catalog face
+// contract only; the pixel half of B15 is e2e/cypress/component/card-faces-1.cy.tsx through card-faces-3.cy.tsx. The rules every catalog face
 // holds are swept once, in faceSweep1.test.tsx and faceSweep2.test.tsx (test/faceSweep.tsx).
 
 import { readFileSync } from "node:fs";

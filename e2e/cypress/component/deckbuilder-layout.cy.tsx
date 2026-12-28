@@ -317,7 +317,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
   });
 
   // B15 with R1017000: only a face that prints less than its whole text (the face model's `short`: a short form,
-  // or its text cut at the box's last line, like Meditative+ #4's) may clamp, as card-faces.cy.tsx holds.
+  // or its text cut at the box's last line, like Meditative+ #4's) may clamp, as the card-faces thirds hold.
   for (const viewport of VIEWPORTS) {
     const where = `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;
     it(`every pool card's rules text is at least ${String(FIT_FLOOR_PX)} px at ${where}`, () => {
@@ -381,7 +381,7 @@ describe("B39 the deck builder fits /decks at 390x844 and 1280x720", () => {
     eachFittedPoolCard((card) => {
       const id = card.dataset.card ?? "?";
       const def = CATALOG[id];
-      // R1017001: a hero portrait's card prints full art and no rules box (card-faces.cy.tsx B15); R3343001: so does a
+      // R1017001: a hero portrait's card prints full art and no rules box (the card-faces thirds' B15); R3343001: so does a
       // Mythic, whose Default draws Full art while the Full-art cards setting is on.
       if (def === undefined || !printsRulesBox(id, fullArt)) return;
       const terms = [...card.querySelectorAll<HTMLElement>(".card-text strong.cf-term")];

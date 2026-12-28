@@ -47,7 +47,7 @@ const MYTHIC_NORMAL_FACES: readonly string[] = ["stinkyscape-154", LONGEST.id];
 /** The board minion's card: Gary the Gambler, a Unit with a crest. */
 const MINION = "core-004";
 
-/** The inspect-sized and hand-preview-sized full faces card-faces.cy.tsx measures (B15), and a hand card's. */
+/** The inspect-sized and hand-preview-sized full faces the card-faces thirds measure (B15), and a hand card's. */
 const WIDTHS = [270, 170] as const;
 const HAND_WIDTH = 80;
 /** Unit boxes on the board (keyword-visuals.cy.tsx's) and a hover preview's. */

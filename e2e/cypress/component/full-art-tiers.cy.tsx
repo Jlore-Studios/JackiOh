@@ -40,7 +40,7 @@ const CARDS = [
 ] as const;
 
 /**
- * The inspect-sized and hand-sized full faces card-faces.cy.tsx measures (B15), and a small face (a
+ * The inspect-sized and hand-sized full faces the card-faces thirds measure (B15), and a small face (a
  * hand card under FACE_TEXT_MIN_HEIGHT_PX tall, 140 px), whose name takes the band a signature sits
  * in on a larger face.
  */

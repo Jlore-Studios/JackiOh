@@ -225,16 +225,16 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
   });
 
   it("COMPONENT_WEIGHTS lists a spec from COMPONENT_LISTED_FROM_S, by file name", () => {
-    const every = ["card-faces.cy.tsx", "oauth-row.cy.tsx", "board-layout.cy.tsx", "card-diorama.cy.tsx"];
+    const every = ["card-faces-1.cy.tsx", "oauth-row.cy.tsx", "board-layout.cy.tsx", "card-diorama-1.cy.tsx"];
     const measured = new Map([
-      ["card-faces.cy.tsx", 721],
+      ["card-faces-1.cy.tsx", 721],
       ["oauth-row.cy.tsx", refresh.COMPONENT_LISTED_FROM_S - 1],
       ["board-layout.cy.tsx", refresh.COMPONENT_LISTED_FROM_S],
     ]);
     expect(refresh.componentEntries(every, measured)).toEqual([
       ["board-layout.cy.tsx", refresh.COMPONENT_LISTED_FROM_S],
-      ["card-diorama.cy.tsx", shards.componentWeight("card-diorama.cy.tsx")],
-      ["card-faces.cy.tsx", 721],
+      ["card-diorama-1.cy.tsx", shards.componentWeight("card-diorama-1.cy.tsx")],
+      ["card-faces-1.cy.tsx", 721],
     ]);
   });
 

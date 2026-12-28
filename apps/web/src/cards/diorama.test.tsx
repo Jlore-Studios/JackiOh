@@ -4,7 +4,7 @@
 // motion, the system's setting and the fx intensity off draw none. Where the player turns it to look at it (inspect's drag,
 // the hover preview, the Collection's grid) it turns to DIORAMA_TURN_MAX_DEG, in hand CARD_TILT_MAX_DEG. A board Mythic draws
 // every slice in its window while it moves. The slices' data is dioramas.test.ts's; the pixels are e2e's
-// cypress/component/card-diorama.cy.tsx.
+// cypress/component/card-diorama-1.cy.tsx and card-diorama-2.cy.tsx.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

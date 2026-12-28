@@ -1,6 +1,6 @@
 // R1017000: every catalog face fits the measured text limit (constants.ts FACE_TEXT_LIMIT), or prints
 // a short form that does (the crate's short-forms.json, jackioh-shared), so no face in the Almanac or the deck builder
-// shrinks its art for its words; the pixel half is e2e/cypress/component/card-faces.cy.tsx's (B15).
+// shrinks its art for its words; the pixel half is the card-faces thirds' (B15): e2e/cypress/component/card-faces-1.cy.tsx, -2 and -3.
 // R2450000: a staged Quest is measured by the one stage it prints (the face model's `questBox`).
 
 import { describe, expect, it } from "vitest";
