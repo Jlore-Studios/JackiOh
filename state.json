@@ -39729,10 +39729,14 @@
         "approvals": [],
         "builder": "muse",
         "built_by": "muse-3",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "c4811c17903faab3031dccbfc15288e2df76206b",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9843": {
