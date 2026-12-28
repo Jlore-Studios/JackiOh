@@ -39598,6 +39598,13 @@
     "9821": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T07:33:00Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single-crate loop fusion in crates/server with no engine, AI, migration, or large-tree change, so the medium path applies."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
