@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AudioControls from "./AudioControls.tsx";
 import { AUDIO_SETTINGS_KEY } from "./constants.ts";
 import { createAudioEngine, setAudioEngineForTests } from "./engine.ts";
-import { isAudioSettingsUnsaved, readAudioSettings, resetAudioSettingsForTests, subscribeAudioSettings } from "./settings.ts";
+import { isAudioSettingsUnsaved, readAudioSettings, resetAudioSettingsForTests, subscribeAudioSettings, writeAudioSettings } from "./settings.ts";
 import { fakeAudioEngine, fakeContextFactory } from "./test/fakeAudio.ts";
 import type { AudioSettings } from "./types.ts";
 
@@ -90,6 +90,45 @@ describe("B54 which controls answer with a sound", () => {
     }
     expect(engine.playSfx).not.toHaveBeenCalled();
     expect(engine.playVoice).not.toHaveBeenCalled();
+  });
+
+  it("B54 unchecking Mute all sound plays one uiClick, after the store says unmuted", () => {
+    writeAudioSettings({ muted: true });
+    const engine = fakeAudioEngine();
+    // The real engine refuses every sound while the store says muted, so a click before the write is silent.
+    const mutedAtPlay: boolean[] = [];
+    engine.playSfx.mockImplementation(() => {
+      mutedAtPlay.push(readAudioSettings().muted);
+      return true;
+    });
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.click(screen.getByTestId("audio-mute"));
+    expect(mutedAtPlay).toEqual([false]);
+    expect(engine.playSfx).toHaveBeenCalledExactlyOnceWith("uiClick");
+  });
+
+  it("B54 checking Mute all sound plays nothing", () => {
+    const engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.click(screen.getByTestId("audio-mute"));
+    expect(readAudioSettings().muted).toBe(true);
+    expect(engine.playSfx).not.toHaveBeenCalled();
+    expect(engine.playVoice).not.toHaveBeenCalled();
+  });
+
+  it("B54 the voice-lines switch and the station picker play no click", () => {
+    const engine = fakeAudioEngine();
+    setAudioEngineForTests(engine);
+    render(<AudioControls />);
+
+    fireEvent.click(screen.getByTestId("audio-voice-on"));
+    fireEvent.change(screen.getByTestId("audio-station"), { target: { value: "lofi" } });
+    expect(readAudioSettings()).toMatchObject({ voiceOn: false, station: "lofi" });
+    expect(engine.playSfx).not.toHaveBeenCalled();
   });
 });
 
