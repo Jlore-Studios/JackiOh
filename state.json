@@ -3212,6 +3212,8 @@
       "taken_asks": []
     },
     "10048": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T17:04:28Z",
@@ -3225,8 +3227,11 @@
         "trail": "em-10005; for i in $(seq 1 58); do [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-10005/42e99461-6b97-4780-9d31-07103ebbcfbd/tasks/bv8hviosx.ou\u2026\n- Bash: {\"command\": \"sleep 5; cat /tmp/cards-test.log | tail -5; ps aux | grep -E \\\"rustc|cargo\\\" | grep -v grep | awk '{print $3, $11, $12, $13, $14}' | head; cat /tmp/claude-1001/-home-runner-work--temp-wo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; echo \\\"- spec notes written (R10005000, pending/10005.md); cards test compiling (/tmp/cards-test.log)\\\" >> .bot-notes.md; for i in $(seq 1 58)\u2026\n- said: All 23 J-lease tests pass, including the new play-through test on both faces at all three Costs. Now the web tests, which rebuild the WebAssembly engine first.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; echo \\\"- cards tests 23/23 green; running web tests (/tmp/web.log)\\\" >> .bot-notes.md; pnpm --dir apps/web test src/game/fieldCraft.real.test.\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-10005/42e99461-6b97-4780-9d31-07103ebbcfbd/tasks/bsfx5swdw.output; for i in $(seq 1 58); do [ -s $f ] && break; sleep 10; done; cat $\u2026\n- said: The only failure is in my new test's setup: I replaced the whole `mana` object and dropped its `nextTurnMod` field. Fixing that:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; python3 -I - <<'EOF'\\np='apps/web/src/game/fieldCraft.real.test.tsx'\\ns=open(p).read()\\nold=' layout.players.p1.mana = { current: 10, max: 10 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; grep -v \\\"^ \\\\*\\\\|^/\\\\*\\\\*\\\" apps/web/src/wire/generated/GameLog.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; python3 -I - <<'EOF'\\np='apps/web/src/game/fieldCraft.real.test.tsx'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,\u2026\n- said: The view sends no `text` in the WebAssembly run, though the Rust play-through passes. I'll check whether the wasm build is stale or the state's `resume` differs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; ls -la --time-style=+%T apps/web/src/wasm/pkg/ crates/engine/src/view_for.rs; grep -n \\\"pretest\\\\|\\\\\\\"test\\\\\\\"\\\" apps/web/package.json; cat sc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; echo $CARGO_TARGET_DIR; cp apps/web/src/game/fieldCraft.real.test.tsx /tmp/fc.bak; python3 -I - <<'EOF'\\np='apps/web/src/game/fieldCraft.real.\u2026\n- said: The answer isn't advancing the state in my test. I'll check what `reduce` returns in the web wrapper.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; sed -n 300,345p apps/web/src/wasm/index.ts; grep -n \\\"interface ReduceResult\\\\|type ReduceResult\\\" -A8 apps/web/src/wasm/index.ts apps/web/src\u2026\n- tool error: Exit code 2 /** `error` is the engine's refusal, and then `state` is the input. */ export type ReduceResult = { state: GameState; events: GameEvent[]; error?: string }; export type FoldInput = Create\u2026\n- said: The cause is in my test, not the engine: both actions used the same nonce, so the engine dropped the answer as a duplicate. Giving each action its own nonce:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; python3 -I - <<'EOF'\\np='apps/web/src/game/fieldCraft.real.test.tsx'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,\u2026\n- said: Both `R10005000` web tests pass, and the other five web files passed in the earlier run (172 tests). Now typecheck, lint, fmt, clippy, the spec check and the scans.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; echo \\\"- web tests green; running typecheck/eslint/fmt/clippy/spec check\\\" >> .bot-notes.md; pnpm --dir apps/web typecheck 2>&1 | tail -8; ech\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; (cargo clippy --workspace --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"clippy exit $?\\\"; cargo jackioh spec check > /tmp/spec.l\u2026\n- said: The web typecheck ran out of Node memory (core dumped), so it proved nothing. Rerunning it with a larger heap.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; free -g | head -2; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc=$?; tail -15 /tmp/tc.log; \u2026\n- said: Typecheck and eslint are both clean. While clippy and the other gates run, I'll re-read the diff.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; git diff crates/engine/src apps/web/src/game/Prompt.tsx apps/web/src/game/modeText.ts; git diff apps/web/src/i18n/zh-CN.json | head -30\"}\n- Bash: {\"command\": \"f=/tmp/gates.log; for i in $(seq 1 58); do grep -q \\\"^scans\\\" $f 2>/dev/null && break; sleep 10; done; cat $f\", \"timeout\": 600000}\n- said: Clippy, spec check, comments, patches, catalog and scans all pass. Last, the harness's own web gate over the whole change.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; echo \\\"- all cargo gates green; running web-gate (/tmp/gate-web.log)\\\" >> .bot-notes.md; node bot/web-gate.mjs origin/main > /tmp/gate-web.log\u2026\n- Bash: {\"command\": \"f=$(ls -t /tmp/claude-1001/-home-runner-work--temp-work-item-10005/42e99461-6b97-4780-9d31-07103ebbcfbd/tasks/*.output | head -1); for i in $(seq 1 58); do [ -s $f ] && break; sleep 10; \u2026\n- Bash: {\"command\": \"for i in $(seq 1 58); do grep -q \\\"Test Files\\\\|ELIFECYCLE\\\" /tmp/gate-web.log && ! pgrep -f \\\"web-gate.mjs\\\" >/dev/null && break; sleep 10; done; grep -E \\\"Test Files|Tests |^ FAIL|\\u00\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10005; grep -n -B3 -A8 \\\"modeText(\\\" apps/web/src/routes/stats.tsx | head -30; git status --short; git worktree list | grep jackioh-wt; echo \\\"- web-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: J-lease V-Vain EX-plorer's effect choices show only the chosen Cost's numbers\"} --> Once a Field Spell's Cost is chosen, both effect Discovers now describe each effect at that Cost only. After The River, Bursting Geyser reads \"Deal 2 damage to all enemi\u2026"
       },
       "issue": 10005,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T19:04:26Z",
         "from_run": "52343405725",
         "gates": [
           {
@@ -3356,7 +3361,14 @@
         "source": "build",
         "until": "2026-12-28T19:33:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T19:03:00Z",
+      "run_id": "pending:36fb2912-1798484627",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T19:04:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47487,9 +47499,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T18:57:42Z",
+    "at": "2026-12-28T19:04:26Z",
     "url": "",
-    "what": "build #10045 on claude-4"
+    "what": "review #10048 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T18:55:58Z",
