@@ -40944,6 +40944,7 @@
       "queued_at": "2026-12-28T09:52:51Z",
       "run_id": "52270524027",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1730,
       "started_at": "2026-12-28T09:54:46Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68124,9 +68125,33 @@
         "title": "Patch: hit markers carry the card that caused them, and the legibility floors rise",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "47b8e0c6fe18241a30fce08dc9ea350f1e2151f4",
+        "issue": 9846,
+        "merged_at": "2026-12-28T10:35:13Z",
+        "n": 1730,
+        "pr": 9865,
+        "queued_at": "2026-12-28T10:35:13Z",
+        "sha": "d084b83f157fd78167259eda8e7c5b3c0389d412",
+        "status": "queued",
+        "title": "Patch: every seeded hotseat spec folds its log through replay-check",
+        "tries": 0
       }
     ],
-    "count": 1729
+    "count": 1730
   },
   "statistics": {
     "at": "2026-12-28T10:25:03Z"
