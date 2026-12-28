@@ -7,6 +7,7 @@ import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { HeroPowerIcon } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
@@ -78,6 +79,7 @@ export function Standings({ view }: { view: BgView }): ReactElement {
           >
             <span className="bg-heard">{seatWords(view, seat, last).join(". ")}</span>
             <HeroPortrait hero={seat.hero} state={seatState(seat, last)} />
+            {next && seat.hero !== undefined && <HeroPowerIcon hero={seat.hero} size="sm" />}
             <span className="bg-standing__name" aria-hidden="true">
               {seat.bot === true && <span className="bg-standing__bot">{t("Bot")} </span>}
               {seatName(view, seat.seat)}

@@ -1327,3 +1327,253 @@
     aspect-ratio: auto;
   }
 }
+
+/* ---- augment and hero power icons (#9963) ------------------------------------------------------- */
+
+.bg-augicon,
+.bg-power,
+.bg-powerbtn {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+  border-radius: var(--radius-md);
+}
+
+.bg-augicon[data-size="sm"],
+.bg-power[data-size="sm"] {
+  width: 24px;
+  height: 24px;
+}
+
+.bg-augicon[data-size="lg"],
+.bg-power[data-size="lg"] {
+  width: 64px;
+  height: 64px;
+}
+
+.bg-powerbtn[data-size="sm"] .bg-power__badge {
+  width: 24px;
+  height: 24px;
+}
+
+.bg-powerbtn[data-size="lg"] .bg-power__badge {
+  width: 64px;
+  height: 64px;
+}
+
+.bg-augicon__svg,
+.bg-power__svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The tier's frame, in its color as well as its shape. */
+.bg-augicon[data-tier="silver"] {
+  color: var(--pal-ink-200);
+}
+
+.bg-augicon[data-tier="gold"] {
+  color: var(--pal-gold-300);
+}
+
+.bg-augicon[data-tier="prismatic"] {
+  color: var(--pal-amethyst-300);
+}
+
+.bg-augicon[data-lit="true"] .bg-augicon__svg {
+  filter: drop-shadow(0 0 4px var(--pal-gold-300));
+}
+
+/* The round badge, never taken for an augment's frame. */
+.bg-power__badge {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--pal-gold-300);
+}
+
+.bg-power__badge[data-state="passive"] {
+  color: var(--text-dim);
+}
+
+.bg-power__badge[data-state="unusable"] {
+  opacity: 0.55;
+}
+
+.bg-power__badge .bg-power__ring {
+  fill: color-mix(in srgb, var(--bg-raised) 80%, transparent);
+}
+
+.bg-power__coin {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  display: grid;
+  min-width: 14px;
+  height: 14px;
+  padding-inline: var(--space-1);
+  place-items: center;
+  border-radius: var(--radius-round);
+  background: var(--pal-gold-300);
+  color: var(--pal-brass-950);
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.bg-powerbtn {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+/* The held augments by the hero button, and the fight's strip. */
+.bg-held,
+.bg-fight-augments {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.bg-held {
+  grid-column: 1 / -1;
+  min-height: 24px;
+  flex-wrap: wrap;
+}
+
+.bg-held:empty {
+  display: none;
+}
+
+.bg-fight-augments {
+  justify-content: center;
+  padding-block: var(--space-1);
+}
+
+.bg-fight-augments:empty {
+  display: none;
+}
+
+/* Augments and powers beside their names. */
+.bg-placed__augments li,
+.bg-yours__game-augments li,
+.bg-owned li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ---- the icon inspect overlays ---------------------------------------------------------------- */
+
+.bg-iconpreview {
+  z-index: var(--z-dialog);
+  display: flex;
+  max-width: 260px;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+}
+
+.bg-iconpreview__frame {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.bg-iconpreview__frame .bg-augicon,
+.bg-iconpreview__frame .bg-power__badge {
+  width: 48px;
+  height: 48px;
+}
+
+.bg-iconpreview__words {
+  min-width: 0;
+  font-size: var(--type-sm);
+  line-height: 1.25;
+}
+
+.bg-iconpreview__title {
+  font-weight: var(--weight-bold);
+}
+
+.bg-iconpreview__sub {
+  color: var(--pal-gold-300);
+}
+
+.bg-iconpreview__extra {
+  color: var(--text-dim);
+}
+
+.bg-iconsheet {
+  position: relative;
+  display: grid;
+  width: min(22rem, calc(100vw - 2rem));
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  color: var(--text);
+  text-align: center;
+  justify-items: center;
+}
+
+.bg-iconsheet__frame {
+  width: 72px;
+  height: 72px;
+}
+
+.bg-iconsheet__frame .bg-augicon,
+.bg-iconsheet__frame .bg-power__badge {
+  width: 72px;
+  height: 72px;
+}
+
+.bg-iconsheet__title {
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+.bg-iconsheet__sub {
+  color: var(--pal-gold-300);
+}
+
+.bg-iconsheet__extra {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+/* ---- the icon sheet (dev only) ---------------------------------------------------------------- */
+
+.bg-iconsheet-page {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.bg-iconsheet-page__row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: end;
+}
+
+.bg-iconsheet-page figure {
+  display: grid;
+  margin: 0;
+  gap: var(--space-1);
+  justify-items: center;
+  text-align: center;
+}
+
+.bg-iconsheet-page figcaption {
+  font-size: var(--type-xs);
+  color: var(--text-dim);
+}
