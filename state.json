@@ -42177,6 +42177,13 @@
     "9893": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T12:52:09Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one server crate, an enum variant, a helper, two call sites and two extended tests; no engine, AI, migration or cross-crate contract"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
