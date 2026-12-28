@@ -16,6 +16,7 @@ import { SCENE_KIT } from "./sceneKit.ts";
 import { compositionOf, themeFor } from "./themes.ts";
 import {
   ITEM_DETAILS,
+  VAINGLORIOUS_HERO_SCENES,
   VAINGLORIOUS_PREFIX,
   VAINGLORIOUS_RECIPES,
   VAINGLORIOUS_SCENE_CARDS,
@@ -33,6 +34,31 @@ const RARITIES: Readonly<Record<VgRank, readonly Rarity[]>> = { plain: ["Common"
 
 /** Every catalog entry of the set the catalog has landed (its ids' prefix), tokens included, in catalog order. */
 const SET: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.id.startsWith(VAINGLORIOUS_PREFIX));
+
+/** #10012: every Heroic card of every set, found by its tag so a later one is held too. */
+const HEROIC: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.tags.includes("Heroic"));
+const HERO_IDS: readonly string[] = ["038", "044", "069", "096-1", "096-2", "106", "177"].map((n) => `${VAINGLORIOUS_PREFIX}${n}`);
+/** How large a hero stands, so it reads at a card's size in hand and on the field; a low pose is drawn larger. */
+const HERO_MIN_SCALE = 1.1;
+const HERO_MIN_LOW_SCALE = 1.3;
+const LOW_POSES: ReadonlySet<string> = new Set(["pose-kneel", "pose-sit", "pose-crouch", "pose-genuflect", "pose-perch"]);
+
+function recipeOf(id: string): SceneRecipe {
+  const scene = sceneRecipeOf(id);
+  if (scene === null) throw new Error(`${id} has no scene`);
+  return scene;
+}
+
+/** A scene's main subject, colours aside: its figure's parts when it has one, else its first subject part. */
+function mainSubject(scene: SceneRecipe): readonly (string | null)[] {
+  if (scene.figure === undefined) return [scene.layers.subject?.[0]?.part ?? null];
+  const { pose, look } = scene.figure;
+  return [pose, look.head, look.hair, look.outfit, look.item];
+}
+
+function backdropOf(scene: SceneRecipe): string {
+  return JSON.stringify([scene.layers.far, scene.layers.mid].map((layer) => (layer ?? []).map((placed) => placed.part)));
+}
 
 function rankOf(card: CardDef): VgRank {
   const rarity = card.printedRarity ?? card.rarity;
@@ -102,6 +128,61 @@ describe("R5865552 the held Vainglorious set's placeholder art", () => {
             expect(uri.length, `${template} ${rank} ${String(radiant)}`).toBeLessThanOrEqual(ART_DETAIL_MAX_BYTES);
           }
         }
+      }
+    }
+  });
+
+  it("R5865552 no Heroic card's main subject is the beast, and none of the seven heroes' scenes draws one in any layer", () => {
+    expect(HEROIC.map((card) => card.id)).toEqual(expect.arrayContaining([...HERO_IDS]));
+    for (const card of HEROIC) expect(mainSubject(recipeOf(card.id)), card.id).not.toContain("beast");
+    for (const id of HERO_IDS) {
+      const parts = SCENE_LAYERS.flatMap((layer) => recipeOf(id).layers[layer] ?? []).map((placed) => placed.part);
+      expect(parts, id).not.toContain("beast");
+    }
+  });
+
+  it("R5865552 no two Heroic cards share a subject, colors aside", () => {
+    const subjects = HEROIC.map((card) => JSON.stringify(mainSubject(recipeOf(card.id))));
+    expect(new Set(subjects).size).toBe(HEROIC.length);
+  });
+
+  it("R5865552 the seven heroes differ in pose, item, outfit and backdrop, and each stands large", () => {
+    expect(Object.keys(VAINGLORIOUS_HERO_SCENES)).toEqual(HERO_IDS);
+    const figures = HERO_IDS.map((id) => {
+      const { figure } = recipeOf(id);
+      if (figure === undefined) throw new Error(`${id} draws no figure`);
+      expect(figure.scale, id).toBeGreaterThanOrEqual(LOW_POSES.has(figure.pose) ? HERO_MIN_LOW_SCALE : HERO_MIN_SCALE);
+      expect(figure.fade, id).toBeUndefined();
+      return figure;
+    });
+    for (const values of [
+      figures.map((figure) => figure.pose),
+      figures.map((figure) => figure.look.item),
+      figures.map((figure) => figure.look.outfit),
+      HERO_IDS.map((id) => backdropOf(recipeOf(id))),
+    ]) {
+      expect(new Set(values).size, values.join()).toBe(HERO_IDS.length);
+    }
+  });
+
+  it("R5865552 R3331001 each hero's scene clears its printed rarity's floor, base and Radiant, under the ceiling", () => {
+    for (const id of HERO_IDS) {
+      const card = SET.find((found) => found.id === id);
+      if (card === undefined) throw new Error(`${id} is not in the catalog`);
+      const floor = ART_DETAIL_MIN[card.printedRarity ?? card.rarity];
+      const scene = recipeOf(id);
+      for (const layer of SCENE_LAYERS) {
+        for (const placed of scene.layers[layer] ?? []) {
+          expect(Object.hasOwn(SCENE_KIT, placed.part), `${id} ${placed.part}`).toBe(true);
+          expect(placed.rotate, `${id} ${placed.part}`).toBeUndefined();
+          expect(placed.paint ?? "", `${id} ${placed.part}`).not.toMatch(/^gold-/);
+        }
+      }
+      expect(sceneUse(composeScene(scene, id)).layers, id).toBeGreaterThanOrEqual(floor.layers);
+      for (const radiant of [false, true]) {
+        const uri = pictureOf(id, "hero", scene, radiant);
+        expect(artElements(svgOf(uri)), `${id} ${String(radiant)}`).toBeGreaterThanOrEqual(floor.elements);
+        expect(uri.length, `${id} ${String(radiant)}`).toBeLessThanOrEqual(ART_DETAIL_MAX_BYTES);
       }
     }
   });
