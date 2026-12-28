@@ -36649,6 +36649,8 @@
       }
     },
     "9759": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T00:03:18Z",
@@ -36662,8 +36664,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: CI stops playing simulated games for a change no simulated game can read\"} -->\n- What changed: `scripts/ci-scope.sh` leaves `rust_sims` off for `crates/shared/*`, `crates/scans/*`, `crates/wasm/*` outside `core/`, the six crate READMEs, `crates/tools/perf-corpus/*`, the engine/cards/AI/tools `tests/*.rs` files, and the nineteen tools modules no simulation reaches \u2014 while keepin\u2026\n- How I proved it: `cargo test -p jackioh-scans ci_scope` passes 13/13 (both new scans green, the two crate-graph scans unchanged), full `cargo test -p jackioh-scans` passes 187/187, `pnpm --dir apps/web test src/net/ci-scope.test.ts` passes 516/516, and `cargo fmt --check`, `cargo clippy -p jackioh-\u2026\n- Decisions the task left open: I implemented the narrowing with ordered rows in the single crate-map case (first match wins) plus the later manifest case re-adding sims for the three manifests, rejecting a nested-case guard as needless complexity. `tested_by` ignores only the `rust_sims` line and `c\u2026\n- Worth a second look: narrowing covers only `tests/*.rs`, so `crates/ai/tests/fixtures/*.json` and `crates/tools/tests/fixtures/*.json` stay sims-on as required; `crates/tools/src/replay.rs` stays on (reached via `carried.rs`) while only `crates/tools/tests/replay.rs` goes off; and the replay's `add\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9719 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9719/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9719,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T00:56:56Z",
         "from_run": "52192081671",
         "gates": [
           {
@@ -36800,7 +36805,14 @@
         "source": "build",
         "until": "2026-12-28T01:25:06Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-28T00:55:06Z",
+      "run_id": "pending:c0fd49d1-1798419367",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T00:56:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36814,9 +36826,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T00:51:09Z",
+    "at": "2026-12-28T00:56:56Z",
     "url": "",
-    "what": "plan #9756 on claude-3"
+    "what": "review #9759 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T00:34:38Z",
