@@ -68,4 +68,14 @@ mod tests {
         let left: Vec<i32> = stats(&s, P2).into_iter().map(|(attack, _)| attack).collect();
         assert_eq!(left, [8, 9]);
     }
+
+    #[test]
+    fn r9947000_a_hit_that_kills_a_token_counts() {
+        for (radiant, left) in [(false, 6), (true, 3)] {
+            let mut s = staged_at(3, ID, radiant, &[TOKEN], &["stand-in (1) 9/9"]);
+            strike(&mut s, 1, 1);
+            assert_eq!((board(&s, P1).len(), springs(&s)), (0, 1));
+            assert_eq!(stats(&s, P2), [(left, 6)]);
+        }
+    }
 }

@@ -67,4 +67,21 @@ mod tests {
             assert_eq!((hurt(&s, P1), hurt(&s, P2), springs(&s)), (vec![0], vec![0], 0));
         }
     }
+
+    #[test]
+    fn r9947000_a_hit_that_kills_a_token_counts() {
+        const HIT_BACK: i32 = 3;
+        assert_eq!(passed(4, false, TOKEN), HIT_BACK + 11);
+        assert_eq!(passed(4, true, TOKEN), HIT_BACK + 15);
+    }
+
+    #[test]
+    fn r9947000_an_enemy_tokens_death_leaves_it_set() {
+        let mut s = staged_at(4, ID, false, &["stand-in (1) 5/40"], &[TOKEN, WALL]);
+        let mine = s.unit_at(P1, 1).clone();
+        let shield = json_as(json!({ "kind": "Divine Shield" }));
+        s.card_mut(&mine).granted_keywords.push(shield);
+        strike(&mut s, 1, 1);
+        assert_eq!((hurt(&s, P1), hurt(&s, P2), springs(&s)), (vec![0], vec![0], 0));
+    }
 }
