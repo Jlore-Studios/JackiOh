@@ -62924,12 +62924,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9757": {
-        "at": "2026-12-28T00:45:07Z",
-        "why": "Confirmed: http.rs:1504 counts the account limiter's refusals against the token; R7860010 names only its own budget, a scope or its standing. Keep counting every refusal by the token's own limiter; use the new count only for the account's. Update developers.ts:151 too."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
@@ -62978,7 +62973,10 @@
       "2026-12-27T23:13:24Z",
       "2026-12-27T23:13:24Z",
       "2026-12-27T23:13:24Z",
-      "2026-12-28T00:45:08Z"
+      "2026-12-28T00:45:08Z",
+      "2026-12-28T00:45:10Z",
+      "2026-12-28T00:45:10Z",
+      "2026-12-28T00:45:10Z"
     ],
     "decided": [
       {
