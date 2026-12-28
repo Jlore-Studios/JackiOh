@@ -1192,10 +1192,17 @@ fn stat_tone(value: i32, printed: Option<i32>) -> StatTone {
     }
 }
 
-/// R10014000: a non-Unit card on a unit zone, not Animated, has no Attack or Health to draw.
+/// R10014000: a non-Unit card on a unit zone, not Animated, that is Flexible or has no Health at all, has no
+/// stats to draw.
 fn lies_on_a_unit_zone(type_: CardType, source: &FaceSource) -> bool {
     type_ != CardType::Unit
-        && source.live.is_some()
+        && source.live.as_ref().is_some_and(|live| {
+            live.max_health == 0
+                || live
+                    .keywords
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::Flexible)
+        })
         && source
             .in_play
             .as_ref()
@@ -1825,6 +1832,24 @@ mod tests {
         };
         assert!(lies_on_a_unit_zone(CardType::FieldSpell, &lying));
         assert!(!lies_on_a_unit_zone(CardType::Unit, &lying));
+        let printing_stats = |keywords| FaceSource {
+            live: Some(LiveStats {
+                attack: 2,
+                health: 3,
+                max_health: 3,
+                keywords,
+            }),
+            in_play: Some(InPlay::default()),
+            ..FaceSource::default()
+        };
+        assert!(lies_on_a_unit_zone(
+            CardType::FieldSpell,
+            &printing_stats(vec![Keyword::Flexible])
+        ));
+        assert!(!lies_on_a_unit_zone(
+            CardType::FieldSpell,
+            &printing_stats(Vec::new())
+        ));
         let animated = FaceSource {
             in_play: Some(InPlay {
                 animated: Some(AnimatedFace { home: None }),
