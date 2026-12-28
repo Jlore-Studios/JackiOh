@@ -309,15 +309,9 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
           </span>
         )}
 
-        {face.tier === undefined || face.TierMark === undefined ? (
-          <span className="cost-gem" data-cost={face.cost.value} data-tone={face.cost.tone} data-digits={costDigits(face.cost.text)}>
-            {face.cost.text}
-          </span>
-        ) : (
-          <span className="cost-gem" data-tier={face.tier} role="img" aria-label={t("Tier {tier}", { tier: formatNumber(face.tier) })}>
-            <face.TierMark tier={face.tier} />
-          </span>
-        )}
+        <span className="cost-gem" data-cost={face.cost.value} data-tone={face.cost.tone} data-digits={costDigits(face.cost.text)}>
+          {face.cost.text}
+        </span>
 
         {face.element != null && (
           <span className="cf-element" data-testid="card-element" title={t("Element {element}", { element: t(face.element) })}>

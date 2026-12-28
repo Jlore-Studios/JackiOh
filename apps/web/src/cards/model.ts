@@ -8,8 +8,6 @@
 // (R243). The language is the reader's (R711000): a face is rebuilt where it is drawn, never kept across a
 // language switch. Type definitions are the generated ones (`wire/generated`, ts-rs).
 
-import type { ComponentType } from "react";
-
 import { getLocale, type Locale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
 import type { FaceModel as DrawnFace } from "../wire/generated/FaceModel.ts";
@@ -30,9 +28,8 @@ export type { StateBadgeKind } from "../wire/generated/StateBadgeKind.ts";
 export type { TuneChange } from "../wire/generated/TuneChange.ts";
 export type { RolledPower } from "../wire/generated/RolledPower.ts";
 
-/** What a card's face shows: the module's answer. R9260002: Battlegrounds gives it the tier its cost gem prints
- * instead, and the badge that draws it, so that no other screen loads one. */
-export type FaceModel = DrawnFace & { tier?: number; TierMark?: ComponentType<{ tier: number }> };
+/** What a card's face shows: the module's answer. R9260002: Battlegrounds gives it the tier its cost gem prints instead. */
+export type FaceModel = DrawnFace & { tier?: number };
 
 /**
  * R9598000, R1301: the `lang` of what is drawn in Simplified Chinese whatever the page's language is, so that the browser
