@@ -96,7 +96,6 @@ fn poison_snake() -> CardDef {
     )
 }
 /// Lifesteal: the one printed heal (§6.1, §4.4 step 8).
-const HEALER: &str = "sco-healer";
 fn healer() -> CardDef {
     def(
         "healer",
@@ -116,7 +115,6 @@ fn cheap_spell() -> CardDef {
     def("spell", json!({ "index": "60", "cost": 0, "type": "Spell" }))
 }
 /// A backrow permanent keeps working once landed (§3.2).
-const TRAP_CARD: &str = "sco-trap";
 fn trap_card() -> CardDef {
     def("trap", json!({ "index": "70", "cost": 1, "type": "Trap" }))
 }
@@ -129,7 +127,6 @@ fn reborner() -> CardDef {
     )
 }
 /// Charge the viewer cannot afford here: never lethal.
-const BIG_CHARGER: &str = "sco-big-charger";
 fn big_charger() -> CardDef {
     def(
         "big-charger",

@@ -1703,6 +1703,7 @@ mod tests {
             seat,
             nonce: "g0".to_string(),
             body,
+            judged: Vec::new(),
         };
         let refused_body = DuosActionBody::Pass {
             instance_id: "no-such-card".to_string(),

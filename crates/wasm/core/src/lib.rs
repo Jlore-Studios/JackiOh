@@ -1054,7 +1054,7 @@ mod duos_bodies {
 
     fn duos_reduce_result_json(result: DuosReduceResult) -> Result<String, String> {
         let DuosReduceResult { state, events, error } = result;
-        let judged = judged_json(if error.is_none() {
+        let judged = crate::judged_json(if error.is_none() {
             engine::subsystems::duos_verdicts_of(&state)
         } else {
             &[]
