@@ -42375,6 +42375,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "9902": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T11:36:18Z",
@@ -42388,8 +42390,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e README's networked specs name 61 and 65, and a scan holds the list\"} -->\n- Changed [e2e/README.md](/home/runner/work/_temp/work/item-9889/e2e/README.md) line 45 to cite `58, 61, 65, 68`, and added a scan beside the #7631 test in [crates/scans/tests/acceptance.rs](/home/runner/work/_temp/work/item-9889/crates/scans/tests/acceptance.rs) (`spec_touches_e2e_server`, `parse_ne\u2026\n- Why: specs 61 (`cy.freeAccount`/reseed/`enqueue`/`wsPlayer`) and 65 (reseed `POST` via `apiUrl(` plus `cy.freeAccount`) need the server, but the guide omitted them, so a by-the-book manual run fails to connect. The scan parses the bare numbers after `for the networked specs` on the `# 2. the server\u2026\n- How I tested it, with what I saw:\n- - `cargo test -p jackioh-scans readme_e2e_networked` \u2014 2 passed.\n- - `cargo test -p jackioh-scans` \u2014 196 passed, 0 failed.\n- - `cargo fmt --check` \u2014 clean (after one `cargo fmt -p jackioh-scans`).\n- - `cargo clippy -p jackioh-scans --all-targets -- -D warnings` \u2014 clean after replacing `&[x.clone()]` with `std::slice::from_ref`.\n- - I also grepped every spec 01\u201368 for the six markers to confirm exactly 61 and 65 were the missing ones and that offline specs (13, 50, 59, 60, 62, 64, 66, 67 and the rest) stay quiet.\n- Decisions the issue left open: kept the line's bare-number style (no backticks); the parser reads only what follows `for the networked specs` so the leading `# 2.` is never cited; server use is a comment-stripped substring check on the spec file alone with no import following; local `cy.task` names\u2026\n- A reviewer should look twice at the marker set: `apiUrl(`, `server.http(`, `server.ws(`, `wsPlayer(`, `enqueue(`, `freeAccount(`. It covers 27/35 via `server.http(` and 38/46/47/51 via `cy.freeAccount`, and it passed against the whole tree, but a future server-reaching helper under a new name would\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9889 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9889/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9889,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T12:11:36Z",
         "from_run": "52286760264",
         "gates": [
           {
@@ -42508,7 +42513,14 @@
         "source": "build",
         "until": "2026-12-28T12:39:14Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-28T12:09:14Z",
+      "run_id": "pending:402604f6-1798459866",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T12:11:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42522,9 +42534,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:05:57Z",
+    "at": "2026-12-28T12:11:36Z",
     "url": "",
-    "what": "build #9900 on muse-3"
+    "what": "review #9902 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-28T11:43:23Z",
