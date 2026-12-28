@@ -762,7 +762,8 @@ pub const MATCH_CHECKPOINT_MIN_ACTIONS: i64 = 32;
 /// The shape of a checkpoint's body and of what the server folds a log to; a checkpoint stamped with
 /// another is refused and the whole log folded. Bump it when a server change alters the body
 /// (`actor::checkpoint::CheckpointBody`, `duos::checkpoint::DuosCheckpointBody`), a rebuild's setup
-/// (`Registry::rebuild`, `DuosRegistry::rebuild`) or the bot turns it reads (`bot_moved_turns`). A change
+/// (`Registry::rebuild`, `DuosRegistry::rebuild`) or the bot turns it reads
+/// (`telemetry::replay_with_bots`). A change
 /// to the engine, the cards, `actor/engine.rs`, `actor/telemetry.rs` or `duos/engine.rs` needs none: the
 /// rules fingerprint (`build.rs`) refuses those, unless the whole log's fold refuses a row too (R8433000).
 pub const MATCH_CHECKPOINT_VERSION: i32 = 1;

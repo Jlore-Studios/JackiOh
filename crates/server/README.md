@@ -1381,7 +1381,7 @@ series still makes its picks.
   deadline, R2660000), and otherwise may offer a draw while well behind (`BOT_DRAW_OFFER`,
   R2660001), and it answers a draw offer by `bots::signals` rather than the AI's refusal (R188 holds
   for practice); the machine plays every move but an emote (`never_played`). A rebuild reads the turn each bot last moved in off the log
-  (`match_actor::bot_moved_turns`), so a restart in the middle of the bot's turn does not begin that
+  (`actor::telemetry::replay_with_bots`), so a restart in the middle of the bot's turn does not begin that
   turn again. R747000: the skill is rolled first, on the bot's AI stream (`jackioh_ai::plays_best`,
   no draw at full or zero skill); a decision the roll does not give to the AI is the skill miss's
   (`skill_miss_action`, R2214000: a softmax over the greedy baseline's one-ply scores) with no search, whose
