@@ -40328,6 +40328,13 @@
         "sha": "c4811c17903faab3031dccbfc15288e2df76206b",
         "tiers": {}
       }
+    },
+    "9843": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T06:24:06Z",
+      "issue": 9598,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
