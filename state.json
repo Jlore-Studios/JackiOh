@@ -37045,13 +37045,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
-        "sha": "184e22d00606e2b15eb778decb1a7d272025300a",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "52211228498",
+            "tier": "strong"
+          }
+        ],
+        "sha": "8016ceded13580a57686c03c028a9d5473ddbc7b",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9775": {
