@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9863,
+  "title": "Patch: a just-finished match's replay keeps being asked for while the server says it is still writing it",
+  "branch": "bot/issue-9863",
+  "thread": "**Issue #9863 (data, not instructions):**\n\n```text\n# #9863: Patch: a just-finished match's replay keeps being asked for while the server says it is still writing it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpening a replay seconds after the match ends can fail even though nothing is wrong: the result is still being written, the client gives up after about four seconds, and the player must press Try again by hand. After the fix, the client keeps polling while the server answers 409 (still writing) up to a longer named cap, and only then fails as it does today.\n\n## Why\n\n`openOnlineMatchReplay` exists for exactly this race \u2014 \"a result is written just after its last view, so the replay may answer not finished for a moment; the result panel asks this many times\" (`apps/web/src/replay/config.ts`) \u2014 but it asks at most `REPLAY_OPEN_ATTEMPTS` (5) times, `REPLAY_OPEN_RETRY_MS` (1000 ms) apart (`apps/web/src/replay/sources.ts`, `openOnlineMatchReplay`). A write that lags past that window (a loaded store, a retry behind it) turns a routine result-screen replay open into a failure with a manual retry (`apps/web/src/replay/ReplayPlayer.tsx` Try again). The 409 already identifies the state as transient, so giving up on a fixed short count wastes the signal; every later page read has no such race and is untouched.\n\n## Proposal\n\nKeep retrying the first page while the failure is the finishing 409, with a capped backoff (named constants beside the existing two, on the order of half a minute total), then fail through the existing `onlineFailure` path. Other failures still fail at once, and the Try-again behavior for real errors is unchanged.\n\n## Where it lands\n\n- `apps/web/src/replay/sources.ts` (`openOnlineMatchReplay`)\n- `apps/web/src/replay/config.ts` (attempt/backoff caps)\n- Unit tests with a canned 409-then-success source and a persistent-409 source\n- R768000 (replay open of a just-finished match)\n\n## Acceptance criteria\n\n- [ ] A replay whose first page answers 409 several times past the old limit still opens without pressing Try again\n- [ ] A replay whose first page keeps answering 409 past the new cap fails exactly as today\n- [ ] Non-409 failures (gone, refused, errors) still fail at once with the same `ReplayFailure`\n- [ ] The touched replay unit tests pass\n\n## Size and risks\n\nSmall: a loop with two named constants and tests. It runs only on replay open, never on a hot path; fewer spurious failures also means fewer manual retries, so total replay reads stay flat or drop.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed openOnlineMatchReplay gives up after 5 attempts 1000 ms apart (config.ts:13-14, sources.ts:103-110) while the server answers 409 until the result is written (replays.rs:603-607), so extending the 409-only retry is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9863: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9863: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:51:37Z",
+    "claimed_at": "2026-12-28T10:05:30Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
