@@ -488,7 +488,7 @@ fn normalize_placement(
     }
     // R3543000: a Flexible Unit may stand in the backrow; R10014000: a Flexible Field Spell may lie on a unit
     // zone, which no other card but a Unit takes.
-    let lies = def.type_ == CardType::FieldSpell && crate::layers::prints_flexible(&def);
+    let lies = def.type_ == CardType::FieldSpell && crate::layers::prints_flexible_itself(&def);
     if row == Row::Units && def.type_ != CardType::Unit && !lies {
         return Err(format!(
             "{label}: \"{}\" is a {}; the unit zones hold Units only",

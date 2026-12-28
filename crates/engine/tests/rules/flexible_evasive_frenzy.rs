@@ -346,19 +346,31 @@ mod r10014000_flexible_field_spells {
         }
     }
 
+    /// Flying makes a Unit Flexible (R3543000), never a Field Spell.
     #[test]
-    fn r10014000_without_flexible_it_keeps_to_its_backrow() {
-        let mut s = board("r10014000-plain", json!({ "hand": [PLAIN_FIELD] }), json!({}));
-        let id = s.card(PLAIN_FIELD).id.clone();
-        let zones = play_zones(&s, &id);
-        assert!(
-            !zones.is_empty() && zones.iter().all(|zone| zone.row == Row::Backrow),
-            "{zones:?}"
-        );
-        s.expect_refused_with(
-            |s| s.play(PLAIN_FIELD, json!({ "zone": 1, "row": "units" })),
-            "goes in the backrow row",
-        );
+    fn r10014000_without_flexible_it_keeps_to_its_backrow_flying_or_not() {
+        for card in [PLAIN_FIELD, FLYING_FIELD] {
+            let mut s = board("r10014000-plain", json!({ "hand": [card] }), json!({}));
+            let id = s.card(card).id.clone();
+            let zones = play_zones(&s, &id);
+            assert!(
+                !zones.is_empty() && zones.iter().all(|zone| zone.row == Row::Backrow),
+                "{card}: {zones:?}"
+            );
+            s.expect_refused_with(
+                |s| s.play(card, json!({ "zone": 1, "row": "units" })),
+                "goes in the backrow row",
+            );
+
+            let full: Vec<Value> = (0..5).map(|_| json!(PLAIN_FIELD)).collect();
+            let mut s = board("r10014000-plain-full", json!({ "backrow": full }), json!({}));
+            let summoned = jackioh_engine::effects::summon(json_as(json!({ "defId": card })));
+            run_effect(s.state_mut(), summoned, P1);
+            assert!(
+                s.unit(P1, 1).is_none(),
+                "{card}: a full backrow leaves it nowhere to go"
+            );
+        }
     }
 
     #[test]

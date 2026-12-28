@@ -1866,7 +1866,7 @@ pub fn backrow_and_lying_of(state: &GameState, player: PlayerId) -> Vec<&CardIns
     cards.extend(
         lying_on_unit_zones_of(state, player)
             .into_iter()
-            .filter(|card| crate::layers::prints_flexible(def_of(Some(state), &card.def_id))),
+            .filter(|card| crate::layers::prints_flexible_itself(def_of(Some(state), &card.def_id))),
     );
     cards
 }

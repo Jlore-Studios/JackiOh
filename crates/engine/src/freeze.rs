@@ -35,7 +35,7 @@ pub fn thaw_turn(state: &GameState, unit: &CardInstance) -> i32 {
 pub fn acts_in_backrow(state: &GameState, card: &CardInstance) -> bool {
     let lies = || {
         crate::zones::lies_on_unit_zone(state, card)
-            && crate::layers::prints_flexible(crate::catalog::def_of(Some(state), &card.def_id))
+            && crate::layers::prints_flexible_itself(crate::catalog::def_of(Some(state), &card.def_id))
     };
     (crate::zones::slot_of(state, card).is_some_and(|slot| slot.row == Row::Backrow) || lies())
         && crate::zones::acts_on_field(state, card)

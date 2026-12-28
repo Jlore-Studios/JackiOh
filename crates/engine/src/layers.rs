@@ -1065,10 +1065,19 @@ pub fn is_flexible(state: &GameState, instance: &CardInstance) -> bool {
         .any(|keyword| grants_flexible(keyword.kind()))
 }
 
-/// R10014000: whether `instance` is a Field Spell with Flexible: any zone of its side takes it, and on a unit
-/// zone it lies, no Unit (R4665000).
+/// R10014000: whether `def` prints the Flexible keyword itself. Flying, which makes a Unit Flexible (R3543000),
+/// gives a Field Spell nothing: S++ #43 flies only once Animated.
+pub fn prints_flexible_itself(def: &CardDef) -> bool {
+    [&def.base, &def.radiant]
+        .iter()
+        .any(|face| has_keyword(&face.keywords, KeywordKind::Flexible))
+}
+
+/// R10014000: whether `instance` is a Field Spell that prints Flexible and still has it: any zone of its side
+/// takes it, and on a unit zone it lies, no Unit (R4665000).
 pub fn is_flexible_field_spell(state: &GameState, instance: &CardInstance) -> bool {
     crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::FieldSpell
         && instance.set_as.is_none()
-        && is_flexible(state, instance)
+        && crate::catalog::find_def(Some(state), &instance.def_id).is_some_and(prints_flexible_itself)
+        && has_keyword(&read_view(state, instance).keywords, KeywordKind::Flexible)
 }
