@@ -1875,9 +1875,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-28T17:26:09Z",
-      "owner_why": "it took it up",
+      "owner": "muse-2",
+      "owner_since": "2026-12-28T20:32:35Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_at": "2026-12-28T17:26:14Z",
       "pending_by": "MaxGoetzmann",
       "pending_request": false,
@@ -3217,6 +3217,8 @@
       }
     },
     "10051": {
+      "action": "revise",
+      "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
       "ci_on_head": true,
@@ -3229,11 +3231,17 @@
       "interruptions": 0,
       "issue": 10019,
       "kind": "revise",
+      "live": "fixing-ci",
       "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T20:21:17Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:f9988da1-1798489915",
+      "runs_on": "ubuntu-latest",
       "source": "ci",
+      "started_at": "2026-12-28T20:32:35Z",
       "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47571,9 +47579,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T20:31:38Z",
+    "at": "2026-12-28T20:32:35Z",
     "url": "",
-    "what": "review #10027 on claude-8"
+    "what": "revise #10051 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T20:22:48Z",
