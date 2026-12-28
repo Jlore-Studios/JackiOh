@@ -3908,9 +3908,11 @@
     "10074": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T20:35:50Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T22:32:17Z",
         "family": "muse",
@@ -3920,6 +3922,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a 404 lost-card tap that cannot unlock audio still answers the tap\"} -->\n- ## What changed and why\n- The 404 page's lost card calls `engine.unlock()` directly in `speak()`, and `unlock()` can throw synchronously when the audio context closed while the tab was hidden. The throw skipped `setSpeaking(true)`, so the tap died instead of flipping the card to its speaking state. `speak()` in [NotFoundPla\u2026\n- One departure from the plan: I used a single `setSpeaking(true)` after the try/catch rather than duplicating it in the catch with a return. The behavior is identical and there's only one call site to maintain.\n- No spec or ruling change: this is a presentation-only 404 interaction, so CLAUDE.md rule 7 applies and the existing `#3119, R3119000` header already covers it.\n- ## Decisions the issue left open\n- - **Caught both engine calls, not `unlock()` alone.** `playVoice` on a half-built graph is the same class of sound-layer throw, and the page contract is that sound never breaks input. Guarding only `unlock()` would leave the same dead tap in place.\n- - **Inline try/catch, no new helper.** The issue ruled out a new abstraction; importing `quietly` would couple the 404 page to game-audio internals.\n- - **One click-path test only.** `onClick` and `onKeyDown` both call the same `speak()`, so the throwing-`unlock` click test in [NotFoundPlay.test.tsx](/home/runner/work/_temp/work/item-10059/apps/web/src/notfound/NotFoundPlay.test.tsx) proves the keyboard path too. It uses `mockImplementationOnce` \u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/notfound/NotFoundPlay.test.tsx` \u2014 10/10 pass, including the new throwing-unlock case and the unchanged passing-path test (`unlock` called, `playVoice` called with the line).\n- - `pnpm --dir apps/web typecheck` \u2014 passes. Note: the default ~2GB node heap OOMs on this machine, so I ran it with `NODE_OPTIONS=--max-old-space-size=8192`; the failure is environmental (heap limit), not a type error.\n- - `pnpm exec eslint` on both touched files \u2014 clean. No Rust touched, so `cargo fmt --check` is unaffected.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10059 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10059/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10059,
       "kind": "review",
       "live": "reviewing",
