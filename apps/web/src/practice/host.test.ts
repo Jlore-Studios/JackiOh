@@ -7,6 +7,8 @@ import { AI_GATE_BUDGET } from "@jackioh/ai";
 import { createPracticeDriver } from "./driver.ts";
 import type { PracticeDriverEnv } from "./driver.ts";
 import { createPracticeHost } from "./host.ts";
+import { reloadPage, UPDATE_RELOAD_KEY } from "../net/update.ts";
+import { stubDeployedBuild } from "../test/practiceWorker.ts";
 import type {
   PracticeRequest,
   PracticeRequestBody,
@@ -17,6 +19,11 @@ import type {
 const ENV: PracticeDriverEnv = { now: () => 0, dev: true, budget: AI_GATE_BUDGET };
 
 const CONFIG: PracticeStartConfig = { seed: "host-b37", difficulty: "easy", humanSeat: "p1", deck: { kind: "random" } };
+
+vi.mock("../net/update.ts", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  reloadPage: vi.fn(),
+}));
 
 type Listener = (event: MessageEvent) => void;
 
@@ -73,8 +80,17 @@ function onlyWorker(): SpyWorker {
   return worker;
 }
 
+/** Past every read and claim already under way. */
+async function macrotasks(): Promise<void> {
+  for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** A missing chunk's plain `error` event. */
+const GONE = { preventDefault(): void {} };
+
 afterEach(() => {
   SpyWorker.instances = [];
+  vi.mocked(reloadPage).mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -164,8 +180,95 @@ describe("B37 with a Worker constructor, the host is a module worker", () => {
     await flush();
     onlyWorker().onerror?.({ preventDefault() {} });
     // Exactly these fields: no `refused`, so the page keeps the game.
-    await expect(first).resolves.toStrictEqual({ id: expect.any(Number), type: "failed", message: expect.any(String) });
+    await expect(first).resolves.toStrictEqual({ id: expect.any(Number), type: "failed", message: expect.any(String), unloaded: true });
     await expect(host.request({ type: "resume", config: CONFIG })).resolves.not.toHaveProperty("refused");
+    host.dispose();
+  });
+
+  it("R9589000 a worker that fails to load on an outdated build reloads the page once and answers nothing", async () => {
+    vi.stubGlobal("Worker", SpyWorker);
+    stubDeployedBuild("stale");
+    const host = createPracticeHost();
+    const answered = vi.fn();
+    void host.request({ type: "resume", config: CONFIG }).then(answered);
+    onlyWorker().onerror?.(GONE);
+    onlyWorker().onerror?.(GONE);
+    void host.request({ type: "debug" }).then(answered);
+    await vi.waitFor(() => {
+      expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+    void host.request({ type: "debug" }).then(answered);
+    await macrotasks();
+    expect(answered).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    // This tab has reloaded for that build, so the next host's failure is answered.
+    SpyWorker.instances = [];
+    const again = createPracticeHost();
+    const failed = again.request({ type: "debug" });
+    onlyWorker().onerror?.(GONE);
+    await expect(failed).resolves.toMatchObject({ type: "failed", unloaded: true });
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+    again.dispose();
+    host.dispose();
+    await macrotasks();
+    expect(answered).toHaveBeenCalledTimes(3);
+  });
+
+  it("R9589000 on the current build a worker that fails to load fails every request, marked unloaded, and reloads nothing", async () => {
+    vi.stubGlobal("Worker", SpyWorker);
+    stubDeployedBuild("current");
+    const host = createPracticeHost();
+    const first = host.request({ type: "resume", config: CONFIG });
+    const second = host.request({ type: "debug" });
+    onlyWorker().onerror?.(GONE);
+    const marked = { type: "failed", message: expect.stringContaining("reload the page"), unloaded: true };
+    await expect(first).resolves.toMatchObject(marked);
+    await expect(second).resolves.toMatchObject(marked);
+    await expect(host.request({ type: "debug" })).resolves.toMatchObject(marked);
+    expect(reloadPage).not.toHaveBeenCalled();
+    host.dispose();
+  });
+
+  it("R9589000 a host closed while the deployed version is read reloads nothing and spends no entry", async () => {
+    vi.stubGlobal("Worker", SpyWorker);
+    stubDeployedBuild("stale");
+    let serve: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            serve = resolve;
+          }),
+      ),
+    );
+    const host = createPracticeHost();
+    const pending = host.request({ type: "debug" });
+    onlyWorker().onerror?.(GONE);
+    host.dispose();
+    await expect(pending).resolves.toStrictEqual({ id: expect.any(Number), type: "failed", message: "the practice game was closed" });
+    serve(new Response(JSON.stringify({ entry: "/assets/index-next.js" }), { status: 200 }));
+    await macrotasks();
+    expect(reloadPage).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
+    await expect(host.request({ type: "debug" })).resolves.toMatchObject({ message: "the practice game was closed" });
+  });
+
+  it("R9589000 a worker that fails after it has answered reloads nothing", async () => {
+    vi.stubGlobal("Worker", SpyWorker);
+    stubDeployedBuild("stale");
+    const host = createPracticeHost();
+    const first = host.request({ type: "debug" });
+    const worker = onlyWorker();
+    worker.emit({ id: 1, type: "failed", message: "no game has started" } satisfies PracticeResponse);
+    await first;
+    const second = host.request({ type: "debug" });
+    worker.onerror?.(GONE);
+    await expect(second).resolves.toStrictEqual({ id: expect.any(Number), type: "failed", message: expect.any(String) });
+    await macrotasks();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(reloadPage).not.toHaveBeenCalled();
     host.dispose();
   });
 

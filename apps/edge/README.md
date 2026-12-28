@@ -9,18 +9,28 @@ One Cloudflare Worker per environment serves the whole site at one origin (`wran
 | Deployed by | `promote-production.yml`, from `_production` | `deploy-staging.yml`, from `main` once its CI passes |
 | Container | `jackioh-server` | `jackioh-staging-server` |
 
-Every path but `/api/*`, `/ws/*` and the engine's module is a static file from `apps/web/dist`, served by
-Cloudflare without running this code (`assets.run_worker_first`), so page loads cost nothing. The module
-(`/assets/*.wasm-*.br`, #3183) is stored brotli-compressed, and this Worker serves the stored file from
-the `ASSETS` binding with `Content-Encoding: br`, `Content-Type: application/wasm` and
-`encodeBody: "manual"` (`src/routing.ts` `precompressedModule`), so the browser decodes it natively and
-compiles it while it downloads. A `_headers` rule could not do it: Cloudflare's asset Worker applies
-`_headers` to a response it built without `encodeBody: "manual"`, so the runtime would compress the
-stored file again. It costs one Worker request per download of the module, which a browser then keeps
-for a year (`MODULE_CACHE_CONTROL`). Those two prefixes reach
-`src/index.ts`, which hands a request the server routes (below) to the `Server` Durable Object, which runs one container of
-`crates/server/Dockerfile`'s image (`jackioh-server release`: migrate, seed the catalog, serve). The
-custom domains and Access are `infra/cloudflare.json`'s.
+`assets.run_worker_first` sends five prefixes to `src/index.ts`: `/api/*`, `/ws/*`, `/assets/*`,
+`/fonts/*` and `/audio/*`. Every other path is a static file from `apps/web/dist`, a rewrite or the 404
+page, served by Cloudflare without running this code. No narrower rule may stand beside one of these
+(wrangler refuses to deploy a redundant rule; `config.test.ts` holds it).
+
+- `/api/*` and `/ws/*`: a request the server routes (below) goes to the `Server` Durable Object, which
+  runs one container of `crates/server/Dockerfile`'s image (`jackioh-server release`: migrate, seed the
+  catalog, serve).
+- `/assets/*`, `/fonts/*` and `/audio/*` (`KEPT_ROUTES`, #9590): the folders `apps/web/public/_headers`
+  lets a browser keep a year. Cloudflare puts that header on whatever it answers under them, a missing
+  file's 404 among them, so a file asked for in the middle of a deploy stayed "not found" in that browser
+  for a year. The Worker answers from the `ASSETS` binding: a found file, or a 304, exactly as it came,
+  and anything else with `Cache-Control: no-store` (`keptOnlyIfFound`). Each download of a file in these
+  folders is one Worker request; a browser keeps the file a year, so a repeat load asks for nothing. A
+  copy a browser kept before this stays until the file's name or `?v=` changes.
+- The engine's module (`/assets/*.wasm-*.br`, #3183) is stored brotli-compressed, and the Worker serves
+  it with `Content-Encoding: br`, `Content-Type: application/wasm` and `encodeBody: "manual"`
+  (`src/routing.ts` `precompressedModule`), so the browser decodes it natively and compiles it while it
+  downloads. A `_headers` rule could not do it: Cloudflare's asset Worker applies `_headers` to a response
+  it built without `encodeBody: "manual"`, so the runtime would compress the stored file again.
+
+The custom domains and Access are `infra/cloudflare.json`'s.
 
 ## How it behaves
 

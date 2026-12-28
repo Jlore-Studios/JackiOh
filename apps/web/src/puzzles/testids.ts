@@ -23,6 +23,8 @@ export const puzzlesTestid = {
   outdated: "puzzle-outdated",
   outdatedReload: "puzzle-outdated-reload",
   goal: "puzzle-goal",
+  /** R9689005: how much of the goal is left. */
+  goalLeft: "puzzle-goal-left",
   undo: "puzzle-undo",
   reset: "puzzle-reset",
   leave: "puzzle-leave",

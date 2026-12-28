@@ -20,7 +20,8 @@
 import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
 
 import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
-import { loadersByStem, type Loader } from "../patches/loaders.ts";
+import { importsOrFetches } from "../i18n/importOrFetch.ts";
+import type { Loader } from "../patches/loaders.ts";
 import { registeredCatalog } from "../wasm/index.ts";
 import { FUSED_NAME_PREFIX } from "../wire/engineConfig.ts";
 import { identityOf, pastVersionOf, versionedName } from "./fused.ts";
@@ -58,13 +59,16 @@ export type ChineseTerms = {
  * JSON files out of every bundle until `loadCardTables()` asks for them. Keep the glob path-based:
  * Vite rejects package specifiers (patches/source.ts). The glob runs inside `loadCardTables()`,
  * never at import: the GitHub-releases script (under `tsx`, where `import.meta.glob` does not
- * exist) imports this module through `ChangeList.tsx` but never loads the tables.
+ * exist) imports this module through `ChangeList.tsx` but never loads the tables. R9564000: a sidecar whose
+ * `import()` has failed is fetched by its address, which the second glob names.
  */
 let tableLoaders: Record<string, Loader> | null = null;
 
 function getTableLoaders(): Record<string, Loader> {
   if (tableLoaders === null) {
-    tableLoaders = loadersByStem(import.meta.glob<unknown>("../../../../crates/cards/chinese*.json", { import: "default" }));
+    const addresses = import.meta.glob<string>("../../../../crates/cards/chinese*.json", { query: "?url", import: "default", eager: true });
+    const imports = import.meta.glob<unknown>("../../../../crates/cards/chinese*.json", { import: "default" });
+    tableLoaders = importsOrFetches(imports, addresses);
   }
   return tableLoaders;
 }

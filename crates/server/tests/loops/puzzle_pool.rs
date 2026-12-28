@@ -8,7 +8,7 @@ use std::time::Duration;
 use jackioh_engine::PlayerId;
 use jackioh_engine::wire::{ActionBody, DuosActionBody, DuosSeat};
 use jackioh_run::config::{BG_SEATS_MAX, SOLVER_NODES_EASY};
-use jackioh_run::puzzle::{Generated, GoalFamily, RatingFeatures, Refused, Tier, band, solve_puzzle};
+use jackioh_run::puzzle::{Generated, GoalFamily, Proof, RatingFeatures, Refused, Tier, band, solve_puzzle};
 use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, run_to_end, serve_until};
 use jackioh_server::battlegrounds::{Player, start_game};
@@ -41,8 +41,9 @@ fn stub(seed: &str, tier: Tier, _family: GoalFamily, _version: &str) -> Result<G
     let span = u64::try_from(high - low + 1).unwrap_or(1);
     let mut puzzle = solved_puzzle(&format!("puzzle-{seed}"), tier);
     puzzle.rating = low + i32::try_from(hash % span).unwrap_or(0);
-    let report = solve_puzzle(&puzzle, SOLVER_NODES_EASY).expect("the position builds");
-    Ok(Generated { puzzle, report, features: RatingFeatures::default(), candidates: 1, nodes: 1 })
+    let report = Box::new(solve_puzzle(&puzzle, SOLVER_NODES_EASY).expect("the position builds"));
+    let proof = Proof::Solver { report, features: RatingFeatures::default() };
+    Ok(Generated { puzzle, proof, candidates: 1, nodes: 1 })
 }
 
 async fn buckets(app: &App, tier: Tier) -> Vec<i64> {

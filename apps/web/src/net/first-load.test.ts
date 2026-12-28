@@ -258,7 +258,9 @@ it("R9596000 a language's loader is in no static graph, and nothing names its fi
   expect(reachable.has("i18n/languages.ts")).toBe(false);
   const loader = readFileSync(join(SRC, "i18n/languages.ts"), "utf8");
   expect(loader.match(/import\.meta\.glob/gu)?.length).toBeGreaterThanOrEqual(2);
-  expect(loader).not.toContain("eager");
+  // An eager glob holds the files' addresses (R9564000), never their words.
+  const eager = loader.split("import.meta.glob").filter((glob) => glob.includes("eager: true"));
+  for (const glob of eager) expect(glob).toContain('query: "?url"');
   const named = sources(SRC).filter((path) => /["'][^"'\n]*cards\/languages\//u.test(readFileSync(path, "utf8")));
   expect(named.map((path) => relative(SRC, path))).toEqual(["i18n/languages.ts"]);
 });

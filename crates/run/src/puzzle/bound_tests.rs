@@ -283,6 +283,9 @@ fn sweep(family: GoalFamily, seed: &str, deals: u32) -> Tally {
             GoalFamily::ClearBoard => {
                 compare(&position, Goal::ClearBoard, &mut tally);
             }
+            GoalFamily::ClearAll => {
+                compare(&position, Goal::ClearAll, &mut tally);
+            }
             GoalFamily::Win => unreachable!("Win has no bound"),
         }
     }

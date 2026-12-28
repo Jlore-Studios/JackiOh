@@ -4,19 +4,32 @@
 // Adding one is in README.md (Internationalisation).
 
 import { addCardTable, type LanguageCards } from "../cards/chinese.ts";
-import { loadersByStem, type Loader } from "../patches/loaders.ts";
+import type { Loader } from "../patches/loaders.ts";
 import { loadLanguage as handToEngine } from "../wasm/index.ts";
 import type { Dictionary, Locale } from "./i18n.ts";
+import { importsOrFetches } from "./importOrFetch.ts";
 
 /** Each language's two files, by tag. */
 export type LanguageFiles = { readonly sentences: Readonly<Record<string, Loader>>; readonly cards: Readonly<Record<string, Loader>> };
 
-/** The globs run in here, never at import: a script under `tsx` has no `import.meta.glob`. */
+let known: LanguageFiles | null = null;
+
+/**
+ * The globs run in here, never at import: a script under `tsx` has no `import.meta.glob`. Kept, so that a file whose
+ * `import()` failed is fetched from its address from then on (R9564000); the eager globs hold those addresses alone.
+ */
 function files(): LanguageFiles {
-  return {
-    sentences: loadersByStem(import.meta.glob<unknown>(["./*.json", "!./zh-CN.json"], { import: "default" })),
-    cards: loadersByStem(import.meta.glob<unknown>("../../../../crates/cards/languages/*.json", { import: "default" })),
+  known ??= {
+    sentences: importsOrFetches(
+      import.meta.glob<unknown>(["./*.json", "!./zh-CN.json"], { import: "default" }),
+      import.meta.glob<string>(["./*.json", "!./zh-CN.json"], { query: "?url", import: "default", eager: true }),
+    ),
+    cards: importsOrFetches(
+      import.meta.glob<unknown>("../../../../crates/cards/languages/*.json", { import: "default" }),
+      import.meta.glob<string>("../../../../crates/cards/languages/*.json", { query: "?url", import: "default", eager: true }),
+    ),
   };
+  return known;
 }
 
 /** Downloads `tag`'s files, gives the card words to the lists and to the engine's faces and log, and answers its sentences. */
