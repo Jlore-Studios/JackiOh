@@ -41079,6 +41079,8 @@
       }
     },
     "9868": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T09:48:40Z",
@@ -41092,8 +41094,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git log --oneline -3; git status\"}\n- Bash: {\"command\": \"cat apps/web/src/typography.test.ts\"}\n- Grep: {\"pattern\": \"formatNumber\", \"path\": \"apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!**/*.test.{ts,tsx}\"}\n- Bash: {\"command\": \"cd apps/web/src/game && grep -rn \\\"formatNumber(\\\" --include=*.tsx --include=*.ts . | grep -v \\\"\\\\.test\\\\.\\\" \"}\n- Bash: {\"command\": \"grep -n \\\"2123\\\\|tabular\\\" apps/web/README.md; grep -rn \\\"tabular-nums\\\" apps/web/src --include=*.css\"}\n- tool error: Exit code 2 grep: apps/web/README.md: No such file or directory grep: apps/web/src: No such file or directory\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9858 && grep -n \\\"2123\\\\|tabular\\\" apps/web/README.md; grep -rn \\\"tabular-nums\\\" apps/web/src --include=*.css\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9858/apps/web/src/game && grep -n \\\"black-hole-count\\\\|pile-cap\\\\|pile-marked\\\\|damage-pop\\\\|heal-pop\\\\|loss-pop\\\\|tray-more\\\\|^\\\\.control\\\\b\\\\|\\\\.co\u2026\n- Bash: {\"command\": \"sed -n 215,285p Hand.tsx; sed -n 1520,1545p board.css; sed -n 615,640p board.css; sed -n 210,235p HeroTray.tsx; grep -n \\\"className=\\\\\\\"control\\\\|\\\\\\\"control \\\\|control\\\\b.*className\\\\|c\u2026\n- Bash: {\"command\": \"sed -n 200,225p Hero.tsx; sed -n 200,213p ActivateControl.tsx; sed -n 1145,1152p Prompt.tsx; sed -n 1518,1530p Prompt.tsx; grep -n \\\"selected.length\\\\|countText\\\\|pickedText\\\" Prompt.tsx\u2026\n- Bash: {\"command\": \"for f in $(grep -o \\\"^export function [A-Za-z0-9_]*\\\" countWords.ts | awk '{print $3}'); do u=$(grep -rn \\\"\\\\b$f(\\\" --include=*.tsx --include=*.ts . | grep -v \\\"\\\\.test\\\\.\\\\|^./countWord\u2026\n- tool error: Exit code 1 == cardsWord: ./deckbuilder/ImportPanel.tsx:42: lines.push(t(\"Left out {cards} this version of JackiOh doesn't know ({numbers}).\", { cards: cardsWord(dropped.unknown.length), numbers }));\u2026\n- Bash: {\"command\": \"grep -n -B14 \\\"tabular-nums\\\" board.css | grep -v \\\"^\\\\d*-\\\\s*$\\\" | head -150; sed -n 213,235p ActivateControl.tsx; sed -n 50,65p activate.css; grep -n \\\"hero-jade\\\\|hero-credits\\\" *.css\u2026\n- Bash: {\"command\": \"sed -n 2160,2206p board.css; sed -n 2590,2604p board.css; sed -n 2855,2875p board.css; sed -n 105,122p overflow.css; sed -n 45,66p bound.css; cat modifierList.css | sed -n 1,30p; sed -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9858/apps/web/src && grep -rn \\\"^\\\\s*font:\\\\s\\\\|[{;]\\\\s*font:\\\\s\\\\|font-variant:\\\\|font-variant-numeric:\\\\s*\\\\(normal\\\\|initial\\\\|unset\\\\|inherit\\\\)\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9858 && python3 - <<'EOF'\\np='apps/web/src/typography.test.ts'\\ns=open(p).read()\\nold=''' \\\"game/board.css\\\": [\\\".power-x\\\", \\\".hero-tray .hero-count\u2026\n- said: All seven new cases fail for the expected reason: no declaration yet. Now the CSS.\n- Bash: {\"command\": \"sed -n 425,442p apps/web/src/game/board.css && python3 - <<'EOF'\\nbase='apps/web/src/game/'\\ndef sub(f, old, new):\\n p=base+f\\n s=open(p).read()\\n assert s.count(old)==1, (f,old,s.count(\u2026\n- said: Eleven selectors are done. Now I'll run the planned tests, plus every other test that reads one of the sheets I edited.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9858/apps/web && files=$(grep -rlE \\\"board\\\\.css|overflow\\\\.css|bound\\\\.css|modifierList\\\\.css|showcase\\\\.css|craft\\\\.css|deckbuilder\\\\.css|cssFiles\\\u2026\n- said: All 50 files and 1222 tests pass. Last checks: lint on the edited test, and the repository's comment check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9858 && pnpm exec eslint apps/web/src/typography.test.ts 2>&1 | tail -5; echo \\\"eslint=$?\\\"; timeout 590 cargo jackioh comments check 2>&1 | tail -5;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every remaining board number holds tabular figures\"} --> The black-hole count, the hand cap pill, the marked pill and the other in-place numbers found by the audit now use `font-variant-numeric: tabular-nums`. The change is CSS plus new entries in the e\u2026"
       },
       "issue": 9858,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T10:17:39Z",
         "from_run": "52269556943",
         "gates": [
           {
@@ -41212,7 +41217,11 @@
         "source": "build",
         "until": "2026-12-28T10:46:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-28T10:16:16Z",
+      "run_id": "pending:cab48835-1798453021",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18038549805,
@@ -41230,6 +41239,9 @@
         "provider": "claude-1",
         "run": "52269556943"
       },
+      "started_at": "2026-12-28T10:17:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41243,9 +41255,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T10:12:00Z",
+    "at": "2026-12-28T10:17:39Z",
     "url": "",
-    "what": "revise #9861 on claude-8"
+    "what": "review #9868 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T09:56:11Z",
