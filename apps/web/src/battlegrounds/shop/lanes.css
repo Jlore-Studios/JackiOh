@@ -1,0 +1,112 @@
+/* The viewer's lanes and backrow (Lanes.tsx): a lane is as wide as a Unit at its row's height, and the backrow stands
+   lane under lane. */
+
+.bg-lanes {
+  display: grid;
+  grid-area: lanes;
+  align-content: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  gap: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--pal-ink-400) 34%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--pal-brass-800) 44%, transparent);
+}
+
+.bg-row {
+  --room: calc(100cqh - 4 * var(--space-2));
+  --lane: min(calc((100cqw - 6 * var(--space-2)) / 5), calc(var(--room) * 0.59 * 0.94));
+
+  display: grid;
+  justify-content: center;
+  gap: var(--space-2);
+  grid-template-columns: repeat(5, var(--lane));
+}
+
+.bg-row[data-area="units"] {
+  grid-template-rows: min(calc(var(--room) * 0.59), calc(var(--lane) / 0.86));
+}
+
+.bg-row[data-area="backrow"] {
+  grid-template-rows: min(calc(var(--room) * 0.41), calc(var(--lane) * 1.4));
+}
+
+.bg-place {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-md);
+}
+
+.bg-place > .zone {
+  min-height: 0;
+  container-type: size;
+}
+
+.bg-place > .zone[data-side="you"][data-row="units"] {
+  border-top-width: 1px;
+  border-color: transparent;
+  background: none;
+}
+
+.bg-place > .zone::before {
+  width: min(calc((100cqh - 10px) * 5 / 7), calc(100% - 8px));
+}
+
+.bg-place > .zone[data-row="units"]::before {
+  width: min(calc(100cqh * 0.76), 88%);
+  height: 88%;
+  border-color: color-mix(in srgb, var(--pal-brass-500) 26%, transparent);
+  background: color-mix(in srgb, var(--pal-wood-950) 34%, transparent);
+}
+
+.bg-place > .zone:has(> .bg-card)::before {
+  display: none;
+}
+
+.bg-place > .zone[data-legal="true"] {
+  box-shadow: inset 0 0 0 2px var(--legal);
+}
+
+.bg-place > .zone[role="button"] {
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+/* A slot that opens at a higher tier: a small lock and the tier's star. */
+.bg-lock {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  opacity: 0.8;
+}
+
+.bg-lock > .zone-lock {
+  position: static;
+  width: clamp(16px, 26cqh, 30px);
+  transform: none;
+}
+
+.bg-lock__tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--pal-brass-200);
+  font-size: var(--type-md);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.bg-lock__tier > svg {
+  width: 1em;
+  height: 1em;
+  fill: var(--pal-gold-300);
+}
+
+/* A backrow card is narrower than a finger on a phone's side: its press reaches past it, inside its own lane. */
+.bg-row[data-area="backrow"] .bg-card__press::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: min(0px, calc((100% - var(--hit-min)) / 2));
+}

@@ -588,7 +588,7 @@ impl BgActor {
                     release(&self.shared.app, &self.shared.id, &self.shared.seats, |seat| {
                         save.seats[seat].over
                     });
-                    if save.state.is_none() {
+                    if save.state.is_none() && !self.shared.ranked {
                         lobby::tell_reopened(&self.shared.app, &self.shared.seats).await;
                     }
                     return Some(true);
