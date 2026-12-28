@@ -63947,7 +63947,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9780": {
+        "at": "2026-12-28T03:16:43Z",
+        "why": "Confirmed per-ticket opponent reads each sweep (queue.rs:1203) while kick_off_bot_match batches (queue.rs:1561); the plan must record before/after round-trip counts."
+      }
+    },
     "auto_approved": [
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
