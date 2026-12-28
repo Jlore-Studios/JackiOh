@@ -2778,7 +2778,7 @@ pub const FIELD_CRAFT_COSTS: [i32; 3] = [1, 3, 5];
 pub const FIELD_CRAFT_NAMES: [(&str, &str); FIELD_CRAFT_COSTS.len()] =
     [("The", "River"), ("Base", "Walls"), ("The", "Fountain")];
 
-/// R9663071: "Discover twice", an Activate each.
+/// R9663071: "Discover twice", one Activate doing both (R10006000).
 pub const FIELD_CRAFT_EFFECTS: usize = 2;
 
 /// R9663071: the crafted Field Spell's Durability, doubled on its own Radiant face.

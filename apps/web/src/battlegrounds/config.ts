@@ -42,6 +42,9 @@ export const WATCH_ROUND_MS = 2500;
 export const END_RETRY_MS = 3000;
 export const END_READ_ATTEMPTS = 10;
 
+/** From this many players left the music is the tenser one (R9953000). */
+export const TENSE_ALIVE = 4;
+
 /** The heroes Yours lists, best first (#9263). */
 export const BEST_HEROES_SHOWN = 5;
 

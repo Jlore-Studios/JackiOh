@@ -83,9 +83,14 @@ impl Tx<'_> {
         stats_dispatch!(self, player_heroes(profile_id))
     }
 
-    /// One more ranked game of a patch, whose row is held until the transaction ends.
-    pub async fn battlegrounds_game_counted(&mut self, patch: &str) -> StoreResult<BgPublished> {
-        stats_dispatch!(self, game_counted(patch))
+    /// One more ranked game of a patch, whose row is held until the transaction ends, and what it adds to the
+    /// patch's totals. `rows` are in the order of kind and id, one each.
+    pub async fn battlegrounds_game_counted(
+        &mut self,
+        patch: &str,
+        rows: &[BgCardTotal],
+    ) -> StoreResult<BgPublished> {
+        stats_dispatch!(self, game_counted(patch, rows))
     }
 
     /// Makes `rows` what a patch shows.
@@ -101,11 +106,6 @@ impl Tx<'_> {
     /// Every patch that shows anything, in no order.
     pub async fn battlegrounds_published_patches(&mut self) -> StoreResult<Vec<String>> {
         stats_dispatch!(self, published_patches())
-    }
-
-    /// Adds to a patch's totals. `rows` are in the order of kind and id, one each.
-    pub async fn battlegrounds_totals_add(&mut self, patch: &str, rows: &[BgCardTotal]) -> StoreResult<()> {
-        stats_dispatch!(self, totals_add(patch, rows))
     }
 
     /// A patch's totals as they are now, by kind and id: for `battlegrounds_publish`, never for an answer (R9259003).
@@ -178,16 +178,31 @@ mod pg {
             .iter()
             .map(|row| i16::try_from(row.place).map_err(|error| StoreError::Other(error.to_string())))
             .collect::<Result<Vec<_>, _>>()?;
+        let [games, sums, tops, firsts] = of(rows.iter().map(|row| BgTally::of(row.place)));
         let added = sqlx::query(
-            "insert into public.battlegrounds_histories
-               (profile_id, game_id, ended_at, patch, place, hero, finish, rating_before, rating_after)
-             select n.profile_id, n.game_id, to_timestamp(n.ended_at / 1000.0), n.patch, n.place, n.hero,
-                    n.finish::jsonb, n.before, n.after
-               from unnest($1::uuid[], $2::uuid[], $3::double precision[], $4::text[], $5::smallint[],
-                           $6::text[], $7::text[], $8::double precision[], $9::double precision[])
-                 as n(profile_id, game_id, ended_at, patch, place, hero, finish, before, after)
-             on conflict (profile_id, game_id) do nothing
-             returning profile_id",
+            "with n as (
+               select * from unnest($1::uuid[], $2::uuid[], $3::double precision[], $4::text[], $5::smallint[],
+                                    $6::text[], $7::text[], $8::double precision[], $9::double precision[],
+                                    $10::bigint[], $11::bigint[], $12::bigint[], $13::bigint[])
+                 as n(profile_id, game_id, ended_at, patch, place, hero, finish, before, after,
+                      games, places, top_places, firsts)),
+             added as (
+               insert into public.battlegrounds_histories
+                 (profile_id, game_id, ended_at, patch, place, hero, finish, rating_before, rating_after)
+               select profile_id, game_id, to_timestamp(ended_at / 1000.0), patch, place, hero, finish::jsonb,
+                      before, after
+                 from n
+               on conflict (profile_id, game_id) do nothing
+               returning profile_id),
+             heroes as (
+               insert into public.battlegrounds_player_heroes as h
+                 (profile_id, hero, games, places, top_places, firsts)
+               select profile_id, coalesce(hero, ''), games, places, top_places, firsts
+                 from n join added using (profile_id) order by profile_id
+               on conflict (profile_id, hero) do update
+                 set games = h.games + excluded.games, places = h.places + excluded.places,
+                     top_places = h.top_places + excluded.top_places, firsts = h.firsts + excluded.firsts)
+             select profile_id from added",
         )
         .bind(rows.iter().map(|row| row.profile_id.clone()).collect::<Vec<_>>())
         .bind(rows.iter().map(|row| row.game_id.clone()).collect::<Vec<_>>())
@@ -206,34 +221,13 @@ mod pg {
                 .map(|row| row.rated.map(|(_, after)| after))
                 .collect::<Vec<_>>(),
         )
-        .fetch_all(&mut **t)
-        .await?;
-        let added = added
-            .iter()
-            .map(|row| uuid_text(row, "profile_id"))
-            .collect::<Result<Vec<_>, _>>()?;
-        let new: Vec<&BgHistoryRow> = rows
-            .iter()
-            .filter(|row| added.contains(&row.profile_id))
-            .collect();
-        let [games, places, tops, firsts] = of(new.iter().map(|row| BgTally::of(row.place)));
-        sqlx::query(
-            "insert into public.battlegrounds_player_heroes as h
-               (profile_id, hero, games, places, top_places, firsts)
-             select * from unnest($1::uuid[], $2::text[], $3::bigint[], $4::bigint[], $5::bigint[], $6::bigint[])
-             on conflict (profile_id, hero) do update
-               set games = h.games + excluded.games, places = h.places + excluded.places,
-                   top_places = h.top_places + excluded.top_places, firsts = h.firsts + excluded.firsts",
-        )
-        .bind(new.iter().map(|row| row.profile_id.clone()).collect::<Vec<_>>())
-        .bind(new.iter().map(|row| row.hero.clone().unwrap_or_default()).collect::<Vec<_>>())
         .bind(games)
-        .bind(places)
+        .bind(sums)
         .bind(tops)
         .bind(firsts)
-        .execute(&mut **t)
+        .fetch_all(&mut **t)
         .await?;
-        Ok(added)
+        added.iter().map(|row| uuid_text(row, "profile_id")).collect()
     }
 
     pub async fn history(
@@ -304,18 +298,30 @@ mod pg {
             .collect()
     }
 
-    pub async fn totals_add(t: &mut PgTx<'_>, patch: &str, rows: &[BgCardTotal]) -> Result<(), StoreError> {
+    pub async fn game_counted(
+        t: &mut PgTx<'_>,
+        patch: &str,
+        rows: &[BgCardTotal],
+    ) -> Result<BgPublished, StoreError> {
         run_as(t, None).await?;
         let [games, places, tops, firsts] = of(rows.iter().map(|row| row.tally));
-        sqlx::query(
-            "insert into public.battlegrounds_card_totals as h
-               (patch, kind, id, games, places, top_places, firsts, offers, picks)
-             select $1::text, n.* from unnest($2::text[], $3::text[], $4::bigint[], $5::bigint[], $6::bigint[],
-                                              $7::bigint[], $8::bigint[], $9::bigint[]) as n
-             on conflict (patch, kind, id) do update
-               set games = h.games + excluded.games, places = h.places + excluded.places,
-                   top_places = h.top_places + excluded.top_places, firsts = h.firsts + excluded.firsts,
-                   offers = h.offers + excluded.offers, picks = h.picks + excluded.picks",
+        // The totals are read off `counted`, so none is touched before the patch's row is held.
+        let row = sqlx::query(
+            "with counted as (
+               insert into public.battlegrounds_published_stats as s (patch, counted) values ($1::text, 1)
+               on conflict (patch) do update set counted = s.counted + 1
+               returning patch, counted, published, rows),
+             added as (
+               insert into public.battlegrounds_card_totals as h
+                 (patch, kind, id, games, places, top_places, firsts, offers, picks)
+               select counted.patch, n.*
+                 from counted, unnest($2::text[], $3::text[], $4::bigint[], $5::bigint[], $6::bigint[],
+                                      $7::bigint[], $8::bigint[], $9::bigint[]) as n
+               on conflict (patch, kind, id) do update
+                 set games = h.games + excluded.games, places = h.places + excluded.places,
+                     top_places = h.top_places + excluded.top_places, firsts = h.firsts + excluded.firsts,
+                     offers = h.offers + excluded.offers, picks = h.picks + excluded.picks)
+             select counted, published, rows::text as rows from counted",
         )
         .bind(patch)
         .bind(rows.iter().map(|row| row.kind.as_str()).collect::<Vec<_>>())
@@ -326,9 +332,13 @@ mod pg {
         .bind(firsts)
         .bind(rows.iter().map(|row| row.offers).collect::<Vec<_>>())
         .bind(rows.iter().map(|row| row.picks).collect::<Vec<_>>())
-        .execute(&mut **t)
+        .fetch_one(&mut **t)
         .await?;
-        Ok(())
+        Ok(BgPublished {
+            counted: row.try_get("counted")?,
+            published: row.try_get("published")?,
+            rows: to_rows(row.try_get("rows")?)?,
+        })
     }
 
     pub async fn totals(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<BgCardTotal>, StoreError> {
@@ -359,23 +369,6 @@ mod pg {
 
     fn to_rows(text: &str) -> Result<Vec<BgCardTotal>, StoreError> {
         serde_json::from_str(text).map_err(|error| StoreError::Other(error.to_string()))
-    }
-
-    pub async fn game_counted(t: &mut PgTx<'_>, patch: &str) -> Result<BgPublished, StoreError> {
-        run_as(t, None).await?;
-        let row = sqlx::query(
-            "insert into public.battlegrounds_published_stats as s (patch, counted) values ($1::text, 1)
-             on conflict (patch) do update set counted = s.counted + 1
-             returning counted, published, rows::text as rows",
-        )
-        .bind(patch)
-        .fetch_one(&mut **t)
-        .await?;
-        Ok(BgPublished {
-            counted: row.try_get("counted")?,
-            published: row.try_get("published")?,
-            rows: to_rows(row.try_get("rows")?)?,
-        })
     }
 
     pub async fn publish(t: &mut PgTx<'_>, patch: &str, rows: &[BgCardTotal]) -> Result<(), StoreError> {
@@ -515,8 +508,12 @@ mod fake {
         Ok(rows)
     }
 
-    pub fn totals_add(f: &mut FakeTx<'_>, patch: &str, rows: &[BgCardTotal]) -> Result<(), StoreError> {
-        let tables = call(f, "battlegrounds.totalsAdd")?;
+    pub fn game_counted(
+        f: &mut FakeTx<'_>,
+        patch: &str,
+        rows: &[BgCardTotal],
+    ) -> Result<BgPublished, StoreError> {
+        let tables = call(f, "battlegrounds.gameCounted")?;
         for row in rows {
             let held = tables
                 .totals
@@ -531,7 +528,9 @@ mod fake {
             held.offers += row.offers;
             held.picks += row.picks;
         }
-        Ok(())
+        let held = tables.published.entry(patch.to_string()).or_default();
+        held.counted += 1;
+        Ok(held.clone())
     }
 
     pub fn totals(f: &mut FakeTx<'_>, patch: &str) -> Result<Vec<BgCardTotal>, StoreError> {
@@ -542,13 +541,6 @@ mod fake {
             .filter(|((held, ..), _)| held == patch)
             .map(|(_, row)| row.clone())
             .collect())
-    }
-
-    pub fn game_counted(f: &mut FakeTx<'_>, patch: &str) -> Result<BgPublished, StoreError> {
-        let tables = call(f, "battlegrounds.gameCounted")?;
-        let held = tables.published.entry(patch.to_string()).or_default();
-        held.counted += 1;
-        Ok(held.clone())
     }
 
     pub fn publish(f: &mut FakeTx<'_>, patch: &str, rows: &[BgCardTotal]) -> Result<(), StoreError> {
