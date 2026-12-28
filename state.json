@@ -42629,9 +42629,11 @@
         "by": "`claude` (strong)",
         "sha": "3ed15da06a79c76f01de0cd172e2abdb92dc713b"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T11:57:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T12:30:11Z",
         "family": "claude",
@@ -42641,6 +42643,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/tests/ai/held_effects.rs'\\ns=open(p).read()\\na=''' assert_eq!(\\n first_plays(s.state()),\\n vec![None; CURSORS as usize],\\n \\\"Radiant: {radiant}\\\"\\n );\\n }\\n\u2026\n- said: Hard attacks with all three 8/8s and then casts it, so the finding is real. I'll make the test report every face and cursor before deciding what it pins.\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/ai/tests/ai/held_effects.rs'\\ns=open(p).read()\\ni=s.index(\\\"/// Listed in `AI_HELD_EFFECT_CARDS` it once lost\\\"); j=s.index(\\\"/// `card` with a Coin\u2026\n- said: Identical on both builds: 4 of 4 cursors on both faces go attack \u00d73, then cast. I'll pin that and correct the ruling.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/tests/ai/held_effects.rs'\\ns=open(p).read()\\ns=s.replace(''' println!(\\\"RADIANT {radiant}: {turns:?}\\\");\\n''',''' assert!(\\n turns.iter().all(|turn| turn.st\u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -2; T=${CARGO_TARGET_DIR:-target}; ls $T/release/jackioh; for c in spec comments patches catalog; do $T/release/jackioh $c check > /tmp\u2026\n- Bash: {\"command\": \"rm -rf /tmp/clip /tmp/config.rs.orig\\ncargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked|error\\\"; O=/tmp/claude-1001/-home-runner-work--temp-work-item-9899/d511f7fb\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #9881 from the after-merge spot-check\"} --> **The spot-check was right: Hard does not keep No Turning Back over a winning board.** With the turn played out, it attacks with all three 8/8s and then casts the card, exiling them. It does this \u2026"
       },
+      "interruptions": 0,
       "issue": 9899,
       "kind": "review",
       "live": "reviewing",
