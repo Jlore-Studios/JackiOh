@@ -388,7 +388,7 @@
 }
 
 /* R8539000: a press on a greyed Trade says why, in a line in the card bar (CardActions.tsx), as the
-   Marketplace's does under its Buy (R3768000, game/market.css). */
+   Marketplace's does above its Buy (R3768000, game/market.css). */
 .duos-trade-reason {
   max-width: 100%;
   min-width: 0;

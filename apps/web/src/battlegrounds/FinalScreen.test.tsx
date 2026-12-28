@@ -69,15 +69,21 @@ describe("R9261002 the last screen", () => {
     }
   });
 
-  it("starts a new game, and leaves", () => {
-    const onAgain = vi.fn();
-    const onLeave = vi.fn();
-    show(seenBy(over, 0), { onAgain, onLeave });
-    fireEvent.click(at(bgTestid.again));
-    fireEvent.click(at(bgTestid.leave));
-    expect(onAgain).toHaveBeenCalledOnce();
-    expect(onLeave).toHaveBeenCalledOnce();
+  it("R9951000 the winner's portrait has won and the others are out", () => {
+    show(seenBy(over, 0));
+    const faces = [...at(bgTestid.places).querySelectorAll<HTMLElement>(".bg-placed > .bg-portrait")].map((portrait) => portrait.dataset["state"]);
+    expect(faces).toEqual(["won", ...Array.from({ length: 7 }, () => "out")]);
   });
+
+  it("starts a new game, and leaves", () => {
+  const onAgain = vi.fn();
+  const onLeave = vi.fn();
+  show(seenBy(over, 0), { onAgain, onLeave });
+  fireEvent.click(at(bgTestid.again));
+  fireEvent.click(at(bgTestid.leave));
+  expect(onAgain).toHaveBeenCalledOnce();
+  expect(onLeave).toHaveBeenCalledOnce();
+});
 });
 
 describe("out while the game goes on", () => {

@@ -6,9 +6,10 @@
 
 use std::cmp::Ordering;
 
+use jackioh_engine::config::SCORER_SEARCH_SAMPLE;
 use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier};
 use jackioh_engine::subsystems::scorer::{
-    ScorePriority, Scored, ScorerOptions, ZEPHYRS_INDEX, candidate_defs, compare_scored,
+    ScorePriority, Scored, ScorerOptions, ZEPHYRS_INDEX, candidate_defs, compare_scored, dry_runs_in,
     projected_board_damage, rank, top_three,
 };
 use jackioh_engine::testkit::*;
@@ -338,6 +339,99 @@ mod the_zephyrs_scorer_r29_m3_t7 {
                 .iter()
                 .all(|entry| entry.priority != ScorePriority::Lethal)
         );
+    }
+
+    /// R9665000: `extra` spells past the sample's size, each finishing the enemy hero, on the state a real game
+    /// and a search's world rank.
+    fn burns(extra: usize) -> Vec<CardDef> {
+        (0..extra)
+            .map(|n| {
+                let args = json!({ "index": (1000 + n).to_string(), "type": "Spell" });
+                def(&format!("burn-{n:04}"), args)
+            })
+            .collect()
+    }
+
+    fn finishes(_def_id: &str) -> CardScripts {
+        let deal = || Script {
+            cry: Some(hook(|_| {
+                vec![effects::damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 3 }),
+                ))]
+            })),
+            ..Script::default()
+        };
+        CardScripts {
+            base: deal(),
+            radiant: deal(),
+        }
+    }
+
+    fn lethals(ranked: &[Scored]) -> usize {
+        ranked
+            .iter()
+            .filter(|entry| entry.priority == ScorePriority::Lethal && entry.def.type_ == CardType::Spell)
+            .count()
+    }
+
+    #[test]
+    fn r9665000_a_search_s_world_dry_runs_an_even_sample_of_the_pool_and_a_game_all_of_it() {
+        let extra = burns(SCORER_SEARCH_SAMPLE * 3);
+        let mut state = game("scorer-sample", &extra);
+        register_scripts(
+            extra
+                .iter()
+                .map(|def| (def.id.clone(), finishes(&def.id)))
+                .collect(),
+        );
+        state.phase = Phase::Main;
+        state.players.p1.mana.current = 1;
+        state.players.p2.hero.health = 3;
+
+        let real = rank(&state, P1, &no_options());
+        assert_eq!(
+            lethals(&real),
+            extra.len(),
+            "PREMISE: every Burn finishes the enemy hero"
+        );
+
+        state.searched.0 = true;
+        let searched = rank(&state, P1, &no_options());
+        let tried = lethals(&searched);
+        assert!(
+            (SCORER_SEARCH_SAMPLE / 2..=SCORER_SEARCH_SAMPLE).contains(&tried),
+            "{tried} of {} dry-run",
+            extra.len()
+        );
+        assert_eq!(searched.len(), real.len(), "the rest still rank, by printed data");
+        assert_eq!(
+            top_three(&state, P1, &no_options())[0].priority,
+            ScorePriority::Lethal
+        );
+    }
+
+    #[test]
+    fn r9665000_a_pool_no_larger_than_the_sample_is_dry_run_whole() {
+        let mut state = game("scorer-sample-small", &[]);
+        state.searched.0 = true;
+        assert!((0..SCORER_SEARCH_SAMPLE).all(|at| dry_runs_in(&state, SCORER_SEARCH_SAMPLE, at)));
+        assert!(!dry_runs_in(&state, SCORER_SEARCH_SAMPLE + 1, 1));
+        state.searched.0 = false;
+        assert!(dry_runs_in(&state, SCORER_SEARCH_SAMPLE + 1, 1));
+    }
+
+    #[test]
+    fn r9665000_only_a_search_s_step_marks_its_world() {
+        jackioh_cards::register_all();
+        let library = json!({ "library": ["core-019", "core-019", "core-019"] });
+        let state = scenario(json!({ "p1": library, "p2": library })).state().clone();
+        let end = Action::new(ActionBody::EndTurn, P1, "end");
+        let searched = reduce_unpiloted(&state, &end);
+        assert!(searched.error.is_none() && searched.state.searched.0);
+        let back = reduce(&searched.state, &Action::new(ActionBody::EndTurn, P2, "back"));
+        assert!(back.error.is_none(), "{:?}", back.error);
+        assert!(!back.state.searched.0);
+        assert!(!reduce(&state, &end).state.searched.0);
     }
 
     #[test]
