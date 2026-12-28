@@ -301,6 +301,8 @@ pub struct ShippedCatalog {
     launch_cost: i32,
     /// R9686003: its games remembered a played card's rank without its BOOST.
     remembers_unboosted: bool,
+    /// R9659000: its games' "may attack again" gave back every attack of the turn.
+    refreshes_every_attack: bool,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -365,6 +367,7 @@ impl ShippedCatalog {
             mana_cap: MAX_MANA,
             launch_cost: STARSHIP_LAUNCH_COST,
             remembers_unboosted: false,
+            refreshes_every_attack: false,
         }
     }
 
@@ -424,6 +427,14 @@ impl ShippedCatalog {
     pub fn with_unboosted_memory(self) -> ShippedCatalog {
         ShippedCatalog {
             remembers_unboosted: true,
+            ..self
+        }
+    }
+
+    /// R9659000, R767000.
+    pub fn with_every_attack_refreshed(self) -> ShippedCatalog {
+        ShippedCatalog {
+            refreshes_every_attack: true,
             ..self
         }
     }
@@ -649,6 +660,11 @@ pub fn standard_launch_cost() -> i32 {
 /// R9686003: whether a played card's rank is remembered with its BOOST; not in an older version's fold (R767000).
 pub(crate) fn remembers_boosts() -> bool {
     !folding().is_some_and(|shipped| shipped.remembers_unboosted)
+}
+
+/// R9659000: whether "may attack again" gives back every attack of the turn, as in an older version's fold (R767000).
+pub(crate) fn refreshes_every_attack() -> bool {
+    folding().is_some_and(|shipped| shipped.refreshes_every_attack)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even

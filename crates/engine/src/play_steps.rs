@@ -34,9 +34,9 @@ use crate::multipliers::{Multiplied, extra_runs};
 use crate::play_choices::{
     DECLARATION_SLICES_KEY, active_target_decls, chooses_x, declaration_slices, declared_modes,
     declared_targets, default_zone_for, equip_host_at, in_declared_order, interceptor_fits_decl,
-    legal_selections_for, mode_option_allowed, play_made_radiant, play_uses, plays_on_stack, resolving_face,
-    selections_per_declaration, targeting_decls_of, targeting_discards_required, targets_follow_modes,
-    why_choices_refused,
+    legal_selections_for, mode_option_allowed, play_made_radiant, play_uses, plays_on_stack, radiant_plays,
+    resolving_face, selections_per_declaration, targeting_decls_of, targeting_discards_required,
+    targets_follow_modes, why_choices_refused,
 };
 use crate::play_counts::record_play;
 use crate::prompts::{
@@ -713,7 +713,7 @@ pub fn validate_play(
     run.modes = modes;
     run.tributes = tributes;
     run.at = 1;
-    run.gifted = Some(play_made_radiant(state, player, &card, cost));
+    run.gifted = Some(play_made_radiant(state, player, &card, cost, false));
     // R1181002: a Garden's embiggen, fixed like `gifted` (R214); R1563004: or a one-price Radiant price.
     run.garden = (crate::mana::garden_reaches(state, &card) || garden_radiant).then_some(true);
     // R983: Feng Shui's verdicts, fixed like `gifted` (R214).
@@ -1089,9 +1089,11 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     let Some(card) = snapshot(sink.state, &run.instance_id) else {
         return;
     };
+    let cast = run.cast == Some(true);
     let gifted = match run.gifted {
         Some(gifted) => gifted,
-        None => play_made_radiant(sink.state, run.player, &card, run.cost_paid),
+        // A cast, or a play whose card was replaced.
+        None => play_made_radiant(sink.state, run.player, &card, run.cost_paid, cast),
     };
     // R831005: spends Prestige's "next card you play", Radiant or not, as `stamp_next_spell` does Forever&'s.
     let mods = sink.state.players[run.player].mods.clone();
@@ -1101,6 +1103,14 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         }
     }
     if !gifted {
+        return;
+    }
+    // R9067000: under `radiantPlays` a Radiant card played face-up is no news; one set face-down is cued as below.
+    if card.radiant
+        && !cast
+        && radiant_plays(sink.state, run.player)
+        && !crate::catalog::TRAP_TYPES.contains(&card_type_of(sink.state, &card))
+    {
         return;
     }
     // R177: reported even if already Radiant, or redacted events (R97, R33) would leak a trap's face.

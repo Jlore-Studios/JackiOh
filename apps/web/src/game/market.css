@@ -358,13 +358,30 @@
   cursor: not-allowed;
 }
 
-/* R3768000: a press on a greyed Buy says why, under the button (Marketplace.tsx). */
+/* The box a lot's Buy and its reason share, as wide as the lot: what the reason is anchored to. */
+.marketplace-buy {
+  position: relative;
+  display: grid;
+  justify-self: stretch;
+  justify-items: center;
+}
+
+/* R3768000: a press on a greyed Buy says why, in a line just above its button (Marketplace.tsx). The line
+   is an overlay (#9906): out of the grid's flow, so showing it stretches no row and moves no other lot. It
+   covers its own lot's lines, never hanging below the lot, where the panel's scroll box would cut off the
+   last row's; the panel's opaque background keeps it readable over them. */
 .marketplace-reason {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: calc(-1 * var(--space-4));
+  right: calc(-1 * var(--space-4));
+  z-index: var(--z-popover);
   min-width: 0;
   margin: 0;
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
   font-size: var(--type-md);
   text-align: center;
   overflow-wrap: anywhere;

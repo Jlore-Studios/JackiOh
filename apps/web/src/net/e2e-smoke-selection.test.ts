@@ -242,6 +242,27 @@ describe("e2e-smoke-selection", () => {
     expect(ranked.reached.get("27-account-tutorial-and-email-link.cy.ts")?.how).toBe("edited");
   });
 
+  it("#9976 a change to a run mode's content plays that mode's spec, and no other", () => {
+    const cases = [
+      { path: "crates/run/src/assault.json", spec: "59-assault.cy.ts", entry: "crates/run/src/assault.json" },
+      { path: "crates/run/src/assault/day.rs", spec: "59-assault.cy.ts", entry: "crates/run/src/assault/" },
+      { path: "crates/run/src/puzzle/hall_of_fame.json", spec: "65-puzzles.cy.ts", entry: "crates/run/src/puzzle/" },
+      { path: "crates/run/src/puzzle/lab/deal.rs", spec: "65-puzzles.cy.ts", entry: "crates/run/src/puzzle/lab/" },
+      { path: "crates/run/src/battlegrounds/content/heroes.json", spec: "66-battlegrounds.cy.ts", entry: "crates/run/src/battlegrounds/content/" },
+      { path: "crates/run/src/battlegrounds/content/units/beast.json", spec: "66-battlegrounds.cy.ts", entry: "crates/run/src/battlegrounds/content/units/" },
+    ];
+    const map = script.readSpecMap(E2E).e2e;
+    const world = script.readWorld(E2E, []);
+    for (const { path, spec, entry } of cases) {
+      expect(existsSync(join(ROOT, path)), path).toBe(true);
+      const mapped = script.mappedSpecs(map, [path]);
+      expect([...mapped], path).toEqual([[spec, [entry]]]);
+      const res = script.smokeSelection(every, [], [], 1, world, [], mapped);
+      expect([...res.specs].sort(), path).toEqual([...script.smokeSpecs(every), spec].sort());
+      expect(res.left, path).toEqual([]);
+    }
+  });
+
   /** SMOKE and `specs`, with `core-077` changed; `sources` are the made-up specs' own, and `dealing-deck` holds the card. */
   function tiers(specs: string[], sources: Record<string, string>, mapped: string[], edited: string[] = [], count = 4): Selection {
     const world: World = { sources, decks: { "dealing-deck": ["core-077"] }, names: {} };
@@ -286,7 +307,7 @@ describe("e2e-smoke-selection", () => {
     expect(res.specs.slice(0, 2)).toEqual(res.edited.sort((a, b) => script.componentWeight(a) - script.componentWeight(b) || (a < b ? -1 : 1)));
     expect(res.load).toBeLessThanOrEqual(script.COMPONENT_CHANGED_BUDGET_S);
     expect(res.load).toBe(res.specs.reduce((sum, spec) => sum + script.componentWeight(spec), 0));
-    expect(res.left).toContain("card-faces.cy.tsx");
+    expect(res.left).toEqual(expect.arrayContaining(["card-faces.cy.tsx", "card-faces-1.cy.tsx"]));
     expect(script.componentSelection(component, ["crates/engine/src/reduce.rs"], new Map()).specs).toEqual([]);
   });
 
@@ -325,9 +346,11 @@ describe("e2e-smoke-selection", () => {
     expect(components(BOARD).res.specs).toContain("board-layout.cy.tsx");
   });
 
-  it("#9226 replaying #8669 leaves card-faces and plays the specs after it", () => {
+  it("#9226 replaying #8669 leaves both card-faces and both card-diorama specs and plays the specs after them", () => {
     const { res } = components(P8669);
-    expect(res.left).toContain("card-faces.cy.tsx");
+    // #9918: each part of a split sweep stays over the budget on its own.
+    const sweeps = ["card-faces.cy.tsx", "card-faces-1.cy.tsx", "card-diorama.cy.tsx", "card-diorama-1.cy.tsx"];
+    expect(res.left).toEqual(expect.arrayContaining(sweeps));
     expect(res.specs[0]).toBe("board-layout.cy.tsx");
     expect(res.specs.length).toBeGreaterThan(1);
   });
