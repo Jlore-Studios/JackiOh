@@ -41391,14 +41391,15 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-28T10:56:50Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52280002094",
+      "run_id": "pending:b119ebe9-1798456962",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1735,
-      "started_at": "2026-12-28T10:58:46Z",
+      "started_at": "2026-12-28T11:23:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41977,9 +41978,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T11:22:26Z",
+    "at": "2026-12-28T11:23:14Z",
     "url": "",
-    "what": "review #9879 on claude-6"
+    "what": "spot-check #9873 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T10:50:09Z",
@@ -68394,7 +68395,15 @@
         "n": 1735,
         "pr": 9873,
         "queued_at": "2026-12-28T11:17:57Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:b119ebe9-1798456962",
         "sha": "40edb87d7eeb7141307c4810992bbea7f98f5016",
+        "started_at": "2026-12-28T11:23:14Z",
         "status": "queued",
         "title": "Patch: the prompt budget reads through the shared count words",
         "tries": 0
