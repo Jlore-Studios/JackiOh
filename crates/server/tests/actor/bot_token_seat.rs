@@ -1,8 +1,9 @@
 //! A bot token's seat on the match socket (SPEC §9.14, "A bot's seat"; #7859): the upgrade's checks
 //! (R7859004), the `legal` frame (R7859000, R7859001), the `automated` mark (R7859002), the pace against a
-//! person (R7859003), the conduct written with the result (R7859005), a seat that never connects (R9413000)
-//! and the pilot its game and telemetry are filed under (R8803000). Sockets come in through
-//! `handle_match_socket`, the upgrade's checks, with the credential `ws_server` reads off the handshake.
+//! person (R7859003), the conduct written with the result (R7859005), a seat that never connects (R9413000),
+//! the pilot its game and telemetry are filed under (R8803000) and which refused upgrades its hour counts
+//! (R9757000). Sockets come in through `handle_match_socket`, the upgrade's checks, with the credential
+//! `ws_server` reads off the handshake.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -23,13 +24,14 @@ use jackioh_server::bot_api::seat::bot_protocol;
 use jackioh_server::bot_api::store::BotConductRow;
 use jackioh_server::cli::timing_fit::fit_think_times;
 use jackioh_server::config::{
-    BOT_MIN_ACTION_GAP_MS, DISCONNECT_GRACE_SECONDS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS,
-    WS_CLOSE_ADDRESS_FULL,
+    BOT_HOUR_REFUSALS_MAX, BOT_MIN_ACTION_GAP_MS, BOT_REQUESTS_PER_MINUTE, DISCONNECT_GRACE_SECONDS,
+    MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS, WS_CLOSE_ADDRESS_FULL,
 };
 use jackioh_server::db::store::{Pilot, QueueMode};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use super::ws_server::{listen_held_to, open};
+use crate::api::bot_conduct::{Bench, another_token, bench, owner_spends_the_account, refused};
 use crate::support::common::{api_expect, bot_app, mint_bot};
 use crate::support::deps::TEST_CATALOG_VERSION;
 use crate::support::engine::{fake_deck, install_test_cards};
@@ -821,4 +823,62 @@ async fn r9577000_a_bots_socket_is_counted_as_its_accounts_once_its_token_passes
     // Not 429: the bot's handshake is over. Refused as the address's second connection: the bot is its first.
     let person = open(listening.port, &query, &[WS_SUBPROTOCOL, &bearer_protocol(&t.rival.token)]).await;
     assert_eq!(person.open().close_code().await, WS_CLOSE_ADDRESS_FULL);
+}
+
+// ---- R9757000: which refused upgrades a token's hour counts ----
+
+/// The close code of an upgrade for a match the account is not in. One the limits let through is then
+/// refused without a seat, which counts nothing, so the hour holds only rate-limit refusals.
+async fn upgrade(b: &Bench, token: &str) -> u16 {
+    let socket = create_fake_socket();
+    let uri: axum::http::Uri = format!("/ws/match?matchId={MATCH_ID}").parse().expect("a uri");
+    handle_match_socket(&b.app, &socket.socket(), &uri, bot(token)).await;
+    settle().await;
+    socket.close_code().expect("a closed socket")
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_an_upgrade_the_account_refuses_inside_the_allowance_is_not_counted() {
+    let b = bench().await;
+    owner_spends_the_account(&b).await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_eq!(upgrade(&b, &b.token).await, WS_CLOSE.rate_limited);
+    }
+    assert_eq!(refused(&b, &b.token_id), 0);
+    assert_eq!(upgrade(&b, &b.token).await, WS_CLOSE.rate_limited);
+    assert_eq!(refused(&b, &b.token_id), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_an_upgrade_past_the_tokens_own_allowance_is_counted() {
+    let b = bench().await;
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        assert_ne!(upgrade(&b, &b.token).await, WS_CLOSE.rate_limited);
+    }
+    assert_eq!(refused(&b, &b.token_id), 0);
+    for _ in 0..5 {
+        assert_eq!(upgrade(&b, &b.token).await, WS_CLOSE.rate_limited);
+    }
+    assert_eq!(refused(&b, &b.token_id), 5);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9757000_three_tokens_flooding_upgrades_are_each_counted() {
+    let b = bench().await;
+    let tokens =
+        [(b.token.clone(), b.token_id.clone()), another_token(&b, PLAY).await, another_token(&b, PLAY).await];
+    let over = usize::try_from(BOT_HOUR_REFUSALS_MAX).expect("a max");
+    let mut granted = [0_usize; 3];
+    for _ in 0..BOT_REQUESTS_PER_MINUTE + over + 1 {
+        for (granted, (token, _)) in granted.iter_mut().zip(&tokens) {
+            if upgrade(&b, token).await != WS_CLOSE.rate_limited {
+                *granted += 1;
+            }
+        }
+    }
+    for (granted, (_, token_id)) in granted.into_iter().zip(&tokens) {
+        assert!(granted < BOT_REQUESTS_PER_MINUTE, "the account's limit, not its own, refused it: {granted}");
+        let counted = refused(&b, token_id);
+        assert!(counted > over, "past the hour's limit: {counted}");
+    }
 }
