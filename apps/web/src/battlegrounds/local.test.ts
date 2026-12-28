@@ -96,6 +96,18 @@ describe("the local game", () => {
     expect(view(store).phase).toBe("combat");
   });
 
+  it("waits for the person past the end of its clock, when asked to", () => {
+    let salts = 0;
+    const store = createLocalGame({ seed: "local", salt: () => String((salts += 1)), names: ["You", "Two"], waits: true });
+    store.subscribe(() => undefined);
+    pickHero(store);
+    expect(store.table().deadline).toBe(Date.now() + view(store).seconds * 1000);
+    vi.advanceTimersByTime(600_000);
+    expect(view(store)).toMatchObject({ phase: "shop", round: 1 });
+    store.act(ready(store));
+    expect(view(store).phase).toBe("combat");
+  });
+
   it("runs no clock with no screen to see it", () => {
     let salts = 0;
     const store = createLocalGame({ seed: "local", salt: () => String((salts += 1)), names: ["You", "Two"] });
