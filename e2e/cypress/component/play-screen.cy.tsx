@@ -1,4 +1,4 @@
-// #1578, R1578000, #3729, R3729000: the Play hub is one screen, four groups of cards. jsdom cannot measure
+// #1578, R1578000, #3729, R3729000: the Play hub is one screen, three groups of cards. jsdom cannot measure
 // layout, so this mounts the route in a browser at a desktop and a phone size, with the reads it makes served
 // from fixtures. The page never scrolls: the hub's own region does, and an Online card opens one panel in view.
 // #9499: under All random the Format and "More cards from" pickers lie inside their dialog's padding, in that
@@ -20,6 +20,7 @@ import { ChallengeDialog } from "../../../apps/web/src/together/ChallengeDialog.
 import { challengeKindTestid, challengeModeTestid, togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import { evidenceShot } from "../../support/evidence.ts";
+import { openPlayCard } from "../../support/play.ts";
 import { ts as byTestid } from "../../support/testids.ts";
 
 const VIEWPORTS = [
@@ -156,13 +157,13 @@ describe("#1578 #3729 the Play hub is one screen", () => {
   for (const viewport of VIEWPORTS) {
     const size = `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;
 
-    it(`R3729000 signed in at ${size}: no page scroll, four groups, the Online cards in view, and one panel from a card to Find a match`, () => {
+    it(`R3729000 signed in at ${size}: no page scroll, three groups, the Online cards in view, and one panel from a card to Find a match`, () => {
       cy.viewport(viewport.width, viewport.height);
       serveFixtures();
       cy.mount(<PlayRoute token="token-1" />);
 
       cy.get(byTestid(playTestid.hub)).should("exist");
-      for (const group of ["online", "daily", "friends", "solo"] as const) cy.get(byTestid(playGroupTestid(group))).should("exist");
+      for (const group of ["online", "friends", "solo"] as const) cy.get(byTestid(playGroupTestid(group))).should("exist");
       expectNoPageScroll(viewport);
       expectHubRegionScrolls();
       expectInView(viewport, ONLINE);
@@ -170,7 +171,7 @@ describe("#1578 #3729 the Play hub is one screen", () => {
       expectNoPageScroll(viewport);
 
       // R3729000: a card opens its panel, with the picker, the rank and Find a match in view.
-      cy.get(byTestid(playTestid.modeBo1)).scrollIntoView().click();
+      openPlayCard(playTestid.modeBo1);
       cy.get(byTestid(playTestid.queuePanel)).should("be.visible");
       cy.get(byTestid(playTestid.deckSelect)).should("exist");
       cy.get(byTestid(playTestid.rank)).should("exist");
@@ -189,7 +190,7 @@ describe("#1578 #3729 the Play hub is one screen", () => {
       for (const testid of [playTestid.practice, playTestid.dungeon, playTestid.tutorial, playTestid.replays, playTestid.together]) {
         cy.get(byTestid(testid)).scrollIntoView().should("be.visible");
       }
-      for (const group of ["online", "daily", "friends"] as const) cy.get(byTestid(playGroupTestid(group))).should("not.exist");
+      for (const group of ["online", "friends"] as const) cy.get(byTestid(playGroupTestid(group))).should("not.exist");
     });
   }
 });
@@ -253,7 +254,7 @@ function expectPickersFit(where: string, formatTestid: string, leanTestid: strin
 function openAllRandomSheet(): void {
   serveFixtures();
   cy.mount(<PlayRoute token="token-1" />);
-  cy.get(byTestid(playTestid.modeRandom)).scrollIntoView().click();
+  openPlayCard(playTestid.modeRandom);
   cy.get(byTestid(playTestid.queuePanel)).should("be.visible");
 }
 

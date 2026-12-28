@@ -14,6 +14,10 @@ const SRC = dirname(fileURLToPath(import.meta.url));
 const PALETTE_MAX = 44;
 /** WCAG 2.2 AA's contrast for text (1.4.3). */
 const AA_TEXT_CONTRAST = 4.5;
+/** WCAG AAA for body text. */
+const AAA_TEXT_CONTRAST = 7;
+/** How much more red than blue the plaques' white may hold, of 255: parchment holds 48. */
+const IVORY_WARMTH_MAX = 16;
 /** R5012000: the Tailwind defaults palette.css held before #5012; none comes back. */
 const TAILWIND_DEFAULTS = [
   "#6b7280",
@@ -192,6 +196,19 @@ describe("#2105 the palette", () => {
       const dimmed = luminance(PALETTE.get(dim?.[1] ?? "") ?? "", under, Number(dim?.[2]) / 100);
       expect(contrast(dimmed, luminance(under)), `--text-dim on ${background}`).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
     }
+  });
+});
+
+describe("R9987001 a menu's plaque", () => {
+  it("R9987001 its words and its softer line are far past readable on ivory, and ivory is the lightest face but white", () => {
+    const face = luminance(resolved("buttons.css", "--plaque-face") ?? "");
+    for (const ink of ["--plaque-ink", "--plaque-ink-soft"]) {
+      expect(contrast(face, luminance(resolved("buttons.css", ink) ?? "")), ink).toBeGreaterThanOrEqual(AAA_TEXT_CONTRAST);
+    }
+    expect(face).toBeGreaterThan(luminance(PALETTE.get("--pal-parchment") ?? ""));
+    // Ivory and no yellow: the owner turned the cream down, and the three channels stay near each other.
+    const [red, , blue] = [1, 3, 5].map((at) => parseInt((PALETTE.get("--pal-ivory") ?? "").slice(at, at + 2), 16));
+    expect((red ?? 0) - (blue ?? 0)).toBeLessThanOrEqual(IVORY_WARMTH_MAX);
   });
 });
 

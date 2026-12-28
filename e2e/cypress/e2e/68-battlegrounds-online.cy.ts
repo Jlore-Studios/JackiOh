@@ -12,6 +12,7 @@ import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { lobbyTestid } from "../../../apps/web/src/lobby/testids.ts";
 import { BG_ACTIONS_PER_SECOND } from "../../../apps/web/src/wire/serverConfig.ts";
 import { accounts, apiUrl, E2E_RESEED_PATH, preferReducedMotion, routes, timeouts } from "../../support/config.ts";
+import { followPlayCard } from "../../support/play.ts";
 import { PLAY_BATTLEGROUNDS, ts } from "../../support/testids.ts";
 
 /** `POST /api/e2e/battlegrounds` (crates/server/src/battlegrounds/e2e.rs). */
@@ -90,7 +91,7 @@ function openDoor(): void {
       watchActions(win);
     },
   });
-  cy.get(ts(PLAY_BATTLEGROUNDS), { timeout: timeouts.view }).click();
+  followPlayCard(PLAY_BATTLEGROUNDS);
   cy.get(ts(bgTestid.door), { timeout: timeouts.view }).should("be.visible");
   cy.location("pathname").should("eq", "/battlegrounds");
 }

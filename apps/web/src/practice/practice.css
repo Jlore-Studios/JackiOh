@@ -1165,7 +1165,7 @@
   }
 
   .practice-tier__tagline {
-    font-size: var(--type-sm);
+    font-size: var(--type-md);
   }
 
   .practice-tier__stats {

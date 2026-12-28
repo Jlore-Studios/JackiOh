@@ -1,4 +1,4 @@
-// 56 — the Play hub (issue #3729, R3729000, R3729001): /play is four groups of cards, an Online card opens
+// 56 — the Play hub (issue #3729, R3729000, R3729001): /play is three groups of cards, an Online card opens
 // one panel from the hub to Find a match, and the search shows in the shell's banner on every menu screen
 // until it is cancelled, from Play or from Collection. At 1440x900 and 820x1180 (a desktop and an iPad held
 // upright) the spec queues All random from the card, follows the banner to Collection and cancels there,
@@ -55,7 +55,7 @@ describe("56 — the Play hub (issue #3729)", () => {
       it("R3729000 one panel from the hub to Find a match, and R3729001 the banner follows the player to Collection", () => {
         cy.visitAs(ACCOUNT(), routes.play());
         cy.get(ts(PLAY_HUB), { timeout: timeouts.view }).should("be.visible");
-        for (const group of ["online", "daily", "friends", "solo"] as const) {
+        for (const group of ["online", "friends", "solo"] as const) {
           cy.get(ts(playGroupId(group))).should("exist");
         }
 

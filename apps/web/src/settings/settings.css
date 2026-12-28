@@ -272,7 +272,7 @@
   min-height: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: 1.35;
   color: var(--text-dim);
 }
@@ -551,7 +551,7 @@
 
 .settings-sync__text {
   margin: 0;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: 1.35;
   color: var(--text-dim);
 }

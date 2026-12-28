@@ -5,6 +5,7 @@
 
 import { ROOM_CODE_LENGTH } from "../../../apps/web/src/wire/serverConfig.ts";
 import { accounts, apiUrl, bearerHeaders, routes, server, timeouts } from "../../support/config.ts";
+import { openPlayCard } from "../../support/play.ts";
 import { PLAY_LOBBY, PLAY_LOBBY_DIALOG, heroId, ts } from "../../support/testids.ts";
 import { lobbyTestid } from "../../../apps/web/src/lobby/testids.ts";
 
@@ -31,7 +32,7 @@ describe("54 private lobby — a 1v1 lobby from Create to the board", () => {
         win.localStorage.setItem(PLAY_CHOICE_KEY, JSON.stringify({ mode: "random" }));
       },
     });
-    cy.get(ts(PLAY_LOBBY), { timeout: timeouts.view }).should("not.be.disabled").click();
+    openPlayCard(PLAY_LOBBY);
     cy.get(ts(PLAY_LOBBY_DIALOG), { timeout: timeouts.view }).should("be.visible");
     // R3732002: the dialog holds two lobby panels, the duel's and the co-op one's; this is the duel's.
     cy.get(`${ts(lobbyTestid.panel)}[data-format="duel"]`).find(ts(lobbyTestid.create)).should("not.be.disabled").click();
