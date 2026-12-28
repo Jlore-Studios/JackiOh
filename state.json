@@ -61158,41 +61158,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T05:59:39Z",
-        "every": 5,
-        "findings": 0,
-        "head": "2762f7d1a5195406b3aa943bb869cd9747f26589",
-        "issue": 8148,
-        "merged_at": "2026-12-18T05:45:56Z",
-        "n": 1205,
-        "pr": 8186,
-        "queued_at": "2026-12-18T05:45:56Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50235806950",
-        "sha": "8ae3a4c2d0de381cb401cce7406beb5a5520d191",
-        "started_at": "2026-12-18T05:54:39Z",
-        "status": "done",
-        "title": "Patch: The Power to Punish's Radiant doom takes only the enemy Units there at activation",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -64674,7 +64639,9 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-28T05:03:29Z",
         "every": 5,
+        "findings": 0,
         "head": "8016ceded13580a57686c03c028a9d5473ddbc7b",
         "issue": 9738,
         "merged_at": "2026-12-28T04:56:03Z",
@@ -64687,12 +64654,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:9485b408-1798433816",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52227895078",
         "sha": "a7aa5fb5fcc01e1b049333b44e44abafc73767d6",
         "started_at": "2026-12-28T04:57:28Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the AI counts the damage an empty deck is about to deal it, so it stops emptying its own deck while it is winning",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1705
