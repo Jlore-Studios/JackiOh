@@ -76,6 +76,8 @@ const EXPECTED_IDS = [
   "packCharge",
   // R5571000: a new card's stamp slam.
   "packStamp",
+  // R9967004: gold changing hands.
+  "coin",
   // #5190: the spell verbs' recipes.
   "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
 ] as const;
@@ -305,6 +307,7 @@ const DURATION_MS: Readonly<Record<(typeof EXPECTED_IDS)[number], number>> = {
   packCharge: 150,
   // R5571000.
   packStamp: 220,
+  coin: 320,
   elementWindUp: 600,
   elementBolt: 700,
   elementTail: 900,
