@@ -14,7 +14,7 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot};
 use super::fixtures::keywords_783::{flyer, flying_taunter, grunt, ranged, register_keywords_783};
-use super::fixtures::spell_verbs::{ping, register_spell_verb_fixtures};
+use super::fixtures::spell_verbs::{ping, register_spell_verb_fixtures, riser};
 use super::fixtures::starship::register_starship_fixtures;
 
 /// What a grunt, a printed 3/3, is in these skirmishes.
@@ -292,16 +292,17 @@ fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
 
 #[test]
 fn r9254000_a_skirmish_casts_a_spell_for_a_side() {
-    register_spell_verb_fixtures();
     let mut state = board("r9254000");
-    let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 3));
+    // In place of the keywords' cards: the state is made first, the cards of the Spell after it.
+    register_spell_verb_fixtures();
+    let unit = put_at(&mut state, &riser.id, unit_slot(P1, 3));
     let before = hash_state(&state);
     assert!(cast(&mut state, P2, &ping.id, false).is_err(), "not a skirmish");
     assert_eq!(hash_state(&state), before);
 
     state.skirmish = Some(Skirmish::default());
     let before = hash_state(&state);
-    for wrong in [&grunt().id, "no-such-card"] {
+    for wrong in [&riser.id, "no-such-card"] {
         assert!(cast(&mut state, P2, wrong, false).is_err(), "{wrong} is no Spell");
     }
     assert_eq!(hash_state(&state), before, "a refused cast changes nothing");
