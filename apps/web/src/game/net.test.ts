@@ -687,6 +687,14 @@ describe("portraits and emotes", () => {
     expect(parseServerFrame(JSON.stringify({ type: "emote", from: "p2", emote: "gg" }))).toBeNull();
   });
 
+  it("R10041002 a relayed emote this client does not know shows nothing and fails nothing; one it does not own shows", () => {
+    const h = connected();
+    h.socket().deliver({ type: "emote", from: "p2", emote: "an-emote-from-a-newer-server" });
+    expect(h.client.snapshot().emote).toBeNull();
+    h.socket().deliver({ type: "emote", from: "p2", emote: "void-stare" });
+    expect(h.client.snapshot().emote).toEqual({ from: "p2", emote: "void-stare", seq: 1 });
+  });
+
   it("R643 `sendEmote` writes {type:'emote', emote} verbatim — no nonce, no ack to wait for", () => {
     const h = connected();
     h.client.sendEmote("laugh");

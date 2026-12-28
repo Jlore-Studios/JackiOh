@@ -26,3 +26,17 @@
   overflow: hidden;
   border-radius: var(--radius-card);
 }
+
+/* R10041003: an emote's sticker, square, in the middle of the card's place. */
+.cosmetic-look__emote {
+  display: block;
+  width: 80%;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.cosmetic-look__emote .emote-emoji-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

@@ -401,7 +401,7 @@ fn r645_silent_sends_nothing_ever_no_trigger_no_reply_whatever_the_draw() {
 fn r645_r1344_each_emote_of_the_pool_lands_on_its_reply_row_a_yawn_a_shrug_a_thinking_face_and_a_gasp_on_none()
  {
     use EmoteReplyKey::{Apology, Compliment, Greetings, Taunt};
-    let expected: [(EmoteId, Option<EmoteReplyKey>); 24] = [
+    let expected: [(EmoteId, Option<EmoteReplyKey>); 48] = [
         (EmoteId::Greetings, Some(Greetings)),
         (EmoteId::WellPlayed, Some(Compliment)),
         (EmoteId::Thanks, Some(Compliment)),
@@ -426,8 +426,32 @@ fn r645_r1344_each_emote_of_the_pool_lands_on_its_reply_row_a_yawn_a_shrug_a_thi
         (EmoteId::Shrug, None),
         (EmoteId::Thinking, None),
         (EmoteId::Gasp, None),
+        (EmoteId::Clover, Some(Compliment)),
+        (EmoteId::VanillaNod, Some(Compliment)),
+        (EmoteId::DfenderBlock, Some(Compliment)),
+        (EmoteId::FelinorsPurr, Some(Compliment)),
+        (EmoteId::Snail, Some(Taunt)),
+        (EmoteId::GaryWink, Some(Taunt)),
+        (EmoteId::TimmyDash, Some(Taunt)),
+        (EmoteId::ShredderBeep, Some(Taunt)),
+        (EmoteId::Crown, Some(Taunt)),
+        (EmoteId::Treasure, Some(Taunt)),
+        (EmoteId::SilasJuggle, Some(Taunt)),
+        (EmoteId::FienderPounce, Some(Taunt)),
+        (EmoteId::WagtoggleRoar, Some(Taunt)),
+        (EmoteId::BigMaxBoom, Some(Taunt)),
+        (EmoteId::TyrantGlare, Some(Taunt)),
+        (EmoteId::StarshipLaunch, Some(Taunt)),
+        (EmoteId::DoomsayerDoom, Some(Taunt)),
+        (EmoteId::VoidStare, Some(Taunt)),
+        (EmoteId::Melting, Some(Apology)),
+        (EmoteId::Popcorn, None),
+        (EmoteId::Coffee, None),
+        (EmoteId::Dice, None),
+        (EmoteId::MindBlown, None),
+        (EmoteId::YilegptThink, None),
     ];
-    assert_eq!(EMOTE_IDS.len(), 24);
+    assert_eq!(EMOTE_IDS.len(), 48);
     for &emote in EMOTE_IDS {
         let Some((_, key)) = expected.iter().find(|(id, _)| *id == emote) else {
             panic!("{emote} has no expected reply row");

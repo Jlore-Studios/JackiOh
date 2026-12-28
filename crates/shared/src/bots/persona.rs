@@ -148,7 +148,11 @@ pub fn reply_key_of(emote: EmoteId) -> Option<EmoteReplyKey> {
         | EmoteId::Clap
         | EmoteId::ThumbsUp
         | EmoteId::Heart
-        | EmoteId::Salute => Some(EmoteReplyKey::Compliment),
+        | EmoteId::Salute
+        | EmoteId::Clover
+        | EmoteId::VanillaNod
+        | EmoteId::DfenderBlock
+        | EmoteId::FelinorsPurr => Some(EmoteReplyKey::Compliment),
         EmoteId::Threaten
         | EmoteId::Laugh
         | EmoteId::WahWah
@@ -156,9 +160,33 @@ pub fn reply_key_of(emote: EmoteId) -> Option<EmoteReplyKey> {
         | EmoteId::Fire
         | EmoteId::Skull
         | EmoteId::Cool
-        | EmoteId::Party => Some(EmoteReplyKey::Taunt),
-        EmoteId::Oops | EmoteId::Sob | EmoteId::Facepalm | EmoteId::Sweat => Some(EmoteReplyKey::Apology),
-        EmoteId::Yawn | EmoteId::Shrug | EmoteId::Thinking | EmoteId::Gasp => None,
+        | EmoteId::Party
+        | EmoteId::Snail
+        | EmoteId::GaryWink
+        | EmoteId::TimmyDash
+        | EmoteId::ShredderBeep
+        | EmoteId::Crown
+        | EmoteId::Treasure
+        | EmoteId::SilasJuggle
+        | EmoteId::FienderPounce
+        | EmoteId::WagtoggleRoar
+        | EmoteId::BigMaxBoom
+        | EmoteId::TyrantGlare
+        | EmoteId::StarshipLaunch
+        | EmoteId::DoomsayerDoom
+        | EmoteId::VoidStare => Some(EmoteReplyKey::Taunt),
+        EmoteId::Oops | EmoteId::Sob | EmoteId::Facepalm | EmoteId::Sweat | EmoteId::Melting => {
+            Some(EmoteReplyKey::Apology)
+        }
+        EmoteId::Yawn
+        | EmoteId::Shrug
+        | EmoteId::Thinking
+        | EmoteId::Gasp
+        | EmoteId::Popcorn
+        | EmoteId::Coffee
+        | EmoteId::Dice
+        | EmoteId::MindBlown
+        | EmoteId::YilegptThink => None,
     }
 }
 

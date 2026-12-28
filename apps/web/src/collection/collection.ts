@@ -92,6 +92,12 @@ export const collectionTestid = {
   starshipLooks: "collection-starship-looks",
   starshipEquipped: "collection-starship-equipped",
   cosmeticsTab: (tab: string) => `collection-cosmetics-tab-${tab}`,
+  // R10041001: the picked hand of emotes (EmoteHandPicker).
+  emoteHand: "collection-emote-hand",
+  emoteSlot: (slot: string) => `collection-emote-slot-${slot}`,
+  emoteOption: (emote: string) => `collection-emote-option-${emote}`,
+  emoteClear: "collection-emote-clear",
+  emotePlay: "collection-emote-play",
   tileEarn: (id: string) => `collection-tile-earn-${id}`,
   body: "collection-body",
   // R3734000: the tabs, the Cards tab's grid, its owned count, its filters (a sidebar, or the button that opens the sheet),
@@ -226,6 +232,8 @@ export function cosmeticKindWords(kind: Cosmetic["kind"]): string {
       return t("Full art");
     case "portrait":
       return t("Portrait");
+    case "emote":
+      return t("Emote");
     case "version":
       return t("Version");
     case "augment":

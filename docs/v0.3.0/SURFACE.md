@@ -970,8 +970,8 @@ The hand-kept helpers are the runtime values the web imports from `@jackioh/shar
 (`keywordKey`, `fillParams`, `opponentOf`, `hasKeyword`, `SHIPPED_SETS`, `PARAM_PLACEHOLDER`,
 `readCodeInput`, `normalizeCodeText`, `findCodeInText`, `formattedCaret`, `isCodeSeparator`,
 `excludedCharacters`, `portraitOrDefault`, `pickPortrait`, `isPortraitId`, `PORTRAITS`,
-`PORTRAIT_IDS`, `DEFAULT_PORTRAIT`, `isEmoteId`, `isVoiceEmote`, `emoteGate`, `EMOJI_EMOTE_IDS`,
-`VOICE_EMOTE_IDS`, `EMOTE_IDS`, `EMOTE_HAND_SIZE`, `EMOTE_HAND_VOICE`, `handHolds`, `parseAim`, `aimKey`, and
+`PORTRAIT_IDS`, `DEFAULT_PORTRAIT`, `isEmoteId`, `isVoiceEmote`, `isCollectedEmote`, `emoteGate`, `EMOJI_EMOTE_IDS`,
+`DEALT_EMOJI_EMOTE_IDS`, `COLLECTED_EMOTE_IDS`, `VOICE_EMOTE_IDS`, `EMOTE_IDS`, `EMOTE_HAND_SIZE`, `EMOTE_HAND_VOICE`, `handHolds`, `parseAim`, `aimKey`, and
 `stats.ts`'s formatters): part 21 copies their TS
 sources from `packages/shared/src/` into `apps/web/src/wire/{catalog,codes,emotes,aim,stats}.ts`
 unchanged. The Rust server needs the same functions; part 5 ports them to `crates/engine/src/wire/`.
@@ -1160,6 +1160,11 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
   outside the pool is still `malformed`. The client reads a missing or `null` `emotes` as a server that
   deals none and shows its default hand (`apps/web/src/emotes/hand.ts`); hotseat and practice deal
   both seats through the `deal_emote_hand` binding.
+  Since #10041 (R10041000–R10041003) the pool goes on with the 24 of `COLLECTED_EMOTE_IDS`, each the
+  account cosmetic `emote-<id>`, which no deal draws (`DEALT_EMOJI_EMOTE_IDS`). A seat's hand is its
+  account's pick, the settings group `emotes` (`voice1`–`voice3`, `emoji1`–`emoji5`), frozen on
+  `Loadout.emotes` as the match starts, else the deal. It is on no `SeatLoadout`, so the `portraits` frame
+  is the only one that carries it, to its own seat.
 - **Loadouts** (#1834, R1834000–R1834005): two frames ride beside `portraits`, never in `PlayerView`.
   `{ "type": "loadouts", "p1", "p2" }` (`ServerMessage::Loadouts { p1, p2 }`), each a `SeatLoadout`
   `{ table, field, cardBack, foil, finish, border, starshipHull, starshipLivery, starshipTrail,

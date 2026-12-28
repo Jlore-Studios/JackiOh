@@ -1,12 +1,13 @@
 // The deck builder's portrait picker (issue §8, R641): the owned portraits and the deck's own, in
-// roster order (R1827000). Preview lists the whole pool in that voice (R1343) and plays it through the
+// roster order (R1827000). Preview lists MN03's twenty-four in that voice (R1343; a collected
+// emote is previewed where it is picked, R10041001) and plays it through the
 // board's own pieces, so a preview can't drift from a match. A pick is saved through the deck store (D5),
 // which the server refuses for a portrait the account does not own.
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactElement } from "react";
 
 import type { EmoteId, PortraitId } from "@jackioh/shared";
-import { EMOJI_EMOTE_IDS, PORTRAITS, VOICE_EMOTE_IDS } from "@jackioh/shared";
+import { DEALT_EMOJI_EMOTE_IDS, PORTRAITS, VOICE_EMOTE_IDS } from "@jackioh/shared";
 
 import { getAudioEngine } from "../audio/index.ts";
 import { readerName } from "../cards/chinese.ts";
@@ -201,7 +202,7 @@ export function PortraitPicker({
                 ))}
               </div>
               <div className="portrait-preview-emojis" role="group" aria-label={t("Emoji")}>
-                {EMOJI_EMOTE_IDS.map((emote) => (
+                {DEALT_EMOJI_EMOTE_IDS.map((emote) => (
                   <button
                     key={emote}
                     type="button"

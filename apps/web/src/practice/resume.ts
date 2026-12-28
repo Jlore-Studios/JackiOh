@@ -4,6 +4,7 @@
 import { DIFFICULTIES } from "@jackioh/engine/config";
 import { isFormatPick, isLeanPick, isPortraitId } from "@jackioh/shared";
 
+import { pickedHand } from "../emotes/hand.ts";
 import type { PracticeDeckChoice, PracticeStartConfig } from "./protocol.ts";
 import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
 
@@ -49,6 +50,7 @@ function isConfig(value: unknown): value is PracticeStartConfig {
     (config.earning === undefined || config.earning === true) &&
     (config.dailyDeal === undefined || typeof config.dailyDeal === "string") &&
     (config.portraits === undefined || isPortraits(config.portraits)) &&
+    (config.emoteHand === undefined || pickedHand(config.emoteHand) !== null) &&
     config.lesson === undefined
   );
 }
@@ -80,10 +82,10 @@ export function writePracticeResume(config: PracticeStartConfig, options: { save
     clearPracticeResume();
     return true;
   }
-  const { seed, difficulty, humanSeat, deck, format, sandbox, earning, dailyDeal, portraits } = config;
+  const { seed, difficulty, humanSeat, deck, format, sandbox, earning, dailyDeal, portraits, emoteHand } = config;
   // Picked up as it was: a sandbox (R923000), on a server seed so its end is still claimed (R1303001), today's
   // deal (R2882000), in the format it was asked for (R6372000: a Random pick is drawn again on its seed), and in
-  // its dealt portraits (R3976000).
+  // its dealt portraits (R3976000) and its picked hand of emotes (R10041000).
   const setup = {
     seed,
     difficulty,
@@ -94,6 +96,7 @@ export function writePracticeResume(config: PracticeStartConfig, options: { save
     ...(earning === true ? { earning } : {}),
     ...(dailyDeal === undefined ? {} : { dailyDeal }),
     ...(portraits === undefined ? {} : { portraits }),
+    ...(emoteHand === undefined ? {} : { emoteHand }),
   };
   const kept = options.saved === true ? { ...setup, saved: true } : setup;
   // Blocked or full storage: a reload starts at the setup. R6915000: a write that was not kept

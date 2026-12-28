@@ -245,7 +245,7 @@ pub fn fit_cosmetics(
                         cosmetic.id == *id
                             && !cosmetic.default
                             && !cosmetic.starter
-                            && cosmetic.kind != CosmeticKind::Portrait
+                            && !matches!(cosmetic.kind, CosmeticKind::Portrait | CosmeticKind::Emote)
                     })
                 })
                 .collect();

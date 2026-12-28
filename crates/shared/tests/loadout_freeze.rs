@@ -2,14 +2,16 @@
 //! R2725000, R2949000, R3013002): every id `freeze_loadout` gives is in the registry, of its slot's kind and
 //! owned where worn, else the kind's default. A registry of the tests' own holds the rule, not the data.
 
+use jackioh_engine::EMOTE_HAND_SIZE;
 use jackioh_shared::cosmetics::{
     CardCosmetic, Cosmetic, CosmeticKind, CosmeticRarity, LevelAdds, OfferClause, OwnedCosmetics,
     VERSION_FULL_ART_ID, VariantLevel, registry,
 };
 use jackioh_shared::deck::DeckSlots;
 use jackioh_shared::loadout::{
-    AccountPicks, AccountSettings, CardPicks, CardProficiency, CardStamp, FullArtPick, Loadout,
-    LoadoutAnswer, LoadoutCall, SeatLoadout, SeatPicks, apply, freeze_loadout, setting_key, worn_stamps,
+    AccountPicks, AccountSettings, CardPicks, CardProficiency, CardStamp, EMOTE_HAND_KEYS, FullArtPick,
+    Loadout, LoadoutAnswer, LoadoutCall, SeatLoadout, SeatPicks, apply, freeze_loadout, setting_key,
+    worn_stamps,
 };
 use serde_json::{Value, json};
 
@@ -70,6 +72,7 @@ fn account(pairs: &[(CosmeticKind, &str)], full_art: bool) -> AccountPicks {
     AccountPicks {
         picks: pairs.iter().map(|(kind, id)| (setting_key(*kind).to_owned(), (*id).to_owned())).collect(),
         full_art,
+        ..AccountPicks::default()
     }
 }
 
@@ -560,6 +563,7 @@ fn r1834002_the_settings_hold_the_cosmetics_group_texts_and_the_full_art_switch(
         .map(|(key, id)| (key.to_owned(), id.to_owned()))
         .collect(),
         full_art: Some(false),
+        ..AccountSettings::default()
     };
     let picks = AccountPicks::of_settings(Some(&settings));
     assert_eq!(picks.get(CosmeticKind::Foil), Some("foil-starter"));
@@ -589,7 +593,7 @@ fn r1834002_the_freeze_calls_answer_what_the_functions_they_name_answer() {
         owned,
         account: AccountPicks {
             picks: [(setting_key(CosmeticKind::Table).to_owned(), table.id.clone())].into_iter().collect(),
-            full_art: true,
+            ..AccountPicks::default()
         },
         cards: Vec::new(),
         stamps: vec![CardStamp { card_id: "core-001".to_owned(), stamp: 3 }],
@@ -638,4 +642,59 @@ fn r1834002_a_freeze_call_reads_from_bare_json() {
     assert_eq!(frozen.seat, Loadout::defaults().seat);
     let text: Value = serde_json::to_value(LoadoutAnswer::Frozen(frozen)).expect("serializes");
     assert!(text.get("frozen").is_some_and(|loadout| loadout.get("seat").is_some()));
+}
+
+fn hand_picks(hand: &str, owned: &[&str]) -> SeatPicks {
+    let settings = AccountSettings {
+        emotes: EMOTE_HAND_KEYS
+            .iter()
+            .zip(hand.split_whitespace())
+            .map(|(key, id)| ((*key).to_owned(), id.to_owned()))
+            .collect(),
+        ..AccountSettings::default()
+    };
+    SeatPicks {
+        owned: OwnedCosmetics { cards: Vec::new(), account: cards(owned) },
+        account: AccountPicks::of_settings(Some(&settings)),
+        ..SeatPicks::default()
+    }
+}
+
+#[test]
+fn r10041000_freezes_an_owned_hand() {
+    let picks = hand_picks(
+        "oops greetings thanks void-stare wave sob party popcorn",
+        &["emote-popcorn", "emote-void-stare"],
+    );
+    assert_eq!(
+        picks.freeze(None, &[]).emotes,
+        cards(&["greetings", "oops", "thanks", "sob", "wave", "party", "popcorn", "void-stare"])
+    );
+    let free = hand_picks("oops greetings thanks clap wave sob party heart", &[]);
+    assert_eq!(free.freeze(None, &[]).emotes.len(), EMOTE_HAND_SIZE);
+}
+
+#[test]
+fn r10041000_an_unowned_or_misshapen_hand_freezes_as_none() {
+    for (hand, owned) in [
+        ("oops greetings thanks void-stare wave sob party popcorn", &["emote-popcorn"][..]),
+        ("oops greetings thanks clap wave sob party", &[]),
+        ("oops greetings thanks threaten wave sob party heart", &[]),
+        ("oops greetings thanks clap clap sob party heart", &[]),
+        ("oops greetings thanks clap wave sob party unheard-of", &[]),
+        ("", &[]),
+    ] {
+        assert!(hand_picks(hand, owned).freeze(None, &[]).emotes.is_empty(), "{hand:?}");
+    }
+}
+
+#[test]
+fn r10041000_a_loadout_from_before_reads_none() {
+    let mut old = serde_json::to_value(Loadout::defaults()).expect("a loadout serializes");
+    assert!(old.get("emotes").is_none(), "a loadout with no hand is written as it was");
+    old["emotes"] = serde_json::json!(["greetings"]);
+    let read: Loadout = serde_json::from_value(old.clone()).expect("a loadout reads back");
+    assert_eq!(read.emotes, cards(&["greetings"]));
+    // R1342: the half both seats are sent has no hand.
+    assert!(old["seat"].get("emotes").is_none());
 }

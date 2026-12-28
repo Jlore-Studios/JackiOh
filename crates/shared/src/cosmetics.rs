@@ -57,7 +57,10 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use jackioh_engine::replay::fnv1a32_utf16_u32;
-use jackioh_engine::wire::emotes::{DEFAULT_PORTRAIT, PORTRAIT_IDS, PortraitId};
+use jackioh_engine::wire::emotes::{
+    COLLECTED_EMOTE_IDS, DEFAULT_PORTRAIT, EmoteId, PORTRAIT_IDS, PortraitId, is_collected_emote,
+    picked_emote_hand,
+};
 use jackioh_engine::{CardDef, CardDefs, CardType, Rarity, SetName, Tag};
 
 use crate::config::{
@@ -147,6 +150,7 @@ impl FullArtPick {
 /// (`Augment`) layered on it, each per card and picked by the card's own pick alone (R2725000). R3335000:
 /// four account kinds dress every Starship the account launches: `StarshipHull`, `StarshipLivery` (colours
 /// and emblem), `StarshipTrail` (engine glow and launch trail) and `StarshipPieceSkin` (modules' recolour).
+/// R10041002: an emote the account may bring (`Emote`), one of the eight of its hand.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -169,11 +173,12 @@ pub enum CosmeticKind {
     StarshipLivery,
     StarshipTrail,
     StarshipPieceSkin,
+    Emote,
 }
 
 impl CosmeticKind {
     /// The kinds a player picks one of in the settings, in list order, one default each; `FullArt` is none
-    /// (R1313000), `Portrait` a deck's pick alone (R1827000). R3335000: the four Starship kinds last.
+    /// (R1313000), `Portrait` a deck's pick alone (R1827000), `Emote` one of a hand (R10041000). R3335000: the four Starship kinds last.
     pub const PICKED: [Self; 10] = [
         Self::Foil,
         Self::Finish,
@@ -918,6 +923,30 @@ pub fn problems(cosmetics: &[Cosmetic]) -> Vec<String> {
             out.push(format!("the portrait {portrait} has no {id:?} entry (R641)"));
         }
     }
+    // R10041002: one entry per collected emote, a default or a starter never.
+    for cosmetic in cosmetics
+        .iter()
+        .filter(|cosmetic| cosmetic.kind == CosmeticKind::Emote)
+    {
+        let id = &cosmetic.id;
+        if emote_of(id).is_none() {
+            out.push(format!("the emote {id:?} names no collected emote id"));
+        }
+        if cosmetic.default || cosmetic.starter {
+            out.push(format!(
+                "the emote {id:?} is a default or a starter, which none is"
+            ));
+        }
+    }
+    for emote in COLLECTED_EMOTE_IDS {
+        let id = emote_cosmetic_id(*emote);
+        if !cosmetics
+            .iter()
+            .any(|cosmetic| cosmetic.kind == CosmeticKind::Emote && cosmetic.id == id)
+        {
+            out.push(format!("the emote {emote} has no {id:?} entry"));
+        }
+    }
     for kind in CosmeticKind::DEFAULTED {
         let defaults = cosmetics
             .iter()
@@ -1262,10 +1291,11 @@ pub fn pack_cosmetics(cosmetics: &[Cosmetic]) -> Vec<Cosmetic> {
         .collect()
 }
 
-/// The account cosmetics a duplicate's global roll may drop (R1661001): the playmats, backdrops, card backs
-/// and hero portraits that are neither a default nor a starter, in the registry's order. Every one is
+/// The account cosmetics a duplicate's global roll may drop (R1661001): the playmats, backdrops, card backs,
+/// hero portraits and collected emotes that are neither a default nor a starter, in the registry's order. Every one is
 /// `GLOBAL_COSMETIC_FLOOR_RARITY` or better ([`problems`], R1661000); on the shipped registry, the five
-/// portraits but vanilla (R1827000), then #1833's six playmats, six backdrops and six card backs (R1833000).
+/// portraits but vanilla (R1827000), then #1833's six playmats, six backdrops and six card backs (R1833000) and the
+/// 24 emotes (R10041002).
 /// A Jlorious one is never among them (R2755000), nor a track's (R3335002).
 pub fn global_cosmetics(cosmetics: &[Cosmetic]) -> Vec<Cosmetic> {
     cosmetics
@@ -1445,6 +1475,33 @@ pub fn owns_portrait(portrait: PortraitId, account: &[String]) -> bool {
     owns_account_cosmetic(&portrait_cosmetic_id(portrait), account)
 }
 
+/// R10041002: what a collected emote's cosmetic id starts with; the rest is its `EmoteId`.
+pub const EMOTE_ID_PREFIX: &str = "emote-";
+
+pub fn emote_cosmetic_id(emote: EmoteId) -> String {
+    format!("{EMOTE_ID_PREFIX}{emote}")
+}
+
+/// The collected emote `id` names, or `None` for another kind's id or an emote everybody has.
+pub fn emote_of(id: &str) -> Option<EmoteId> {
+    id.strip_prefix(EMOTE_ID_PREFIX)?
+        .parse()
+        .ok()
+        .filter(|emote| is_collected_emote(*emote))
+}
+
+/// R10041002: whether an account owning `account` cosmetics may bring `emote`: one everybody has, or one it
+/// collected.
+pub fn owns_emote(emote: EmoteId, account: &[String]) -> bool {
+    !is_collected_emote(emote) || owns_account_cosmetic(&emote_cosmetic_id(emote), account)
+}
+
+/// R10041000: the hand `ids` name, in the pool's order, when it is a hand and the account owns every one.
+pub fn owned_emote_hand(ids: &[String], account: &[String]) -> Option<Vec<EmoteId>> {
+    picked_emote_hand(ids.iter().map(String::as_str))
+        .filter(|hand| hand.iter().all(|emote| owns_emote(*emote, account)))
+}
+
 /// R1833000: whether an account owning `account` cosmetics owns the account cosmetic `id`: it holds the id,
 /// or the registry makes it a default or a starter (§14.2).
 pub fn owns_account_cosmetic(id: &str, account: &[String]) -> bool {
@@ -1459,6 +1516,7 @@ pub fn owns_account_cosmetic(id: &str, account: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jackioh_engine::EMOTE_IDS;
 
     /// R633: a cosmetic's id is a setting's text, so at most PLAYER_SETTINGS_TEXT_MAX_LENGTH characters.
     #[test]
@@ -1537,6 +1595,18 @@ mod tests {
             .collect()
     }
 
+    /// R10041002: one Epic entry per collected emote.
+    fn emotes() -> Vec<Cosmetic> {
+        COLLECTED_EMOTE_IDS
+            .iter()
+            .map(|emote| Cosmetic {
+                rarity: CosmeticRarity::Epic,
+                starter: false,
+                ..entry(&emote_cosmetic_id(*emote), CosmeticKind::Emote, false)
+            })
+            .collect()
+    }
+
     /// One default per kind, and the portraits the check asks for.
     fn defaults() -> Vec<Cosmetic> {
         let mut cosmetics = vec![
@@ -1556,6 +1626,7 @@ mod tests {
             ),
         ];
         cosmetics.extend(portraits());
+        cosmetics.extend(emotes());
         cosmetics
     }
 
@@ -1724,8 +1795,15 @@ mod tests {
     /// R8366003: the Puzzle Hall of Fame's two card backs, which #8366 appends.
     const R8366003_NEW: usize = 2;
 
+    const R10041002_NEW: usize = 24;
+
+    fn before_r10041002(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        &cosmetics[..cosmetics.len() - R10041002_NEW]
+    }
+
     /// The registry before #8366's two (R8366003).
     fn before_r8366003(cosmetics: &[Cosmetic]) -> &[Cosmetic] {
+        let cosmetics = before_r10041002(cosmetics);
         &cosmetics[..cosmetics.len() - R8366003_NEW]
     }
 
@@ -2214,6 +2292,7 @@ mod tests {
         }
         assert!(
             cosmetics[..cosmetics.len()
+                - R10041002_NEW
                 - R8366003_NEW
                 - R3335000_NEW
                 - R3017000_NEW
@@ -3508,8 +3587,16 @@ mod tests {
             {"id":"portrait-felinors","kind":"portrait","name":"Felinors","rarity":"Epic","default":false},
             {"id":"portrait-shredder","kind":"portrait","name":"Shredder","rarity":"Epic","default":false}
         ]}"#;
+        // R10041002: the registry's check wants every collected emote too.
+        let emotes: String = COLLECTED_EMOTE_IDS
+            .iter()
+            .map(|emote| {
+                format!(r#",{{"id":"emote-{emote}","kind":"emote","name":"{emote}","rarity":"Epic","default":false}}"#)
+            })
+            .collect();
+        let json = json.replace("\n        ]}", &format!("{emotes}]}}"));
         assert_eq!(
-            parse(json),
+            parse(&json),
             Err("the kind Border has 0 defaults, not one".to_owned())
         );
     }
@@ -3652,7 +3739,10 @@ mod tests {
             .into_iter()
             .map(|cosmetic| cosmetic.id)
             .collect();
-        assert_eq!(ids, vec!["table-new", "field-new", "card-back-new"]);
+        // R10041002: `defaults()` holds every collected emote, each of which drops too.
+        let mut dropped: Vec<String> = emotes().into_iter().map(|emote| emote.id).collect();
+        dropped.extend(["table-new", "field-new", "card-back-new"].map(str::to_owned));
+        assert_eq!(ids, dropped);
     }
 
     #[test]
@@ -3692,12 +3782,13 @@ mod tests {
         // The shipped chases: two Legendary starters (every account owns them), #1833's fifteen (R1833000),
         // #2655's 42 full arts (R2655000), #2725's Full art version and Signature augment (R2725000), #2940's
         // Alt full art (R2940000), #2943's two (R2943000), #2944's two (R2944000), #3015's thirteen
-        // (R3015000, R3015001) and #3017's three Legendary animated levels (R3017000).
+        // (R3015000, R3015001), #3017's three Legendary animated levels (R3017000) and #10041's twelve emotes
+        // (R10041002).
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let chases: Vec<&Cosmetic> = cosmetics.iter().filter(|cosmetic| cosmetic.chase).collect();
-        assert_eq!(chases.len(), 17 + 42 + 7 + 13 + 3);
+        assert_eq!(chases.len(), 17 + 42 + 7 + 13 + 3 + 12);
         assert_eq!(
-            chases[17 + 42 + 7 + 13..]
+            chases[17 + 42 + 7 + 13..chases.len() - 12]
                 .iter()
                 .map(|cosmetic| cosmetic.id.as_str())
                 .collect::<Vec<_>>(),
@@ -4019,7 +4110,8 @@ mod tests {
         // #1833's 72, then each later append.
         assert_eq!(
             cosmetics.len(),
-            72 + R8366003_NEW
+            72 + R10041002_NEW
+                + R8366003_NEW
                 + R3335000_NEW
                 + R3017000_NEW
                 + R3015000_NEW
@@ -4089,7 +4181,8 @@ mod tests {
                 .filter(|(_, kind, _)| !kind.is_per_card())
                 .map(|(id, _, _)| (*id).to_owned()),
         );
-        assert_eq!(global.len(), 5 + 18);
+        global.extend(COLLECTED_EMOTE_IDS.iter().map(|emote| emote_cosmetic_id(*emote)));
+        assert_eq!(global.len(), 5 + 18 + R10041002_NEW);
         assert_eq!(ids(global_cosmetics(&cosmetics)), global);
         assert!(
             global_cosmetics(&cosmetics)
@@ -4103,6 +4196,63 @@ mod tests {
                 .all(|(id, _, _)| in_packs.iter().any(|dropped| dropped == id)),
             "{in_packs:?}"
         );
+    }
+
+    #[test]
+    fn r10041002_one_entry_per_collected_emote_epic_or_better() {
+        let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
+        let emotes = &cosmetics[before_r10041002(&cosmetics).len()..];
+        assert_eq!(
+            emotes
+                .iter()
+                .map(|cosmetic| emote_of(&cosmetic.id))
+                .collect::<Vec<_>>(),
+            COLLECTED_EMOTE_IDS.iter().copied().map(Some).collect::<Vec<_>>()
+        );
+        let of = |rarity| emotes.iter().filter(|cosmetic| cosmetic.rarity == rarity).count();
+        assert_eq!(
+            [
+                CosmeticRarity::Epic,
+                CosmeticRarity::Legendary,
+                CosmeticRarity::Mythic
+            ]
+            .map(of),
+            [12, 8, 4]
+        );
+        let in_packs = cosmetic_pack_cosmetics(&cosmetics);
+        for cosmetic in emotes {
+            assert_eq!(cosmetic.kind, CosmeticKind::Emote, "{}", cosmetic.id);
+            assert!(!cosmetic.default && !cosmetic.starter && !cosmetic.earned_only());
+            assert_eq!(cosmetic.chase, cosmetic.rarity.is_chase(), "{}", cosmetic.id);
+            assert!(in_packs.contains(cosmetic), "{}", cosmetic.id);
+        }
+        let mut short = defaults();
+        short.retain(|cosmetic| cosmetic.id != "emote-popcorn");
+        assert!(problems(&defaults()).is_empty(), "{:?}", problems(&defaults()));
+        assert_eq!(problems(&short).len(), 1, "{:?}", problems(&short));
+        let epic = |id: &str, starter: bool| Cosmetic {
+            rarity: CosmeticRarity::Epic,
+            starter,
+            ..entry(id, CosmeticKind::Emote, false)
+        };
+        let mut free = defaults();
+        free.push(epic("emote-wave", false));
+        assert_eq!(problems(&free).len(), 1, "{:?}", problems(&free));
+        short.push(epic("emote-popcorn", true));
+        assert_eq!(problems(&short).len(), 1, "{:?}", problems(&short));
+    }
+
+    #[test]
+    fn r10041002_owns_emote_counts_the_free_ones_and_rows() {
+        for emote in EMOTE_IDS {
+            assert_eq!(owns_emote(*emote, &[]), !is_collected_emote(*emote), "{emote}");
+        }
+        let held = ["emote-void-stare".to_owned()];
+        assert!(owns_emote(EmoteId::VoidStare, &held));
+        assert!(!owns_emote(EmoteId::Popcorn, &held));
+        assert_eq!(emote_of("emote-void-stare"), Some(EmoteId::VoidStare));
+        assert_eq!(emote_of("emote-wave"), None);
+        assert_eq!(emote_of("portrait-gary"), None);
     }
 
     #[test]
@@ -4257,6 +4407,7 @@ mod tests {
     fn r2755000_the_jlorious_card_back_ships_after_the_full_arts_mythic_and_no_pool_offers_it() {
         let cosmetics = shipped().unwrap_or_else(|error| panic!("cosmetics.json: {error}"));
         let back = &cosmetics[cosmetics.len()
+            - R10041002_NEW
             - R8366003_NEW
             - R3335000_NEW
             - R3017000_NEW
