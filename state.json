@@ -43444,6 +43444,13 @@
     },
     "9931": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-28T14:34:48Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Code scanning alert 1206 looks like a false positive: read it in Security -> Code scanning, dismiss it there with a reason if you agree, and then close this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-28T14:34:36Z",
@@ -43452,21 +43459,17 @@
         "tier": "strong",
         "why": "no line of the rule holds: alert 1206 looks like a false positive, so no code changes and a person dismisses it"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-28T14:26:47Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-28T14:34:39Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_tier": "strong",
       "provider": "claude-7",
+      "question": "Code scanning alert 1206 looks like a false positive: read it in Security -> Code scanning, dismiss it there with a reason if you agree, and then close this issue.",
       "run_id": "52315078137",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T14:26:47Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "9932": {
