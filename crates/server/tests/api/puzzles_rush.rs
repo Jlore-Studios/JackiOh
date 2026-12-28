@@ -749,9 +749,9 @@ async fn r8358001_a_refused_answer_records_no_next_puzzle() {
 /// #9854: one solo Rush start deals from a single narrowed read. `rush.candidatesNear` runs once
 /// and the full-pool `rush.candidates` never: 8 calls in 4 transactions (the caller lookup, the
 /// router's presence touch with its consent read, the pick's narrowed read and puzzle fetch, the
-/// start's profile lock, open-run check and insert). Reading the whole pool instead of the narrowed
-/// call to `rush.candidates` and fails the pins below, as would a second serve-check retry; a change
-/// that needs a genuinely new read here updates the numbers with a line saying why.
+/// start's profile lock, open-run check and insert). Reading the whole pool instead moves the
+/// narrowed call to `rush.candidates` and fails the pins below, as would a second serve-check retry; a
+/// change that needs a genuinely new read here updates the numbers with a line saying why.
 const SOLO_RUSH_START_CALLS: usize = 8;
 const SOLO_RUSH_START_BEGINS: usize = 4;
 

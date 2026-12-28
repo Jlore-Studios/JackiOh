@@ -1084,13 +1084,13 @@ const BATTLE_SCORE_CHECK_BEGINS: usize = 2;
 
 /// #9854: one answer on that battle stays merged the same way. The caller lookup, the run and its
 /// waiting puzzle (`rush.get`, `puzzles.get`), the next puzzle off the battle's list
-/// (`rushBattles.get`, `puzzles.get`), the record (`puzzleProfiles.lock`, `rush.get`, `puzzles.get`,
-/// `puzzleAttempts.prior`, `puzzles.countAttempt`, `puzzleAttempts.insert`, `rush.put`) and the next
-/// deal's read (`puzzles.get`): 13 calls in 5 transactions. An extra read in the answer fails the
-/// totals, as does dealing through the solo pick (`rush.candidatesNear`); a change that needs a
-/// genuinely new read here updates the numbers with a line saying why.
-const BATTLE_ANSWER_CALLS: usize = 13;
-const BATTLE_ANSWER_BEGINS: usize = 5;
+/// (`rushBattles.get`, `puzzles.get`) and the record (`puzzleProfiles.lock`, `rush.get`, `puzzles.get`,
+/// `puzzleAttempts.prior`, `puzzles.countAttempt`, `puzzleAttempts.insert`, `rush.put`): 12 calls in
+/// 4 transactions. An extra read in the answer fails the totals, as does dealing through the solo pick
+/// (`rush.candidatesNear`); a change that needs a genuinely new read here updates the numbers with a
+/// line saying why.
+const BATTLE_ANSWER_CALLS: usize = 12;
+const BATTLE_ANSWER_BEGINS: usize = 4;
 
 #[tokio::test]
 async fn pins_a_rush_battle_answer_and_score_check() {
@@ -1116,8 +1116,12 @@ async fn pins_a_rush_battle_answer_and_score_check() {
         "both names come from one read: {calls:?}"
     );
     // The answer: thought through, so it scores and deals the next puzzle off the battle's list.
+    // The solution is read before the drain and posted directly: `submit` reads the store itself.
+    let log = line_of(&q!(app, puzzles_get(&puzzle_of(&state))).expect("stored").puzzle);
+    let path = format!("/api/puzzles/rush/{}/submit", state["id"].as_str().expect("a run id"));
     advance(THINKING_MS).await;
-    let (status, answered) = submit(&app, &ada, &state, true).await;
+    fake_lock(&app).await.take_counts();
+    let (status, answered) = post(&app, &ada, &path, json!({ "k": state["k"], "log": log })).await;
     assert_eq!(status, 200, "{answered}");
     assert_eq!(answered["score"], json!(1), "{answered}");
     assert_eq!(answered["strikes"], json!(0), "{answered}");
