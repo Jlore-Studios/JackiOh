@@ -66149,41 +66149,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-7",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T21:03:16Z",
-        "every": 5,
-        "findings": 0,
-        "head": "daebae32c1d77b91217a65aa93669893c913c7d8",
-        "issue": 8197,
-        "merged_at": "2026-12-18T20:48:25Z",
-        "n": 1245,
-        "pr": 8215,
-        "queued_at": "2026-12-18T20:48:25Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50386495845",
-        "sha": "4ec0327fa3e8d8ab31b2af90cf8c7f0e1ce543ad",
-        "started_at": "2026-12-18T20:55:08Z",
-        "status": "done",
-        "title": "Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
@@ -69667,7 +69632,10 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T13:19:18Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 9919,
         "head": "558cf48c76fc26b0a85df785c753b10c7e129bb8",
         "issue": 9892,
         "merged_at": "2026-12-28T13:11:41Z",
@@ -69680,12 +69648,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:ea94552a-1798463557",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52302344338",
         "sha": "63741882cfd7dcdf9bfb8092c5086a746a34328d",
         "started_at": "2026-12-28T13:13:04Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the edge's own stats refresh stops counting as a player visit",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1745
