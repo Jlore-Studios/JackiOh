@@ -25,9 +25,7 @@
 # 4,674 and 400, and two of the five ran past 90 minutes (run 50201007390, #7926): a shard of 6. At
 # 1,498 cards a shard of 6 played 3,895 and 334 in 64 to 84 minutes on some runners and ran past 90
 # twice on a slow one (run 50532960995, #8389); at the slowest pace measured, a shard of 7 is 81 minutes.
-# At 1,611 cards a shard of 7 is 86 by the tool's estimate, and one failed without naming a seed (run
-# 52122976088, #10045); a shard of 8 plays 3,142 and 250: 76 minutes.
-fuzz = 8
+fuzz = 7
 # `ai gates (k/K)`: `jackioh gate --full --shard k/K`, held together by `gate merge`. 3 to 5 minutes
 # a shard (run 48093893129).
 gate-shard = 4
