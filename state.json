@@ -4060,6 +4060,9 @@
       "feedback_since": "2026-12-28T18:43:06Z",
       "issue": 10040,
       "kind": "revise",
+      "queued_at": "2026-12-28T22:11:22Z",
+      "source": "conflict",
+      "stop_requested": false,
       "votes": {
         "approvals": [],
         "builder": "claude",
