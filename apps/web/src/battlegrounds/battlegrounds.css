@@ -1361,67 +1361,6 @@
   height: 64px;
 }
 
-.bg-augicon__svg,
-.bg-power__svg {
-  width: 100%;
-  height: 100%;
-}
-
-/* The tier's frame, in its color as well as its shape. */
-.bg-augicon[data-tier="silver"] {
-  color: var(--pal-ink-200);
-}
-
-.bg-augicon[data-tier="gold"] {
-  color: var(--pal-gold-300);
-}
-
-.bg-augicon[data-tier="prismatic"] {
-  color: var(--pal-amethyst-300);
-}
-
-.bg-augicon[data-lit="true"] .bg-augicon__svg {
-  filter: drop-shadow(0 0 4px var(--pal-gold-300));
-}
-
-/* The round badge, never taken for an augment's frame. */
-.bg-power__badge {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  color: var(--pal-gold-300);
-}
-
-.bg-power__badge[data-state="passive"] {
-  color: var(--text-dim);
-}
-
-.bg-power__badge[data-state="unusable"] {
-  opacity: 0.55;
-}
-
-.bg-power__badge .bg-power__ring {
-  fill: color-mix(in srgb, var(--bg-raised) 80%, transparent);
-}
-
-.bg-power__coin {
-  position: absolute;
-  inset-block-end: -2px;
-  inset-inline-end: -2px;
-  display: grid;
-  min-width: 14px;
-  height: 14px;
-  padding-inline: var(--space-1);
-  place-items: center;
-  border-radius: var(--radius-round);
-  background: var(--pal-gold-300);
-  color: var(--pal-brass-950);
-  font-size: var(--type-xs);
-  font-weight: var(--weight-bold);
-  line-height: 1;
-}
-
 .bg-powerbtn {
   padding: 0;
   border: none;

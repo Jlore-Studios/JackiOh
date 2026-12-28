@@ -1,0 +1,77 @@
+/* The Battlegrounds icons' frames and states (iconArt.tsx draws the pictures). */
+
+.bg-augicon__svg,
+.bg-power__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-augment > .bg-augicon {
+  align-self: center;
+}
+
+.bg-augicon[data-lit="true"] .bg-augicon__svg {
+  filter: drop-shadow(0 0 4px var(--pal-gold-300));
+}
+
+/* The coin stands on the rim, half outside the box, so it never hides the picture. */
+.bg-power__badge {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+}
+
+.bg-power:has(.bg-power__coin),
+.bg-powerbtn .bg-power__badge:has(.bg-power__coin) {
+  margin-block-end: var(--space-2);
+  margin-inline-end: var(--space-2);
+}
+
+/* With or without a coin, so the names under four heroes' powers stand level. */
+.bg-power[data-size="lg"] {
+  margin-block-end: var(--space-4);
+}
+
+.bg-power__ring {
+  fill: none;
+  stroke: var(--pal-gold-300);
+  stroke-width: 2.4;
+}
+
+/* A passive power keeps its colors in a thin ring of stone; a spent one loses them. */
+.bg-power__badge[data-state="passive"] .bg-power__ring {
+  stroke: var(--pal-stone-500);
+  stroke-width: 1.6;
+}
+
+.bg-power__badge[data-state="unusable"] .bg-power__svg {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+.bg-power__coin {
+  position: absolute;
+  inset-block-start: 94%;
+  inset-inline-start: 94%;
+  display: grid;
+  width: max(13px, 32%);
+  height: max(13px, 32%);
+  box-sizing: border-box;
+  border: max(1px, 1.5cqi) solid var(--pal-brass-500);
+  border-radius: var(--radius-round);
+  background: var(--pal-gold-300);
+  color: var(--pal-brass-950);
+  font-size: max(var(--type-xs), 25cqi);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  outline: 1px solid var(--pal-wood-950);
+  place-items: center;
+  translate: -50% -50%;
+}
+
+.bg-power__badge[data-state="unusable"] .bg-power__coin {
+  background: var(--pal-stone-500);
+  border-color: var(--pal-slate-700);
+}
