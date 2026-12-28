@@ -66449,16 +66449,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9849": {
-        "at": "2026-12-28T08:55:31Z",
-        "why": "Both swaps repeat the same guard-roll-swap-note_text steps in crates/engine/src/draw.rs:93-132, so one shared helper removes the duplication with no behavior change."
-      },
-      "9850": {
-        "at": "2026-12-28T08:55:37Z",
-        "why": "The wide-card bug class shipped and was fixed twice (#9707, #9777; R9699000-R9762001) with only per-card tests, and no test under crates/cards/tests/ enumerates stands_wide cards."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
@@ -66512,7 +66503,9 @@
       "2026-12-28T07:04:42Z",
       "2026-12-28T07:04:42Z",
       "2026-12-28T08:26:12Z",
-      "2026-12-28T08:26:12Z"
+      "2026-12-28T08:26:12Z",
+      "2026-12-28T08:55:40Z",
+      "2026-12-28T08:55:40Z"
     ],
     "decided": [
       {
