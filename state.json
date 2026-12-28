@@ -36124,12 +36124,10 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9744,
-          9592
+          9763,
+          9744
         ],
-        "building": [
-          9592
-        ],
+        "building": [],
         "ends": "2026-12-28T03:08:36Z",
         "paths": [
           "crates/server/tests/store/contract.rs"
