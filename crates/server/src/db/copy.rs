@@ -374,6 +374,8 @@ async fn copy_rows(
 /// statistics stay, without them. An unfinished game of theirs goes. A kept account can play at once.
 async fn leave_the_rest(target: &mut Transaction<'_, Postgres>, accounts: &[Account]) -> anyhow::Result<()> {
     let kept: Vec<&str> = accounts.iter().map(|account| account.id.as_str()).collect();
+    // An unfinished game takes its moves with it, which only this lets out of their append-only table.
+    run_sql(target, "set local jackioh.retention_purge = 'on'").await?;
     for sql in [
         "delete from public.matches m using public.profiles p
           where m.status <> 'over' and p.id in (m.p1_profile_id, m.p2_profile_id)
@@ -396,7 +398,7 @@ async fn leave_the_rest(target: &mut Transaction<'_, Postgres>, accounts: &[Acco
             .await
             .map_err(failed)?;
     }
-    Ok(())
+    run_sql(target, "set local jackioh.retention_purge = 'off'").await
 }
 
 async fn counts(tx: &mut Transaction<'_, Postgres>, sql: &str) -> anyhow::Result<IndexMap<String, i64>> {
