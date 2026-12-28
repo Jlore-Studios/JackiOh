@@ -48,7 +48,8 @@ struct Backed {
     asked: Vec<(String, String, String)>,
 }
 
-/// Amplify's auth service: 401 without the key or a signature, else what the test set for the path.
+/// Amplify's auth service: 403 from its front without a `User-Agent` (R9324010), 401 without the key or a
+/// signature, else what the test set for the path.
 #[derive(Clone)]
 struct Amplify {
     url: String,
@@ -56,6 +57,10 @@ struct Amplify {
 }
 
 async fn answer(State(state): State<Arc<Mutex<Backed>>>, request: Request) -> Response {
+    if !request.headers().contains_key("user-agent") {
+        return (StatusCode::FORBIDDEN, "Request blocked because it has no User-Agent header.")
+            .into_response();
+    }
     let path = request.uri().path().to_string();
     let (known, shown) = {
         let text = |name: &str| {
@@ -183,6 +188,19 @@ async fn r9324000_a_live_session_is_our_player_by_our_id_and_the_answer_is_remem
         Err(AuthError::Invalid),
         "ended, so refused once the window is over"
     );
+}
+
+/// The front of a real backend answers 403 to a request that names no client, as reqwest's own do.
+#[tokio::test]
+async fn r9324010_the_server_names_itself_so_amplifys_front_lets_it_through() {
+    let amplify = Amplify::start().await;
+    let nameless = reqwest::Client::new().get(format!("{}/auth/get-session", amplify.url)).send().await;
+    assert_eq!(nameless.expect("an answer").status(), 403);
+    assert!(amplify.asked().is_empty(), "the front refused it");
+    let auth = amplify.auth(&Clock::new());
+    assert_eq!(auth.verify(TOKEN).await.expect("a live session").user_id, ALICE);
+    amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
+    auth.delete_user(ALICE).await.expect("the signed call gets through too");
 }
 
 #[tokio::test]

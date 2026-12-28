@@ -1,7 +1,7 @@
 // B22–B26 (DR14 part E, #2706): a mocked `runFightSetup`, a scripted worker host as in
 // `routes/practice.test.tsx`, and a fake `Dungeon` whose `act` records what the screen sends.
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -10,7 +10,9 @@ import type { RunAction, RunContent, RunFightSetup, RunNode, RunState } from "@j
 import type { ModifierView } from "@jackioh/shared";
 
 import { navigate, paths } from "../../net/navigate.ts";
-import { at } from "../../test/stubServer.ts";
+import { at, must } from "../../test/stubServer.ts";
+import { reloadPage } from "../../net/update.ts";
+import { practiceWorkers, requestsOf, stubDeployedBuild } from "../../test/practiceWorker.ts";
 
 import {
   PRACTICE_PACING_FAST,
@@ -44,6 +46,11 @@ vi.mock("../../wasm/index.ts", async (importOriginal) => {
     },
   };
 });
+
+vi.mock("../../net/update.ts", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  reloadPage: vi.fn(),
+}));
 
 const SETUP: RunFightSetup = {
   seed: "RUNSED-2-1",
@@ -209,6 +216,7 @@ function concedeOnBoard(): void {
 }
 
 beforeEach(() => {
+  vi.mocked(reloadPage).mockClear();
   plan.setup = SETUP;
   plan.asked = [];
   vi.stubGlobal(
@@ -903,5 +911,86 @@ describe("R9486000 a dungeon fight's faces come from its seed", () => {
     expect(await faces()).toEqual(before);
     expect(again.starts()).toHaveLength(0);
     random.mockRestore();
+  });
+});
+
+/** #9589: the screen on its own host, whose practice worker the test drives. */
+function renderOnWorkers(): ReturnType<typeof practiceWorkers> {
+  const workers = practiceWorkers();
+  render(<FightScreen dungeon={fakeDungeon(vi.fn(() => null))} pacing={PRACTICE_PACING_FAST} />);
+  return workers;
+}
+
+function started(id: number): PracticeResponse {
+  return { id, type: "started", snapshot: snapshotFor(), defs: {}, aiSeat: "p2" };
+}
+
+describe("R9589000 a fight whose worker never loaded", () => {
+  it("R9589000 on an outdated build the fight reloads once, and its worker is never sent a start", async () => {
+    stubDeployedBuild("stale");
+    const workers = renderOnWorkers();
+    const worker = must(workers()[0], "worker 0");
+    act(() => {
+      worker.fail();
+    });
+    await waitFor(() => {
+      expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+    await settle({ ticks: 10 });
+
+    expect(requestsOf(worker).map((request) => request.type)).toEqual(["resume"]);
+    expect(screen.getByTestId(fightTestid.loading)).toBeInTheDocument();
+    expect(screen.queryByTestId(fightTestid.failed)).toBeNull();
+  });
+
+  it("R9589000 after a worker that never loaded, Try again makes a new worker and resumes the kept fight", async () => {
+    stubDeployedBuild("current");
+    const workers = renderOnWorkers();
+    act(() => {
+      must(workers()[0], "worker 0").fail();
+    });
+    expect(await screen.findByTestId(fightTestid.failed)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId(fightTestid.retry));
+    expect(workers()).toHaveLength(2);
+    const next = must(workers()[1], "worker 1");
+    const [resume] = requestsOf(next);
+    expect(resume?.type).toBe("resume");
+    act(() => {
+      next.answer(started(resume?.id ?? 0));
+    });
+    await screen.findByTestId(fightTestid.screen);
+    expect(requestsOf(next).map((request) => request.type), "the kept fight is not dealt over").toEqual(["resume"]);
+  });
+
+  it("R9589000 a fresh deal whose worker never loaded is dealt fresh again", async () => {
+    stubDeployedBuild("current");
+    const workers = renderOnWorkers();
+    const first = must(workers()[0], "worker 0");
+    // No save folds, and the deal that follows fails.
+    for (const message of ["no practice game is saved on this device", "the fight could not be dealt"]) {
+      await act(async () => {
+        first.answer({ id: requestsOf(first).at(-1)?.id, type: "failed", message });
+        await Promise.resolve();
+      });
+      await settle({ ticks: 10 });
+    }
+    fireEvent.click(await screen.findByTestId(fightTestid.retry));
+    act(() => {
+      must(workers()[1], "worker 1").fail();
+    });
+    fireEvent.click(await screen.findByTestId(fightTestid.retry));
+
+    expect(workers()).toHaveLength(3);
+    expect(requestsOf(must(workers()[2], "worker 2")).map((request) => request.type)).toEqual(["start"]);
+  });
+
+  it("R9589000 the stopped screen offers Reload, which reloads the page", async () => {
+    renderFight(fightHost([], false, "failed", 1), fakeDungeon(vi.fn(() => null)));
+    expect(await screen.findByTestId(fightTestid.failed)).toBeInTheDocument();
+    expect(reloadPage).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(fightTestid.reload));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
   });
 });

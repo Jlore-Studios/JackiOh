@@ -6,7 +6,8 @@
 //
 // The board, pacing (`practice/aiTable.ts`, #2925) and emotes are practice's, with no Offer draw (R188).
 // The worker holds the game; the page holds snapshots (rule 7). A fight left unfinished resumes after a
-// reload (R3476000); Try again deals it fresh from its seed (R2972000).
+// reload (R3476000); Try again deals it fresh from its seed (R2972000), but after a resume whose worker
+// never loaded it resumes again, since that one never reached the kept fight (R9589000).
 
 import {
   useCallback,
@@ -88,8 +89,11 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     pace.current = pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING);
   });
 
-  /** Bumped by Try again: the same fight, dealt again from its seed. */
-  const [restart, setRestart] = useState(0);
+  /**
+   * Try again bumps `count`: the same fight on a new worker. `resume`: it picks the kept fight up, as the first
+   * attempt does, rather than dealing it again from its seed.
+   */
+  const [attempt, setAttempt] = useState({ count: 0, resume: true });
   const [controller, setController] = useState<PracticeController | null>(null);
   useEffect(() => {
     const fight = setupRef.current;
@@ -104,7 +108,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       deck: { kind: "random" },
       run: fight,
     };
-    if (restart === 0) {
+    if (attempt.resume) {
       // R3476000: a kept fight that does not fold is dealt fresh.
       void next.resume(config).then(() => {
         if (next.getState().phase === "failed" && next.getState().snapshot === null) void next.start(config);
@@ -117,7 +121,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       next.dispose();
       setController((current) => (current === next ? null : current));
     };
-  }, [seed, restart]);
+  }, [seed, attempt]);
 
   const state = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
@@ -187,9 +191,11 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
     setReport(null);
     setReportAttempt((attempt) => attempt + 1);
   }, []);
+  // R2972000: dealt fresh. R9589000: but a resume whose worker never loaded is made again.
+  const { unloaded } = state;
   const onRetryFight = useCallback(() => {
-    setRestart((count) => count + 1);
-  }, []);
+    setAttempt((before) => ({ count: before.count + 1, resume: before.resume && unloaded }));
+  }, [unloaded]);
   const onAction = useCallback(
     (body: ActionBody) => {
       controller?.act(body);

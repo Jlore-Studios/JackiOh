@@ -10,6 +10,8 @@ export const assaultFightTestid = {
   /** The worker refused or failed the game; role="alert". */
   failed: "assault-fight-failed",
   retry: "assault-fight-retry",
+  /** R9589000: reloads the page, on the stopped screen. */
+  reload: "assault-fight-reload",
   /** No fight the Assault can set up; role="alert". */
   noSetup: "assault-fight-no-setup",
   /** R4582002: on the board's rail. */

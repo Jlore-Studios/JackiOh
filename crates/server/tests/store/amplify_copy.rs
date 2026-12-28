@@ -1,6 +1,7 @@
 //! R9324007: `db::copy`, from a Supabase-shaped database into an Amplify-shaped one, on the Amplify half alone.
 
 use std::str::FromStr as _;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use axum::Json;
@@ -43,6 +44,8 @@ fn options(url: &str) -> PgConnectOptions {
 #[derive(Clone)]
 struct Backend {
     superuser: String,
+    /// Whether it makes its own ids, whatever id a call asks for.
+    own_ids: Arc<AtomicBool>,
     made: Arc<Mutex<Vec<Value>>>,
 }
 
@@ -51,13 +54,21 @@ async fn create_user(
     headers: HeaderMap,
     Json(asked): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
+    if !headers.contains_key("user-agent") {
+        return (StatusCode::FORBIDDEN, Json(json!("Request blocked because it has no User-Agent header.")));
+    }
     let signed = headers.get("authorization").and_then(|held| held.to_str().ok()).unwrap_or_default();
     if !signed.contains("/us-east-2/amplifygen3/aws4_request") {
         return (StatusCode::UNAUTHORIZED, Json(json!({ "code": "UNAUTHORIZED" })));
     }
+    let id = if backend.own_ids.load(Ordering::Relaxed) {
+        format!("z{}", backend.made.lock().expect("the calls").len())
+    } else {
+        asked["data"]["id"].as_str().expect("an id").to_string()
+    };
     let mut database = PgConnection::connect(&backend.superuser).await.expect("the target");
     sqlx::query(r#"insert into auth."user" (id, name, email, "emailVerified") values ($1, $2, $3, $4)"#)
-        .bind(asked["data"]["id"].as_str())
+        .bind(&id)
         .bind(asked["name"].as_str())
         .bind(asked["email"].as_str())
         .bind(asked["data"]["emailVerified"].as_bool())
@@ -65,7 +76,6 @@ async fn create_user(
         .await
         .expect("the account");
     database.close().await.expect("it closes");
-    let id = asked["data"]["id"].clone();
     backend.made.lock().expect("the calls").push(asked);
     (StatusCode::OK, Json(json!({ "user": { "id": id } })))
 }
@@ -77,6 +87,7 @@ struct Pair {
     managed: String,
     admin: Admin,
     made: Arc<Mutex<Vec<Value>>>,
+    own_ids: Arc<AtomicBool>,
 }
 
 impl Pair {
@@ -97,7 +108,9 @@ impl Pair {
             Admin::new(&address, Signer::new("us-east-2", key))
         };
         let made = Arc::new(Mutex::new(Vec::new()));
-        let backend = Backend { superuser: named(&superuser, &target), made: made.clone() };
+        let own_ids = Arc::new(AtomicBool::new(false));
+        let backend =
+            Backend { superuser: named(&superuser, &target), made: made.clone(), own_ids: own_ids.clone() };
         let app = axum::Router::new()
             .route("/auth/admin/create-user", axum::routing::post(create_user))
             .with_state(backend);
@@ -110,6 +123,7 @@ impl Pair {
             managed: named(&superuser, &target),
             admin: pair_admin(address),
             made,
+            own_ids,
         };
         for (kind, url) in [(DatabaseKind::Supabase, &pair.from), (DatabaseKind::Amplify, &pair.to)] {
             migrate_as(kind, &options(url), &EngineKeys::default()).await.expect("the migrations");
@@ -251,6 +265,24 @@ async fn r9324007_a_player_who_signed_in_first_keeps_their_new_account_and_an_un
     assert!(pair.copy(FIRST).await.expect("the copy").is_some());
     let paired = format!("select id::text from app.auth_users where auth_id = '{early}'");
     assert_eq!(text(&pair.to, &paired).await, ALICE);
+    pair.close(&url).await;
+}
+
+/// Amplify documents no way to choose an account's id, so the copy joins whichever one it answers with.
+#[tokio::test]
+async fn r9324010_an_id_amplify_makes_itself_is_joined_to_the_player_it_was_made_for() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    let pair = Pair::new(&url).await;
+    run(&pair.from, &players()).await;
+    pair.own_ids.store(true, Ordering::Relaxed);
+    assert!(pair.copy(FIRST).await.expect("the copy").is_some());
+    let paired = "select string_agg(concat_ws(' ', a.id, u.id, u.email), '; ' order by u.id)
+                    from app.auth_users a join auth.\"user\" u on u.id = a.auth_id";
+    assert_eq!(
+        text(&pair.managed, paired).await,
+        format!("{ALICE} z0 alice@example.test; {BOB} z1 bob@example.test")
+    );
     pair.close(&url).await;
 }
 

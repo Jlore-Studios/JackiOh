@@ -2134,6 +2134,12 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-018 | Pressure Vessel | Meets | Stats double 1/3 → 2/6, the damage doubles and it no longer hits its own side. |
 | puzzlebox-019 | Blood Idol | Meets | Stats double 3/2 → 6/4 and the price its Death asks is paid by the enemy hero. |
 | puzzlebox-020 | Short Fuse | Meets | The Death goes off twice where the base sets it off once. |
+| puzzlebox-021 | Fault Line | Meets | Each death deals 2 damage to all Units where the base deals 1. |
+| puzzlebox-022 | Guillotine | Meets | It destroys any Unit, an enemy's too, where the base reaches only your own. |
+| puzzlebox-023 | Death Toll | Meets | Each death pays 2 mana where the base pays 1. |
+| puzzlebox-024 | Live Wire | Meets | Stats double 2/1 → 4/2 and it sets the Death off twice. |
+| puzzlebox-025 | Trapdoor | Meets | Stats double 1/2 → 2/4 and it takes up to three Units where the base takes one. |
+| puzzlebox-026 | War Drum | Meets | Stats double 1/3 → 2/6 and your Units gain Rush too, so those played this turn can attack. |
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |

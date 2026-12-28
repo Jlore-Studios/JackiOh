@@ -10,7 +10,7 @@
 }
 
 /* The left column: a Jlorious crest with "#100", a tier's small crest, an Arena place of three digits, or a
-   puzzle rank of four with its separator. The last is in `em`: your row is bold, and `ch` would be measured
+   puzzle or Battlegrounds rank of four with its separator. The last is in `em`: your row is bold, and `ch` would be measured
    in each row's own face, moving your name out of the column. */
 .ladder--jlorious {
   --ladder-place: 4.5em;
@@ -24,7 +24,8 @@
   --ladder-place: 3ch;
 }
 
-.ladder--puzzles {
+.ladder--puzzles,
+.ladder--battlegrounds {
   --ladder-place: 3em;
 }
 
@@ -46,7 +47,8 @@
 }
 
 .ladder--arena .ladder-row__place,
-.ladder--puzzles .ladder-row__place {
+.ladder--puzzles .ladder-row__place,
+.ladder--battlegrounds .ladder-row__place {
   text-align: end;
 }
 

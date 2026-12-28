@@ -26,10 +26,10 @@ const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true &&
  * complete list's foundation (#7758) added its 128, each with its table entry too (R7758000), and 1499 before the
  * held Puzzle Box set (#8363) added its 16, each with its table entry too (R8363000), 1515 before its four that hurt
  * their own side (#9269), 1519 before the held Battlegrounds set's two new Humans and Felinors (#9251), 1521
- * before its two new Plagiarized Units and two tribeless ones (#9252), and 1525 before its five new Fleet and
- * Beast cards (#9253).
+ * before its two new Plagiarized Units and two tribeless ones (#9252), 1525 before its five new Fleet and
+ * Beast cards (#9253), and 1530 before the Puzzle Box's six that answer a Death (#9689).
  */
-const NON_TOKEN_CARDS = 1530;
+const NON_TOKEN_CARDS = 1536;
 
 /** A Spell part's own moments are the Starship's, not the card's: its entry stays `none` (R2801000). */
 const STARSHIP_PART_NONE = "none: Starship part";

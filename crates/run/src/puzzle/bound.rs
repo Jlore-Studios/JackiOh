@@ -384,7 +384,8 @@ impl Bound {
                 most_damage(pool, theirs) >= enemy_health && strikes_down(pool, theirs, enemy_health)
             }
             Goal::ReachHealth { n } => heals(pool, theirs, n - own_health),
-            Goal::ClearBoard => clears(pool, theirs),
+            // R9689001: the enemy's Units are among the permanents to clear.
+            Goal::ClearBoard | Goal::ClearAll => clears(pool, theirs),
             Goal::Mirror => self.mirrors(state, pool, moves),
             Goal::Survive => {
                 // The solver also survives by winning, on this turn or by the enemy's empty-library draw.
