@@ -247,11 +247,13 @@ branch) and `jackioh-staging` at staging.jackioh.com (staging, from main, behind
 `docs/deploy-cloudflare.md` is the runbook and `apps/edge/README.md` the Worker's contract. Four
 things in it are not obvious:
 
-- **The site and the server share an origin.** Every path but `/api/*`, `/ws/*` and the engine's
-  module (`/assets/*.wasm-*.br`, #3183) is a static file from `apps/web/dist`, served without running
-  any Worker code (`assets.run_worker_first` lists those three routes). The Worker serves the module
-  from the `ASSETS` binding with its stored `Content-Encoding: br`. `/api/*` and `/ws/*` reach
-  `apps/edge`'s Worker, which hands them to one container running `crates/server/Dockerfile`'s image,
+- **The site and the server share an origin.** `assets.run_worker_first` sends `/api/*`, `/ws/*`,
+  `/assets/*`, `/fonts/*` and `/audio/*` to `apps/edge`'s Worker; every other path is a static file from
+  `apps/web/dist`, served without running any Worker code. The last three are the folders a browser
+  keeps a year: the Worker serves them from the `ASSETS` binding and answers a missing file `no-store`
+  (#9590), and the engine's module (`/assets/*.wasm-*.br`, #3183) with its stored
+  `Content-Encoding: br`. It hands `/api/*` and `/ws/*` to one container running
+  `crates/server/Dockerfile`'s image,
   except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
   and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
   when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`
