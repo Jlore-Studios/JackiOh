@@ -18,7 +18,6 @@ use crate::wire::{
 };
 use crate::zones::BOTH_ROWS;
 
-/// `openBlackHole`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -61,7 +60,6 @@ pub fn step_enemy_row() -> Effect {
     })
 }
 
-/// `stepRow`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -86,7 +84,6 @@ fn step_row_now(ctx: &mut EffectContext<'_>, player: PlayerId) {
     }
 }
 
-/// `slashBoard`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -424,7 +421,6 @@ pub fn line_damage_answered(rules: LineRules, ctx: &mut EffectContext<'_>) -> Ve
     effects
 }
 
-/// `chainLightning`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -511,7 +507,6 @@ pub(crate) fn chain_jumps(
     }
 }
 
-/// `chainUnits`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

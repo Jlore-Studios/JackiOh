@@ -22,7 +22,6 @@ pub fn growth_covers(state: &GameState, source: Option<&CardInstance>, id: &str)
     (!passed).then(|| covers.into_iter().map(|card| card.id).collect())
 }
 
-/// `growGiga`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]

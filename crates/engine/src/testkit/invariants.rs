@@ -144,17 +144,15 @@ use crate::wire::{
 use crate::zones::{BOTH_ROWS, ZoneSlot};
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
-/// tools' daily sweeps check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4
-/// cores, `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
+/// tools' daily sweeps check every state. The AI's concealed copy (R222) rides it at no measured cost (#7583).
 pub const I6_GATE_STRIDE: usize = 5;
 
 /// I8 in the 1,000-seed waves, the Duos wave included: every this-many-th state (#1192); the tools' daily
-/// sweeps check all. Seeds 1–1000, 2 cores: `fuzz` 103 s without I8, 104 s at this stride, 314 s on every
-/// state; seeds 1–200 after #4143's forges: 50 s, 51 s.
+/// sweeps check all. `fuzz` takes three times as long with I8 on every state, and about 1% longer at this stride.
 pub const I8_GATE_STRIDE: usize = 100;
 
-/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). Seeds 1–200, 4
-/// cores: `fuzz` 39 s without I14, 44 s at this stride and cap, 152 s on every state uncapped.
+/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). `fuzz`
+/// takes four times as long on every state uncapped, and about 13% longer at this stride and cap.
 pub const I14_GATE_STRIDE: usize = 20;
 
 /// I14's cap per seat and state (a mulligan lists up to `MAX_MULLIGAN_SUBSETS`, a play
@@ -166,17 +164,14 @@ pub const I14_ACTION_CAP: usize = 32;
 /// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state.
 /// The others get the step checks only, so a hole, void, lying card or shut Mighty that only the result of a
 /// skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
-/// positions. It is a cost decision: the listing needs `legal_actions` on every branch result, and on every
-/// branch it cost +21-28% on `fuzz` (seeds 1-200, 2 cores: 117 s without the listing, 142 s on every branch,
-/// 127 s at this stride), which pushed daily shards 3/6 and 6/6 of `super.yml`'s fuzz job past its 90-minute
-/// limit.
+/// positions. On every branch the listing took `fuzz` 21-28% longer, past the daily
+/// job's limit in `super.yml`.
 pub const I14_LISTING_STRIDE: usize = 4;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
 pub const I14_NONCE: &str = "i14-probe";
 
-/// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3); this names the
-/// probe.
+/// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3).
 pub const I8_NONCE: &str = "i8-probe";
 
 /// What one seat may not read: instance ids, and the definitions that name a card only it hides.
@@ -6110,7 +6105,7 @@ pub fn create_invariant_monitor(start: &GameState) -> InvariantMonitor {
     InvariantMonitor::new(start)
 }
 
-/// R5865856: whether `id` has an Alt-Attack.
+/// R5865856.
 fn has_alt_attack(state: &GameState, id: &str) -> bool {
     find_instance(state, id).is_some_and(|card| {
         crate::scripts::script_of(state, card)

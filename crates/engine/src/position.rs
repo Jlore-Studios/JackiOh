@@ -331,7 +331,7 @@ pub fn check_bounds(position: &GamePosition) -> Result<(), String> {
     Ok(())
 }
 
-/// R9983000: the zones a side starts with Locked.
+/// R9983000.
 fn locks_of(player: PlayerId, side: &SideSetup) -> impl Iterator<Item = ZoneSlot> + '_ {
     [
         (Row::Units, &side.locked_units),

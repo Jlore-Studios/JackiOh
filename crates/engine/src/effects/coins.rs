@@ -215,7 +215,6 @@ fn total_for(heads: i32, tails: i32, per_heads: &BuffAmount, per_tails: &BuffAmo
     heads * of(per_heads) + tails * of(per_tails)
 }
 
-/// `flip_coins`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -256,7 +255,6 @@ pub fn flip_coins(args: FlipCoinsArgs) -> Effect {
     })
 }
 
-/// `flip_coin_keyword`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
