@@ -39384,10 +39384,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T07:09:03Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-1` (claude, opus) rejected it: `apps/web/src/net/promote-staging.test.ts:803`: The one fix that changes what staging does, the #6011 branch reading a failed pushed_since as 'not pushed since' "
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 3
     },
