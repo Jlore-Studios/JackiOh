@@ -73,7 +73,7 @@ pub use content::{
 };
 pub use fights::bg_survivor_tiers;
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
-pub use offers::bg_offer_stands;
+pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
@@ -515,6 +515,7 @@ pub struct BgSeat {
     pub finds: Vec<BgFind>,
     pub offer: Option<BgOffer>,
     pub augments: Vec<BgHeld>,
+    /// Every augment shown, in order, each time it was (R9249008).
     pub seen_augments: Vec<String>,
     pub standing: Vec<BgStanding>,
     pub later: Vec<BgLater>,
