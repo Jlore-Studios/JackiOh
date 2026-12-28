@@ -82,7 +82,7 @@
   font: inherit;
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-open);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   text-align: start;
   text-decoration: none;
   cursor: var(--cursor-glove-point, pointer);

@@ -95,12 +95,10 @@ describe("R9232000 a Chinese twin's address in the client", { timeout: 30_000 },
   it("R9232000 choosing English there lands on /almanac in place", async () => {
     await load("/zh-cn/almanac?card=x#top");
     await almanacIn("卡牌图鉴");
+    // The open list is a layer, whose Back entry the address then changes under (R2127000).
+    fireEvent.click(screen.getByTestId("language-nav"));
     const entries = window.history.length;
-    // R9602000: the button passes Spanish on its way to English, and only Chinese has an address of its own.
-    fireEvent.click(screen.getByTestId("language-nav"));
-    await almanacIn("Almanaque");
-    expect(window.location.pathname).toBe(paths.almanac);
-    fireEvent.click(screen.getByTestId("language-nav"));
+    fireEvent.click(screen.getByTestId("language-option-en"));
     await almanacIn("Almanac");
     expect(window.location.pathname).toBe(paths.almanac);
     expect(window.location.search).toBe("?card=x");

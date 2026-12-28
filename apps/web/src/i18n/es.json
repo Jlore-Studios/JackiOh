@@ -142,7 +142,7 @@
   "Never show or hear spectators' emotes, in every match.": "No mostrar ni reproducir nunca los gestos de los espectadores, en ninguna partida.",
   "This would be translated to Chinese, but it's already in Chinese!": "Esto se traduciría al chino, ¡pero ya está en chino!",
   "Art by {artist}": "Arte de {artist}",
-  "Language: {name}. Switch to {next}.": "Idioma: {name}. Cambiar a {next}.",
+  "Language: {name}": "Idioma: {name}",
   "Switching to {name}…": "Cambiando a {name}…",
   "Couldn't switch to {name}, so the screens stay in {current}. Try again.": "No se pudo cambiar a {name}, así que las pantallas siguen en {current}. Inténtalo de nuevo.",
   "You": "Tú",
