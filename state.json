@@ -41779,6 +41779,13 @@
     "9886": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T11:37:31Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Engine rules: converts live raw def_id asks in crates/engine/src (draw.rs:111 etc), which rule 1 names as hard"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
