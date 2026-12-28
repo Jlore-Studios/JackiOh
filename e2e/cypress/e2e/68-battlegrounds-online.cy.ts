@@ -46,10 +46,10 @@ function tellClocks(clocks: { phaseMs?: number; fillMs?: number }): void {
 }
 
 /** The page's actions of the game: the nonces with no answer yet, and when the others had theirs. */
-const sent = { unanswered: new Set<string>(), answered: [] as number[], refused: 0 };
+const sent = { unanswered: new Set<string>(), answered: [] as number[] };
 
 function watchActions(win: Cypress.AUTWindow): void {
-  Object.assign(sent, { unanswered: new Set(), answered: [], refused: 0 });
+  Object.assign(sent, { unanswered: new Set(), answered: [] });
   win.WebSocket = new Proxy(win.WebSocket, {
     construct(target, args) {
       const socket = Reflect.construct(target, args) as WebSocket;
@@ -62,7 +62,8 @@ function watchActions(win: Cypress.AUTWindow): void {
       };
       socket.addEventListener("message", ({ data }) => {
         const { nonce, code } = JSON.parse(String(data)) as { nonce?: string; code?: string };
-        if (code === "rate_limited") sent.refused += 1;
+        // Thrown, it fails the test here and not where a wait runs out.
+        if (code === "rate_limited") throw new Error("The server refused an action as rate_limited: the spec presses too fast");
         if (nonce !== undefined && sent.unanswered.delete(nonce)) sent.answered.push(Date.now());
       });
       return socket;
@@ -72,7 +73,6 @@ function watchActions(win: Cypress.AUTWindow): void {
 
 /** Whether the server would take one more action now. It counts one before it answers it. */
 function hasRoom(): boolean {
-  expect(sent.refused, "actions the server refused as rate_limited").to.eq(0);
   return sent.unanswered.size + sent.answered.filter((at) => at >= Date.now() - 1_000).length < BG_ACTIONS_PER_SECOND;
 }
 
