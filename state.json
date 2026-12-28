@@ -43444,6 +43444,7 @@
         "why": "alert 1205 looks like a false positive; a person should dismiss it in Security -> Code scanning."
       },
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T14:40:33Z",
         "difficulty": "medium",
@@ -43451,9 +43452,12 @@
         "tier": "medium",
         "why": "none of the hard-rule lines hold: single-crate provider-signing code, not engine rules, AI, cross-crate design, migration, or ~40 files"
       },
+      "forced": false,
+      "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-28T14:40:36Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-2",
