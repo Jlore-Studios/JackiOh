@@ -35555,11 +35555,14 @@
           9738
         ],
         "ends": "2026-12-28T02:20:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-28T02:26:24Z",
         "paths": [
           "crates/ai/README.md",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
-        "since": "2026-12-28T00:20:59Z"
+        "since": "2026-12-28T00:20:59Z",
+        "why": "it waited 120 minutes behind #9738, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
