@@ -146,6 +146,11 @@ pub(super) fn tier_up_price(content: &BgContent, own: &BgSeat) -> Option<i32> {
     Some((cost - own.tier_up_less - less).max(0))
 }
 
+/// Whether the tavern takes `card`: what `sell` asks, and what the view tells the screen.
+pub(super) fn sells(content: &BgContent, card: &BgCard) -> bool {
+    content.units.contains_key(&card.id)
+}
+
 /// What selling a Unit pays.
 pub(super) fn sale_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 {
     if card.created {
@@ -167,7 +172,7 @@ fn fusible<'s>(content: &BgContent, own: &'s BgSeat) -> Vec<&'s BgCard> {
         .iter()
         .flatten()
         .chain(&own.hand)
-        .filter(|card| !card.radiant && !card.created && content.units.contains_key(&card.id))
+        .filter(|card| !card.radiant && content.units.contains_key(&card.id))
         .collect()
 }
 
@@ -191,7 +196,6 @@ pub(super) fn completes_set(content: &BgContent, own: &BgSeat, card: &BgCard) ->
         .filter(|held| held.id == card.id)
         .count();
     !card.radiant
-        && !card.created
         && content.units.contains_key(&card.id)
         && held + 1 >= copies_to_fuse(content, own, &card.id)
 }
@@ -748,7 +752,7 @@ impl Table<'_> {
     pub(super) fn sell(&mut self, seat: usize, uid: u32) -> Result<(), String> {
         let own = self.seat(seat);
         let card = card_of(own, uid).ok_or(NO_CARD)?;
-        if !self.content.units.contains_key(&card.id) {
+        if !sells(self.content, card) {
             return Err("Only Units can be sold.".into());
         }
         let gold = sale_of(self.content, own, card);

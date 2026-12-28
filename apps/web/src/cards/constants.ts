@@ -9,6 +9,13 @@ export const FACE_ASPECT = 5 / 7;
 /** Name length ceilings for each tier: `nameTier` returns the first tier whose ceiling holds. */
 export const NAME_TIER_MAX = { s: 12, m: 18, l: 24, xl: 30 } as const;
 
+/**
+ * R9598000: the width of tag chips one row holds, in characters, each chip's padding counting as TAG_CHIP_PAD_CHARS and a
+ * full-width letter as two. The English rows, printed short (R5375000), run to it at most; a wider row wraps on to two.
+ */
+export const TAG_ROW_MAX_CHARS = 25;
+export const TAG_CHIP_PAD_CHARS = 2;
+
 /** Rules-text length ceilings (base text plus the radiant clause) for each tier. */
 export const TEXT_TIER_MAX = { s: 40, m: 90, l: 160, xl: 260 } as const;
 

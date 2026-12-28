@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use jackioh_engine::wire::{GameEvent, PLAYER_IDS};
 use jackioh_run::battlegrounds::combat::watch_combat;
 use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgState};
+use serde::{Deserialize, Serialize};
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, Serialize, Deserialize)]
 pub struct Springs {
     pub combats: u32,
     pub sprang: u32,

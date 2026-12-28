@@ -63,6 +63,9 @@ describe("the fight on screen", () => {
       const drawn = [...at(bgTestid.battle).querySelectorAll<HTMLElement>(".hero-portrait")];
       expect(drawn).toHaveLength(2);
       for (const portrait of drawn) expect(portrait.dataset["portrait"]).toBeUndefined();
+      // #9951: a portrait of their own, not their card's picture.
+      expect(drawn.map((portrait) => portrait.querySelector("[data-portrait-art]")?.getAttribute("data-portrait-art")).sort()).toEqual([...heroes(watched)].sort());
+      for (const portrait of drawn) expect(portrait.querySelector(".hero-portrait-art .cf-art")).toBeNull();
       const [one, other] = drawn.map((portrait) => portrait.querySelector(".hero-portrait-art")?.innerHTML);
       expect(one).toBeTruthy();
       expect(one).not.toBe(other);
@@ -71,7 +74,7 @@ describe("the fight on screen", () => {
   });
 
   it("R9261000 plays every step in the time it has, then shows the damage and waits", () => {
-    const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks === 4));
+    const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks >= 4 && fight.result.attacks <= 6));
     const steps = Number(at(bgTestid.battle).dataset["steps"]);
     expect(steps).toBeGreaterThan(4);
     const seen = new Set<string>();
@@ -200,6 +203,47 @@ describe("the fight on screen", () => {
     expect(ship.querySelector(".stat-health")?.getAttribute("data-health")).toBe(String(health));
   });
 
+  it("R10022000 a fight marks a Unit's stats against its Battlegrounds card", () => {
+    // Boulderfist Ogre is 4/5 here and 6/7 in 1v1 (Radiant 8/10 and 18/21); Krul 5/10 here and 1/9 there.
+    const OGRE = "traininggrounds-004";
+    const KRUL = "vainglorious-017";
+    const numbers = {
+      [OGRE]: { base: { attack: 4, health: 5 }, radiant: { attack: 8, health: 10 } },
+      [KRUL]: { base: { attack: 5, health: 10 }, radiant: { attack: 10, health: 20 } },
+    };
+    const fight = fightFrom({
+      seed: "marks",
+      p1: {
+        units: [
+          { card: OGRE, lane: 1 },
+          { card: OGRE, lane: 2, radiant: true },
+          { card: OGRE, lane: 3, buffs: { attack: 1, health: 1 } },
+          { card: OGRE, lane: 4, buffs: { attack: -1, health: -1 } },
+          { card: KRUL, lane: 5, stats: { attack: 3, health: 10 } },
+        ],
+      },
+      p2: { units: [{ card: "core-008", lane: 1, stats: { attack: 1, health: 9 } }] },
+      numbers,
+    });
+    const playback = playbackOf(fight);
+    if (playback.kind !== "steps") throw new Error(playback.kind);
+    const units = playback.views[0]?.you.units ?? [];
+    show({ view: everyFight()[0]?.view ?? shopView(), fight });
+    const drawn = (lane: number) => {
+      const root = at(testid.card(units[lane - 1]?.instanceId ?? ""));
+      const read = (stat: string): [string | null | undefined, string | null | undefined] => {
+        const found = root.querySelector(`.stat-${stat}`);
+        return [found?.getAttribute(`data-${stat}`), found?.getAttribute("data-tone")];
+      };
+      return { attack: read("attack"), health: read("health"), glows: root.querySelector("[data-art-buffed]") !== null };
+    };
+    expect(drawn(1)).toEqual({ attack: ["4", "base"], health: ["5", "base"], glows: false });
+    expect(drawn(2)).toEqual({ attack: ["8", "base"], health: ["10", "base"], glows: false });
+    expect(drawn(3)).toEqual({ attack: ["5", "buffed"], health: ["6", "buffed"], glows: true });
+    expect(drawn(4)).toEqual({ attack: ["3", "reduced"], health: ["4", "reduced"], glows: false });
+    expect(drawn(5)).toEqual({ attack: ["3", "reduced"], health: ["10", "base"], glows: false });
+  });
+
   it("R9261000 the enemy's face-down Traps are named nowhere on the page", () => {
     const names = (text: string, { fight }: Watched): boolean => {
       const theirs = fight.side === "p1" ? fight.input.p2 : fight.input.p1;
@@ -241,6 +285,9 @@ describe("the damage", () => {
       else expect(text).toContain(`You take ${String(damage)} damage.`);
       if (parts.left === undefined) expect(screen.queryByTestId(bgTestid.hit)).toBeNull();
       else expect(at(bgTestid.hit).textContent).toContain(`${String(parts.left.health)} Health, ${String(parts.left.armor)} Armor`);
+      // R9951000: the one it lands on is hurt, or out where it leaves no Health.
+      const face = parts.left === undefined ? undefined : parts.left.health <= 0 ? "out" : "hurt";
+      expect(screen.queryByTestId(bgTestid.hit)?.querySelector<HTMLElement>(".bg-portrait")?.dataset["state"]).toBe(face);
       cleanup();
     }
     expect(capped).toBeGreaterThan(0);

@@ -186,13 +186,28 @@ describe("the shop, by drag and by tap", () => {
   });
 
   it.each(paths)("sells a Unit: %s", (path) => {
-    const own = card(STEVEN);
+    const own = card(STEVEN, { sells: true });
     const store = show(shopView({ board: lanes(own) }));
     if (path === "tap") {
       tap(bgTestid.card(own.uid));
       tap(bgTestid.sell);
     } else drag(bgTestid.card(own.uid), "tavern");
     expect(store.acted).toEqual([{ type: "sell", uid: own.uid }]);
+  });
+
+  it("R9950001 offers a sale for what the rules say the tavern takes, whatever kind of card it is", () => {
+    const [well, unit] = [card(WELL, { sells: true }), card(STEVEN)];
+    const store = show(shopView({ hand: [unit], backrow: lanes(well), slots: 1 }));
+    tap(bgTestid.card(unit.uid));
+    expect(screen.queryByTestId(bgTestid.sell)).toBeNull();
+    tap(bgTestid.card(unit.uid));
+    tap(bgTestid.card(well.uid));
+    tap(bgTestid.sell);
+    drag(bgTestid.card(well.uid), "tavern");
+    expect(store.acted).toEqual([
+      { type: "sell", uid: well.uid },
+      { type: "sell", uid: well.uid },
+    ]);
   });
 
   it.each(paths)("plays a Cry and then chooses its Unit: %s", (path) => {
@@ -500,6 +515,32 @@ describe("what the shop says", () => {
     );
   });
 
+  it("R9950000 a standing hint is drawn in the first shop alone, and read out in each", () => {
+    const words = "Drag a card, or tap it to see what you can do.";
+    show(shopView());
+    expect(at(bgTestid.hint).textContent).toBe(words);
+    expect(at(bgTestid.hint).className).toBe("bg-hint");
+    cleanup();
+    const wanted = card(STEVEN, { gold: 3 });
+    const later = { ...shopView({ shop: { ...shopView().own.shop, units: [wanted] } }), round: 2 };
+    show(later);
+    expect(at(bgTestid.hint).textContent).toBe(words);
+    expect(at(bgTestid.hint).className).toBe("bg-heard");
+  });
+
+  it("R9950000 an icon that stands without words says them to a reader, and its price", () => {
+    show(shopView());
+    for (const [id, name] of [
+      [bgTestid.tierUp, /^To tier 2, \d+ gold$/],
+      [bgTestid.refresh, /^Refresh, 1 gold$/],
+      [bgTestid.freeze, /^Freeze$/],
+    ] as const) {
+      expect(at(id).getAttribute("aria-label")).toMatch(name);
+      expect(at(id).title).toBe("");
+    }
+    expect(at(bgTestid.gold).textContent).toContain("gold");
+  });
+
   it("the clock shows what is left, urgent at the end", () => {
     vi.useFakeTimers();
     const store = show(shopView());
@@ -604,15 +645,28 @@ describe("between shops", () => {
     const results = [[result(1, "lost", 2), result(2, "won", 4)], [result(2, "lost", 4)], [result(2, "tied")], [result(1, "won", 2)]];
     const view = { ...base, round: 3, seats: base.seats.map((seat) => ({ ...seat, results: results[seat.seat] ?? [] })) };
     show(view);
-    const mark = (seat: number): Element | null => at(bgTestid.standing(seat)).querySelector(".bg-standing__last");
-    const marks = (): (string | undefined)[] => [0, 1, 2, 3].map((seat) => mark(seat)?.textContent ?? undefined);
-    expect(marks()).toEqual(["", "−4", "=", undefined]);
-    expect(mark(0)?.querySelector("svg")).not.toBeNull();
-    expect(at(bgTestid.standing(0)).textContent).toContain("Won the last fight");
-    expect(at(bgTestid.standing(1)).textContent).toContain("Lost the last fight and took 4 damage");
-    expect(at(bgTestid.standing(2)).textContent).toContain("Tied the last fight");
+    const words = (seat: number): string => within(at(bgTestid.standing(seat))).getByRole("button").textContent ?? "";
+    expect([0, 1, 2, 3].map((seat) => /(Won|Lost|Tied) the last fight/.exec(words(seat))?.[1])).toEqual(["Won", "Lost", "Tied", undefined]);
+    expect(words(1)).toContain("Lost the last fight and took 4 damage");
+    // In sight it is one tap away, in the tile's note.
+    expect(screen.queryByTestId(bgTestid.note)).toBeNull();
+    fireEvent.click(within(at(bgTestid.standing(1))).getByRole("button"));
+    expect(at(bgTestid.note).textContent).toContain("Lost the last fight and took 4 damage");
     cleanup();
     show({ ...view, phase: "combat" });
-    expect(marks()).toEqual([undefined, undefined, undefined, undefined]);
+    for (const seat of [0, 1, 2, 3]) expect(words(seat)).not.toContain("the last fight");
+  });
+
+  it("R9951000 a hero in the standings is hurt by the last fight's damage, not before its result is shown, and out with a place", () => {
+    const base = shopView();
+    const lost = [{ round: 2, foe: { seat: 1, ghost: false }, outcome: "lost" as const, damage: 4 }];
+    // The last seat conceded: out, with Health left.
+    const view = { ...base, round: 3, seats: base.seats.map((seat) => ({ ...seat, results: seat.seat === 1 ? lost : [], place: seat.seat === 7 ? 8 : null })) };
+    const face = (seat: number): string | undefined => at(bgTestid.standing(seat)).querySelector<HTMLElement>(".bg-portrait")?.dataset["state"];
+    show(view);
+    expect([0, 1, 7].map(face)).toEqual(["idle", "hurt", "out"]);
+    cleanup();
+    show({ ...view, phase: "combat" });
+    expect([0, 1, 7].map(face)).toEqual(["idle", "idle", "out"]);
   });
 });
