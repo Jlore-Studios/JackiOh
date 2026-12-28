@@ -93,4 +93,44 @@ describe("infra/amplify/amplify.jsonc", () => {
       expect(auth.socialProviders.google.clientId).toBe(page);
     });
   }
+
+  it("#9820 staging's server-side callback paths answer with no sign-in", () => {
+    // Amplify's backend fetches each staging userInfoUrl server-side during sign-in, carrying no Access
+    // identity, so infra/cloudflare.json must let exactly that path through without a sign-in.
+    interface AccessPolicy {
+      id: string;
+      decision: string;
+      include: unknown;
+    }
+    interface AccessApplication {
+      domain: string;
+      policies: string[];
+    }
+    const { access } = JSON.parse(read("infra/cloudflare.json")) as {
+      access: { policies: AccessPolicy[]; applications: AccessApplication[] };
+    };
+    const providers = config.env.staging?.backend?.auth.plugins.genericOAuth?.providers ?? [];
+    const urls = providers
+      .map((provider) => provider["userInfoUrl"])
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => new URL(value))
+      .filter((url) => url.host === "staging.jackioh.com");
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      const domain = `${url.host}${url.pathname}`;
+      const apps = access.applications.filter((app) => app.domain === domain);
+      expect(apps, `infra/cloudflare.json's bypass application for ${domain}`).toHaveLength(1);
+      expect(apps[0]?.policies).toHaveLength(1);
+      const policy = access.policies.find((candidate) => candidate.id === apps[0]?.policies[0]);
+      expect(policy?.decision).toBe("bypass");
+      expect(policy?.include).toEqual([{ everyone: {} }]);
+    }
+    // The Roblox answer is the single path, never a prefix of it.
+    const roblox = urls.find((url) => url.pathname === ROBLOX_PROFILE_PATH);
+    expect(roblox?.href).toBe(`${PAGES["staging"]}${ROBLOX_PROFILE_PATH}`);
+    expect(`staging.jackioh.com${ROBLOX_PROFILE_PATH}`).toBe("staging.jackioh.com/api/auth/roblox-profile");
+    expect(access.applications.map((app) => app.domain)).toContain(
+      `staging.jackioh.com${ROBLOX_PROFILE_PATH}`,
+    );
+  });
 });
