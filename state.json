@@ -36212,14 +36212,13 @@
     "what": "review #9751 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-28T00:17:20Z",
+    "at": "2026-12-28T00:34:38Z",
     "notes": [
       "#9747 is held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "delivered review #9749 on claude-8 (run 52192719093): approved",
-      "started suggest on claude-8 (run 52194742417)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-28T02:20:00Z; it takes reviews only; it can start a build or a plan again in 53m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9747 held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #9739 behind #9738 (being built now) (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:20 at most; #9740 behind #9738 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:21 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (80 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered build #9591 on claude-3 (run 52191359745): built",
+      "started review #9751 on claude-3 (run 52196239404)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-28T02:20:00Z; it takes reviews only; it can start a build or a plan again in 41m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9747 held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #9739 behind #9738 (being built now) (`crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:20 at most; #9740 behind #9738 (being built now) (`crates/ai/src/evaluate.rs`, `crates/ai/README.md`, `spec/09-architecture/9.9-practice-ai.md`), until 20:21 at most",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (72 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36938,7 +36937,7 @@
     "52194742417": "2026-12-28T00:25:19Z",
     "52196239404": "2026-12-28T00:37:34Z"
   },
-  "loop_tick": "2026-12-28T00:17:20Z",
+  "loop_tick": "2026-12-28T00:34:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
