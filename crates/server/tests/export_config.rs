@@ -292,6 +292,7 @@ fn every_name_is_listed_once() {
             - 74
             + 4
             + 2
+            + 1
             + 1,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -325,7 +326,7 @@ fn every_name_is_listed_once() {
          and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's two puzzle numbers \
          (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003), and #9577's \
          WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001), and #9324's \
-         AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004)"
+         AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002)"
     );
 }
 
