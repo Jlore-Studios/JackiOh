@@ -377,13 +377,17 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         .live
         .clone()
         .or_else(|| hand_live(in_play.and_then(|play| play.hand_stats), printed));
-    let stats = stats_of(
-        type_,
-        def.is_some(),
-        printed,
-        live_for_stats.as_ref(),
-        grew_of(def.as_ref(), source),
-    );
+    let stats = if lies_on_a_unit_zone(type_, source) {
+        None
+    } else {
+        stats_of(
+            type_,
+            def.is_some(),
+            printed,
+            live_for_stats.as_ref(),
+            grew_of(def.as_ref(), source),
+        )
+    };
     let tags: Vec<Tag> = match (&source.in_play, &source.tags) {
         (Some(_), Some(tags)) => tags.clone(),
         _ => def.as_ref().map(|def| def.tags.clone()).unwrap_or_default(),
@@ -1188,6 +1192,16 @@ fn stat_tone(value: i32, printed: Option<i32>) -> StatTone {
     }
 }
 
+/// R10014000: a non-Unit card on a unit zone, not Animated, has no Attack or Health to draw.
+fn lies_on_a_unit_zone(type_: CardType, source: &FaceSource) -> bool {
+    type_ != CardType::Unit
+        && source.live.is_some()
+        && source
+            .in_play
+            .as_ref()
+            .is_some_and(|play| play.animated.is_none())
+}
+
 fn stats_of(
     type_: CardType,
     known: bool,
@@ -1794,6 +1808,36 @@ mod tests {
         assert!(stats_of(CardType::Spell, true, Some(&face), None, None).is_none());
         face.keywords = vec![Keyword::Animated];
         assert!(stats_of(CardType::FieldSpell, true, Some(&face), None, None).is_some());
+    }
+
+    /// R10014000: a Field Spell on a unit zone draws no stats; the same card Animated draws its Unit's.
+    #[test]
+    fn r10014000_a_field_spell_lying_on_a_unit_zone_has_no_stats_on_its_face() {
+        let lying = FaceSource {
+            live: Some(LiveStats {
+                attack: 0,
+                health: 0,
+                max_health: 0,
+                keywords: Vec::new(),
+            }),
+            in_play: Some(InPlay::default()),
+            ..FaceSource::default()
+        };
+        assert!(lies_on_a_unit_zone(CardType::FieldSpell, &lying));
+        assert!(!lies_on_a_unit_zone(CardType::Unit, &lying));
+        let animated = FaceSource {
+            in_play: Some(InPlay {
+                animated: Some(AnimatedFace { home: None }),
+                ..InPlay::default()
+            }),
+            ..lying
+        };
+        assert!(!lies_on_a_unit_zone(CardType::FieldSpell, &animated));
+        let elsewhere = FaceSource {
+            live: None,
+            ..animated
+        };
+        assert!(!lies_on_a_unit_zone(CardType::FieldSpell, &elsewhere));
     }
 
     /// R1177001: the frame prints a card's tags, never the Token tag, and "All Tribes" for every tribal tag.

@@ -1048,10 +1048,27 @@ pub fn grants_flexible(kind: KeywordKind) -> bool {
     matches!(kind, KeywordKind::Flexible | KeywordKind::Flying)
 }
 
+/// R3543000: prints Flexible (Flying has it innately), so the Unit may stand in the backrow.
+pub fn prints_flexible(def: &CardDef) -> bool {
+    [&def.base, &def.radiant].iter().any(|face| {
+        face.keywords
+            .iter()
+            .any(|keyword| grants_flexible(keyword.kind()))
+    })
+}
+
 /// R3543000: whether `instance`, layered where it is (§10.4), is Flexible.
 pub fn is_flexible(state: &GameState, instance: &CardInstance) -> bool {
     read_view(state, instance)
         .keywords
         .iter()
         .any(|keyword| grants_flexible(keyword.kind()))
+}
+
+/// R10014000: whether `instance` is a Field Spell with Flexible: any zone of its side takes it, and on a unit
+/// zone it lies, no Unit (R4665000).
+pub fn is_flexible_field_spell(state: &GameState, instance: &CardInstance) -> bool {
+    crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::FieldSpell
+        && instance.set_as.is_none()
+        && is_flexible(state, instance)
 }
