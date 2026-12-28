@@ -5,7 +5,8 @@
 //   device, since an iPad's window can be any width. A board on a menu path takes the navigation away, the screen still mounted with its column first, so
 //   Tab reaches the screen's Back before the navigation.
 // - R3728001: Friends opens the friends panel as a drawer.
-// - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen).
+// - R3728002: the status row: the live game, else this tab's queue search (R3729001, on every menu screen), else the
+//   offer of the visitor's country's language (R9600000), never on a live screen.
 // - R7327000: the Dev button (R3156000), made once here. R7326000: a destination's header draws no Back.
 // - R7363000: the screen's column is the page's one `main` landmark, the navigation beside it a `nav`.
 // - R8892000: every menu screen holds a place in the settings account sync.
@@ -18,6 +19,7 @@ import { sessionKeyOf } from "../auth/redirect.ts";
 import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { useAccount } from "../net/gate.ts";
+import { useLanguageOffer } from "../net/languageOffer.ts";
 import { useLiveGame, useWaiting, type BannerGame, type WaitingIn } from "../net/liveGame.ts";
 import { isBoardPath, isLivePath, paths, seriesIdOf } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
@@ -137,7 +139,10 @@ function ShellNav({ path }: { path: string }): ReactElement {
   );
 }
 
-/** R3728002: the live game, unless this is its own screen, or the bot's (R8982000); else the queue search (R3729001). */
+/**
+ * R3728002: the live game, unless this is its own screen, or the bot's (R8982000); else the queue search (R3729001);
+ * else, with no game at all and off the live screens, the language offer (R9600000).
+ */
 function ShellStatus({
   game,
   queued,
@@ -149,8 +154,10 @@ function ShellStatus({
   token: string | null;
   path: string;
 }): ReactElement | null {
+  const offer = useLanguageOffer();
   if (game !== null && (game.kind === "bot" || game.path !== path)) return <LiveGameBanner game={game} />;
   if (queued !== null && token !== null) return <QueueBanner mode={queued} token={token} />;
+  if (offer !== null && game === null && !isLivePath(path)) return <offer.Row tag={offer.tag} />;
   return null;
 }
 

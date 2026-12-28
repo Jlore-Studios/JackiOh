@@ -265,6 +265,13 @@ it("R9596000 a language's loader is in no static graph, and nothing names its fi
   expect(named.map((path) => relative(SRC, path))).toEqual(["i18n/languages.ts"]);
 });
 
+it("R9600000 the offer's table is loaded on demand", () => {
+  // Every visit's entry chunk holds when to ask (net/languageOffer.ts); the words, the countries and the row arrive with an offer.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable).toContain("net/languageOffer.ts");
+  for (const lazy of ["i18n/offerTable.ts", "i18n/LanguageOffer.tsx"]) expect(reachable.has(lazy), lazy).toBe(false);
+});
+
 it("#4714 the entry's static graph holds neither the cosmetic offers nor the music player", () => {
   // The music player rides the app's audio, which `main.tsx` imports after first paint.
   const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));

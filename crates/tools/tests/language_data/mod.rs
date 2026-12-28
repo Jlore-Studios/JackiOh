@@ -7,152 +7,27 @@
 //!              written short forms, the long texts and the stamped texts
 //!   cards      by catalog id: name, base, radiant, previews, and `from`
 //!
-//! `from` is the hash of the English face texts an entry translates and the cards they name. Nobody writes it:
-//! the export stamps an entry without one. Once the card's English is another, the export leaves the entry's
-//! faces out, so the card reads in English until someone translates it again and deletes the old `from`. A pull
-//! request that changes a card therefore writes no translation; it commits the regenerated JSON.
+//! `from` fingerprints the English name and face texts an entry translates (R9599000). Nobody writes it: the
+//! export stamps an entry without one. A pull request that changes a card writes no translation; it commits the
+//! regenerated JSON. `cargo jackioh translations` lists what each language lacks.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
-use jackioh_cards::{CATALOG, chinese_terms_json};
-use jackioh_engine::replay::fnv1a32_utf16;
+use jackioh_cards::CATALOG;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
 use jackioh_shared::face::{FaceAnswer, FaceCall, FaceModel, Language, Locale, apply, apply_in};
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/languages");
+use crate::languages::{
+    Age, Entry, FACES, FOLDER, Source, TERM_GROUPS, TERM_TEMPLATES, fingerprint, parse, render, stamped,
+    unknown_cards, unknown_terms,
+};
 
 /// A small made-up language under a hidden tag; `apps/web/src/i18n/language-data.test.ts` reads its JSON.
 const MADE_UP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/language.yaml");
 const MADE_UP_TAG: &str = "pt-BR";
-
-const HEADER: &str = "Generated from the YAML beside it by crates/tools/tests/export_card_text.rs. Do not edit: change the YAML, then run cargo test -p jackioh-tools --test export_card_text.";
-
-/// A record per card (R5289000), one below `"cards"`.
-const DEPTH: usize = 2;
-
-const FACES: [FaceKind; 2] = [FaceKind::Base, FaceKind::Radiant];
-
-/// The groups of `terms` keyed as `chinese-terms.json`'s are, and its templates with the part each fills.
-const TERM_GROUPS: [&str; 5] = ["types", "tags", "rarities", "keywords", "glossary"];
-const TERM_TEMPLATES: [(&str, &str); 3] = [
-    ("tokenType", "{type}"),
-    ("fusedName", "{word}"),
-    ("radiantName", "{name}"),
-];
-
-#[derive(Deserialize, Default)]
-#[serde(deny_unknown_fields, default)]
-struct Source {
-    terms: IndexMap<String, Value>,
-    sentences: IndexMap<String, String>,
-    cards: IndexMap<String, Entry>,
-}
-
-#[derive(Deserialize, Default, Clone)]
-#[serde(deny_unknown_fields, default)]
-struct Entry {
-    from: Option<String>,
-    name: Option<String>,
-    base: Option<String>,
-    radiant: Option<String>,
-    previews: IndexMap<String, String>,
-}
-
-#[derive(Serialize)]
-struct Shipped<'a> {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    name: Option<&'a String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    base: Option<&'a String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    radiant: Option<&'a String>,
-    #[serde(skip_serializing_if = "IndexMap::is_empty")]
-    previews: IndexMap<&'a String, &'a String>,
-}
-
-impl Entry {
-    fn face(&self, face: FaceKind) -> Option<&String> {
-        match face {
-            FaceKind::Base => self.base.as_ref(),
-            FaceKind::Radiant => self.radiant.as_ref(),
-        }
-    }
-
-    fn has_a_face(&self) -> bool {
-        self.base.is_some() || self.radiant.is_some()
-    }
-
-    /// Whether its faces translate the card as it reads now.
-    fn current(&self, card: &CardDef) -> bool {
-        self.from.as_deref().is_none_or(|from| from == english_hash(card))
-    }
-}
-
-/// The faces' English and the cards they name, which are all `card_problems` reads of a card.
-fn english_hash(card: &CardDef) -> String {
-    let refs = card.refs.as_deref().unwrap_or_default().join(" ");
-    fnv1a32_utf16(&format!("{}\n\n{}\n\n{refs}", card.base.text, card.radiant.text))
-}
-
-fn parse(tag: &str, yaml: &str) -> Result<Source, String> {
-    yaml_serde::from_str(yaml).map_err(|error| format!("{tag}.yaml: {error}"))
-}
-
-/// The YAML with a `from` under the id of each entry that translates a face and has none.
-fn stamped(yaml: &str, source: &Source) -> String {
-    let mut in_cards = false;
-    let mut out = String::new();
-    for line in yaml.lines() {
-        out.push_str(line);
-        out.push('\n');
-        if !line.starts_with([' ', '#']) && !line.is_empty() {
-            in_cards = line.trim_end() == "cards:";
-        }
-        let id = line
-            .strip_prefix("  ")
-            .filter(|rest| in_cards && !rest.starts_with([' ', '#']))
-            .and_then(|rest| rest.split(':').next());
-        let Some((id, entry)) = id.and_then(|id| Some((id, source.cards.get(id)?))) else {
-            continue;
-        };
-        if entry.from.is_none()
-            && entry.has_a_face()
-            && let Some(card) = CATALOG.get(id)
-        {
-            out.push_str(&format!("    from: \"{}\"\n", english_hash(card)));
-        }
-    }
-    out
-}
-
-fn render(tag: &str, source: &Source) -> String {
-    let cards: IndexMap<&String, Shipped<'_>> = source
-        .cards
-        .iter()
-        .map(|(id, entry)| {
-            let current = CATALOG.get(id.as_str()).is_some_and(|card| entry.current(card));
-            let shipped = Shipped {
-                name: entry.name.as_ref(),
-                base: entry.base.as_ref().filter(|_| current),
-                radiant: entry.radiant.as_ref().filter(|_| current),
-                previews: entry.previews.iter().filter(|_| current).collect(),
-            };
-            (id, shipped)
-        })
-        .collect();
-    let file = json!({
-        "//": HEADER,
-        "locale": tag,
-        "terms": source.terms,
-        "sentences": source.sentences,
-        "cards": cards,
-    });
-    super::records(&file, DEPTH)
-}
 
 /// Each `<tag>.yaml` there is, by tag; an orphaned `<tag>.json` is an error.
 fn sources() -> Vec<(String, PathBuf)> {
@@ -187,8 +62,8 @@ fn export(tag: &str, path: &Path) -> Vec<String> {
     let source = parse(tag, &yaml).unwrap_or_else(|error| panic!("{error}"));
     let mut stale = Vec::new();
     for (path, text) in [
-        (path.to_path_buf(), stamped(&yaml, &source)),
-        (path.with_extension("json"), render(tag, &source)),
+        (path.to_path_buf(), stamped(&yaml, &source, &CATALOG)),
+        (path.with_extension("json"), render(tag, &source, &CATALOG)),
     ] {
         if std::fs::read_to_string(&path).unwrap_or_default() != text {
             std::fs::write(&path, text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
@@ -231,7 +106,7 @@ fn filled(card: &CardDef, template: &str, face: FaceKind) -> String {
 /// What is wrong with a language's file, a line a problem.
 fn problems(tag: &str, source: &Source) -> Vec<String> {
     let mut problems = Vec::new();
-    match Language::parse(&render(tag, source)) {
+    match Language::parse(&render(tag, source, &CATALOG)) {
         Err(error) => problems.push(format!("{tag}: {error}")),
         Ok(own) if matches!(own.locale, Locale::En | Locale::ZhCn) => {
             problems.push(format!("{tag}: is compiled in"));
@@ -251,8 +126,8 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
     }
     let mut names: IndexMap<&str, &str> = IndexMap::new();
     for (id, entry) in &source.cards {
+        // R9599000: a leftover is no fault.
         let Some(card) = CATALOG.get(id.as_str()) else {
-            problems.push(format!("{id}: no card or token has this id"));
             continue;
         };
         if let Some(name) = &entry.name {
@@ -274,7 +149,7 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
                 }
             }
         }
-        if entry.current(card) {
+        if entry.age(card) == Age::Current {
             card_problems(id, card, entry, source, &mut problems);
         }
     }
@@ -282,7 +157,6 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
 }
 
 fn term_problems(source: &Source, problems: &mut Vec<String>) {
-    let chinese: Value = serde_json::from_str(chinese_terms_json()).expect("chinese-terms.json");
     for group in TERM_GROUPS {
         for (term, own) in source
             .terms
@@ -291,15 +165,12 @@ fn term_problems(source: &Source, problems: &mut Vec<String>) {
             .into_iter()
             .flatten()
         {
-            if chinese[group].get(term).is_none() {
-                problems.push(format!("terms.{group}: there is no {term:?}"));
-            }
             if own.as_str().is_none_or(untidy) {
                 problems.push(format!("terms.{group}: {term:?} is blank or has space at an end"));
             }
         }
     }
-    for (name, part) in TERM_TEMPLATES {
+    for (name, part, _) in TERM_TEMPLATES {
         if let Some(template) = source.terms.get(name)
             && template
                 .as_str()
@@ -374,7 +245,8 @@ fn made_up() -> (String, Source) {
 
 fn read_face(source: Value) -> FaceModel {
     jackioh_cards::register_all();
-    let language = Language::parse(&render(MADE_UP_TAG, &made_up().1)).expect("the made-up language");
+    let language =
+        Language::parse(&render(MADE_UP_TAG, &made_up().1, &CATALOG)).expect("the made-up language");
     face_of(
         &json!({ "call": "card", "locale": MADE_UP_TAG, "source": source }),
         Some(&language),
@@ -422,11 +294,9 @@ fn r9596000_each_check_catches_a_bad_entry() {
         ("xx", "cards: {}", "unknown variant"),
         ("zh-CN", "cards: {}", "is compiled in"),
         ("es", "terms:\n  colour: x", "unknown field"),
-        ("es", "terms:\n  tags:\n    Hooman: x", "there is no \"Hooman\""),
         ("es", "terms:\n  tokenType: Ficha", "does not write {type} once"),
         ("es", "sentences:\n  \"{who} won\": gana", "other {key}s"),
         ("es", "sentences:\n  Loss: \"\"", "is blank"),
-        ("es", "cards:\n  core-000:\n    name: x", "no card or token"),
         (
             "es",
             "cards:\n  core-001:\n    name: x\n  core-002:\n    name: x",
@@ -487,7 +357,7 @@ fn r9596000_a_new_preview_label_and_a_reworded_rule_owe_no_language_a_word() {
         assert_eq!(problems("es", &source), Vec::<String>::new());
     }
     let source = parse("es", &yaml("")).unwrap_or_else(|error| panic!("{error}"));
-    let language = Language::parse(&render("es", &source)).expect("a language");
+    let language = Language::parse(&render("es", &source, &CATALOG)).expect("a language");
     let english = jackioh_shared::face::glossary::entry("Taunt").expect("a term");
     let read = jackioh_shared::face::Tongue::Other(&language).glossary(english.clone());
     assert_eq!(
@@ -551,15 +421,17 @@ fn r9596000_a_missing_card_face_term_or_sentence_reads_in_english_whole() {
 #[test]
 fn r9596000_a_face_whose_english_changed_is_left_out_of_the_export() {
     let (yaml, mut source) = made_up();
-    let hash = english_hash(&CATALOG["core-001"]);
+    let from = fingerprint(&CATALOG["core-001"]);
     assert!(
-        yaml.contains(&format!("  core-001:\n    from: \"{hash}\"\n")),
+        yaml.contains(&format!("  core-001:\n    from: \"{from}\"\n")),
         "the export stamped it"
     );
-    let shipped =
-        |source: &Source| -> Value { serde_json::from_str(&render(MADE_UP_TAG, source)).expect("JSON") };
+    let shipped = |source: &Source| -> Value {
+        serde_json::from_str(&render(MADE_UP_TAG, source, &CATALOG)).expect("JSON")
+    };
     assert!(shipped(&source)["cards"]["core-001"]["base"].is_string());
-    source.cards["core-001"].from = Some("00000000".to_string());
+    let name = from.split_once('-').expect("two hashes").0;
+    source.cards["core-001"].from = Some(format!("{name}-00000000"));
     let old = shipped(&source);
     assert_eq!(
         old["cards"]["core-001"],
@@ -572,10 +444,22 @@ fn r9596000_a_face_whose_english_changed_is_left_out_of_the_export() {
         "and nothing asks for a translation"
     );
     source.cards["core-001"].from = None;
-    let fresh = yaml.replacen(&format!("    from: \"{hash}\"\n"), "", 1);
+    let fresh = yaml.replacen(&format!("    from: \"{from}\"\n"), "", 1);
     assert_eq!(
-        stamped(&fresh, &source),
+        stamped(&fresh, &source, &CATALOG),
         yaml,
         "an entry without a stamp gets one"
     );
+}
+
+#[test]
+fn r9599000_a_leftover_entry_fails_no_check_and_is_not_exported() {
+    let yaml = "terms:\n  tags:\n    Hooman: x\n    Human: Homo\ncards:\n  core-000:\n    name: x\n";
+    let source = parse("es", yaml).unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(problems("es", &source), Vec::<String>::new());
+    assert_eq!(unknown_cards(&source, &CATALOG), ["core-000"]);
+    assert_eq!(unknown_terms(&source), [("tags", "Hooman")]);
+    let shipped: Value = serde_json::from_str(&render("es", &source, &CATALOG)).expect("JSON");
+    assert_eq!(shipped["cards"], json!({}));
+    assert_eq!(shipped["terms"], json!({ "tags": { "Human": "Homo" } }));
 }

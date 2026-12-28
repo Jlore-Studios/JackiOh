@@ -46,7 +46,7 @@ The custom domains and Access are `infra/cloudflare.json`'s.
 - **It says what kept it awake** (#6002). The library's own count and idle timer are private, so the
   `Server` object keeps its own (`src/activity.ts`, `Activity`): every request it hands the container
   passes its `containerFetch`, which counts it open by its route's class (`api`, `ws/<kind>`, `cron` for
-  `/daily-sweep` and `/readyz`, `image-check` for `/healthz`, `next-due` for `/daily-next`) until its
+  `/daily-sweep` and `/readyz`, `image-check` for `/healthz`, `next-due` for `/daily-next`, `summary` for `/dashboard-summary`) until its
   answer is read to the end, cancelled or its client aborts, or, for a socket, until either side closes
   (the object relays the library's socket through a pair of its own to see it). Each renewal of the
   timer logs `server.activity.renewed` with `{ cause, open, causes }` (the open one with the latest
@@ -88,6 +88,10 @@ The custom domains and Access are `infra/cloudflare.json`'s.
 - **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
   a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
   while `AMPLIFY_BACKEND_URL` is empty.
+- **It names the visitor's country** (R9600000). `GET /api/country` (`src/country.ts`) answers
+  `{ "country": "BR" }`, the two letters Cloudflare works out for each request (`request.cf.country`), or `null`
+  where it names none, with `Cache-Control: no-store`. It starts no container, and stores and logs nothing. The page
+  asks it to offer a first-time visitor the language of that country.
 - **Whether it is awake, without waking it** (#6022). `GET /api/admin/awake` (`AWAKE_PATH`) is answered
   by the `Server` object itself (`awake`), never by the container: `{ running, startedAt, lastRequestAt,
   sleepsAt, inFlight, deployedCommit, wakes }`. The object keeps the last `WAKES_KEPT` (20) starts and
@@ -123,6 +127,14 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   on the boot), it keeps the answer, renews the idle timeout (`renewActivityTimeout`) and does not stop
   the container; it sleeps `SLEEP_AFTER` after that person. An entry opened earlier and still open is no
   arrival (`Activity.personArrivedSince`).
+- **It keeps a summary for the studio's staff dashboard** (R9833000, #9833). Right after `/daily-next` as
+  the server goes to sleep, and after each hourly sweep, the object asks `/dashboard-summary`
+  (`DASHBOARD_SUMMARY_PATH`, bounded by `SUMMARY_TIMEOUT_MS`): the figures by day and how many people have
+  accounts, counts alone. It keeps the answer's text under `SUMMARY_KEY`, and an unreadable answer leaves
+  the last one. The `Dashboard` entrypoint's one method, `summary()`, answers that copy or null without
+  the container, to a Worker of the same account that binds it. The studio's dashboard is that Worker, in
+  a repository of its own, so nothing here binds it: ask before renaming or removing either
+  (CLAUDE.md rule 13).
 - **A shipped patch's catalog comes from the edge** (R4691002, #4713). A query-less
   `GET /api/catalog/<version>` (`isEdgeCachedRead`) is answered from the data centre's cache when it
   holds it (`edgeCachedRead`, the Worker's one Cache API call), and a 200 the server marked `public`
@@ -186,7 +198,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   `.php`, `.env`, `.git` or `.sql` even under a real route (`PROBE_PATH`), gets the Worker's own 404
   (`Cache-Control: no-store`, #9781) and starts nothing. A `:name` segment that decodes to a NUL takes no route either, as the server's router
   refuses it (R5160000). It logs nothing of its own for one: Workers Logs already holds every invocation with
-  its path and status. The server's other routes (`/readyz`, `/healthz`, `/daily-sweep`, `/daily-next`)
+  its path and status. The server's other routes (`/readyz`, `/healthz`, `/daily-sweep`, `/daily-next`,
+  `/dashboard-summary`)
   are not on the list and answer 404 from outside, as before; the Worker's cron and object call them.
   `AWAKE_PATH` (#6022, above) is no server route: it is answered before this gate, through the `Admin`
   entrypoint only.

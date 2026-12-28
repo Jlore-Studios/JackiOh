@@ -31,7 +31,7 @@ export const PUZZLE_EXECUTION_MS = 2_800;
 /** The tiers of a Puzzle Rush, in its picker's order; Mixed is a battle's too. */
 export const RUSH_KINDS: readonly RushKind[] = ["easy", "medium", "hard", "mixed"];
 /** How often a Rush's countdown redraws. */
-export const RUSH_TICK_MS = 250;
+export const RUSH_TICK_MS = 1_000;
 /** The clock turns urgent with this much left. */
 export const RUSH_URGENT_MS = 30_000;
 /** R8361000: past the server's grace, before a run whose time is up is read for its end. */

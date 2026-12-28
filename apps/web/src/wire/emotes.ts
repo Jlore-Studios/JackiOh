@@ -38,7 +38,7 @@ export type EmojiEmoteId = (typeof EMOJI_EMOTE_IDS)[number];
 export type EmoteId = (typeof EMOTE_IDS)[number];
 
 export function isEmoteId(value: unknown): value is EmoteId {
-  return typeof value === "string" && (EMOTE_IDS as readonly string[]).includes(value);
+  return (EMOTE_IDS as readonly unknown[]).includes(value);
 }
 
 export function isVoiceEmote(emote: EmoteId): emote is VoiceEmoteId {
@@ -62,7 +62,7 @@ export type PortraitId = (typeof PORTRAIT_IDS)[number];
 export const DEFAULT_PORTRAIT: PortraitId = "vanilla";
 
 export function isPortraitId(value: unknown): value is PortraitId {
-  return typeof value === "string" && (PORTRAIT_IDS as readonly string[]).includes(value);
+  return (PORTRAIT_IDS as readonly unknown[]).includes(value);
 }
 
 export function portraitOrDefault(portrait: string | null | undefined): PortraitId {
@@ -108,8 +108,9 @@ export const SEAT_EMOTE_LIMITS: EmoteLimits = {
  */
 export function emoteGate(sentAt: readonly number[], now: number, limits: EmoteLimits = SEAT_EMOTE_LIMITS): EmoteGate {
   const kept = sentAt.filter((at) => now - at < limits.windowMs);
-  const last = kept[kept.length - 1];
-  if (last !== undefined && now - last < limits.cooldownMs) {
+  // With nothing kept there is no cooldown to wait out.
+  const last = kept[kept.length - 1] ?? Number.NEGATIVE_INFINITY;
+  if (now - last < limits.cooldownMs) {
     return { ok: false, retryAfterMs: limits.cooldownMs - (now - last), sentAt: kept };
   }
   if (kept.length >= limits.windowMax) {

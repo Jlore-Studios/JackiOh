@@ -4,10 +4,11 @@
 // skip ends it at once. `spell-fixture` is the fixture set piece the queue is shown with here.
 
 import type { CardType, GameEvent, PlayerId } from "@jackioh/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ANIMATIONS,
+  HIDDEN_ID,
   MIN_ENTRY_MS,
   SET_PIECE_HOLD_CAP_MS,
   SET_PIECE_HOLD_MS,
@@ -155,6 +156,43 @@ describe("R2785000 a set piece's hold", () => {
     queue.enqueue([play("spell-mythic")], p1);
     expect(queue.inFlight()?.entrance?.tier).toBe("mythic");
     expect(queue.inFlight()?.setPiece).toBeUndefined();
+  });
+
+  it("R2785000 a set piece that asks for no beat, or an entry that plays no time, holds nothing", () => {
+    expect(setPieceHoldMs(0, "full", 1)).toBe(0);
+    const still = planEntries([play("spell-fixture")], p1, false).map((entry) => ({ ...entry, durationMs: 0 }));
+    expect(setPieceEntries(still, fixture, FULL)).toEqual(still);
+  });
+
+  it("R7053000 a win piece's own beat holds no entry but the game's end", () => {
+    const planned = planEntries([play("spell-fixture")], p1, false);
+    const won: SetPieceClaimer = () => ({ key: "win", holdMs: SET_PIECE_HOLD_MS, ownBeat: true });
+    expect(setPieceEntries(planned, won, FULL)).toEqual(planned);
+  });
+
+  it("R2800000 a Mythic yields its takeover to its own wipe only when the wipe is claimed", () => {
+    const [entrance] = entranceEntries(planEntries([play("spell-mythic", "m")], p1, false), resolve, { seen: new Set() });
+    const [plain] = planEntries([play("spell-plain")], p1, false);
+    if (entrance === undefined || plain === undefined) throw new Error("two entries");
+    const wipe = { sourceId: "m" } as NonNullable<AnimationEntry["wipe"]>;
+    const entries = [entrance, { ...plain, wipe }];
+    const claimed: SetPieceClaimer = (entry) => (entry.wipe === undefined ? takeoverClaim(entry) : { key: "wipe", holdMs: SET_PIECE_HOLD_MS });
+    expect(held(setPieceEntries(entries, takeoverClaim, FULL))).toEqual([TAKEOVER_HOLD_MS, 0]);
+    expect(held(setPieceEntries(entries, claimed, FULL))).toEqual([0, SET_PIECE_HOLD_MS]);
+  });
+
+  it("R2785000 a hidden card's entrance claims no takeover", () => {
+    const [entry] = entranceEntries(planEntries([play("spell-mythic")], p1, false), resolve, { seen: new Set() });
+    if (entry?.entrance === undefined) throw new Error("an entrance");
+    expect(takeoverClaim(entry)?.key).toBe(TAKEOVER_SET_PIECE);
+    expect(takeoverClaim({ ...entry, entrance: { ...entry.entrance, defId: HIDDEN_ID } })).toBeNull();
+  });
+
+  // Imported afresh inside the test: a mutant of a module-level value is on only by then.
+  it("R2785000 R2801000 R3337003 each set piece has a key of its own", async () => {
+    vi.resetModules();
+    const fresh = await import("./animations.ts");
+    expect([fresh.TAKEOVER_SET_PIECE, fresh.STARSHIP_SET_PIECE, fresh.ANOMALY_SET_PIECE]).toEqual(["takeover", "starship", "anomaly"]);
   });
 
   it("R2785000 reduced motion, the effects off and a silent queue take no hold", () => {

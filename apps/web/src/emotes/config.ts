@@ -10,7 +10,7 @@ export const EMOTE_BUBBLE_MIN_MS = 2000;
 export const EMOTE_BUBBLE_MAX_MS = 4000;
 
 /** How often an open menu re-reads the limiter, so the wait counts down. */
-export const EMOTE_MENU_TICK_MS = 250;
+export const EMOTE_MENU_TICK_MS = 1_000;
 
 /** An open emote menu's least gap to the viewport's left and right edges (#219). */
 export const EMOTE_MENU_EDGE_PX = 8;

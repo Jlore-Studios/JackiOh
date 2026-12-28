@@ -2728,3 +2728,325 @@ mod placements_beside_a_giga_or_a_slash {
         assert_eq!(root_lanes(json!([]), false), vec![1, 3, 5]);
     }
 }
+
+/// R9739000: a Spell cast for nothing is no line of the beam's.
+mod idle_casts_9739 {
+    use super::*;
+
+    const BEAN: &str = "core-026";
+    const HIT_JOB: &str = "core-016";
+    const VANILLA: &str = "core-008";
+    const LAR: &str = "classicplus-076";
+    const TWISTED: &str = "core-068";
+    const EDWIN: &str = "stinkyscapeplus-162";
+    const ECHO: &str = "classic-057";
+    const AUCTIONEER: &str = "classic-038";
+    const PSY_OP: &str = "stinkyscapeplusplus-012";
+    const KETHSPIRACY: &str = "felinorsvshumans-114";
+    const BLACK_HOLE: &str = "stinkyscapeplus-077";
+    const INITIATE: &str = "felinorsvshumans-054";
+    const BREEDING: &str = "core-042";
+    const CULTIVATION: &str = "stinkyscapeplus-104";
+    /// Infinite Assault #113: replays from the log of plays.
+    const RERUN: &str = "infiniteassault-113";
+    /// A (4) Unit no scene's mana but the walk's pays for.
+    const BIG: &str = "core-025";
+    const SEEDS: usize = 3;
+
+    fn scene(hand: Value, mana: i32, field: Value, enemy: Value) -> GameState {
+        jackioh_cards::register_all();
+        scenario(json!({
+            "seed": "r9739000", "active": "p1", "turn": 9,
+            "p1": { "hand": hand, "mana": mana, "field": field, "library": [BIG, BIG, BIG] },
+            "p2": { "hand": [], "field": enemy, "library": [BIG, BIG, BIG] },
+        }))
+        .state()
+        .clone()
+    }
+
+    fn decisions(state: &GameState) -> Vec<ActionBody> {
+        (0..SEEDS)
+            .map(|seed| {
+                let mut options = ai_options(&format!("r9739000-{seed}"), AI_BUDGET);
+                let decision = decide(state, AI, &mut options).expect("a decision");
+                assert_ne!(decision.reason, DecisionReason::Fallback);
+                assert_eq!(decision.stats.sim_panics, 0);
+                decision.action
+            })
+            .collect()
+    }
+
+    fn plays(action: &ActionBody, id: &str) -> bool {
+        matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id)
+    }
+
+    /// The first legal play of `def`, the state it leads to and the one it is compared with.
+    fn cast(state: &GameState, def: &str) -> (ActionBody, GameState, GameState) {
+        let id = hand_id(state, def);
+        let action = legal_actions(state, AI)
+            .into_iter()
+            .find(|action| plays(action, &id))
+            .unwrap_or_else(|| panic!("{def} is castable"));
+        let next = act(state, AI, &action);
+        let reference = if next.turn == state.turn {
+            state.clone()
+        } else {
+            act(state, AI, ActionBody::EndTurn)
+        };
+        (action, next, reference)
+    }
+
+    fn idle(state: &GameState, def: &str) -> bool {
+        let (action, next, reference) = cast(state, def);
+        idle_cast(&reference, &next, AI, &action)
+    }
+
+    fn ends_the_turn(state: &GameState, def: &str) -> bool {
+        cast(state, def).1.turn != state.turn
+    }
+
+    fn beam_holds(state: &GameState, def: &str) -> bool {
+        let id = hand_id(state, def);
+        beam_search(state, AI, &budget_counter(), AI_BUDGET, Prices::NONE)
+            .iter()
+            .any(|line| line.actions.first().is_some_and(|action| plays(action, &id)))
+    }
+
+    fn assert_dropped(state: &GameState, def: &str) {
+        assert!(idle(state, def), "{def} does nothing");
+        assert!(!beam_holds(state, def), "{def} opens no line");
+    }
+
+    fn assert_kept(state: &GameState, def: &str) {
+        assert!(!idle(state, def), "{def} does something");
+        assert!(beam_holds(state, def), "{def} opens a line");
+    }
+
+    #[test]
+    fn r9739000_a_lone_jelly_bean_is_kept_at_3_and_at_5_mana() {
+        for mana in [3, 5] {
+            let state = scene(json!([BEAN]), mana, json!([]), json!([]));
+            assert!(ends_the_turn(&state, BEAN));
+            assert_dropped(&state, BEAN);
+            assert_eq!(decisions(&state), vec![ActionBody::EndTurn; SEEDS], "{mana} mana");
+        }
+    }
+
+    #[test]
+    fn r9739000_a_jelly_bean_is_kept_once_the_hand_is_played_out() {
+        let start = scene(json!([BEAN, LAR, TWISTED]), 7, json!([]), json!([]));
+        let bean = hand_id(&start, BEAN);
+        for seed in 0..SEEDS {
+            let mut state = start.clone();
+            for step in 0..20 {
+                if state.turn != start.turn {
+                    break;
+                }
+                let mut options = ai_options(&format!("r9739000-{seed}-{step}"), AI_BUDGET);
+                let action = decide(&state, AI, &mut options).expect("a decision").action;
+                assert!(
+                    !plays(&action, &bean) || state.players[AI].hand.len() > 1,
+                    "seed {seed}: the Bean is cast on an empty hand"
+                );
+                state = act(&state, AI, &action);
+            }
+            assert_ne!(state.turn, start.turn, "seed {seed}: the turn ends");
+        }
+    }
+
+    #[test]
+    fn r9739000_hit_job_waits_for_a_unit() {
+        let empty = scene(json!([HIT_JOB]), 3, json!([]), json!([]));
+        assert_dropped(&empty, HIT_JOB);
+        assert_eq!(decisions(&empty), vec![ActionBody::EndTurn; SEEDS]);
+
+        let faced = scene(json!([HIT_JOB]), 3, json!([]), json!([BIG]));
+        let id = hand_id(&faced, HIT_JOB);
+        for action in decisions(&faced) {
+            assert!(plays(&action, &id), "{}", action_key(&action));
+        }
+    }
+
+    #[test]
+    fn r9739000_a_cast_that_leaves_the_turn_open_is_dropped() {
+        let state = scene(json!([BEAN]), 3, json!([VANILLA]), json!([]));
+        assert!(!ends_the_turn(&state, BEAN), "the Unit can still act");
+        assert_dropped(&state, BEAN);
+    }
+
+    #[test]
+    fn r9739000_silent_effects_are_no_idle_cast() {
+        // Each with the turn ended by the cast, then open.
+        assert!(ends_the_turn(
+            &scene(json!([PSY_OP]), 1, json!([]), json!([BIG])),
+            PSY_OP
+        ));
+        for (def, mana, field, enemy) in [
+            (PSY_OP, 1, json!([]), json!([BIG])),
+            (PSY_OP, 1, json!([VANILLA]), json!([BIG])),
+            (KETHSPIRACY, 1, json!([VANILLA]), json!([])),
+            (BLACK_HOLE, 5, json!([]), json!([])),
+            (BLACK_HOLE, 5, json!([VANILLA]), json!([])),
+        ] {
+            assert_kept(&scene(json!([def]), mana, field, enemy), def);
+        }
+    }
+
+    #[test]
+    fn r9739000_the_coin_and_an_answered_spell_are_kept() {
+        assert_kept(
+            &scene(json!(["core-t-coin", BIG]), 3, json!([]), json!([])),
+            "core-t-coin",
+        );
+        assert_kept(&scene(json!([BEAN]), 3, json!([INITIATE]), json!([])), BEAN);
+    }
+
+    #[test]
+    fn r9739000_a_count_another_card_reads_keeps_the_cast() {
+        assert_kept(&scene(json!([HIT_JOB, EDWIN]), 4, json!([]), json!([])), HIT_JOB);
+        assert_kept(&scene(json!([HIT_JOB, ECHO]), 4, json!([]), json!([])), HIT_JOB);
+        // The same turn with a card in hand that reads nothing.
+        assert_dropped(
+            &scene(json!([HIT_JOB, VANILLA]), 4, json!([]), json!([])),
+            HIT_JOB,
+        );
+
+        let with_backrow = |backrow: Value| {
+            jackioh_cards::register_all();
+            scenario(json!({
+                "seed": "r9739000", "active": "p1", "turn": 9,
+                "p1": { "hand": [HIT_JOB, VANILLA], "mana": 4, "backrow": backrow, "library": [BIG, BIG] },
+                "p2": { "hand": [], "library": [BIG, BIG] },
+            }))
+            .state()
+            .clone()
+        };
+        assert_kept(
+            &with_backrow(json!([{ "def": AUCTIONEER, "faceUp": false }])),
+            HIT_JOB,
+        );
+        assert_dropped(&with_backrow(json!([])), HIT_JOB);
+    }
+
+    /// The engine logs plays while any card anywhere reads the log (R4589000), so a sampled world whose enemy
+    /// was dealt one logs the cast too: only a reader of the seat's own, or on a field, keeps it.
+    #[test]
+    fn r9739000_a_reader_of_the_play_log_keeps_the_cast_only_where_it_is_known() {
+        let with = |own: Value, enemy: Value| {
+            jackioh_cards::register_all();
+            scenario(json!({
+                "seed": "r9739000", "active": "p1", "turn": 9,
+                "p1": { "hand": [HIT_JOB], "mana": 3, "library": own },
+                "p2": { "hand": [], "library": enemy },
+            }))
+            .state()
+            .clone()
+        };
+        let own = with(json!([RERUN, BIG]), json!([BIG, BIG]));
+        assert!(cast(&own, HIT_JOB).1.players[AI].recursion.is_some());
+        assert_kept(&own, HIT_JOB);
+        let enemy = with(json!([BIG, BIG]), json!([BIG, RERUN]));
+        assert!(cast(&enemy, HIT_JOB).1.players[AI].recursion.is_some());
+        assert_dropped(&enemy, HIT_JOB);
+    }
+
+    #[test]
+    fn r9739000_a_roll_a_return_and_a_full_hand_keep_the_cast() {
+        // Breeding rolls for each card left in the deck, whether or not a roll hits (R5455000).
+        assert_kept(&scene(json!([BREEDING]), 2, json!([]), json!([])), BREEDING);
+        assert_kept(&scene(json!([CULTIVATION]), 1, json!([]), json!([])), CULTIVATION);
+
+        let hand_of = |others: i32| {
+            let mut hand = vec![HIT_JOB];
+            hand.extend((0..others).map(|_| BIG));
+            scene(json!(hand), 3, json!([]), json!([]))
+        };
+        assert_kept(&hand_of(HAND_CAP - 1), HIT_JOB);
+        assert_dropped(&hand_of(HAND_CAP - 2), HIT_JOB);
+    }
+
+    /// Whether `after` is `before` but for the paid cast of `id`, read off the serialized states with a list
+    /// of its own.
+    fn nothing_changed(before: &GameState, after: &GameState, id: &str) -> bool {
+        let read = |state: &GameState| {
+            let mut value = js(state);
+            for key in ["applied", "nextId", "nextSeq", "lastSpell"] {
+                value[key] = Value::Null;
+            }
+            value["counters"]["played"] = Value::Null;
+            for player in ["p1", "p2"] {
+                value["players"][player]["recursion"] = Value::Null;
+            }
+            let side = &mut value["players"]["p1"];
+            for key in ["turnLog", "gameLog"] {
+                side[key] = Value::Null;
+            }
+            side["mana"]["current"] = Value::Null;
+            for pile in ["hand", "graveyard"] {
+                side[pile]
+                    .as_array_mut()
+                    .expect("a pile")
+                    .retain(|card| card["id"] != id || card["returnToHandAtEndOfTurn"] == true);
+            }
+            value
+        };
+        after.players[AI].graveyard.iter().any(|card| card.id == id)
+            && after.players[AI].mana.current < before.players[AI].mana.current
+            && read(before) == read(after)
+    }
+
+    #[test]
+    fn r9739000_no_spell_is_cast_for_nothing_on_an_empty_board() {
+        jackioh_cards::register_all();
+        let (mut walked, mut cast, mut wasted) = (0, 0, Vec::new());
+        for def in jackioh_cards::CATALOG.values() {
+            if def.type_ != CardType::Spell || def.is_token() {
+                continue;
+            }
+            let mut state = scene(json!([def.id]), 10, json!([]), json!([]));
+            let id = hand_id(&state, &def.id);
+            let cost = play_cost(&state, &state.players[AI].hand[0]);
+            state.players[AI].mana.current = cost.max(1);
+            walked += 1;
+            let decision =
+                decide(&state, AI, &mut ai_options("r9739000-walk", AI_BUDGET)).expect("a decision");
+            if !plays(&decision.action, &id) {
+                continue;
+            }
+            cast += 1;
+            state.players[AI].auto_end_turn = Some(false);
+            if nothing_changed(&state, &act(&state, AI, &decision.action), &id) {
+                wasted.push(format!("{} {} ({cost})", def.id, def.name));
+            }
+        }
+        assert!(wasted.is_empty(), "cast for nothing: {wasted:#?}");
+        assert!(walked > 400 && cast > 50, "{walked} walked, {cast} cast");
+    }
+
+    #[test]
+    fn r9739000_the_check_spends_no_node() {
+        for field in [json!([]), json!([VANILLA])] {
+            let state = scene(json!([BEAN]), 3, field, json!([]));
+            let budget = SearchBudget {
+                max_depth: 1,
+                ..AI_BUDGET
+            };
+            let moves = root_expansion(&state, AI, budget.root_branching, Prices::NONE);
+            assert!(moves.iter().any(|action| plays(action, &hand_id(&state, BEAN))));
+            // Each move steps once, and each line left open closes with an End turn.
+            let open = moves
+                .iter()
+                .filter(|action| act(&state, AI, *action).turn == state.turn)
+                .filter(|action| !plays(action, &hand_id(&state, BEAN)))
+                .count();
+            let counter = budget_counter();
+            beam_search(&state, AI, &counter, budget, Prices::NONE);
+            assert!(
+                counter.used() <= moves.len() + open,
+                "{} nodes for {} moves, {open} left open",
+                counter.used(),
+                moves.len()
+            );
+        }
+    }
+}

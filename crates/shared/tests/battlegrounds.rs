@@ -36,6 +36,7 @@ fn table(people: usize, bots: usize) -> Table {
         pace: BgPace::Normal,
         seats: dealt.iter().map(|person| BgSeatFacts { alive: true, ready: false, bot: !person }).collect(),
         steps: 0,
+        clock_ms: None,
     };
     let mut table = Table {
         host: BgHost::new(&dealt, facts.clone()),

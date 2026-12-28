@@ -6,7 +6,7 @@
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
-import { HIDDEN_ID, planEntries } from "./animations.ts";
+import { HIDDEN_ID, planEntries, withLanded, type LandedUnit } from "./animations.ts";
 import { createPlayTracker } from "./runs.ts";
 import { testid } from "./contract.ts";
 import { createLandedResolver } from "./slamResolver.ts";
@@ -92,6 +92,14 @@ describe("issue #8515 a summoned Unit that attacks is on the entry's view", () =
     expect(attacked?.landed?.[0]?.unit).toBe(stood);
   });
 
+  it("an Animated card that attacks stands in the unit lane it wakes in", () => {
+    const woke: GameEvent = { type: "animated", player: "p1", instanceId: TOKEN, defId: "core-t-rush", backrowLane: 2, unitLane: 4 };
+    const pre = preView();
+    const attacked = plan([woke, attack()], pre, pre).find((entry) => entry.type === "attackDeclared");
+    expect(attacked?.landed?.[0]).toMatchObject({ instanceId: TOKEN, side: "you", row: "units", lane: 4 });
+    expect(attacked?.view.you.units.map((unit) => unit?.instanceId ?? null)).toEqual([null, null, null, TOKEN, null]);
+  });
+
   it("a summon nothing attacks with plans as before", () => {
     const pre = preView();
     const newest = baseView({
@@ -132,5 +140,38 @@ describe("issue #8515 a summoned Unit that attacks is on the entry's view", () =
     expect(attacked?.frames.size ?? 0).toBe(0);
     // The standing Unit keeps its lane: the overlay never replaces or stacks.
     expect(attacked?.view.you.units[0]?.instanceId).toBe("y1");
+  });
+});
+
+describe("issue #8515 withLanded", () => {
+  const stands = (side: "you" | "opponent", lane: number, instanceId = TOKEN): LandedUnit => ({
+    instanceId,
+    side,
+    row: "units",
+    lane,
+    unit: unit(side === "you" ? "p1" : "p2", { instanceId }),
+  });
+  const ids = (view: PlayerView): (string | null)[][] =>
+    [view.you, view.opponent].map((side) => side.units.map((unit) => unit?.instanceId ?? null));
+
+  it("lays each stand-in on its own side's empty lane, the last included, and leaves the base as it was", () => {
+    const base = preView();
+    const laid = withLanded(base, [stands("you", 1), stands("you", 5, "t5"), stands("opponent", 2, "t2")]);
+    expect(ids(laid)).toEqual([
+      [TOKEN, null, null, null, "t5"],
+      [FOE, "t2", null, null, null],
+    ]);
+    expect(ids(base)).toEqual([
+      [null, null, null, null, null],
+      [FOE, null, null, null, null],
+    ]);
+  });
+
+  it("returns the base itself when nothing lands: no stand-in, a taken lane or one off the board", () => {
+    const base = preView();
+    for (const landed of [[], [stands("opponent", 1)], [stands("you", 0)], [stands("you", 6)]]) {
+      expect(withLanded(base, landed)).toBe(base);
+    }
+    expect(base.you.units).toHaveLength(5);
   });
 });

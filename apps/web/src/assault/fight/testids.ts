@@ -19,6 +19,8 @@ export const assaultFightTestid = {
   level: "assault-fight-level",
   /** R4582000: sends `fightOver` to the attempt once the worker reported it. */
   continue: "assault-fight-continue",
+  /** R4733000: the attempt's refusal of the sent report; role="alert". */
+  actRefusal: "assault-fight-act-refusal",
   /** R4582001: mid-fight opens `leaveDialog`; once over, leaves at once. */
   menu: "assault-fight-menu",
   /** #4742, R4742000: after Continue; sends the report first and leaves. */

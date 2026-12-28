@@ -314,6 +314,16 @@ mod tests {
     }
 
     #[test]
+    fn r1367000_the_build_commit_is_a_full_hash() {
+        let built = build_commit().expect("CI names the commit, and a checkout has a HEAD");
+        assert!(
+            built.len() == 40 && built.bytes().all(|byte| byte.is_ascii_hexdigit()),
+            "{built}"
+        );
+        assert_eq!(commit(), built);
+    }
+
+    #[test]
     fn r1006005_a_turn_past_the_ceiling_ends_the_game_without_a_result() {
         jackioh_cards::register_all();
         let mut game = setups("selfplay-ceiling", 1, 1).remove(0);

@@ -22,6 +22,7 @@ use crate::api::queue::{JoinSweep, QueueSweeps, SweptQueue, fallback_seconds, sw
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::ranked_store::BgTicketRow;
+use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
 use crate::config::{MS_PER_SECOND, rating_window};
 use crate::db::store::{ProfileStatus, StoreError};
@@ -291,8 +292,11 @@ pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
         }
     }
 
-    let due = |ticket: &BgTicketRow| now - ticket.enqueued_at >= fallback_seconds(&ticket.id) * MS_PER_SECOND;
-    if !app.env.ladder_bots || !tickets.iter().any(due) {
+    let told = registry(app).e2e.get().fill_ms;
+    let due = |ticket: &BgTicketRow| {
+        now - ticket.enqueued_at >= told.unwrap_or(fallback_seconds(&ticket.id) * MS_PER_SECOND)
+    };
+    if !(app.env.ladder_bots || told.is_some()) || !tickets.iter().any(due) {
         return Ok(());
     }
     let mut idle = idle_bots(app, now).await?;
