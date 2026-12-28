@@ -817,6 +817,21 @@ describe("what it refuses", () => {
     expect(staging(v)).toBe(v.sha.c1);
     expect(gh(v).started).toEqual([]);
 
+    // The same lookup fails on the #6011 branch (no issue open). Read as "not pushed since", it would
+    // move staging to c3. Only pushed_since asks for one run of a commit, so only it fails here.
+    const u = world();
+    edit(u, (s) => {
+      s.super = [{ status: "completed", conclusion: "failure", headSha: u.sha.c1 as string, updatedAt: ago(10), url: "https://github.com/acme/game/actions/runs/9" }];
+      s.issues = [{ number: 7, title: "CI: daily super run failed", state: "CLOSED", closedAt: ago(45) }];
+      s.failReads = ["--limit 1 --commit"];
+    });
+    const unread = run(u, "workflow_run");
+    expect(unread.status).not.toBe(0);
+    expect(unread.text).toContain("Could not check whether");
+    expect(unread.output).toBe("");
+    expect(staging(u)).toBe(u.sha.c1);
+    expect(gh(u).started).toEqual([]);
+
     // The green-commit list fails with nothing frozen: the job names it instead of reporting
     // that no commit has a passing CI run.
     const g = world();
