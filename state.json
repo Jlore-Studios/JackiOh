@@ -44966,9 +44966,11 @@
         "by": "`claude` (strong)",
         "sha": "96270984da4785336e48dc7db6a548959b8f2ee1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T15:33:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T15:55:44Z",
         "family": "claude",
@@ -44978,6 +44980,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git log --oneline | head -3\", \"description\": \"Read notes and working tree state\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9976/e2e/scripts/spec-map.json\", \"limit\": 60}\n- Grep: {\"pattern\": \"59-assault|65-puzzles|66-battlegrounds|68-battlegrounds\", \"path\": \"/home/runner/work/_temp/work/item-9976/e2e/scripts/spec-map.json\", \"output_mode\": \"content\", \"-A\": 14}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9976/apps/web/src/net/e2e-smoke-selection.test.ts\"}\n- Bash: {\"command\": \"ls crates/run/src crates/run/src/assault crates/run/src/puzzle crates/run/src/puzzle/lab crates/run/src/battlegrounds crates/run/src/battlegrounds/content crates/run/src/battlegrounds/co\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='e2e/scripts/spec-map.json'\\nlines=open(p).read().split('\\\\n')\\nadd={\\n '59-assault.cy.ts':['crates/run/src/assault.json','crates/run/src/assault/'],\\n '65-puzzle\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9976/apps/web/src/net/e2e-smoke-selection.test.ts\", \"old_string\": \" /** SMOKE and `specs`, with `core-077` changed;\", \"new_strin\u2026\n- Bash: {\"command\": \"grep -rl \\\"ci-scope\\\" apps/web/src crates/scans | head; \", \"description\": \"Find ci-scope tests\"}\n- Bash: {\"command\": \"timeout 600 pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts 2>&1 | tail -30\", \"description\": \"Run smoke selection tests (builds WASM first)\", \"timeout\": 600000}\n- Bash: {\"command\": \"D=$(mktemp -d) && cp e2e/scripts/spec-map.json \\\"$D/new.json\\\" && git show HEAD:e2e/scripts/spec-map.json > e2e/scripts/spec-map.json; (cd apps/web && pnpm exec vitest run src/net/e2e-sm\u2026\n- Bash: {\"command\": \"for p in assault.json assault/day.rs puzzle/hall_of_fame.json puzzle/lab/deal.rs battlegrounds/content/heroes.json battlegrounds/content/augments.json battlegrounds/content/units/beast.j\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/net/e2e-smoke-selection.test.ts && echo ESLINT-OK; pnpm --dir apps/web typecheck 2>&1 | tail -8; (cd apps/web && pnpm exec vitest run src/net/ci-scope.test.\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAIL|failed|panicked|^error\\\" | head -20; cargo fmt --check && echo FMT-OK; git status --short\", \"description\": \"Run repository s\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.$$ 2>&1; echo exit=$?; grep -E \\\"error|heap|\\\\\\\\$\\\" /tmp/tc.$$ | head; rm /tmp/tc.$$\", \"description\": \"Reru\u2026\n- Bash: {\"command\": \"sed -i 's/^Plan verified against the tree; adding six SPEC_MAP entries + one test.$/DONE: six SPEC_MAP rows + #9976 test; all checks in Log green. Nothing left but the report./' .bot-not\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: run-crate mode changes play their e2e spec in the smoke run\"} --> A pull request that changes Infinite Assault, Puzzles or Battlegrounds content under `crates/run` now plays that mode's e2e spec in the smoke run, as well as the six generic ones. **What \u2026"
       },
+      "interruptions": 0,
       "issue": 9976,
       "kind": "review",
       "live": "reviewing",
