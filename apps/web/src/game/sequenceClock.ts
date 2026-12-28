@@ -17,7 +17,7 @@ export const SEQUENCE_WINDOW_MS = KY_COMPETITION_SECONDS * 1000;
 let open: { first: string; at: number } | null = null;
 
 /** How often the readout repaints; not a SPEC value. */
-const SEQUENCE_TICK_MS = 250;
+const SEQUENCE_TICK_MS = 1_000;
 
 /** R1563006: forget the open sequence, as the host's clock does when no sequence question is open. */
 export function closeSequence(): void {

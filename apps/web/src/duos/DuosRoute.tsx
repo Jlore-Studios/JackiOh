@@ -15,7 +15,7 @@ import { getAudioEngine, useTurnClockAlarm } from "../audio/index.ts";
 import { useAlarmScope } from "../audio/useAlarmScope.ts";
 import { CatalogContext } from "../game/catalog.ts";
 import { holdsSeat, useFrameFor, useReducedMotion, useSeatFrame } from "../game/Clock.tsx";
-import { MS_PER_SECOND } from "../game/clockConstants.ts";
+import { MS_PER_SECOND, TURN_CLOCK_FINAL_MS, TURN_CLOCK_LEAD_MS } from "../game/clockConstants.ts";
 import { urgencyLevelFor } from "../game/clockUrgency.ts";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
@@ -35,7 +35,7 @@ import { useSetting } from "../settings/index.ts";
 import { useSideline } from "../sideline/useSideline.ts";
 import { useCatalogLookup } from "../together/catalog.ts";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
-import { DUOS_CLOCK_TICK_MS } from "./config.ts";
+import { DUOS_ALARM_TICK_MS, DUOS_CLOCK_TICK_MS } from "./config.ts";
 import { DuosChromeContext, type DuosChrome, type DuosPlayAgain } from "./context.ts";
 import { DuosBoard } from "./DuosBoard.tsx";
 import DuosReplay from "./DuosReplay.tsx";
@@ -53,36 +53,55 @@ const CONNECTION_TESTIDS: ConnectionLineTestids = {
   playHere: duosTestid.playHere,
 };
 
-/** The milliseconds left on the round clock's deadline, re-read every DUOS_CLOCK_TICK_MS; null without one. */
-function useRoundLeft(clock: DuosClockReading | null): number | null {
+/**
+ * The milliseconds left on the round clock's deadline, re-read every `everyMs`; null without one, and
+ * the tick stops at zero.
+ */
+function useRoundLeft(clock: DuosClockReading | null, everyMs: number = DUOS_CLOCK_TICK_MS): number | null {
   const [, setTick] = useState(0);
   const deadline = clock?.roundDeadline ?? null;
+  const left = clock === null ? null : remainingMs(deadline, clock);
+  const done = left !== null && left <= 0;
   useEffect(() => {
-    if (deadline === null) return undefined;
+    if (deadline === null || done) return undefined;
     const timer = window.setInterval(() => {
       setTick((count) => count + 1);
-    }, DUOS_CLOCK_TICK_MS);
+    }, everyMs);
     return () => {
       window.clearInterval(timer);
     };
-  }, [deadline]);
-  return clock === null ? null : remainingMs(deadline, clock);
+  }, [deadline, done, everyMs]);
+  return left;
 }
 
-/** R6428000: ms left on the teammate's disconnect grace; null without one. Only the teammate's seat key is read (§13.8). */
+/**
+ * The round alarm's reading of the round clock: the display's pace outside the warning, the fast pace
+ * inside it (R439, R506). No beat is scheduled out there, while a 1 s cadence in here skips beats on
+ * an off-second deadline; the lead starts the fast pace before the first beat, as the match clock's does.
+ */
+function useRoundAlarmLeft(clock: DuosClockReading | null): number | null {
+  const probe = clock === null ? null : remainingMs(clock.roundDeadline, clock);
+  const everyMs =
+    probe !== null && probe <= TURN_CLOCK_FINAL_MS + TURN_CLOCK_LEAD_MS ? DUOS_ALARM_TICK_MS : DUOS_CLOCK_TICK_MS;
+  return useRoundLeft(clock, everyMs);
+}
+
+/** R6428000: ms left on the teammate's disconnect grace; null without one, and the tick stops at zero. Only the teammate's seat key is read (§13.8). */
 function useTeammateGraceLeft(clock: DuosClockReading | null, seat: DuosSeat | null): number | null {
   const [, setTick] = useState(0);
   const deadline = clock === null || seat === null ? null : clock.graceDeadlines[teammateOf(seat)];
+  const left = clock === null ? null : remainingMs(deadline, clock);
+  const done = left !== null && left <= 0;
   useEffect(() => {
-    if (deadline === null) return undefined;
+    if (deadline === null || done) return undefined;
     const timer = window.setInterval(() => {
       setTick((count) => count + 1);
     }, DUOS_CLOCK_TICK_MS);
     return () => {
       window.clearInterval(timer);
     };
-  }, [deadline]);
-  return clock === null ? null : remainingMs(deadline, clock);
+  }, [deadline, done]);
+  return left;
 }
 
 /** B38: the round clock beside End turn while a round runs on one. R6224000: R439's last 30 seconds read
@@ -133,7 +152,7 @@ function RoundAlarm({
   waiting: boolean;
   running: boolean;
 }): ReactElement {
-  const left = useRoundLeft(clock);
+  const left = useRoundAlarmLeft(clock);
   const scope = useAlarmScope();
   return (
     <BoardScopeContext.Provider value={scope}>
