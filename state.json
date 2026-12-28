@@ -39015,6 +39015,8 @@
     "9818": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -39022,15 +39024,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9800,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "An opponent's trap that deals damage through a motif stamps data-link-from with the trap controller's HERO instead of the trap, because the motifs take the cause from sourceOf(), which never reads the remembered trap zone.",
+          "evidence": "sourceOf (motifs/build.ts:139-146) tries locateInstance, then falls back to testid.hero(resolving play's player). locateInstance (game/animations.ts:124) skips face-down backrow slots, and a fired trap is face-down in the opponent's view before the burst and gone after it, so it is never located. memory.ts opens a 'cast' hook for the controller on trapFired, so the fallback returns that hero. sourceAnchor (cues.ts:312-327) does check memory.trapZoneOf(sourceId) first and would return the trap's zone, and FxLayer.tsx:318 remembers the events before planning. Affected table entries include traininggrounds-013 Explosive Trap (volley), traininggrounds-014 Explosive Runes (bolt) and vainglorious-114 Scout Trap (bolt). The issue names trap-fired damage as covered, and the plan says the cause includes the trap zone and that the link comes from the sourceAnchor mapping. The trap-chain fixture hides this: its trap c68 is the viewer's own, sent with faceDown:false, so locateInstance finds it. Fix: keep sourceOf for where the shot flies from, but pass hit() a cause resolved per event as sourceAnchor does (card, then remembered trap zone, then remembered caster's hero, else none), in all six motifs. sourceAnchor lives in cues.ts, which imports the motifs, so move it to a shared module to avoid an import cycle. Add a test with an opponent's trapFired primed and its slot face-down.",
+          "severity": "blocking",
+          "where": "apps/web/src/fx/motifs/damage.ts:43"
+        },
+        {
+          "claim": "No unit test covers the callers that pass the cause in (bolt, volley, barrage, lance, nova, scorch, and the Cleave, Trample and counter beats), so dropping the argument from any of them leaves the per-PR tests green.",
+          "evidence": "The new test calls hit() directly with a hand-built cause and never runs a planner. The PINNED motif tests compare only kind@delay strings, and beats.test.ts checks only kinds, delays and counts for Cleave, Trample and counter splats. A search of the fx tests for link assertions finds only cues.test.ts, dom.test.ts, yilesVirus.test.ts and this direct hit() call. Spec 64 is daily only and does not cover most of these planners. Fix: assert the splat's link from planMotif for each of the six damage motifs and from planFx or planBeats for the three beats, including the opponent-trap case above.",
+          "severity": "blocking",
+          "where": "apps/web/src/fx/motifs/motifs.test.ts:171"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-28T06:34:39Z",
+      "queued_at": "2026-12-28T06:50:18Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52241961915",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T06:45:00Z",
       "stop_requested": false,
       "taken_asks": [],
