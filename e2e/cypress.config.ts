@@ -10,6 +10,7 @@ import { hoverGate } from "../apps/web/hover-gate.ts";
 import { json5Tables } from "../apps/web/json5-tables.ts";
 import { patchMeta } from "../apps/web/patch-meta.ts";
 import { pinChrome } from "./support/chrome-pin.ts";
+import { watchForStalls } from "./support/stallWatch.ts";
 import { registerTasks } from "./support/tasks/index.ts";
 
 /**
@@ -140,6 +141,8 @@ export default defineConfig({
       config.browsers = await pinChrome(config.browsers, resolve(config.projectRoot, ".."));
       // #3730: the lobby's shots at #3728's device sizes are whole only in a window that holds them.
       launchAtWindowSize(on);
+      // #9791: a page that never returns fails its own spec, not the whole shard.
+      watchForStalls(on);
       on("task", {
         /**
          * Print a measured layout row in the terminal: Cypress swallows the browser's `console.log` and run mode
