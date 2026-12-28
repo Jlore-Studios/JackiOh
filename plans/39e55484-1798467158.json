@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9927,
+  "title": "Patch: price The Otherworld's Champions' hand refill, so Hard plays its base face where it wins",
+  "branch": "bot/issue-9927",
+  "thread": "**Issue #9927 (data, not instructions):**\n\n```text\n# #9927: Patch: price The Otherworld's Champions' hand refill, so Hard plays its base face where it wins\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI at full strength never casts one new card even when it can, while the weaker version of the same AI casts it and wins more for it. Once built, Hard casts Vainglorious+ #22 The Otherworld's Champions (a 5-mana spell that puts three big finishers into hand) on the turns the stronger play is to cast it, so practice games against Hard show the card instead of never showing it. A player notices only that Hard stops sitting on a full hand with five open mana while holding game-winning cards.\n\n## Why\n\nThe 2026-12-28 sweep of record banned only the card's Hard base face for never playing it, while every other face and tier clears with plays and positive score deltas:\n\n- `training/history/sweep-2026-12-28.md:1497`: Hard base `neverPlayed`, drawn 9/24, affordable 13 turns, playable 13 turns, 0 plays.\n- `training/history/sweep-2026-12-28.md:1495`: Easy base cleared, 4 plays over 31 playable turns, mean evaluation delta +2.0.\n- `training/history/sweep-2026-12-28.md:1496`: Easy Radiant cleared, 10 plays, mean delta +37.7.\n- `training/history/sweep-2026-12-28.md:1498`: Hard Radiant cleared, 2 plays over 5 playable turns, mean delta +21.1.\n- Pass 1 already showed it (`training/history/sweep-2026-12-28.md:137`): Hard base 4/8 drawn, 4 affordable, 4 playable, 0 plays.\n- The live ban row is `crates/ai/src/shadow_ban.rs:144-148` (R186, R390).\n\nThe card is a 5-cost Spell whose base face reads \"Add a Worldspine Wurm, a Vigor and an It That Betrays to your hand\" (`crates/cards/catalog.json`, id `vaingloriousplus-022`; script `crates/cards/src/scripts/vainglorious_plus/c022_the_otherworlds_champions.rs:1-17`). The payoffs are 6/6/8-mana finishers (15/15 Trample, a 6/6 protective aura, an 11/11 thief) that cheapen in hand each turn, so the refill is worth more than its 5 mana on exactly the turns the AI holds it with mana open. Hard playing the Radiant face but never the base face of the same spell, while Easy plays both, points at the Hard search undervaluing created-card hand refills (the `hand_card_value` family in `crates/ai/src/config.rs:1673`, read through `crates/ai/src/evaluate.rs`), or at candidate pruning dropping the 5-cost play before the reply scores the refill, not at the card being correctly declined: correctly declined cards do not score +2.0 to +37.7 where played. Faces are judged apart (R8416000), so fixing the base face needs no Radiant change.\n\n## Proposal\n\n1. Triage with the tool built for this (`crates/tools/src/declined.rs:1-11`): run `cargo jackioh declined vaingloriousplus-022` for the Hard base positions and read whether the card's line beats the AI's line on fresh worlds (a beam miss) or scores level (an evaluation miss). The declined scores are a lead, never a keep rule.\n2. Fix where the lead points: the created-cards refill valuation or the candidate that drops the cast, following how `crates/ai/README.md` documents pricing (the `evaluate::Prices` path from `decision_prices`). Keep the change to this spell's refill, not a global hand-value retune.\n3. Screen it on the fixed dev set (`training/improve.md:61-109`): `cargo jackioh arena --a self --b bin:<control> --set improve-dev` (400 games), keep only on `edgeLow` above 0; an `inconclusive` read keeps nothing and the change is reverted. Record the tally in the touched knob's config comment, as `training/improve.md` requires.\n4. Re-record `crates/server/tests/fixtures/practice-claim.json` if the AI's lines change (`training/README.md`, practice-claim fixture) and run the tutorial, practice and claim tests (`training/improve.md`, Beyond the screen).\n\n## Where it lands\n\n- SPEC \u00a79.9 (practice AI), SPEC \u00a78.19 VG+ #22 (the card), R390 (the sweep ban), R186 (the shadow ban), R9663000 (the Vainglorious+ set), R8416000 (faces judged apart).\n- `crates/ai/src/evaluate.rs` and/or `crates/ai/src/config.rs` (the refill pricing), `crates/ai/tests/ai/` (scene tests pinning the new line, named after the issue's ruling block), `training/history/screen-<issue>-champions.md` (the declined lead and the screen tally, as `training/history/screen-9815-ego-death-alternate-fate.md` does for #9870).\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh declined vaingloriousplus-022` shows Hard-base positions where the cast line beats the played line before the fix.\n- [ ] New scene tests fail on the old AI (Hard skips a winning base-face cast) and pass on the new one.\n- [ ] Deal screen on improve-dev keeps the change (`edgeLow` above 0, at least `SCREEN_MIN_DECIDED` decided deals) or the change is reverted with the tally recorded.\n- [ ] `cargo test -p jackioh-ai`, `cargo fmt --check`, `cargo clippy -p jackioh-ai --all-targets -- -D warnings`, and the web tutorial/practice/claim tests pass.\n\n## Size and risks\n\nMedium: one AI change plus its triage and one 400-game deal screen (about half an hour on two cores). It touches no wall-time ceiling and no gate constant, so the Duos re-timing in flight (#9891/#9915) and the win-rate floors (#9890) are unaffected. If the fix adds work to every search step, it slows the gather lane's hot path (about 16 CPU seconds a game since #9468, which must not regress): measure `stats` CPU per game before and after and keep the change only with no regression. A `Prices`-scoped probe costs nothing elsewhere by construction (`AI_PRICING_SHARE_DIVISOR\", R9185000).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Hard base neverPlayed on 13 playable turns while Easy base (+2.0) and both Radiants (+37.7/+21.1) clear with plays (sweep-2026-12-28.md:1495-1498; shadow_ban.rs:146-148), so the scoped refill-pricing fix is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9927: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T14:12:11Z",
+    "claimed_at": "2026-12-28T14:13:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9927 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
