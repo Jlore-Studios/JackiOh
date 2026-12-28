@@ -12981,8 +12981,8 @@ stinkyscapeplusplus-010: # Wax Rager
       Summon a Wax Rager: 召唤一个狂怒蜡人
       Summon a Radiant Wax Rager: 召唤一个光辉狂怒蜡人
     name: 狂怒蜡人
-    base: 亡语：召唤一个狂怒蜡人。
-    radiant: 亡语：召唤一个光辉狂怒蜡人。
+    base: 亡语：召唤一个狂怒蜡人，除非此牌在本回合由狂怒蜡人的亡语召唤。
+    radiant: 亡语：召唤一个光辉狂怒蜡人，除非此牌在本回合由狂怒蜡人的亡语召唤。
 stinkyscapeplusplus-011: # Snomflake
   flavour: Unique, delicate, and somehow heavier than a cargo crate.
   voice:

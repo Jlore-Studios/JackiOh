@@ -9,9 +9,9 @@ use jackioh_engine::wire::{
     CardType, Enchantment, QuestOpenView, QuestStageState, QuestStageView, QuestView, Rarity,
 };
 
-use super::chinese::type_word;
 use crate::config::TEMPORARY_LAST_COUNT;
 
+use super::language::Tongue;
 use super::tuning::verdict_word;
 use super::types::{
     AnimatedFace, BadgeIcon, DormantFace, FaceTuning, Locale, StarshipFace, StateBadge, StateBadgeKind,
@@ -72,6 +72,10 @@ pub fn quest_progress(quest: &QuestOpenView) -> String {
 
 /// R404: an open quest in words, "Quest: Draw 2 cards (1/2)"; R1854002: with the cost its play must have.
 pub fn quest_words(words: Words, quest: &QuestOpenView) -> String {
+    words.whole(|words| quest_sentence(words, quest))
+}
+
+fn quest_sentence(words: Words, quest: &QuestOpenView) -> String {
     let text = words.say(&quest.text);
     let progress = quest_progress(quest);
     match quest.cost {
@@ -125,13 +129,15 @@ pub fn stage_words(words: Words, stages: &[QuestStageView]) -> String {
     }
     match current_stage(stages) {
         None => String::new(),
-        Some((stage, number)) => stage_title(
-            words,
-            number,
-            stages.len(),
-            &words.say(&stage.name),
-            stage.hear_back,
-        ),
+        Some((stage, number)) => words.whole(|words| {
+            stage_title(
+                words,
+                number,
+                stages.len(),
+                &words.say(&stage.name),
+                stage.hear_back,
+            )
+        }),
     }
 }
 
@@ -151,7 +157,9 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
                 words.say("End of turn: Become a random other Book")
             }
         }
-        Enchantment::Trace { rarity, cost } => trace_words(words, *rarity, *cost, radiant),
+        Enchantment::Trace { rarity, cost } => {
+            words.whole(|words| trace_words(words, *rarity, *cost, radiant))
+        }
         Enchantment::CastOnDiscard => words.say("Cast on Discard"),
         Enchantment::DisenchantDiscount { amount, .. } => words.say_with(
             "Disenchant: The others cost ({amount}) less",
@@ -250,11 +258,7 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
 pub fn animated_words(words: Words, animated: &AnimatedFace, type_: CardType) -> String {
     match animated.home {
         None => {
-            let kind = if words.is_zh_cn() {
-                type_word(type_).to_string()
-            } else {
-                type_.as_str().to_string()
-            };
+            let kind = words.tongue(false).type_word(type_).to_string();
             words.say_with(
                 "Animated: this {type} stands in a unit zone as a Unit",
                 &[("type", kind)],
@@ -278,10 +282,11 @@ pub fn distinct_enchantments(list: &[Enchantment]) -> Vec<&Enchantment> {
 }
 
 pub struct BadgeFacts<'a> {
-    pub words: Words,
+    pub words: Words<'a>,
     pub radiant: bool,
     pub type_: CardType,
-    pub chinese: bool,
+    /// The card's own words (R1301).
+    pub tongue: Tongue<'a>,
     pub brittle: Option<i32>,
     pub temporary: Option<i32>,
     pub quest: Option<&'a QuestView>,
@@ -476,7 +481,7 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
         });
     }
     // R8748000: a card shown in Chinese (R1301) says how it came to be in Chinese to any reader.
-    let words = if facts.chinese {
+    let words = if facts.tongue.is_chinese() {
         Words::new(Locale::ZhCn)
     } else {
         words

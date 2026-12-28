@@ -442,6 +442,12 @@ pub fn validator(call: &str, input_json: &str) -> Result<String, JsError> {
 
 // What a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
 
+/// R9596000: keeps a language that is not compiled in, for the `face` and `game_log` calls in its locale.
+#[wasm_bindgen]
+pub fn load_language(language_json: &str) -> Result<(), JsError> {
+    js(wasm_core::load_language(language_json))
+}
+
 /// One call of the face model: a `FaceCall` as JSON in, a `FaceAnswer` as JSON out.
 #[wasm_bindgen]
 pub fn face(call_json: &str) -> Result<String, JsError> {

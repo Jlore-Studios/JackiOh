@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { useSecondsUntil } from "../auth/cooldown.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { alike, formatNumber, getLocale, t } from "../i18n/i18n.ts";
 import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { pageWake } from "../game/net.ts";
 import { useBubble } from "../game/useBubble.ts";
@@ -142,7 +142,7 @@ function YourDeckRow({ deck, isPick }: { deck: SeriesView["you"]["decks"][number
         onClick={isPick ? toggle : undefined}
       >
         <span className="series-deck__name">{deck.name}</span>
-        <span className="series-deck__standing">{deck.won ? t("won · locked") : isPick ? t("your pick") : deckStanding(deck).toLowerCase()}</span>
+        <span className="series-deck__standing">{deck.won ? t("won · locked") : isPick ? t("your pick") : deckStanding(deck).toLocaleLowerCase(getLocale())}</span>
       </li>
       {isPick && at !== null
         ? createPortal(
@@ -454,19 +454,22 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                   {t("Games")}
                 </h2>
                 <ol className="series-history">
-                  {view.games.map((game) => (
-                    <li key={game.gameNo} data-testid={seriesTestid.game(game.gameNo)} data-result={game.result ?? "pending"}>
-                      {t("Game {game}: {deck} vs their deck {theirs} —", {
+                  {view.games.map((game) => {
+                    const [played = "", result = "", first = ""] = alike(
+                      t("Game {game}: {deck} vs their deck {theirs} —", {
                         game: formatNumber(game.gameNo),
                         deck: deckName(game.yourSlot),
                         theirs: formatNumber(game.opponentSlot + 1),
-                      })}{" "}
-                      <span className="series-history__result">
-                        {game.result === null ? t("in progress") : t(GAME_RESULT_WORD[game.result])}
-                      </span>{" "}
-                      · {game.youWentFirst ? t("you went first") : t("they went first")}
-                    </li>
-                  ))}
+                      }),
+                      game.result === null ? t("in progress") : t(GAME_RESULT_WORD[game.result]),
+                      game.youWentFirst ? t("you went first") : t("they went first"),
+                    );
+                    return (
+                      <li key={game.gameNo} data-testid={seriesTestid.game(game.gameNo)} data-result={game.result ?? "pending"}>
+                        {played} <span className="series-history__result">{result}</span> · {first}
+                      </li>
+                    );
+                  })}
                 </ol>
               </section>
             )}

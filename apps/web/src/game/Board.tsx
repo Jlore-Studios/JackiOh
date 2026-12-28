@@ -196,6 +196,17 @@ function ManaTray({
   // R5389000: the hindered crystals' glints make one claim on the shared loop budget; with none claimed they hold still
   // (fx.css), so a mark the effects layer lays before the view reaches the tray waits for it.
   const glinting = useLoopMotion(hindered > 0, REST_LOOP_RANK, hindered, `hindered:${String(hindered)}`);
+  // R1224, R5389000: the tray's own label names the locked instalment count and the hindered
+  // count after the base, joined as a phrase list in the reader's language (#6937, reader's digits).
+  // R3548004: infinite mana reads one state — the base alone, with no crystal row beside it.
+  const title =
+    infinite === true
+      ? t("Mana: infinite")
+      : [
+          t("Mana {current}/{max}", { current: formatNumber(mana.current), max: formatNumber(mana.max) }),
+          ...(locked > 0 ? [t("{count} locked", { count: formatNumber(locked) })] : []),
+          ...(hindered > 0 ? [t("{count} hindered", { count: formatNumber(hindered) })] : []),
+        ].join(listSeparator());
   return (
     <span
       className="mana"
@@ -206,8 +217,9 @@ function ManaTray({
       data-animating={animating?.get(testId)}
       // R3548004: infinite mana reads infinity, at no number.
       data-infinite={infinite === true ? "true" : undefined}
-      title={infinite === true ? t("Mana: infinite") : t("Mana {current}/{max}", { current: formatNumber(mana.current), max: formatNumber(mana.max) })}
+      title={title}
     >
+      {infinite !== true && (
       <span className="crystals">
         {Array.from({ length: crystals }, (_unused, index) => (
           // `.mana-crystal` is the class the M5-T4 acceptance row and e2e read; `.crystal` is the
@@ -220,6 +232,7 @@ function ManaTray({
           />
         ))}
       </span>
+      )}
       <span className="mana-text">
         {infinite === true ? "∞" : `${formatNumber(mana.current)}/${formatNumber(mana.max)}`}
       </span>
