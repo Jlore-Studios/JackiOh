@@ -3381,6 +3381,13 @@
     "10059": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T22:33:38Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: two-file web-client try/catch plus one test, no engine rules, AI, cross-crate design, migration, or bulk scope."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
