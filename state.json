@@ -37568,6 +37568,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9786": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T03:25:00Z",
+      "issue": 9781,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
