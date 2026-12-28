@@ -43445,6 +43445,13 @@
     "9931": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T14:34:36Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no line of the rule holds: alert 1206 looks like a false positive, so no code changes and a person dismisses it"
+      },
       "kind": "build",
       "live": "building",
       "owner": "claude-7",
