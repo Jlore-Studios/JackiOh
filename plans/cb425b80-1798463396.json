@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9918,
+  "title": "Patch: split the card-faces and card-diorama component specs so the daily component shards pack evenly",
+  "branch": "bot/issue-9918",
+  "thread": "**Issue #9918 (data, not instructions):**\n\n```text\n# #9918: Patch: split the card-faces and card-diorama component specs so the daily component shards pack evenly\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo browser checks sweep every card in the game: one measures that each card's face fits its boxes, the other that each Mythic's moving diorama turns correctly. Each takes on the order of ten minutes, and both grow every time new cards ship. The nightly run spreads component checks over four machines, but it can only hand out whole files, so one machine always swallows each sweep whole. Splitting each sweep into two or three smaller checks over disjoint parts of the card list changes nothing they verify; the four machines simply share the work more evenly and the nightly run finishes sooner.\n\n## Why\n\n- `e2e/scripts/shard-specs.mjs` times `card-faces.cy.tsx` at 793 s (ranging 519-886 s across the sampled runs) and `card-diorama.cy.tsx` at 629 s (558-692 s): the two heaviest component specs by far, against 294 s for the next one.\n- Sharding (`shardSpecs`) deals whole spec files longest-first, so neither file can ever split across shards; `scripts/super-limits.toml` records 4 component shards whose slowest shard's median is 17m58s, with one of the last ten sampled runs past 25 minutes.\n- Both specs sweep the whole catalog (`Object.values(CATALOG)` in `card-faces.cy.tsx`, every Mythic diorama in `card-diorama.cy.tsx`), so every set release makes them slower; the suite has grown from 78 component specs when sharding was measured (#3744) to 106 today.\n- Each already exceeds `COMPONENT_CHANGED_BUDGET_S` (180 s), so neither runs on a pull request today; this changes daily packing only, not per-PR selection.\n- Precedent: #5491 found the whole catalog in one document ran past the 40-minute timeout (hence today's 150-face mounts), and #9391 already split this spec's per-PR checks out into `card-faces-board.cy.tsx`, leaving the whole-catalog sweep daily-only.\n\n## Proposal\n\n- Split `card-faces.cy.tsx` into two or three specs over disjoint catalog partitions (for example halves of the set list), keeping the shared helpers in `e2e/support` (`artPages.tsx`, `layout.ts`) as #8493 requires; do the same for `card-diorama.cy.tsx` (for example Mythics by set).\n- Keep each file's header contract (the B15/R1017002/R3350000 assertions quoted verbatim) and daily-only character.\n- List the new files in `e2e/scripts/spec-map.json` with the same path lists, which `apps/web/src/net/e2e-smoke-selection.test.ts` enforces.\n\n## Where it lands\n\n- `e2e/cypress/component/card-faces*.cy.tsx`, `e2e/cypress/component/card-diorama*.cy.tsx`, `e2e/support/` (shared helpers only) and `e2e/scripts/spec-map.json`. No engine, client, spec or workflow changes.\n\n## Acceptance criteria\n\n- [ ] Every new part passes the component run, and the new-specs CI runs play each three times green (#6014).\n- [ ] `apps/web/src/net/e2e-smoke-selection.test.ts` passes with the new specs mapped.\n- [ ] No new part runs in `e2e component (changed)` for a card pull request (each still exceeds the 180 s budget), matching today.\n- [ ] The next `refresh-weights.mjs` report shows the slowest component shard median at or below today's 17m58s.\n\n## Size and risks\n\n- Medium: two spec splits plus spec-map entries; no production code and no CI workflow changes.\n- Until the next weights refresh the new files count `DEFAULT_COMPONENT_WEIGHT`, so shards may pack heavier than measured for a few daily runs; unlisted specs living with defaults is existing practice (specs 63/65/66/68 today), and the 40-minute timeout still bounds every shard. Per-file Cypress startup adds seconds per new file, against minutes saved on the slowest shard.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed card-faces.cy.tsx (793s) and card-diorama.cy.tsx (629s) are the heaviest component specs and shardSpecs deals whole files longest-first (e2e/scripts/shard-specs.mjs:83-115), so splitting them evens the daily shards, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9918: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T13:09:28Z",
+    "claimed_at": "2026-12-28T13:10:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9918 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
