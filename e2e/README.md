@@ -407,8 +407,12 @@ R5390000: the spec's loop phase keeps its injected busy loop on after its window
 director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
 
+The `input` phase ends on `cy.replayCheck`, which folds its game with `target/release/jackioh`, so the
+command builds that binary before the client, into the repository root's `target/` even where
+`CARGO_TARGET_DIR` names another directory: the specs read it nowhere else.
+
 ```
-pnpm --dir e2e probe:frames                 # build the e2e client, serve it on :4173, run spec 50
+pnpm --dir e2e probe:frames                 # build jackioh and the e2e client, serve it on :4173, run spec 50
 PORT=<port> pnpm --dir e2e probe:frames      # the same on another port (default :4173), so two probes can run side by side
 pnpm --dir e2e probe:frames -- --json       # the same report as one JSON object per phase
 ```
