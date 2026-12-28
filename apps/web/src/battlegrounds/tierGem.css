@@ -58,7 +58,6 @@
     position: relative;
     padding-top: 0.12em;
     color: var(--pal-brass-950);
-    font-size: max(0.92em, var(--card-floor-cost));
     font-weight: var(--weight-black);
     line-height: 1;
     opacity: 1;
