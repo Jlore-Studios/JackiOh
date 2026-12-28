@@ -1012,6 +1012,19 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::board::get_leaderboard),
     ),
+    // R9259003, R9259004
+    (
+        "GET",
+        "/api/battlegrounds/stats",
+        AuthLevel::None,
+        h!(crate::battlegrounds::stats::get_stats),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/me/stats",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::stats::get_my_stats),
+    ),
     // R9262001
     (
         "GET",

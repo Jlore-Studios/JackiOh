@@ -7,6 +7,7 @@
 
 import { useSyncExternalStore } from "react";
 import { getStored, getStoredRaw, removeStored, setStored } from "../net/storage.ts";
+import { importOrFetch } from "./importOrFetch.ts";
 
 export type PluralEntry = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
@@ -23,6 +24,12 @@ type LocaleSpec = {
   day: Intl.DateTimeFormatOptions;
 };
 
+/** R9564000: asked for again by its address once its `import()` has failed; the glob keeps `?url` from the scripts run under `tsx`. */
+const chineseDictionary = importOrFetch<Dictionary>(
+  async () => (await import("./zh-CN.json", { with: { type: "json" } })).default,
+  () => import.meta.glob<string>("./zh-CN.json", { query: "?url", import: "default", eager: true })["./zh-CN.json"] ?? "",
+);
+
 /** Every language the client reads, in the order the button cycles them. */
 export const LOCALES = {
   en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" } },
@@ -33,10 +40,10 @@ export const LOCALES = {
     // `i18n ↔ chinese` acyclic (`chinese.ts` value-imports `getLocale`/`isZhCn` from here).
     load: async () => {
       const [dictionary] = await Promise.all([
-        import("./zh-CN.json", { with: { type: "json" } }),
+        chineseDictionary(),
         import("../cards/chinese.ts").then((mod) => mod.loadCardTables()),
       ]);
-      return dictionary.default;
+      return dictionary;
     },
     day: { year: "numeric", month: "long", day: "numeric" },
   },
@@ -86,6 +93,8 @@ function stateFor(locale: Locale, dictionary: Dictionary): State {
 
 let state: State = stateFor(DEFAULT_LOCALE, {});
 let latest = 0;
+/** R9564000: the language a start asked for, until it is in force or anything is chosen, here or in another tab. */
+let owed: Locale | null = null;
 const listeners = new Set<() => void>();
 /** Whether this boot found the device settled (R1916000); a language change clears it. */
 let settled = false;
@@ -281,6 +290,8 @@ function onLocaleStorage(event: StorageEvent): void {
   if (typeof event.key === "string" && event.key !== LOCALE_STORAGE_KEY) return;
   const stored = readStored();
   if (stored === null) return;
+  // R9564000: a choice ends a failed start's tries, one that names the language already shown too.
+  endStartTries();
   // Already in force, or already loading it: no second load. Storage now holding the language in
   // force means storage and memory agree again (R6984000), so a refused persist is owed no more.
   if (stored === (localeSwitch.switching ?? state.locale)) {
@@ -291,10 +302,10 @@ function onLocaleStorage(event: StorageEvent): void {
     return;
   }
   // `remember=false`: no persist, no visits restart, so the settled-visits count stays in the
-  // tab where the change was made (R1916000). `deadline=true` reuses the timed loader, the busy
+  // tab where the change was made (R1916000). The `"switch"` wait reuses the timed loader, the busy
   // state and the failed state, and `latest` lets a later choice win. Never `setLocale` here:
   // it would write the key and restart the visits.
-  void apply(stored, false, true).then((adopted) => {
+  void apply(stored, false, "switch").then((adopted) => {
     // A failed load keeps the old language and leaves the flag alone; a success means storage
     // and memory agree again (R6984000), so nothing refused is owed to storage.
     if (adopted !== stored || !localeUnsaved) return;
@@ -441,24 +452,27 @@ function loadWithin(locale: Locale): Promise<Dictionary> {
 }
 
 /**
- * Loads `locale` and makes it the language. A `deadline` (the language switch, R7681000) marks the switch busy
- * and gives up at `LOCALE_LOAD_TIMEOUT_MS`; boot and reset wait as long as the load takes, as they have no
- * language to keep.
+ * How a load is waited for. A start waits as long as it takes and says nothing; a switch is busy, gives up at
+ * `LOCALE_LOAD_TIMEOUT_MS` and says so (R7681000); a later try of a failed start gives up then too, and is silent (R9564000).
  */
-async function apply(locale: Locale, remember: boolean, deadline: boolean): Promise<Locale> {
+type Wait = "start" | "switch" | "try";
+
+/** Loads `locale` and makes it the language. */
+async function apply(locale: Locale, remember: boolean, wait: Wait): Promise<Locale> {
   const mine = ++latest;
-  setSwitch(deadline ? { switching: locale, failed: null } : IDLE_SWITCH);
+  setSwitch(wait === "switch" ? { switching: locale, failed: null } : IDLE_SWITCH);
   let dictionary: Dictionary;
   try {
-    dictionary = await (deadline ? loadWithin(locale) : LOCALES[locale].load());
+    dictionary = await (wait === "start" ? LOCALES[locale].load() : loadWithin(locale));
   } catch {
-    // The dictionary's chunk did not arrive (offline, or too late): the language stays as it was, and says so.
-    if (deadline && mine === latest) setSwitch({ switching: null, failed: locale });
+    // The dictionary's chunk did not arrive (offline, or too late): the language stays as it was, and a switch says so.
+    if (wait === "switch" && mine === latest) setSwitch({ switching: null, failed: locale });
     return state.locale;
   }
-  // A later choice made while this one loaded has the last word.
-  if (mine !== latest) return state.locale;
+  // A later choice made while this one loaded has the last word: for a try, one that named the language already shown too.
+  if (mine !== latest || (wait === "try" && owed !== locale)) return state.locale;
   state = stateFor(locale, dictionary);
+  owed = null;
   if (remember) {
     persist(locale);
     restartLocaleVisits();
@@ -473,32 +487,64 @@ async function apply(locale: Locale, remember: boolean, deadline: boolean): Prom
   return locale;
 }
 
-/** Resolves to the language now in force: `locale` when the switch happened, else the one kept (R7681000). */
-export function setLocale(locale: Locale): Promise<Locale> {
-  return apply(locale, true, true);
+/** R9564000: a choice was made, so the start's language is owed no more; the subscribers hear of it. */
+function endStartTries(): void {
+  if (owed === null) return;
+  owed = null;
+  notify();
+}
+
+/** R9564000: whether the start's language has still not arrived and nothing has been chosen since. */
+export function isStartLocaleOwed(): boolean {
+  return owed !== null;
 }
 
 /**
- * Before the first render: the address's language (R9232000, never saved), else the device's choice, else the best
- * match of `navigator.languages`, else English; resolves once the dictionary is in.
+ * R9564000: one silent try for a start's language that did not load: nothing is written, the visit count stays
+ * and no switch is busy or failed. It asks for nothing once anything has been chosen.
  */
-export function initLocale(address?: Locale): Promise<Locale> {
+export async function retryStartLocale(): Promise<void> {
+  if (owed !== null) await apply(owed, false, "try");
+}
+
+/** Resolves to the language now in force: `locale` when the switch happened, else the one kept (R7681000). */
+export function setLocale(locale: Locale): Promise<Locale> {
+  endStartTries();
+  return apply(locale, true, "switch");
+}
+
+/** The device's choice, else the best match of `navigator.languages`, else English. */
+function deviceLocale(): Locale {
   let languages: readonly string[] = [];
   try {
     languages = navigator.languages.length > 0 ? navigator.languages : [navigator.language];
   } catch {
     // No navigator: English.
   }
-  return apply(address ?? readStored() ?? bestLocale(languages), false, false);
+  return readStored() ?? bestLocale(languages);
 }
 
-/** Forgets this device's choice, back to what a first visit picks, and starts the count again (R1916000): the settings panel's reset. */
+/**
+ * Before the first render: the address's language (R9232000, never saved), else `deviceLocale()`; resolves once the
+ * dictionary is in, or has failed to load, which leaves it owed (R9564000).
+ */
+export function initLocale(address?: Locale): Promise<Locale> {
+  const locale = address ?? deviceLocale();
+  owed = locale;
+  return apply(locale, false, "start");
+}
+
+/**
+ * Forgets this device's choice, back to what a first visit picks, and starts the count again (R1916000): the settings
+ * panel's reset. A choice, so a load of it that fails is not tried again (R9564000).
+ */
 export function resetLocale(): Promise<Locale> {
   removeStored(LOCALE_STORAGE_KEY);
   // R6984000: the reset drops the pending choice too, so nothing refused is owed to storage.
   localeUnsaved = false;
   restartLocaleVisits();
-  return initLocale();
+  endStartTries();
+  return apply(deviceLocale(), false, "start");
 }
 
 export function nextLocale(locale: Locale): Locale {
@@ -604,6 +650,8 @@ export function seenTranslationCountForTests(): number {
 }
 
 export function resetLocaleForTests(): void {
+  // Releases a boot's tries, timer and wake, before its subscriber is dropped.
+  endStartTries();
   latest++;
   localeSwitch = IDLE_SWITCH;
   state = stateFor(DEFAULT_LOCALE, {});

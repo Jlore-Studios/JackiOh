@@ -42,6 +42,9 @@ const COPIED: &str = "copied from Supabase: ";
 /// The one table outside `public` that is copied. The others in `app` are each database's own.
 const SETTINGS: &str = "app.settings";
 
+/// In staging's Supabase alone, made there by hand: the row a ping kept so that the project was not paused.
+const KEEPALIVE: &str = "public.keepalive";
+
 /// What Amplify's half of the accounts keeps, emptied with the rest.
 const ACCOUNT_TABLES: [&str; 3] = ["app.auth_users", "app.second_factors", "app.session_proofs"];
 
@@ -281,7 +284,8 @@ async fn copy_rows(
     ids: &IndexMap<String, String>,
 ) -> anyhow::Result<u64> {
     let shape_here = shape(target).await?;
-    let shape_there = shape(source).await?;
+    let mut shape_there = shape(source).await?;
+    shape_there.shift_remove(KEEPALIVE);
     if let Some(table) = shape_here
         .keys()
         .chain(shape_there.keys())
@@ -370,6 +374,8 @@ async fn copy_rows(
 /// statistics stay, without them. An unfinished game of theirs goes. A kept account can play at once.
 async fn leave_the_rest(target: &mut Transaction<'_, Postgres>, accounts: &[Account]) -> anyhow::Result<()> {
     let kept: Vec<&str> = accounts.iter().map(|account| account.id.as_str()).collect();
+    // An unfinished game takes its moves with it, which only this lets out of their append-only table.
+    run_sql(target, "set local jackioh.retention_purge = 'on'").await?;
     for sql in [
         "delete from public.matches m using public.profiles p
           where m.status <> 'over' and p.id in (m.p1_profile_id, m.p2_profile_id)
@@ -392,7 +398,7 @@ async fn leave_the_rest(target: &mut Transaction<'_, Postgres>, accounts: &[Acco
             .await
             .map_err(failed)?;
     }
-    Ok(())
+    run_sql(target, "set local jackioh.retention_purge = 'off'").await
 }
 
 async fn counts(tx: &mut Transaction<'_, Postgres>, sql: &str) -> anyhow::Result<IndexMap<String, i64>> {

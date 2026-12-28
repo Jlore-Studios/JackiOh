@@ -231,14 +231,18 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - A page of its own, `/battlegrounds/stats`, public: heroes, Units, backrow, tavern spells, augments and tribes, each with its average
   place, top 4 rate, 1st rate, pick rate when offered and games counted, by patch. A row with too few games says so and shows no rate.
-- And yours: your places, average place, top 4 rate, best heroes and last games.
+  Filtered by patch, tier and tribe.
+- And yours: your average place, top 4 rate, 1sts, best heroes and last games, each with its place, hero, last warband, augments and rating
+  change.
 - **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
-- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. No game keeps its full record past 7 days.
+- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. What the page
+  shows of them moves only every so many games and seats, so it never tells which seats of a game were bots'. No game keeps its full record past 7 days.
+- On the server (§18.14, R9259000 to R9259005): `GET /api/battlegrounds/stats` and `GET /api/battlegrounds/me/stats`.
 
 ## BG15. Rewards
 
 A ranked game pays its place: 1st to 4th the ladder's win, 5th to 8th its loss, inside the shared daily cap. XP is by rounds lived, never by
-actions, since the shop's actions are free to repeat. Custom lobbies pay nothing. No quest moves in Battlegrounds yet.
+actions, since the shop's actions are free to repeat. Custom lobbies pay nothing. No quest moves in Battlegrounds yet (R9259002).
 
 ## BG16. Where it lives
 

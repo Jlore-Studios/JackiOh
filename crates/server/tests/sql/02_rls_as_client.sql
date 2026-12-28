@@ -405,7 +405,9 @@ begin
                            'puzzle_profiles', 'rush_runs', 'rush_battles', 'rush_battle_challenges',
                            'battlegrounds_games', 'battlegrounds_seats',
                            'battlegrounds_lobbies', 'battlegrounds_lobby_seats',
-                           'battlegrounds_ratings', 'battlegrounds_tickets'] loop
+                           'battlegrounds_ratings', 'battlegrounds_tickets', 'battlegrounds_card_totals',
+                           'battlegrounds_histories', 'battlegrounds_player_heroes',
+                           'battlegrounds_published_stats'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -433,6 +435,9 @@ declare
   -- `battlegrounds_games` (0132, #9256) holds a live lobby's every hand, and `battlegrounds_seats` who is a bot.
   -- `battlegrounds_lobbies` and `battlegrounds_lobby_seats` (0133, #9258): a custom lobby's code and who is in it.
   -- `battlegrounds_ratings` and `battlegrounds_tickets` (0137, #9257): unrounded ratings, and who waits.
+  -- `battlegrounds_card_totals`, `battlegrounds_published_stats`, `battlegrounds_histories` and
+  -- `battlegrounds_player_heroes` (0139, #9259): the public totals before they are published, which would tell a
+  -- bot's seat, and each person's own games.
   -- `practice_seeds` (0047, #1303): the seeds a practice claim pays on, and each game's setup.
   -- `game_record_batches` (0060, R1976000): the files folded as totals only, which the server alone
   -- claims. `game_totals` (0063, R1994000): each patch's whole games, folded as the totals are, which
@@ -473,7 +478,9 @@ declare
                            'puzzle_profiles', 'rush_runs', 'rush_battles', 'rush_battle_challenges',
                            'battlegrounds_games', 'battlegrounds_seats',
                            'battlegrounds_lobbies', 'battlegrounds_lobby_seats',
-                           'battlegrounds_ratings', 'battlegrounds_tickets'];
+                           'battlegrounds_ratings', 'battlegrounds_tickets', 'battlegrounds_card_totals',
+                           'battlegrounds_histories', 'battlegrounds_player_heroes',
+                           'battlegrounds_published_stats'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

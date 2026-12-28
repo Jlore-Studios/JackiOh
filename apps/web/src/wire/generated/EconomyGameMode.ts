@@ -3,4 +3,4 @@
 /**
  * Which kind of game finished (SPEC §14.8).
  */
-export type EconomyGameMode = "ladder" | "practice" | "unranked" | "conquest" | "coop";
+export type EconomyGameMode = "ladder" | "practice" | "unranked" | "conquest" | "coop" | "battlegrounds";

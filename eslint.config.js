@@ -159,6 +159,15 @@ export default defineConfig(
             "No new Function: a player's text must never become code (#4016).",
         },
         {
+          // #9591: a browser with no regex lookbehind (Safari and iOS before 16.4) cannot parse the file holding one,
+          // and the whole bundle stops there.
+          selector:
+            "Literal[regex.pattern=/\\(\\?<[=!]/], " +
+            ":matches(NewExpression, CallExpression)[callee.name='RegExp'] > Literal[value=/\\(\\?<[=!]/]:first-child",
+          message:
+            "No regex lookbehind: a browser without it cannot read the file at all. Match what comes before, and keep it in the replacement (#9591).",
+        },
+        {
           // #6399: a language switch redraws the client and remounts nothing, so a sentence translated into state stays
           // in the old language. Matches `t()` as a setter's or `useState`'s argument, a branch of a `?:`, `&&` or `||`
           // argument, and an updater's or lazy initializer's arrow body; a closure that translates later is left alone.
