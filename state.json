@@ -70579,7 +70579,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9976": {
+        "at": "2026-12-28T15:13:14Z",
+        "why": "Confirmed: spec-map.json has no crates/run row (only crates/server/src/battlegrounds/:837), SMOKE is six specs (shard-specs.mjs:43) while ci-scope.sh:418 already boots e2e, so run-mode content changes test nothing they touch; seven rows route existing specs within the 120s spill budget."
+      }
+    },
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
