@@ -411,3 +411,65 @@ mod r449_r213_by_tag_plays_made_radiant_at_step_3_classic_plus_c68_organic_produ
         );
     }
 }
+
+mod r9067000_radiant_plays_makes_each_play_radiant_at_step_3_vainglorious_190 {
+    use super::*;
+
+    /// p1 holds the modifier Radiant Midas's Touch leaves.
+    fn midas(seed: &str) -> GameState {
+        let mut state = game(seed);
+        state.players[P1].mods.push(json_as(json!({
+            "id": "m-midas",
+            "expiry": { "until": "never" },
+            "kind": "radiantPlays",
+        })));
+        state
+    }
+
+    fn cued(events: &[GameEvent]) -> Vec<Value> {
+        pluck(&events_json(events, "radiantSet"), "instanceId")
+    }
+
+    #[test]
+    fn r9067000_each_play_is_radiant_and_a_card_already_radiant_is_not_cued_again() {
+        let mut state = midas("r9067000-plays");
+        let held = state.players[P1].mods.clone();
+        for (radiant, lane) in [(false, 1), (true, 2), (false, 3)] {
+            let pear = one(&mut state, P1, &PA.pear.id, radiant);
+            assert!(play_choices::resolving_face(&state, P1, &pear, 1).radiant);
+            let played = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": pear.id }));
+            let wanted: Vec<Value> = if radiant { Vec::new() } else { vec![json!(pear.id)] };
+            assert_eq!(cued(&played.events), wanted);
+            state = played.state;
+            assert_eq!(
+                zones::card_at(&state, slot(P1, Row::Units, lane)).map(|card| card.radiant),
+                Some(true)
+            );
+        }
+        assert_eq!(state.players[P1].mods, held, "no play spends it");
+    }
+
+    #[test]
+    fn r9067000_r177_a_trap_is_cued_on_either_face() {
+        for radiant in [false, true] {
+            let mut state = midas("r9067000-trap");
+            let trap = one(&mut state, P1, &PA.hidden_trap.id, radiant);
+            let played = reduce_ok(&state, P1, json!({ "type": "play", "instanceId": trap.id }));
+            assert_eq!(cued(&played.events), vec![json!(trap.id)], "Radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r9067000_a_cast_and_the_opponents_play_keep_their_faces() {
+        let mut state = midas("r9067000-cast");
+        let cast = new_instance(&mut state, &PA.pear.id, P1, Zone::Hand { player: P1 });
+        let events = cast_and_settle(&mut state, &cast);
+        assert_eq!(cued(&events), Vec::<Value>::new());
+        assert_eq!(
+            zones::card_at(&state, slot(P1, Row::Units, 1)).map(|card| card.radiant),
+            Some(false)
+        );
+        let theirs = one(&mut state, P2, &PA.pear.id, false);
+        assert!(!play_choices::resolving_face(&state, P2, &theirs, 1).radiant);
+    }
+}

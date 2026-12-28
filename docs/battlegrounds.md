@@ -99,7 +99,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
 - Going up a tier costs 1 less for each round you wait. Tier 6 is the top. Players read "tier up", never "upgrade", which is the old word for Buff (R1320).
 - **One pool.** The whole lobby draws Units from the same copies, whatever its size. Sold Units go back, a
-  Radiant copy as three; a dead player's Units go back too. Spells and backrow cards are not limited.
+  Radiant copy as the copies it took from the pool (a Created one took none); a dead player's Units go back too. Spells and backrow cards are not limited.
 - Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between
   lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
 
@@ -116,9 +116,10 @@ The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battleg
   keywords: both are read from the card, so a card reworded in the card game is reworded here. A copy fails a test.
 - **A Cry** happens when the Unit is played from hand in the shop, never in combat, and is written as shop rules.
 - **Tribes.** Five, all in every game, plus tribeless Units: see the content files for the lists.
-- **Radiant copies.** Three copies of a Unit across your hand and board fuse at once into its Radiant copy: twice
-  the entry's stats, plus every lasting buff the three had, on its Radiant face. Playing it finds a Unit: pick 1
-  of 3 from the tier above yours (6 at most), fixed when the copy was made. Radiant copies never fuse again.
+- **Radiant copies.** Three copies of a Unit across your hand and board, Created ones and tokens too, fuse at once
+  into its Radiant copy: twice the entry's stats, plus every lasting buff the three had, on its Radiant face.
+  Playing it finds a Unit: pick 1 of 3 from the tier above yours (6 at most), fixed when the copy was made.
+  Radiant copies never fuse again.
 
 **Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
 `bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
@@ -210,6 +211,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - It reads what `bg_view` gives its seat and nothing more, so it knows what a person there would.
 - Five strengths, 1 to 5: one policy with less noise and more care as it rises, never other rules. `cargo jackioh battlegrounds sim` plays lobbies of bots and
   reports places by strength, hero, augment and Unit, which is how the numbers are tuned.
+- The report opens with the cards and comps that place better or worse than chance explains, each held against seats of the same strength, tavern tier and round (#9955).
+  `--save` keeps a run's games and `cargo jackioh battlegrounds add` reports several as one. A card the bots play badly looks weak there, so a weak row is a question before it is a finding.
 - A person who leaves is played by a bot of middle strength (3) from the next shop on; their place still counts as theirs.
 
 ## BG12. Ranked, the rating and the leaderboard
