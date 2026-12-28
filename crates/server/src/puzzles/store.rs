@@ -192,6 +192,18 @@ impl Tx<'_> {
         puzzles_dispatch!(self, rush_candidates(profile_id))
     }
 
+    /// R8358000: `rush_candidates` in the rating bucket or buckets at the least distance from `aim`
+    /// (at most two: an aim on a bucket's lowest rating is as near the bucket below), `dealt` left
+    /// out, still by id. What `pick` chooses from; battles deal a hundred at once and keep the full list.
+    pub async fn rush_candidates_near(
+        &mut self,
+        profile_id: &str,
+        aim: i32,
+        dealt: &[String],
+    ) -> StoreResult<Vec<RushCandidate>> {
+        puzzles_dispatch!(self, rush_candidates_near(profile_id, aim, dealt))
+    }
+
     /// R8358001, R8359001: a new run; an error when the account holds another open solo one, or, for a battle's
     /// run, another open battle one.
     pub async fn rush_insert(&mut self, run: &RushRun) -> StoreResult<()> {
@@ -300,7 +312,7 @@ fn bucket_count(low: i32, high: i32, width: i32) -> usize {
 
 mod pg {
     use jackioh_engine::wire::Action;
-    use jackioh_run::puzzle::{PuzzleSolution, Tier};
+    use jackioh_run::puzzle::{PuzzleSolution, Tier, band};
     use jackioh_shared::ranked::glicko2::Glicko;
     use sqlx::postgres::PgRow;
     use sqlx::types::Json;
@@ -314,6 +326,7 @@ mod pg {
         RushBests, TierCounts, tier_of, tier_text,
     };
     use super::{bucket_count, bucket_of};
+    use crate::config::PUZZLE_POOL_BUCKET_WIDTH;
     use crate::db::pg::{PgTx, json, run_as, uuid_text};
     use crate::db::store::StoreError;
     use crate::username::render_username;
@@ -948,6 +961,16 @@ mod pg {
         Ok(done.rows_affected())
     }
 
+    fn candidate_of(row: &PgRow) -> Result<RushCandidate, StoreError> {
+        let tier: String = row.try_get("tier")?;
+        Ok(RushCandidate {
+            id: row.try_get("id")?,
+            tier: tier_of(&tier).ok_or_else(|| bad("tier", &tier))?,
+            rating: row.try_get("rating")?,
+            attempted: row.try_get("attempted")?,
+        })
+    }
+
     pub async fn rush_candidates(
         t: &mut PgTx<'_>,
         profile_id: &str,
@@ -965,17 +988,47 @@ mod pg {
         .bind(profile_id)
         .fetch_all(&mut **t)
         .await?;
-        rows.iter()
-            .map(|row| {
-                let tier: String = row.try_get("tier")?;
-                Ok(RushCandidate {
-                    id: row.try_get("id")?,
-                    tier: tier_of(&tier).ok_or_else(|| bad("tier", &tier))?,
-                    rating: row.try_get("rating")?,
-                    attempted: row.try_get("attempted")?,
-                })
-            })
-            .collect()
+        rows.iter().map(candidate_of).collect()
+    }
+
+    /// R8358000: `rush_candidates` in the bucket or buckets at the least distance from `aim`
+    /// (`rush::rush_bucket`, `rush::rush_bucket_distance`), `dealt` left out, still by id: one statement,
+    /// so `pick` costs no more round trips. An empty `dealt` excludes nothing (`<> all` of no ids).
+    pub async fn rush_candidates_near(
+        t: &mut PgTx<'_>,
+        profile_id: &str,
+        aim: i32,
+        dealt: &[String],
+    ) -> Result<Vec<RushCandidate>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "with filtered as (
+                select p.id, p.tier, p.rating, a.puzzle_id is not null as attempted,
+                       floor((p.rating - $3) / $4) as bucket
+                  from public.puzzles p
+                  left join (select puzzle_id, bool_or(solution_seen) as seen
+                               from public.puzzle_attempts where profile_id = $1::uuid group by puzzle_id) a
+                    on a.puzzle_id = p.id
+                 where p.kind = 'generated' and p.retired_at is null and not coalesce(a.seen, false)
+                   and p.id <> all($5::text[])
+             ),
+             distances as (
+                select id, tier, rating, attempted,
+                       greatest($2 - ($3 + bucket * $4 + $4), ($3 + bucket * $4) - $2, 0::float8) as distance
+                  from filtered
+             )
+             select id, tier, rating, attempted from distances
+              where distance = (select min(distance) from distances)
+              order by id collate \"C\"",
+        )
+        .bind(profile_id)
+        .bind(f64::from(aim))
+        .bind(f64::from(band(Tier::Easy).0))
+        .bind(f64::from(PUZZLE_POOL_BUCKET_WIDTH))
+        .bind(dealt)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(candidate_of).collect()
     }
 
     macro_rules! rush_select {
@@ -1342,7 +1395,7 @@ mod fake {
 
     use super::super::battles::{Battle, BattleChallenge};
     use super::super::boards::{BoardCursor, BoardKey, Listed, Standing};
-    use super::super::rush::{RushCandidate, RushRun};
+    use super::super::rush::{RushCandidate, RushRun, rush_bucket, rush_bucket_distance};
     use super::super::{
         AttemptMode, AttemptRow, DailyAttempt, PickQuery, Prior, PuzzleKind, PuzzleProfile, PuzzleRow,
         TierCounts,
@@ -1756,8 +1809,7 @@ mod fake {
         Ok(emptied)
     }
 
-    pub fn rush_candidates(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<RushCandidate>, StoreError> {
-        let tables = call(f, "rush.candidates")?;
+    fn candidates_of(tables: &PuzzleTables, profile_id: &str) -> Vec<RushCandidate> {
         let mut found: Vec<RushCandidate> = tables
             .puzzles
             .iter()
@@ -1783,7 +1835,36 @@ mod fake {
             })
             .collect();
         found.sort_by(|a, b| a.id.cmp(&b.id));
-        Ok(found)
+        found
+    }
+
+    pub fn rush_candidates(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<RushCandidate>, StoreError> {
+        let tables = call(f, "rush.candidates")?;
+        Ok(candidates_of(tables, profile_id))
+    }
+
+    /// R8358000: `rush_candidates` in the bucket or buckets at the least distance from `aim`
+    /// (`rush::rush_bucket`, `rush::rush_bucket_distance`, the same rule `choose` runs), `dealt` left out.
+    pub fn rush_candidates_near(
+        f: &mut FakeTx<'_>,
+        profile_id: &str,
+        aim: i32,
+        dealt: &[String],
+    ) -> Result<Vec<RushCandidate>, StoreError> {
+        let tables = call(f, "rush.candidatesNear")?;
+        let mut left: Vec<RushCandidate> = candidates_of(tables, profile_id)
+            .into_iter()
+            .filter(|candidate| !dealt.contains(&candidate.id))
+            .collect();
+        let Some(least) = left
+            .iter()
+            .map(|candidate| rush_bucket_distance(rush_bucket(candidate.rating), aim))
+            .min_by(|a, b| a.total_cmp(b))
+        else {
+            return Ok(Vec::new());
+        };
+        left.retain(|candidate| rush_bucket_distance(rush_bucket(candidate.rating), aim) == least);
+        Ok(left)
     }
 
     pub fn rush_insert(f: &mut FakeTx<'_>, run: &RushRun) -> Result<(), StoreError> {
