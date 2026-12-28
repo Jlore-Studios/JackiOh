@@ -1,7 +1,7 @@
 //! Battlegrounds (SPEC §18, `docs/battlegrounds.md`), as `duos/` serves a co-op match: `actor` plays one lobby,
 //! `registry` keeps the live ones, `store` their rows, `ws` and `protocol` the socket. Ranked (§18.13) is `queue`,
-//! `ratings`, `careers` and `board`, over `ranked_store`'s tables. R9249050: each handler starts with
-//! [`ensure_open`].
+//! `ratings`, `careers` and `board`, over `ranked_store`'s tables; its statistics and pay (§18.14) are `records` and
+//! `stats`, over `stats_store`'s. R9249050: each handler starts with [`ensure_open`].
 
 pub mod actor;
 pub mod board;
@@ -12,7 +12,10 @@ pub mod protocol;
 pub mod queue;
 pub mod ranked_store;
 pub mod ratings;
+pub mod records;
 pub mod registry;
+pub mod stats;
+pub mod stats_store;
 pub mod store;
 pub mod ws;
 

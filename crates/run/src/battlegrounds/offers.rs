@@ -55,6 +55,16 @@ impl Table<'_> {
         Ok(())
     }
 
+    /// Counts what a seat took of an offer: nothing when the clock settles one.
+    pub(super) fn picked(&mut self, seat: usize, offered: &[String], id: &str) {
+        for option in offered {
+            self.seen(seat, option, |seen| {
+                seen.offers += 1;
+                seen.picks += i32::from(option == id);
+            });
+        }
+    }
+
     /// The augment offer of this round, if it has one.
     pub(super) fn offer_augments(&mut self, seat: usize) {
         if !BG_AUGMENT_ROUNDS.contains(&self.state.round) {

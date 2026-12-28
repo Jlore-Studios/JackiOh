@@ -17,6 +17,7 @@ use crate::api::http::lock;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::actor::{BgActor, BgActorInput, create_actor, voided};
 use crate::battlegrounds::careers::Careers;
+use crate::battlegrounds::stats::KeptStats;
 use crate::battlegrounds::store::BgGameRow;
 use crate::battlegrounds::{content, is_open, lobby, release};
 use crate::config::MATCH_OVER_CLOSE_CODE;
@@ -45,6 +46,8 @@ pub struct BgRegistry {
     draining: AtomicBool,
     /// R9257002: when the ladder bots last played each other.
     pub(super) careers: Careers,
+    /// R9259003.
+    pub stats: KeptStats,
 }
 
 type Held = (Weak<App>, Arc<BgRegistry>);

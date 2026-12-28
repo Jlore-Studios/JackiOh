@@ -7,6 +7,7 @@ import type { BgHeld } from "./BgHeld";
 import type { BgLater } from "./BgLater";
 import type { BgOffer } from "./BgOffer";
 import type { BgResult } from "./BgResult";
+import type { BgSeen } from "./BgSeen";
 import type { BgShop } from "./BgShop";
 import type { BgShopCounts } from "./BgShopCounts";
 import type { BgStanding } from "./BgStanding";
@@ -75,6 +76,10 @@ place: number | null,
  */
 fallen: Array<number>, 
 /**
- * The Spells its warband opens with (`BgEffect::Opening`): written only on the copy a warband is built from.
+ * The rounds whose shop its own person took an action in (R9259002).
  */
-opening: Array<WarbandCast>, };
+rounds: number, 
+/**
+ * What its own person was offered and took, no bot, by entry id (R9259001).
+ */
+seen: { [key in string]: BgSeen }, };

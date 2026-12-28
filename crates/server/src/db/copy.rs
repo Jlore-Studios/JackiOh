@@ -42,6 +42,9 @@ const COPIED: &str = "copied from Supabase: ";
 /// The one table outside `public` that is copied. The others in `app` are each database's own.
 const SETTINGS: &str = "app.settings";
 
+/// In staging's Supabase alone, made there by hand: the row a ping kept so that the project was not paused.
+const KEEPALIVE: &str = "public.keepalive";
+
 /// What Amplify's half of the accounts keeps, emptied with the rest.
 const ACCOUNT_TABLES: [&str; 3] = ["app.auth_users", "app.second_factors", "app.session_proofs"];
 
@@ -281,7 +284,8 @@ async fn copy_rows(
     ids: &IndexMap<String, String>,
 ) -> anyhow::Result<u64> {
     let shape_here = shape(target).await?;
-    let shape_there = shape(source).await?;
+    let mut shape_there = shape(source).await?;
+    shape_there.shift_remove(KEEPALIVE);
     if let Some(table) = shape_here
         .keys()
         .chain(shape_there.keys())

@@ -17,21 +17,27 @@ import { streakLine } from "./words.ts";
 /** `held`: the note's numbers are not here yet, so it keeps its room unseen (R9218000). */
 type HubCard = { testid: string; name: string; line: string; note?: string | null; held?: boolean; href: string };
 
-function Card({ card }: { card: HubCard }): ReactElement {
+function CardButton({ card }: { card: HubCard }): ReactElement {
   const { href } = card;
   return (
+    <button
+      type="button"
+      className="puzzles-card"
+      data-testid={card.testid}
+      data-route={href}
+      onClick={() => navigate(href)}
+    >
+      <span className="puzzles-card__name">{card.name}</span>
+      <span className="puzzles-card__line">{card.line}</span>
+      {card.note == null ? null : <span {...heldLine(card.held === true, "puzzles-card__note")}>{card.note}</span>}
+    </button>
+  );
+}
+
+function Card({ card }: { card: HubCard }): ReactElement {
+  return (
     <li>
-      <button
-        type="button"
-        className="puzzles-card"
-        data-testid={card.testid}
-        data-route={href}
-        onClick={() => navigate(href)}
-      >
-        <span className="puzzles-card__name">{card.name}</span>
-        <span className="puzzles-card__line">{card.line}</span>
-        {card.note == null ? null : <span {...heldLine(card.held === true, "puzzles-card__note")}>{card.note}</span>}
-      </button>
+      <CardButton card={card} />
     </li>
   );
 }
@@ -88,11 +94,17 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
               <span data-testid={ownHeld ? undefined : puzzlesTestid.streak}>{streakLine(numbers.streak)}</span>
             </p>
           )}
-          <TierPicker tier={tier} onPick={setTier} />
-          <ul className="puzzles-cards">
-            {modes.map((card) => (
-              <Card key={card.testid} card={card} />
-            ))}
+          <ul className="puzzles-cards puzzles-cards--hub">
+            {modes.map((card) =>
+              card.testid === puzzlesTestid.infinite ? (
+                <li key={card.testid} className="puzzles-tier-item">
+                  <CardButton card={card} />
+                  <TierPicker tier={tier} onPick={setTier} />
+                </li>
+              ) : (
+                <Card key={card.testid} card={card} />
+              ),
+            )}
           </ul>
           <ul className="puzzles-cards">
             {more.map((card) => (
