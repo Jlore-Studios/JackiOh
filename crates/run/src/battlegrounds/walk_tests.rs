@@ -7,11 +7,11 @@ use super::rules::Table;
 use super::testing::{SALT, assert_whole, entry};
 use super::{
     BgAction, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_step, bg_content, bg_create,
-    bg_fold, bg_offer_stands, bg_step,
+    bg_fold, bg_offer_of_tier, bg_offer_stands, bg_step,
 };
 use crate::config::{
-    BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
-    BG_WALK_DAILY_GAMES, BG_WALK_FOLD_EACH, BG_WALK_GAMES, BG_WALK_SHARDS,
+    BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX, BG_ROUNDS_MAX, BG_SEATS_MAX,
+    BG_SEATS_MIN, BG_WALK_DAILY_GAMES, BG_WALK_FOLD_EACH, BG_WALK_GAMES, BG_WALK_SHARDS,
 };
 
 /// The tavern spell `step` casts, or the backrow cards of the fights it starts.
@@ -109,10 +109,13 @@ fn walk(games: impl Iterator<Item = usize>) {
             }
             assert_whole(&state, &content);
             for own in &state.seats {
-                let options = own.offer.iter().flat_map(|offer| &offer.options).cloned();
+                let options = own.offer.as_ref().map_or(&[][..], |offer| &offer.options);
+                let first = state.round == BG_AUGMENT_ROUNDS[0];
                 assert!(
-                    bg_offer_stands(&content, &options.collect::<Vec<_>>()),
-                    "walk-{game}"
+                    (options.is_empty() || bg_offer_of_tier(&state, &content, options))
+                        && (!first || bg_offer_stands(&content, options)),
+                    "walk-{game}, round {}: {options:?}",
+                    state.round
                 );
                 assert!(
                     own.gold >= 0 && own.hand.len() <= BG_HAND_MAX,

@@ -143,7 +143,7 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 
 - Offered as the rounds of `BG_AUGMENT_ROUNDS` start: a player picks 1 of `BG_AUGMENT_OPTIONS`. Each option may be swapped once, for nothing. The offer comes before anything else in the shop, and only a pick closes it ([[R9260001]]).
 - **The tier is the lobby's** ([[R9249008]]): one sequence of Silver, Gold and Prismatic, a tier for each of those rounds, is drawn as the game starts, by `BG_AUGMENT_TIER_WEIGHTS`. The options are each player's own.
-- An augment a player has been shown is never shown to them again. No two options of an offer are of one category, and economy never stands beside streak, a swap's included. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
+- **The tier always holds** ([[R9249008]]): a swap gives an augment of the tier of the one swapped. No two options of an offer are of one category, economy never stands beside streak, and an augment a player has been shown is not shown to them again, a swap's included, as long as the tier has one to show that way. When it has not, those rules give way in that order. One already picked, or on the screen, is never shown. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
 - There are 36, 12 a tier.
 
 ### 18.8 Combat
