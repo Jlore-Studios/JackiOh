@@ -66680,7 +66680,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9852": {
+        "at": "2026-12-28T09:04:10Z",
+        "why": "Its waiver says listing needs its own measurement (crates/ai/src/config.rs:1940-1943) now fatigue counts, and the move keeps the tree.rs held-effects invariant; the pre-declared screen decides."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
