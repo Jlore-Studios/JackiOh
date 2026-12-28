@@ -36183,8 +36183,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9763,
-          9744
+          9763
         ],
         "building": [],
         "ends": "2026-12-28T03:14:38Z",
@@ -36193,9 +36192,7 @@
           "crates/server/src/db/pg.rs",
           "crates/server/src/db/fake.rs",
           "crates/server/tests/store/contract.rs",
-          "crates/server/README.md",
-          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
-          "docs/implicit-states.md"
+          "crates/server/README.md"
         ],
         "since": "2026-12-28T01:14:38Z"
       },
