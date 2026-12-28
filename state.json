@@ -37529,9 +37529,11 @@
     "9787": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T02:42:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T03:49:45Z",
         "family": "muse",
@@ -37541,6 +37543,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a solo Puzzle Rush reads only the puzzles it may deal next, not the whole pool, for every answer\"} -->\n- A solo Rush `pick` now reads `rush_candidates_near(profile, aim, dealt)` \u2014 only the undealt puzzles in the rating bucket(s) at the least distance from the aim \u2014 instead of the whole pool, then runs the unchanged `choose` over that shorter list. Battles and `e2e.rs` keep `rush_candidates`. No ruling\u2026\n- What changed: `rush.rs` lifts `choose`'s bucket and distance closures into `pub(super)` `rush_bucket`/`rush_bucket_distance` so Rust holds the rule once; `pick` passes the same aim, dealt list and draw through `choose` and still re-reads on each `PUZZLE_SERVE_TRIES` pass. `store.rs` adds `Tx::rush_\u2026\n- How tested: new contract test `r8358000_the_narrowed_read_deals_what_the_full_one_does` on both stores \u2014 every `RushKind::aim(k)` for k 0..=60 plus edge aims, four dealt lists, four seeds \u2014 asserting the narrowed list equals the full list filtered to least-distance buckets (so a read returning ever\u2026\n- Measurement (throwaway Postgres 16 on this build machine, analyzed tables, 1,440 puzzles at 480/tier, 200 solution-seen attempts; end-to-end is begin\u2192read\u2192`choose`\u2192commit, medians of 15; in-DB is `EXPLAIN ANALYZE`, medians of 7):\n- | aim | before (rows / bytes / end-to-end / in-DB) | after |\n- |---|---|---|\n- | 400 | 1,240 / 60,760 B / 4.23 ms / 0.31 ms | 46 / 2,254 B / 1.21 ms / 0.57 ms |\n- | 520 | same before | 46 / 2,254 B / 1.11 ms / 0.62 ms |\n- | 1000 | same before | 127 / 6,223 B / 1.28 ms / 0.57 ms |\n- | 1600 | same before | 160 / 7,840 B / 1.40 ms / 0.59 ms |\n- | 2200 | same before | 80 / 3,920 B / 1.17 ms / 0.56 ms |\n- So about 8\u201327x less data per answer; end-to-end wins ~3\u20134x because decoding dominates, while in-database time stays the same order of magnitude. This is synthetic data on a build machine, not production.\n- Decisions: kept the CTE-plus-`min` query even though it costs ~0.3 ms in-DB here (the CTE materializes and is scanned twice); a window-function rewrite was rejected as churn against a 0.3 ms difference the end-to-end still absorbs. The temporary measurement test was deleted after running. One hones\u2026\n- Worth a second look: the SQL `floor`/distance arithmetic against Rust's on bucket edges \u2014 the test pins 499.99 vs 500.0, a rating below 400, and one above 2200 on both stores.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9755 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9755/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9755,
       "kind": "review",
       "live": "reviewing",
