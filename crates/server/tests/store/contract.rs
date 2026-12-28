@@ -18661,6 +18661,18 @@ mod r8984000_own_games {
         assert_eq!(q!(harness, results_recent_opponents(&o.id, 5)), faced, "{}", harness.name);
         assert_eq!(q!(harness, results_recent_opponents(&o.id, 1)), faced[..1], "{}", harness.name);
         assert!(q!(harness, results_recent_opponents(&other.id, 5)).is_empty(), "{}", harness.name);
+
+        // `first` met o as a person, so its own list keeps o: each account's driven games are its own.
+        let asked = [o.id.as_str(), other.id.as_str(), first.id.as_str()];
+        for limit in [5, 1] {
+            let kept = faced[..limit.min(faced.len())].to_vec();
+            assert_eq!(
+                q!(harness, results_recent_opponents_many(&asked, limit)),
+                vec![kept, Vec::new(), vec![o.id.clone()]],
+                "{}, limit {limit}",
+                harness.name
+            );
+        }
     }
 
     async fn r8984000_active_people_skip_an_owner_whose_bot_alone_played(harness: &StoreHarness) {

@@ -23,13 +23,14 @@ use jackioh_server::api::queue::{
 };
 use jackioh_server::api::results::reap_open_matches;
 use jackioh_server::app::{App, ROUTES, now_ms};
+use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
 use jackioh_server::bot_api::store::BotToken;
 use jackioh_server::config::{
-    API_REQUEST_TIMEOUT_SECONDS, BOT_FALLBACK_MAX_SECONDS, MAX_FAIR_GAP, MAX_SAVED_DECKS, MAX_SAVED_TRIOS,
-    MS_PER_SECOND, OPEN_MATCH_REAP_GRACE_SECONDS, QUEUE_READOUT_CACHE_TTL_SECONDS,
-    QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS, RATING_WINDOW_FULL_AFTER_SECONDS,
-    RATING_WINDOW_START, RATING_WINDOW_WIDEN_BY, RATING_WINDOW_WIDEN_EVERY_SECONDS, SERIES_POLL_SECONDS,
-    STARTER_CARDS, rating_window,
+    API_REQUEST_TIMEOUT_SECONDS, BOT_FALLBACK_MAX_SECONDS, BOT_RECENT_OPPONENTS, MAX_FAIR_GAP,
+    MAX_SAVED_DECKS, MAX_SAVED_TRIOS, MS_PER_SECOND, OPEN_MATCH_REAP_GRACE_SECONDS,
+    QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
+    RATING_WINDOW_FULL_AFTER_SECONDS, RATING_WINDOW_START, RATING_WINDOW_WIDEN_BY,
+    RATING_WINDOW_WIDEN_EVERY_SECONDS, SERIES_POLL_SECONDS, STARTER_CARDS, rating_window,
 };
 use jackioh_server::db::fake::{
     CallOutcome, E2eStoreOptions, FakeCatalog, FakeData, FakeTables, create_e2e_store,
@@ -2555,6 +2556,26 @@ mod a_failed_start_does_not_end_the_sweep {
         }
     }
 
+    async fn seed_bot(app: &App, id: &str, rating: f64) {
+        let bot: NewBot = from(json!({
+            "profileId": id,
+            "strength": 2,
+            "speed": 1.0,
+            "persona": "balanced",
+            "activeFromHour": 0,
+            "activeHours": 24,
+            "decks": [],
+            "decksCatalogVersion": null,
+            "createdAt": now_ms() - 30 * 86_400_000_i64,
+            "seedRating": rating,
+        }));
+        q!(app, bots_create(&bot));
+        let [cards, ..] = decks_from();
+        let portrait = pick_portrait_from_seed("bot-deck").to_string();
+        let deck = BotDeck { cards, portrait, slots: None };
+        q!(app, bots_set_decks(id, &[deck], &app.catalog.version));
+    }
+
     #[tokio::test(start_paused = true)]
     async fn bot_fallback_batches_recent_opponents_into_one_read() {
         let app = test_app_with(TestAppOptions {
@@ -2567,32 +2588,7 @@ mod a_failed_start_does_not_end_the_sweep {
         // further than the fair gap apart so no two waiting tickets pair with each other
         // and every ticket reaches the bot fallback.
         for (n, rating) in [1000.0, 2000.0, 3000.0].iter().enumerate() {
-            let bot: NewBot = from(json!({
-                "profileId": format!("bot-batch-{n}"),
-                "strength": 2,
-                "speed": 1.0,
-                "persona": "balanced",
-                "activeFromHour": 0,
-                "activeHours": 24,
-                "decks": [],
-                "decksCatalogVersion": null,
-                "createdAt": now_ms() - 30 * 86_400_000_i64,
-                "seedRating": rating,
-            }));
-            q!(app, bots_create(&bot));
-            let [lone, ..] = decks_from();
-            q!(
-                app,
-                bots_set_decks(
-                    &format!("bot-batch-{n}"),
-                    &[BotDeck {
-                        cards: lone,
-                        portrait: pick_portrait_from_seed("bot-deck").to_string(),
-                        slots: None,
-                    }],
-                    &app.catalog.version
-                )
-            );
+            seed_bot(&app, &format!("bot-batch-{n}"), *rating).await;
         }
 
         let past = past_any_fallback();
@@ -2614,6 +2610,73 @@ mod a_failed_start_does_not_end_the_sweep {
         }
         assert_eq!(seen.iter().filter(|call| *call == "results.recentOpponents").count(), 0, "{seen:?}");
         assert_eq!(seen.iter().filter(|call| *call == "results.recentOpponentsMany").count(), 1, "{seen:?}");
+    }
+
+    async fn met(app: &App, match_id: &str, players: [&str; 2], ago_ms: i64) {
+        q!(
+            app,
+            results_insert(&from(json!({
+                "matchId": match_id,
+                "players": players,
+                "winnerProfileId": players[0],
+                "reason": "concede",
+                "turns": 3,
+                "endedAt": now_ms() - ago_ms,
+                "ratingBefore": [1000, 1000],
+                "ratingAfter": [1000, 1000],
+            })))
+        );
+    }
+
+    /// Each ticket has a bot at its rating and one a little above, so its own recent opponents decide which.
+    #[tokio::test(start_paused = true)]
+    async fn r8984000_a_batched_sweep_avoids_each_ticket_s_own_recent_opponents() {
+        let app = test_app_with(TestAppOptions {
+            env: vec![("LADDER_BOTS".to_string(), "on".to_string())],
+            skip_fixtures: true,
+            ..TestAppOptions::default()
+        })
+        .await;
+        let past = past_any_fallback();
+        for (n, rating) in [(1, 1000), (2, 2000), (3, 3000)] {
+            seed_bot(&app, &format!("near-{n}"), f64::from(rating)).await;
+            seed_bot(&app, &format!("next-{n}"), f64::from(rating + 100)).await;
+            let (id, profile_id) = (format!("t-{n}"), format!("person-{n}"));
+            let ticket = SeedTicket {
+                id: &id,
+                profile_id: &profile_id,
+                rating: rating.into(),
+                waited_ms: past,
+                mode: "bo1",
+            };
+            seed_ticket(&app, ticket).await;
+        }
+        // person-1 last met near-1, person-2 nobody, and person-3 near-3 before its token played a full list.
+        met(&app, "m-1", ["person-1", "near-1"], 1_000).await;
+        met(&app, "m-3", ["near-3", "person-3"], 60_000).await;
+        for n in 0..BOT_RECENT_OPPONENTS {
+            let match_id = format!("m-driven-{n}");
+            met(&app, &match_id, ["person-3", "rival"], 1_000).await;
+            q!(
+                app,
+                bot_people_seats_insert(&PeopleSeatRow {
+                    match_id: Some(match_id),
+                    series_id: None,
+                    profile_id: "person-3".to_string(),
+                    token_id: "token-3".to_string(),
+                    kind: PeopleSeatKind::Ranked,
+                    created_at: 0,
+                })
+            );
+        }
+
+        let report = try_pair(&app).await.expect("a sweep pairs every waiting ticket");
+        assert_eq!(report.made, 3);
+        let mut pairs = paired_profiles(&app).await;
+        pairs.sort_by_key(|pair| pair[1].to_string());
+        let expected =
+            [json!(["next-1", "person-1"]), json!(["near-2", "person-2"]), json!(["next-3", "person-3"])];
+        assert_eq!(pairs, expected);
     }
 }
 
