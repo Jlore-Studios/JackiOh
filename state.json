@@ -43409,13 +43409,29 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9929": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-28T14:25:21Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "muse-1",
+      "run_id": "pending:6c30569c-1798467897",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T14:25:21Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T14:24:42Z",
+    "at": "2026-12-28T14:25:21Z",
     "url": "",
-    "what": "review #9925 on claude-3"
+    "what": "build #9929 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-28T14:11:02Z",
