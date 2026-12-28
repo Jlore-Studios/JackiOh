@@ -2102,32 +2102,26 @@
       "interruptions": 0,
       "issue": 9946,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Dual Citizenship no longer picks its two tribes from what Units bring themselves: `most_fielded` now also counts Units covered by an `EveryTribe` passive, and `SharedTribes` in `tribes_of` still calls that same function. This breaks R9255003, and it makes the new doc comment and R9946000's Covers line false.",
-          "evidence": "rules.rs:886 (`BgPassive::SharedTribes`) calls `most_fielded(content, own)`, whose filter is now `printed_tribes(..).contains(&tribe) || every.contains(&card.uid)`. The doc comment above it and spec/rulings/R9946000.md both say `SharedTribes` still resolves from printed tribes alone. R9255003 says 'The two most fielded tribes count the tribes the Units bring themselves'. Example with Honorary Member (silver) and Dual Citizenship (gold) both held, board left to right one Human, one Fleet, one Beast. By printed tribes the counts are 1/1/1, so the shared pair is Human and Fleet. With the covered leftmost Unit they are Human 1, Felinor 1, Plagiarized 1, Fleet 2, Beast 2, so the pair becomes Fleet and Beast and the Beast Unit gains Fleet. No test covers this pair of augments. Fix: give `SharedTribes` a count from `printed_tribes` only (All entries expanded, no `every_tribe`), and use the covered count only in lobby.rs `fielded_tribe`. Add an r9946000 test with both augments on that board. Also edit R9255003's clause 'and so does the tribe the others see a player field most', which R9946000 now overrides.",
-          "severity": "blocking",
-          "where": "crates/run/src/battlegrounds/rules.rs:904"
-        },
-        {
-          "claim": "The balance simulator still reads raw entry tribes, so an All Unit now adds to none of the five and only to a separate All tally. That skews the main-tribe table and can fail the r9264004 target tests with a tiny 'last warbands of All' row.",
-          "evidence": "`finish` does `for tribe in &unit.tribes { *seat.tribes.entry(*tribe).or_default() += 1; }`. With Tatches changed from five tribes to `[\"All\"]`, a last warband of two Humans and a Totem goes from Human 3 to Human 2 and All 1. That is below `MAIN_TRIBE = 3` (tables.rs:17), so `main_tribe` returns None. Three All entries used to tie across five tribes and return None; they now return 'All'. `missed_own` (targets.rs:162-173) requires every row in `report.tribes` to hold at least `met` of the seats (0.05 in DAILY, 0.1 in TARGETS) and has no `SEATS_MIN` guard, so one such seat is a miss. `r9264004_a_few_lobbies_stay_inside_the_widest_targets` and the daily 400-lobby test both assert no misses. The issue asks that an All Unit add one to each tribe, and crates/run/README.md:215 says tribes are never read off an entry. Fix: iterate `BgTribe::expand(&unit.tribes)` there, with a test that two Humans and a Totem have the main tribe Human.",
-          "severity": "blocking",
-          "where": "crates/tools/src/battlegrounds.rs:570"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
+      "paused": {
+        "at": "2026-12-28T19:52:30Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-28T19:46:38Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "",
       "run_id": "52372502563",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
       "started_at": "2026-12-28T19:50:01Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
