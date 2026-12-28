@@ -41994,21 +41994,20 @@
     "what": "suggestions (server) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-28T10:50:09Z",
+    "at": "2026-12-28T11:14:01Z",
     "notes": [
-      "#9875 needs a plan",
       "#9861: approved and green, so its strikes are cleared",
-      "delivered review #9873 on muse-1 (run 52278203771): approved",
-      "delivered review #9872 on claude-6 (run 52277279848): approved",
-      "delivered review #9871 on claude-4 (run 52276190886): approved",
-      "delivered review #9869 on muse-3 (run 52275394373): approved",
-      "delivered build #9852 on claude-1 (run 52264844037): built",
-      "delivered review #9840 on claude-3 (run 52262873851): approved",
-      "started review #9881 on claude-1 (run 52281536314)",
-      "started review #9869 on claude-1 (run 52281657445)",
-      "started suggest on muse-1 (run 52281878561)",
-      "started suggest on muse-3 (run 52282017400)",
-      "nothing more to start: nothing is queued"
+      "delivered review #9869 on claude-1 (run 52281657445): reviewed",
+      "delivered review #9879 on muse-2 (run 52279775224): approved",
+      "delivered revise #9843 on claude-7 (run 52270664357): built",
+      "started review #9843 on claude-7 (run 52284262734)",
+      "started revise #9869 on claude-1 (run 52284397551)",
+      "started review #9879 on claude-6 (run 52284555502)",
+      "started review #9873 on claude-3 (run 52284683081)",
+      "started suggest on muse-2 (run 52284815803)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 1 of 1 waiting run(s) (run 52282728483 on bot/issue-9864, 23 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42727,7 +42726,7 @@
     "52284683081": "2026-12-28T11:23:22Z",
     "52284815803": "2026-12-28T11:24:13Z"
   },
-  "loop_tick": "2026-12-28T10:50:09Z",
+  "loop_tick": "2026-12-28T11:14:01Z",
   "machine_disk": {
     "issue": null,
     "reading": {
