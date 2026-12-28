@@ -42499,6 +42499,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T12:23:43Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `apps/web/src/game/market.css:365`: For any lot in the last row the overlay hangs below the scroll panel's content and is cut off by `.marketplace-panel`'s `over"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
