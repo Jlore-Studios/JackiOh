@@ -2312,6 +2312,7 @@
       "queued_at": "2026-12-28T18:03:54Z",
       "run_id": "52354151713",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1770,
       "started_at": "2026-12-28T18:05:13Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -73892,9 +73893,33 @@
         "title": "Patch: every Battlegrounds Unit of the same name fuses into a Radiant copy, and Duplicating Felinors is Tier 2",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "533142f26635aa24a86ed3e660c46a050dc309ba",
+        "issue": 10022,
+        "merged_at": "2026-12-28T19:28:46Z",
+        "n": 1770,
+        "pr": 10028,
+        "queued_at": "2026-12-28T19:28:46Z",
+        "sha": "19cc8e45ccde2f46658c96a62eb61b531ba3f0a7",
+        "status": "queued",
+        "title": "Patch: Show Battlegrounds units as buffed or nerfed against their Battlegrounds stats",
+        "tries": 0
       }
     ],
-    "count": 1769
+    "count": 1770
   },
   "statistics": {
     "at": "2026-12-28T19:17:40Z"
