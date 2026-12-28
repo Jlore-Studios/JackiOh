@@ -6396,14 +6396,11 @@ pub(crate) mod tests {
             reduce(&fresh, action)
         }
 
+        /// Probes every state: the fuzz's strides can step over the ones these reducers give way on.
         fn assert_caught(seed: u32, probe: Reducer, name: &str) {
-            assert_caught_at(Strides::FUZZ, seed, probe, name);
-        }
-
-        fn assert_caught_at(strides: Strides, seed: u32, probe: Reducer, name: &str) {
             register_all();
             let setup = GameSetup {
-                strides,
+                strides: Strides::EVERY_STATE,
                 ..GameSetup::gate(seed)
             };
             let Some(failure) = run_seed(&setup, decks_for_seed(seed), probe).err() else {
@@ -6489,9 +6486,8 @@ pub(crate) mod tests {
                 (2, lenient, MALFORMED_ANSWER_PROBE),
                 (1, forgiving, MALFORMED_ACTION_PROBE),
             ];
-            // The fuzz does not probe every state these reducers give way on.
             for (seed, probe, name) in cases {
-                assert_caught_at(Strides::EVERY_STATE, seed, probe, name);
+                assert_caught(seed, probe, name);
             }
         }
 
