@@ -2125,8 +2125,9 @@ fn tools_no_sim_modules() -> Vec<String> {
     list.split_whitespace().map(str::to_string).collect()
 }
 
-/// The `crates/tools/src` modules `text` reaches: each `crate::`/`super::` path and each name
-/// of each `use crate::…;` list, comments aside, tests and strings included (errs toward reaching).
+/// The `crates/tools/src` modules `text` reaches: the first segment after each
+/// `crate::`/`super::`, and each of a bare `use crate::{…}` list. A braced import off a module
+/// (`use crate::patches::{USAGE, main}`) reaches only that module, never the items it names.
 fn tools_reached_modules(text: &str) -> Vec<String> {
     let mut reached: Vec<String> = Vec::new();
     let mut push = |name: &str| {
@@ -2134,32 +2135,53 @@ fn tools_reached_modules(text: &str) -> Vec<String> {
             reached.push(name.to_string());
         }
     };
+    let segment = |path: &str| {
+        path.chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect::<String>()
+    };
     let code = without_line_comments(text);
     for marker in ["use crate::", "use super::"] {
         let mut rest = code.as_str();
         while let Some(at) = rest.find(marker) {
             let after = &rest[at + marker.len()..];
             let statement = &after[..after.find(';').unwrap_or(after.len())];
-            for word in statement.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
-                push(word);
+            if let Some(list) = statement.strip_prefix('{') {
+                let list = &list[..list.find('}').unwrap_or(list.len())];
+                for word in list.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+                    push(word);
+                }
+            } else {
+                push(&segment(statement));
             }
             rest = after;
         }
     }
     for marker in ["crate::", "super::"] {
         for (at, _) in code.match_indices(marker) {
-            let name: String = code[at + marker.len()..]
-                .chars()
-                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-                .collect();
-            push(&name);
+            push(&segment(&code[at + marker.len()..]));
         }
     }
     reached
 }
 
+/// Whether `code` names `stem::` bare, outside any `crate::`/`super::` path.
+fn has_bare_path(code: &str, stem: &str) -> bool {
+    let needle = format!("{stem}::");
+    let mut rest = code;
+    while let Some(at) = rest.find(&needle) {
+        let before = rest[..at].chars().next_back();
+        if !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':') {
+            return true;
+        }
+        rest = &rest[at + needle.len()..];
+    }
+    false
+}
+
 /// The modules `roots` reaches in `modules` (each name to its source); a reached name with no
-/// module is no file and is left out.
+/// module is no file and is left out. `main` dispatches bare (`spec::run`), its `mod`s in scope,
+/// so its edges come from bare paths too.
 fn reachable_tools_modules(roots: &[&str], modules: &BTreeMap<String, String>) -> BTreeSet<String> {
     let mut reached = BTreeSet::new();
     let mut stack: Vec<String> = roots.iter().map(|name| name.to_string()).collect();
@@ -2171,6 +2193,14 @@ fn reachable_tools_modules(roots: &[&str], modules: &BTreeMap<String, String>) -
             for next in tools_reached_modules(text) {
                 if modules.contains_key(&next) && !reached.contains(&next) {
                     stack.push(next);
+                }
+            }
+            if name == "main" {
+                let code = without_line_comments(text);
+                for stem in modules.keys() {
+                    if !reached.contains(stem) && has_bare_path(&code, stem) {
+                        stack.push(stem.clone());
+                    }
                 }
             }
         }
@@ -2227,31 +2257,53 @@ fn mutants_the_reach_scan_finds_each_planted_path() {
         let mut modules = BTreeMap::new();
         modules.insert("fuzz".to_string(), fuzz.to_string());
         modules.insert("spec".to_string(), String::new());
+        modules.insert("main".to_string(), String::new());
+        modules.insert("technical".to_string(), String::new());
+        modules.insert("patches".to_string(), String::new());
         for (name, text) in others {
             modules.insert(name.to_string(), text.to_string());
         }
-        reachable_tools_modules(&["fuzz"], &modules).contains("spec")
+        reachable_tools_modules(&["fuzz"], &modules)
     };
+    let reaches = |fuzz: &str, others: &[(&str, &str)]| reached_from(fuzz, others).contains("spec");
     // Each planted path reaches `spec` from `fuzz`; the comment names none.
-    assert!(reached_from(
-        "pub fn run() {\n    crate::spec::check();\n}\n",
-        &[]
-    ));
-    assert!(reached_from(
+    assert!(reaches("pub fn run() {\n    crate::spec::check();\n}\n", &[]));
+    assert!(reaches(
         "#[cfg(test)]\nmod tests {\n    #[test]\n    fn it() {\n        crate::spec::check();\n    }\n}\n",
         &[]
     ));
-    assert!(reached_from(
+    assert!(reaches(
         "use crate::mid;\n",
         &[(
             "mid",
             "pub fn run() {\n    crate::mid_helper::check();\n}\nuse crate::{spec};\n"
         )]
     ));
-    assert!(reached_from("use crate::{other, spec};\n", &[]));
-    assert!(reached_from("fn run() {\n    super::spec::check();\n}\n", &[]));
-    assert!(!reached_from("// crate::spec::check();\n", &[]));
-    assert!(!reached_from("pub fn run() {}\n", &[]));
+    assert!(reaches("use crate::{other, spec};\n", &[]));
+    assert!(reaches("fn run() {\n    super::spec::check();\n}\n", &[]));
+    assert!(!reaches("// crate::spec::check();\n", &[]));
+    assert!(!reaches("pub fn run() {}\n", &[]));
+    // An item a braced import names (`main`) is no module, though its module is reached.
+    let got = reached_from("use crate::patches::{USAGE, main};\n", &[]);
+    assert!(got.contains("patches"));
+    assert!(!got.contains("main"));
+    // `crate::technical::main` reaches `technical`, never the `main` it calls.
+    let got = reached_from("pub fn run() {\n    crate::technical::main();\n}\n", &[]);
+    assert!(got.contains("technical"));
+    assert!(!got.contains("main"));
+    // The binary root dispatches bare, so through `main` a simulation reaches what it calls.
+    let mut modules = BTreeMap::new();
+    modules.insert(
+        "fuzz".to_string(),
+        "pub fn run() {\n    crate::main::run();\n}\n".to_string(),
+    );
+    modules.insert(
+        "main".to_string(),
+        "fn run() {\n    spec::run();\n}\n".to_string(),
+    );
+    modules.insert("spec".to_string(), String::new());
+    assert!(reachable_tools_modules(&["fuzz"], &modules).contains("spec"));
+    assert!(reachable_tools_modules(&["main"], &modules).contains("spec"));
 }
 
 /// scripts/mutants.sh in a scratch repository with a stub `cargo` first on `PATH`: canned

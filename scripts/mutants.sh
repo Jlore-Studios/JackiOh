@@ -91,11 +91,12 @@ SIZE_RUN=250
 SIZE_SHARED=250
 SIZE_SERVER=14
 SIZE_TOOLS=8
-# The tools' first half holds 8, like the second, until a measured shard sizes it: #9720's
-# sizing run did not finish before its night-bot run ended, so this stays provisional. A small
-# size cannot overrun the step; the measured one will hold about 200 minutes after the baseline,
-# as the second half's does.
-SIZE_TOOLS_NOSIM=8
+# The tools' first half holds 30: four `sample_size.rs` mutants with the skips took 29 minutes
+# all told (176 s build + 274 s test baseline, then about 4.6 wall-minutes a mutant two at a
+# time), against 57 minutes whole (197 s + 571 s baseline, about 10.3 wall-minutes a mutant),
+# the same four killed both times (#9720, 2026-12-28, four cores). Thirty hold about 140 minutes
+# after the baseline, leaving the step headroom for slower files and timeout mutants.
+SIZE_TOOLS_NOSIM=30
 # The tools modules no simulation test reaches (`fuzz::`, `duos_fuzz::`, `selfplay::` and
 # `assault_sim::`, with their tests), one per word: a broken line in one of these files is judged
 # by the tests that can notice it, with the simulations skipped (TOOLS_NO_SIM_SKIP), in a fraction
