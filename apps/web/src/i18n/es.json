@@ -2205,6 +2205,7 @@
   "Your cards gain \"Combo: draw {amount}\"": "Tus cartas ganan \"Combo: roba {amount}\"",
   "Your cards gain \"Combo X: X damage to the enemy hero\"": "Tus cartas ganan \"Combo X: X de daño al héroe enemigo\"",
   "The next card you play becomes Radiant": "La próxima carta que juegues se vuelve Radiante",
+  "Each card you play becomes Radiant": "Cada carta que juegas se vuelve Radiante",
   "Your turn ends": "Tu turno termina",
   "Your turn ends after {n} more action": "Tu turno termina tras {n} acción más",
   "Your turn ends after {n} more actions": "Tu turno termina tras {n} acciones más",
