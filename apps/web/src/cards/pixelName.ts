@@ -5,6 +5,8 @@
 // holds at a readable size (`PIXEL_NAME_MAX_GLYPHS`), prints in the normal face, as a small face's name does (cards.css).
 // No `<text>`, `<title>` or `href`: the picture is squares alone. Presentation only (CLAUDE.md rule 7).
 
+import { getLocale } from "../i18n/i18n.ts";
+
 /** R2942001: a glyph's width in the face's cells. */
 export const PIXEL_GLYPH_COLS = 5;
 /** R2942001: a glyph's height in the face's cells. */
@@ -120,7 +122,7 @@ function cellsPath(glyphs: readonly (readonly string[])[], shift: number): strin
  */
 export function pixelNameSvg(name: string): string | null {
   const glyphs: (readonly string[])[] = [];
-  for (const char of name.toUpperCase()) {
+  for (const char of name.toLocaleUpperCase(getLocale())) {
     const glyph = PIXEL_GLYPHS[char];
     if (glyph === undefined) return null;
     glyphs.push(glyph);

@@ -816,6 +816,8 @@
   "or": "或",
   "and": "和",
   ", ": "、",
+  ": ": "：",
+  " of ": " / ",
   "the letters {lo}–{hi}": "字母 {lo}–{hi}",
   "the letters {lo}–{hi} except {missing}": "字母 {lo}–{hi}（不含 {missing}）",
   "the digits {lo}–{hi}": "数字 {lo}–{hi}",

@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { CardBack, CardFace, costPhrase } from "../../cards/index.ts";
-import { chineseName, drawnInChinese } from "../../cards/chinese.ts";
+import { readerNameOf } from "../../cards/chinese.ts";
 import { TheirCopy } from "../../cards/loadouts.ts";
 import { chaosNames, type ChaosRoll } from "../../fx/chaos.ts";
 import { rollWords, type RollBatch } from "../../fx/rolls.ts";
@@ -51,7 +51,7 @@ import {
   type ShowcaseKind,
 } from "./constants.ts";
 import { capQueue, chaosRollsIn, eventsSince, rollsIn, showcasePlays, type ShowcasePlay } from "./plan.ts";
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, joined, openingCapital, t, useLocale } from "../../i18n/i18n.ts";
 import "./showcase.css";
 
 export type CardShowcaseProps = {
@@ -126,7 +126,7 @@ function trapSaid(play: ShowcasePlay, viewer: PlayerId, name: string | undefined
 function partName(lookup: CardLookup | null, view: PlayerView, defId: string, radiant: boolean): string {
   const info = lookup?.(defId, radiant);
   const english = info?.name ?? view.defs?.[defId]?.name ?? defId;
-  const name = drawnInChinese(false) ? chineseName(defId, english, info?.def ?? view.defs?.[defId]) : english;
+  const name = readerNameOf(defId, english, info?.def ?? view.defs?.[defId]);
   return radiant ? t("Radiant {name}", { name }) : name;
 }
 
@@ -252,10 +252,10 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
       if (batch.defId !== HIDDEN_ID) {
         const info = lookup?.(batch.defId, false);
         const english = info?.name ?? defs?.[batch.defId]?.name ?? batch.defId;
-        who = drawnInChinese(false) ? chineseName(batch.defId, english, info?.def ?? defs?.[batch.defId]) : english;
+        who = readerNameOf(batch.defId, english, info?.def ?? defs?.[batch.defId]);
       }
       const words = rollWords(batch, who);
-      setRollSaid({ viewer, words: `${words.charAt(0).toUpperCase()}${words.slice(1)}` });
+      setRollSaid({ viewer, words: openingCapital(words) });
     },
     [lookup],
   );
@@ -458,16 +458,16 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const castDefId = castBy?.defId ?? null;
   const byInfo = castDefId === null ? undefined : lookup?.(castDefId, false);
   const byEnglish = castDefId === null ? undefined : (byInfo?.name ?? view.defs?.[castDefId]?.name);
-  // The caster's name as the reader reads it: Chinese for a reader of Chinese (R711000).
+  // The caster's name as the reader reads it (R711000).
   const byName =
-    castDefId !== null && byEnglish !== undefined && drawnInChinese(false)
-      ? chineseName(castDefId, byEnglish, byInfo?.def ?? view.defs?.[castDefId])
+    castDefId !== null && byEnglish !== undefined
+      ? readerNameOf(castDefId, byEnglish, byInfo?.def ?? view.defs?.[castDefId])
       : byEnglish;
   // R7600000: the Fruits its `cardPlayed` named, joined as the reader reads a list.
   const parts =
     face === null || play?.runs === undefined
       ? null
-      : play.runs.map((part) => partName(lookup, view, part.defId, part.radiant)).join(t(", "));
+      : joined(play.runs.map((part) => partName(lookup, view, part.defId, part.radiant)), t(", "));
   const said = play === null || kind === null || showing === null ? "" : saidOf(play, kind, showing.viewer, face?.name, byName, parts);
 
   // Inline click-through keeps the board usable before its stylesheet loads.
@@ -484,7 +484,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
         {said}
       </p>
       <p className="showcase-live" data-testid={showcaseTestid.chaosLive} role="status" aria-live="polite">
-        {chaosSaid === null ? "" : t(`${CHAOS_TEXT.said}: {names}`, { names: chaosSaid.map((name) => t(name)).join(t(", ")) })}
+        {chaosSaid === null ? "" : t(`${CHAOS_TEXT.said}: {names}`, { names: joined(chaosSaid.map((name) => t(name)), t(", ")) })}
       </p>
       <p className="showcase-live" data-testid={showcaseTestid.rollLive} role="status" aria-live="polite">
         {rollSaid !== null && rollSaid.viewer === view.viewer ? rollSaid.words : ""}

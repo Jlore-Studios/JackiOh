@@ -12,7 +12,7 @@ import type { FaceCall } from "../wire/generated/FaceCall.ts";
 
 import { CARD_SETTINGS_DEFAULTS, INSPECT_HOVER, closeInspect, writeCardSettings } from "../cards/index.ts";
 import { HOVER_DELAY_MS } from "../cards/inspect/constants.ts";
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { inLanguage, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { setMarkOf } from "../cards/setMark.ts";
 import type { Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
@@ -527,6 +527,18 @@ describe("#492 one card picker, front and center, for every short choice", () =>
 
     fireEvent.click(bigger);
     expect(onAction).toHaveBeenCalledWith(PRICES[1]);
+  });
+
+  it("R9596000 a price's label is English whole where the language lacks its sentence", () => {
+    const label = (words: Record<string, string>): string | null => {
+      inLanguage("es", words, () => renderPlay(handView(AURA, { cost: 2, embiggenCost: 4 }), PRICES));
+      const said = screen.getByTestId("prompt-option-true").getAttribute("aria-label");
+      cleanup();
+      return said;
+    };
+    const parts = { Embiggened: "Agrandada" };
+    expect(label({ ...parts, "{name}, costs ({cost})": "{name}, cuesta ({cost})" })).toBe(`Agrandada: ${nameOf(AURA)}, cuesta (4)`);
+    expect(label(parts)).toBe(`Embiggened: ${nameOf(AURA)}, costs (4)`);
   });
 
   it("R5109001 both cards print the Embiggened line by its premium, (+2), and under a discount the Embiggened card's gem is the view's embiggenCost", () => {

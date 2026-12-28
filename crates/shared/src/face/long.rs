@@ -21,17 +21,18 @@ use jackioh_engine::CardDefs;
 use serde::de::{DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use super::data::{LONG_TEXTS, LongPair, LongWords, find};
+use super::language::Tongue;
 use super::tuning::placeholder_keys;
 
 /// A face's long description in the reader's language, `{key}`s unfilled: a Radiant face's own words, else its
 /// base face's. `None` without one, or without words in that language.
-pub fn long_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static str> {
+pub fn long_words<'a>(def_id: &str, radiant: bool, tongue: Tongue<'a>) -> Option<&'a str> {
     let (base, on_radiant) = find(LONG_TEXTS, def_id)?;
     let face: &LongWords = match on_radiant {
         Some(own) if radiant => own,
         _ => base,
     };
-    if chinese { face.zh } else { Some(face.en) }
+    tongue.written(face.en, face.zh)
 }
 
 /// What is wrong with `table` against `catalog`, a line a problem: an unknown id, a `{key}` that is no number
