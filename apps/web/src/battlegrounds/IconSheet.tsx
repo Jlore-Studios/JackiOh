@@ -38,7 +38,7 @@ export default function IconSheet(): ReactElement {
         </section>
       ))}
       <section>
-        <h1>{t("Hero power icons")}</h1>
+        <h2>{t("Power icons")}</h2>
         <div className="bg-iconsheet-page__row">
           {Object.values(heroes).map((hero) => (
             <figure key={hero.id}>

@@ -6,13 +6,14 @@
 import { useId, useLayoutEffect, useMemo, useRef, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import type { BgAugmentTier, WarbandPerk } from "@jackioh/run";
+import type { BgAugmentTier, BgHero, WarbandPerk } from "@jackioh/run";
 
 import { INSPECT_KEY_SHORTCUT, isInspectKey } from "../cards/inspect/keys.ts";
 import { OVERLAY_ROOT_PROPS, closeHoverFor, openInspect, useModalOverlay } from "../cards/inspect/store.ts";
 import { placePreview, rectOf } from "../cards/inspect/placement.ts";
 import { useInspectTrigger, type InspectOverlayState } from "../cards/inspect/useInspectTrigger.tsx";
 import { DialogClose } from "../game/Dialog.tsx";
+import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
@@ -494,16 +495,16 @@ export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; 
   const uid = useId();
   const augment = bgContent().augments[id];
   const key = useMemo(() => `bg-augment-${id}-${uid}`, [id, uid]);
-  const overlay = useMemo((): IconOverlay | null => {
-    if (augment === undefined) return null;
-    return {
-      title: t(augment.name),
-      sub: augmentTierWord(augment.tier),
-      text: t(augment.text),
-      glyph: augment.icon,
-      frame: <AugmentFrame icon={augment.icon} tier={augment.tier} />,
-    };
-  }, [augment]);
+  const overlay: IconOverlay | null =
+    augment === undefined
+      ? null
+      : {
+          title: t(augment.name),
+          sub: augmentTierWord(augment.tier),
+          text: t(augment.text),
+          glyph: augment.icon,
+          frame: <AugmentFrame icon={augment.icon} tier={augment.tier} />,
+        };
   const inspect = useIconInspect(overlay, key);
   if (augment === undefined || overlay === null) return null;
   const style = px === undefined ? undefined : ({ width: px, height: px } as CSSProperties);
@@ -560,7 +561,7 @@ export function powerWords(heroId: string, showing?: { refusal?: string; usesLef
   const parts = [t(entry.power.name), price];
   if (showing?.refusal !== undefined) parts.push(t(showing.refusal));
   if (showing?.usesLeft !== undefined && showing.usesLeft !== null) {
-    parts.push(t("{count} uses left", { count: formatNumber(showing.usesLeft) }));
+    parts.push(powerUsesLeftWord(showing.usesLeft));
   }
   if ((showing?.roundsLeft ?? 0) > 0) {
     parts.push(
@@ -585,6 +586,32 @@ export function ownPowerShowing(view: { seats: readonly { hero?: string }[]; sea
     refusal: view.own.powerRefusal ?? undefined,
     usesLeft: entry.power.uses === undefined ? null : entry.power.uses - view.own.powerUses,
     roundsLeft: Math.max(0, view.own.powerRound - view.round),
+  };
+}
+
+/** The overlay a hero power icon inspects to: its name, price, text and what is left of it. */
+function powerOverlay(
+  entry: BgHero | undefined,
+  showing: { refusal?: string; usesLeft?: number | null; roundsLeft?: number } | undefined,
+): IconOverlay | null {
+  if (entry === undefined) return null;
+  const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
+  const extra = [
+    showing?.usesLeft === undefined || showing.usesLeft === null ? "" : powerUsesLeftWord(showing.usesLeft),
+    (showing?.roundsLeft ?? 0) <= 0
+      ? ""
+      : showing?.roundsLeft === 1
+        ? t("Usable again next round")
+        : t("Usable again in {count} rounds", { count: formatNumber(showing?.roundsLeft ?? 0) }),
+    showing?.refusal === undefined ? "" : t(showing.refusal),
+  ].filter((line) => line !== "");
+  return {
+    title: t(entry.power.name),
+    sub: price,
+    text: t(entry.power.text),
+    extra: extra.length === 0 ? undefined : extra.join(" "),
+    glyph: entry.power.icon,
+    frame: <PowerBadge icon={entry.power.icon} price={entry.power.price} state={entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable"} />,
   };
 }
 
@@ -616,29 +643,7 @@ export function HeroPowerIcon({
   const uid = useId();
   const entry = bgContent().heroes[hero];
   const key = useMemo(() => `bg-power-${hero}-${uid}`, [hero, uid]);
-  const overlay = useMemo((): IconOverlay | null => {
-    if (entry === undefined) return null;
-    const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
-    const extra = [
-      showing?.usesLeft === undefined || showing.usesLeft === null
-        ? ""
-        : t("{count} uses left", { count: formatNumber(showing.usesLeft) }),
-      (showing?.roundsLeft ?? 0) <= 0
-        ? ""
-        : showing?.roundsLeft === 1
-          ? t("Usable again next round")
-          : t("Usable again in {count} rounds", { count: formatNumber(showing?.roundsLeft ?? 0) }),
-      showing?.refusal === undefined ? "" : t(showing.refusal),
-    ].filter((line) => line !== "");
-    return {
-      title: t(entry.power.name),
-      sub: price,
-      text: t(entry.power.text),
-      extra: extra.length === 0 ? undefined : extra.join(" "),
-      glyph: entry.power.icon,
-      frame: <PowerBadge icon={entry.power.icon} price={entry.power.price} state={entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable"} />,
-    };
-  }, [entry, showing]);
+  const overlay = powerOverlay(entry, showing);
   const inspect = useIconInspect(overlay, key);
   if (entry === undefined || overlay === null) return null;
   const state = entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable";
