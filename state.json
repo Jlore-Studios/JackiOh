@@ -43436,6 +43436,13 @@
     },
     "9930": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-28T14:40:45Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "alert 1205 looks like a false positive; a person should dismiss it in Security -> Code scanning."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-28T14:40:33Z",
@@ -43444,21 +43451,17 @@
         "tier": "medium",
         "why": "none of the hard-rule lines hold: single-crate provider-signing code, not engine rules, AI, cross-crate design, migration, or ~40 files"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "muse-2",
-      "owner_since": "2026-12-28T14:26:01Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-28T14:40:36Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-2",
       "planned_tier": "medium",
       "provider": "muse-2",
+      "question": "alert 1205 looks like a false positive; a person should dismiss it in Security -> Code scanning.",
       "run_id": "52314944328",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T14:26:01Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "9931": {
