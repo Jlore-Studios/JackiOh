@@ -15,7 +15,7 @@ import { paths } from "../net/navigate.ts";
 import { useRead } from "../puzzles/useRead.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { RatingMove } from "./RatingMove.tsx";
-import { HeroPortrait } from "./Standings.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import { WarbandRow } from "./Warband.tsx";
 import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";

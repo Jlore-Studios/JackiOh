@@ -922,6 +922,8 @@ pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
         ([P, P, G], 1),
     ]
 };
+/// BG8: the most fielded tribes `BgPassive::SharedTribes` makes one.
+pub const BG_SHARED_TRIBES: usize = 2;
 /// BG10, a strawman: the most damage a combat deals, by the last round it holds for.
 pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
 /// BG10, a strawman: the most damage after `BG_DAMAGE_CAPS`' rounds.

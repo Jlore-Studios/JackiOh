@@ -113,6 +113,7 @@ fn knows_effect(effect: &BgEffect, content: &BgContent) -> bool {
         BgEffect::Later { effects, .. }
         | BgEffect::NextCombat { effects }
         | BgEffect::Letter { effects, .. } => effects.iter().all(|effect| knows_effect(effect, content)),
+        BgEffect::CastOne { cards } => cards.iter().all(|card| content.spells.contains_key(card)),
         _ => true,
     }
 }

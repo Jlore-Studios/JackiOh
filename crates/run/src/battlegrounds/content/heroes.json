@@ -38,14 +38,14 @@
     "id": "bg-hero-jlease",
     "name": "J-lease",
     "def": "classicplus-075",
-    "armor": 4,
+    "armor": 6,
     "power": {"name": "EX-pedition", "text": "After every 4th refresh, add a random Beast of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}]}
   },
   {
     "id": "bg-hero-zoomerbin",
     "name": "Zoomerbin Oomen",
     "def": "core-067",
-    "armor": 5,
+    "armor": 7,
     "power": {"name": "Under the Ramp", "text": "Arm a random Trap of your tavern tier or lower. It is hidden from you too.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}]}
   },
   {
@@ -61,5 +61,54 @@
     "def": "vainglorious-069",
     "armor": 5,
     "power": {"name": "M-O-U-S-E", "text": "Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier or lower and start again.", "rules": [{"on": "bought", "effects": [{"type": "letter", "word": "MOUSE", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}}]}]}]}
+  },
+  {
+    "id": "bg-hero-mr-vanilla",
+    "name": "Mr. Vanilla",
+    "def": "core-008",
+    "armor": 5,
+    "power": {"name": "No Notes", "text": "Vanilla a friendly Unit that has text. It keeps what it gained. Then give it +3/+3.", "price": 1, "rules": [{"on": "power", "target": {"text": true}, "effects": [{"type": "vanilla", "to": {"who": "target"}}, {"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3}]}]}
+  },
+  {
+    "id": "bg-hero-tempo-timmy",
+    "name": "Tempo Timmy",
+    "def": "core-011",
+    "armor": 5,
+    "power": {"name": "First!", "text": "In combat, you attack first and your leftmost Unit has First Strike.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "First Strike"}]}]}], "passives": [{"type": "perk", "perk": {"type": "attackFirst"}}]}
+  },
+  {
+    "id": "bg-hero-jlockeed-shredder-10",
+    "name": "Jlockeed Shredder-10",
+    "def": "core-013",
+    "armor": 4,
+    "power": {"name": "Two to Everyone", "text": "Start of combat: Deal 1 damage to all enemy Units. From round 8, deal 2.", "passives": [{"type": "startDamage", "n": 1, "from": 8, "later": 2}]}
+  },
+  {
+    "id": "bg-hero-silly-silas",
+    "name": "Silly Silas",
+    "def": "core-052",
+    "armor": 4,
+    "power": {"name": "Change Places", "text": "Put a friendly Unit in your shop, then Discover a Unit of its tier or lower that was there.", "price": 1, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}]}
+  },
+  {
+    "id": "bg-hero-jazakus",
+    "name": "Jazakus",
+    "def": "meditativeplus-016",
+    "armor": 6,
+    "power": {"name": "Custom Potion", "text": "Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health or Pierce.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}]}
+  },
+  {
+    "id": "bg-hero-xxfreshjack",
+    "name": "xxFreshJack",
+    "def": "stinkyscape-109",
+    "armor": 3,
+    "power": {"name": "Own Ship", "text": "You start every combat with a Starship holding an X/X More Padding. X is your tavern's tier.", "passives": [{"type": "starship", "card": "bg-more-padding"}]}
+  },
+  {
+    "id": "bg-hero-drake-breeder",
+    "name": "Drake Breeder",
+    "def": "vainglorious-049",
+    "armor": 8,
+    "power": {"name": "Crossbreed", "text": "Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}]}
   }
 ]

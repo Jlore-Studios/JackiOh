@@ -32,14 +32,15 @@ pub const BEASTS: &[&str] = &[
     "vainglorious-017",
 ];
 
-pub(crate) fn is_beast(def_id: &str) -> bool {
-    BEASTS.contains(&identity_of(def_id))
+/// Whether the card counts as one: by what it is, or as its warband says (R9255003).
+pub(crate) fn is_beast(state: &GameState, instance_id: &str, def_id: &str) -> bool {
+    BEASTS.contains(&identity_of(def_id)) || jackioh_engine::skirmish::is_kin(state, instance_id, "Beast")
 }
 
 /// The Beasts `player` has on the field, by lane.
 pub(crate) fn beasts_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     active_units_of(state, player)
         .into_iter()
-        .filter(|unit| is_beast(&unit.def_id))
+        .filter(|unit| is_beast(state, &unit.id, &unit.def_id))
         .collect()
 }
