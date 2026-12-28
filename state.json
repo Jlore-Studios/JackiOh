@@ -38366,6 +38366,13 @@
     "9803": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T06:16:32Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or ~40 files: one existing test file gains two canned-log cases, so the 'medium for the rest' line decides it."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
