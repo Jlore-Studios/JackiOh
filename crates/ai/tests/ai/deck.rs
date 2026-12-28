@@ -139,8 +139,7 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // Every set that ships is dealt (R3574000, R5223002, R5678002, R8000000) but Vainglorious+, gated
-        // until its sweep of record (R9663000).
+        // Every set that ships is dealt (R3574000, R5223002, R5678002, R8000000) but a gated one (R9663000).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()

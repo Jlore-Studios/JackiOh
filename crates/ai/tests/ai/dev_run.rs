@@ -403,7 +403,7 @@ mod r9133000_an_even_run {
     #[test]
     fn r9133000_deals_every_kind_of_card_about_as_often_and_a_new_one_twice_as_often() {
         register_cards();
-        // R1390: a set still gated is dealt to no deck; the newest one dealt stands for the new cards.
+        // R1390: a gated set is dealt to no deck.
         let gated = |def: &CardDef| AI_DECK_GATED_SETS.contains(&def.set);
         let newest = SHIPPED_SETS
             .into_iter()
