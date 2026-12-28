@@ -43064,6 +43064,7 @@
       "run_id": "52318584274",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1755,
       "started_at": "2026-12-28T14:46:36Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71302,9 +71303,33 @@
         "title": "Patch: the Duos gate's slowest-decision ceiling is re-timed after the new per-decision pricing",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "00a16585bb8bad51151298241fb61d41604c4367",
+        "issue": 9906,
+        "merged_at": "2026-12-28T15:49:01Z",
+        "n": 1755,
+        "pr": 9920,
+        "queued_at": "2026-12-28T15:49:01Z",
+        "sha": "6287b30b3cba8ac66bcf087a6e645daae6403786",
+        "status": "queued",
+        "title": "Patch: a greyed marketplace Buy explains itself without moving the offers",
+        "tries": 0
       }
     ],
-    "count": 1754
+    "count": 1755
   },
   "statistics": {
     "at": "2026-12-28T15:46:02Z"
