@@ -36346,7 +36346,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9769,
           9755
         ],
         "building": [
@@ -36354,8 +36353,6 @@
         ],
         "ends": "2026-12-28T03:14:38Z",
         "paths": [
-          "crates/server/README.md",
-          "docs/implicit-states.md",
           "crates/server/src/puzzles/store.rs",
           "crates/server/tests/store/contract.rs"
         ],
