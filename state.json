@@ -44435,22 +44435,18 @@
     "what": "review #9938 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-28T15:03:26Z",
+    "at": "2026-12-28T15:17:05Z",
     "notes": [
-      "#9941 needs a plan",
-      "#9942 needs a plan",
-      "#9943 needs a plan",
-      "#9944 needs a plan",
-      "deliveries: could not finish (StateConflict: state.json on _bot-state kept changing; gave up after 6 attempts)",
-      "started build #9942 on claude-7 (run 52321886098)",
-      "started build #9955 on claude-6 (run 52322019148)",
-      "started build #9951 on claude-4 (run 52322164277)",
-      "started build #9944 on claude-4 (run 52322316342)",
-      "started build #9947 on claude-4 (run 52322462704)",
-      "started plan #9953 on claude-3 (run 52322620205)",
-      "started plan #9943 on claude-3 (run 52322774728)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 59%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-28T16:00:00Z; it can start a build or a plan again in 49m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 1 plan file(s) older than 7 days"
+      "#9976 needs a plan",
+      "#9977 needs a plan",
+      "#9978 needs a plan",
+      "delivered review #9920 on claude-6 (run 52318584274): approved",
+      "started review #9938 on claude-6 (run 52325379870)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 59%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-28T16:00:00Z; it can start a build or a plan again in 35m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "#9978: typed it Feature",
+      "#9977: typed it Task",
+      "#9976: typed it Feature",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (58 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -45176,7 +45172,7 @@
     "52324677713": "2026-12-28T15:20:30Z",
     "52325379870": "2026-12-28T15:24:19Z"
   },
-  "loop_tick": "2026-12-28T15:03:26Z",
+  "loop_tick": "2026-12-28T15:17:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
