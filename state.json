@@ -39936,6 +39936,15 @@
       "failures": 0,
       "feedback_since": "2026-12-28T09:00:36Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-28T09:22:55Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n#9842 cross-review revision (claude-1, opus). The one finding held and is fixed: promote-staging.test.ts's\ntransient-read test now has the #6011 case (red run on c1, only a CLOSED issue, failReads \"--limit 1 --commit\").\nProven: 57/57 with the fix; with only the old `[ -z \"$(pushed_since \u2026)\" ]` elif put back, that case fails\n(exit 0, staging would move). promote-staging.sh unchanged in this pass. Nothing left code-side.\nUnknown: the root cause of run 52243451334 (its log is unreachable from here).\n## Log\n- ran the test file with the fix, with the old elif, eslint (clean), typecheck (default heap aborted; rerun with 8 GB heap).\n",
+        "provider": "claude-1",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git diff 8d795588f0e4478193346de04b9ddcfa7c5d42f0...HEAD; sed -n 215,300p scripts/promote-staging.sh\", \"description\": \"Show notes, branch diff and script se\u2026\n- Bash: {\"command\": \"sed -n 1,330p apps/web/src/net/promote-staging.test.ts; echo =======; sed -n 520,640p apps/web/src/net/promote-staging.test.ts; echo ======; sed -n 760,840p apps/web/src/net/promote-stag\u2026\n- said: The finding matches the code. I'll check `green`'s own failure handling too, then add the case.\n- Bash: {\"command\": \"sed -n 85,206p scripts/promote-staging.sh; ls -la .bot-*; sed -n '/## State/,/## Log/p' .bot-journal.md | tail -60\", \"description\": \"Show script helpers and earlier run state\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9842/apps/web/src/net/promote-staging.test.ts\", \"old_string\": \" expect(gh(v).started).toEqual([]);\\n\\n // The green-commit list\"\u2026\n- said: Now I'll run it against the fix, then against the script with only the old #6011 `elif` put back.\n- Bash: {\"command\": \"T=src/net/promote-staging.test.ts; L=$RUNNER_TEMP; L=${L:-/tmp}\\npnpm --dir apps/web test $T > $L/a.log 2>&1; echo \\\"fixed exit $?\\\"; tail -8 $L/a.log\\ncp -p scripts/promote-staging.sh $\u2026\n- said: The new case catches the old code. The typecheck crashed in node, though, so I'll find out why.\n- Bash: {\"command\": \"sed -n 827,830p apps/web/src/net/promote-staging.test.ts; free -m | head -2; grep '\\\"typecheck\\\"' apps/web/package.json\\nNODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typech\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: staging promotion names the lookup that failed and never moves on a failed read\"} --> The audit's one blocking finding was right, and it is fixed with a new test case. The script itself did not change in this pass. **`apps/web/src/net/promote-staging.te\u2026"
+      },
       "interruptions": 0,
       "issue": 9831,
       "kind": "revise",
