@@ -41916,7 +41916,8 @@
     "9893": {
       "owner": "muse-2",
       "owner_since": "2026-12-28T11:47:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9894": {
       "owner": "muse-2",
@@ -68434,13 +68435,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -69831,6 +69825,13 @@
         "at": "2026-12-28T11:47:40Z",
         "number": 9892,
         "title": "Patch: the edge's own stats refresh stops counting as a player visit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T11:47:49Z",
+        "number": 9893,
+        "title": "Patch: daily-game rematch refusals use the typed error envelope",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
