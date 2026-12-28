@@ -89,6 +89,7 @@ mod r4423000_what_a_card_died_as {
             died_as,
             token_face: None,
             killer_controller: None,
+            fell: None,
             via: None,
         }
     }

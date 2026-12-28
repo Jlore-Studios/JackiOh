@@ -969,6 +969,23 @@ pub struct StaticFlags {
     /// R9234000: see `query::first_of_name_to_die`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub death_name: Option<String>,
+    /// R9983002: while it acts, each `destroyed` tells where the card stood (`fell`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tells_death_places: Option<bool>,
+    /// R9983001 (PB #27 Weighted Coin): while it acts, it decides coins before they are flipped.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weighs_coins: Option<CoinWeight>,
+    /// R9983004 (PB #30 The Floor Is Lava): its `ally_attack` hook answers the opponent's Units too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hears_enemy_attacks: Option<bool>,
+}
+
+string_union! {
+    /// R9983001: how a card weighs coins: every coin heads and tails in turn, or its controller's heads.
+    pub enum CoinWeight {
+        InTurns = "inTurns",
+        YoursHeads = "yoursHeads",
+    }
 }
 
 string_union! {

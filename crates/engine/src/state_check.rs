@@ -20,8 +20,8 @@ use crate::state::{
 };
 use crate::texts::Feature;
 use crate::wire::{
-    AttackHealth, CardType, GameEvent, GameOverReason, HookKind, Keyword, KeywordKind, PLAYER_IDS, PlayerId,
-    Position, Row, Winner, Zone, ZoneName, ZoneRef, has_keyword,
+    AttackHealth, CardType, DeathPlace, GameEvent, GameOverReason, HookKind, Keyword, KeywordKind,
+    PLAYER_IDS, PlayerId, Position, Row, Winner, Zone, ZoneName, ZoneRef, has_keyword,
 };
 use crate::work::{PAUSE_KEY, PausedStep, WorkPlan, engine_resume, paused_of};
 use crate::zones::{BOTH_ROWS, MoveResult, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, live_or};
@@ -801,6 +801,16 @@ fn died_as(state: &GameState, card: &CardInstance) -> Option<CardType> {
     (now != crate::faces::card_type_of_face(state, &card.def_id, card.radiant)).then_some(now)
 }
 
+/// R9983002.
+fn death_place(at: ZoneRef, card: &CardInstance) -> DeathPlace {
+    let lanes = crate::giga::lanes_of(card);
+    DeathPlace {
+        row: at.row,
+        first: lanes.first().copied().unwrap_or(at.lane),
+        last: lanes.last().copied().unwrap_or(at.lane),
+    }
+}
+
 /// §4.5 step 1: moves the collected cards at once in R68's order, returning what steps 3 to 5 owe. All are
 /// read before any moves, as layers read the others, so what each "was as it died" (R89) is not up to lane
 /// order. A Sacrifice (§6.3) names no killer (R42) and bypasses Indestructible. A card a destroy-to-exile
@@ -867,6 +877,13 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
         })
         .map(|killer| (killer.unit.id.clone(), killer.snapshot.controller))
         .collect();
+
+    // R9983002: read before any leaves, so a teller dying with them tells too.
+    let told = PLAYER_IDS.into_iter().any(|player| {
+        crate::damage::acting_texts_with(sink.state, player, Feature::tells_death_places)
+            .into_iter()
+            .any(|card| crate::scripts::flags_of(sink.state, card).tells_death_places == Some(true))
+    });
 
     // R463: all collected cards leave the field before any lands, so a "would go to a graveyard" replacement
     // (B5 E5) reads them all gone, a dying Voidwalker's aura too.
@@ -1017,6 +1034,7 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             // R8817000: off the snapshot, before R78's reset.
             token_face: crate::zones::copied_token_face(sink.state, &card.snapshot),
             killer_controller,
+            fell: card.at.filter(|_| told).map(|at| death_place(at, &card.snapshot)),
             via,
         });
         // R8517000: a death answers what doomed it (a lethal hit, a Destroy mark's list).

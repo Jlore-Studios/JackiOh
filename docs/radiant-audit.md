@@ -2140,6 +2140,18 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-024 | Live Wire | Meets | Stats double 2/1 → 4/2 and it sets the Death off twice. |
 | puzzlebox-025 | Trapdoor | Meets | Stats double 1/2 → 2/4 and it takes up to three Units where the base takes one. |
 | puzzlebox-026 | War Drum | Meets | Stats double 1/3 → 2/6 and your Units gain Rush too, so those played this turn can attack. |
+| puzzlebox-027 | Weighted Coin | Meets | Every coin of yours lands heads where the base lands every other one. |
+| puzzlebox-028 | Double or Nothing | Meets | Heads gives Rush too, so a Unit played this turn can use what it won. |
+| puzzlebox-029 | Updraft | Meets | It draws 2 where the base draws 1. |
+| puzzlebox-030 | The Floor Is Lava | Meets | Each attack burns for 2 where the base burns for 1. |
+| puzzlebox-031 | Seesaw | Meets | It never turns on you: only your own dead take the enemy across, where the base takes yours for the enemy's. |
+| puzzlebox-032 | Conveyor Belt | Meets | It can also be run by hand once a turn, which picks the lanes. |
+| puzzlebox-033 | Deadbolt | Meets | It shuts the enemy's zones and never its controller's, where the base shuts both. |
+| puzzlebox-034 | Foreclosure | Meets | It takes the enemy's permanents and spares its controller's, where the base takes both. |
+| puzzlebox-035 | Wrecking Ball | Meets | Stats double 4/6 → 8/12 and Rush lets it be spent the turn it lands. |
+| puzzlebox-036 | Growing Pains | Meets | It gives Rush too, so a Unit played this turn can fight at once. |
+| puzzlebox-037 | Flipside | Meets | Your new Units have Rush, so they can attack Units this turn, where the base's wait. |
+| puzzlebox-038 | Curtain Call | Meets | Each Death goes off twice where the base sets it off once. |
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |

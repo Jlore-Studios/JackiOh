@@ -27,4 +27,16 @@
   "puzzlebox-024": { death: { motif: "tether" } }, // Live Wire
   "puzzlebox-025": { death: { motif: "vanish" } }, // Trapdoor
   "puzzlebox-026": { death: { motif: "bless" } }, // War Drum
+  "puzzlebox-027": { cast: { motif: "mana" }, aura: { look: "holy", scope: "zone" } }, // Weighted Coin
+  "puzzlebox-028": { cast: { motif: "transmute" } }, // Double or Nothing
+  "puzzlebox-029": { cast: { motif: "flight" } }, // Updraft
+  "puzzlebox-030": { cast: { motif: "nova" }, aura: { look: "ember", scope: "board" } }, // The Floor Is Lava
+  "puzzlebox-031": { cast: { motif: "shift" }, trigger: { motif: "snap" }, aura: { look: "void", scope: "zone" } }, // Seesaw
+  "puzzlebox-032": { cast: { motif: "shift" }, trigger: { motif: "shift" }, activate: { motif: "shift" }, aura: { look: "drift", scope: "zone" } }, // Conveyor Belt
+  "puzzlebox-033": { cast: { motif: "seal" }, trigger: { motif: "seal" }, aura: { look: "void", scope: "zone" } }, // Deadbolt
+  "puzzlebox-034": { cast: { motif: "vanish" } }, // Foreclosure
+  "puzzlebox-035": { death: { motif: "nova" } }, // Wrecking Ball
+  "puzzlebox-036": { cast: { motif: "transmute" } }, // Growing Pains
+  "puzzlebox-037": { cast: { motif: "shift" } }, // Flipside
+  "puzzlebox-038": { cast: { motif: "radiance" } }, // Curtain Call
 }

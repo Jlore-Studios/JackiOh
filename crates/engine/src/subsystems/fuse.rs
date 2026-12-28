@@ -1275,6 +1275,9 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 cant_be_exiled: flags(|f| f.cant_be_exiled),
                 // R9234000: a death counts by what the card is, not by its ingredients' texts.
                 death_name: None,
+                tells_death_places: flags(|f| f.tells_death_places),
+                weighs_coins: defined.iter().find_map(|f| f.weighs_coins),
+                hears_enemy_attacks: flags(|f| f.hears_enemy_attacks),
 
                 mighty: defined.iter().find_map(|f| f.mighty.clone()),
                 // R7769000: bonuses add, as heal bonuses do; R7769003: the first shape.
@@ -2428,10 +2431,16 @@ pub(crate) fn kept_giga_growth(
     id: &str,
 ) -> Option<(crate::zones::ZoneSlot, Vec<CardInstance>)> {
     let card = find_instance(state, id)?;
-    if card.zone.z() != ZoneName::Field
-        || crate::giga::is_giga(card)
-        || !crate::giga::enters_giga(state, card)
-    {
+    if !crate::giga::enters_giga(state, card) {
+        return None;
+    }
+    giga_growth(state, id)
+}
+
+/// `kept_giga_growth` were the card GIGA: what a Spell about to make it so (R9983008) covers.
+pub fn giga_growth(state: &GameState, id: &str) -> Option<(crate::zones::ZoneSlot, Vec<CardInstance>)> {
+    let card = find_instance(state, id)?;
+    if card.zone.z() != ZoneName::Field || crate::giga::is_giga(card) {
         return None;
     }
     let size = grown_size(state, card);

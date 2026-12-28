@@ -1,4 +1,4 @@
-//! SPEC §8.17 PB #25 Trapdoor (R9689002, R8363002).
+//! SPEC §8.17 PB #25 Trapdoor (R9689002, R8363002, R3546001).
 //! It reads the lane it died in; the Units it marks fall together in the next check (R59).
 
 use jackioh_engine::config::UNIT_ZONES;
@@ -13,15 +13,19 @@ const RADIANT_REACH: i32 = 1;
 fn trapdoor(reach: i32) -> Script {
     Script {
         death: Some(hook(move |ctx| {
-            let Some(at) = ctx.self_.as_ref().and_then(|me| slot_of(&*ctx.state, me)) else {
+            let lanes = ctx.self_.as_ref().map(lanes_of).unwrap_or_default();
+            let (Some(first), Some(last)) = (lanes.first(), lanes.last()) else {
                 return vec![];
             };
             let enemy = opponent_of(ctx.controller);
-            (1.max(at.lane - reach)..=UNIT_ZONES.min(at.lane + reach))
-                .filter_map(|lane| card_at(&*ctx.state, ZoneSlot { player: enemy, row: Row::Units, lane }))
-                .map(|unit| {
-                    destroy(json_as(json!({ "target": { "of": "instance", "instanceId": unit.id } })))
-                })
+            let mut under: Vec<&str> = (1.max(first - reach)..=UNIT_ZONES.min(last + reach))
+                .filter_map(|lane| occupant_at(&*ctx.state, ZoneSlot { player: enemy, row: Row::Units, lane }))
+                .map(|unit| unit.id.as_str())
+                .collect();
+            under.dedup();
+            under
+                .into_iter()
+                .map(|id| destroy(json_as(json!({ "target": { "of": "instance", "instanceId": id } }))))
                 .collect()
         })),
         ..Script::default()
