@@ -651,16 +651,16 @@
       "handoff": 9.375
     },
     "intro-classic-t-glitch": {
-      "hash": "8e8c3df60366d5ff",
-      "bytes": 97330,
-      "bpm": 109,
+      "hash": "a2ccc209c5c4537d",
+      "bytes": 112005,
+      "bpm": 122,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 8.807339,
-      "duration": 10.007339,
+      "intro": 9.836066,
+      "duration": 11.036066,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 8.807339
+      "handoff": 9.836066
     },
     "intro-classicplus-012": {
       "hash": "c56dd7bcbd7102f6",
