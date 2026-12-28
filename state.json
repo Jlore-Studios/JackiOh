@@ -37551,42 +37551,32 @@
     "9792": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T03:24:08Z",
+      "feedback_since": "2026-12-28T04:47:10Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9780,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The batched read is not the same read as the one it replaces: for a person who owns a bot token it counts games the token drove as the person's own recent opponents, which breaks ruling R8984000 and changes which bot a ticket gets.",
-          "evidence": "R8984000 says of the recent opponents the ladder-bot fallback avoids that 'the driven games take no place among the five'. The removed singular call honours that: RESULTS_RECENT_OPPONENTS_SQL (crates/server/src/db/pg.rs:8212) has `and match_id not in (token_driven_matches_sql!())`, and fake.rs:4532 reads through played_results, which drops token-driven matches. results_recent_opponents_many has no such filter in pg.rs:8257-8269 or fake.rs:4561-4564, and its doc in crates/server/src/db/store.rs says 'Asked for ladder bots only, whose seats no token drives.' This change now asks it for people. Failure case: a person last met ladder bot B, then their token plays five arena games. The singular read still returns B, so B is excluded. The batched read returns the five arena opponents, so the sweep can seat B again. Fix: give the batched read the same per-profile exclusion in pg.rs and fake.rs (the SQL macro is written against $1::uuid, so it must be correlated to p.id), keep it index-backed (admin_plans.rs plan-checks only the singular SQL), and update the store.rs doc comment.",
-          "severity": "blocking",
-          "where": "crates/server/src/api/queue.rs:1210"
-        },
-        {
-          "claim": "No test covers the exclusion the batch must preserve, so the R8984000 regression passes every test here, and the acceptance item 'identical pairing decisions' is not shown.",
-          "evidence": "The new test seeds no results at all, so every recent list is empty and it checks only the number paired and the call counts. The parity test the plan calls the sameness proof (contract.rs:7957, r1453_recent_opponents_many_match_the_singular_newest_first) plays only ordinary games. r8984000_recent_opponents_skip_five_arena_games (contract.rs:18645) asserts only the singular method. Fix: also assert results_recent_opponents_many in that r8984000 contract test, which runs per store harness, for o and other at limits 5 and 1. Also add a sweep test with several due tickets whose recents differ, so that a wrong ticket-to-recents mapping or a lost exclusion changes the bot chosen.",
-          "severity": "blocking",
-          "where": "crates/server/tests/api/queue.rs:2559"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-28T04:44:59Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52226696570",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-28T04:47:10Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
