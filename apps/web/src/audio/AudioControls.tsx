@@ -1,7 +1,7 @@
 // The audio panel (SPEC §10.11 "Settings", R631), over the settings store. Volume is set by ear (B54):
 // master and effects tick (the retrigger guard stops a drag rattling), the crowd slider murmurs on the crowd's
 // own bus so it is heard at the crowd's level; the voice slider's release speaks a sample at the lowest
-// priority, never over a card.
+// priority, never over a card. Unchecking Mute all sound clicks too: the switch has no tick of its own.
 
 import { useId, type ChangeEvent, type ReactElement, type ReactNode } from "react";
 
@@ -140,8 +140,9 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
             checked={settings.muted}
             data-testid="audio-mute"
             onChange={(event: ChangeEvent<HTMLInputElement>) => {
-              writeAudioSettings({ muted: event.currentTarget.checked });
+              const next = writeAudioSettings({ muted: event.currentTarget.checked });
               kept.afterWrite();
+              if (!next.muted) getAudioEngine().playSfx("uiClick");
             }}
           />
           <label htmlFor={`${id}-mute`}>{t("Mute all sound")}</label>
