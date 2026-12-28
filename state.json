@@ -40649,6 +40649,13 @@
     "9860": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:39:41Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard-rule line holds: UI-only refactor in one app, not engine rules, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
