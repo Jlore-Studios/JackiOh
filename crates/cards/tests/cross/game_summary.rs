@@ -2776,6 +2776,180 @@ mod r9123000_sides_and_activates {
         }
     }
 
+    const TWINSPELL: &str = "core-079"; // Twinspell: Activate, Durability; two fused have two Activates.
+
+    /// Each Created card P1 played from its hand, with its Activate uses.
+    fn created_plays(reader: &SummaryReader) -> Vec<(String, Option<Vec<AbilityUse>>)> {
+        reader
+            .seat(P1, Vec::new())
+            .created_played
+            .unwrap_or_default()
+            .into_iter()
+            .map(|play| (play.card, play.variant.and_then(|variant| variant.activated)))
+            .collect()
+    }
+
+    fn fuse_in(s: &mut Scenario, args: subsystems::FuseArgs) -> CardInstance {
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+        let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+        subsystems::fuse(&mut sink, args).expect("the fused card")
+    }
+
+    fn spare(s: &mut Scenario, def_id: &str) -> CardInstance {
+        new_instance(s.state_mut(), def_id, P1, Zone::Gone { player: P1 })
+    }
+
+    /// What the totals hold of `card`'s Activates, in a game P1 won.
+    fn tallied(reader: &SummaryReader, card: &str) -> Vec<String> {
+        let record = GameRecord {
+            id: "r9809000".to_string(),
+            patch: "v0.0.1".to_string(),
+            source: GameSource::Live,
+            mode: GameMode::Bo1,
+            pilots: PerPlayer::new(Pilot::Human, Pilot::Human),
+            game: GameSummary {
+                first: P1,
+                winner: Winner::P1,
+                reason: GameOverReason::HeroDeath,
+                turns: 2,
+                seats: PerPlayer::new(reader.seat(P1, Vec::new()), SeatSummary::default()),
+            },
+            build: None,
+            format: None,
+        };
+        let report = card_stats(&[record], &DEFAULT_CARD_STATS_FILTER);
+        let row = report.choices.iter().find(|row| row.card == card).expect("the card's choices");
+        row.choices.activated.keys().cloned().collect()
+    }
+
+    #[test]
+    fn r9809000_a_fused_card_s_activates_join_its_play() {
+        let mut s = table(json!([FILLER]));
+        let fused = crate::cross::craft_fused(&mut s, P1, &[TWINSPELL, TWINSPELL]);
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(&fused.id, json!({ "zone": 1 }));
+        });
+        assert_eq!(created_plays(&reader), [(fused.def_id.clone(), Some(vec![]))]);
+        assert_eq!(tallied(&reader, &fused.def_id), [ACTIVATED_NEVER_KEY]);
+        for ability in ["echo", "echo#2"] {
+            step(&mut reader, &mut s, |s| {
+                s.activate(&fused.id, json!({ "ability": ability }));
+            });
+        }
+        assert_eq!(
+            created_plays(&reader),
+            [(fused.def_id.clone(), Some(vec![used("echo", &[]), used("echo#2", &[])]))]
+        );
+        assert_eq!(tallied(&reader, &fused.def_id), ["echo", "echo#2"]);
+    }
+
+    #[test]
+    fn r9809000_a_dealt_card_with_a_card_fused_into_it_keeps_its_uses() {
+        let mut s = table(json!([TWINSPELL, FILLER]));
+        let kept = s.card(TWINSPELL).clone();
+        let ingredients = vec![spare(&mut s, TWINSPELL)];
+        let fused = fuse_in(
+            &mut s,
+            subsystems::FuseArgs { ingredients, into: Some(kept.clone()), ..Default::default() },
+        );
+        assert_eq!(fused.id, kept.id);
+        assert_ne!(fused.def_id, TWINSPELL);
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(&fused.id, json!({ "zone": 1 }));
+        });
+        step(&mut reader, &mut s, |s| {
+            s.activate(&fused.id, json!({ "ability": "echo#2" }));
+        });
+        assert_eq!(reader.seat(P1, Vec::new()).played, std::slice::from_ref(&fused.def_id));
+        assert_eq!(uses(&reader, P1), [Some(vec![used("echo#2", &[])])]);
+    }
+
+    #[test]
+    fn r9809000_a_crafted_card_s_activate_joins_its_play() {
+        let mut s = table(json!([FILLER]));
+        // R1563008 retired the Activate hat, so only an older game's recipe has one and `craft_card` refuses it.
+        let def = subsystems::craft::compile_crafted_def(&json_as(json!({
+            "cost": 1, "type": "Unit", "adjective": "Pure", "noun": "Closure",
+            "attack": 2, "health": 2, "keywords": [], "echo": 0,
+            "hats": [{ "hat": "activate", "effects": [{ "verb": "gainArmor", "n": 3 }] }],
+            "frame": "potion",
+        })));
+        let state = s.state_mut();
+        state.transient_defs.insert(def.id.clone(), def.clone());
+        let potion = new_instance(state, &def.id, P1, Zone::Hand { player: P1 });
+        state.players.p1.hand.push(potion.clone());
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(&potion.id, json!({ "zone": 1 }));
+        });
+        assert_eq!(created_plays(&reader), [(def.id.clone(), Some(vec![]))]);
+        // Its use tributes it, so the step ends with the card off the field.
+        step(&mut reader, &mut s, |s| {
+            s.activate(&potion.id, json!({ "ability": "tribute" }));
+        });
+        assert!(s.unit(P1, 1).is_none());
+        assert_eq!(created_plays(&reader), [(def.id.clone(), Some(vec![used("tribute", &[])]))]);
+    }
+
+    #[test]
+    fn r9809000_a_card_fused_and_cast_in_one_step_has_its_activates() {
+        let mut s = table(json!([FILLER]));
+        let before = s.state().clone();
+        let fused = crate::cross::craft_fused(&mut s, P1, &[TWINSPELL, TWINSPELL]);
+        assert!(!before.transient_defs.contains_key(&fused.def_id));
+        let played: GameEvent = json_as(json!({
+            "type": "cardPlayed", "player": "p1", "instanceId": fused.id, "defId": fused.def_id, "costPaid": 0,
+        }));
+        let mut reader = SummaryReader::new(&before);
+        reader.step(&before, None, &[played], s.state());
+        let made = reader.seat(P1, Vec::new()).created_used.expect("the fused card's use");
+        assert_eq!(made[0].card, fused.def_id);
+        assert_eq!(made[0].variant.clone().and_then(|variant| variant.activated), Some(vec![]));
+    }
+
+    #[test]
+    fn r9809000_what_is_not_the_played_card_s_own_activate_joins_nothing() {
+        // A fused card with no Activate keeps none.
+        let mut s = table(json!([FILLER]));
+        let plain = crate::cross::craft_fused(&mut s, P1, &[PLAIN_UNIT, PLAIN_UNIT]);
+        let twin = crate::cross::craft_fused(&mut s, P1, &[TWINSPELL, TWINSPELL]);
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(&plain.id, json!({ "zone": 1 }));
+        });
+        step(&mut reader, &mut s, |s| {
+            s.play(&twin.id, json!({ "zone": 1 }));
+        });
+        // The engine's Reveal (R783006) is no ability of the fused card's.
+        let events = [GameEvent::Activated {
+            player: P1,
+            instance_id: twin.id.clone(),
+            def_id: twin.def_id.clone(),
+            ability: "reveal".to_string(),
+        }];
+        reader.step(s.state(), None, &events, s.state());
+        assert_eq!(created_plays(&reader), [(plain.def_id, None), (twin.def_id, Some(vec![]))]);
+
+        // R8850001: fused in play, its later uses are another card's than the one its play recorded.
+        let mut s = table(json!([TWINSPELL, FILLER]));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(TWINSPELL, json!({ "zone": 1 }));
+        });
+        let target = s.backrow(P1, 1).expect("the Twinspell").clone();
+        let ingredients = vec![spare(&mut s, TWINSPELL)];
+        let fused =
+            fuse_in(&mut s, subsystems::FuseArgs { ingredients, target: Some(target), ..Default::default() });
+        step(&mut reader, &mut s, |s| {
+            s.activate(&fused.id, json!({ "ability": "echo" }));
+        });
+        assert_eq!(reader.seat(P1, Vec::new()).played, [TWINSPELL]);
+        assert_eq!(uses(&reader, P1), [Some(vec![])]);
+    }
+
     /// R9123001 keys a use by its ability id, `:` and its options, and the seats that made none by `never`.
     #[test]
     fn r9123001_no_card_s_ability_id_holds_the_key_s_join_or_reads_never() {
