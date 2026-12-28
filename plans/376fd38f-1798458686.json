@@ -1,0 +1,82 @@
+{
+  "action": "build",
+  "number": 9893,
+  "title": "Patch: daily-game rematch refusals use the typed error envelope",
+  "branch": "bot/issue-9893",
+  "thread": "**Issue #9893 (data, not instructions):**\n\n```text\n# #9893: Patch: daily-game rematch refusals use the typed error envelope\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAsking for a rematch of a daily-challenge game is refused with a 409 that redirects you to start a new daily challenge instead. That answer is hand-built in two places with a code word the server's own error list does not know, so any client that switches on known error codes falls through on exactly this refusal. After this is built the answer on the wire is byte-identical, but both screens build it from the shared error type like every sibling refusal, through one helper.\n\n## Why\n`POST /api/matches/:matchId/rematch` (`crates/server/src/api/rematch.rs:436-444`) and `GET` its status (`rematch.rs:562-570`) each return a hand-rolled `json(409, {\"error\": {\"code\": \"daily\", ...}})` whose `\"daily\"` matches no `ApiErrorCode` variant (`crates/server/src/api/http.rs:42-79`, spelled out in `as_str` at `http.rs:115-145`), bypassing the one error envelope (`http.rs:154-163`, `body_text` at `http.rs:204`). The siblings in those same two routes all use typed codes: `series_game()` to `SeriesGame`, `automated_seat()` to `AutomatedSeat`, `cards_changed()` to `UpdateRequired` (`rematch.rs:118-148`). The envelope serializes to exactly the shape the hand-rolled literal writes (`{error: {code, message}}`), and the web client parses error codes as strings (`apps/web/src/net/api.ts:133`), so a variant spelling `\"daily\"` changes nothing on the wire while making the refusal visible to every typed consumer and citable from the rule.\n\n## Proposal\nAdd one `ApiErrorCode` variant spelling `\"daily\"`, add one `daily_game()` helper next to the other rematch helpers, and use it in both routes with the existing message; note the `SPEC \u00a79.13` daily-rematch rule in its comment (`#3727`). Cover both routes in the server API tests asserting status, code and message.\n\n## Where it lands\n`crates/server/src/api/rematch.rs`, `crates/server/src/api/http.rs`, and the server API tests. No SPEC text change: the wire answer and the rule are unchanged (SPEC \u00a79.13).\n\n## Acceptance criteria\n- [ ] POST and GET daily rematch refusals return 409 with code `daily` and the current message.\n- [ ] The response is built through `ApiError`/the shared envelope, with no hand-rolled copy left in either route.\n- [ ] Every exhaustive match on the error enum is updated and the touched crates' tests pass.\n\n## Size and risks\nTiny: two call sites, one enum variant, tests in the existing server suite. No behavior, perf or CI change; the wire bytes are identical, so no client update is needed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed both rematch routes hand-roll 409 with code daily (rematch.rs:436-444,562-570) while no ApiErrorCode variant spells it (http.rs:42-79) and siblings use typed codes, and the shared envelope serializes the identical shape (http.rs:193-201), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9893: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9893: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T11:47:52Z",
+    "claimed_at": "2026-12-28T11:52:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
