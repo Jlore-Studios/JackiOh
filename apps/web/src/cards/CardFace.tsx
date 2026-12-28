@@ -395,7 +395,7 @@ function CardFace({
   tilt = "off", tiltAnchor, turn = false }: CardFaceProps): ReactElement {
   useLocale();
   // R9260002: a Battlegrounds card prints its tier in the cost gem's place.
-  const { tier: shopTier } = face;
+  const { tier: shopTier, TierMark } = face;
   const settings = useCardSettings();
   const panelHover = usePanelSetting("hoverPreviews");
   // R1313000: a full art prints on the viewer's own copy (`worn`) once they own it, where ownership decides;
@@ -589,7 +589,7 @@ function CardFace({
             face.cost.text
           ) : (
             <span role="img" aria-label={t("Tier {tier}", { tier: formatNumber(shopTier) })}>
-              {formatNumber(shopTier)}
+              {TierMark === undefined ? formatNumber(shopTier) : <TierMark tier={shopTier} />}
             </span>
           )}
           {shopTier === undefined && face.cost.alt !== null && <EmbiggenedCost cost={face.cost.alt} />}

@@ -1,5 +1,5 @@
 // A place on the table: the outer box of a lane or a backrow slot, its lock, and the press on it. The match's zones
-// (Zone.tsx) and Battlegrounds' (battlegrounds/ShopScreen.tsx) draw through it. It decides nothing: whether the place is
+// (Zone.tsx) and Battlegrounds' (battlegrounds/shop/Lanes.tsx) draw through it. It decides nothing: whether the place is
 // locked, glows or takes a press is its caller's.
 
 import type { ReactElement, ReactNode } from "react";

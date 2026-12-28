@@ -4,8 +4,7 @@
 import type { ReactElement } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
-import { augmentTierWord } from "./bgIcons.tsx";
-import { AugmentIcon, HeroPowerIcon } from "./bgIcons.tsx";
+import { AugmentIcon, augmentTierWord, HeroPowerIcon } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
 

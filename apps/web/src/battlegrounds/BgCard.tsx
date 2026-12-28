@@ -10,7 +10,9 @@ import { readerComma } from "../cards/chinese.ts";
 import { CardFace, type FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { Coin } from "./Coin.tsx";
 import { bgFace } from "./face.ts";
+import { TableFace } from "./TableFace.tsx";
 import { bgTestid } from "./testids.ts";
 
 /** What a screen reader hears of a face: its name, tier, stats and words. */
@@ -32,6 +34,8 @@ export function faceWords(face: FaceModel): string {
 
 type BgCardProps = {
   card: BgCardView;
+  /** On the table, a portrait; in hand and in a pick, the whole card. */
+  table?: boolean;
   /** In the shop: its price is drawn, and a third copy glows. */
   sold?: boolean;
   selected?: boolean;
@@ -45,7 +49,7 @@ type BgCardProps = {
   onPick: () => void;
 };
 
-export function BgCard({ card, sold = false, selected = false, legal = false, fused = false, testId, drag = true, onPick }: BgCardProps): ReactElement {
+export function BgCard({ card, table = false, sold = false, selected = false, legal = false, fused = false, testId, drag = true, onPick }: BgCardProps): ReactElement {
   const locale = useLocale();
   const face = bgFace(card, locale);
   const key = `bg-${testId ?? bgTestid.card(card.uid)}`;
@@ -64,6 +68,8 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
         className="bg-card"
         data-testid={testId ?? bgTestid.card(card.uid)}
         data-card={card.id}
+        data-uid={testId === undefined ? card.uid : undefined}
+        data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined}
         data-radiant={card.radiant ? "true" : undefined}
         data-completes={completes ? "true" : undefined}
         data-selected={selected ? "true" : undefined}
@@ -83,11 +89,11 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
         }}
       >
         <span className="bg-card__face" aria-hidden="true">
-          {face === null ? <CardBack /> : <CardFace face={face} defaultLooks />}
+          {face === null ? <CardBack /> : table ? <TableFace card={card} face={face} /> : <CardFace face={face} defaultLooks />}
         </span>
         {sold && (
-          <span className="bg-price" aria-hidden="true">
-            {formatNumber(card.gold)}
+          <span className="bg-price">
+            <Coin amount={card.gold} />
           </span>
         )}
         {kept && (

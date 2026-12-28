@@ -18,6 +18,8 @@ export const bgTestid = {
   freeze: "bg-freeze",
   tierUp: "bg-tier-up",
   power: "bg-power",
+  /** A mark's words, open on a hover, a hold or the focus. */
+  note: "bg-note",
   heroInfo: "bg-hero-info",
   heroDialog: "bg-hero-dialog",
   buy: "bg-buy",

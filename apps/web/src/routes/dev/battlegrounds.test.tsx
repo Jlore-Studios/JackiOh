@@ -49,7 +49,7 @@ describe("the Battlegrounds dev route", () => {
     const page = screen.getByTestId(bgTestid.iconSheetPage);
     expect(page.querySelectorAll("figure")).toHaveLength(36 + 16);
     for (const figure of page.querySelectorAll("figure")) {
-      expect(figure.querySelectorAll("svg")).toHaveLength(3);
+      expect(figure.querySelectorAll(".bg-augicon__svg, .bg-power__svg")).toHaveLength(3);
     }
   });
 });

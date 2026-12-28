@@ -15,6 +15,7 @@ import { useInspectTrigger, type InspectOverlayState } from "../cards/inspect/us
 import { DialogClose } from "../game/Dialog.tsx";
 import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { Coin } from "./Coin.tsx";
 import { bgContent } from "./content.ts";
 import { AugmentFrame, PowerArt } from "./iconArt.tsx";
 import { bgTestid } from "./testids.ts";
@@ -186,6 +187,9 @@ export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; 
         aria-label={[t(augment.name), augmentTierWord(augment.tier)].join(", ")}
         aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
         style={style}
+        onClick={(event) => {
+          inspect.openSheet(event.currentTarget);
+        }}
         {...inspect.handlers}
         {...iconKeyHandlers(key, inspect.openSheet)}
       >
@@ -269,6 +273,7 @@ export function HeroPowerIcon({
   onUse,
   drag,
   spent,
+  aiming,
   testId,
   children,
 }: {
@@ -280,6 +285,7 @@ export function HeroPowerIcon({
   onUse?: () => void;
   drag?: string;
   spent?: boolean;
+  aiming?: boolean;
   testId?: string;
   children?: ReactNode;
 }): ReactElement | null {
@@ -299,12 +305,12 @@ export function HeroPowerIcon({
       <>
         <button
           type="button"
-          className="button-secondary bg-powerbtn"
+          className="button-secondary bg-power"
           data-testid={testId ?? bgTestid.powerIcon(hero)}
-          data-size={size}
           data-state={state}
           data-bg-drag={drag}
           data-spent={spent === true ? "true" : undefined}
+          data-aiming={aiming === true ? "true" : undefined}
           aria-label={label}
           aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
           style={style}
@@ -322,7 +328,7 @@ export function HeroPowerIcon({
   return (
     <>
       <span
-        className="bg-power"
+        className="bg-powericon"
         data-testid={testId ?? bgTestid.powerIcon(hero)}
         data-size={size}
         data-state={state}
@@ -331,6 +337,9 @@ export function HeroPowerIcon({
         aria-label={label}
         aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
         style={style}
+        onClick={(event) => {
+          inspect.openSheet(event.currentTarget);
+        }}
         {...inspect.handlers}
         {...iconKeyHandlers(key, inspect.openSheet)}
       >
@@ -346,7 +355,11 @@ export function PowerBadge({ icon, price, state }: { icon: string; price?: numbe
   return (
     <span className="bg-power__badge" data-state={state} aria-hidden="true">
       <PowerArt icon={icon} />
-      {price !== undefined && <span className="bg-power__coin">{formatNumber(price)}</span>}
+      {price !== undefined && (
+        <span className="bg-power__coin">
+          <Coin amount={price} />
+        </span>
+      )}
     </span>
   );
 }
