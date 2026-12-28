@@ -4156,6 +4156,8 @@
       "taken_asks": []
     },
     "10083": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T21:32:10Z",
@@ -4169,8 +4171,11 @@
         "trail": "t 112 sh -c 'until grep -aq \\\"^rc\\\" /tmp/cl.log && grep -aq \\\"^rc\\\" /tmp/ws2.log; do sleep 2; done'; tail -1 /tmp/cl.log | cut -c1-120; ls -la /tmp/ws2.log; for i in 2 3 4; do [ -f\u2026\n- tool error: Exit code 1 Tests 19 passed (19) \u001b[1m\u001b[92m Checking\u001b[0m jackioh-wasm v0.5.0 (/home/runner/work/_temp/work/item-10041/crates/wasm) t.jackioh-5ea32d5fe541e0fe.log:\n- said: Shard 2's only failure, out of 5,267, is the wording check that now passes. Shards 3 and 4, clippy and the relink are still going.\n- Bash: {\"command\": \"echo \\\"- 22:39 emote names -> sentence case (writing.test), Big Max proper name; clippy iter fix; relink /tmp/b2.log then rerun shared + server emote tests + exports; web shards 3-4 runn\u2026\n- Bash: {\"command\": \"timeout 112 sh -c 'until grep -aq \\\"^rc\\\" /tmp/b2.log && grep -aq \\\"^rc\\\" /tmp/ws3.log; do sleep 2; done'; grep \\\"^rc\\\" /tmp/cl.log; tail -1 /tmp/b2.log | cut -c1-120; for i in 3 4; do [\u2026\n- Bash: {\"command\": \"timeout 114 sh -c 'until grep -aqs \\\"^rc\\\" /tmp/cl.log && grep -aqs \\\"^rc\\\" /tmp/ws3.log; do sleep 3; done'; tail -1 /tmp/cl.log | cut -c1-120; for i in 3 4; do [ -f /tmp/ws$i.log ] && s\u2026\n- said: Clippy is clean across the workspace. The relink after the rename is well under way.\n- Bash: {\"command\": \"timeout 110 sh -c 'until grep -aqs \\\"^rc\\\" /tmp/b2.log; do sleep 2; done'; tail -1 /tmp/b2.log | cut -c1-120; for i in 3 4; do [ -f /tmp/ws$i.log ] && sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/ws\u2026\n- Bash: {\"command\": \"cat > /tmp/fin.sh <<'E'\\ncd /home/runner/work/_temp/work/item-10041; D=/home/runner/work/JackiOh/JackiOh/target/debug\\nrun() { b=$(sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/b2.log | grep -o \\\"dep\u2026\n- said: Shard 3 has one failure: the button-skin check, which bars new hand-made button styles, and the picker added some. Reading what it lists.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/ws3.log | grep -a -A40 \\\"^ FAIL\\\" | cut -c1-400 | head -60; grep -n \\\"frozen\\\\|FROZEN\\\\|EXCEPTION\\\" apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; grep -n \\\"aria-pressed\\\\|button-secondary\\\" apps/web/src/buttons.css | head -30; grep -n \\\"aria-pressed\\\" -B2 -A8 apps/web/src/buttons.css | h\u2026\n- said: The project already has the answer: `button-secondary` with `button-toggle` for the chosen one. I'll use those and drop my own borders.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; sed -n 350,381p apps/web/src/auth/tavern.css\\npython3 - <<'E'\\nimport re\\np='apps/web/src/collection/emoteHand.css'; s=open(p).read()\\ns=s.rep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041/e2e && timeout 118 node_modules/.bin/cypress run --component --spec cypress/component/emotes-collected.cy.tsx --expose shots=1 --config video=f\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10041/e2e/artifacts/component/screenshots/emotes-collected.cy.tsx/emote-settings-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10041/e2e/artifacts/component/screenshots/emotes-collected.cy.tsx/emote-picker-locked-phone.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; timeout 115 bash /tmp/fin.sh; git diff --stat -- apps/web/src/wire; J=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; for c in \\\"spec \u2026\n- said: All green, and the generated copy matches what the exporter writes. Next are the TypeScript check and the tool binaries that haven't run yet.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; (cd apps/web && NODE_OPTIONS=--max-old-space-size=6144 timeout 115 ../../node_modules/.bin/tsc -p tsconfig.json --noEmit > /tmp/tsc.log 2>&1; \u2026\n- said: TypeScript and the tools tests are clean. Finally: spec 69 against a freshly built client, since the button markup and names changed, plus the component typecheck and lint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; (cd apps/web && node_modules/.bin/vite build --mode development > /tmp/vb.log 2>&1); tail -1 /tmp/vb.log\\nB=/home/runner/work/JackiOh/JackiOh/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; echo \\\"- 22:52 all rust green, clippy, tsc, e2e 69 rerun; left: ws4, motifs idle, eslint final, report\\\" >> .bot-notes.md\\n(cd e2e && timeout \u2026\n- said: Spec 69 passes again and lint is clean. Waiting on web shard 4, then the picture test on an idle machine.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; pgrep -af vitest.mjs | cut -c1-120; timeout 110 sh -c 'until grep -aq \\\"^rc\\\" /tmp/ws4.log; do sleep 2; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; timeout 112 sh -c 'until grep -aq \\\"^rc\\\" /tmp/ws4.log; do sleep 2; done'; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/ws4.log | grep -aE \\\"^ FAIL|Tests \u2026\n- said: Two more style checks to read, and the machine is idle now for the picture test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/ws4.log | grep -a -A18 \\\"^ FAIL\\\" | cut -c1-500 | head -50; grep -n \\\"dev-layer\\\\|DevButton\\\\|reason\\\\|NOT_ON\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; grep -n \\\"\\\\-\\\\-space-\\\" apps/web/src/spacing.css | head -14; sed -n 28,36p apps/web/src/shell/oneScreen.test.ts; grep -nE \\\"(gap|padding|marg\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041; sed -i -e '35s/8px/var(--space-4)/' -e '43s/6px 10px/var(--space-3) var(--space-5)/' -e '50s/4px/var(--space-2)/' -e 's/calc((100% - 16px) \\\\/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10041/e2e && timeout 100 node_modules/.bin/cypress run --component --spec cypress/component/emotes-collected.cy.tsx --config video=false 2>&1 | sed '\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: emotes stay random by default, and Settings lets you set your own hand and unlock new emotes with sounds\"} --> ## What changed **Random stays the default.** The pool grows from 24 to 48 emotes, but both deals (a player's and a watcher's) still draw from\u2026"
       },
       "issue": 10041,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T23:54:31Z",
         "from_run": "52389984407",
         "gates": [
           {
@@ -4296,7 +4301,14 @@
         "source": "build",
         "until": "2026-12-29T00:22:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-28T23:52:49Z",
+      "run_id": "pending:a6b89c45-1798502014",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T23:54:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48331,9 +48343,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T23:44:01Z",
+    "at": "2026-12-28T23:54:31Z",
     "url": "",
-    "what": "review #10071 on claude-7"
+    "what": "review #10083 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T23:46:28Z",
