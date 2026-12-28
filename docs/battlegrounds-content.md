@@ -333,7 +333,7 @@ Changed from the first brief as they were built (#9255):
 
 ## Augments
 
-**Offer rule:** the three options always come from three different categories, with at most one from economy or streak and at most one tribe option. That makes an all-economy or all-tribe offer impossible. No augment adds "+1 to a tribe count", because no tribe here has a count to reach.
+**Offer rule:** the three options come from three different categories, with at most one from economy or streak and at most one tribe option, so no offer is all economy or all tribe. All three are of the round's tier, always, a swap's included: when the tier has nothing new left to show that way, first a category may stand twice, then economy beside streak, and last an option seen before may come back. No augment adds "+1 to a tribe count", because no tribe here has a count to reach.
 
 Changed from the first brief as they were built (#9255):
 
