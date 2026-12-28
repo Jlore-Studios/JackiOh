@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
-import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { UPDATE_RELOAD_KEY, reloadPage } from "../net/update.ts";
@@ -386,6 +386,48 @@ describe("the difficulty the hub opens on", () => {
     open("/puzzles");
     await screen.findByTestId(puzzlesTestid.hub);
     expect(shown()).toEqual(["hard"]);
+  });
+});
+
+describe("#9714 the hub's difficulty switch", () => {
+  it("#9714 the hub's difficulty switch is in Infinite's list item and no other", async () => {
+    serve();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    const groups = screen.getAllByRole("group", { name: "Difficulty" });
+    expect(groups).toHaveLength(1);
+    const infinite = screen.getByTestId(puzzlesTestid.infinite);
+    const item = infinite.closest("li");
+    expect(item).not.toBeNull();
+    expect(item?.contains(groups[0] ?? null)).toBe(true);
+    expect(infinite.contains(groups[0] ?? null)).toBe(false);
+  });
+
+  it("#9714 the difficulty switch shows its label on the hub and on Infinite's page, in both languages", async () => {
+    serve({ "GET /api/puzzles/next": () => refusal(503, "unavailable", "none") });
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(screen.getByText("Difficulty")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Difficulty" })).toBeInTheDocument();
+    cleanup();
+    clearReadCache();
+    open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.noPuzzle)).toBeInTheDocument();
+    expect(screen.getByText("Difficulty")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Difficulty" })).toBeInTheDocument();
+    cleanup();
+    clearReadCache();
+    await setLocale("zh-CN");
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(screen.getByText("难度")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "难度" })).toBeInTheDocument();
+    cleanup();
+    clearReadCache();
+    open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.noPuzzle)).toBeInTheDocument();
+    expect(screen.getByText("难度")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "难度" })).toBeInTheDocument();
   });
 });
 

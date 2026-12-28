@@ -354,7 +354,7 @@
    badge (dungeon/map/run.css, #8946), nor the Dungeon's art buttons, the card to choose and the pack, which their art
    fills (`.dungeon-card` in dungeon/dungeon.css, the `.dungeon-run-*` three in dungeon/map/run.css, #9524); `:where()`
    leaves the rule's weight as it was, so the sheets that outrank it still do. */
-.tavern.app-shell:where(:not(.deckbuilder)) button:where(:not(.top-bar-button)):not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):where(:not(.dialog__close, .together-group__toggle, .dungeon-run-map__node, .dungeon-card, .dungeon-run-card, .dungeon-run-pack-pick, .dungeon-run-pack-tear)) {
+.tavern.app-shell:where(:not(.deckbuilder)) button:where(:not(.top-bar-button)):not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):where(:not(.dialog__close, .together-group__toggle, .dungeon-run-map__node, .dungeon-card, .dungeon-run-card, .dungeon-run-pack-pick, .dungeon-run-pack-tear, .bg-stats__sort)) {
   min-height: 44px;
   padding: 8px 18px;
   border-radius: var(--radius-md);

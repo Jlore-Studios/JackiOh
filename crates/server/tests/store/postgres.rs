@@ -45,7 +45,7 @@ const TRUNCATE: &str = "truncate
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
   public.battlegrounds_lobbies, public.battlegrounds_games, public.battlegrounds_ratings,
-  public.battlegrounds_tickets,
+  public.battlegrounds_tickets, public.battlegrounds_card_totals, public.battlegrounds_published_stats,
   public.code_attempts, public.invite_codes, public.profiles, auth.users
   restart identity cascade";
 

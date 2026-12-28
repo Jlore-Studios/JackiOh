@@ -148,7 +148,8 @@ pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `DELETE /api/bot/v1/ranked/queue` and `.../casual/queue`: leaves that queue. A ticket it cancels counts
-/// toward the token's queue churn (R7860010); its person's ticket is never touched.
+/// toward the token's queue churn (R7860010), one a pairing claimed first does not (R9565000); its person's
+/// ticket is never touched.
 pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
     let mut tx = app.db.begin(Some(&owner_id)).await?;
@@ -162,11 +163,14 @@ pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiRe
             terms.token_id.as_deref() == Some(token_id.as_str()) && queue_of(terms) == queue
         })
     });
-    if let Some(ticket) = &mine {
-        tx.tickets_cancel(&ticket.id, now_ms()).await?;
-    }
+    let closed = match &mine {
+        Some(ticket) => tx.tickets_cancel(&ticket.id, now_ms()).await?,
+        None => false,
+    };
     tx.commit().await?;
-    if let Some(ticket) = mine {
+    // R9565000: a ticket a pairing claimed after the read was not closed: its holds and presence stay, and
+    // the leave counts no churn.
+    if let Some(ticket) = mine.filter(|_| closed) {
         crate::api::queue::forget_e2e_holds(&ticket.id);
         app.queue_presence.forget(&token_id);
         app.bot_tally.note_queue_churn(&token_id, now_ms());

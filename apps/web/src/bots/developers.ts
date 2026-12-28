@@ -148,7 +148,7 @@ export function developersSections(): readonly DevelopersSection[] {
             `Concessions before turn ${n(BOT_EARLY_CONCEDE_TURN)}: breach at ${n(BOT_EARLY_CONCEDE_BREACH_PERMILLE)} ‰ of its games.`,
             `Games a person blocked or reported it after: breach at ${n(BOT_OBJECTION_BREACH_PERMILLE)} ‰ of its games against a person, once it has ${n(BOT_CONDUCT_MIN_PERSON_GAMES)}.`,
             `In one game, at most ${n(BOT_GAME_REFUSED_MAX)} refused actions, ${n(BOT_GAME_TOO_FAST_MAX)} refused for going too fast and ${n(BOT_GAME_MALFORMED_MAX)} malformed frames.`,
-            `In one hour, at most ${n(BOT_HOUR_REFUSALS_MAX)} refused requests and ${n(BOT_HOUR_QUEUE_CHURN_MAX)} queues left.`,
+            `In one hour, at most ${n(BOT_HOUR_REFUSALS_MAX)} refused requests and ${n(BOT_HOUR_QUEUE_CHURN_MAX)} queues left. A request refused by the account’s limit counts only when the token itself asked more than ${n(BOT_REQUESTS_PER_MINUTE)} times in the last minute.`,
           ],
         },
       ],

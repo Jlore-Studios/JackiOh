@@ -6,3 +6,9 @@ import { formatNumber } from "../i18n/i18n.ts";
 export function rateText(rate: number): string {
   return formatNumber(rate, { style: "percent", maximumFractionDigits: 0 });
 }
+
+const PLACE_DIGITS = 2;
+
+export function placeText(place: number): string {
+  return formatNumber(place, { minimumFractionDigits: PLACE_DIGITS, maximumFractionDigits: PLACE_DIGITS });
+}

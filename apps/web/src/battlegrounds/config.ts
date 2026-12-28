@@ -32,3 +32,6 @@ export const WATCH_ROUND_MS = 2500;
 /** How long the read of an ended game waits for its next try, and how many tries it has. */
 export const END_RETRY_MS = 3000;
 export const END_READ_ATTEMPTS = 10;
+
+/** The heroes Yours lists, best first (#9263). */
+export const BEST_HEROES_SHOWN = 5;

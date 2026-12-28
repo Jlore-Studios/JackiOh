@@ -522,6 +522,20 @@ async fn r9094000_a_puzzle_log_purge_that_keeps_failing_alerts_on_its_own_streak
     assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
 }
 
+#[tokio::test(start_paused = true)]
+async fn r9259005_a_battlegrounds_purge_that_keeps_failing_alerts_and_holds_no_later_step() {
+    let key = Some("00000000-0000-4000-8000-000009259001");
+    let (logs, passes) = purge_streak(
+        "battlegrounds.gamesPurge",
+        "the Battlegrounds purge cannot run",
+        "battlegrounds.purge.failing",
+        key,
+    )
+    .await;
+    assert_eq!(logs.named("battlegrounds.purge_failed").len(), usize::try_from(passes).expect("a count"));
+    assert_eq!(logs.named("idempotency.swept").len(), 1, "the steps after the failing one still ran");
+}
+
 /// One sweep loop: the alert its store failure raises, the store method to fail, when its first pass falls,
 /// how far apart its passes are, and how it is started.
 struct Sweep {

@@ -60,6 +60,7 @@ function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
   const pages = [
     { to: paths.battlegroundsHowTo, name: t("How to play"), testid: bgTestid.howTo },
     ...(signedIn ? [{ to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard }] : []),
+    { to: paths.battlegroundsStats, name: t("Statistics"), testid: bgTestid.toStats },
   ];
   return (
     <ul className="bg-door__pages">

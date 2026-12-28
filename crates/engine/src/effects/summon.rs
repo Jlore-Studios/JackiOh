@@ -1042,23 +1042,28 @@ pub fn summon_copy(args: SummonCopyArgs) -> Effect {
         if source.zone.z() != ZoneName::Field {
             return;
         }
-        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        let Some(row) = row_of(card_type_of(ctx.state, &source)) else {
-            return;
-        };
-
-        // Zone first, so a fizzle creates nothing and takes no id. R2248000: a Flying copy may stand in the
-        // backrow.
-        let at = args.placement();
-        let flies = summon_flies(ctx.state, &source);
-        // R3546000: a copy of a GIGA or a wide Unit lands whole or not at all.
-        let size = entry_size(ctx.state, &source, row);
-        let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, size) else {
-            return;
-        };
-        let mut copy = clone_of(ctx, &source, player, &args);
-        summon_onto(ctx, &mut copy, &slot, &at, None, stands);
+        summon_copy_of(ctx, &source, &args);
     })
+}
+
+/// `summon_copy` of `source` as handed over, wherever it is by now.
+pub(crate) fn summon_copy_of(ctx: &mut EffectContext<'_>, source: &CardInstance, args: &SummonCopyArgs) {
+    let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+    let Some(row) = row_of(card_type_of(ctx.state, source)) else {
+        return;
+    };
+
+    // Zone first, so a fizzle creates nothing and takes no id. R2248000: a Flying copy may stand in the
+    // backrow.
+    let at = args.placement();
+    let flies = summon_flies(ctx.state, source);
+    // R3546000: a copy of a GIGA or a wide Unit lands whole or not at all.
+    let size = entry_size(ctx.state, source, row);
+    let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, size) else {
+        return;
+    };
+    let mut copy = clone_of(ctx, source, player, args);
+    summon_onto(ctx, &mut copy, &slot, &at, None, stands);
 }
 
 /// `summonRandom`'s arguments.

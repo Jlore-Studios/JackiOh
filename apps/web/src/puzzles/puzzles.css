@@ -56,6 +56,33 @@
   list-style: none;
 }
 
+/* #9714: the hub's first list holds the Difficulty switch under Infinite's card. Each card keeps its own
+   height instead of stretching, so the switch stays inside Infinite's list item. */
+.puzzles-cards--hub {
+  align-items: start;
+}
+
+.puzzles-tier-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* #9714: the visible Difficulty label over the tier switch, as `.daily-field` does. */
+.puzzles-tier {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.puzzles-tier__label {
+  font-weight: var(--weight-bold);
+}
+
+/* The three tiers are about 236 px wide, and a column can be as narrow as 14rem: the switch wraps, as `.puzzle-boards__switch` does. */
+.puzzles-tier__switch {
+  flex-wrap: wrap;
+}
+
 .app-shell .puzzles-card {
   display: flex;
   flex-direction: column;

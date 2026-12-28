@@ -10,7 +10,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
-| `BG_TOP_PLACES` | The places that count as a top one, in the top 4 rate: 4 | [[§18.13]] |
+| `BG_TOP_PLACES` | The places that count as a top one, in the top 4 rate: 4 | [[§18.13]], [[§18.14]] |
 | `BG_LANES` | Unit lanes, and backrow lanes behind them: 5 | [[§18.3]] |
 | `BG_HERO_SECONDS` | Seconds to pick a hero: 30 | [[§18.1]] |
 | `BG_SHOP_SECONDS` | Seconds of round 1's shop: 35 | [[§18.1]] |
@@ -41,6 +41,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_AUGMENT_OPTIONS` | Augments an offer holds: 3 | [[§18.7]] |
 | `BG_AUGMENT_TRIBE_ROUND` | From this round a tribe augment is offered only to a warband that fields the tribe: 6 | [[§18.7]] |
 | `BG_AUGMENT_TIER_WEIGHTS` | The weights of a lobby's three augment tiers | [[§18.7]] |
+| `BG_SHARED_TRIBES` | The most fielded tribes Dual Citizenship makes one: 2 | [[§18.7]] |
 | `BG_DAMAGE_CAPS` | The most damage a combat deals, by the last round it holds for: [(3, 5), (7, 10)] | [[§18.9]] |
 | `BG_DAMAGE_CAP_LATE` | The most damage after `BG_DAMAGE_CAPS`' rounds: 15 | [[§18.9]] |
 | `BG_DAMAGE_UNCAPPED_ALIVE` | With this many alive or fewer, damage has no cap: 4 | [[§18.9]] |
@@ -104,12 +105,14 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.3 Units, tribes and Radiant copies
 
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers, which hold however it comes to stand there ([[R9251000]]). A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
-- **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]).
+- **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]), the ones an augment gave it among them ([[R9255003]]).
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
 - **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]).
 - **A Unit summoned in the shop is Created**: it is no copy of the pool's, never fuses and sells for 0. A card added to the hand is an ordinary copy.
 - **A Unit another eats** leaves the board, and its copies go back to the pool; the eater remembers it ([[R9253004]]).
+- **A Vanilla Unit** has lost its text and keeps its stats, its tribes and its gains ([[R9255002]]).
+- **A find** goes to the hand and what is passed over to the pool, unless its text says otherwise ([[R9255004]]).
 - **A Dormant Unit** holds its lane and joins no combat until its rounds are over.
 - **Equip** ([[R9252000]]): a card with it is played onto an empty lane as a Unit, or onto a Unit of yours, which it joins for good. The Unit gains the card's stats, keywords and tribes, and the card's Cry happens to it.
 - **A number a card raises shop by shop** is handed to its script as the combat starts, and nothing the combat does to it comes back ([[R9252001]]).
@@ -127,13 +130,14 @@ A tavern spell is bought with its price and cast from the hand for nothing, in t
 
 ### 18.6 Heroes
 
-A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health and that Armor, which damage takes first. A power is passive or has a price, and is used once a round unless it says otherwise. Two players may have the same hero.
+A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health and that Armor, which damage takes first. A power is passive or has a price, and is used once a round unless it says otherwise. Two players may have the same hero. There are 16. What a power does in a combat goes there with the warband, as an augment's does ([[R9255000]]).
 
 ### 18.7 Augments
 
 - Offered as the rounds of `BG_AUGMENT_ROUNDS` start: a player picks 1 of `BG_AUGMENT_OPTIONS`. Each option may be swapped once, for nothing. The offer comes before anything else in the shop, and only a pick closes it ([[R9260001]]).
 - **The tier is the lobby's** ([[R9249008]]): one sequence of Silver, Gold and Prismatic, a tier for each of those rounds, is drawn as the game starts, by `BG_AUGMENT_TIER_WEIGHTS`. The options are each player's own.
-- An augment a player has been shown is never shown to them again. No offer is all economy or all tribe, and from round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
+- An augment a player has been shown is never shown to them again. No two options of an offer are of one category, and economy never stands beside streak, a swap's included. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
+- There are 36, 12 a tier.
 
 ### 18.8 Combat
 
@@ -144,7 +148,9 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Attacks are declared**, so Traps spring on them as they do in a game.
 - **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Toxic and Dormant never tick. Burn ticks once after its side's turn to attack ([[R9253001]]). A random Unit comes from the whole catalog, as in a game.
 - **Before the first attack** each side's start-of-turn text runs once, the first side's first.
-- **A Starship waits off the board** ([[R9253000]]): each side's Starship Pieces that die are set aside, and fuse into one Starship that launches free once that side has no Unit left, or sooner if a card says so. One that is due launches before the next attack, a Windfury's second included. Once a combat for each side.
+- **A Starship waits off the board** ([[R9253000]]): each side's Starship Pieces that die are set aside, and fuse into one Starship that launches free once that side has no Unit left, or sooner if a card says so. One that is due launches before the next attack, a Windfury's second included. With every zone taken it lands on a pile ([[R9255005]]). Once a combat for each side.
+- **A hero power or an augment** that acts in a combat acts between its steps, each time as a step of its own ([[R9255000]]): one that starts it, right after its side's start-of-turn text; One More Chance, after the Starship ([[R9255001]]).
+- **Two Units on one lane**: Bunk Bed lays a Unit from the hand beneath the one of lane 1. It fights once it is uncovered, as a carried Unit does in the card game, and is no Unit of the board: its death is not the board's.
 - **A combat ends** when a side has no Unit left and no Starship waiting, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
@@ -176,14 +182,16 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The Humans and Felinors (issue #9251).
 - The Plagiarized Units, the Units of no tribe, and Equip (issue #9252), but for Tatches the Totem, which counts as every tribe.
 - The Fleet and the Beasts, and the Starship in combat (issue #9253).
+- All 16 heroes and 36 augments (issue #9255).
 - The bots of [[§18.11]] (issue #9250).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). A developer can start one with seven bots.
 - Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]).
 - Ranked, on the server ([[§18.13]], issue #9257).
+- Statistics and rewards, on the server ([[§18.14]], issue #9259). They have no screens yet.
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
-- The leaderboard's page ([[R9263000]]), under the same switch (issue #9263).
+- The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -194,3 +202,12 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row.
 - **Seasons** are the ladder's, with its soft reset, for bots too ([[R9257004]]).
 - It opens in production only with Terms that name it ([[R9257005]]).
+
+### 18.14 Statistics and rewards
+
+- **What counts** ([[R9259001]]): people's seats in ranked games, for each hero, Unit, backrow card, tavern spell, augment and tribe: the games it was in, their average place, top 4 rate and 1st rate, and how often it was offered and picked. No bot's seat and no custom lobby adds to them.
+- **When** ([[R9259000]]): in the transaction that ends the game, once, with its people's own history and pay.
+- **The public totals** ([[R9259003]]) are by patch, open to anyone and name nobody. They are shown as they were every `BG_STATS_PUBLISH_GAMES` ranked games, a row only once `BG_STATS_PUBLISH_SEATS` more seats are in it, so they never tell which seats of a game were people's. A row with fewer than `CARD_STATS_MIN_SAMPLE` games shows its count and no rate.
+- **Your own** ([[R9259004]]): every ranked game's place, hero, last warband, augments and rating change, with your average place, top 4 rate, 1st rate and best heroes.
+- **Rewards** ([[R9259002]]) are [[§14.8]]'s: a top 4 place pays a ladder win and any other a ladder loss, inside the same daily cap, and XP is by the rounds a person took an action in. No quest moves.
+- A finished game's own rows go `GAME_RECORD_RAW_RETENTION_DAYS` after its end ([[R9259005]]).
