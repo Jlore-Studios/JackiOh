@@ -39471,9 +39471,11 @@
     "9836": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T06:32:17Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T07:30:37Z",
         "family": "muse",
@@ -39483,6 +39485,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a rebuild tracks the bots' last moves in a pass it already walks\"} -->\n- Rebuilding a live bot match now folds the log twice instead of three times: each bot's last-move turn is tracked inside the telemetry replay walk that already reduces every row, and the separate `bot_moved_turns` pass is gone.\n- What changed:\n- - `crates/server/src/actor/telemetry.rs`: one private `replay_core` loop (single `reduce` per row, refused rows skip both recorder and moved turns without advancing state) with a track-bots flag. New `replay_with_bots` / `replay_from_with_bots` entries return recorder, per-seat moved turns and refu\u2026\n- - `crates/server/src/actor/registry.rs`: the rebuild job (full log and checkpoint-tail resume) calls the fused entry only when live with a bot seat, plain replay when live without one, neither otherwise. One `catch_unwind` per path: a fused panic drops the recorder through its warn path and the mov\u2026\n- - `crates/server/src/actor/match_actor.rs`: deleted `bot_moved_turns` / `bot_moved_turns_from`.\n- - Tests: rewrote `bot_turns_carried_on_from_a_checkpoint_equal_the_whole_logs` to assert fused whole-log vs tail-resume equality (recorder `finish`, moved turns, refused counts), with an inserted refused row and a forced seat-swap proving the bot's turn lands on the swapped home. The R639000 pacing\u2026\n- - Prose only: `config.rs` checkpoint-version comment and the ladder-bot paragraph in `crates/server/README.md` name the fused entry. No spec change.\n- Timing on one 130-action live bot log (`probe-long-5`): before fold 32.27ms + replay 37.34ms + bot 32.41ms = 102.02ms; after fold 32.49ms + fused 38.28ms = 70.77ms. The third pass was ~32% of the walks, so the change went ahead; the fused walk costs ~1ms over plain replay.\n- How I tested: `cargo test -p jackioh-server --test server -- actor::` \u2014 595 passed, 0 failed; `cargo fmt --check` clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok (4516 rulings, 10102 proofs). The timing probe was a temporary uncommitted test\u2026\n- Decisions the issue left open: I fused into `telemetry.rs` rather than the bot walk (the replay walk already holds pre-reduce state, so no second loop was needed); I kept one `catch_unwind` instead of per-row guards or a fallback second pass (accepted asymmetry: an engine panic failed both loops an\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9821 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9821/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9821,
       "kind": "review",
       "live": "reviewing",
