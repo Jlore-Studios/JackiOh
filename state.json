@@ -36105,6 +36105,7 @@
       "review_notes": "",
       "run_id": "52199745234",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1690,
       "started_at": "2026-12-28T01:06:20Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63123,9 +63124,33 @@
         "title": "Patch: daily super run failed",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c9efda3bf832297577b966890974de2653bbbf08",
+        "issue": 9714,
+        "merged_at": "2026-12-28T01:38:38Z",
+        "n": 1690,
+        "pr": 9752,
+        "queued_at": "2026-12-28T01:38:38Z",
+        "sha": "333caa1cf6b1f3054d86ca4d24e398c3c007e698",
+        "status": "queued",
+        "title": "Patch: the Puzzles hub's difficulty switch sits with Infinite and says what it sets",
+        "tries": 0
       }
     ],
-    "count": 1689
+    "count": 1690
   },
   "statistics": {
     "at": "2026-12-28T01:29:51Z"
