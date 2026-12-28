@@ -2598,13 +2598,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "286b63cfce8eaeb3be307870150534a634eef70f",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "52360673224",
+            "tier": "medium"
+          }
+        ],
+        "sha": "802eb651d118754db94b00dbb301f4ee6a7783e6",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10039": {
