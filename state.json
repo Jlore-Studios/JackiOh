@@ -2726,9 +2726,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-28T18:43:06Z",
-      "owner_why": "it took it up",
+      "owner": "claude-6",
+      "owner_since": "2026-12-28T22:13:58Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_at": "2026-12-28T18:43:44Z",
       "pending_by": "jgoetzmann",
       "pending_request": false,
@@ -2737,14 +2737,14 @@
       "planned_by_id": "claude-7",
       "planned_tier": "strong",
       "pr": 10071,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-28T22:10:32Z",
       "round_tier": "strong",
-      "run_id": "52360824697",
+      "run_id": "pending:b8a70773-1798495998",
       "runs_on": "ubuntu-latest",
       "source": "request",
-      "started_at": "2026-12-28T18:43:06Z",
+      "started_at": "2026-12-28T22:13:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0
@@ -48239,9 +48239,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T22:13:03Z",
+    "at": "2026-12-28T22:13:58Z",
     "url": "",
-    "what": "revise #10071 on claude-7"
+    "what": "build #10040 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T21:59:26Z",
