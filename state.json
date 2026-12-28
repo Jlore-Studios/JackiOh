@@ -1594,10 +1594,12 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2026-12-28T22:21:20Z",
+        "at": "2026-12-28T23:51:27Z",
         "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "sha": "8bc95fbd1d996ea870b17b053f9952d016f13eb9"
+        "carried_from": "8bc95fbd1d996ea870b17b053f9952d016f13eb9",
+        "resolved_by": "`claude` (strong)",
+        "sha": "ff56cd93f34e8a4250a2122f33b65dcb279c2c26"
       },
       "cross_rounds": 1,
       "died": 0,
