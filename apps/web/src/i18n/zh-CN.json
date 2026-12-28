@@ -5759,6 +5759,8 @@
   "At the start of rounds {rounds} you pick 1 of {options} augments. It lasts for the rest of the game. You can swap each one offered once, for free.": "在第{rounds}轮开始时，从{options}个增强中选择1个，效果持续到对局结束。每个选项可免费更换一次。",
   "The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.": "战斗的败方受到伤害：胜方的酒馆等阶，加上其每个存活单位的等阶。平局时无人受伤。",
   "There is a limit on the damage of one fight until {alive} players are left. At 0 Health you're out, and the later you go out, the better your place.": "在只剩{alive}名玩家之前，单场战斗的伤害有上限。生命值降到0时你就出局，出局越晚，名次越好。",
+  "When it dies in a fight, it waits with your other Starship Pieces. Once your last Unit is gone, {pieces} or more of them launch as your Starship, with half of each one's Attack and Health": "它在战斗中死亡时，会与你的其他星舰部件一起等待。当你的最后一个单位消失后，若有至少{pieces}个部件，它们会作为你的星舰发射，拥有每个部件一半的攻击力和生命值",
+  "Starship Pieces on your board: {count}. Your Starship needs {least} to launch.": "你场上的星舰部件：{count}。你的星舰需要{least}个才能发射。",
   "Starship Pieces that die in a fight wait together. Once your last Unit is gone, {pieces} or more of them launch as your Starship, with half of each one's Attack and Health.": "在战斗中死亡的星舰部件会聚在一起等待。当你的最后一个单位消失后，若有至少{pieces}个部件，它们会作为你的星舰发射，拥有每个部件一半的攻击力和生命值。",
   "Your Units are back for the next round, whatever happened in the fight.": "无论战斗结果如何，你的单位都会在下一轮回来。",
   "Leave the game": "离开对局",
