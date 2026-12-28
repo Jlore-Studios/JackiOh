@@ -604,7 +604,10 @@ fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
     lobby.show(1, planted[3]);
     lobby.with(|table| {
         let options = vec![table.take(1, planted[4])];
-        table.seat_mut(1).finds = vec![super::BgFind { options }];
+        table.seat_mut(1).finds = vec![super::BgFind {
+            options,
+            ..super::BgFind::default()
+        }];
     });
     lobby.seat_mut(1).gold = 77;
     let seen =
@@ -797,6 +800,7 @@ fn an_action_that_comes_late_or_twice_is_refused() {
         table.seat_mut(0).finds = (0..2)
             .map(|_| super::BgFind {
                 options: vec![table.take(0, STRONG[0]), table.take(0, STRONG[1])],
+                ..super::BgFind::default()
             })
             .collect();
     });

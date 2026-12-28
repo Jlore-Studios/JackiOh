@@ -10,7 +10,7 @@ use jackioh_engine::state::{
     GameState, StarshipPieceRecord, every_instance, find_instance, find_instance_mut,
 };
 use jackioh_engine::wire::{
-    AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PlayerId, Row, Winner,
+    AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Winner,
 };
 
 use super::combat::*;
@@ -541,7 +541,12 @@ fn r9249023_units_frozen_again_on_every_thaw_reach_the_cap_too() {
 /// A Unit that cannot attack or die and burns again whenever it is burned: the watcher's doing, as no card says so.
 #[test]
 fn r9254008_a_fight_that_only_burns_ends_as_the_attack_cap_does() {
-    let still = || side(vec![unit(3, 0, 9, &[])]);
+    // What a perk does counts too, so the steps are as many with them.
+    let perks = [
+        WarbandPerk::StartDamage { n: 1 },
+        WarbandPerk::StartDamage { n: 2 },
+    ];
+    let still = || with_perks(side(vec![unit(3, 0, 9, &[])]), &perks);
     let mut steps = 0;
     let result = fight_out(&input("alight", still(), still()), &mut |state| {
         steps += 1;
@@ -1263,4 +1268,161 @@ fn random_boards_of_the_modes_own_entries_always_end() {
         .filter(|id| !sprung.contains(*id))
         .collect();
     assert!(quiet.is_empty(), "never sprang: {quiet:?}");
+}
+
+fn with_perks(mut warband: Warband, perks: &[WarbandPerk]) -> Warband {
+    warband.perks = perks.to_vec();
+    warband
+}
+
+#[test]
+fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
+    let opening = [
+        WarbandPerk::StartDamage { n: 1 },
+        WarbandPerk::StartSummon {
+            card: "felinorsvshumans-019-1".into(),
+        },
+    ];
+    let foes = || side(vec![unit(1, 3, 6, &[]), unit(3, 3, 6, &[])]);
+    // Book Worm places a Plague Counter on itself as its side starts, so its start is seen.
+    let watched = watch(&input(
+        "perks",
+        with_perks(side(vec![printed(BOOK_WORM, 1), unit(3, 3, 3, &[])]), &opening),
+        foes(),
+    ));
+    let first = |seen: fn(&GameEvent) -> bool| {
+        let step = watched.steps.iter().position(|step| step.iter().any(seen));
+        step.expect("a step with it")
+    };
+    let started = first(|event| matches!(event, GameEvent::CounterChanged { .. }));
+    let hit = first(|event| matches!(event, GameEvent::Damage { .. }));
+    let attacked = first(|event| matches!(event, GameEvent::AttackDeclared { .. }));
+    assert!(started < hit && hit < attacked, "{started}, {hit}, {attacked}");
+    let ours = |step: usize| jackioh_engine::skirmish::fighters_of(&watched.boards[step], PlayerId::P1).len();
+    assert_eq!(
+        (ours(started), ours(attacked - 1)),
+        (2, 3),
+        "the wall came after the start"
+    );
+
+    let perks: Vec<WarbandPerk> = opening
+        .into_iter()
+        .chain([
+            WarbandPerk::AttackFirst,
+            WarbandPerk::FirstStrikes,
+            WarbandPerk::AttackAgain,
+            WarbandPerk::ResetTrap,
+            WarbandPerk::SummonAgain,
+            WarbandPerk::DeathAgain { times: 2 },
+        ])
+        .collect();
+    let input = input(
+        "every",
+        with_perks(
+            behind(vec![printed(LAR, 1), unit(3, 3, 3, &[])], &[FALSE_POSITIVE]),
+            &perks,
+        ),
+        with_perks(foes(), &perks),
+    );
+    let watched = watch(&input);
+    let result = watched.result;
+    // R9254008: the clock has each of a perk's steps. The first look is the board, and each side has a start.
+    assert_eq!(
+        watched.steps.len(),
+        1 + PLAYER_IDS.len() + result.attacks + result.others
+    );
+    let sent: CombatInput =
+        serde_json::from_str(&serde_json::to_string(&input).expect("json")).expect("the same input");
+    assert_eq!(sent, input);
+    assert_eq!(run_combat(&sent), Ok(result));
+}
+
+#[test]
+fn r9255000_attacking_first_is_one_sides_or_nobodys() {
+    let first = |ours: &[WarbandPerk], theirs: &[WarbandPerk]| {
+        let one = with_perks(side(vec![unit(1, 1, 9, &[])]), ours);
+        let two = with_perks(side(vec![unit(1, 1, 9, &[]), unit(2, 1, 9, &[])]), theirs);
+        watch(&input("first", one, two)).attacks()[0].0.0
+    };
+    let perk = [WarbandPerk::AttackFirst];
+    assert_eq!(first(&[], &[]), PlayerId::P2, "the larger side");
+    assert_eq!(first(&perk, &[]), PlayerId::P1);
+    assert_eq!(first(&perk, &perk), PlayerId::P2);
+}
+
+#[test]
+fn r9255000_first_strike_is_lent_for_one_attack() {
+    let perks = [WarbandPerk::FirstStrikes, WarbandPerk::AttackFirst];
+    let ours = with_perks(
+        side(vec![
+            unit(1, 2, 20, &[]),
+            unit(2, 2, 20, &[]),
+            unit(3, 2, 20, &[]),
+        ]),
+        &perks,
+    );
+    let watched = watch(&input("lent", ours, side(vec![unit(1, 2, 90, &[])])));
+    let ids: Vec<String> = jackioh_engine::skirmish::fighters_of(&watched.boards[0], PlayerId::P1)
+        .iter()
+        .map(|unit| unit.id.clone())
+        .collect();
+    let mut struck = vec![Vec::new(); 3];
+    for (step, board) in watched.steps.iter().zip(&watched.boards) {
+        for event in step {
+            if let GameEvent::AttackDeclared { attacker_id, .. } = event
+                && let Some(at) = ids.iter().position(|id| id == attacker_id)
+            {
+                let unit = find_instance(board, attacker_id).expect("it stands");
+                struck[at].push(unit_view(board, unit).keywords.contains(&Keyword::FirstStrike));
+            }
+        }
+    }
+    assert!(struck[0].len() > 1 && struck[0][0] && struck[0][1..].iter().all(|lent| !lent));
+    assert!(
+        struck[1].iter().all(|lent| !lent),
+        "the middle one is at neither end"
+    );
+    assert!(struck[2][0] && struck[2][1..].iter().all(|lent| !lent));
+}
+
+/// xxFreshJack's side: a Starship of one piece waits, and its Unit dies first.
+fn shipped(attack: i32, perks: &[WarbandPerk]) -> Warband {
+    let mut warband = with_perks(side(vec![unit(1, 1, 1, &[])]), perks);
+    let mut hold = kept(TUG);
+    hold.stats = Some(AttackHealth { attack, health: 2 });
+    warband.starship = vec![hold];
+    warband
+}
+
+#[test]
+fn r9255001_a_starship_launches_once_when_the_last_unit_dies() {
+    let ours = shipped(2, &[WarbandPerk::SummonAgain]);
+    let watched = watch(&input("ship", ours, side(vec![unit(1, 5, 60, &[])])));
+    let standing: Vec<Vec<(i32, i32)>> = watched
+        .boards
+        .iter()
+        .map(|board| {
+            let units = jackioh_engine::skirmish::fighters_of(board, PlayerId::P1);
+            let views = units.into_iter().map(|unit| unit_view(board, unit));
+            views.map(|view| (view.attack, view.health)).collect()
+        })
+        .collect();
+    let mut order: Vec<&Vec<(i32, i32)>> = standing.iter().filter(|units| !units.is_empty()).collect();
+    order.dedup();
+    assert_eq!(
+        order,
+        [&vec![(1, 1)], &vec![(2, 2)], &vec![(1, 1)]],
+        "the ship, then the first dead"
+    );
+    assert_eq!(watched.result.winner, Winner::P2);
+}
+
+#[test]
+fn r9255001_both_sides_last_units_are_answered() {
+    let perk = [WarbandPerk::SummonAgain];
+    let one = |health| with_perks(side(vec![unit(1, 3, health, &[])]), &perk);
+    let watched = watch(&input("both", one(3), one(2)));
+    // They kill each other, both return, and kill each other again.
+    assert_eq!(watched.attacks().len(), 2);
+    assert_eq!(watched.result.winner, Winner::Draw);
 }

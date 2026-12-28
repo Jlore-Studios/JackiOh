@@ -7,7 +7,7 @@ use super::rules::Table;
 use super::testing::{SALT, assert_whole, entry};
 use super::{
     BgAction, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_step, bg_content, bg_create,
-    bg_fold, bg_step,
+    bg_fold, bg_offer_stands, bg_step,
 };
 use crate::config::{
     BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
@@ -109,6 +109,11 @@ fn walk(games: impl Iterator<Item = usize>) {
             }
             assert_whole(&state, &content);
             for own in &state.seats {
+                let options = own.offer.iter().flat_map(|offer| &offer.options).cloned();
+                assert!(
+                    bg_offer_stands(&content, &options.collect::<Vec<_>>()),
+                    "walk-{game}"
+                );
                 assert!(
                     own.gold >= 0 && own.hand.len() <= BG_HAND_MAX,
                     "walk-{game}: {own:?}"

@@ -59,4 +59,8 @@ will?: string,
 /**
  * A shop's Unit that is in the next shop too (R9254004).
  */
-kept?: boolean, };
+kept?: boolean, 
+/**
+ * Without its entry's text, keywords among it (R9255002).
+ */
+vanilla?: boolean, };

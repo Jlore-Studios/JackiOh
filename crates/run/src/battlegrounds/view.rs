@@ -14,8 +14,8 @@ use super::shop::{
     tier_up_price,
 };
 use super::{
-    BgCard, BgDamageParts, BgFielded, BgFoe, BgMeal, BgPace, BgPair, BgPhase, BgResult, BgSeat, BgStanding,
-    BgState, BgTribe,
+    BgCard, BgDamageParts, BgFielded, BgFindTo, BgFoe, BgMeal, BgPace, BgPair, BgPhase, BgResult, BgSeat,
+    BgStanding, BgState, BgTribe,
 };
 use crate::config::{
     BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE,
@@ -90,6 +90,10 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub kept: bool,
+    /// Without its entry's text, keywords among it (R9255002).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub vanilla: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -124,6 +128,10 @@ pub struct BgShopView {
 #[serde(rename_all = "camelCase")]
 pub struct BgFindView {
     pub options: Vec<BgCardView>,
+    /// Where the pick goes, the hand when absent (R9255004).
+    #[serde(default, skip_serializing_if = "BgFindTo::is_hand")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgFindTo>", optional))]
+    pub to: BgFindTo,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -199,6 +207,10 @@ pub struct BgFinishCard {
     pub health: i32,
     /// The keywords it gained; its face's are its entry's.
     pub keywords: Vec<Keyword>,
+    /// As `BgCardView::vanilla`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub vanilla: bool,
 }
 
 /// What a seat ended the game with (R9261002): the warband it last fought with and its augments, by id.
@@ -428,9 +440,14 @@ fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
             keywords: unit
                 .keywords
                 .iter()
-                .skip(entry.extra_keywords.len())
+                .skip(if unit.vanilla {
+                    0
+                } else {
+                    entry.extra_keywords.len()
+                })
                 .cloned()
                 .collect(),
+            vanilla: unit.vanilla,
         })
     };
     BgFinish {
@@ -494,6 +511,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             .iter()
             .map(|find| BgFindView {
                 options: find.options.iter().map(held).collect(),
+                to: find.to,
             })
             .collect(),
         offer: own.offer.as_ref().map(|offer| BgOfferView {
@@ -554,6 +572,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         eaten: card.eaten.clone(),
         will: card.will.clone(),
         kept: card.kept.is_some(),
+        vanilla: card.vanilla,
     }
 }
 

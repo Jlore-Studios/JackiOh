@@ -21,4 +21,20 @@ tribal?: boolean,
 /**
  * Is no Token.
  */
-noToken?: boolean, };
+noToken?: boolean, 
+/**
+ * Says something `BgEffect::Vanilla` would take from it.
+ */
+text?: boolean, 
+/**
+ * Stands on that lane, from 1.
+ */
+lane?: number, 
+/**
+ * The Unit on the lane to its right is of this tribe.
+ */
+right?: BgTribe, 
+/**
+ * Your shop shows a Unit of its tier or lower.
+ */
+inShop?: boolean, };

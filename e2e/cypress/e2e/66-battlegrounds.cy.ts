@@ -8,6 +8,7 @@
 // the rest skipped, the damage's sum and the last screen held to the same checks. With `--expose shots=1` each screen is
 // pictured, desktop and phone.
 
+import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { expectNoBlockingViolations } from "../../support/a11y.ts";
 import { MENU_SIZES, viewports } from "../../support/config.ts";
@@ -21,19 +22,6 @@ const ROUTE = "/dev/battlegrounds";
 
 /** The page loads the engine, then plays the bots' turns on its main thread. */
 const BOOT_TIMEOUT = 60_000;
-
-/** This seed's hero offer holds Zephrys, whose power gives a find on round 1. */
-const SEED = "bg-10";
-const ZEPHRYS = "bg-hero-zephrys";
-
-/** An augment round, by when the bot that played the seat has filled its board. */
-const LATE_ROUND = 9;
-
-/** The rounds the person buys a Unit in, one for each lane. */
-const BUYING_ROUNDS = 5;
-
-/** The round whose fight is watched to its end, with Units on both sides of it. */
-const WATCHED_ROUND = 4;
 
 /** More rounds than a game of eight goes to. */
 const ROUNDS_MOST = 30;
@@ -220,9 +208,9 @@ function playFrom(round: number): void {
     cy.get("body").then(($body) => {
       if ($body.find(ts(bgTestid.augments)).length > 0) cy.get(`${ts(bgTestid.augments)} .button-primary`).first().click();
     });
-    if (round <= BUYING_ROUNDS) buyFor(round);
+    if (round <= E2E_BUYING_ROUNDS) buyFor(round);
     cy.get(ts(bgTestid.ready)).click();
-    if (round === WATCHED_ROUND) {
+    if (round === E2E_WATCHED_ROUND) {
       cy.get(`${ts(bgTestid.battle)}[data-step="2"]`, { timeout: BOOT_TIMEOUT }).should("be.visible");
       picture("fight");
       cy.get(ts(bgTestid.fight), { timeout: WATCH_TIMEOUT }).should("be.visible");
@@ -244,12 +232,12 @@ describe("66 Battlegrounds", () => {
   });
 
   it("the hero pick, the first shop and a find fit every screen", () => {
-    cy.visit(`${ROUTE}?seed=${SEED}`);
+    cy.visit(`${ROUTE}?seed=${E2E_SEED}`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("hero-pick");
     checkHeroesSideways();
 
-    cy.get(ts(bgTestid.hero(ZEPHRYS))).click();
+    cy.get(ts(bgTestid.hero(E2E_HERO))).click();
     cy.get(ts(bgTestid.shop), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("early-shop");
 
@@ -285,7 +273,7 @@ describe("66 Battlegrounds", () => {
   });
 
   it("the augment pick and a late shop fit every screen", () => {
-    cy.visit(`${ROUTE}?seed=${SEED}&skip=${String(LATE_ROUND)}`);
+    cy.visit(`${ROUTE}?seed=${E2E_SEED}&skip=${String(E2E_LATE_ROUND)}`);
     cy.get(ts(bgTestid.augments), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("augment-pick");
 
@@ -304,7 +292,7 @@ describe("66 Battlegrounds", () => {
 
   it("a whole game, from the hero pick to the places", () => {
     cy.viewport(viewports.desktop.width, viewports.desktop.height);
-    cy.visit(`${ROUTE}?seed=${SEED}`);
+    cy.visit(`${ROUTE}?seed=${E2E_SEED}`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     cy.get(".bg-hero button").first().click();
     playFrom(1);

@@ -163,7 +163,7 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
   whole lobby, so nobody loses to luck of the tier; the options differ per player.
 - Strawman weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
-- No offer is all economy or all tribe. From round 6, a tribe augment is offered only for a tribe you field.
+- An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 

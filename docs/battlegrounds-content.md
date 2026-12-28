@@ -313,26 +313,41 @@ The first six are the existing hero portraits; the rest are recurring characters
 
 | Hero | Armor | Power | Gold | Text | Supports |
 |---|---|---|---|---|---|
-| Mr. Vanilla | 5 | No Notes | 1 | Vanilla a friendly Unit that has text. Then give it +3/+3. | stats / tempo |
+| Mr. Vanilla | 5 | No Notes | 1 | Vanilla a friendly Unit that has text. It keeps what it gained. Then give it +3/+3. | stats / tempo |
 | Gary the Gambler | 4 | Six Flips | 1 | Flip a coin 4 times. A friendly Unit gains +1 Attack per heads and +1 Health per tails. | stats / single carry |
-| Tempo Timmy | 5 | First! | passive | You always attack first in combat, and your leftmost Unit has First Strike. | aggression / streaks |
+| Tempo Timmy | 5 | First! | passive | In combat, you attack first and your leftmost Unit has First Strike. | aggression / streaks |
 | Big D-fender | 5 | Hold the Line | passive | Your Taunt Units have +1 Attack and Armor 1. | Taunt |
 | Duplicating Felinors | 3 | Copy Cats | 2 | Add a plain copy of a friendly Tier 3 or lower Unit to your hand. Usable every other turn. | triples / Radiant |
 | Jlockeed Shredder-10 | 4 | Two to Everyone | passive | Start of combat: Deal 1 damage to all enemy Units. From round 8, deal 2. | anti-token / Divine Shield |
 | KY | 6 | Powers of Two | passive | On rounds 2, 4, 8 and 16, Discover a Unit one tier above your tavern. | planning / high tiers |
 | Yile, Acceleration Supremacist | 8 | Already Moving | passive | Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health. | fast tiers |
-| Silly Silas | 4 | Change Places | 1 | Swap a friendly Unit with a Unit in the shop of the same tier or lower. | flexible / Cries |
-| J-lease | 4 | EX-pedition | passive | After every 4th refresh, add a random Beast of your tavern tier or lower to your hand. | refreshing / Beasts |
-| Jazakus | 4 | Custom Potion | 1 | Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health, or Pierce. | combat planning |
-| Zoomerbin Oomen | 5 | Under the Ramp | 1 | Arm a random Trap of your tavern tier or lower. It is hidden from you too. | backrow |
+| Silly Silas | 4 | Change Places | 1 | Put a friendly Unit in your shop, then Discover a Unit of its tier or lower that was there. | flexible / Cries |
+| J-lease | 6 | EX-pedition | passive | After every 4th refresh, add a random Beast of your tavern tier or lower to your hand. | refreshing / Beasts |
+| Jazakus | 6 | Custom Potion | 1 | Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health or Pierce. | combat planning |
+| Zoomerbin Oomen | 7 | Under the Ramp | 1 | Arm a random Trap of your tavern tier or lower. It is hidden from you too. | backrow |
 | Zephrys | 2 | Three Wishes | 0 | 3 times per game: Discover the perfect Unit. (Each option completes a pair or shares a tribe with your board.) | triples / any tribe |
-| xxFreshJack | 3 | Own Ship | passive | You start every combat with a Starship holding an X/X Padding. X is your tavern tier. | Fleet / last stand |
-| Drake Breeder | 3 | Crossbreed | 2 | Fuse two friendly Beasts. Usable every third turn. | Beasts / fusion |
+| xxFreshJack | 3 | Own Ship | passive | You start every combat with a Starship holding an X/X More Padding. X is your tavern's tier. | Fleet / last stand |
+| Drake Breeder | 8 | Crossbreed | 2 | Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round. | Beasts / fusion |
 | Yates | 5 | M-O-U-S-E | passive | Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier and start again. | buying many cards |
+
+Changed from the first brief as they were built (#9255):
+
+- **Silly Silas** and **Drake Breeder**: a power aims at one Unit, so the second one comes from a find, or from the lane beside it.
+- **Tempo Timmy**, **xxFreshJack**: the same effect in the words of the other texts.
+- **J-lease**, **Jazakus**, **Zoomerbin Oomen**, **Drake Breeder**: more Armor (4, 4, 5 and 3 before), since they placed past 5.5 in 2,000 lobbies of bots.
 
 ## Augments
 
 **Offer rule:** the three options always come from three different categories, with at most one from economy or streak and at most one tribe option. That makes an all-economy or all-tribe offer impossible. No augment adds "+1 to a tribe count", because no tribe here has a count to reach.
+
+Changed from the first brief as they were built (#9255):
+
+- **Closed for Renovation**: 3 Units instead of 2, since it placed 7.12 in 2,000 lobbies of bots.
+- **Honorary Member**, **Dual Citizenship**: picking an augment aims at nothing, so the board says which Unit and which tribes.
+- **Anti-oneshot Policy**, **Midlane Menace**: a cap on a hit and an immunity act inside a step of the engine, which knows no augment. Little in the pool freezes, steals or transforms.
+- **Bunk Bed**: a second Unit on a lane of the shop's board would touch every rule that reads the board, so it comes from the hand and only for the combat.
+- **Double Funeral**: the same words, with the moment named.
+- **Last Words**, **Unification Mandate**: the same effect, with the words saying which Units it reaches.
 
 ### Silver
 
@@ -341,14 +356,14 @@ The first six are the existing hero portraits; the rest are recurring characters
 | Stimmycheck | economy | 3, 6 | Gain 3 gold now and 3 more next shop. |
 | Opening Gambit | combat | 3, 6, 9 | Your leftmost and rightmost Units have First Strike on their first attack each combat. |
 | Handyman | combat | 3 | Start of combat: Summon a Wall of Bricks (0/5, Taunt, can't attack) in your first empty lane. |
-| Honorary Member | tribe | 3, 6, 9 | Choose a friendly Unit. It counts as every tribe from now on. |
+| Honorary Member | tribe | 3, 6, 9 | Your leftmost Unit counts as every tribe. |
 | Toe Insurance | backrow | 3, 6, 9 | The first Trap you buy each shop costs (0). |
 | Window Shopping | shop | 3, 6, 9 | Your first 2 refreshes each shop cost (0). |
 | Extra Shelf | shop | 3, 6, 9 | Your shops show 1 more Unit. |
 | Bench Press | board | 3, 6 | End of turn: Give each Unit in your hand +1/+1. |
 | Crash Diet | trade-off | 3 | Your hero loses 8 Health. Add 2 random Tier 3 Units to your hand. |
 | Delivery Window | quest | 3, 6 | In 4 rounds, add a random Radiant Tier 3 Unit to your hand. |
-| Last Words | on death | 3, 6, 9 | The first friendly Unit to die each combat gives the Units beside it +1/+1 for good. |
+| Last Words | on death | 3, 6, 9 | The first Unit on your board to die each combat gives the Units beside it +1/+1 for good. |
 | Sore Loser | streak | 3, 6 | After you lose a combat, gain 1 gold next shop. After your third loss in a row, Discover a Unit of your tavern tier, then start counting again. |
 
 ### Gold
@@ -357,12 +372,12 @@ The first six are the existing hero portraits; the rest are recurring characters
 |---|---|---|---|
 | Rainy Day Jar | economy | 3, 6 | Keep up to 4 unspent gold between shops. |
 | Right of Way | combat | 3, 6, 9 | The first friendly Unit to attack each combat attacks again right away. |
-| Anti-oneshot Policy | combat | 3, 6, 9 | The first hit each of your Units takes each combat deals at most 4 damage. |
-| Dual Citizenship | tribe | 3, 6, 9 | Choose 2 tribes. Your Units of either tribe count as both. |
+| Anti-oneshot Policy | combat | 3, 6, 9 | In combat, your leftmost Unit has Divine Shield and Armor 2. |
+| Dual Citizenship | tribe | 3, 6, 9 | Your Units of your two most fielded tribes count as both. |
 | The Usual | tribe | 3, 6, 9 | Each shop, the first Unit shown shares a tribe with your leftmost Unit. |
 | Reset the Snare | backrow | 3, 6, 9 | The first Trap that reveals each combat sets itself again once, for that combat. |
 | Bulk Discount | shop | 3, 6, 9 | The third Unit you buy each shop costs (0). |
-| Midlane Menace | board | 3, 6, 9 | Your Unit in lane 3 has Cleave and can't be Frozen, stolen or transformed. |
+| Midlane Menace | board | 3, 6, 9 | In combat, your Unit in lane 3 has Cleave and +2/+2. |
 | All In on Red | trade-off | 3, 6, 9 | Your shops show 2 fewer Units. Every Unit in them has +2/+2. |
 | Cull | quest | 3, 6 | After your Units destroy 25 enemy Units, Discover a Tier 6 Unit. |
 | Recycling Initiative | on death | 3, 6 | Each time 5 friendly Units have died, add a random tavern spell to your hand. |
@@ -375,14 +390,14 @@ The first six are the existing hero portraits; the rest are recurring characters
 | Severance Package | economy | 3, 6 | The first Unit you sell each shop sells for gold equal to its tier + 1. |
 | One More Chance | combat | 3, 6, 9 | Once each combat, when your last Unit dies, resummon your first Unit that died, with its stats. |
 | Hostile Takeover | combat | 3, 6, 9 | After you win a combat, add a plain copy of a random enemy Unit from it, of your tavern tier or lower, to your hand. |
-| Unification Mandate | tribe | 3, 6, 9 | Your effects that name a tribe treat all your Units as that tribe. |
+| Unification Mandate | tribe | 3, 6, 9 | Every Unit on your board and in your hand counts as every tribe. |
 | Gifted Program | backrow | 3, 6, 9 | Your Field Spells and Field Traps are Radiant. |
 | The Back Room | shop | 3, 6, 9 | One Unit in every shop is one tier above your tavern. |
 | Selective Breeding | shop | 3, 6 | Tier 3 and lower Units fuse into a Radiant from 2 copies instead of 3. |
-| Bunk Bed | board | 3, 6, 9 | Your lane 1 holds two Units, one Stacked on the other. When the top one dies, the one beneath fights on. |
+| Bunk Bed | board | 3, 6, 9 | In combat, the leftmost Unit in your hand lies beneath your Unit in lane 1 and fights on when that one dies. |
 | Deal with the Devil | trade-off | 3, 6 | Halve your hero's Health, rounded up. Your tavern goes up 2 tiers now. |
-| Closed for Renovation | quest | 6 | You have no shop next round and the round after. Then add 2 random Tier 6 Units to your hand. |
-| Double Funeral | on death | 3, 6, 9 | The first Death you trigger each combat triggers 2 more times. |
+| Closed for Renovation | quest | 6 | You have no shop next round and the round after. Then add 3 random Tier 6 Units to your hand. |
+| Double Funeral | on death | 3, 6, 9 | The first Death you trigger each combat triggers 2 more times, right after that attack. |
 | Main Character | streak | 3, 6, 9 | While you are on a winning streak of 2 or more, your shops cost 1 less gold to refresh and every Unit you buy has +2/+2. |
 
 Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recycling Initiative, Gifted Program, Selective Breeding, Deal with the Devil.

@@ -24,6 +24,8 @@ mod shop;
 mod view;
 
 #[cfg(test)]
+mod augment_tests;
+#[cfg(test)]
 mod backrow_tests;
 #[cfg(test)]
 mod bot_tests;
@@ -33,6 +35,8 @@ mod call_tests;
 mod combat_tests;
 #[cfg(test)]
 mod content_tests;
+#[cfg(test)]
+mod hero_tests;
 #[cfg(test)]
 mod human_felinor_tests;
 #[cfg(test)]
@@ -64,6 +68,7 @@ pub use content::{
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
+pub use offers::bg_offer_stands;
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
     BgCardView, BgConstants, BgFightView, BgFindView, BgFinish, BgFinishCard, BgOfferView, BgOwnView,
@@ -244,6 +249,10 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "is_zero")]
     #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
     pub less: i32,
+    /// Its text is gone (R9255002).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub vanilla: bool,
 }
 
 /// A card that joined a Unit for good: its stats and keywords are the Unit's own by now.
@@ -276,7 +285,31 @@ pub struct BgShop {
     pub frozen: bool,
 }
 
-/// One pick still to make: 1 of `options` goes to the hand, the rest go back.
+/// Where a find's pick goes, and what becomes of the rest (R9255004).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgFindTo {
+    /// To the hand; the rest leave.
+    #[default]
+    Hand,
+    /// To the hand; the rest go back to the shop, which they are of.
+    Shop,
+    /// It is cast at once; the rest are gone.
+    Cast,
+}
+
+impl BgFindTo {
+    fn is_hand(&self) -> bool {
+        *self == BgFindTo::Hand
+    }
+}
+
+/// One pick still to make: 1 of `options`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -286,6 +319,9 @@ pub struct BgShop {
 #[serde(rename_all = "camelCase", default)]
 pub struct BgFind {
     pub options: Vec<BgCard>,
+    #[serde(skip_serializing_if = "BgFindTo::is_hand")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgFindTo>", optional))]
+    pub to: BgFindTo,
 }
 
 /// BG8: the augments a seat picks 1 of, by id, each to be swapped once.

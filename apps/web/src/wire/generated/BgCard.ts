@@ -74,4 +74,8 @@ kept?: number,
 /**
  * What it costs less in this shop.
  */
-less?: number, };
+less?: number, 
+/**
+ * Its text is gone (R9255002).
+ */
+vanilla?: boolean, };

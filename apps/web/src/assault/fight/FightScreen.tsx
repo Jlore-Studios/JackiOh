@@ -6,8 +6,10 @@
 // The board is practice's (`routes/practice.tsx`: pacing waits on `data-animating`, `data-showcase` and
 // `data-speaking`, #2925), with no Offer draw (R188) and the lethal hint (R2102000). The worker holds
 // the game; the page holds snapshots (rule 7). An unfinished fight resumes after a reload (R3476000,
-// R4582001); Try again deals it fresh from its seed (R2972000). A finished fight is kept on the device
-// and offers Watch the replay (R5125000). A saved deck's portrait and looks are the player's (R9486000).
+// R4582001); Try again deals it fresh from its seed (R2972000), but after a resume whose worker never
+// loaded it resumes again, since that one never reached the kept fight (R9589000). A finished fight is kept
+// on the device and offers Watch the replay (R5125000). A saved deck's portrait and looks are the player's
+// (R9486000).
 
 import {
   useCallback,
@@ -98,8 +100,11 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
     onHoldRef.current = onHold;
   });
 
-  /** Bumped by Try again: the same fight, dealt again from its seed. */
-  const [restart, setRestart] = useState(0);
+  /**
+   * Try again bumps `count`: the same fight on a new worker. `resume`: it picks the kept fight up, as the first
+   * attempt does, rather than dealing it again from its seed.
+   */
+  const [attempt, setAttempt] = useState({ count: 0, resume: true });
   const [controller, setController] = useState<PracticeController | null>(null);
   useEffect(() => {
     const fight = setupRef.current;
@@ -120,7 +125,7 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
       ...dealt,
       portraits: practicePortraits(dealt, saved === null ? undefined : saved.portrait),
     };
-    if (restart === 0) {
+    if (attempt.resume) {
       // R4582001: a kept fight resumes; one that does not fold is dealt fresh.
       void next.resume(config).then(() => {
         if (next.getState().phase === "failed" && next.getState().snapshot === null) void next.start(config);
@@ -133,7 +138,7 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
       next.dispose();
       setController((current) => (current === next ? null : current));
     };
-  }, [seed, restart]);
+  }, [seed, attempt]);
 
   const controllerState = useControllerState(controller);
   const [boardRoot, setBoardRoot] = useState<HTMLDivElement | null>(null);
@@ -198,9 +203,11 @@ export function AssaultFightScreen({ state, day, looks = null, onAction, onHold,
     setReport(null);
     setReportAttempt((attempt) => attempt + 1);
   }, []);
+  // R2972000: dealt fresh. R9589000: but a resume whose worker never loaded is made again.
+  const { unloaded } = controllerState;
   const onRetryFight = useCallback(() => {
-    setRestart((count) => count + 1);
-  }, []);
+    setAttempt((before) => ({ count: before.count + 1, resume: before.resume && unloaded }));
+  }, [unloaded]);
   const onAct = useCallback(
     (body: ActionBody) => {
       controller?.act(body);

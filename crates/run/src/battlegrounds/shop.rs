@@ -5,27 +5,35 @@ use jackioh_engine::wire::{KeywordKind, has_keyword};
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
     Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
-    keywords_of, lane_of, shows, targets_of, tribes_of,
+    keywords_of, lane_of, shows, targets_of, traded_for, tribes_of,
 };
-use super::{BgCard, BgSeat, BgShop, BgWorn};
+use super::{BgCard, BgFind, BgFindTo, BgSeat, BgShop, BgWorn};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
-    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_RADIANT_FACTOR,
+    BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
 pub(super) fn passives(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
-    let mut held = lasting(content, own);
+    let mut held: Vec<BgPassive> = held_passives(content, own).cloned().collect();
     for card in own.backrow.iter().flatten() {
         if let Some(entry) = content.backrow.get(&card.id) {
-            held.extend(entry.passives_of(backrow_radiant(content, own, card)));
+            held.extend(
+                entry
+                    .passives_of(backrow_radiant(content, own, card))
+                    .iter()
+                    .cloned(),
+            );
         }
     }
     held
 }
 
 /// What `own`'s hero power and augments change, the hero's first.
-pub(super) fn lasting(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
+pub(super) fn held_passives<'c>(
+    content: &'c BgContent,
+    own: &'c BgSeat,
+) -> impl Iterator<Item = &'c BgPassive> {
     let hero = own.hero.as_ref().and_then(|hero| content.heroes.get(hero));
     let augments = own
         .augments
@@ -34,8 +42,6 @@ pub(super) fn lasting(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
     hero.into_iter()
         .flat_map(|hero| &hero.power.passives)
         .chain(augments.flat_map(|augment| &augment.passives))
-        .copied()
-        .collect()
 }
 
 /// A Unit's Attack and Health in the shop: its face, what it gained and what its tribes have.
@@ -51,7 +57,8 @@ pub(super) fn stats_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i32
 /// What a Unit has over its face.
 pub(super) fn gained_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i32, i32) {
     let tribes = tribes_of(content, own, card);
-    let fed = content.units.get(&card.id).and_then(|unit| unit.per_spell);
+    let unit = content.units.get(&card.id).filter(|_| !card.vanilla);
+    let fed = unit.and_then(|unit| unit.per_spell);
     let fed = fed.map_or((0, 0), |each| {
         let times = own.spells_cast * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
         (times * each.attack, times * each.health)
@@ -72,7 +79,7 @@ pub(super) fn price_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 
         let free = held.iter().any(
             |passive| matches!(passive, BgPassive::FreeUnit { nth } if own.counts.units_bought + 1 == *nth),
         );
-        let less = unit.discount.map_or(0, |discount| {
+        let less = unit.discount.filter(|_| !card.vanilla).map_or(0, |discount| {
             discount.less * fielded_of(content, own, discount.tribe) as i32
         });
         return if free {
@@ -212,10 +219,8 @@ pub(super) fn slot_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, slo
 
 /// Whether the card's own text says Equip.
 pub(super) fn is_equip(content: &BgContent, card: &BgCard) -> bool {
-    content
-        .units
-        .get(&card.id)
-        .is_some_and(|unit| has_keyword(&unit.keywords, KeywordKind::Equip))
+    let unit = content.units.get(&card.id).filter(|_| !card.vanilla);
+    unit.is_some_and(|unit| has_keyword(&unit.keywords, KeywordKind::Equip))
 }
 
 /// R9252000: the Units a card in hand may join, `None` when it has no Equip.
@@ -312,6 +317,12 @@ impl Table<'_> {
             for card in &gone {
                 self.give_back(card);
             }
+            // What a find took out of it has no shop to go back to.
+            for find in &mut self.seat_mut(seat).finds {
+                if find.to == BgFindTo::Shop {
+                    find.to = BgFindTo::Hand;
+                }
+            }
             BgShop {
                 units,
                 ..BgShop::default()
@@ -340,7 +351,10 @@ impl Table<'_> {
                 _ => {}
             }
         }
-        let size = size.max(1) as usize;
+        // A kept Unit that a find holds comes back to its place.
+        let finds = self.seat(seat).finds.iter().flat_map(|find| &find.options);
+        let away = finds.filter(|card| card.kept.is_some()).count();
+        let size = (size.max(1) as usize).saturating_sub(away);
         while shop.units.len() < size {
             let tiers = if held.contains(&BgPassive::TierAbove) && shop.units.len() + 1 == size {
                 BgTiers::Above(1)
@@ -493,6 +507,7 @@ impl Table<'_> {
             card.counts.clear();
             card.memory.clear();
             card.eaten = None;
+            card.vanilla = false;
         }
     }
 
@@ -671,7 +686,7 @@ impl Table<'_> {
         } else {
             self.seat_mut(seat).board[at] = Some(BgCard {
                 find_tier: None,
-                dormant: unit.dormant,
+                dormant: if card.vanilla { 0 } else { unit.dormant },
                 ..card
             });
             // A Cry does what it can: nothing in it takes the play back.
@@ -841,18 +856,65 @@ impl Table<'_> {
         if find.options.iter().all(|card| card.uid != uid) {
             return Err("That is not one of the options.".into());
         }
-        if own.hand.len() >= BG_HAND_MAX {
+        if find.to != BgFindTo::Cast && own.hand.len() >= BG_HAND_MAX {
             return Err("Your hand is full: play or sell a card first.".into());
         }
+        self.settle_find(seat, Some(uid));
+        Ok(())
+    }
+
+    /// Ends the first find, `uid` its pick; without one, all of it goes back.
+    pub(super) fn settle_find(&mut self, seat: usize, uid: Option<u32>) {
         let find = self.seat_mut(seat).finds.remove(0);
         for card in find.options {
-            if card.uid == uid {
-                self.seat_mut(seat).hand.push(card);
-            } else {
-                self.give_back(&card);
+            let picked = Some(card.uid) == uid;
+            match find.to {
+                BgFindTo::Cast if picked => {
+                    let _refused = self.run(seat, &Source::Spell(card.id), BgTrigger::Cast, None, None);
+                }
+                _ if picked => self.seat_mut(seat).hand.push(BgCard {
+                    kept: None,
+                    less: 0,
+                    ..card
+                }),
+                // R9254004: one that is kept is in the shop after it, too.
+                _ if find.to == BgFindTo::Shop || card.kept.is_some() => {
+                    self.seat_mut(seat).shop.units.push(card);
+                }
+                _ => self.give_back(&card),
             }
         }
-        Ok(())
+    }
+
+    /// `BgEffect::Trade`.
+    pub(super) fn trade(&mut self, seat: usize, uid: u32) {
+        let own = self.seat(seat);
+        let tier = card_of(own, uid).and_then(|card| self.content.units.get(&card.id));
+        let Some(tier) = tier.map(|unit| unit.tier) else {
+            return;
+        };
+        let shown: Vec<u32> = traded_for(self.content, own, tier).map(|card| card.uid).collect();
+        let mut offered = self.rng(Stream::Seat(seat)).shuffle(&shown);
+        offered.truncate(BG_FIND_OPTIONS);
+        if offered.is_empty() {
+            return;
+        }
+        let Some(given) = self.remove(seat, uid) else {
+            return;
+        };
+        let shop = &mut self.seat_mut(seat).shop;
+        let (options, mut kept): (Vec<BgCard>, Vec<BgCard>) = std::mem::take(&mut shop.units)
+            .into_iter()
+            .partition(|card| offered.contains(&card.uid));
+        kept.push(BgCard {
+            dormant: 0,
+            died: false,
+            attacked: false,
+            ..given
+        });
+        shop.units = kept;
+        let to = BgFindTo::Shop;
+        self.seat_mut(seat).finds.push(BgFind { options, to });
     }
 }
 

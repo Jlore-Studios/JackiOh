@@ -2,6 +2,7 @@
 import type { StarshipPieceRecord } from "./StarshipPieceRecord";
 import type { WarbandCard } from "./WarbandCard";
 import type { WarbandCast } from "./WarbandCast";
+import type { WarbandPerk } from "./WarbandPerk";
 import type { WarbandUnit } from "./WarbandUnit";
 
 /**
@@ -19,4 +20,4 @@ health?: number,
 /**
  * The Spells it casts as the combat starts, in order (R9254000).
  */
-opening?: Array<WarbandCast>, };
+opening?: Array<WarbandCast>, perks?: Array<WarbandPerk>, };

@@ -4,13 +4,16 @@
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::skirmish::fighters_of;
-use jackioh_engine::state::GameState;
-use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, PlayerId, Winner};
+use jackioh_engine::state::{GameState, StarshipPieceRecord};
+use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, PLAYER_IDS, PlayerId, Winner};
 
 use super::combat::*;
-use super::content::{BgBackrow, BgBackrowKind, BgContent, bg_content};
+use super::content::{BG_TRIBES, BgBackrow, BgBackrowKind, BgContent, BgPassive, BgTrigger, bg_content};
+use super::hero_tests::{bodies as standing, seen};
+use super::rules::tribes_of;
+use super::shop::passives;
 use super::testing::Lobby;
-use super::{BgAction, BgOutcome};
+use super::{BgAction, BgHeld, BgOutcome};
 
 /// Core #8, Mr. Vanilla, whose stats each stage sets.
 const VANILLA: &str = "core-008";
@@ -71,6 +74,8 @@ struct Fought {
     steps: Vec<Vec<GameEvent>>,
     /// Whether a card in p1's backrow is revealed, after each step.
     shown: Vec<bool>,
+    /// Whether one is face up.
+    up: Vec<bool>,
     last: GameState,
 }
 
@@ -78,6 +83,7 @@ fn fight(input: &CombatInput) -> Fought {
     jackioh_cards::register_all();
     let mut steps = Vec::new();
     let mut shown = Vec::new();
+    let mut up = Vec::new();
     let mut last = None;
     let result = watch_combat(input, &mut |state| {
         steps.push(
@@ -86,8 +92,9 @@ fn fight(input: &CombatInput) -> Fought {
                 .last()
                 .map_or(Vec::new(), |step| step.events.clone()),
         );
-        let mut backrow = state.players[PlayerId::P1].backrow.iter().flatten();
-        shown.push(backrow.any(|card| card.revealed == Some(true)));
+        let backrow = || state.players[PlayerId::P1].backrow.iter().flatten();
+        shown.push(backrow().any(|card| card.revealed == Some(true)));
+        up.push(backrow().any(|card| card.face_up == Some(true)));
         last = Some(state.clone());
     })
     .expect("the warbands fit the board");
@@ -95,6 +102,7 @@ fn fight(input: &CombatInput) -> Fought {
         result,
         steps,
         shown,
+        up,
         last: last.expect("a board"),
     }
 }
@@ -495,4 +503,219 @@ fn a_trap_answers_what_a_start_of_combat_summons() {
         fought.sprung(tesla).expect("it springs") <= 2,
         "as the Rush Token arrives"
     );
+}
+
+const NEITHER: &[WarbandPerk] = &[];
+
+/// Each different board p1 had, in order, as its Units' `(attack, health)`.
+fn boards_of(input: &CombatInput) -> Vec<Vec<(i32, i32)>> {
+    let mut boards: Vec<_> = seen(input).1.iter().map(|board| standing(board, 0)).collect();
+    boards.dedup();
+    boards
+}
+
+/// p1's last Unit, a 0/1, dies with `card` set, a Starship of one 3/3 piece waiting and One More Chance.
+fn wiped(card: &str, theirs: Vec<WarbandUnit>) -> CombatInput {
+    let mut given = behind(card, false, units(&[(0, 1)]), theirs);
+    given.p1.starship = vec![StarshipPieceRecord {
+        def_id: TUG.into(),
+        radiant: None,
+        stats: Some(AttackHealth { attack: 2, health: 2 }),
+    }];
+    given.p1.perks = vec![WarbandPerk::SummonAgain];
+    given
+}
+
+#[test]
+fn r9255001_a_trap_then_the_starship_then_one_more_chance_answer_an_empty_board() {
+    let content = bg_content();
+    let def = |id: &str| content.backrow[id].def.as_str();
+    let big = || units(&[(9, 900)]);
+
+    // Groom Shroom's Tokens hold the board until the last of them is dead; only then does the ship launch.
+    let boards = boards_of(&wiped(def("bg-groom-shroom"), big()));
+    let empty = boards.iter().position(Vec::is_empty);
+    let ship = boards
+        .iter()
+        .position(|units| units[..] == [(3, 3)])
+        .expect("a launch");
+    let back = boards
+        .iter()
+        .rposition(|units| units[..] == [(0, 1)])
+        .expect("a return");
+    assert_eq!(boards[0], [(0, 1)]);
+    assert_eq!(
+        boards[1].len(),
+        5,
+        "the Tokens stand in the step of the death: {boards:?}"
+    );
+    assert!(
+        boards[1..ship]
+            .iter()
+            .all(|units| units.len() <= 5 && units != &[(0, 1)])
+    );
+    assert!(ship < back && back + 2 == boards.len(), "{boards:?}");
+    assert!(empty.is_some_and(|empty| empty < ship), "{boards:?}");
+
+    // Doom Shroom leaves nobody, so the ship launches, and One More Chance is not asked for.
+    let boards = boards_of(&wiped(def("bg-doom-shroom"), big()));
+    assert_eq!(boards, [vec![(0, 1)], vec![], vec![(3, 3)]]);
+
+    // My Pawn leaves a Unit to fight, and the last enemy is gone with it.
+    let boards = boards_of(&wiped(def("bg-my-pawn"), units(&[(9, 9)])));
+    assert_eq!(boards.last().expect("a board"), &[(9, 9)]);
+    assert!(boards.iter().all(|units| units[..] != [(3, 3)]));
+}
+
+#[test]
+fn r9255000_a_field_trap_set_again_springs_once_more_in_its_combat() {
+    let content = bg_content();
+    let sensor = content.backrow["bg-motion-sensor"].def.as_str();
+    let tesla = content.backrow["bg-tesla"].def.as_str();
+    let scare = content.backrow["bg-doom-shroom"].def.as_str();
+    let arrivals = bodies(LAR, &[(1, 1), (1, 1), (1, 1)], &[]);
+    for (card, mine, theirs) in [
+        (sensor, units(&[(0, 90)]), units(&[(1, 30), (1, 30)])),
+        (tesla, units(&[(9, 90)]), arrivals),
+    ] {
+        for (perks, times) in [(NEITHER, 1), (&[WarbandPerk::ResetTrap], 2)] {
+            let mut given = behind(card, false, mine.clone(), theirs.clone());
+            given.p1.perks = perks.to_vec();
+            let fought = fight(&given);
+            assert_eq!(fought.times(card), times, "{card}");
+            // Between the two it is face down once more, and stays where it was set.
+            let sprung = fought.sprung(card).expect("it springs");
+            assert_eq!(
+                fought.steps.len() > sprung + 1 && !fought.up[sprung + 1],
+                times == 2
+            );
+            assert!(*fought.up.last().expect("a step"), "it has revealed again");
+        }
+    }
+    // The first to spring is the one set again, whichever kind it is.
+    let mut given = behind(sensor, false, units(&[(0, 1)]), units(&[(1, 30), (1, 30)]));
+    given.p1.backrow.push(WarbandCard {
+        card: scare.into(),
+        lane: 2,
+        radiant: false,
+    });
+    given.p1.perks = vec![WarbandPerk::ResetTrap];
+    let fought = fight(&given);
+    assert_eq!((fought.times(sensor), fought.times(scare)), (1, 1));
+}
+
+/// The lobby's reading of a fight, as `Lobby` has it once the fight is over.
+fn bunked(seed: &str, backrow: &[&str]) -> Lobby {
+    let mut lobby = Lobby::new(seed, 2);
+    lobby.seat_mut(0).health = 40;
+    lobby.seat_mut(0).tier = 3;
+    lobby.seat_mut(0).augments.push(BgHeld {
+        id: "bg-aug-bunk-bed".into(),
+        ..BgHeld::default()
+    });
+    for (lane, id) in (1..).zip(backrow) {
+        let uid = lobby.give(0, id);
+        lobby.play(0, uid, lane, None);
+    }
+    lobby.field(0, "bg-spikey-steven", 1);
+    lobby.give(0, "bg-4-mana-7-7");
+    lobby.field_strong(1);
+    lobby
+}
+
+#[test]
+fn r9255000_a_unit_from_under_a_bunk_bed_is_no_death_of_the_board() {
+    let mut lobby = bunked("bunk", &["bg-shadowstep", "bg-insurance-fraud"]);
+    let hat = Some("bg-scandalous-top-hat".into());
+    lobby.with(|table| table.seat_mut(0).hand[0].will = hat);
+    let board = lobby.seat(0).board[0].as_ref().expect("it").uid;
+    lobby.end();
+    let mine = usize::from(lobby.state.pairs[0].a != 0);
+    let fight = &lobby.state.fights[0];
+    assert_eq!((&fight.fell[mine][..], fight.deaths[mine]), (&[1][..], 1));
+    let died = seen(&fight.input).0.iter().filter(|event| {
+        matches!(event, GameEvent::Destroyed { controller, .. } if *controller == PLAYER_IDS[mine])
+    }).count();
+    assert_eq!(died, 2, "both fell in the fight");
+    lobby.end();
+    let own = lobby.seat(0);
+    assert_eq!(own.fallen, [board]);
+    let hand: Vec<_> = own.hand.iter().map(|card| card.id.as_str()).collect();
+    assert_eq!(
+        hand,
+        ["bg-4-mana-7-7", "bg-spikey-steven"],
+        "no hat, and the copy is the board's"
+    );
+    assert_eq!(
+        own.gold,
+        crate::config::BG_GOLD_START + 1 + 1,
+        "one death insured"
+    );
+}
+
+/// In the fight itself the Unit beneath is one of the side's: it takes the fused card, and its death is a death.
+#[test]
+fn r9255000_the_backrow_answers_a_unit_from_under_a_bunk_bed_in_the_fight() {
+    let content = bg_content();
+    let mut lobby = bunked("beneath", &["bg-unlicensed-experimentation"]);
+    lobby.end();
+    let fight = &lobby.state.fights[0];
+    let mine = usize::from(fight.pair.a != 0);
+    let (events, boards) = seen(&fight.input);
+    let card = &content.backrow["bg-unlicensed-experimentation"].def;
+    let fires = |event: &&GameEvent| matches!(event, GameEvent::TrapFired { def_id, .. } if def_id == card);
+    assert_eq!(events.iter().filter(fires).count(), 1);
+    // The 7/7 beneath takes the 4/2 that fell from above it.
+    assert!(boards.iter().any(|board| standing(board, mine) == [(11, 9)]));
+
+    let mut lobby = bunked("recycled", &["bg-corpse-recycler"]);
+    lobby.end();
+    let (events, _) = seen(&lobby.state.fights[0].input);
+    let rushes =
+        |event: &&GameEvent| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == "core-t-rush");
+    assert_eq!(events.iter().filter(rushes).count(), 2, "one for each of the two");
+}
+
+#[test]
+fn r9254005_passives_are_the_heros_the_augments_and_the_backrows_alike() {
+    let mut lobby = Lobby::new("alike", 2);
+    lobby.seat_mut(0).gold = 9;
+    lobby.seat_mut(0).tier = 6;
+    lobby.seat_mut(0).hero = Some("bg-hero-xxfreshjack".into());
+    let uid = lobby.give(0, "bg-joint-filing");
+    lobby.play(0, uid, 1, None);
+    let runt = lobby.field(0, "bg-runt", 1);
+    let held = |lobby: &Lobby| passives(&lobby.content, lobby.seat(0));
+    let again = |on, times| BgPassive::Again { on, times };
+    let ship = BgPassive::Starship {
+        card: "bg-more-padding".into(),
+    };
+    assert_eq!(
+        held(&lobby),
+        [
+            ship.clone(),
+            again(BgTrigger::Combat, 1),
+            again(BgTrigger::ShopEnd, 1)
+        ]
+    );
+    // Gifted Program makes the backrow Radiant, and Unification Mandate reads the Units: each asks for the passives.
+    for id in ["bg-aug-gifted-program", "bg-aug-unification-mandate"] {
+        lobby.seat_mut(0).augments.push(BgHeld {
+            id: id.into(),
+            ..BgHeld::default()
+        });
+    }
+    let every = BgPassive::EveryTribe { leftmost: false };
+    assert_eq!(
+        held(&lobby),
+        [
+            ship,
+            BgPassive::RadiantFields,
+            every,
+            again(BgTrigger::Combat, 2),
+            again(BgTrigger::ShopEnd, 2)
+        ]
+    );
+    let tribes = tribes_of(&lobby.content, lobby.seat(0), lobby.card(0, runt));
+    assert_eq!(tribes, BG_TRIBES);
 }
