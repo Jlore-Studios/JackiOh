@@ -42107,6 +42107,7 @@
     "9892": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T12:32:13Z",
         "difficulty": "medium",
