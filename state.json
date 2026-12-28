@@ -44480,7 +44480,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T15:01:07Z",
       "issue": 9959,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0d0adbbf899a47d2a6b839d07381eb7f15b92a95",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
