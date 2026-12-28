@@ -379,8 +379,12 @@ func LanesText(ctx *hctx.Context, state *pyjson.Object, provider *providers.Prov
 		text = "1 lane now"
 	}
 	if rule := pool.LanesByCap; rule.Matches(provider) {
-		text += fmt.Sprintf(" (its 5-hour cap in force: up to %d above %s, %d at or under it)",
-			rule.High, py.Percent(rule.Line, 0), rule.Low)
+		top := ""
+		if rule.Tops(provider) {
+			top = fmt.Sprintf("up to %d above %s, ", rule.Top.Lanes, py.Percent(rule.Top.Line, 0))
+		}
+		text += fmt.Sprintf(" (its 5-hour cap in force: %sup to %d above %s, %d at or under it)",
+			top, rule.High, py.Percent(rule.Line, 0), rule.Low)
 	}
 	return text
 }

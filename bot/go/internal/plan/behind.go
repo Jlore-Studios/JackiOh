@@ -9,13 +9,13 @@ package plan
 // request changes and with the tables of the items being built now (`WorkAhead`). On a shared path the item is
 // not built: its record holds `file_wait`, one comment names what it waits behind, and no lane is held. Every
 // plan then looks again (`SyncBehind`): it starts once nothing ahead of it shares a path any more, or once it
-// has waited `hold_minutes`, the bound a pull request waiting its turn has. That bound is the item's whole
+// has waited `overlap_minutes`, the bound a pull request waiting its turn has. That bound is the item's whole
 // wait: one held again later waits only what is left of it.
 //
 // A path a resolver takes (`resolvers`) is no overlap: the harness settles that conflict with no model. The
 // table is a plan, not the diff, so the final check stays as the backstop, and what it finds still waits its
 // turn (`queue/turn.go`). An item forced, a mode's build, work already begun and a build that
-// plans first in its own run (it has no table yet) are never held, and `hold_minutes` 0 holds nothing.
+// plans first in its own run (it has no table yet) are never held, and `overlap_minutes` 0 holds nothing.
 
 import (
 	"fmt"
@@ -176,16 +176,16 @@ func startsFresh(c *queue.Candidate, a *Assignment) bool {
 
 // WaitBehind keeps candidate `c`, about to be given to a builder (`a`), unbuilt when its plan's table shares a
 // path with work ahead of it, and says so; "" when it may start. Its record's `file_wait` takes what it waits
-// behind, the shared paths and the bound (`hold_minutes` from its first wait), the lane its planner kept for
+// behind, the shared paths and the bound (`overlap_minutes` from its first wait), the lane its planner kept for
 // its build is given up (`queue.BuildNextKey`), and the first time it waits one comment says what for.
 func WaitBehind(ctx *hctx.Context, c *queue.Candidate, a *Assignment, lanes *Lanes, force bool, ahead *aheadWork) string {
-	if !ctx.Cfg.Holds() || force || !startsFresh(c, a) {
+	if ctx.Cfg.OverlapMinutes == 0 || force || !startsFresh(c, a) {
 		return ""
 	}
 	state := ctx.Store.Load()
 	now := ctx.Now()
 	kept := queue.FileWaitOf(recordOf(state, strconv.Itoa(c.Number)))
-	since, ends := now, now.Add(time.Duration(ctx.Cfg.HoldMinutes)*time.Minute)
+	since, ends := now, now.Add(time.Duration(ctx.Cfg.OverlapMinutes)*time.Minute)
 	if kept != nil {
 		since, ends = clock.ParseISOValue(kept.Get("since")), clock.ParseISOValue(kept.Get("ends"))
 		if ends.IsZero() || !now.Before(ends) {
@@ -210,7 +210,7 @@ func WaitBehind(ctx *hctx.Context, c *queue.Candidate, a *Assignment, lanes *Lan
 		ctx.GH.CreateComment(c.Number, fmt.Sprintf("⏸️ **Not built yet: %s the same files.** This item's plan "+
 			"would touch %s, and so %s. Built side by side they would collide and one would need a conflict "+
 			"revision, so this one starts once nothing ahead of it shares a file with it any more, or at %s at "+
-			"the latest (`hold_minutes`). It holds no lane meanwhile.", aheadText(behind), pathsText(paths),
+			"the latest (`overlap_minutes`). It holds no lane meanwhile.", aheadText(behind), pathsText(paths),
 			map[bool]string{true: "does that work", false: "do those"}[len(behind) == 1], Clock(ctx, ends)))
 	}
 	return fmt.Sprintf("#%d: not built yet, %s", c.Number, BehindLine(ctx, entry))
@@ -339,7 +339,7 @@ func liftFileWait(record *pyjson.Object, why string, at time.Time) {
 }
 
 // SyncBehind looks again at every item that waits behind work that edits the same files, in every plan: one
-// closed or taken out of the queue meanwhile waits no more, one that has waited `hold_minutes` goes ahead
+// closed or taken out of the queue meanwhile waits no more, one that has waited `overlap_minutes` goes ahead
 // anyway, one that nothing ahead of it shares a path with any more may start, and one that still waits has what
 // it waits behind kept current. One GitHub would not show this time is looked at again by the next plan.
 func SyncBehind(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes) []string {
@@ -378,7 +378,7 @@ func syncBehind(ctx *hctx.Context, state *pyjson.Object, lanes *Lanes, number in
 	was := queue.Behind(wait)
 	if ends := clock.ParseISOValue(wait.Get("ends")); ends.IsZero() || !ctx.Now().Before(ends) {
 		return lift(fmt.Sprintf("it waited %d minutes behind %s, the most an item waits for files it shares "+
-			"(`hold_minutes`), so it is built anyway", ctx.Cfg.HoldMinutes, refsOf(was)))
+			"(`overlap_minutes`), so it is built anyway", ctx.Cfg.OverlapMinutes, refsOf(was)))
 	}
 	behind, paths := overlapping(ctx, state, lanes, number, ahead)
 	if len(behind) == 0 {
