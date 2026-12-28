@@ -36241,11 +36241,14 @@
           9755
         ],
         "ends": "2026-12-28T03:14:38Z",
+        "lifted": true,
+        "lifted_at": "2026-12-28T03:20:50Z",
         "paths": [
           "crates/server/src/puzzles/store.rs",
           "crates/server/tests/store/contract.rs"
         ],
-        "since": "2026-12-28T01:14:38Z"
+        "since": "2026-12-28T01:14:38Z",
+        "why": "it waited 120 minutes behind #9755, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
