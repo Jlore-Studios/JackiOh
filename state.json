@@ -40182,13 +40182,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "52255903084",
+            "tier": "medium"
+          }
+        ],
         "sha": "09b05988a753af95cfd3707d0fcec1df60bd0072",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "9845": {
