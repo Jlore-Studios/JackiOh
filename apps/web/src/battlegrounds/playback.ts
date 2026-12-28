@@ -63,7 +63,16 @@ export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "
   return steps;
 }
 
-export function playbackOf({ input, side, result, unplayed }: BgFightView): Playback {
+let latest: { key: string; playback: Playback } | null = null;
+
+/** The last fight asked for is kept, since its screen and its music both read it. */
+export function playbackOf(fight: BgFightView): Playback {
+  const key = JSON.stringify([fight.input, fight.side, fight.result.hash, fight.unplayed]);
+  if (latest?.key !== key) latest = { key, playback: played(fight) };
+  return latest.playback;
+}
+
+function played({ input, side, result, unplayed }: BgFightView): Playback {
   if (unplayed === true) return { kind: "unplayed" };
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });

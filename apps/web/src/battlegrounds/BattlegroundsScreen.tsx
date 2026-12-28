@@ -3,6 +3,7 @@
 
 import type { ReactElement } from "react";
 
+import { BattlegroundsMusic } from "./BattlegroundsMusic.tsx";
 import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
@@ -11,7 +12,7 @@ import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
 
-export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
+function Phase(end: FinalScreenProps): ReactElement {
   const { view, fight } = useBattlegrounds();
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
   // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
@@ -20,5 +21,15 @@ export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement
     <div className="bg-screen" data-testid={bgTestid.screen}>
       {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
     </div>
+  );
+}
+
+export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
+  return (
+    <>
+      {/* First, so it holds the music before a fight's board asks for its own. */}
+      <BattlegroundsMusic />
+      <Phase {...end} />
+    </>
   );
 }
