@@ -45365,6 +45365,13 @@
         "sha": "1df41872f8d58119853ae7a4f5b25031ac749550",
         "tiers": {}
       }
+    },
+    "9993": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T15:01:55Z",
+      "issue": 9961,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
