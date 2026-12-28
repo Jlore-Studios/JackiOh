@@ -43838,6 +43838,22 @@
       "owner_since": "2026-12-28T14:41:37Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
+    "9937": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-28T14:55:54Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-8",
+      "run_id": "pending:c7fa545f-1798469729",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T14:55:54Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "9938": {
       "action": "review",
       "asks": [],
@@ -43998,9 +44014,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T14:55:14Z",
+    "at": "2026-12-28T14:55:54Z",
     "url": "",
-    "what": "review #9938 on muse-1"
+    "what": "build #9937 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T14:44:16Z",
