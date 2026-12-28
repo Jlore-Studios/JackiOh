@@ -68338,7 +68338,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9892": {
+        "at": "2026-12-28T11:47:17Z",
+        "why": "Confirmed the stale-stats refresh keeps its /api path through forServer (routing.ts:379), so containerFetch files it as person cause api (index.ts:295) that personSince counts (activity.ts:112) and that gates the sweep stop (index.ts:331,338)."
+      }
+    },
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
