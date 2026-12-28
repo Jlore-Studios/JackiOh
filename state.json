@@ -3573,6 +3573,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10071,
           10069,
           10068,
           10051,
@@ -3593,8 +3594,8 @@
         "ends": "2026-12-29T00:04:02Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
-          "apps/web/src/i18n/es.json",
-          "apps/web/src/game/placeWords.test.ts"
+          "apps/web/src/game/placeWords.test.ts",
+          "apps/web/src/i18n/es.json"
         ],
         "since": "2026-12-28T22:04:02Z"
       },
