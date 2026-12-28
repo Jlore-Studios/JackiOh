@@ -65713,7 +65713,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9815": {
+        "at": "2026-12-28T06:08:37Z",
+        "why": "Confirmed on main: shadow_ban.rs:84-89 bans both cards neverPlayed at 0 plays over dozens of playable turns, ai/src prices no hand swap, and neither screen-8631 nor screen-9771 names either card."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
