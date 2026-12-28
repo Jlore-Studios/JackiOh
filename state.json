@@ -42962,11 +42962,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T13:19:19Z",
+        "at": "2026-12-28T13:43:55Z",
         "difficulty": "medium",
         "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #9909, a medium change"
+        "why": "no hard line holds: four files, all in apps/edge (the Worker's idle-timer bookkeeping), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
       "forced": false,
