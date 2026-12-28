@@ -862,6 +862,33 @@ mod r671_a_book_swaps_in_hand_at_its_controllers_end_of_turn {
             "a different Book again: {second}"
         );
     }
+
+    #[test]
+    fn r9455000_a_fused_book_never_becomes_the_book_it_is() {
+        for n in 0..12 {
+            let mut s = board();
+            s.state_mut().seed = format!("fused-book-{n}");
+            let fused = s.fuse_in(WILDFIRE, BOOK_A).def_id;
+            assert_ne!(fused, WILDFIRE);
+            s.end_turn();
+            let first = s.hand(P1)[0].clone();
+            assert!(
+                [BOOK_A, BOOK_B].contains(&first.def_id.as_str()),
+                "{}",
+                first.def_id
+            );
+            s.end_turn();
+            let other = if first.def_id == BOOK_A { BOOK_B } else { BOOK_A };
+            assert_ne!(s.fuse_in(first.id.as_str(), other).def_id, first.def_id);
+            s.end_turn();
+            assert_eq!(
+                s.hand(P1)[0].def_id,
+                other,
+                "neither {} nor Wildfire",
+                first.def_id
+            );
+        }
+    }
 }
 
 /// R5560000: `simplest` narrows a random fuse's pool to its simplest level.

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::catalog::{
-    CatalogQueryArgs, def_of, excluding_def_id, glitch_or_not, pick_generated_unique, prefer_format,
+    CatalogQueryArgs, def_of, excluding_def_id, glitch_or_not, is_card, pick_generated_unique, prefer_format,
     query_cost, query_whole,
 };
 use crate::damage::DamageTarget;
@@ -887,10 +887,10 @@ pub fn swap_book(args: SwapBookArgs) -> Effect {
             return;
         }
         let books: CatalogQueryArgs = json_as(json!({ "tags": ["Book"] }));
-        // R6369000: every set's, the pick preferring the format.
+        // R6369000: every set's, the pick preferring the format. R9455000: either may have a card fused in.
         let pool: Vec<&CardDef> = query_whole(&books)
             .into_iter()
-            .filter(|def| def.id != old.def_id && def.id != args.from)
+            .filter(|def| !is_card(&old.def_id, &def.id) && !is_card(&args.from, &def.id))
             .collect();
         // R3563000: unique while `UNIQUE_RANDOM_DRAWS` holds.
         let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
