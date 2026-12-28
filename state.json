@@ -42304,16 +42304,14 @@
     "what": "review #9874 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-28T10:14:09Z",
+    "at": "2026-12-28T10:34:07Z",
     "notes": [
-      "delivered review #9865 on claude-7 (run 52270524027): approved",
-      "delivered build #9854 on muse-3 (run 52263922614): built",
-      "delivered build #9815 on claude-6 (run 52259879151): built",
-      "started review #9870 on claude-6 (run 52275259986)",
-      "started review #9869 on muse-3 (run 52275394373)",
-      "started review #9851 on claude-7 (run 52275540913)",
-      "nothing more to start: nothing is queued",
-      "pruned 2 plan file(s) older than 7 days"
+      "#9851: approved and green, so its strikes are cleared",
+      "delivered build #9860 on muse-1 (run 52270783613): built",
+      "delivered build #9857 on muse-4 (run 52269419760): built",
+      "started review #9873 on muse-1 (run 52278203771)",
+      "started review #9874 on muse-4 (run 52278324081)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43034,7 +43032,7 @@
     "52278203771": "2026-12-28T10:42:49Z",
     "52278324081": "2026-12-28T10:43:37Z"
   },
-  "loop_tick": "2026-12-28T10:14:09Z",
+  "loop_tick": "2026-12-28T10:34:07Z",
   "machine_disk": {
     "issue": null,
     "reading": {
