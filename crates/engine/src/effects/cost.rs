@@ -59,6 +59,17 @@ pub(crate) fn price_in_hand(ctx: &mut EffectContext<'_>, id: &str, amount: i32) 
     emit_cost(ctx, &card);
 }
 
+/// R4, R9994007: set `id`'s `costOverride` while in a hand, reporting its price.
+pub(crate) fn override_in_hand(ctx: &mut EffectContext<'_>, id: &str, cost: i32) {
+    let Some(live) = find_instance_mut(ctx.sink.state, id).filter(|live| live.zone.z() == ZoneName::Hand)
+    else {
+        return;
+    };
+    live.cost_override = Some(cost.max(0));
+    let card = live.clone();
+    emit_cost(ctx, &card);
+}
+
 /// The card as it stands after a write, or the copy if in no pile.
 fn as_it_stands(ctx: &EffectContext<'_>, card: CardInstance) -> CardInstance {
     find_instance(ctx.sink.state, &card.id).cloned().unwrap_or(card)

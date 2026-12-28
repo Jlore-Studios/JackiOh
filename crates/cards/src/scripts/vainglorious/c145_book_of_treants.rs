@@ -48,8 +48,8 @@ mod tests {
     }
 
     #[test]
-    fn base_adds_a_radiant_treant_costing_2() {
-        adds_a_radiant_treant(false, 2);
+    fn base_adds_a_radiant_treant_costing_3() {
+        adds_a_radiant_treant(false, 3);
     }
 
     #[test]

@@ -891,7 +891,7 @@ mod tests {
             s.card_mut(&card)
                 .memory
                 .insert(crate::infusion::INFUSION.to_string(), json!(1));
-            assert_eq!(both(&s, &card), format!("{label} {{50%}}"));
+            assert_eq!(both(&s, &card), format!("{label} {{40%}}"));
         }
     }
 

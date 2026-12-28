@@ -34,9 +34,9 @@ use crate::multipliers::{Multiplied, extra_runs};
 use crate::play_choices::{
     DECLARATION_SLICES_KEY, active_target_decls, chooses_x, declaration_slices, declared_modes,
     declared_targets, default_zone_for, equip_host_at, in_declared_order, interceptor_fits_decl,
-    legal_selections_for, mode_option_allowed, play_made_radiant, play_uses, plays_on_stack, radiant_plays,
-    resolving_face, selections_per_declaration, targeting_decls_of, targeting_discards_required,
-    targets_follow_modes, why_choices_refused,
+    legal_selections_for, mode_option_allowed, play_made_radiant, play_uses, plays_on_stack,
+    radiant_first_plays, radiant_plays, resolving_face, selections_per_declaration, targeting_decls_of,
+    targeting_discards_required, targets_follow_modes, why_choices_refused,
 };
 use crate::play_counts::record_play;
 use crate::prompts::{
@@ -1105,10 +1105,10 @@ fn gifted_program_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if !gifted {
         return;
     }
-    // R9067000: under `radiantPlays` a Radiant card played face-up is no news; one set face-down is cued as below.
+    // R9067000, R9994005: a Radiant card played face-up is no news; one set face-down is cued as below.
     if card.radiant
         && !cast
-        && radiant_plays(sink.state, run.player)
+        && (radiant_plays(sink.state, run.player) || radiant_first_plays(sink.state, run.player))
         && !crate::catalog::TRAP_TYPES.contains(&card_type_of(sink.state, &card))
     {
         return;

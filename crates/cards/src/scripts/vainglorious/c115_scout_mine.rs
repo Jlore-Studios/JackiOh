@@ -1,13 +1,14 @@
 //! SPEC §8.16 VG #115 Scout Mine (R5865100, R7774010, R1125, R427, R385, R61, R227).
-//! Also R8566011, R9131001, R9305000, R1081000, R767000.
+//! Also R8566011, R9131001, R9305000, R1081000, R9994007, R767000.
 //! `scoutsPlays` as VG #114 Scout Trap (R7774010). It answers §10.5 step 7's `cardResolved` (R427) of an
 //! opponent's backrow card (a Field Spell, Trap or Field Trap) the Pareto judge called optimal, still on
-//! the field: it is Frozen where it lies (R9131001) and given Brittle 1 (R385); the Radiant face does both to
-//! every backrow card of theirs, a Unit standing there being none (R1081000, R9305000; `history.rs`'s
-//! `scout_mine_before_9305` reached it). `script_before_9131` Freezes none.
+//! the field: it is Bounced and costs `theirCost` in the hand (R9994007); the Radiant face does so to every
+//! backrow card of theirs, a Unit standing there being none (R1081000, R9305000; `history.rs`'s
+//! `scout_mine_before_9305` reached it). `script_before_9994` Freezes (R9131001) and gives Brittle 1 (R385)
+//! instead, and `script_before_9131` Freezes none.
 //! Every other play leaves it armed (R61).
 
-use jackioh_engine::effects::{FreezeArgs, freeze, give_brittle};
+use jackioh_engine::effects::{FreezeArgs, bounce_costing, freeze, give_brittle};
 use jackioh_engine::prelude::*;
 use jackioh_engine::zones::{card_at, is_standing_unit, slots_of};
 
@@ -31,25 +32,31 @@ fn chill(id: &str) -> Effect {
     })
 }
 
-/// `standing_too`: before #9305, a Unit standing in their backrow was taken as a backrow card (R9305000).
-pub(crate) fn scout_mine(every: bool, freezes: bool, standing_too: bool) -> Script {
+/// The cards the Mine takes: the one played, or `every` backrow card of `player`'s.
+fn taken(ctx: &EffectContext<'_>, played: &str, player: PlayerId, every: bool, standing_too: bool) -> Vec<String> {
+    if !every {
+        return vec![played.to_string()];
+    }
+    slots_of(player, Row::Backrow)
+        .into_iter()
+        .filter_map(|slot| card_at(ctx.state, slot))
+        .filter(|card| standing_too || !is_standing_unit(ctx.state, card))
+        .map(|card| card.id.clone())
+        .collect()
+}
+
+fn mine(
+    every: bool,
+    standing_too: bool,
+    answer: impl Fn(&EffectContext<'_>, &str) -> Vec<Effect> + Send + Sync + 'static,
+) -> Script {
     let trigger = TriggerDef::new("scout-mine", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, player, .. } = event else {
             return Vec::new();
         };
-        let n = param_or(&*ctx, "brittle", BRITTLE);
-        let hit: Vec<String> = if every {
-            slots_of(*player, Row::Backrow)
-                .into_iter()
-                .filter_map(|slot| card_at(ctx.state, slot))
-                .filter(|card| standing_too || !is_standing_unit(ctx.state, card))
-                .map(|card| card.id.clone())
-                .collect()
-        } else {
-            vec![instance_id.clone()]
-        };
-        hit.iter()
-            .flat_map(|id| freezes.then(|| chill(id)).into_iter().chain([brittle(id, n)]))
+        taken(&*ctx, instance_id, *player, every, standing_too)
+            .iter()
+            .flat_map(|id| answer(&*ctx, id))
             .collect()
     })
     .with_when(|ctx, event| scouted_play(ctx, event, BACKROW_TYPES));
@@ -63,7 +70,23 @@ pub(crate) fn scout_mine(every: bool, freezes: bool, standing_too: bool) -> Scri
     }
 }
 
+/// `standing_too`: before #9305, a Unit standing in their backrow was taken as a backrow card (R9305000).
+pub(crate) fn scout_mine(every: bool, freezes: bool, standing_too: bool) -> Script {
+    mine(every, standing_too, move |ctx, id| {
+        let n = param_or(ctx, "brittle", BRITTLE);
+        freezes.then(|| chill(id)).into_iter().chain([brittle(id, n)]).collect()
+    })
+}
+
+fn bounces(every: bool) -> Script {
+    mine(every, false, |ctx, id| vec![bounce_costing(id, param(ctx, "theirCost"))])
+}
+
 pub fn script() -> CardScripts {
+    CardScripts { base: bounces(false), radiant: bounces(true) }
+}
+
+pub fn script_before_9994() -> CardScripts {
     CardScripts {
         base: scout_mine(false, true, false),
         radiant: scout_mine(true, true, false),
@@ -79,7 +102,7 @@ pub fn script_before_9131() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_9131};
+    use super::{ID, script_before_9131, script_before_9994};
     use crate::testing::*;
     use jackioh_engine::brittle_count::active_brittle_count;
     use jackioh_engine::subsystems::pareto::scouted_ids;
@@ -117,8 +140,26 @@ mod tests {
         s.backrow(P2, lane).and_then(|card| active_brittle_count(&card))
     }
 
+    /// R9994007: each of `player`'s hand cards of `def`, and the cost each holds.
+    fn sent_back(s: &Scenario, def: &str) -> Vec<Option<i32>> {
+        s.hand(P2).iter().filter(|card| card.def_id == def).map(|card| card.cost_override).collect()
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r9994007_the_optimal_backrow_card_played_is_bounced_and_costs_5() {
+            for (card, zone) in [(FIELD_SPELL, 2), (STANDING, 3)] {
+                let mut s = mined(false, json!([card]));
+                s.play(card, json!({ "zone": zone }));
+                assert!(!set(&s), "it fired");
+                assert!(s.backrow(P2, zone).is_none(), "{card} left its zone");
+                assert_eq!(sent_back(&s, card), vec![Some(5)], "{card}");
+                assert!(s.backrow(P2, 1).is_some(), "only the card played");
+                assert!(!frozen_at(&s, 1) && brittle_at(&s, 1).is_none());
+            }
+        }
 
         /// VG #114 Scout Trap's reveal test, with a Scout Mine set: its 9/20 is the judge's pick over its 1/1.
         #[test]
@@ -145,30 +186,36 @@ mod tests {
 
         #[test]
         fn r7774010_r385_the_optimal_backrow_card_played_is_given_brittle_1() {
-            let mut s = mined(false, json!([FIELD_SPELL]));
-            s.play(FIELD_SPELL, json!({ "zone": 2 }));
-            assert!(!set(&s), "it fired");
-            assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
-            assert_eq!(brittle_at(&s, 1), None, "only the card played");
+            crate::under_kept(ID, script_before_9994(), || {
+                let mut s = mined(false, json!([FIELD_SPELL]));
+                s.play(FIELD_SPELL, json!({ "zone": 2 }));
+                assert!(!set(&s), "it fired");
+                assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+                assert_eq!(brittle_at(&s, 1), None, "only the card played");
+            });
         }
 
         #[test]
         fn r7774010_r227_the_optimal_trap_set_face_down_is_given_brittle_1() {
-            let mut s = mined(false, json!([STANDING]));
-            s.play(STANDING, json!({ "zone": 3 }));
-            assert!(!set(&s), "it fired");
-            assert_eq!(brittle_at(&s, 3), Some(super::super::BRITTLE));
+            crate::under_kept(ID, script_before_9994(), || {
+                let mut s = mined(false, json!([STANDING]));
+                s.play(STANDING, json!({ "zone": 3 }));
+                assert!(!set(&s), "it fired");
+                assert_eq!(brittle_at(&s, 3), Some(super::super::BRITTLE));
+            });
         }
 
         /// R9131001: Frozen where it lies until its controller's next turn has ended, for both seats to see.
         #[test]
         fn r9131001_the_optimal_backrow_card_played_is_frozen() {
-            let mut s = mined(false, json!([STANDING]));
-            s.play(STANDING, json!({ "zone": 3 }));
-            assert!(frozen_at(&s, 3));
-            assert!(!frozen_at(&s, 1), "only the card played");
-            s.end_turn();
-            assert!(frozen_at(&s, 3), "through the turn it was played on");
+            crate::under_kept(ID, script_before_9994(), || {
+                let mut s = mined(false, json!([STANDING]));
+                s.play(STANDING, json!({ "zone": 3 }));
+                assert!(frozen_at(&s, 3));
+                assert!(!frozen_at(&s, 1), "only the card played");
+                s.end_turn();
+                assert!(frozen_at(&s, 3), "through the turn it was played on");
+            });
         }
 
         #[test]
@@ -195,19 +242,33 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r9131001_every_backrow_card_of_theirs_is_frozen() {
+        fn r9994007_every_backrow_card_of_theirs_is_bounced_and_costs_5() {
             let mut s = mined(true, json!([FIELD_SPELL]));
             s.play(FIELD_SPELL, json!({ "zone": 2 }));
-            assert!(frozen_at(&s, 1) && frozen_at(&s, 2));
+            assert!(!set(&s), "it fired");
+            assert!((1..=BACKROW_ZONES).all(|lane| s.backrow(P2, lane).is_none()));
+            assert_eq!(sent_back(&s, FIELD_SPELL), vec![Some(5)]);
+            assert_eq!(sent_back(&s, STANDING), vec![Some(5)]);
+        }
+
+        #[test]
+        fn r9131001_every_backrow_card_of_theirs_is_frozen() {
+            crate::under_kept(ID, script_before_9994(), || {
+                let mut s = mined(true, json!([FIELD_SPELL]));
+                s.play(FIELD_SPELL, json!({ "zone": 2 }));
+                assert!(frozen_at(&s, 1) && frozen_at(&s, 2));
+            });
         }
 
         #[test]
         fn r7774010_r385_every_backrow_card_of_theirs_is_given_brittle_1() {
-            let mut s = mined(true, json!([FIELD_SPELL]));
-            s.play(FIELD_SPELL, json!({ "zone": 2 }));
-            assert!(!set(&s), "it fired");
-            assert_eq!(brittle_at(&s, 1), Some(super::super::BRITTLE));
-            assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+            crate::under_kept(ID, script_before_9994(), || {
+                let mut s = mined(true, json!([FIELD_SPELL]));
+                s.play(FIELD_SPELL, json!({ "zone": 2 }));
+                assert!(!set(&s), "it fired");
+                assert_eq!(brittle_at(&s, 1), Some(super::super::BRITTLE));
+                assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+            });
         }
 
         const TURRET: &str = "vainglorious-132";
@@ -247,11 +308,7 @@ mod tests {
             let mut s = mined_beside_a_turret();
             s.play(FIELD_SPELL, json!({ "zone": 4 }));
             assert!(!set(&s), "it fired");
-            assert_eq!(brittle_at(&s, 1), Some(super::super::BRITTLE));
-            assert_eq!(brittle_at(&s, 4), Some(super::super::BRITTLE));
-            assert!(frozen_at(&s, 1) && frozen_at(&s, 4));
-            assert_eq!(brittle_at(&s, 2), None, "a Unit is no backrow card (R1081000)");
-            assert!(!frozen_at(&s, 2), "nor is it Frozen");
+            assert!(s.backrow(P2, 1).is_none() && s.backrow(P2, 4).is_none());
             s.end_turn();
             s.end_turn();
             assert!(s.backrow(P2, 2).is_some_and(|card| card.def_id == TURRET), "it still stands");

@@ -207,6 +207,8 @@ mod tests {
             s.play(STEAL, pick::targets(pick::instance(&rhino)));
             assert_eq!(s.card(&rhino).controller, P1);
             assert_eq!(discarded(&s, P1), 0);
+            // R9994008: the theft set its stats to 2/2, and the hit would end it.
+            s.card_mut(&rhino).buffs = AttackHealth { attack: 3, health: 7 };
             s.play(ECLIPSE, pick::targets(pick::instance(&rhino)));
             s.expect_stats(&rhino, json!({ "attack": 5, "health": 6, "maxHealth": 9 }));
             assert_eq!(discarded(&s, P1), 1);

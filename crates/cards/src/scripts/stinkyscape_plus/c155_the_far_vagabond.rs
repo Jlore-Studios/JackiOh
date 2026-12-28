@@ -2,7 +2,8 @@
 //! R1748003). One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced
 //! for its launch by hand (R3539000) on the Radiant face alone since #9686 (`script_before_9686`), the base
 //! face's at the usual launch cost (R9652000); the Radiant face's Starship is Radiant, hull and Pieces
-//! (R5382013). It draws from the twenty since #6216 (R6216004). `script_before_7203` keeps their loadouts of
+//! (R5382013). It draws from the twenty since #6216 (R6216004), each on (6) mana of pieces since
+//! #9994 (R9994000; `script_before_9994`). `script_before_7203` keeps their loadouts of
 //! before #7203 (R7203020), `script_before_7368` Cold Sun's (6) (R7368001), `script_before_6216` the ten of
 //! before #6216, `script_before_5382` the (3) price and plain Radiant Starship, `script_v0_6_4c` the older
 //! loadouts (R767000). The prices are those `tests/cross/params.rs` r1748003 lists.
@@ -43,10 +44,18 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R767000: until issue #9994, the loadouts of (5) to (8) (R9994000).
+pub fn script_before_9994() -> CardScripts {
+    CardScripts {
+        base: vagabond(None, voyage::blueprints_before_9994, false),
+        radiant: vagabond(Some(RADIANT_LAUNCH_PRICE), voyage::blueprints_before_9994, true),
+    }
+}
+
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
-        base: vagabond(Some(LAUNCH_PRICE), voyage::blueprints, false),
-        radiant: vagabond(Some(RADIANT_LAUNCH_PRICE), voyage::blueprints, true),
+        base: vagabond(Some(LAUNCH_PRICE), voyage::blueprints_before_9994, false),
+        radiant: vagabond(Some(RADIANT_LAUNCH_PRICE), voyage::blueprints_before_9994, true),
     }
 }
 
@@ -216,23 +225,24 @@ mod tests {
         });
     }
 
-    /// R767000, R7203020: the script kept before #7203 summons its Starship holding that hull's loadout of then.
+    /// R767000, R7203020, R9994000: each script summons its Starship holding that hull's loadout of then.
     #[test]
-    fn r7203020_the_script_kept_before_issue_7203_summons_a_loadout_of_then() {
-        crate::under_kept(ID, super::script_before_7203(), || {
+    fn r9994000_r7203020_it_summons_the_loadout_of_its_time() {
+        fn holds_one_of(starships: &[(&str, &[&str])]) {
             let mut s = vagabonding(false);
             s.play(VAGABOND, json!({}));
             let ship = dormant_starship_of(s.state(), P1).cloned().expect("a Terminus Starship");
             let hull = hull_def_of(s.state(), &ship.def_id);
-            let (_, pieces) = voyage::TERMINUS_STARSHIPS_BEFORE_7203
-                .iter()
-                .find(|(id, _)| *id == hull)
-                .expect("a hull of then");
-            let held: Vec<String> = starship_pieces_of(&ship)
-                .iter()
-                .map(|record| record.def_id.clone())
-                .collect();
+            let (_, pieces) = starships.iter().find(|(id, _)| *id == hull).expect("a hull of then");
+            let held: Vec<String> = starship_pieces_of(&ship).iter().map(|record| record.def_id.clone()).collect();
             assert_eq!(held, *pieces, "{hull}");
+        }
+        holds_one_of(&voyage::TERMINUS_STARSHIPS);
+        crate::under_kept(ID, super::script_before_9994(), || {
+            holds_one_of(&voyage::TERMINUS_STARSHIPS_BEFORE_9994);
+        });
+        crate::under_kept(ID, super::script_before_7203(), || {
+            holds_one_of(&voyage::TERMINUS_STARSHIPS_BEFORE_7203);
         });
     }
 

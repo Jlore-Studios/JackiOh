@@ -12,6 +12,7 @@ use crate::catalog::{
     query_cost, query_whole,
 };
 use crate::damage::DamageTarget;
+use crate::effects::tune::TuneDirection;
 use crate::enchantments::add_enchantment;
 use crate::faces::card_type_of;
 use crate::layers::unit_view;
@@ -203,6 +204,9 @@ pub struct TransformArgs {
     /// ME-CN, R921: shown in Chinese (Meditative #37).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chinese: Option<bool>,
+    /// R9994003 (VG #87.1): the new card is Buffed this many times (R386).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upgrade: Option<i32>,
 }
 
 /// MD-B10, R921: `costOverride` only in a hand or library (R766); `chinese` anywhere.
@@ -242,6 +246,9 @@ pub fn transform(args: TransformArgs) -> Effect {
         if let Some(replacement) = replace_card(ctx, &old, &def, args.radiant == Some(true)) {
             let id = replacement.id.clone();
             apply_transform_riders(ctx, &id, args.cost_override, args.chinese);
+            for _ in 0..args.upgrade.unwrap_or(0) {
+                crate::effects::tune::tune_once(ctx, &replacement, TuneDirection::Upgrade, true);
+            }
         }
     })
 }

@@ -8,7 +8,8 @@
 //! stands then, All its controller's game; a Crystal summoned at a level owes nothing.
 //! `script_before_balance_vg_i` keeps the Cry's loss for replays (R767000). Since #9131 the levels are None, 50%
 //! and All (R9131011); `script_before_9131` keeps the 40% and 80% and the Armor of then. Since
-//! #9686 no level gives Armor (R9686007); `script_before_9686` keeps it.
+//! #9686 no level gives Armor (R9686007); `script_before_9686` keeps it. Since #9994 the middle level is 40%
+//! and the stats differ (R9994006); `script_before_9994` keeps the 50%.
 
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
@@ -39,6 +40,40 @@ struct Infusion {
 type Infusions = &'static [Infusion];
 
 const INFUSIONS: Infusions = &[
+    Infusion {
+        mode: "None",
+        percent: 0,
+        attack: 3,
+        health: 8,
+        armor: 0,
+        immune_to_spells: false,
+        both: false,
+        uses: 1,
+    },
+    Infusion {
+        mode: "40%",
+        percent: 40,
+        attack: 5,
+        health: 16,
+        armor: 0,
+        immune_to_spells: true,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "All",
+        percent: 100,
+        attack: 7,
+        health: 18,
+        armor: 0,
+        immune_to_spells: true,
+        both: true,
+        uses: 2,
+    },
+];
+
+/// R767000: from #9686 to #9994.
+const INFUSIONS_BEFORE_9994: Infusions = &[
     Infusion {
         mode: "None",
         percent: 0,
@@ -314,6 +349,13 @@ pub fn script() -> CardScripts {
     }
 }
 
+pub fn script_before_9994() -> CardScripts {
+    CardScripts {
+        base: face(false, INFUSIONS_BEFORE_9994, true),
+        radiant: face(true, INFUSIONS_BEFORE_9994, true),
+    }
+}
+
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: face(false, INFUSIONS_BEFORE_9686, true),
@@ -337,7 +379,7 @@ pub fn script_before_balance_vg_i() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, INFUSIONS, INFUSIONS_BEFORE_9686, script_before_9131, script_before_9686};
+    use super::{ID, INFUSIONS, INFUSIONS_BEFORE_9686, INFUSIONS_BEFORE_9994, script_before_9131, script_before_9686, script_before_9994};
     use crate::infusion::{ALL, HALF, INFUSION, summon_crystal_at};
     use crate::testing::*;
     use jackioh_engine::effects::destroy;
@@ -388,7 +430,7 @@ mod tests {
 
     #[test]
     fn r8389006_the_cry_loses_no_health_and_its_death_loses_the_levels_share_rounded_down() {
-        for (mode, lost) in [("None", 0), ("50%", 11)] {
+        for (mode, lost) in [("None", 0), ("40%", 9)] {
             let mut s = infused(false, mode, 23);
             assert_eq!(hero_of(s.state(), P1).health, 23, "{mode}: nothing lost with the Cry");
             kill_crystal(&mut s);
@@ -461,6 +503,26 @@ mod tests {
         }
     }
 
+    /// The Attack each face printed until #9994, which the level's stats are laid over.
+    fn printed_4(def: &mut CardDef) {
+        def.base.attack = Some(4);
+        def.radiant.attack = Some(8);
+    }
+
+    #[test]
+    fn r9994006_the_levels_are_3_8_then_5_16_at_40_percent_then_7_18_and_the_kept_scripts_are_not() {
+        let stats = |mode: &str| {
+            let view = infused(false, mode, 30).stats(ID);
+            (view.attack, view.max_health)
+        };
+        assert_eq!(["None", "40%", "All"].map(stats), [(3, 8), (5, 16), (7, 18)]);
+        crate::under_kept_as(ID, script_before_9994(), printed_4, || {
+            let modes: Vec<&str> = INFUSIONS_BEFORE_9994.iter().map(|infusion| infusion.mode).collect();
+            assert_eq!(modes, ["None", "50%", "All"]);
+            assert_eq!(stats("50%"), (6, 14));
+        });
+    }
+
     #[test]
     fn r9686007_r767000_an_older_games_levels_give_armor() {
         crate::under_kept(ID, script_before_9686(), || {
@@ -481,7 +543,7 @@ mod tests {
             "p2": idle(),
         }));
         let view = s.stats(ID);
-        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 8, 0));
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (3, 8, 0));
     }
 
     fn enemy_damage(s: &Scenario) -> i32 {
@@ -506,8 +568,8 @@ mod tests {
     }
 
     #[test]
-    fn r7776004_base_50_percent_casts_both_once_a_turn() {
-        let mut s = infused(false, "50%", 30);
+    fn r7776004_base_40_percent_casts_both_once_a_turn() {
+        let mut s = infused(false, "40%", 30);
         s.end_turn();
         s.end_turn();
         s.activate(ID, json!({}));
@@ -517,7 +579,7 @@ mod tests {
 
     #[test]
     fn r7776004_radiant_casts_radiant_spells() {
-        let mut s = infused(true, "50%", 30);
+        let mut s = infused(true, "40%", 30);
         s.end_turn();
         s.end_turn();
         s.activate(ID, json!({}));
@@ -538,8 +600,8 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_radiant_50_percent_is_immune_to_spells_and_none_is_not() {
-        for (mode, immune) in [("None", false), ("50%", true)] {
+    fn r7776003_radiant_40_percent_is_immune_to_spells_and_none_is_not() {
+        for (mode, immune) in [("None", false), ("40%", true)] {
             let s = infused(true, mode, 30);
             let view = s.stats(ID);
             assert_eq!(view.keywords.contains(&Keyword::ImmuneToSpells), immune, "{mode}");
@@ -573,7 +635,7 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_a_crystal_summoned_at_50_percent_takes_the_level_and_loses_no_health() {
+    fn r7776003_a_crystal_summoned_at_40_percent_takes_the_level_and_loses_no_health() {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "library": filler(4) },
             "p2": idle(),
@@ -581,7 +643,7 @@ mod tests {
         let health = hero_of(s.state(), P1).health;
         run_as(&mut s, summon_crystal_at(HALF, false), P1);
         let view = s.stats(ID);
-        assert_eq!((view.attack, view.max_health, armor_of(&view)), (6, 14, 0));
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (5, 16, 0));
         assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(HALF)));
         assert_eq!(hero_of(s.state(), P1).health, health);
     }
@@ -601,9 +663,9 @@ mod tests {
             modes
         }
         for radiant in [false, true] {
-            assert_eq!(offered(&crystal(radiant, 30)), ["50%", "All", "None"]);
+            assert_eq!(offered(&crystal(radiant, 30)), ["40%", "All", "None"]);
         }
-        crate::under_kept(ID, script_before_9131(), || {
+        crate::under_kept_as(ID, script_before_9131(), printed_4, || {
             assert_eq!(offered(&crystal(false, 30)), ["40%", "80%", "All", "None"]);
             let s = infused(false, "80%", 30);
             let view = s.stats(ID);

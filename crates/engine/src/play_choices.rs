@@ -280,8 +280,8 @@ pub fn tagged_play_radiant(state: &GameState, player: PlayerId, card: &CardInsta
 }
 
 /// §10.5 step 3: Radiant by #64 (R213), a tag rule (Classic+ #68), Meditative #40 (R983), #53's next play
-/// (R831005), VG #190's every play (R9067000, no `cast`) or Meditative+ #22's dearer price (R1181002,
-/// embiggen-stamped). Step 1 reads it for the face (R214), step 3 applies it.
+/// (R831005), VG #190's first plays (R9994005; until then every play, R9067000, no `cast`) or Meditative+
+/// #22's dearer price (R1181002, embiggen-stamped). Step 1 reads it for the face (R214), step 3 applies it.
 pub fn play_made_radiant(
     state: &GameState,
     player: PlayerId,
@@ -294,6 +294,7 @@ pub fn play_made_radiant(
         || crate::subsystems::feng_shui::rewards(state, player, card)
         || radiant_next_play(state, player)
         || (!cast && radiant_plays(state, player))
+        || radiant_first_plays(state, player)
         || crate::mana::garden_dearer_premium(state, card).is_some()
         // R7771005: VG #212's memory.
         || crate::ranks::memory_makes_radiant(state, player, card)
@@ -311,6 +312,16 @@ pub fn radiant_next_play(state: &GameState, player: PlayerId) -> bool {
 pub fn radiant_plays(state: &GameState, player: PlayerId) -> bool {
     state.players[player].mods.iter().any(|modifier| {
         matches!(modifier.kind, ModifierKind::RadiantPlays) && crate::mana::modifier_is_live(state, modifier)
+    })
+}
+
+/// R9994005: a live `radiantFirstPlays` modifier makes a play Radiant while fewer than its `plays` cards were
+/// played this turn (`cards_played_this_turn`, which counts a play at §10.5 step 4).
+pub fn radiant_first_plays(state: &GameState, player: PlayerId) -> bool {
+    let played = crate::query::cards_played_this_turn(state, player);
+    state.players[player].mods.iter().any(|modifier| {
+        matches!(modifier.kind, ModifierKind::RadiantFirstPlays { plays } if played < plays)
+            && crate::mana::modifier_is_live(state, modifier)
     })
 }
 

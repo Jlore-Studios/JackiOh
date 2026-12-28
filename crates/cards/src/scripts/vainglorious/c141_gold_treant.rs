@@ -101,8 +101,8 @@ pub(crate) mod tests {
         use super::*;
 
         #[test]
-        fn its_death_gives_you_35_credits() {
-            assert_eq!(credits_after(true, P1), (35, 0));
+        fn its_death_gives_you_50_credits() {
+            assert_eq!(credits_after(true, P1), (50, 0));
         }
 
         #[test]

@@ -25,6 +25,7 @@ fn face(radiant: bool) -> Script {
                         radiant: Some(radiant),
                         cost_override: None,
                         chinese: None,
+                        upgrade: None,
                     })
                 })
                 .collect()

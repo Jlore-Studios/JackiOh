@@ -1138,7 +1138,7 @@ mod r2089000_created_cards {
         step(&mut reader, &mut s, |s| {
             s.play(FATE, json!({}));
         });
-        // p1's end of turn summons a Mana Well into every empty backrow (R942), each p1's Created card.
+        // p1's end of turn summons a Mana Well into every empty backrow (R942), each p1's Created card and Radiant (R9994009).
         step(&mut reader, &mut s, |s| {
             s.end_turn();
         });
@@ -1157,7 +1157,7 @@ mod r2089000_created_cards {
         let p1 = reader.seat(P1, Vec::new());
         assert_eq!(
             p1.created_used,
-            Some(vec![made(WELL, turn, false, Some((FATE, false))); wells(P1) + wells(P2)])
+            Some(vec![made(WELL, turn, true, Some((FATE, false))); wells(P1) + wells(P2)])
         );
         assert_eq!(p1.created_unused, None);
         let p2 = reader.seat(P2, Vec::new());

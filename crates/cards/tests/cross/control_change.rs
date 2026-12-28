@@ -12,6 +12,9 @@ use jackioh_engine::testkit::*;
 const MAGIC_JAMMED: &str = "core-036";
 const MIND_CONTROL: &str = "core-049";
 const MIND_CONTROL_COST: i32 = 6;
+/// R9994008: the Attack its theft leaves, by face.
+const STOLEN: i32 = 2;
+const STOLEN_RADIANT: i32 = 8;
 const KPOP: &str = "core-050";
 const SILAS: &str = "core-052";
 const MROW: &str = "core-086";
@@ -116,7 +119,7 @@ mod r171_with_the_cards_that_change_control {
         assert!(offered_attacks(&g, &prey).contains(&"hero-p2".to_string()));
         let before = hero_health(&g, PlayerId::P2);
         g.attack(&prey, "hero");
-        g.expect_health("p2", before - 7);
+        g.expect_health("p2", before - STOLEN);
     }
 
     #[test]
@@ -139,7 +142,7 @@ mod r171_with_the_cards_that_change_control {
     fn r171_c56_base_a_stolen_rush_unit_may_attack_an_enemy_unit_that_turn_but_not_the_hero() {
         let mut g = setup(json!({
             "p1": { "hand": [MIND_CONTROL, VANILLA], "mana": MIND_CONTROL_COST },
-            "p2": { "field": [{ "def": JILLIAX, "lane": 2 }, { "def": VANILLA, "lane": 4, "damage": 1 }] },
+            "p2": { "field": [{ "def": JILLIAX, "lane": 2 }, { "def": VANILLA, "lane": 4, "damage": 2 }] },
         }));
         let jilliax = g.unit_at("p2", 2);
         let vanilla = g.unit_at("p2", 4);
@@ -175,7 +178,7 @@ mod r171_with_the_cards_that_change_control {
         assert!(offered_attacks(&g, &duelist).contains(&"hero-p2".to_string()));
         let before = hero_health(&g, PlayerId::P2);
         g.attack(&duelist, "hero");
-        g.expect_health("p2", before - 4);
+        g.expect_health("p2", before - STOLEN);
     }
 
     #[test]
@@ -389,7 +392,7 @@ mod r171_with_the_cards_that_change_control {
     fn r171_c14_a_stolen_unit_gets_rush_from_the_thiefs_aura_at_once_which_lets_it_attack_units_only() {
         let mut g = setup(json!({
             "p1": { "hand": [MIND_CONTROL, VANILLA], "mana": MIND_CONTROL_COST, "backrow": [{ "def": WEAPONS, "lane": 1 }] },
-            "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 3 }, { "def": VANILLA, "lane": 5 }] },
+            "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 3 }, { "def": VANILLA, "lane": 5, "damage": 2 }] },
         }));
         let prey = g.unit_at("p2", 3);
         let vanilla = g.unit_at("p2", 5);
@@ -450,7 +453,7 @@ mod r171_with_the_cards_that_change_control {
         assert!(offered_attacks(&g, &timmy).contains(&"hero-p2".to_string()));
         let before = hero_health(&g, PlayerId::P2);
         g.attack(&timmy, "hero");
-        g.expect_health("p2", before - 6);
+        g.expect_health("p2", before - STOLEN_RADIANT);
     }
 
     #[test]

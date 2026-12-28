@@ -1,5 +1,5 @@
 //! S+ Dusk Tender, a Terminus Starship (SPEC §8.12 row T-terminus-starship-dusk-tender;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R767000).
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
 //! One of the ten #6216 added, (4) of pieces until #7203 added Noxious Rounds and Hull Repairer mk2 for (8)
 //! (R7203020): No Turning Back and The Far Vagabond summon it holding its loadout; its script is the shared
 //! Terminus hull (`c080_the_last_voyage::terminus_hull`).
@@ -13,9 +13,11 @@ const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds (1)
 const NOXIOUS: &str = "stinkyscapeplus-153"; // Noxious Rounds (2)
 const REPAIRER: &str = "stinkyscapeplus-015"; // Hull Repairer mk2 (2)
 
-/// R3539001, R7203020: the fixed loadout it comes holding, its old pieces with Noxious Rounds and Hull
-/// Repairer mk2.
-pub const PIECES: &[&str] = &[STABILIZER, AP_ROUNDS, NOXIOUS, REPAIRER];
+/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
+pub const PIECES: &[&str] = &[STABILIZER, AP_ROUNDS, NOXIOUS];
+
+/// R767000: its (8) loadout until issue #9994.
+pub const PIECES_BEFORE_9994: &[&str] = &[STABILIZER, AP_ROUNDS, NOXIOUS, REPAIRER];
 
 /// R767000: its (4) loadout until issue #7203.
 pub const PIECES_BEFORE_7203: &[&str] = &[STABILIZER, AP_ROUNDS];
@@ -26,7 +28,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, PIECES, PIECES_BEFORE_7203};
+    use super::{ID, PIECES, PIECES_BEFORE_7203, PIECES_BEFORE_9994};
     use crate::scripts::stinkyscape_plus::c080_the_last_voyage::assert_terminus;
 
     fn mana(pieces: &[&str]) -> i32 {
@@ -39,9 +41,9 @@ mod tests {
 
     #[test]
     fn r7203020_holds_8_mana_its_old_pieces_and_noxious_rounds_and_hull_repairer_mk2() {
-        assert_eq!(mana(PIECES), 8);
+        assert_eq!(mana(PIECES_BEFORE_9994), 8);
         assert_eq!(mana(PIECES_BEFORE_7203), 4, "until #7203");
-        assert!(PIECES.starts_with(PIECES_BEFORE_7203), "it keeps its old pieces");
+        assert!(PIECES_BEFORE_9994.starts_with(PIECES_BEFORE_7203), "it keeps its old pieces");
     }
 
     #[test]

@@ -87,10 +87,10 @@
     },
     "core-049": {
       "base": {
-        "en": "Steal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead."
+        "en": "Steal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead. A stolen Unit has its Attack and Health set to {stats}, whatever changed them before."
       },
       "radiant": {
-        "en": "Steal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead. The stolen card becomes Radiant."
+        "en": "Steal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead. The stolen card becomes Radiant. A stolen Unit has its Attack and Health then set to {stats}, whatever changed them before."
       }
     },
     "core-058": {
@@ -555,10 +555,10 @@
     },
     "meditative-026": {
       "base": {
-        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is."
+        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is. Every one of them is Radiant."
       },
       "radiant": {
-        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is. Yours are Radiant."
+        "en": "Aura: at the start of a turn, a player's mana is not refilled: it is set to 0, plus any mana an effect gave them for that turn, though their maximum mana still grows. Mana from other effects still works.\nAt the end of each of your turns, summon a Mana Well into every empty, unlocked backrow zone on both sides, each owned by the player whose zone it is. Yours are Radiant, and your opponent's are not."
       }
     },
     "meditative-027": {
@@ -862,10 +862,10 @@
     },
     "stinkyscape-026": {
       "base": {
-        "en": "Tribute 1.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon {pieces|random Starship Piece|random Starship Pieces}\" for as long as it stays on the field."
+        "en": "Tribute 2.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon {pieces|random Starship Piece|random Starship Pieces}\" for as long as it stays on the field."
       },
       "radiant": {
-        "en": "Tribute 1.\nCry: Choose one: summon a Radiant University; or this gains \"At the end of each of your turns, summon {pieces|random Radiant Starship Piece|random Radiant Starship Pieces}\" for as long as it stays on the field."
+        "en": "Tribute 2.\nCry: Choose one: summon a Radiant University; or this gains \"At the end of each of your turns, summon {pieces|random Radiant Starship Piece|random Radiant Starship Pieces}\" for as long as it stays on the field."
       }
     },
     "stinkyscape-039": {

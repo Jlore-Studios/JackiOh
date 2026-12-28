@@ -1,10 +1,11 @@
-//! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61, R8566011).
+//! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61, R8566011, R9994007).
 //! `scoutsPlays` (R7774010): while it stands face-down, after each action the opponent's hand cards the
 //! Pareto judge (R1125) calls optimal in their main phase are revealed to its controller (R5865300), and
 //! each opponent play is judged as it is made.
 //! It answers §10.5 step 7's `cardResolved` (R427) of an opponent's Unit the judge called optimal, still on
 //! the field: `damage` to it; the Radiant face's hits the permanents beside it too, as a Spell's Cleave
-//! (R2198003). Every other play leaves it armed (R61).
+//! (R2198003). Since #9994 the hits Trample, the Radiant face's with Pierce too (R9994007);
+//! `script_before_9994` keeps plain ones (R767000). Every other play leaves it armed (R61).
 
 use jackioh_engine::effects::{TargetSpec, adjacent_permanents_to_aimed, damage};
 use jackioh_engine::prelude::*;
@@ -30,23 +31,37 @@ pub(crate) fn scouted_play(ctx: &EffectContext<'_>, event: &GameEvent, types: &[
         && judged_optimal(ctx.state, instance_id)
 }
 
-fn hit(id: &str, amount: i32) -> Effect {
-    damage(json_as(json!({ "to": { "of": "instance", "instanceId": id }, "amount": amount })))
+/// `trample` and `pierce`: R9994007's.
+#[derive(Clone, Copy)]
+struct Hit {
+    trample: bool,
+    pierce: bool,
 }
 
-fn scout_trap(cleave: bool) -> Script {
+const PLAIN: Hit = Hit { trample: false, pierce: false };
+
+fn hit(id: &str, amount: i32, how: Hit) -> Effect {
+    damage(json_as(json!({
+        "to": { "of": "instance", "instanceId": id },
+        "amount": amount,
+        "trample": how.trample,
+        "ignoreArmor": how.pierce,
+    })))
+}
+
+fn scout_trap(cleave: bool, how: Hit) -> Script {
     let trigger = TriggerDef::new("scout-trap", &[GameEventType::CardResolved], move |ctx, event| {
         let GameEvent::CardResolved { instance_id, .. } = event else {
             return Vec::new();
         };
         let amount = param(&*ctx, "damage");
-        let mut effects = vec![hit(instance_id, amount)];
+        let mut effects = vec![hit(instance_id, amount, how)];
         if cleave {
             let spec: TargetSpec = json_as(json!({ "of": "instance", "instanceId": instance_id }));
             effects.extend(
                 adjacent_permanents_to_aimed(&*ctx, &spec, &BoardScope::default(), TargetAim::Harm)
                     .iter()
-                    .map(|beside| hit(&beside.id, amount)),
+                    .map(|beside| hit(&beside.id, amount, how)),
             );
         }
         effects
@@ -64,14 +79,21 @@ fn scout_trap(cleave: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: scout_trap(false),
-        radiant: scout_trap(true),
+        base: scout_trap(false, Hit { trample: true, pierce: false }),
+        radiant: scout_trap(true, Hit { trample: true, pierce: true }),
+    }
+}
+
+pub fn script_before_9994() -> CardScripts {
+    CardScripts {
+        base: scout_trap(false, PLAIN),
+        radiant: scout_trap(true, PLAIN),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_9994};
     use crate::testing::*;
     use jackioh_engine::subsystems::pareto::scouted_ids;
 
@@ -79,6 +101,24 @@ mod tests {
     const SMALL: &str = "stand-in (1) 1/1";
     const SIDE: &str = "stand-in (1) 2/20";
     const FLASHBACK_BIG: &str = "stand-in (1) 9/20 Flashback";
+
+    const FRAIL: &str = "stand-in (1) 9/1";
+    const ARMORED: &str = "stand-in (1) 9/20 Armor 5";
+
+    /// `scouted`, p2 holding `hand` and an empty field.
+    fn scouting(radiant: bool, hand: Value) -> Scenario {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "backrow": [{ "def": ID, "radiant": radiant, "faceUp": false }],
+                "library": filler(6),
+            },
+            "p2": { "hand": hand, "library": filler(6) },
+        }));
+        s.state_mut().players[P2].auto_end_turn = Some(false);
+        s
+    }
 
     fn scouted(radiant: bool, p2_field: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -172,6 +212,22 @@ mod tests {
             assert_eq!(s.card(&big).damage, 7);
         }
 
+        /// The optimal Unit is 1 Health short of the hit, so 6 Trample past it.
+        #[test]
+        fn r9994007_its_damage_tramples_onto_the_hero() {
+            let hit = |mut s: Scenario| {
+                let health = s.state().players[P2].hero.health;
+                play(&mut s, FRAIL, 2);
+                health - s.state().players[P2].hero.health
+            };
+            for (radiant, damage) in [(false, 7), (true, 14)] {
+                assert_eq!(hit(scouting(radiant, json!([FRAIL]))), damage - 1, "radiant {radiant}");
+                crate::under_kept(ID, script_before_9994(), || {
+                    assert_eq!(hit(scouting(radiant, json!([FRAIL]))), 0, "R767000: radiant {radiant}");
+                });
+            }
+        }
+
         /// R5865300's list holds hand cards only, so an optimal play from the graveyard is never revealed.
         #[test]
         fn r7774010_r5865300_an_optimal_play_from_the_graveyard_is_revealed_nowhere() {
@@ -199,6 +255,15 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r9994007_only_the_radiant_damage_pierces_armor() {
+            for (radiant, taken) in [(false, 2), (true, 14)] {
+                let mut s = scouting(radiant, json!([ARMORED]));
+                let armored = play(&mut s, ARMORED, 2);
+                assert_eq!(s.card(&armored).damage, taken, "radiant {radiant}");
+            }
+        }
 
         #[test]
         fn r2198003_the_optimal_unit_and_the_permanents_beside_it_take_14() {

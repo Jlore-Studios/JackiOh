@@ -170,12 +170,12 @@ mod tests {
         chosen
     }
 
-    /// It costs (2) on both faces.
+    /// It costs (3) on both faces.
     #[test]
-    fn issue_3136_costs_2_refused_with_1_mana_on_both_faces() {
+    fn issue_9994_costs_3_refused_with_2_mana_on_both_faces() {
         for radiant in [false, true] {
             let mut s = scenario(json!({ "p1": { "hand": [card_spec(TRIAL, radiant)] } }));
-            crate::expect_costs(&mut s, TRIAL, 2, json!({}));
+            crate::expect_costs(&mut s, TRIAL, 3, json!({}));
         }
     }
 

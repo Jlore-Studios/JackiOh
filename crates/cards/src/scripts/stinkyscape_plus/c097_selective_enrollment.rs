@@ -1,7 +1,8 @@
 //! S+ #97 Selective Enrollment (SPEC §8.12 row 97; R1, R766, R767000, R1563000, R1748003, R2657002, R3538001,
-//! R7203010, R4353021). Cry (R1): add Radiant S-tier cards (Radiant A-tier when no S card exists, R3538001)
-//! until the hand is full; the Radiant face's cards cost (2) less (`costMod`, R1748003). Before #9280 it
-//! Overloaded (`mana`, R7203010, R4353021); `script_before_7203` keeps "Float reduces cost" (R1563000, R2657002, R766).
+//! R7203010, R4353021). Cry (R1): add `cards` Radiant S-tier cards (Radiant A-tier when no S card exists,
+//! R3538001), one with no room burned (R129); the Radiant face's cost (2) less (`costMod`, R1748003). Until
+//! #9994 it filled the hand (R9994001; `script_before_9994`). Before #9280 it Overloaded (`mana`, R7203010,
+//! R4353021); `script_before_7203` keeps "Float reduces cost" (R1563000, R2657002, R766).
 
 use jackioh_engine::prelude::*;
 
@@ -17,17 +18,21 @@ fn tier_or(first: CardTier, then: CardTier) -> CardTier {
     }
 }
 
-/// One face, with "Float reduces cost" when `float` and Overload when `overload`.
-fn face(radiant: bool, float: bool, overload: bool) -> Script {
+/// One face, filling the hand when `fills`, with "Float reduces cost" when `float` and Overload when `overload`.
+fn face(radiant: bool, float: bool, overload: bool, fills: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let tier = tier_or(CardTier::S, CardTier::A);
             let mut effects = Vec::new();
-            let room = room_in(ctx.state, ctx.controller, OffFieldZone::Hand);
-            if room > 0 {
+            let count = if fills {
+                room_in(ctx.state, ctx.controller, OffFieldZone::Hand)
+            } else {
+                param(&*ctx, "cards")
+            };
+            if count > 0 {
                 let mut args = json!({
                     "query": { "tier": tier },
-                    "count": room,
+                    "count": count,
                     "radiant": true,
                 });
                 if radiant {
@@ -51,30 +56,34 @@ fn face(radiant: bool, float: bool, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, false, false),
-        radiant: face(true, false, false),
+        base: face(false, false, false, false),
+        radiant: face(true, false, false, false),
     }
+}
+
+pub fn script_before_9994() -> CardScripts {
+    script_v0_6_6h()
 }
 
 pub fn script_before_9280() -> CardScripts {
     CardScripts {
-        base: face(false, false, true),
-        radiant: face(true, false, true),
+        base: face(false, false, true, true),
+        radiant: face(true, false, true, true),
     }
 }
 
 pub fn script_before_7203() -> CardScripts {
     CardScripts {
-        base: face(false, true, false),
-        radiant: face(true, true, false),
+        base: face(false, true, false, true),
+        radiant: face(true, true, false, true),
     }
 }
 
 /// R767000: through v0.6.6h it had no Float.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
-        base: face(false, false, false),
-        radiant: face(true, false, false),
+        base: face(false, false, false, true),
+        radiant: face(true, false, false, true),
     }
 }
 
@@ -123,53 +132,74 @@ mod tests {
     }
 
     #[test]
-    fn r3538001_base_fills_with_radiant_s_tier_else_a_tier() {
+    fn r9994001_it_adds_3_radiant_s_tier_cards_or_4_that_cost_2_less() {
         crate::register_all();
-        // (800, 1000) is S tier and (550, 1000) A tier of record.
         register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
-        let mut s = board(false, "selective-enrollment");
-        s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
-        let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(
-            added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::S)),
-            "every card filled is S tier"
-        );
-        assert!(added.iter().all(|card| card.radiant), "all of them Radiant");
-        assert!(added.iter().all(|card| card.cost_mod == 0), "no discount");
-        clear_overrides();
-
-        register_win_rates(table(vec![("core-008", 550, 1000), (FILLER, 540, 1000)]));
-        let mut s = board(false, "selective-enrollment-a-tier");
-        s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
-        let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(
-            added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::A)),
-            "with no S tier, every card filled is A tier"
-        );
-        assert!(added.iter().all(|card| card.radiant), "still Radiant");
+        for (radiant, cards, discount) in [(false, 3, 0), (true, 4, -DISCOUNT)] {
+            let mut s = board(radiant, "selective-enrollment-adds");
+            s.play(ID, json!({}));
+            let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
+            assert_eq!(added.len(), cards, "radiant {radiant}");
+            for card in &added {
+                assert!(card.radiant && tier_of_record(&card.def_id) == Some(CardTier::S), "{}", card.def_id);
+                assert_eq!(card.cost_mod, discount);
+            }
+        }
         clear_overrides();
     }
 
     #[test]
+    fn r3538001_base_fills_with_radiant_s_tier_else_a_tier() {
+        crate::under_kept(ID, script_before_9994(), || {
+            crate::register_all();
+            // (800, 1000) is S tier and (550, 1000) A tier of record.
+            register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
+            let mut s = board(false, "selective-enrollment");
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
+            let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
+            assert!(
+                added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::S)),
+                "every card filled is S tier"
+            );
+            assert!(added.iter().all(|card| card.radiant), "all of them Radiant");
+            assert!(added.iter().all(|card| card.cost_mod == 0), "no discount");
+            clear_overrides();
+
+            register_win_rates(table(vec![("core-008", 550, 1000), (FILLER, 540, 1000)]));
+            let mut s = board(false, "selective-enrollment-a-tier");
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
+            let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
+            assert!(
+                added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::A)),
+                "with no S tier, every card filled is A tier"
+            );
+            assert!(added.iter().all(|card| card.radiant), "still Radiant");
+            clear_overrides();
+        });
+    }
+
+    #[test]
     fn r3538001_radiant_cards_cost_two_less() {
-        crate::register_all();
-        register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
-        let mut s = board(true, "selective-enrollment-radiant");
-        s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
-        let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
-        assert!(
-            added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::S)),
-            "every card filled is S tier"
-        );
-        assert!(added.iter().all(|card| card.radiant), "all of them Radiant");
-        assert!(
-            added.iter().all(|card| card.cost_mod == -DISCOUNT),
-            "each costs (2) less"
-        );
-        clear_overrides();
+        crate::under_kept(ID, script_before_9994(), || {
+            crate::register_all();
+            register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
+            let mut s = board(true, "selective-enrollment-radiant");
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the hand is full");
+            let added: Vec<CardInstance> = s.hand(P1).into_iter().skip(1).collect();
+            assert!(
+                added.iter().all(|card| tier_of_record(&card.def_id) == Some(CardTier::S)),
+                "every card filled is S tier"
+            );
+            assert!(added.iter().all(|card| card.radiant), "all of them Radiant");
+            assert!(
+                added.iter().all(|card| card.cost_mod == -DISCOUNT),
+                "each costs (2) less"
+            );
+            clear_overrides();
+        });
     }
 
     /// The two players' riders on their next refresh once p1 plays it.

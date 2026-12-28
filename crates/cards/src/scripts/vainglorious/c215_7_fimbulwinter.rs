@@ -67,6 +67,7 @@ fn permafrost(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
                 radiant: None,
                 cost_override: None,
                 chinese: None,
+                upgrade: None,
             })
         })
         .collect()

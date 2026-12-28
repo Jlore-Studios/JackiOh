@@ -36,8 +36,8 @@ mod tests {
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const BRITTLE: i32 = 2;
     const RADIANT_BRITTLE: i32 = 1;
-    const COST: i32 = 1;
-    const EMBIGGENED_COST: i32 = 2;
+    const COST: i32 = 0;
+    const EMBIGGENED_COST: i32 = 1;
 
     fn board(radiant: bool, mana: i32) -> Scenario {
         let mut s = scenario(json!({
@@ -125,7 +125,7 @@ mod tests {
         }
 
         #[test]
-        fn r1175000_it_costs_1_and_2_embiggened() {
+        fn r1175000_it_costs_0_and_1_embiggened() {
             let mut s = board(false, EMBIGGENED_COST);
             s.play(ID, json!({ "embiggen": true }));
             s.expect_mana(P1, 0);
@@ -135,7 +135,7 @@ mod tests {
         }
 
         #[test]
-        fn r1175000_with_1_mana_it_cannot_be_embiggened() {
+        fn r1175000_with_no_mana_it_cannot_be_embiggened() {
             let mut s = board(false, COST);
             s.expect_refused(|s| s.play(ID, json!({ "embiggen": true })));
             assert_eq!(brittle_on(&s, P2), [None::<i32>; 2], "nothing resolved");

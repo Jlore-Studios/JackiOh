@@ -1,4 +1,5 @@
-//! #49 Snom Bunny Mind Control (SPEC §8.2; R3139002, R1563000, R2657002, R7203003).
+//! #49 Snom Bunny Mind Control (SPEC §8.2; R3139002, R1563000, R2657002, R7203003,
+//! R9994008).
 //! The radiant face steals the same card, then sets its flag (§8 Conventions): `steal`'s `radiant`, on a
 //! card the steal took only (R282); one with no room is destroyed where it stands (R4205000), made nothing.
 //! "Card" is any enemy permanent (R3139002): a DECLARED play-time target (R81), validated by R90, only a
@@ -24,7 +25,24 @@ fn enemy_permanent() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit", "backrow"] }))]
 }
 
+/// R9994008: a Unit it takes has its stats set to the face's `stats`.
 pub fn script() -> CardScripts {
+    let steals = |radiant: bool| Script {
+        targets: enemy_permanent(),
+        cry: Some(hook(move |ctx| {
+            vec![steal(json_as(json!({
+                "target": { "of": "chosen" },
+                "radiant": radiant,
+                "stats": param(&*ctx, "stats"),
+            })))]
+        })),
+        ..Script::default()
+    };
+    CardScripts { base: steals(false), radiant: steals(true) }
+}
+
+/// R767000: until issue #9994 it left the Unit's stats alone.
+pub fn script_before_9994() -> CardScripts {
     scripts_with(enemy_permanent, false)
 }
 
@@ -66,7 +84,7 @@ fn scripts_with(targets: fn() -> Vec<TargetDecl>, float: bool) -> CardScripts {
 // #49 Snom Bunny Mind Control (R15, R3139002).
 #[cfg(test)]
 mod tests {
-    use super::{script_before_9280, script_v0_3_7b, script_v0_5_11o};
+    use super::{script_before_9280, script_before_9994, script_v0_3_7b, script_v0_5_11o};
     use crate::testing::*;
 
     const MIND_CONTROL: &str = "core-049";
@@ -95,6 +113,21 @@ mod tests {
 
     mod n49_snom_bunny_mind_control {
         use super::*;
+
+        #[test]
+        fn r9994008_the_stolen_unit_is_2_2_or_8_8_from_the_radiant_face_and_undamaged() {
+            for (radiant, stats) in [(false, 2), (true, 8)] {
+                let mut g = scenario(json!({
+                    "p1": { "hand": [card_spec(MIND_CONTROL, radiant)], "mana": COST },
+                    "p2": { "field": [{ "def": SEVEN_SEVEN, "lane": 2, "damage": 3 }] },
+                }));
+                let prey = g.unit(PlayerId::P2, 2).expect("setup: p2's 7/7").clone();
+                g.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": prey.id }] }));
+                assert_eq!(g.card(&prey).controller, PlayerId::P1);
+                assert_eq!(g.card(&prey).radiant, radiant);
+                g.expect_stats(&prey, json!({ "attack": stats, "maxHealth": stats, "health": stats }));
+            }
+        }
 
         #[test]
         fn r15_base_the_stolen_unit_lands_in_the_same_lane_when_that_zone_is_free() {
@@ -197,20 +230,22 @@ mod tests {
 
         #[test]
         fn r22_r74_radiant_the_stolen_card_becomes_radiant_keeping_its_damage() {
-            let mut g = scenario(json!({
-                "p1": { "hand": [radiant_mind_control()], "mana": COST },
-                "p2": { "field": [{ "def": DUELIST, "lane": 2, "damage": 2 }] },
-            }));
-            let prey = g.unit(PlayerId::P2, 2).expect("setup: p2 should hold Deft Duelist").clone();
-            g.expect_stats(&prey, json!({ "attack": 4, "maxHealth": 3, "health": 1 }));
+            crate::under_kept(MIND_CONTROL, script_before_9994(), || {
+                let mut g = scenario(json!({
+                    "p1": { "hand": [radiant_mind_control()], "mana": COST },
+                    "p2": { "field": [{ "def": DUELIST, "lane": 2, "damage": 2 }] },
+                }));
+                let prey = g.unit(PlayerId::P2, 2).expect("setup: p2 should hold Deft Duelist").clone();
+                g.expect_stats(&prey, json!({ "attack": 4, "maxHealth": 3, "health": 1 }));
 
-            g.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": prey.id }] }));
+                g.play(MIND_CONTROL, json!({ "targets": [{ "pick": "instance", "instanceId": prey.id }] }));
 
-            assert_eq!(g.unit(PlayerId::P1, 2).map(|u| u.id.clone()), Some(prey.id.clone()));
-            assert!(g.card(&prey).radiant);
-            g.expect_stats(&prey, json!({ "attack": 8, "maxHealth": 6, "health": 4 }));
-            assert_eq!(g.card(&prey).damage, 2);
-            g.expect_events(json!(["controlChanged", "radiantSet"]));
+                assert_eq!(g.unit(PlayerId::P1, 2).map(|u| u.id.clone()), Some(prey.id.clone()));
+                assert!(g.card(&prey).radiant);
+                g.expect_stats(&prey, json!({ "attack": 8, "maxHealth": 6, "health": 4 }));
+                assert_eq!(g.card(&prey).damage, 2);
+                g.expect_events(json!(["controlChanged", "radiantSet"]));
+            });
         }
 
         #[test]

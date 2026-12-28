@@ -46,8 +46,8 @@ mod tests {
     use super::{ID, script_before_balance_vi};
     use crate::testing::*;
 
-    /// The declared damage, 4 on both faces since #8341.
-    const DAMAGE: i32 = 4;
+    /// The declared damage, 3 on both faces since #9994.
+    const DAMAGE: i32 = 3;
 
     fn turn_starts(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
@@ -65,7 +65,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn at_your_start_of_turn_4_to_your_hero_and_1_mana() {
+        fn at_your_start_of_turn_3_to_your_hero_and_1_mana() {
             let mut s = turn_starts(false);
             s.expect_health(P1, HERO_HEALTH - DAMAGE);
             s.expect_health(P2, HERO_HEALTH);
@@ -89,7 +89,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn at_your_start_of_turn_4_to_your_hero_and_2_mana() {
+        fn at_your_start_of_turn_3_to_your_hero_and_2_mana() {
             let mut s = turn_starts(true);
             s.expect_health(P1, HERO_HEALTH - DAMAGE);
             s.expect_mana(P1, 7);
@@ -122,7 +122,7 @@ mod tests {
     fn r767000_kept_before_balance_vi_armor_takes_it() {
         crate::under_kept(ID, script_before_balance_vi(), || {
             let mut s = armored(false);
-            // Armor 5 takes all 4 off the hit (§4.4 step 2) and wears 1 (R2922000).
+            // Armor 5 takes all 3 off the hit (§4.4 step 2) and wears 1 (R2922000).
             s.expect_health(P1, HERO_HEALTH);
             assert_eq!(s.state().players[P1].hero.armor, 4);
         });

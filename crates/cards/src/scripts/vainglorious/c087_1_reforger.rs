@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #87.1 Reforger (R81, R5865307, R5865930).
+//! SPEC §8.16 VG #87.1 Reforger (R81, R5865307, R5865930, R9994003).
 //! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307): at
 //! random, or by a Discover on the Radiant face, keeping its face and place (R5865930). A card with no tags
 //! transforms, on either face, into a random card of the default pool, never its own definition (R8389008);
-//! `script_before_balance_vg_i` keeps the card left as it was for replays (R767000).
+//! `script_before_balance_vg_i` keeps the card left as it was for replays (R767000). Since #9994 the new
+//! card is Buffed once (R9994003); `script_before_9994` Buffs none.
 
 use jackioh_engine::prelude::*;
 
@@ -20,8 +21,15 @@ fn chosen_in_hand(ctx: &EffectContext<'_>) -> Option<CardInstance> {
     matches!(card.zone, Zone::Hand { .. }).then_some(card)
 }
 
-fn reforge(card: &CardInstance, def_id: &str) -> Effect {
-    transform(json_as(json!({ "instanceId": card.id, "defId": def_id, "radiant": card.radiant })))
+const BUFFS: i32 = 1;
+
+fn reforge(card: &CardInstance, def_id: &str, buffs: i32) -> Effect {
+    transform(json_as(json!({
+        "instanceId": card.id,
+        "defId": def_id,
+        "radiant": card.radiant,
+        "upgrade": buffs,
+    })))
 }
 
 fn tagless_pool(state: &GameState, card: &CardInstance) -> Option<CatalogQueryArgs> {
@@ -31,15 +39,20 @@ fn tagless_pool(state: &GameState, card: &CardInstance) -> Option<CatalogQueryAr
     })
 }
 
-fn reforge_at_random(ctx: &mut EffectContext<'_>, card: &CardInstance, args: &CatalogQueryArgs) -> Vec<Effect> {
+fn reforge_at_random(
+    ctx: &mut EffectContext<'_>,
+    card: &CardInstance,
+    args: &CatalogQueryArgs,
+    buffs: i32,
+) -> Vec<Effect> {
     let pool = crate::query::query_whole(args);
     let Some(pick) = pick_unique(&mut *ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
         return vec![];
     };
-    vec![reforge(card, &pick.id)]
+    vec![reforge(card, &pick.id, buffs)]
 }
 
-fn base(tagless: bool) -> Script {
+fn base(tagless: bool, buffs: i32) -> Script {
     Script {
         targets: targets(),
         cry: Some(hook(move |ctx| {
@@ -54,17 +67,17 @@ fn base(tagless: bool) -> Script {
                 },
                 None => return vec![],
             };
-            reforge_at_random(ctx, &card, &args)
+            reforge_at_random(ctx, &card, &args, buffs)
         })),
         ..Script::default()
     }
 }
 
-fn radiant(tagless: bool) -> Script {
+fn radiant(tagless: bool, buffs: i32) -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(
         REFORGED,
-        hook(|ctx| {
+        hook(move |ctx| {
             let Some(picked) = discovered_card(ctx) else {
                 return vec![];
             };
@@ -74,7 +87,7 @@ fn radiant(tagless: bool) -> Script {
             let Some(card) = find_instance(ctx.state, id).filter(|card| matches!(card.zone, Zone::Hand { .. })) else {
                 return vec![];
             };
-            vec![reforge(card, &picked)]
+            vec![reforge(card, &picked, buffs)]
         }),
     );
     Script {
@@ -88,7 +101,7 @@ fn radiant(tagless: bool) -> Script {
                     return vec![];
                 }
                 return match tagless_pool(ctx.state, &card) {
-                    Some(args) => reforge_at_random(ctx, &card, &args),
+                    Some(args) => reforge_at_random(ctx, &card, &args, buffs),
                     None => vec![],
                 };
             };
@@ -106,15 +119,22 @@ fn radiant(tagless: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: base(true),
-        radiant: radiant(true),
+        base: base(true, BUFFS),
+        radiant: radiant(true, BUFFS),
+    }
+}
+
+pub fn script_before_9994() -> CardScripts {
+    CardScripts {
+        base: base(true, 0),
+        radiant: radiant(true, 0),
     }
 }
 
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
-        base: base(false),
-        radiant: radiant(false),
+        base: base(false, 0),
+        radiant: radiant(false, 0),
     }
 }
 
@@ -175,6 +195,30 @@ mod tests {
             let after = the_other(&s);
             assert_ne!(after.def_id, SPELL, "radiant {radiant}: transformed");
             assert!(!crate::card_def(&after.def_id).is_token(), "radiant {radiant}: {}", after.def_id);
+        }
+    }
+
+    /// Reforges VG Flare, taking the first option of a Discover, and counts the Buffs on the new card.
+    fn buffs_on_the_new_card(radiant: bool, seed: &str) -> usize {
+        let mut s = reforger(radiant, json!(FLARE), seed);
+        let targets = pick::targets(pick::card(&s, FLARE));
+        s.play(ID, targets);
+        if let Some(pending) = s.state().pending.clone() {
+            s.answer(json!(pending.options[0].key.clone()));
+        }
+        let after = the_other(&s).id;
+        let buffed = |event: &&GameEvent| matches!(event, GameEvent::Upgraded { instance_id, .. } if *instance_id == after);
+        s.events().iter().filter(buffed).count()
+    }
+
+    #[test]
+    fn r9994003_the_card_it_makes_is_buffed_once_on_either_face() {
+        for radiant in [false, true] {
+            let seed = format!("reforge-buff-{radiant}");
+            assert_eq!(buffs_on_the_new_card(radiant, &seed), 1, "radiant {radiant}");
+            crate::under_kept(ID, script_before_9994(), || {
+                assert_eq!(buffs_on_the_new_card(radiant, &seed), 0, "R767000: radiant {radiant}");
+            });
         }
     }
 

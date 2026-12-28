@@ -89,7 +89,7 @@ mod tests {
     const PALANTIR: &str = "classic-004"; // Palantir: steals the play and casts it at enemies (R831001).
     const MINE: &str = "stand-in (1) 3/3";
     const THEIRS: &str = "stand-in (1) 4/4";
-    const STRIKER: &str = "stand-in (1) 3/10";
+    const STRIKER: &str = "stand-in (1) 3/12";
 
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
@@ -124,8 +124,8 @@ mod tests {
         }
 
         #[test]
-        fn r4783024_ranged_and_plus_1_attack_and_no_health_change() {
-            assert_eq!(glassed(false), (1, 4 + 1, 4));
+        fn r4783024_ranged_and_plus_2_attack_and_no_health_change() {
+            assert_eq!(glassed(false), (1, 4 + 2, 4));
         }
 
         #[test]
@@ -135,7 +135,7 @@ mod tests {
             s.play(METAGLASS, pick::targets(pick::instance(&mine)));
             s.attack(&mine, &theirs);
             assert_eq!(s.card(&mine).damage, 0, "R783000");
-            assert_eq!(s.card(&theirs).damage, 4 + 1, "the new attack");
+            assert_eq!(s.card(&theirs).damage, 4 + 2, "the new attack");
         }
 
         #[test]
@@ -144,7 +144,7 @@ mod tests {
             let theirs = s.unit_at(P2, 1);
             s.play(METAGLASS, pick::targets(pick::instance(&theirs)));
             assert_eq!(keyword_count(&s, &theirs, KeywordKind::Ranged), 1);
-            s.expect_stats(&theirs, json!({ "attack": 4 + 1, "health": 4 }));
+            s.expect_stats(&theirs, json!({ "attack": 4 + 2, "health": 4 }));
         }
 
         #[test]
@@ -158,10 +158,10 @@ mod tests {
         #[test]
         fn r4783024_attack_reads_through_param() {
             let mut s = board(false, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, METAGLASS, "attack"), 2);
+            assert_eq!(upgrade_number(&mut s, METAGLASS, "attack"), 3);
             let unit = s.unit_at(P1, 1);
             s.play(METAGLASS, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 4 + 2, "health": 4 }));
+            s.expect_stats(&unit, json!({ "attack": 4 + 3, "health": 4 }));
         }
     }
 
@@ -169,8 +169,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4783024_r8853000_ranged_and_plus_3_attack_and_no_health_change() {
-            assert_eq!(glassed(true), (1, 4 + 3, 4));
+        fn r4783024_r8853000_ranged_and_plus_6_attack_and_no_health_change() {
+            assert_eq!(glassed(true), (1, 4 + 6, 4));
         }
 
         #[test]
@@ -180,16 +180,16 @@ mod tests {
             s.play(METAGLASS, pick::targets(pick::instance(&mine)));
             s.attack(&mine, &theirs);
             assert_eq!(s.card(&mine).damage, 0, "R783000");
-            assert_eq!(s.card(&theirs).damage, 4 + 3);
+            assert_eq!(s.card(&theirs).damage, 4 + 6);
         }
 
         #[test]
         fn r4783024_attack_reads_through_param() {
             let mut s = board(true, json!([VANILLA]), json!([]));
-            assert_eq!(upgrade_number(&mut s, METAGLASS, "attack"), 4);
+            assert_eq!(upgrade_number(&mut s, METAGLASS, "attack"), 7);
             let unit = s.unit_at(P1, 1);
             s.play(METAGLASS, pick::targets(pick::instance(&unit)));
-            s.expect_stats(&unit, json!({ "attack": 4 + 4, "health": 4 }));
+            s.expect_stats(&unit, json!({ "attack": 4 + 7, "health": 4 }));
         }
     }
 
@@ -284,13 +284,13 @@ mod tests {
         }
 
         #[test]
-        fn r7867001_base_a_random_unit_in_the_deck_gains_ranged_and_1_attack() {
-            gains(false, 1);
+        fn r7867001_base_a_random_unit_in_the_deck_gains_ranged_and_2_attack() {
+            gains(false, 2);
         }
 
         #[test]
-        fn r7867001_radiant_a_random_unit_in_the_deck_gains_ranged_and_3_attack() {
-            gains(true, 3);
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_ranged_and_6_attack() {
+            gains(true, 6);
         }
 
         #[test]

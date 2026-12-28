@@ -859,18 +859,18 @@
     },
     "vainglorious-190": {
       "base": {
-        "en": "Choose: Health 1, {armor} Armor; Units Radiant, Fragile, Brittle {brittle}; an odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Choose: Health {health}, {armor} Armor; first play a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn."
       },
       "radiant": {
-        "en": "Choose: Health 1, {armor} Armor; cards Radiant, Units Fragile, Brittle {brittle}; an odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, permanents Fragile, Brittle {brittle}; an odd Wardrum Blob; or {mana} mana, max -1 a turn."
       }
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
+        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 7/18, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
       },
       "radiant": {
-        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 14/36, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {
