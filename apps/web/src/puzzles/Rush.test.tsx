@@ -410,7 +410,7 @@ describe("R9218000 the player's numbers arriving after the screen", () => {
       {
         path: "/puzzles/rush",
         root: puzzlesTestid.rushPicker,
-        line: () => lineIn(screen.getByTestId(puzzlesTestid.rushStart("easy")), ".puzzles-card__note"),
+        line: () => lineIn(screen.getByTestId(puzzlesTestid.rushStart("easy")), ".plaque__line"),
         value: null,
         words: "Your best: 7",
       },

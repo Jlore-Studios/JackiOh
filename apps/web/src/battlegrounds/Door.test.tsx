@@ -108,7 +108,9 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     render(<App />);
     const card = await found(playTestid.battlegrounds);
     expect(commandActions().find((entry) => entry.id === "action-battlegrounds")?.path).toBe(paths.battlegrounds);
-    fireEvent.click(card.closest("a") ?? card.querySelector("a") ?? card);
+    // R9987000: the first press picks the card, and the second opens the door.
+    fireEvent.click(card);
+    fireEvent.click(card);
     await found(bgTestid.door);
     expect(window.location.pathname).toBe(paths.battlegrounds);
     expect(document.title).toBe("Battlegrounds · JackiOh");
