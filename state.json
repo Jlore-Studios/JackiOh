@@ -63054,7 +63054,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9764": {
+        "at": "2026-12-28T01:50:55Z",
+        "why": "Board.tsx:193,211-225 renders the full crystal row beside \u221e while woozy.test.tsx:92-99 pins only data-infinite, \u221e and title, so the conflicting locked/hindered marks ship uncaught, keeping the work to ManaTray and its existing unit tests."
+      }
+    },
     "auto_approved": [
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
