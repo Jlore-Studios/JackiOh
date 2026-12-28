@@ -16,11 +16,7 @@ const BACKROW_PROMPT: &str = "Choose a backrow zone for a Smoke";
 
 fn ask(left: i32) -> Effect {
     Effect::new("askSmokeZone", move |ctx| {
-        let prompt = if takes_unit_zones(ctx, ID) {
-            PLACE_PROMPT
-        } else {
-            BACKROW_PROMPT
-        };
+        let prompt = [BACKROW_PROMPT, PLACE_PROMPT][usize::from(takes_unit_zones(ctx, ID))];
         let asked = ask_stack_zone(AskStackZoneArgs {
             step: PLACE_STEP.to_string(),
             def_id: ID.to_string(),

@@ -13,7 +13,9 @@
       "When Rona destroys a Unit, her Ruptured Ground takes that Unit's zone in either row."
     ],
     "text": [],
-    "fixes": []
+    "fixes": [
+      "Ticketed on a Unit zone no longer shows Attack and Health."
+    ]
   },
   "cards": [
     "vainglorious-018-1",
@@ -28,5 +30,5 @@
     "vaingloriousplus-007",
     "vaingloriousplus-008"
   ],
-  "rule": true
+  "visual": true
 }
