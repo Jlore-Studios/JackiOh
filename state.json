@@ -36832,6 +36832,13 @@
     "9765": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T02:29:03Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "UI-only gating: DrawOffer/Game plus tests, none of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
