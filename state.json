@@ -32864,6 +32864,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T06:24:06Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `apps/web/src/game/drag/drag.css:186`: The dragged card's ghost still clips Thai and Vietnamese marks: its name and rules text keep tight line heights with no --"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 2
     },
