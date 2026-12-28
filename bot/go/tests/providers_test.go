@@ -147,15 +147,15 @@ func providersWithPool(cfg *config.Config, change func(*providers.Pool)) *config
 	return &replaced
 }
 
-// #1455, #3740: the bots share at most 16 of the organization's 60 hosted jobs, first come first
-// served (#3760 held it at 16 after the bot's token ran out of REST calls). Each bot's
+// #1455, #3740: the bots share at most 20 of the organization's 60 hosted jobs, first come first
+// served (#9822; 16 until then, where #3760 held it after the bot's token ran out of REST calls). Each bot's
 // `max_parallel` is the whole pool and each counts the other's runs against it
 // (`plan.others_on_github`), planning runs included (`plan.Lanes.free`).
 func TestProviders_TheBotsShareOnePoolOfGithubsRunners(t *testing.T) {
 	night := providersLoad(filepath.Join(ts.Root, ".harness", "providers.json"))
 	squishy := providersLoad(filepath.Join(ts.Root, ".squishy", "providers.json"))
 	assertEqual(t, night.Get("max_parallel"), squishy.Get("max_parallel"))
-	assertTrue(t, night.Int("max_parallel") <= 16)
+	assertTrue(t, night.Int("max_parallel") <= 20)
 	for _, pair := range [][2]string{{".harness", "squishy-run.yml"}, {".squishy", "bot-night.yml"}} {
 		raw := providersLoad(filepath.Join(ts.Root, pair[0], "config.json"))
 		workflows := []any{}
@@ -173,7 +173,7 @@ func TestProviders_TheCommittedFile(t *testing.T) {
 	// review. (The AI's training lanes run outside the harness.)
 	assertEqual(t, pool.Priority, []string{"claude-3", "claude-7", "claude-8", "claude-1",
 		"claude-4", "claude-6", "claude-5", "muse-1", "muse-2", "muse-3", "muse-4", "agy", "gpt", "claude-2"})
-	assertEqual(t, []any{pool.MaxParallel, pool.MachineParallel}, []any{16, 6})
+	assertEqual(t, []any{pool.MaxParallel, pool.MachineParallel}, []any{20, 6})
 	assertTrue(t, pool.Balance) // the load balancer (`plan.balance`)
 	clis := map[string]bool{}
 	claude := 0

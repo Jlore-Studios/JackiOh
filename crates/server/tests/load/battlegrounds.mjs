@@ -374,7 +374,8 @@ function playGame(person, gameId, table) {
     const wait = (low, high) => (view.round < rush ? 0 : between(low, high) / pace);
 
     async function phase(key) {
-      const here = () => doing === key;
+      // Whoever is out has nothing more to do in the phase they went out in.
+      const here = () => doing === key && view.seats[view.seat].place === null;
       const ready = async () => {
         if (!here()) return;
         const { round, phase: name } = view;
@@ -544,7 +545,7 @@ async function dueler(person, on) {
 // ---- The run ----
 
 /** Rounds the first games are rushed through before the measuring, so that the lobbies are at every stage of a game. */
-const STAGES = [0, 3, 6, 9, 12, 14, 15];
+const STAGES = [0, 2, 4, 6, 8, 10, 12];
 /** By then boards are full, and nobody is out. */
 const FLOODED_FROM = 8;
 
@@ -565,7 +566,8 @@ async function run(opts, undo) {
   const out = openSync(log, "w");
   const env = {
     PATH: process.env.PATH,
-    RUST_LOG: "warn",
+    // The database's delay as the server measures it, `db.round_trip`, is the one line of these it is asked for.
+    RUST_LOG: "warn,jackioh_server::db::pg=info",
     PORT: String(http),
     DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${delayed}/jackioh`,
     SUPABASE_URL: supabase,
@@ -662,7 +664,10 @@ async function run(opts, undo) {
   if (group !== null) console.log(`held back in ${now.throttled - held.throttled} of ${now.periods - held.periods} periods of 100 ms`);
   table();
   if (refusals.size > 0) console.table(Object.fromEntries([...refusals].sort(([, a], [, b]) => b - a).slice(0, 15).map(([what, times]) => [what.slice(0, 140), { times }])));
-  const errors = readFileSync(log, "utf8").split("\n").filter((line) => /"?level"?.*(ERROR|WARN)/u.test(line) || / (ERROR|WARN) /u.test(line));
+  const lines = readFileSync(log, "utf8").split("\n");
+  const delay = /"medianMs":([\d.]+)/u.exec(lines.find((line) => line.includes("db.round_trip")) ?? "")?.[1];
+  console.log(`database: ${opts.dbMs} ms away and back, ${delay === undefined ? "not measured by the server" : `${Number(delay).toFixed(1)} ms by the server's own count`}`);
+  const errors = lines.filter((line) => /"?level"?.*(ERROR|WARN)/u.test(line) || / (ERROR|WARN) /u.test(line));
   const kinds = new Map();
   for (const line of errors) {
     const event = /event"?[:=]\s*"?([\w.]+)/u.exec(line)?.[1] ?? line.slice(0, 120);

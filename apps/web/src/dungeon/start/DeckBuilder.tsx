@@ -133,6 +133,8 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
               sort={sort}
               onSort={setSort}
               ownedControl={false}
+              // #9905: the start pool holds the run's unlocked cards, so only the rows near the view mount (#2334, as #7190 does for the editor).
+              virtual
               onInspect={setDetailCardId}
               detail={
                 detailCard === undefined

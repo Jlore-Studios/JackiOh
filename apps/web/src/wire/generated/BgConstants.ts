@@ -19,4 +19,8 @@ radiantFactor: number, augmentRounds: Array<number>, roundsMax: number,
 /**
  * How many strengths a bot may have, from 1.
  */
-botStrengths: number, goldStart: number, heroOptions: number, fuseCopies: number, findOptions: number, augmentOptions: number, damageUncappedAlive: number, starshipPieces: number, };
+botStrengths: number, goldStart: number, heroOptions: number, fuseCopies: number, findOptions: number, augmentOptions: number, damageUncappedAlive: number, starshipPieces: number, 
+/**
+ * The places a ranked game counts and pays as a win.
+ */
+topPlaces: number, };

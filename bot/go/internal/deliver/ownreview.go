@@ -270,7 +270,7 @@ func (x *Deliverer) OwnReview(number int, status string) {
 			final = " " + final
 		}
 		var ahead []int
-		if !waiting && x.Cfg.HoldMinutes > 0 {
+		if !waiting && x.Cfg.OverlapMinutes > 0 {
 			ahead = x.ahead(number, head)
 		}
 		if len(ahead) > 0 {

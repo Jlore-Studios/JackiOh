@@ -22,6 +22,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/identity"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -238,9 +239,18 @@ func SecretLogin(provider *providers.Provider, secret string) *providers.Provide
 	return &replaced
 }
 
+// OwnerSwitches is what every test's config holds unless its Overrides say otherwise, whatever the owners
+// commit (#9822): items wait two hours for their owner and a run resumes its kept session, so the tests of both
+// have them to test. What `.harness/config.json` itself says, the tests of each load themselves
+// (TestOwnership_TheHoldIsTheNightBotsFromItsConfig, TestSessions_TheSwitchTurnsItOff).
+var OwnerSwitches = pyjson.New("hold_minutes", 120, "resume_sessions", true)
+
 func MakeConfig(opts ...Config) *config.Config {
 	o := one(opts, "MakeConfig")
 	raw := RawConfig()
+	if identity.Home() == ".harness" { // Squishy's cases read Squishy's own
+		raw.Update(OwnerSwitches)
+	}
 	raw.Update(o.Overrides)
 	root := o.Root
 	if root == "" {

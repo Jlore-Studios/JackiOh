@@ -248,7 +248,7 @@ func TestDashboard_TheVisuals(t *testing.T) {
 		`<br/>7d not read yet"]:::busy`, body)
 	assertIn(t, "m0 ~~~ m1 ~~~ m2 ~~~ m3", body)
 	assertNotIn(t, ":::free", body) // no empty slot is drawn as a free subscription
-	assertIn(t, "Lanes on GitHub's runners: 1 of 16 in use", body)
+	assertIn(t, "Lanes on GitHub's runners: 1 of 20 in use", body)
 	assertNotIn(t, "pie", body)
 	assertIn(t, "| `claude-1` |", body)
 	assertIn(t, "| `claude-1` | 🟢 building #37<br/>▶️ takes #9 next |", body)
@@ -271,7 +271,7 @@ func TestDashboard_NothingRunning(t *testing.T) {
 	assertIn(t, "Nothing is running right now.", body)
 	slots := ctx.Cfg.Pool.MachineParallel
 	assertIn(t, fmt.Sprintf("The night box: 0 of %d slots in use", slots), body)
-	assertIn(t, "Lanes on GitHub's runners: 0 of 16 in use", body)
+	assertIn(t, "Lanes on GitHub's runners: 0 of 20 in use", body)
 	assertIn(t, "Nothing is queued.", body)
 }
 
@@ -471,7 +471,7 @@ func TestDashboard_ABotsSectionCarriesItsLanesAndABrokenCommentAddsNone(t *testi
 	row := found[0]
 	got := []any{row.Get("bot"), row.Get("lanes"), row.Get("used"), row.Get("off"), row.Get("startable"),
 		row.Get("secret")}
-	want := []any{py.Str(config.Title), 2, 0, true, false, "CLAUDE_CODE_OAUTH_TOKEN_8"}
+	want := []any{py.Str(config.Title), 3, 0, true, false, "CLAUDE_CODE_OAUTH_TOKEN_8"}
 	assertTrue(t, pyjson.Equal(got, want), fmt.Sprintf("%#v != %#v", got, want))
 	assertLess(t, strIndex(t, section, dashboard.LanesMark), strIndex(t, section, "## 🫧"))
 	for _, broken := range []string{"[{]", `{"id": "x"}`, `[{"lanes": 2}]`, `[{"id": "x", "lanes": "two"}]`} {

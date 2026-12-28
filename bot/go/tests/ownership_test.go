@@ -18,6 +18,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/events"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/hctx"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
@@ -63,8 +64,8 @@ func ownershipCutOff(t *testing.T, resets time.Duration) *flowHarness {
 	return h
 }
 
-// ownershipHold is how long an item waits for its owner on the night bot: the committed
-// `hold_minutes` (120 since #2903).
+// ownershipHold is how long an item waits for its owner in the tests' config
+// (`testsupport.OwnerSwitches`); the night bot's own is TestOwnership_TheHoldIsTheNightBotsFromItsConfig's.
 func ownershipHold() int { return testsupport.MakeConfig().HoldMinutes }
 
 func ownershipWorld(env map[string]string, machine []string, overrides ...*pyjson.Object) (*fakes.FakeGitHub, *hctx.Context) {
@@ -94,16 +95,27 @@ func ownershipReading(ctx *hctx.Context, provider string, session float64, reset
 	})
 }
 
-// The night bot holds items for two hours (#2903), `hold_minutes` in its `.harness/config.json`,
+// The night bot holds items for 20 minutes (#9822; two hours from #2903 until then), `hold_minutes` in its
+// `.harness/config.json`, and waits two hours, `overlap_minutes`, behind work that changes the same files,
 // never for Muse; Squishy holds none (its cases).
-func TestOwnership_TheHoldIsTheNightBotsTwoHoursFromItsConfig(t *testing.T) {
+func TestOwnership_TheHoldIsTheNightBotsFromItsConfig(t *testing.T) {
 	cfg := testsupport.MakeConfig()
-	committed, _ := pyjson.AsInt(testsupport.RawConfig().Get("hold_minutes"))
-	assertEqual(t, []any{cfg.HoldMinutes, committed, cfg.HoldExempt}, []any{120, 120, []string{"muse"}})
+	committed := config.Load("", map[string]string{})
+	assertEqual(t, []any{committed.HoldMinutes, committed.OverlapMinutes}, []any{20, 120})
+	assertEqual(t, committed.HoldExempt, []string{"muse-1", "muse-2", "muse-3", "muse-4"})
+	assertEqual(t, cfg.HoldExempt, []string{"muse"})
 	assertTrue(t, cfg.HoldsFor("claude-1"))
 	assertFalse(t, cfg.HoldsFor("muse"))
 	off := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("hold_minutes", 0)})
 	assertFalse(t, off.Holds())
+	assertEqual(t, off.OverlapMinutes, 120) // a wait of its own (#9822)
+	raw := testsupport.RawConfig().Set("hold_minutes", 45)
+	raw.Delete("overlap_minutes")
+	assertEqual(t, config.Parse(raw, testsupport.Root, map[string]string{}, cfg.Pool).OverlapMinutes, 45) // with none, the hold's
+	refused, _ := herr.Catch[*herr.ConfigError](func() {
+		testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("overlap_minutes", -1)})
+	})
+	assertTrue(t, refused != nil, "a negative wait")
 	assertFalse(t, off.HoldsFor("claude-1"))
 }
 
