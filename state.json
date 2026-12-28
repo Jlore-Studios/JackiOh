@@ -39476,14 +39476,17 @@
     "what": "build #9821 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-28T06:14:26Z",
+    "at": "2026-12-28T06:26:31Z",
     "notes": [
-      "delivered review #9811 on claude-4 (run 52235374822): approved",
-      "delivered build #9803 on muse-4 (run 52230628271): built",
-      "started review #9819 on muse-4 (run 52238306296)",
-      "started review #9807 on claude-4 (run 52238407917)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #9807 on claude-4 (run 52238407917): reviewed",
+      "delivered suggest on muse-2 (run 52236816715): suggested",
+      "delivered review #9792 on claude-6 (run 52235462705): approved",
+      "started review #9814 on claude-4 (run 52239955703)",
+      "started build #9820 on muse-2 (run 52240108715)",
+      "started build #9821 on muse-1 (run 52240211267)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9816 behind #9599 (being built now) and #9793 (`crates/ai/README.md`, `crates/tools/src/main.rs`, `crates/tools/README.md`), until 02:31 at most",
+      "#9821: typed it Task",
+      "#9820: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40203,7 +40206,7 @@
     "52240108715": "2026-12-28T06:31:42Z",
     "52240211267": "2026-12-28T06:32:26Z"
   },
-  "loop_tick": "2026-12-28T06:14:26Z",
+  "loop_tick": "2026-12-28T06:26:31Z",
   "machine_disk": {
     "issue": null,
     "reading": {
