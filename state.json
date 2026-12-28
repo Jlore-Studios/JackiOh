@@ -41798,11 +41798,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T11:37:31Z",
+        "at": "2026-12-28T13:39:03Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Engine rules: converts live raw def_id asks in crates/engine/src (draw.rs:111 etc), which rule 1 names as hard"
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 1, engine rules: it converts raw def_id asks in crates/engine/src (draw.rs, effects/summon.rs, effects/transform.rs, subsystems/last_boards.rs), changing what a fused card does there"
       },
       "failures": 0,
       "forced": false,
