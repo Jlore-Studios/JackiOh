@@ -122,7 +122,7 @@ The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battleg
 
 **Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
 `bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
-vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, heal, …). Units, tavern
+vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, gain Armor, …). Units, tavern
 spells, hero powers and augments all use the same vocabulary.
 
 ## BG5. The backrow
@@ -139,7 +139,7 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   a Unit attacked, a Unit dying (the first, the Nth, the last), combat starting, damage. Hearthstone's own
   secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination: none touches
   Health or Armor. Two pay their player in the shop after the combat (Shadowstep, Insurance Fraud).
-- One Trap of each name at a time.
+- One Trap or Field Trap of each name at a time. A Trap armed in secret does not count, since a refusal would name it.
 
 ## BG6. Tavern spells
 
@@ -267,13 +267,22 @@ deploy resumes it from there; if the new build no longer has a card it holds, th
 
 `BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
 `LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
-Opening production is a part of its own, and it waits for the owner's word. It is two things in one change: that line, and the Terms'
-"AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms' version moved. A
-scan fails the line without the words (R9257005).
+Opening production is a part of its own, and it waits for the owner's word. It is four things in one change:
+
+1. That line, turned `on`.
+2. The Terms' "AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms'
+   version moved. A scan fails the line without the words (R9257005).
+3. The patch note, moved from `crates/cards/patches/held/battlegrounds.json` to `crates/cards/patches/pending/`. It waits there because
+   `patches ship` ships whatever is pending, and a scan fails the line without the move (R9265001).
+4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
+
+Before it, on staging: measure the server's real delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts. The load
+test ran on guesses, 3 and 12 ms, and a ranked game's end is some 300 round trips one after another (R9258005).
 
 ## BG18. The parts
 
-The night bot builds each part as its own pull request into `main`; a part names what it waits for ("Blocked by #n"). The tracker holds the list.
+Each part is its own pull request into `main` and names what it waits for ("Blocked by #n"). The night bot and a Claude session's agents built
+them. The tracker holds the list.
 
 ## BG19. Out of scope
 
