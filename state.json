@@ -40485,7 +40485,7 @@
       "taken_asks": []
     },
     "9851": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -40511,16 +40511,16 @@
           "where": "e2e/cypress.config.ts:77"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-28T09:26:35Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52264743014",
+      "run_id": "pending:fbff715c-1798450127",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-28T09:19:10Z",
+      "started_at": "2026-12-28T09:29:24Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40654,9 +40654,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T09:28:35Z",
+    "at": "2026-12-28T09:29:24Z",
     "url": "",
-    "what": "review #9842 on claude-1"
+    "what": "revise #9851 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T09:16:05Z",
