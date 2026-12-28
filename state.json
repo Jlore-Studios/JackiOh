@@ -36973,9 +36973,11 @@
     "9770": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T01:53:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T02:25:59Z",
         "family": "muse",
@@ -36985,6 +36987,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a draw offer's Accept and Decline wait for the board that they answer\"} -->\n- ## What changed\n- While the board lagged behind the newest view, the \"Your opponent offers a draw\" toast showed dead Accept/Decline buttons: the words came from the newest view but the buttons were gated on the shown view's (empty) `legal` list.\n- - [DrawOffer.tsx](/home/runner/work/_temp/work/item-9765/apps/web/src/game/DrawOffer.tsx) \u2014 `DrawOfferNotice` takes a required `answerable` prop. The offered line always renders, but the `.draw-offer__actions` div renders only when `answerable` is true. Caught-up behavior is unchanged: buttons pres\u2026\n- - [Game.tsx](/home/runner/work/_temp/work/item-9765/apps/web/src/game/Game.tsx:1241) \u2014 passes `answerable={shown === view}`, the same reference comparison that gates `legal`, alongside the existing newest-`view` + held-back-`legal` wiring.\n- - [DrawOffer.test.tsx](/home/runner/work/_temp/work/item-9765/apps/web/src/game/DrawOffer.test.tsx) \u2014 new test `R36 an offered draw hides its answers while the board lags, then answers once caught up`: rerenders to an offer-plus-`damage`-holder view with both `answerDraw` bodies in `legal`, asserts\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/DrawOffer.test.tsx` \u2014 23/23 pass (22 existing + 1 new).\n- - `pnpm --dir apps/web test src/game/Game.test.tsx` \u2014 65/65 pass (covers the changed `Game.tsx` wiring).\n- - `tsc -p tsconfig.json` \u2014 clean (needed `NODE_OPTIONS=--max-old-space-size=6144` on this box; the default heap OOMs here, which is environmental, not from this change).\n- - `pnpm exec eslint` on the three touched files \u2014 clean.\n- - `git status` shows only the three intended files; no spec change, so no `spec check` ruling work.\n- ## Decisions the issue left open\n- - **Hid the actions entirely; added no waiting state.** The judge approved hiding with no new waiting state, and a \"waiting\u2026\" label would cost i18n plus a new visual state for a gap that usually lasts well under a second.\n- - **Gated on board position (`shown === view` from `Game`), not on `legal` being empty.** `legal` is also empty when caught up with a prompt open, where the existing test keeps disabled buttons visible \u2014 so the hide condition must be \"board behind\", never `accept === undefined`.\n- - **Kept identity, not deep equality, for \"caught up.\"** The prop derives from `Game`'s own reference comparison, so a deep-equal-but-new object can't misfire.\n- A reviewer should look twice at the conditional around `.draw-offer__actions` in `DrawOffer.tsx`: it must hide both buttons together while leaving the line, region role, and `aria-live` wrapper in place.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9765 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9765/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9765,
       "kind": "review",
       "live": "reviewing",
