@@ -33,5 +33,7 @@
       "@jackioh/server-config": ["../../../apps/web/src/wire/serverConfig.ts"]
     }
   },
-  "include": ["**/*.cy.tsx", "../../support/component.tsx", "../../../apps/web/src/json5.d.ts"]
+  // `support/commands.ts` declares the `cy` commands that the e2e driver's helpers call: activate-driver.cy.tsx
+  // plays the driver itself.
+  "include": ["**/*.cy.tsx", "../../support/component.tsx", "../../support/commands.ts", "../../../apps/web/src/json5.d.ts"]
 }
