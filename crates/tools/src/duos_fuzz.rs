@@ -590,7 +590,7 @@ pub(crate) fn play_duos_policy(
             ));
         }
         state = result.state;
-        log.push(action);
+        log.push(jackioh_engine::subsystems::recorded_duos(action, &state));
     }
     Ok(log)
 }
@@ -951,7 +951,7 @@ where
         }
         let action_type = duos_action_name(&action.body);
         let card = duos_acting_card(&state, action.seat, &action.body);
-        log.push(action);
+        log.push(jackioh_engine::subsystems::recorded_duos(action, &result.state));
         state = result.state;
         if duos_paused(&state) {
             paused_steps.push(log.len());
@@ -2150,6 +2150,7 @@ mod tests {
             seat: DuosSeat::A1,
             nonce: format!("duos-fuzz-{n}"),
             body: DuosActionBody::Concede,
+            judged: Vec::new(),
         };
         let log: Vec<DuosAction> = (0..9).map(action).collect();
         let events: Vec<DuosEvent> = (0..500).map(|round| DuosEvent::RoundStarted { round }).collect();
