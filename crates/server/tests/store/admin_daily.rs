@@ -6,6 +6,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use jackioh_engine::{DECK_SIZE, PerPlayer, PlayerId};
+use jackioh_server::admin::accounts::ListedAccount;
 use jackioh_server::admin::daily::{build_day, day_of, parse_day};
 use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
 use jackioh_server::bot_api::people_store::QueueTerms;
@@ -570,6 +571,36 @@ async fn r9833000_the_account_counts_are_people_by_when_last_seen(harness: &Stor
     assert_eq!(seen, [(1, 1), (7, 2), (30, 3)], "{}", harness.name);
 }
 
+async fn r9898000_the_newest_accounts_are_people_by_when_they_joined_or_were_seen(harness: &StoreHarness) {
+    let early = person(harness, on(0, 0)).await;
+    let seen = person(harness, on(1, 0)).await;
+    let late = person(harness, on(20, 0)).await;
+    bot(harness).await;
+    q!(harness, presence_touch(&seen, on(30, 0)));
+    let listed = q!(harness, accounts_newest(10));
+    let ids: Vec<&str> = listed.iter().map(|one| one.profile_id.as_str()).collect();
+    assert_eq!(ids, [&seen, &late, &early], "{}: the newest first, no bot", harness.name);
+    assert_eq!(
+        (listed[0].created_at, listed[0].last_seen_at),
+        (on(1, 0), Some(on(30, 0))),
+        "{}",
+        harness.name
+    );
+    assert_eq!((listed[1].last_seen_at, listed[1].games, listed[1].synthetic), (None, 0, false));
+    assert_eq!(listed[0].username, q!(harness, profiles_get_by_id(&seen)).expect("the profile").username());
+    assert_eq!(q!(harness, accounts_newest(1)).len(), 1, "{}: no more than asked", harness.name);
+
+    assert_eq!(q!(harness, profiles_set_synthetic(&late, true)), Some(false), "{}", harness.name);
+    assert_eq!(q!(harness, profiles_set_synthetic(&late, true)), Some(true), "{}", harness.name);
+    let marked = |all: Vec<ListedAccount>| -> Vec<String> {
+        all.into_iter().filter(|one| one.synthetic).map(|one| one.profile_id).collect()
+    };
+    assert_eq!(marked(q!(harness, accounts_newest(10))), std::slice::from_ref(&late), "{}", harness.name);
+    assert_eq!(q!(harness, profiles_set_synthetic(&late, false)), Some(true), "{}", harness.name);
+    assert_eq!(marked(q!(harness, accounts_newest(10))), Vec::<String>::new(), "{}", harness.name);
+    assert_eq!(q!(harness, profiles_set_synthetic(&id(), true)), None, "{}: no such profile", harness.name);
+}
+
 macro_rules! both {
     ($($case:ident),+ $(,)?) => {
         mod memory {
@@ -606,5 +637,6 @@ both!(
     r6026000_a_week_of_games_yields_each_days_figures,
     r6026000_a_rebuild_keeps_keys_it_does_not_build,
     r8984000_a_day_counts_a_tokens_seat_as_a_bots,
-    r9833000_the_account_counts_are_people_by_when_last_seen
+    r9833000_the_account_counts_are_people_by_when_last_seen,
+    r9898000_the_newest_accounts_are_people_by_when_they_joined_or_were_seen
 );

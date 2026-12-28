@@ -358,7 +358,7 @@ func TestPlanCard_OpusPlansAndSonnetBuildsAMediumItemInOneRun(t *testing.T) {
 	assertEqual(t, []any{planned.Get("action"), dig(t, planned, "seats", "plan", "model"),
 		dig(t, planned, "seats", "build", "model"), result.Get("status")}, []any{"build", "opus", "sonnet", "built"})
 	assertEqual(t, oneLaneCalls(r), [][3]string{{"plan", "opus", ""}, {"build", "sonnet", ""}})
-	assertEqual(t, []string{r.Calls[0].Effort, r.Calls[1].Effort}, []string{"high", "high"})
+	assertEqual(t, []string{r.Calls[0].Effort, r.Calls[1].Effort}, []string{"high", "medium"})
 	assertIn(t, "Keep the order of §4", r.Calls[1].Prompt)
 	assertEqual(t, issueplan.PlanOf(w.description()), planCard)
 }

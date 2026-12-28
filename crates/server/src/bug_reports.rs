@@ -42,7 +42,8 @@ pub enum FoundIn {
     DailyRebuild,
     /// The reaper's fold of a match past its ceiling (R833000).
     Reaper,
-    /// A finished match's log, folded for its game record (R376).
+    /// A finished match's log, folded for its game record (R376), when the match started on the build's own
+    /// catalog version: an earlier one's is only logged (R9985000).
     FinishedLog,
     /// A 1v1 match's live action whose `reduce` panicked (R1253000).
     Live,

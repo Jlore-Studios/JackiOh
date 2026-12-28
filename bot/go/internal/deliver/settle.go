@@ -10,7 +10,7 @@ package deliver
 //     at the head they have (`cleared`), conflict-free with `main`, open, and not waiting for a person with
 //     their CI green. With one, it waits its turn (`waitTurn`): still a draft, approved (its votes and
 //     clearance recorded, auto-merge off), `bot:waiting-turn`, and `waiting_turn` on its record for
-//     `plan.SyncTurns`, at most `hold_minutes`. With none, it goes ready and auto-merge turns on, `main`
+//     `plan.SyncTurns`, at most `overlap_minutes`. With none, it goes ready and auto-merge turns on, `main`
 //     unmerged when it merged cleanly.
 //
 // When the work job could not read the open pull requests, deliver test-merges them itself.
@@ -98,7 +98,7 @@ func (x *Deliverer) ahead(number int, head string) []int {
 // requests it waits behind, the head) and `bot:waiting-turn`. Returns the comment's line.
 func (x *Deliverer) waitTurn(number int, head string, ahead []int) string {
 	now := x.Ctx.Now()
-	ends := now.Add(time.Duration(x.Cfg.HoldMinutes) * time.Minute)
+	ends := now.Add(time.Duration(x.Cfg.OverlapMinutes) * time.Minute)
 	model := x.headModel()
 	behind := make([]any, len(ahead))
 	refs := make([]string, len(ahead))
@@ -116,8 +116,8 @@ func (x *Deliverer) waitTurn(number int, head string, ahead []int) string {
 		"files: it conflicts once %s land(s), approved before it and conflict-free, so it waits its turn "+
 		"(`%s`), a draft, with auto-merge off. When that merges, `%s` takes it up again on `%s` in a "+
 		"fresh session, merges `main` and resolves the conflict, and it goes ready; if it has not merged "+
-		"by %s (`hold_minutes`: %d), this goes ahead anyway.", strings.Join(refs, ", "),
-		config.LabelWaitingTurn, x.Provider.ID, model, planmod.Clock(x.Ctx, ends), x.Cfg.HoldMinutes)
+		"by %s (`overlap_minutes`: %d), this goes ahead anyway.", strings.Join(refs, ", "),
+		config.LabelWaitingTurn, x.Provider.ID, model, planmod.Clock(x.Ctx, ends), x.Cfg.OverlapMinutes)
 }
 
 func (x *Deliverer) settleSaid() string {

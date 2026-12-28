@@ -22,6 +22,7 @@ use jackioh_engine::{CardCost, CardDefs, ShippedCatalog};
 use jackioh_server::actor::checkpoint::RULES_FINGERPRINT;
 use jackioh_server::api::catalog::{LoadCatalogOptions, load_catalog};
 use jackioh_server::api::collection::grant_entire_catalog;
+use jackioh_server::api::game_records::refile_live_game;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
@@ -388,7 +389,9 @@ async fn a_daily_game_never_builds_a_live_actor() {
     let (status, body) =
         api(&app, "POST", &format!("/api/matches/{match_id}/rematch"), &ada.token, json!({ "stakes": 1 }))
             .await;
-    assert_eq!((status, code_of(&body)), (409, "daily"), "{body}");
+    assert_eq!(status, 409, "{body}");
+    let refusal = json!({ "error": { "code": "daily", "message": "A daily game's rematch is a new daily challenge." } });
+    assert_eq!(body, refusal);
 }
 
 #[tokio::test]
@@ -1755,18 +1758,9 @@ async fn r679_a_daily_game_a_glitch_voids_is_forgotten_and_holds_neither_account
 
 const PLAYED_ON: &str = "v-daily-pinned";
 
-#[tokio::test]
-async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_replay_hashes() {
-    // As `actor/pinned.rs`: the next build prices every card past any mana.
-    jackioh_cards::register_all();
-    let shipped: CardDefs = jackioh_engine::catalog::registered_catalog().clone();
-    register_shipped(vec![ShippedCatalog::new(PLAYED_ON, shipped.clone(), IndexMap::new())]);
-    let mut priced_out = shipped;
-    for def in priced_out.values_mut() {
-        def.cost = CardCost::Fixed(jackioh_engine::config::MAX_MANA + 1);
-    }
-    register_catalog(priced_out);
-
+/// A daily game started on a server of `PLAYED_ON`, and the next deploy's server, of the build's own version,
+/// that its players are signed in to.
+async fn game_across_a_patch() -> (Arc<App>, Account, Account, String) {
     let mut catalog =
         load_catalog(LoadCatalogOptions { version: None, json: None }).await.expect("the catalog");
     catalog.version = PLAYED_ON.to_string();
@@ -1791,6 +1785,22 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
         who.token = sign_in_again(&app, who);
     }
     assert_ne!(app.catalog.version, PLAYED_ON);
+    (app, ada, bo, match_id)
+}
+
+#[tokio::test]
+async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_replay_hashes() {
+    // As `actor/pinned.rs`: the next build prices every card past any mana.
+    jackioh_cards::register_all();
+    let shipped: CardDefs = jackioh_engine::catalog::registered_catalog().clone();
+    register_shipped(vec![ShippedCatalog::new(PLAYED_ON, shipped.clone(), IndexMap::new())]);
+    let mut priced_out = shipped;
+    for def in priced_out.values_mut() {
+        def.cost = CardCost::Fixed(jackioh_engine::config::MAX_MANA + 1);
+    }
+    register_catalog(priced_out);
+
+    let (app, ada, bo, match_id) = game_across_a_patch().await;
     past_the_mulligan(&app, [&ada, &bo], &match_id).await;
     // Turns end until a seat can pay a card's old price.
     let mut found = None;
@@ -1819,6 +1829,33 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
 
     api_expect(200, &app, "GET", &format!("/api/replays/{match_id}"), &ada.token, Value::Null).await;
     clear_overrides();
+}
+
+// R9985000: a game that finishes on a later version than it started on, and does not fold there, files nothing
+
+#[tokio::test]
+async fn r9985000_a_daily_game_finished_on_a_later_version_files_no_bug_report() {
+    let logs = record_logs();
+    jackioh_cards::register_all();
+    let shipped: CardDefs = jackioh_engine::catalog::registered_catalog().clone();
+    register_shipped(vec![ShippedCatalog::new(PLAYED_ON, shipped, IndexMap::new())]);
+    let (app, ada, bo, match_id) = game_across_a_patch().await;
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
+    let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+    let (status, body) = send(&app, on_move, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+    assert_eq!((status, &body["over"]), (200, &json!(true)), "{body}");
+
+    // The last row, since the concession would give the fold a result whatever row before it was refused.
+    fake_lock(&app).await.tables.game_records.clear();
+    let (last, _) = log_head(&app, &match_id).await;
+    plant_refused_row(&app, &match_id, last).await;
+    assert!(refile_live_game(&app, &match_id).await.is_none());
+    clear_overrides();
+    let changed = logs.named("game.record.rules_changed");
+    assert_eq!(changed.len(), 1);
+    assert!(logs.named("game.record.unfinished").is_empty());
+    assert!(app.bug_reports.recorded().is_empty(), "{:?}", app.bug_reports.recorded());
 }
 
 // Telling a player it's their move

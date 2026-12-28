@@ -1,11 +1,12 @@
 // The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001, R8891000, R9417000), against a stubbed server.
 
+import { Profiler } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DECK_SIZE } from "@jackioh/engine/config";
-import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
+import { GATE_SLOW_NOTICE_SECONDS, LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
 import { shellTestid } from "../auth/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
@@ -25,11 +26,11 @@ import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "../together/challenge
 import { FRIENDS_POLL_MS } from "../together/config.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import type { LobbyRead, LobbySeat, LobbyView } from "./api.ts";
-import { LOBBY_POLL_MS } from "./config.ts";
+import { LOBBY_COUNTDOWN_TICK_MS, LOBBY_POLL_MS } from "./config.ts";
 import { COOP_DECK_KEY } from "./coopDeck.ts";
 import { holdInviteRefusal, takeInviteRefusal } from "./inviteRefusal.ts";
 import { LobbyInviteToast } from "./LobbyInviteToast.tsx";
-import { LobbyScreen, boardOf } from "./LobbyScreen.tsx";
+import { Countdown, LobbyScreen, boardOf } from "./LobbyScreen.tsx";
 import { lobbyTestid } from "./testids.ts";
 
 const SLOW = { timeout: 4000 };
@@ -337,6 +338,72 @@ describe("the lobby screen", () => {
     serve([lobby({ startedAt: Date.now(), matchId: null, seats: [seat({ state: "ready" }), seat({ role: "guest", player: BO, state: "ready" })] })]);
     show();
     expect(await screen.findByTestId(lobbyTestid.countdown, undefined, SLOW)).toHaveTextContent("Starting…");
+  });
+
+  describe("the lobby countdown's repaint pace", () => {
+    const NOW = 1_700_000_000_000;
+    /** Finer than the pace, so no tick shares a step with another. */
+    const STEP_MS = 250;
+
+    /** A started lobby, with no board yet when `matchId` is null so the countdown runs out without navigating away. */
+    function started(matchId: string | null = null): LobbyView {
+      return lobby({
+        startedAt: NOW,
+        matchId,
+        seats: [seat({ state: "ready" }), seat({ role: "guest", player: BO, state: "ready" })],
+      });
+    }
+
+    /** Fake time in small steps, each its own `act`: one `act` would batch every tick into a single commit. */
+    function advance(ms: number): void {
+      for (let spent = 0; spent < ms; spent += STEP_MS) {
+        act(() => {
+          vi.advanceTimersByTime(STEP_MS);
+        });
+      }
+    }
+
+    function pace(): void {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+      vi.setSystemTime(NOW);
+    }
+
+    it("the lobby countdown repaints once a second", () => {
+      pace();
+      let commits = 0;
+      render(
+        <Profiler id="lobby-countdown" onRender={() => (commits += 1)}>
+          <Countdown view={started()} />
+        </Profiler>,
+      );
+      const settled = commits;
+      advance(10 * 1_000);
+      // One commit per countdown second at a 1 s pace, then silence: the 3 s countdown ticks 3 times.
+      expect(commits - settled).toBe(LOBBY_START_COUNTDOWN_SECONDS * (1_000 / LOBBY_COUNTDOWN_TICK_MS));
+      expect(commits - settled).toBeLessThanOrEqual(10);
+    });
+
+    it("each repaint shows the whole seconds left, then nothing after zero", () => {
+      pace();
+      let commits = 0;
+      render(
+        <Profiler id="lobby-countdown" onRender={() => (commits += 1)}>
+          <Countdown view={started("m-1")} />
+        </Profiler>,
+      );
+      const countdown = screen.getByTestId(lobbyTestid.countdown);
+      expect(countdown).toHaveTextContent("The game starts in 3 seconds…");
+      advance(1_000);
+      expect(countdown).toHaveTextContent("The game starts in 2 seconds…");
+      advance(1_000);
+      expect(countdown).toHaveTextContent("The game starts in 1 second…");
+      expect(countdown.textContent).not.toContain("in 0…");
+      advance(1_000);
+      expect(countdown).toHaveTextContent("Starting…");
+      const atZero = commits;
+      advance(9_000);
+      expect(commits).toBe(atZero);
+    });
   });
 
   it("R3730004 neither member can Leave a started lobby while it counts down", async () => {

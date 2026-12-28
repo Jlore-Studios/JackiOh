@@ -4,14 +4,16 @@
 // navigation's (R3728000).
 // R9365000: the fan's card back is the one an active account has equipped and owns.
 // R9366000: a fan card an active account has something equipped on wears it (landingFanCopy.tsx).
+// R9961000: a visit's hand is Battlegrounds cards as often as the player's finished games were Battlegrounds.
 
-import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode, type RefObject } from "react";
 
 import { ECONOMY_LIVE, GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
 
 import type { CardDef } from "@jackioh/shared";
 
 import { landingFanCardTestid, landingTestid } from "../auth/testids.ts";
+import type { BgFanCard } from "../battlegrounds/landingFan.ts";
 import { CardBack } from "../cards/CardBack.tsx";
 import { cardDetailChunk, prefetchCardDetail } from "../cards/inspect/cardDetailChunk.ts";
 import { CardFace } from "../cards/CardFace.tsx";
@@ -20,6 +22,7 @@ import { resolveDeckCosmetic, useCosmetics, useOwnsAccountCosmetic, type CardOwn
 import { FULL_ART_GATED, useOwnCopy } from "../cards/fullArt.ts";
 import { ViewerAccountCosmetics } from "../cards/ownedFullArt.ts";
 import { useInspectTrigger } from "../cards/inspect/useInspectTrigger.tsx";
+import type { FaceModel } from "../cards/model.ts";
 import { useProficiencyAccountSync } from "../cards/proficiencySync.ts";
 import { readerName } from "../cards/chinese.ts";
 import { useFaceModel } from "../game/faces.ts";
@@ -29,9 +32,10 @@ import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { InboxBell } from "../inbox/InboxBell.tsx";
 import { Icon } from "../icons/Icon.tsx";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { battlegroundsOpenNow, useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useSettingsAccountSync } from "../settings/accountSync.ts";
 import { paths } from "../net/navigate.ts";
 import { useKeptLinkOpensLobby } from "../net/roomLink.ts";
@@ -42,7 +46,8 @@ import { SettingsButton } from "../settings/index.ts";
 import { useMenuShell } from "../shell/context.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { useSetting } from "../settings/store.ts";
-import { ROTATION_INTERVAL_MS, ROTATION_MIN_GAMES, ROTATION_SWAP_MS } from "../stats/config.ts";
+import { battlegroundsShare, readBattlegroundsGames } from "../stats/battlegroundsTally.ts";
+import { BATTLEGROUNDS_FAN_WAIT_MS, ROTATION_INTERVAL_MS, ROTATION_MIN_GAMES, ROTATION_SWAP_MS } from "../stats/config.ts";
 import { PlayerStatsCard } from "../stats/PlayerStatsCard.tsx";
 import { readPlayerStats, usePlayerStats } from "../stats/store.ts";
 import {
@@ -102,28 +107,52 @@ function EquippedCardBack({ active }: { active: boolean }): ReactElement {
   return <CardBack back={active ? resolveDeckCosmetic("cardBack", null, picks, owns) : undefined} />;
 }
 
+/** R9961000: the Battlegrounds hand's code, which arrives only for a visit whose roll asks for it. */
+type BgFan = typeof import("../battlegrounds/landingFan.ts");
+
+/** The hand's kind travels with its cards, so a swap draws from the pool it was dealt from (R9961000). */
+type Hand =
+  | { readonly kind: "cards"; readonly faces: readonly FanFace[] }
+  | { readonly kind: "battlegrounds"; readonly faces: readonly BgFanCard[] };
+
+/** What a card of the hand is told about its place and its holds. */
+type SlotProps = { index: number; swapped: boolean; onHold: (held: boolean) => void; onSheet: (open: boolean) => void };
+
 /** R374 deals four real faces and a back; R639 makes each face a readable control and holds the fan while it is read. R704 owns its animation. */
 function CardFan({
   hand,
+  bg,
   onOpen,
   onHold,
+  onSheet,
   backToken,
   cosmeticsGated,
   owned,
 }: {
-  hand: readonly FanFace[];
+  /** Null until it is dealt. */
+  hand: Hand | null;
+  bg: BgFan | null;
   onOpen: (def: CardDef) => void;
   onHold: (held: boolean) => void;
+  onSheet: (open: boolean) => void;
   /** R9365000: the active account's token; null while there is none, which draws the Standard back. */
   backToken: string | null;
   cosmeticsGated: boolean;
   /** R9366000: what the equipped faces are worn behind; null draws every face as a visitor's. */
   owned: CardOwnership | null;
 }): ReactElement {
+  const count = hand?.faces.length ?? 0;
+  const locale = useLocale();
+  // R9961000: the mode's faces, built as the hand or the language changes.
+  const battlegrounds = useMemo(
+    () => (hand?.kind === "battlegrounds" && bg !== null ? hand.faces.map((card) => ({ ...card, face: bg.bgFanFace(card, locale) })) : []),
+    [hand, bg, locale],
+  );
   return (
     <div
       className="landing-fan"
       data-testid={landingTestid.fan}
+      data-kind={hand?.kind}
       style={{ "--fan-swap": `${String(ROTATION_SWAP_MS)}ms` } as CSSProperties}
       onMouseEnter={() => {
         onHold(true);
@@ -139,13 +168,54 @@ function CardFan({
       }}
     >
       {/* R704: a slot is keyed by its place, not its card, so it stays mounted through a swap and the card going out can fizzle away in it while the new one fades in. */}
-      {hand.map((face, index) => (
-        <LandingFanSlot key={index} face={face} index={index} owned={owned} onOpen={onOpen} onHold={onHold} />
+      {hand?.kind === "cards"
+        ? hand.faces.map((face, index) => (
+            <LandingFanSlot
+              key={index}
+              face={face}
+              id={face.def.id}
+              card={(swapped) => (
+                // R9366000: each card's copy wraps it from above, the preview `LandingFanCard` renders included.
+                <FanCopy key={face.def.id} defId={face.def.id} owned={owned}>
+                  <ShippedFanCard face={face} index={index} swapped={swapped} onOpen={onOpen} onHold={onHold} onSheet={onSheet} />
+                </FanCopy>
+              )}
+              ghost={(leaving) => (
+                <FanCopy key={`leaving-${leaving.def.id}`} defId={leaving.def.id} owned={owned}>
+                  <ShippedGhost face={leaving} />
+                </FanCopy>
+              )}
+            />
+          ))
+        : null}
+      {/* R9961000: a Battlegrounds card draws the mode's default looks, so no `FanCopy` wraps it, and its click
+          opens the inspect sheet on that face, never the card game's detail view. */}
+      {battlegrounds.map((card, index) => (
+        <LandingFanSlot
+          key={index}
+          face={card}
+          id={card.id}
+          card={(swapped) => (
+            <LandingFanCard
+              key={card.id}
+              id={card.id}
+              face={card.face}
+              name={card.face.name}
+              radiant={card.radiant}
+              inspectKey={`landing-fan-battlegrounds-${card.id}`}
+              index={index}
+              swapped={swapped}
+              onHold={onHold}
+              onSheet={onSheet}
+            />
+          )}
+          ghost={(leaving) => <LeavingGhost key={`leaving-${leaving.id}`} id={leaving.id} face={leaving.face} radiant={leaving.radiant} />}
+        />
       ))}
       <div className="landing-fan-slot" aria-hidden="true">
         <div
           className="landing-fan-card landing-fan-card--back"
-          data-testid={landingFanCardTestid(hand.length)}
+          data-testid={landingFanCardTestid(count)}
           data-face="down"
         >
           {/* R9365000: this page stands outside `Gated`, so the back mounts its own ownership, around
@@ -160,19 +230,18 @@ function CardFan({
 }
 
 /** R704 keeps the outgoing card as a decorative, inert ghost for `ROTATION_SWAP_MS`. */
-function LandingFanSlot({ face, index, owned, onOpen, onHold }: {
-  face: FanFace;
-  index: number;
-  owned: CardOwnership | null;
-  onOpen: (def: CardDef) => void;
-  onHold: (held: boolean) => void;
+function LandingFanSlot<Face>({ face, id, card, ghost }: {
+  face: Face;
+  id: string;
+  card: (swapped: boolean) => ReactNode;
+  ghost: (leaving: Face) => ReactNode;
 }): ReactElement {
   // Rendering notices a new card so its ghost and replacement first paint together.
-  const [shown, setShown] = useState(face);
-  const [leaving, setLeaving] = useState<FanFace | null>(null);
-  if (shown.def.id !== face.def.id) {
-    setShown(face);
-    setLeaving(shown);
+  const [shown, setShown] = useState({ face, id });
+  const [leaving, setLeaving] = useState<Face | null>(null);
+  if (shown.id !== id) {
+    setShown({ face, id });
+    setLeaving(shown.face);
   }
   useEffect(() => {
     if (leaving === null) return undefined;
@@ -185,59 +254,61 @@ function LandingFanSlot({ face, index, owned, onOpen, onHold }: {
   }, [leaving]);
   return (
     <div className="landing-fan-slot">
-      {/* R9366000: each card's copy wraps it from above, the preview `LandingFanCard` renders included. */}
-      <FanCopy key={face.def.id} defId={face.def.id} owned={owned}>
-        <LandingFanCard def={face.def} radiant={face.radiant} index={index} swapped={leaving !== null} onOpen={onOpen} onHold={onHold} />
-      </FanCopy>
-      {leaving === null ? null : (
-        <FanCopy key={`leaving-${leaving.def.id}`} defId={leaving.def.id} owned={owned}>
-          <LeavingGhost face={leaving} />
-        </FanCopy>
-      )}
+      {card(leaving !== null)}
+      {leaving === null ? null : ghost(leaving)}
     </div>
   );
 }
 
-/** R704's outgoing card as a decorative, inert ghost; its face is built once, as the fan card's is. */
-function LeavingGhost({ face }: { face: FanFace }): ReactElement {
-  const model = useFaceModel({ defId: face.def.id, def: face.def, radiant: face.radiant });
-  const own = useOwnCopy();
-  return (
-    <div
-      className="landing-fan-card landing-fan-card--leaving"
-      data-testid={landingTestid.fanLeaving}
-      data-def-id={face.def.id}
-      data-radiant={face.radiant ? "true" : undefined}
-      aria-hidden="true"
-    >
-      <CardFace face={model} worn={own} />
-    </div>
-  );
-}
-
-/** A touch hold previews a face and holds the fan; mouse clicks still open its detail dialog. */
-function LandingFanCard({
-  def,
-  radiant,
-  index,
-  swapped,
-  onOpen,
-  onHold,
-}: {
-  def: CardDef;
-  radiant: boolean;
-  index: number;
-  swapped: boolean;
-  onOpen: (def: CardDef) => void;
-  onHold: (held: boolean) => void;
-}): ReactElement {
+/** A card of the card game's hand: a click opens its detail dialog. */
+function ShippedFanCard({ face: { def, radiant }, onOpen, ...slot }: SlotProps & { face: FanFace; onOpen: (def: CardDef) => void }): ReactElement {
   // #4511: built once per card, so hovering or swapping elsewhere never rebuilds it.
   const face = useFaceModel({ defId: def.id, def, radiant });
   const own = useOwnCopy();
-  const inspect = useInspectTrigger(
-    { key: `landing-fan-${def.id}`, face },
-    { hover: false, prefer: "above" },
+  return (
+    <LandingFanCard
+      {...slot}
+      id={def.id}
+      face={face}
+      name={readerName(def)}
+      radiant={radiant}
+      worn={own}
+      inspectKey={`landing-fan-${def.id}`}
+      onIntent={prefetchCardDetail}
+      onOpen={() => {
+        onOpen(def);
+      }}
+    />
   );
+}
+
+/** A touch hold previews a face and holds the fan; a click, Enter or Space opens the card. */
+function LandingFanCard({
+  id,
+  face,
+  name,
+  radiant,
+  worn = false,
+  index,
+  swapped,
+  inspectKey,
+  onOpen,
+  onIntent,
+  onHold,
+  onSheet,
+}: SlotProps & {
+  id: string;
+  face: FaceModel;
+  name: string;
+  radiant: boolean;
+  worn?: boolean;
+  inspectKey: string;
+  /** Absent: a click opens the inspect sheet on the face. */
+  onOpen?: () => void;
+  /** The player is about to open it. */
+  onIntent?: () => void;
+}): ReactElement {
+  const inspect = useInspectTrigger({ key: inspectKey, face }, { hover: false, prefer: "above" });
   // R704 fixes this mount's opening-deal or swap apparition.
   const [entry] = useState<"deal" | "swap">(swapped ? "swap" : "deal");
   const held = inspect.open !== null;
@@ -248,6 +319,20 @@ function LandingFanCard({
       onHold(false);
     };
   }, [held, onHold]);
+  // The sheet holds the fan by itself: its scrim and its focus both clear the pointer's and focus's hold, and a
+  // swap under it would take the card, and the sheet with it.
+  const sheet = inspect.open === "sheet";
+  useEffect(() => {
+    if (!sheet) return undefined;
+    onSheet(true);
+    return () => {
+      onSheet(false);
+    };
+  }, [sheet, onSheet]);
+  const open = (element: Element): void => {
+    if (onOpen === undefined) inspect.openSheet(element);
+    else onOpen();
+  };
   return (
     <>
       <div
@@ -255,36 +340,54 @@ function LandingFanCard({
         data-testid={landingFanCardTestid(index)}
         data-face="up"
         data-entry={entry}
-        data-def-id={def.id}
+        data-def-id={id}
         data-radiant={radiant ? "true" : undefined}
         role="button"
         tabIndex={0}
-        aria-label={t("Read {name}", { name: readerName(def) })}
+        aria-label={t("Read {name}", { name })}
         {...inspect.handlers}
         onPointerEnter={(event) => {
-          prefetchCardDetail();
+          onIntent?.();
           inspect.handlers.onPointerEnter(event);
         }}
-        onFocus={() => {
-          prefetchCardDetail();
-        }}
-        onTouchStart={() => {
-          prefetchCardDetail();
-        }}
-        onClick={() => {
-          onOpen(def);
+        onFocus={onIntent}
+        onTouchStart={onIntent}
+        onClick={(event) => {
+          open(event.currentTarget);
         }}
         onKeyDown={(event) => {
           if (event.key !== "Enter" && event.key !== " ") return;
           event.preventDefault();
-          onOpen(def);
+          open(event.currentTarget);
         }}
       >
-        <CardFace face={face} worn={own} />
+        <CardFace face={face} worn={worn} />
       </div>
       {inspect.overlay}
     </>
   );
+}
+
+/** R704's outgoing card as a decorative, inert ghost. */
+function LeavingGhost({ id, face, radiant, worn = false }: { id: string; face: FaceModel; radiant: boolean; worn?: boolean }): ReactElement {
+  return (
+    <div
+      className="landing-fan-card landing-fan-card--leaving"
+      data-testid={landingTestid.fanLeaving}
+      data-def-id={id}
+      data-radiant={radiant ? "true" : undefined}
+      aria-hidden="true"
+    >
+      <CardFace face={face} worn={worn} />
+    </div>
+  );
+}
+
+/** Its face is built once, as the fan card's is. */
+function ShippedGhost({ face: { def, radiant } }: { face: FanFace }): ReactElement {
+  const face = useFaceModel({ defId: def.id, def, radiant });
+  const own = useOwnCopy();
+  return <LeavingGhost id={def.id} face={face} radiant={radiant} worn={own} />;
 }
 
 const EMBER_COUNT = 10;
@@ -621,8 +724,6 @@ export type LandingRouteProps = {
   cosmeticsGated?: boolean;
 };
 
-const NO_FAN: readonly FanFace[] = [];
-
 export default function LandingRoute({
   random = Math.random,
   economyLive = ECONOMY_LIVE,
@@ -653,41 +754,99 @@ export default function LandingRoute({
   // for (#778): the fan is dealt once it is in.
   const engine = useEngineLoad();
   const engineReady = engine.ready;
+  // R9961000: one roll a visit, drawn only where the device has finished Battlegrounds games and the mode is not
+  // known to be off, so nobody else's deal draws from `random` differently.
+  const battlegroundsOpen = useBattlegroundsOpen();
+  const [wantsBattlegrounds] = useState(() => {
+    const games = readBattlegroundsGames();
+    return games > 0 && battlegroundsOpenNow() !== false && random() < battlegroundsShare(games, readPlayerStats().games);
+  });
+  const [bg, setBg] = useState<BgFan | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
+  // "wait" while the roll asked for Battlegrounds and its code or the server's answer is still to come.
+  const kind: Hand["kind"] | "wait" =
+    !wantsBattlegrounds || battlegroundsOpen === false || gaveUp
+      ? "cards"
+      : battlegroundsOpen === true && bg !== null
+        ? "battlegrounds"
+        : "wait";
   // #4511: the deal samples the raw pool, checking only the cards it draws, not every card's faces.
-  const deal = (): readonly FanFace[] => {
+  const deal = (): Hand | null => {
+    if (!engineReady || kind === "wait") return null;
+    if (kind === "battlegrounds" && bg !== null) return { kind, faces: bg.dealBgFan(random) };
     const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
-    return readPlayerStats().games >= ROTATION_MIN_GAMES
-      ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
-      : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords);
+    return {
+      kind: "cards",
+      faces:
+        readPlayerStats().games >= ROTATION_MIN_GAMES
+          ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
+          : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
+    };
   };
-  const [dealt, setHand] = useState<readonly FanFace[] | null>(() => (engineReady ? deal() : null));
-  if (dealt === null && engineReady) setHand(deal());
-  const hand = dealt ?? NO_FAN;
-  const fanDealt = dealt !== null;
+  const [hand, setHand] = useState<Hand | null>(deal);
+  // The mode closing under a Battlegrounds hand deals the card game's in its place.
+  const redeal = hand === null ? engineReady && kind !== "wait" : hand.kind === "battlegrounds" && kind === "cards";
+  if (redeal) setHand(deal());
+  const fanDealt = hand !== null;
   const [open, setOpen] = useState<CardDef | null>(null);
   const [held, setHeld] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const nextSlot = useRef(0);
+
+  // R9961000: the one place Battlegrounds' code is asked for. A signed-out visitor's page has not heard whether the
+  // mode is open, so it asks; a failed download or read, or a no, leaves the card game's hand.
+  useEffect(() => {
+    if (!wantsBattlegrounds) return undefined;
+    const request = new AbortController();
+    import("../battlegrounds/landingFan.ts")
+      .then(async (module) => {
+        if (request.signal.aborted) return;
+        setBg(module);
+        await module.askUnlessKnown(request.signal);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setGaveUp(true);
+      });
+    return () => {
+      request.abort();
+    };
+  }, [wantsBattlegrounds]);
+  const waiting = kind === "wait";
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const timer = window.setTimeout(() => {
+      setGaveUp(true);
+    }, BATTLEGROUNDS_FAN_WAIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [waiting]);
 
   // R639/R704 rotate left to right, but never while read, hidden, or under reduced motion.
   useEffect(() => {
-    if (motion === "reduced" || open !== null || held || !fanDealt) return undefined;
+    if (motion === "reduced" || open !== null || sheetOpen || held || !fanDealt) return undefined;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
       const at = nextSlot.current;
       nextSlot.current += 1;
       const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
-      setHand((current) =>
-        current === null
-          ? current
-          : fullPool
-          ? rotateFan(current, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
-          : rotateFan(current, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
-      );
+      setHand((current) => {
+        if (current === null) return current;
+        if (current.kind === "battlegrounds") {
+          return bg === null ? current : { kind: current.kind, faces: bg.rotateBgFan(current.faces, at, random) };
+        }
+        return {
+          kind: current.kind,
+          faces: fullPool
+            ? rotateFan(current.faces, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
+            : rotateFan(current.faces, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
+        };
+      });
     }, ROTATION_INTERVAL_MS);
     return () => {
       window.clearInterval(timer);
     };
-  }, [fullPool, fullArt, motion, open, held, random, fanDealt, owned, holdsAccount]);
+  }, [fullPool, fullArt, motion, open, sheetOpen, held, random, fanDealt, owned, holdsAccount, bg]);
 
   return (
     <div
@@ -730,8 +889,10 @@ export default function LandingRoute({
           ) : (
             <CardFan
               hand={hand}
+              bg={bg}
               onOpen={setOpen}
               onHold={setHeld}
+              onSheet={setSheetOpen}
               backToken={activeToken}
               cosmeticsGated={cosmeticsGated}
               owned={owned}

@@ -577,11 +577,19 @@ func Parse(raw any) *Pool {
 		configError("%s: balance must be true or false", ProvidersPath)
 	}
 	// A subscription `lanes_by_cap` matches has its lanes from the rule (#2748): the most it may hold
-	// is the rule's `high`; one that names its own `lanes` is refused, since nothing would read them.
+	// is the rule's `high`, or its `top`'s for an account that names (#9822); one that names its own `lanes` is refused, since nothing would read them.
 	rule := lanesByCap(obj.Get("lanes_by_cap"), ProvidersPath+".lanes_by_cap")
 	if rule != nil {
 		listed, _ := mapping(obj.Get("providers"))
 		ruled := pyjson.New()
+		if rule.Top != nil {
+			for _, id := range rule.Top.Accounts {
+				if p, ok := providers.Get(id).(*Provider); !ok || !rule.Matches(p) {
+					configError("%s: lanes_by_cap.top.accounts: %s is no %s subscription", ProvidersPath,
+						py.Repr(id), rule.CLI)
+				}
+			}
+		}
 		providers.Items(func(k string, v any) bool {
 			p := v.(*Provider)
 			if rule.Matches(p) {
@@ -590,7 +598,7 @@ func Parse(raw any) *Pool {
 						"subscription; take its lanes out", ProvidersPath, k, rule.CLI)
 				}
 				c := *p
-				c.Lanes = rule.High
+				c.Lanes = rule.Most(p)
 				p = &c
 			}
 			ruled.Set(k, p)

@@ -9,8 +9,8 @@ use super::rules::{Stream, Table};
 use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
     BgAction, BgDamageParts, BgEffect, BgEntry, BgFightView, BgFile, BgFilter, BgFoe, BgHeld, BgHeroLeft,
-    BgOutcome, BgPace, BgPair, BgPhase, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWho, bg_all_ready,
-    bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
+    BgOutcome, BgPace, BgPair, BgPhase, BgResult, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWho,
+    bg_all_ready, bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HERO_HEALTH, BG_HERO_OPTIONS,
@@ -352,11 +352,151 @@ fn r9249006_everyone_meets_everyone_before_anyone_twice() {
     }
 }
 
-/// Some rematch is forced now and then (six alive whose last three rounds leave two threes), so the window is held
-/// to a share and the last round's opponent is never met again.
+/// A ghost fight is not meeting its player (SPEC §18.9): a seat whose only history against B is fighting B's
+/// ghost copy still owes B a real meeting, so B stays due as its ghost template.
+#[test]
+fn r9249006_ghost_template_ignores_ghost_fights() {
+    let mut lobby = Lobby::new("ghost-template", 5);
+    // What round 1's combats append to each seat: its real foe, or for the seat meeting a copy, that ghost.
+    // (The template lends its warband and fights its own normal bout too.)
+    let mut coming = [(0, false); 5];
+    for pair in &lobby.state.pairs {
+        if pair.ghost {
+            coming[pair.a] = (pair.b, true);
+        } else {
+            coming[pair.a] = (pair.b, false);
+            coming[pair.b] = (pair.a, false);
+        }
+    }
+    let real = |other: usize| BgResult {
+        foe: BgFoe {
+            seat: other,
+            ghost: false,
+        },
+        ..BgResult::default()
+    };
+    let ghosted = |other: usize| BgResult {
+        foe: BgFoe {
+            seat: other,
+            ghost: true,
+        },
+        ..BgResult::default()
+    };
+    // Bury B behind a ghost fight: real meetings with everyone else, plus a ghost of B. Under the old
+    // predicate the ghost counts and an earlier real meeting stays due instead; under the fix B is the only
+    // unmet seat either way, so no draw is left to the seed.
+    let mut template_of = [0; 5];
+    for seat in 0..5 {
+        let (foe, ghost) = coming[seat];
+        let rest: Vec<usize> = (0..5).filter(|other| *other != seat && *other != foe).collect();
+        template_of[seat] = rest[0];
+        let mut planted = vec![real(rest[1]), real(rest[2]), ghosted(rest[0])];
+        if ghost {
+            planted.insert(2, real(foe));
+        }
+        lobby.seat_mut(seat).results = planted;
+    }
+    lobby.next_shop();
+    let ghosts: Vec<BgPair> = lobby
+        .state
+        .pairs
+        .iter()
+        .filter(|pair| pair.ghost)
+        .copied()
+        .collect();
+    assert_eq!(ghosts.len(), 1);
+    assert_eq!(ghosts[0].b, template_of[ghosts[0].a]);
+}
+
+/// BG10's window: how many of its last opponents a seat is kept from with `alive` left.
+fn rematch_window(alive: usize) -> usize {
+    match alive {
+        0..=2 => 0,
+        3 => 1,
+        4 => 2,
+        _ => 3,
+    }
+}
+
+/// Whether `seat` may be drawn against `foe`, or against the ghost for `None`: not one of its last opponents, and no
+/// ghost twice running. A ghost is a warband's copy, so to fight one is not to have met its player.
+fn is_fresh(lobby: &Lobby, window: usize, seat: usize, foe: Option<usize>) -> bool {
+    let past = &lobby.seat(seat).results;
+    match foe {
+        None => past.last().is_none_or(|result| !result.foe.ghost),
+        Some(foe) => past[past.len().saturating_sub(window)..]
+            .iter()
+            .all(|result| result.foe.ghost || result.foe.seat != foe),
+    }
+}
+
+/// Whether any pairing of the seats alive is fresh throughout, the ghost making them even. It asks every set of them,
+/// the smaller first, and shares nothing with the search the draw does, which it is there to check.
+fn a_fresh_pairing_exists(lobby: &Lobby) -> bool {
+    let mut sides: Vec<Option<usize>> = (0..lobby.state.seats.len())
+        .filter(|seat| lobby.seat(*seat).alive())
+        .map(Some)
+        .collect();
+    let window = rematch_window(sides.len());
+    if sides.len() % 2 == 1 {
+        sides.push(None);
+    }
+    let mut paired = vec![false; 1 << sides.len()];
+    paired[0] = true;
+    for set in 1..paired.len() {
+        paired[set] = (0..sides.len()).any(|a| {
+            (a + 1..sides.len()).any(|b| {
+                let pair = 1 << a | 1 << b;
+                set & pair == pair
+                    && paired[set ^ pair]
+                    && sides[a].is_some_and(|seat| is_fresh(lobby, window, seat, sides[b]))
+            })
+        });
+    }
+    paired[paired.len() - 1]
+}
+
+/// Holds the round's pairs to BG10's "while that is possible", and says whether it was.
+fn assert_fresh_if_possible(lobby: &Lobby) -> bool {
+    let window = rematch_window(lobby.state.seats.iter().filter(|own| own.alive()).count());
+    let possible = a_fresh_pairing_exists(lobby);
+    let fresh = lobby
+        .state
+        .pairs
+        .iter()
+        .all(|pair| is_fresh(lobby, window, pair.a, (!pair.ghost).then_some(pair.b)));
+    assert_eq!(
+        fresh, possible,
+        "round {}: {:?}",
+        lobby.state.round, lobby.state.pairs
+    );
+    possible
+}
+
+#[test]
+fn r9249006_no_rematch_is_drawn_while_a_pairing_without_one_exists() {
+    let mut rounds = 0;
+    for game in 0..16 {
+        let mut lobby = botted(&format!("fresh-{game}"), 5 + game % 4);
+        let mut drawn = 0;
+        while lobby.bot_step() {
+            let round = lobby.state.round;
+            let out = lobby.state.seats.iter().any(|own| !own.alive());
+            if lobby.state.phase == BgPhase::Shop && round > drawn && out {
+                drawn = round;
+                assert_fresh_if_possible(&lobby);
+                rounds += 1;
+            }
+        }
+    }
+    assert!(rounds > 50, "only {rounds} rounds with somebody out");
+}
+
+/// Some rematch is forced now and then (six alive whose last three rounds leave two threes). Then it is not the last
+/// round's opponent, and it stays rare.
 #[test]
 fn r9249006_a_past_opponent_and_a_ghost_are_avoided_while_they_can_be() {
-    let (mut pairs, mut again) = (0, 0);
+    let (mut pairs, mut again, mut forced) = (0, 0, 0);
     for seed in 0..12 {
         let mut lobby = Lobby::new(&format!("rematch-{seed}"), 8);
         for own in &mut lobby.state.seats {
@@ -372,11 +512,8 @@ fn r9249006_a_past_opponent_and_a_ghost_are_avoided_while_they_can_be() {
             lobby.act(out, BgAction::Concede);
             for _ in 0..4 {
                 lobby.next_shop();
-                let window = match alive {
-                    3 => 1,
-                    4 => 2,
-                    _ => 3,
-                };
+                let window = rematch_window(alive);
+                forced += usize::from(!assert_fresh_if_possible(&lobby));
                 assert_eq!(lobby.state.pairs.len(), alive.div_ceil(2));
                 assert_eq!(
                     lobby.state.pairs.iter().filter(|pair| pair.ghost).count(),
@@ -400,6 +537,10 @@ fn r9249006_a_past_opponent_and_a_ghost_are_avoided_while_they_can_be() {
             }
         }
     }
+    assert!(
+        forced > 0,
+        "no rematch was ever forced, so nothing shows it is told apart"
+    );
     assert!(
         again * 20 < pairs,
         "{again} of {pairs} pairs met inside the window"

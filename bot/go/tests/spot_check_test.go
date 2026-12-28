@@ -241,6 +241,10 @@ func TestSpotCheck_TheRealProbeLetsTheReviewOfAClosedMergedPullRequestRun(t *tes
 	assertEqual(t, []any{result.Get("status"), result.Get("verdict"), result.Get("reviewed_sha")},
 		[]any{"reviewed", "approve", sha}, result.Get("reason"))
 	assertEqual(t, len(r.Calls), 1)
+	// It measures the reviews, so it keeps its own effort whatever theirs is (#9822).
+	assertEqual(t, []string{h.cfg.Pool.Get(planned.Str("provider")).ReviewEffort, r.Calls[0].Effort},
+		[]string{"medium", config.SpotCheckEffort})
+	assertEqual(t, config.SpotCheckEffort, "high")
 	entry := spotCheckEntry(t, h)
 	assertEqual(t, []any{entry.Get("status"), entry.Get("verdict"), entry.Get("tries")}, []any{"done", "clean", 0})
 }

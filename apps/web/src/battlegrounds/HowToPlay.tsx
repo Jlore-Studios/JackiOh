@@ -40,7 +40,12 @@ export default function HowToPlay(): ReactElement {
             })}
           </p>
         </Part>
+        <Part id="heroes" title={t("Heroes")}>
+          <p>{t("You start with {health} Health and your hero's Armor. Damage takes the Armor first.", { health: number(rules.heroHealth) })}</p>
+          <p>{t("Each hero has a power. Some work by themselves. The others you use in the shop, once a round unless the power says otherwise.")}</p>
+        </Part>
         <Part id="shop" title={t("The shop")}>
+          <p>{t("Each shop has Units, one Tavern Spell and one backrow card, of your tavern's tier or lower. A Tavern Spell you've bought is free to cast.")}</p>
           <p>
             {t("You get more gold each round, from {start} up to {most}. Gold you don't spend is lost.", {
               start: number(rules.goldStart),
@@ -48,7 +53,7 @@ export default function HowToPlay(): ReactElement {
             })}
           </p>
           <p>
-            {t("Most Units cost {price} gold and sell for {sale}. A refresh costs {refresh} and shows you new cards. Freeze keeps the shop for the next round.", {
+            {t("Most Units cost {price} gold and sell for {sale}. A refresh costs {refresh} and shows you new cards. Freeze is free and keeps the shop for the next round.", {
               price: formatNumber(rules.unitPrice),
               sale: formatNumber(rules.sellPrice),
               refresh: formatNumber(rules.refreshPrice),
@@ -67,9 +72,10 @@ export default function HowToPlay(): ReactElement {
         </Part>
         <Part id="backrow" title={t("The backrow")}>
           <p>
-            {t("Traps and Field Spells go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
+            {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
           </p>
-          <p>{t("A Trap lasts for one fight, even if nothing sets it off. A Field Spell stays until you replace it.")}</p>
+          <p>{t("A Trap lasts for one fight, even if nothing sets it off. A Field Spell or a Field Trap stays until you replace it.")}</p>
+          <p>{t("Your opponent can't see what a Trap or a Field Trap is until something sets it off.")}</p>
         </Part>
         <Part id="augments" title={t("Augments")}>
           <p>
@@ -91,7 +97,13 @@ export default function HowToPlay(): ReactElement {
               pieces: number(rules.starshipPieces),
             })}
           </p>
+          <p>{t("With an odd number of players left, one of you fights a ghost: a copy of a warband. It can hurt you, but you can't hurt it.")}</p>
           <p>{t("Your Units are back for the next round, whatever happened in the fight.")}</p>
+        </Part>
+        <Part id="ranked" title={t("Ranked games")}>
+          <p>{t("Your rating goes by your place: it's a win over everyone who goes out before you and a loss to everyone who outlasts you.")}</p>
+          <p>{t("Every place pays Jlore, and the top {places} pay more, up to the daily limit. You get XP for the rounds you play.", { places: number(rules.topPlaces) })}</p>
+          <p>{t("A custom lobby doesn't change your rating and pays no Jlore or XP.")}</p>
         </Part>
       </div>
     </div>

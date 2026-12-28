@@ -12,7 +12,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { COUNTRY_PATH } from "../../web/src/net/countryPath.ts";
 import { ALERT_WINDOW_MS } from "./alertConstants.ts";
 import { canTell, tell } from "./alerts.ts";
-import { Activity, CLOUDFLARE_SOCKETS, activityCause, track, type SocketRuntime } from "./activity.ts";
+import { Activity, CLOUDFLARE_SOCKETS, activityCause, isPersonCause, track, type ActivityCause, type SocketRuntime } from "./activity.ts";
 import { countryAnswer } from "./country.ts";
 import { ROBLOX_PROFILE_PATH, answersRobloxProfile, robloxProfile } from "./roblox.ts";
 import {
@@ -90,7 +90,7 @@ export const SUMMARY_TIMEOUT_MS = 10_000;
 /** #6022: the kept wakes. */
 export const WAKES_KEY = "jackioh:server.wakes";
 
-/** #6022: the library's private idle deadline and in-flight count (0.3.7); null if renamed. */
+/** #6022: the library's private idle deadline and in-flight count (0.3.7), read and never written; null if renamed. */
 interface LibraryClock {
   sleepAfterMs?: unknown;
   inflightRequests?: unknown;
@@ -144,7 +144,13 @@ export class Server extends Container<Env> {
   private toldAt = Number.NEGATIVE_INFINITY;
   private toldAtLoad: Promise<void> | undefined;
   /** #6002: what is open with the container, by cause. */
-  private readonly activity = new Activity();
+  private readonly activity = new Activity(undefined, undefined, (cause) => {
+    // #9919: past the override's skip, which reads what is still open: the refresh alone.
+    super.renewActivityTimeout();
+    this.activity.renewed(cause);
+  });
+  /** #9892: a `fetch` call's explicit cause, read by `containerFetch` when the library forwards the same request. */
+  private readonly fetchCauses = new WeakMap<Request, ActivityCause>();
   /** #6002: a test hands in a fake pair. */
   protected sockets: SocketRuntime = CLOUDFLARE_SOCKETS;
 
@@ -263,14 +269,15 @@ export class Server extends Container<Env> {
    * to a reader, so the body is always ended here: read by `take`, else cancelled. `take` returns what the
    * caller keeps. index.test.ts fails on a `containerFetch(` or a `this.fetch(` anywhere else.
    */
-  private async ask<T>(to: Ask, take: (answer: Response) => T | Promise<T>): Promise<T> {
+  private async ask<T>(to: Ask, take: (answer: Response) => T | Promise<T>, cause?: ActivityCause): Promise<T> {
     const answer =
       "request" in to
-        ? await this.fetch(to.request)
+        ? await this.fetch(to.request, cause)
         : await this.containerFetch(
             `http://container${to.path}`,
             { signal: AbortSignal.timeout(to.timeoutMs) },
             SERVER_PORT,
+            cause,
           );
     try {
       return await take(answer);
@@ -284,6 +291,7 @@ export class Server extends Container<Env> {
     requestOrUrl: Request | string | URL,
     portOrInit?: number | RequestInit,
     portParam?: number,
+    cause?: ActivityCause,
   ): Promise<Response> {
     const url = requestOrUrl instanceof Request ? requestOrUrl.url : String(requestOrUrl);
     const signal =
@@ -292,7 +300,11 @@ export class Server extends Container<Env> {
         : typeof portOrInit === "object"
           ? (portOrInit.signal ?? null)
           : null;
-    const id = this.activity.begin(activityCause(new URL(url).pathname));
+    // #9892: the Worker's own refresh arrives with its cause through `fetch`'s map; an explicit cause
+    // wins, else inbound derivation stands.
+    const explicit = cause ?? (requestOrUrl instanceof Request ? this.fetchCauses.get(requestOrUrl) : undefined);
+    if (requestOrUrl instanceof Request) this.fetchCauses.delete(requestOrUrl);
+    const id = this.activity.begin(explicit ?? activityCause(new URL(url).pathname));
     let answer: Response;
     try {
       answer = await super.containerFetch(requestOrUrl, portOrInit, portParam);
@@ -303,8 +315,14 @@ export class Server extends Container<Env> {
     return track(this.activity, id, signal, answer, this.sockets);
   }
 
-  /** #6002: each renewal names its cause. */
+  /**
+   * #6002: each renewal names its cause. #9919: the Worker's own refresh leaves the idle deadline where it was.
+   * One already run out (or unreadable) is renewed all the same: the library's alarm renews while anything is in
+   * flight and next wakes at the deadline, so a past one would fire it over and over until the refresh ends.
+   */
   override renewActivityTimeout(): void {
+    const deadline = finiteOrNull((this as unknown as LibraryClock).sleepAfterMs);
+    if (this.activity.onlyRefresh() && deadline !== null && deadline > Date.now()) return;
     super.renewActivityTimeout();
     this.activity.renewed();
   }
@@ -364,24 +382,33 @@ export class Server extends Container<Env> {
    * #6005, R6005000: the answer only if the container runs; never wakes it. #6076: read to its end here, so
    * the library's count is back whatever the Worker keeps of it.
    */
-  async fetchIfAwake(request: Request): Promise<Response | undefined> {
+  async fetchIfAwake(request: Request, cause?: ActivityCause): Promise<Response | undefined> {
     if (!this.ctx.container?.running) return undefined;
-    return this.ask({ request }, async (answer) => {
-      const bytes = await answer.arrayBuffer();
-      return new Response(bytes.byteLength === 0 ? null : bytes, answer);
-    });
+    return this.ask(
+      { request },
+      async (answer) => {
+        const bytes = await answer.arrayBuffer();
+        return new Response(bytes.byteLength === 0 ? null : bytes, answer);
+      },
+      cause,
+    );
   }
 
-  override async fetch(request: Request): Promise<Response> {
-    this.lastRequestAt = Date.now();
+  override async fetch(request: Request, cause?: ActivityCause): Promise<Response> {
+    // #9892: only a person's visit stamps the last request; inbound derivation stands when absent.
+    const resolved = cause ?? activityCause(new URL(request.url).pathname);
+    if (isPersonCause(resolved)) this.lastRequestAt = Date.now();
     // #8166: held before the first await, so the sweep does not stop the container under it.
-    const waiting = this.activity.pending(activityCause(new URL(request.url).pathname));
+    // `pending` itself holds nothing for a non-person cause.
+    if (cause !== undefined) this.fetchCauses.set(request, cause);
+    const waiting = this.activity.pending(resolved);
     try {
       await this.ensureImageChecked();
       await this.awaitStart(request.signal);
       return await super.fetch(request);
     } finally {
       this.activity.settled(waiting);
+      this.fetchCauses.delete(request);
     }
   }
 
@@ -587,7 +614,12 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   // R9600000: the visitor's country, from the Worker alone.
   if (pathname === COUNTRY_PATH) return countryAnswer(request);
   // R9324004: no server route either, and wakes nothing.
-  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) return robloxProfile(request, env);
+  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) {
+    const answered = robloxProfile(request, env);
+    // A caller who hangs up would otherwise stop it before its refusal counts, or its place is given back.
+    ctx.waitUntil(answered);
+    return answered;
+  }
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
   if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))
     return notFound();
@@ -602,7 +634,10 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
       (promise) => {
         ctx.waitUntil(promise);
       },
-      { commit: env.DEPLOYED_COMMIT, loadIfAwake: () => server(env).fetchIfAwake(forServer(request)) },
+      {
+        commit: env.DEPLOYED_COMMIT,
+        loadIfAwake: (cause) => server(env).fetchIfAwake(forServer(request), cause),
+      },
     );
   }
   return server(env).fetch(forServer(request));

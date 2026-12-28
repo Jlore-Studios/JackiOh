@@ -474,6 +474,8 @@ pub const POOL_MIN_CONNECTIONS: u32 = 2;
 /// How often `pg::heartbeat` pings the warm connections: under `POOL_PING_AFTER_IDLE_MS`, so none is pinged
 /// at checkout, and under the idle timeout, which never retires one.
 pub const POOL_HEARTBEAT_MS: i64 = 4_000;
+/// The pings whose median `pg::round_trip` answers, odd so one of them is it.
+pub const POOL_ROUND_TRIP_PINGS: usize = 9;
 const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_FLOOR);
 const _: () = assert!(POOL_MAX_FLOOR <= POOL_MAX_DEFAULT && POOL_MAX_DEFAULT <= POOL_MAX_CEILING);
 
@@ -1550,6 +1552,8 @@ pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
 pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
 /// R9833000: the spans, in days, over which the summary counts the people last seen.
 pub const DASHBOARD_SEEN_DAYS: [i64; 3] = [1, 7, 30];
+/// R9898000: the most accounts the summary lists.
+pub const DASHBOARD_ACCOUNTS_MAX: i64 = 200;
 /// R6026000: the percentile each time figure's middle is, by nearest rank.
 pub const ADMIN_DAILY_MEDIAN_PERCENT: i64 = 50;
 /// R6026000: the percentile each time figure's high end is, by nearest rank.

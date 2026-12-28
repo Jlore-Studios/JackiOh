@@ -221,7 +221,18 @@ fn bg5_bg6_every_backrow_card_and_spell_is_the_catalogs() {
             "{}",
             card.id
         );
-        assert!((1..=BG_TIER_MAX).contains(&card.tier) && card.price > 0 && !card.text.is_empty());
+        assert!((1..=BG_TIER_MAX).contains(&card.tier) && !card.text.is_empty());
+        // BG5's prices, as the plan says them.
+        let prices = match card.kind {
+            BgBackrowKind::Trap => 1..=3,
+            BgBackrowKind::FieldTrap | BgBackrowKind::FieldSpell => 2..=7,
+        };
+        assert!(
+            prices.contains(&card.price),
+            "{} for {} gold",
+            card.id,
+            card.price
+        );
     }
     for spell in content.spells.values() {
         assert_eq!(catalog[&spell.def].type_, CardType::Spell, "{}", spell.id);

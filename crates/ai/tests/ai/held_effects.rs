@@ -134,6 +134,22 @@ fn first_plays(state: &GameState) -> Vec<Option<String>> {
         .collect()
 }
 
+/// Every decision of the AI's turn from `state`, played until it ends the turn itself.
+fn whole_turn(state: &GameState, cursor: u32) -> Vec<ActionBody> {
+    let mut options = AiOptions::new(create_rng("ai-held-effects", cursor));
+    let turn = play_ai_turn(state, AI, &mut options);
+    let decisions: Vec<_> = turn
+        .decisions
+        .into_iter()
+        .map(|decision| decision.action)
+        .collect();
+    assert!(
+        matches!(decisions.last(), Some(ActionBody::EndTurn)) && turn.state.active == HUMAN,
+        "the turn is played out, cursor {cursor}: {decisions:?}"
+    );
+    decisions
+}
+
 #[test]
 fn r9020000_a_held_effect_is_worth_more_over_ten_turns_than_over_one() {
     for card in [SUBSCRIPTION, LOBBYING, CONTRACT] {
@@ -510,20 +526,29 @@ fn r9127000_hard_plays_radiant_forever_war_over_a_rival_on_an_early_quiet_board(
     }
 }
 
-/// Listed in `AI_HELD_EFFECT_CARDS` it once lost this board to its own exile (issue #9852).
+/// What Hard does, not what it should (issue #9899): its first decision is an attack, and once all three
+/// 8/8s have attacked it exiles them with the card. `A` is an attack, `P` that play, `.` anything else.
 #[test]
-fn r9127000_hard_keeps_no_turning_back_over_a_winning_board() {
+fn r9127000_hard_casts_no_turning_back_over_a_winning_board_only_after_attacking() {
     let own = json!([EIGHT, EIGHT, EIGHT]);
     for radiant in [false, true] {
         let s = board(face(VOYAGE, radiant), 10, &own, &json!([TWO]));
-        let castable = legal_actions(s.state(), AI)
-            .iter()
-            .any(|action| matches!(action, ActionBody::Play { .. }));
-        assert!(castable, "setup: it can be cast, Radiant: {radiant}");
-        assert_eq!(
-            first_plays(s.state()),
-            vec![None; CURSORS as usize],
-            "Radiant: {radiant}"
+        let voyage = s.card(VOYAGE).id.clone();
+        let turns: Vec<String> = (0..CURSORS)
+            .map(|cursor| {
+                whole_turn(s.state(), cursor)
+                    .iter()
+                    .map(|action| match action {
+                        ActionBody::Attack { .. } => 'A',
+                        ActionBody::Play { instance_id, .. } if *instance_id == voyage => 'P',
+                        _ => '.',
+                    })
+                    .collect()
+            })
+            .collect();
+        assert!(
+            turns.iter().all(|turn| turn.starts_with("AAAP")),
+            "all three attack, then it is cast, Radiant: {radiant}: {turns:?}"
         );
     }
 }

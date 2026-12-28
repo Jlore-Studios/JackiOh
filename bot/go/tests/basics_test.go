@@ -34,8 +34,8 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	assertEqual(t, cfg.Repo, "jgoetzmann/JackiOh")
 	first := cfg.Pool.Get("claude-1")
 	assertEqual(t, []string{first.ID, first.CLI, first.Model, first.Effort, first.Secret},
-		[]string{"claude-1", "claude", "opus", "xhigh", "CLAUDE_CODE_OAUTH_TOKEN"})
-	// Plans at xhigh, builds at high (#5841).
+		[]string{"claude-1", "claude", "opus", "high", "CLAUDE_CODE_OAUTH_TOKEN"})
+	// Surveys and plans at high, builds at medium (#8718, #9822).
 	assertEqual(t, first.BuildEffort, "medium")
 	assertEqual(t, []string{first.Schedule.Start, first.Schedule.End}, []string{"21:00", "07:00"})
 	assertEqual(t, first.OffHours, pyjson.New("five_hour", 0.4)) // and outside, up to 40%
@@ -51,7 +51,7 @@ func TestBasics_CommittedConfigLoads(t *testing.T) {
 	firstCaps := cfg.Pool.Get("claude-1")
 	assertEqual(t, firstCaps.Limits.Stops(), pyjson.New("five_hour", 1.0)) // no weekly cap
 	assertIn(t, "plan", cfg.MaxTurns)
-	assertEqual(t, [2]int{cfg.Pool.MaxParallel, cfg.Pool.MachineParallel}, [2]int{16, 6})
+	assertEqual(t, [2]int{cfg.Pool.MaxParallel, cfg.Pool.MachineParallel}, [2]int{20, 6})
 	assertIn(t, ".github/", cfg.ForbiddenPaths)
 	assertIn(t, "bot/", cfg.ForbiddenPaths)
 	assertIn(t, ".harness/", cfg.ForbiddenPaths)

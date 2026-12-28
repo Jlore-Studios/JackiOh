@@ -746,6 +746,40 @@ async fn r8358001_a_refused_answer_records_no_next_puzzle() {
     assert_eq!(stored(&app, id_of(&state)).await.puzzles, dealt);
 }
 
+/// #9854: one solo Rush start deals from a single narrowed read. `rush.candidatesNear` runs once
+/// and the full-pool `rush.candidates` never: 8 calls in 4 transactions (the caller lookup, the
+/// router's presence touch with its consent read, the pick's narrowed read and puzzle fetch, the
+/// start's profile lock, open-run check and insert). Reading the whole pool instead moves the
+/// narrowed call to `rush.candidates` and fails the pins below, as would a second serve-check retry; a
+/// change that needs a genuinely new read here updates the numbers with a line saying why.
+const SOLO_RUSH_START_CALLS: usize = 8;
+const SOLO_RUSH_START_BEGINS: usize = 4;
+
+#[tokio::test]
+async fn pins_a_solo_rush_pick_to_one_narrowed_read() {
+    let (app, who) = solver(4).await;
+    fake_lock(&app).await.take_counts();
+    let state = start(&app, &who, "easy").await;
+    assert!(state["puzzle"]["id"].is_string(), "{state}");
+    let (calls, begins) = fake_lock(&app).await.take_counts();
+    assert_eq!(
+        calls.values().sum::<usize>(),
+        SOLO_RUSH_START_CALLS,
+        "store calls of one solo Rush start: {calls:?}"
+    );
+    assert_eq!(begins, SOLO_RUSH_START_BEGINS, "transactions of one solo Rush start");
+    assert_eq!(
+        calls.get("rush.candidatesNear").copied().unwrap_or(0),
+        1,
+        "the pick reads the narrowed pool once: {calls:?}"
+    );
+    assert_eq!(
+        calls.get("rush.candidates").copied().unwrap_or(0),
+        0,
+        "the pick never reads the full pool: {calls:?}"
+    );
+}
+
 #[tokio::test]
 async fn r8358001_an_answer_judged_past_the_deadline_records_no_next_puzzle() {
     let (app, who) = solver(6).await;
