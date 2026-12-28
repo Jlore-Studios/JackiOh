@@ -9251,8 +9251,8 @@ stinkyscapeplus-081: # Doomsayer
     startOfTurn: Today is the day!
   zh:
     name: 末日预言者
-    base: 回合开始时：放逐你的整个场面，并将一张随机终点牌置入你的手牌。
-    radiant: 回合开始时：放逐你的整个场面，并将一张随机光辉终点牌置入你的手牌。
+    base: 回合开始时：放逐你的整个场面，并将一张随机终点牌置入你的手牌。其法力值消耗为({setCost})。
+    radiant: 回合开始时：放逐你的整个场面，并将一张随机光辉终点牌置入你的手牌。其法力值消耗为({setCost})。
 stinkyscapeplus-082: # Endless Expedition
   flavour: Pack light. Pack very light. Actually, pack nothing.
   voice:
