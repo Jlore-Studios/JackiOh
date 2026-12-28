@@ -44459,6 +44459,13 @@
     "9976": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T15:59:10Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: it adds six routing entries to e2e/scripts/spec-map.json and one web test, with no engine, AI, cross-crate design or migration change, in two files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
