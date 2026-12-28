@@ -69217,42 +69217,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-19T07:01:28Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8371,
-        "head": "5867f392e33927153705415e93dc1dc226a9b813",
-        "issue": 8350,
-        "merged_at": "2026-12-19T06:53:41Z",
-        "n": 1265,
-        "pr": 8369,
-        "queued_at": "2026-12-19T06:53:41Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50456905118",
-        "sha": "0b5b954fcb670b25b53ef286fd4f3ba24a6fc7fc",
-        "started_at": "2026-12-19T06:55:02Z",
-        "status": "done",
-        "title": "Patch: rename Infinite Assault to The Tower, with a version picker and a climbing-the-tower graphic",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -72735,7 +72699,9 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-28T18:00:37Z",
         "every": 5,
+        "findings": 0,
         "head": "b104741f71598432cf9f87361358ce1ed290bb8e",
         "issue": 9942,
         "merged_at": "2026-12-28T17:45:47Z",
@@ -72748,12 +72714,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:b9777bea-1798480318",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52351927893",
         "sha": "6e1f0f3292cf54a9290c5cd2075e02dc01d8a3af",
         "started_at": "2026-12-28T17:52:30Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: every Battlegrounds Unit of the same name fuses into a Radiant copy, and Duplicating Felinors is Tier 2",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1766
