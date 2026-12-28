@@ -43534,7 +43534,9 @@
         "tier": "medium",
         "why": "none of the five hard lines holds: one web test helper, not engine rules, AI, cross-crate design, a migration, or ~40 files"
       },
+      "failures": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-1",
       "owner_since": "2026-12-28T14:25:21Z",
@@ -43544,12 +43546,16 @@
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-1",
       "planned_tier": "medium",
+      "pr": 9938,
       "provider": "muse-1",
+      "question": "",
+      "round_tier": "medium",
       "run_id": "52314825778",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T14:25:21Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "9930": {
       "action": "build",
