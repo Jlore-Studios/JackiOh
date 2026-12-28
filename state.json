@@ -60488,41 +60488,6 @@
         "approver": {
           "family": "claude",
           "model": "sonnet",
-          "provider": "claude-6",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T02:08:18Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c4e8fdf31dea5d42cecdcad1c96086a8aef47ae7",
-        "issue": 8159,
-        "merged_at": "2026-12-18T02:01:23Z",
-        "n": 1195,
-        "pr": 8169,
-        "queued_at": "2026-12-18T02:01:23Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50206501967",
-        "sha": "8ff5060571948f7e3e270261330c4e9850e17fcb",
-        "started_at": "2026-12-18T02:05:14Z",
-        "status": "done",
-        "title": "Patch: the lobby Copy link button names a share or copy that failed",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "sonnet",
           "provider": "claude-7",
           "tier": "medium"
         },
@@ -64004,7 +63969,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T03:07:13Z",
         "every": 5,
+        "findings": 0,
         "head": "3590c38fac3f36bc53707ea831009748936b885e",
         "issue": 9757,
         "merged_at": "2026-12-28T02:51:39Z",
@@ -64017,12 +63984,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:72484035-1798426883",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52213794988",
         "sha": "ae7b3e1007036618b32e88975a75b178897d0f21",
         "started_at": "2026-12-28T03:01:58Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a bot is no longer suspended for its account's shared request limit while inside its own",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1695
