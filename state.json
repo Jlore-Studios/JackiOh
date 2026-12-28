@@ -67209,6 +67209,10 @@
       "9862": {
         "at": "2026-12-28T09:51:10Z",
         "why": "Confirmed both send paths overwrite any settled error with NOT_CONNECTED_ERROR (gameSocket.ts:251, net.ts:1247) while refused and elsewhere keep the stale legal list, so keeping settled refusal and seat-taken states is sound."
+      },
+      "9863": {
+        "at": "2026-12-28T09:51:15Z",
+        "why": "Confirmed openOnlineMatchReplay gives up after 5 attempts 1000 ms apart (config.ts:13-14, sources.ts:103-110) while the server answers 409 until the result is written (replays.rs:603-607), so extending the 409-only retry is sound."
       }
     },
     "auto_approved": [
