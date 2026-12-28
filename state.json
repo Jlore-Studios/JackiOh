@@ -39070,6 +39070,13 @@
         "sha": "54f70d5a6a0b29c7312002e5cd69b97cd143654d",
         "tiers": {}
       }
+    },
+    "9814": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T04:05:06Z",
+      "issue": 9791,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
