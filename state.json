@@ -40009,9 +40009,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T08:48:10Z",
+    "at": "2026-12-28T08:48:58Z",
     "url": "",
-    "what": "build #9815 on claude-6"
+    "what": "suggestions (server) on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T08:32:18Z",
@@ -69065,9 +69065,9 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-28T08:44:10Z",
-    "last_area": "ai",
-    "last_run": "2026-12-28T08:44:10Z",
+    "idle_since": "2026-12-28T08:48:58Z",
+    "last_area": "server",
+    "last_run": "2026-12-28T08:48:58Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -69089,9 +69089,18 @@
         "rejudge": [],
         "run_id": "52259266686",
         "taken_asks": []
+      },
+      "3": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2026-12-28T08:48:58Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:529fd34f-1798447704",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2026-12-28T08:44:10Z",
+    "survey_on_at": "2026-12-28T08:48:58Z",
     "taken_asks": []
   },
   "usage": null,
