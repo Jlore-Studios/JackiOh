@@ -68087,41 +68087,6 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-18T23:59:28Z",
-        "every": 5,
-        "findings": 0,
-        "head": "56c77281db8675c6dada9a2f2c5e0c987bbe0e16",
-        "issue": 8299,
-        "merged_at": "2026-12-18T22:38:11Z",
-        "n": 1255,
-        "pr": 8311,
-        "queued_at": "2026-12-18T22:38:11Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50414178862",
-        "sha": "485544f768f2bf4264569cf371aee525411f3e10",
-        "started_at": "2026-12-18T23:56:07Z",
-        "status": "done",
-        "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-19T01:56:15Z",
         "every": 5,
         "findings": 0,
@@ -71597,7 +71562,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T16:07:01Z",
         "every": 5,
+        "findings": 0,
         "head": "00a16585bb8bad51151298241fb61d41604c4367",
         "issue": 9906,
         "merged_at": "2026-12-28T15:49:01Z",
@@ -71610,12 +71577,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:7caee430-1798473678",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52332132192",
         "sha": "6287b30b3cba8ac66bcf087a6e645daae6403786",
         "started_at": "2026-12-28T16:01:52Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a greyed marketplace Buy explains itself without moving the offers",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1755
