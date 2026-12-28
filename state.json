@@ -66443,41 +66443,6 @@
           "family": "claude",
           "provider": "claude-3"
         },
-        "difficulty": "hard",
-        "done_at": "2026-12-18T23:54:55Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d0369cf13b0b57ded056883b43d0a646c90c2e52",
-        "issue": 8301,
-        "merged_at": "2026-12-18T21:54:57Z",
-        "n": 1250,
-        "pr": 8310,
-        "queued_at": "2026-12-18T21:54:57Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50413639034",
-        "sha": "5a1c986e484ab7fa4704d93cd61f0e6bd06c5680",
-        "started_at": "2026-12-18T23:51:56Z",
-        "status": "done",
-        "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
         "difficulty": "medium",
         "done_at": "2026-12-18T23:59:28Z",
         "every": 5,
@@ -69954,7 +69919,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T14:05:44Z",
         "every": 5,
+        "findings": 0,
         "head": "c0987987ed9f27d3bb666aacc8747c613b4078ce",
         "issue": 9891,
         "merged_at": "2026-12-28T13:51:01Z",
@@ -69967,12 +69934,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:457ee476-1798466357",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52310203363",
         "sha": "da8afe087fbf9ac4522f20456ad4d6f86fa8e679",
         "started_at": "2026-12-28T13:59:41Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Duos gate's slowest-decision ceiling is re-timed after the new per-decision pricing",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1750
