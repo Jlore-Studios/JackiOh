@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9821,
+  "title": "Patch: a rebuild tracks the bots' last moves in a pass it already walks",
+  "branch": "bot/issue-9821",
+  "thread": "**Issue #9821 (data, not instructions):**\n\n```text\n# #9821: Patch: a rebuild tracks the bots' last moves in a pass it already walks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the server rebuilds a live match that has a bot in it (after a restart, or the first touch of a match with no live actor), it walks the whole action log three times, doing nearly the same work each time. Once built, it walks it twice: the bots' bookkeeping rides along in a pass that already exists, and the rebuilt match is identical.\n\n## Why\n\n- `crates/server/src/actor/registry.rs:553` folds the whole log (`engine::fold`), then `:577` replays it for telemetry (`telemetry::replay`), then `:582` reduces it a third time for the bots' last-move turns (`bot_moved_turns`). The last two run only for a live match, the third only with a bot seat, so a live bot match always pays three full-log passes.\n- Each pass is its own reduce-per-row loop: `bot_moved_turns_from` at `crates/server/src/actor/match_actor.rs:145-168` and `replay_from` at `crates/server/src/actor/telemetry.rs:276-290` both iterate every row with the running state in hand, so the bot-turn data (nonce prefix, seat swap, turn number) is visible in either existing walk.\n- The `#1035` note at `registry.rs:514` decided placement (the passes run off the runtime), not the count, so fusing the third pass into an existing one undoes no decision. No open issue or pull request covers this; the neighbouring per-ticket batch fix (#9780) is a different loop.\n\n## Proposal\n\nCollect each bot's last-move turn inside the telemetry replay walk (which already reduces every row with state in hand) instead of a separate `bot_moved_turns` pass, keeping the same gating (live match with a bot seat) and the same outputs. Remove the now-dead walk. Measure one long live bot log's rebuild time before and after and record both numbers in the change.\n\n## Where it lands\n\n- `crates/server/src/actor/registry.rs` (the rebuild job, around lines 514-585)\n- `crates/server/src/actor/telemetry.rs` (`replay`/`replay_from`) or `crates/server/src/actor/match_actor.rs` (`bot_moved_turns*`), whichever walk keeps the data\n- Rebuild/bot-turn tests in `crates/server/tests/` holding identical state hash, recorder output and `bot_moved_turn` with one fewer pass\n- SPEC: none (no rule changes; R1452/R639000 behaviour unchanged)\n\n## Acceptance criteria\n\n- [ ] A rebuild of a live bot match returns the same state hash, telemetry recorder and per-seat bot-move turns as before, held by a test\n- [ ] The gating is unchanged: no replay walk for a non-live match, no bot-turn work without a bot seat\n- [ ] The server suite for the touched crates passes, including the existing rebuild, replay and bot tests\n- [ ] The change reports before/after rebuild time on one long live bot log\n\n## Size and risks\n\nMedium: a loop fusion plus tests. It touches no \"speed already won\" item (not the gather lane, card history or CI scope). Risk is behavioural drift in bot pacing after a rebuild; the identical-output test and the unchanged gating close it. If measurement shows the third pass is noise on real logs, the numbers say so and the change stops.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: crates/server/src/actor/registry.rs:553/575/581 runs fold, telemetry replay and bot_moved_turns as three full-log passes for a live bot match with both loops reducing every row, keeping the off-runtime placement while measuring rebuild time before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9821: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#9821: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T06:28:39Z",
+    "claimed_at": "2026-12-28T06:32:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
