@@ -40491,6 +40491,8 @@
       }
     },
     "9842": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T07:09:03Z",
@@ -40504,8 +40506,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"CI: staging promotion failed\"} -->\n- Staging promotion now fails loudly instead of failing cryptically or misreading a hiccup.\n- **What changed and why**\n- - [`scripts/promote-staging.sh`](/home/runner/work/_temp/work/item-9831/scripts/promote-staging.sh): every `gh` read that can fail the job now fails it naming the lookup \u2014 the hold read, the freeze's super-run and issue lists, both `pushed_since` checks, and all four `green` call sites. Two of thes\u2026\n- - [`apps/web/src/net/promote-staging.test.ts`](/home/runner/work/_temp/work/item-9831/apps/web/src/net/promote-staging.test.ts): added a `failReads` mode to the fake `gh` and two tests \u2014 a refused fast-forward fails with the push's own error and moves nothing, and a transient read failure fails nam\u2026\n- **How I tested it**\n- - `pnpm --dir apps/web test src/net/promote-staging.test.ts`: 57/57 pass, unfiltered.\n- - Failing-first proof: with the original script temporarily swapped in, the read test fails on the generic `ERR`-trap annotation naming line 222 while the push test passes (that path was already loud); with the fix, both pass.\n- - `cargo fmt --check` and `eslint` on the test file: clean. No Rust or spec changes, so no clippy/cargo-test/spec-check scope.\n- **Decisions the issue left open**\n- - I fixed the whole class of unguarded reads rather than one annotation's path because run 52243451334's log is unreachable from this session (no credential, and calling GitHub is forbidden), and each site was the same defect. Rejected: blanket retries around `gh`, touching `.github/`, changing the\u2026\n- - I kept both `pushed_since` call sites (fixing the #6011 one with a braced guard) so the pin test asserting two occurrences stays green untouched; sharing one call site would have forced weakening that assertion.\n- - If the actual failed run turns out to be a person-side cause (BOT_GITHUB_TOKEN, the `staging` ruleset, scheduling), that will show in its annotation, and nothing here masks it \u2014 these changes only make scripts-side failures name themselves.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9831 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9831/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9831,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T07:53:23Z",
         "from_run": "52245328736",
         "gates": [
           {
@@ -40624,7 +40629,14 @@
         "source": "build",
         "until": "2026-12-28T08:21:56Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-28T07:51:56Z",
+      "run_id": "pending:34b55dbb-1798444358",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T07:53:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40638,9 +40650,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T07:46:10Z",
+    "at": "2026-12-28T07:53:23Z",
     "url": "",
-    "what": "revise #9830 on claude-6"
+    "what": "review #9842 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T07:18:18Z",
