@@ -63,7 +63,7 @@ use std::collections::BTreeMap;
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
-pub use bot::{bg_bot_action, bg_bot_lean, bg_bot_step};
+pub use bot::{bg_bot_action, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_bot_step};
 pub use call::{BgAnswer, BgCall, bg_call};
 use combat::{CombatInput, CombatResult, Warband, WarbandCast};
 pub use content::{

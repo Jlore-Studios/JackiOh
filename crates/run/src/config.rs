@@ -954,16 +954,18 @@ pub const BG_NESTED_MAX: i32 = 3;
 /// A combat's own seed is a draw below this, so no player's client is sent the lobby's.
 pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
 
-// ---- Battlegrounds: the bots (`battlegrounds::bot`), every number a strawman. A worth is in tenths of a point of
-// Attack or Health. ----
+// ---- Battlegrounds: the bots (`battlegrounds::bot`), tuned in lobbies against each other. A worth is in tenths of
+// a point of Attack or Health. ----
 
 /// BG11: by strength from 1, how much a card's worth is misjudged by at most.
 pub const BG_BOT_NOISE: [i32; 5] = [115, 95, 70, 50, 0];
+/// The most an augment's worth moves a bot: worths past it are guesses no measured place bears out (R9264000).
+pub const BG_BOT_AUGMENT_MOST: i32 = 40;
 /// R9264000: what a bot of any strength likes for its own sake, at most: a hero, an augment, and a Unit of the tribe
 /// it leans to.
 pub const BG_BOT_TASTE_HERO: i32 = 40;
-pub const BG_BOT_TASTE_AUGMENT: i32 = 40;
-pub const BG_BOT_TASTE_TRIBE: i32 = 20;
+pub const BG_BOT_TASTE_AUGMENT: i32 = 55;
+pub const BG_BOT_TASTE_TRIBE: i32 = 40;
 /// By strength, the percent it sees of what a card does beyond its stats, tier and copies.
 pub const BG_BOT_CARE: [i32; 5] = [25, 40, 55, 70, 100];
 /// By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them.
@@ -977,7 +979,7 @@ pub const BG_BOT_SHOP_BUDGET: i32 = 80;
 /// The last of them, kept for picks that are open.
 pub const BG_BOT_PICKS_KEPT: i32 = 20;
 /// The round from which a bot wants tiers 2 to 6.
-pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 5, 7, 11, 13];
+pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 4, 6, 9, 11];
 /// A point of Attack or Health.
 pub const BG_BOT_STAT: i32 = 10;
 /// A gold.
@@ -995,7 +997,7 @@ pub const BG_BOT_KIN_WORTH: i32 = 8;
 /// Words that act in a fight, by its tier: a Death, an aura.
 pub const BG_BOT_WORDS_WORTH: i32 = 12;
 /// A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship.
-pub const BG_BOT_PIECE: (i32, i32) = (60, 200);
+pub const BG_BOT_PIECE: (i32, i32) = (50, 200);
 /// A point of the hero's Health or Armor.
 pub const BG_BOT_HEALTH: i32 = 6;
 /// A Trap in a close fight.

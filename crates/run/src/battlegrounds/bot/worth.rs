@@ -183,7 +183,7 @@ impl Bot<'_> {
         };
         worth -= (plain + worth) * asleep / (asleep + BG_BOT_STAY);
         let liked = if card.tribes.contains(&self.lean) {
-            BG_BOT_TASTE_TRIBE
+            self.liking
         } else {
             0
         };
@@ -410,7 +410,7 @@ impl Bot<'_> {
             BgBackrowKind::FieldSpell | BgBackrowKind::FieldTrap => {
                 let kept = self.over(&entry.rules, None, self.rounds_left() - 1);
                 let fight = if entry.rules.is_empty() {
-                    entry.price * BG_BOT_GOLD + BG_BOT_TRAP
+                    entry.price * BG_BOT_GOLD + entry.tier * BG_BOT_TRAP / 2
                 } else {
                     0
                 };
@@ -465,7 +465,7 @@ impl Bot<'_> {
             .aimed(&augment.rules, BgTrigger::Picked, Scene::default(), None)
             .0;
         let passives: i32 = augment.passives.iter().map(|passive| self.passive(passive)).sum();
-        (now + self.over(&augment.rules, None, rounds)) / rounds + passives
+        ((now + self.over(&augment.rules, None, rounds)) / rounds + passives).min(BG_BOT_AUGMENT_MOST)
     }
 
     /// What it adds to each round.

@@ -9,8 +9,8 @@ use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
     BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL, BG_BOT_LANE_STEP, BG_BOT_LOOK,
     BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT, BG_BOT_REPLACE_MARGIN, BG_BOT_SHOP_BUDGET,
-    BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO, BG_BOT_TIER_LAG, BG_BOT_TIER_ROUNDS, BG_HAND_MAX,
-    BG_LANES, BG_UNIT_PRICE,
+    BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO, BG_BOT_TASTE_TRIBE, BG_BOT_TIER_LAG,
+    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_UNIT_PRICE,
 };
 
 mod worth;
@@ -23,21 +23,34 @@ pub(super) fn is_strength(strength: usize) -> bool {
 /// What a bot of `strength` does next in `seat`: always an action `bg_step` takes, `Ready` once it is done with the
 /// phase, and `None` when it has nothing to do.
 pub fn bg_bot_action(state: &BgState, content: &BgContent, seat: usize, strength: usize) -> Option<BgAction> {
+    bg_bot_leaning(state, content, seat, strength, BG_BOT_TASTE_TRIBE)
+}
+
+/// `bg_bot_action` of a bot that likes a Unit of the tribe it leans to by `liking`: far more than any does by itself,
+/// and the simulator reads what aiming at a tribe is worth.
+pub fn bg_bot_leaning(
+    state: &BgState,
+    content: &BgContent,
+    seat: usize,
+    strength: usize,
+    liking: i32,
+) -> Option<BgAction> {
     let own = state.seats.get(seat)?;
     if !own.alive() || own.ready || state.phase == BgPhase::Over {
         return None;
     }
-    chosen(&bg_view(state, content, seat), content, strength)
+    chosen(&bg_view(state, content, seat), content, strength, liking)
 }
 
-/// `bg_bot_action` from what the seat sees.
-pub(super) fn chosen(view: &BgView, content: &BgContent, strength: usize) -> Option<BgAction> {
+/// `bg_bot_leaning` from what the seat sees.
+pub(super) fn chosen(view: &BgView, content: &BgContent, strength: usize, liking: i32) -> Option<BgAction> {
     let bot = Bot {
         view,
         content,
         own: &view.own,
         seat: view.seats.get(view.seat)?,
         strength: is_strength(strength).then_some(strength)?,
+        liking,
         lean: leaning(view.seat, view.seats.iter().map(|seat| seat.hero.as_deref())),
     };
     let action = match view.phase {
@@ -66,6 +79,11 @@ fn leaning<'a>(seat: usize, heroes: impl Iterator<Item = Option<&'a str>>) -> Bg
 /// The step a lobby takes on its own: a bot seat's next action, else the phase's end once everyone is ready.
 /// `None` while a person still has to act, and once the game is over.
 pub fn bg_bot_step(state: &BgState, content: &BgContent) -> Option<BgStep> {
+    bg_bot_leaning_step(state, content, BG_BOT_TASTE_TRIBE)
+}
+
+/// `bg_bot_step` with every bot liking the tribe it leans to by `liking`, as in `bg_bot_leaning`.
+pub fn bg_bot_leaning_step(state: &BgState, content: &BgContent, liking: i32) -> Option<BgStep> {
     if state.phase == BgPhase::Over {
         return None;
     }
@@ -74,7 +92,7 @@ pub fn bg_bot_step(state: &BgState, content: &BgContent) -> Option<BgStep> {
         .iter()
         .enumerate()
         .find_map(|(seat, own)| {
-            let action = bg_bot_action(state, content, seat, own.bot?)?;
+            let action = bg_bot_leaning(state, content, seat, own.bot?, liking)?;
             Some(BgStep::Act { seat, action })
         })
         .or_else(|| bg_all_ready(state).then_some(BgStep::EndPhase))
@@ -88,6 +106,8 @@ struct Bot<'a> {
     seat: &'a BgRivalView,
     strength: usize,
     lean: BgTribe,
+    /// What a Unit of that tribe is worth to it on top.
+    liking: i32,
 }
 
 /// The entry with the highest score, the first of equals.
