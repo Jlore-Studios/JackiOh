@@ -32807,12 +32807,14 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9808,
           9805,
           9747
         ],
         "building": [],
         "ends": "2026-12-28T06:14:08Z",
         "paths": [
+          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/i18n/language.css",
           "apps/web/src/i18n/i18n.ts",
           "e2e/scripts/spec-map.json",
