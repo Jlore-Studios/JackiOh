@@ -37220,10 +37220,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-28T03:15:50Z",
-        "built_by": "claude-3",
+        "at": "2026-12-28T03:49:32Z",
+        "built_by": "claude-4",
         "by": "`claude` (strong) twice",
-        "sha": "4d0e61deb5e274180c0acd8e0c5bbbf452f2218b"
+        "carried_from": "4d0e61deb5e274180c0acd8e0c5bbbf452f2218b",
+        "resolved_by": "`claude` (strong)",
+        "sha": "475fb1f4a8021095d1f2f8b1f7c5081bee705c11"
       },
       "cross_rounds": 0,
       "died": 0,
