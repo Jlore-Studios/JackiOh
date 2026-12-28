@@ -43269,6 +43269,8 @@
       }
     },
     "9916": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T11:52:00Z",
@@ -43282,8 +43284,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; sed -n 30,210p crates/server/src/api/http.rs; sed -n 100,160p crates/server/src/api/rematch.rs; sed -n 415,600p crates/server/src/api/rematch.rs; grep -rn '\\\"daily\\\"\\\\\u2026\n- Bash: {\"command\": \"sed -n 30,210p crates/server/src/api/http.rs\"}\n- Bash: {\"command\": \"sed -n 100,160p crates/server/src/api/rematch.rs; echo ------; sed -n 415,600p crates/server/src/api/rematch.rs\"}\n- Bash: {\"command\": \"grep -n 'daily' crates/server/tests/api/rematch.rs | head -30; grep -n 'fn a_daily_game_never_builds_a_live_actor' -B3 -A60 crates/server/tests/api/daily.rs; grep -n 'a_daily_matchs_stat\u2026\n- Bash: {\"command\": \"python3 -I - <<'E'\\ndef sub(p, old, new, n=1):\\n s = open(p).read()\\n assert s.count(old) == n, (p, old, s.count(old))\\n open(p, 'w').write(s.replace(old, new))\\nh = 'crates/server/src/a\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nPlan implemented as written (enum, helper, both routes, tests, README). Next: tests + clippy.\\\\n\\\\n## Log\\\\n- edited files; running server tests and clippy.\\\\n' >> \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server a_daily_game_never 2>&1 | tail -5; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo fmt --check && echo fmt-ok\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server 2>&1 | grep -E '^test result|FAILED|panicked|^error|failed' | head -30; cargo jackioh classify --base origin/main --claims 2>&1 | tail -20; git status --porc\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-9893/03b1cdee-7358-4d54-a317-93e4726b7d1b/tasks/bapm2f50g.output; until grep -q 'spec check\\\\|classify\\\\|^ M ' $f || ! pgrep -f 'carg\u2026\n- said: The change classifies as `Internal`, with no claim to hold. My filter on the full server run cut the output off before the main test result, so I'm rerunning it into a log to get the real result.\n- Bash: {\"command\": \"log=$(mktemp) && echo $log && timeout 590 cargo test -p jackioh-server > $log 2>&1; echo exit $?; grep -E '^test result|\\\\.\\\\.\\\\. FAILED|^error|^failures' $log\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -E 'Running|Doc-tests|^test result|running [0-9]+ test' /tmp/tmp.S5Rpp6gHnk | sed 's/\\\\x1b\\\\[[0-9;]*m//g'; tail -5 /tmp/tmp.S5Rpp6gHnk; grep -A3 'Doc-tests' /tmp/tmp.S5Rpp6gHnk | he\u2026\n- Bash: {\"command\": \"timeout 500 cargo test -p jackioh-server --doc 2>&1 | tail -6; git status --porcelain; printf -- '- all server binaries green (server.rs 2928 passed, 2 ignored), clippy/fmt/spec/comments\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: daily-game rematch refusals use the typed error envelope\", \"next_model\": \"sonnet\"} --> `POST` and `GET /api/matches/:matchId/rematch` now refuse a daily game through `ApiError`, using a new `ApiErrorCode::Daily` variant and one `daily_game()` helper. Bo\u2026"
       },
       "issue": 9893,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T12:53:42Z",
         "from_run": "52289163337",
         "gates": [
           {
@@ -43402,7 +43407,11 @@
         "source": "build",
         "until": "2026-12-28T13:22:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T12:52:35Z",
+      "run_id": "pending:0a46b6da-1798462395",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18052265062,
@@ -43420,6 +43429,9 @@
         "provider": "claude-3",
         "run": "52289163337"
       },
+      "started_at": "2026-12-28T12:53:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43433,9 +43445,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:48:54Z",
+    "at": "2026-12-28T12:53:42Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "review #9916 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T12:48:28Z",
