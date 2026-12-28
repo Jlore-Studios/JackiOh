@@ -66742,16 +66742,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9845": {
-        "at": "2026-12-28T08:26:05Z",
-        "why": "The e2e block never calls watchForStalls (e2e/cypress.config.ts:71-78) though the component block does (:145), and the CY_STALLED triage already parses its mark (scripts/failures.py:373), so this wires a proven guard to the last uncovered run."
-      },
-      "9846": {
-        "at": "2026-12-28T08:26:10Z",
-        "why": "Verified 25 specs call seedGame but only 6 call replayCheck, and the 19 named are exactly the gap; the task, payload and binary already exist (e2e/support/tasks/replay.ts:9), so this covers every case left in one suggestion."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
@@ -66803,7 +66794,9 @@
       "2026-12-28T06:56:09Z",
       "2026-12-28T06:56:09Z",
       "2026-12-28T07:04:42Z",
-      "2026-12-28T07:04:42Z"
+      "2026-12-28T07:04:42Z",
+      "2026-12-28T08:26:12Z",
+      "2026-12-28T08:26:12Z"
     ],
     "decided": [
       {
