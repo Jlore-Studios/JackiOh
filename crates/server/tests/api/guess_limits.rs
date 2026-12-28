@@ -157,6 +157,11 @@ async fn r4008000_battlegrounds_lobby_codes_share_the_allowance() {
         assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{method}: {body}");
     }
     assert_eq!(duos_get(&app, &host, OTHER_IP, &unheld_code(500)).await.0, 404, "the host spent none");
+    let (status, made) = from_ip(&app, "POST", "/api/battlegrounds/lobbies", &who.token, IP, json!({})).await;
+    assert_eq!(status, 201, "{made}");
+    let own = path(made["code"].as_str().expect("a code"));
+    let (status, body) = from_ip(&app, "GET", &own, &who.token, IP, Value::Null).await;
+    assert_eq!(status, 200, "a lobby of one's own opens with the allowance spent: {body}");
 }
 
 /// Every future started before any is awaited; the answers in order. `release` runs once each has been
