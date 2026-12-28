@@ -949,7 +949,14 @@ pub(super) const UNIT_FILES: [&str; 6] = [
 pub(super) const BACKROW_FILE: &str = include_str!("content/backrow.json");
 
 /// Keywords that mean nothing in this mode, so no entry has them.
-pub(super) const IDLE_KEYWORDS: [&str; 5] = ["Can't Defend", "Stack", "Tradable", "Flashback", "Brittle"];
+pub(super) const IDLE_KEYWORDS: [&str; 6] = [
+    "Can't Defend",
+    "Stack",
+    "Tradable",
+    "Flashback",
+    "Brittle",
+    "Crater",
+];
 
 /// The entries as their files write them.
 pub(super) fn written(files: &[&str]) -> Vec<Map<String, Value>> {

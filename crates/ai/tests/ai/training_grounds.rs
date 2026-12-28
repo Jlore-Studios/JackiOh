@@ -346,7 +346,7 @@ fn calls_held(state: &GameState) -> Vec<CardInstance> {
 #[test]
 fn r3135000_the_ai_holding_entry_nine_plays_its_turns_through_the_calls_it_is_given() {
     register_cards();
-    let seed = "ai-tg-chaos-alternate-turns";
+    let seed = "ai-tg-chaos-alternate-turns-3";
     let cursor = cursor_where(seed, |cursor| {
         let mut rng = Rng::new(seed, cursor);
         subsystems::roll_chaos_effects(&mut rng, false, Some(subsystems::CHAOS_TG_EFFECTS))

@@ -17,6 +17,8 @@ const VANILLA: &str = "core-008";
 const ARCHIVIST: &str = "core-030";
 /// A 3/3 Taunt (Tommy Tempo's numbers before #5482; #3486: a stand-in keeps its numbers).
 const TOMMY: &str = "stand-in (3) 3/3 Taunt";
+/// Two of its strikes back leave Tmack Trav's 6 Health standing.
+const WEAK_TOMMY: &str = "stand-in (3) 2/3 Taunt";
 const TMACK: &str = "stinkyscape-094";
 const SILAS: &str = "core-052";
 const OOMEN: &str = "core-067";
@@ -162,7 +164,7 @@ fn tmack_struck_down() -> GameState {
 fn tmack_two_tommys() -> GameState {
     board(
         "ai-strike-back-two-tommys",
-        json!({ "field": [{ "def": TOMMY, "lane": 1 }, { "def": TOMMY, "lane": 2 }] }),
+        json!({ "field": [{ "def": WEAK_TOMMY, "lane": 1 }, { "def": WEAK_TOMMY, "lane": 2 }] }),
         json!({ "field": [TMACK] }),
     )
 }
