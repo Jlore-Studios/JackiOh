@@ -43064,6 +43064,13 @@
       "started_at": "2026-12-28T13:21:40Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9920": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T12:23:43Z",
+      "issue": 9906,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
