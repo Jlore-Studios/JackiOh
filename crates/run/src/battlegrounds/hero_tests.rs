@@ -7,7 +7,7 @@ use jackioh_engine::wire::{GameEvent, Keyword, KeywordKind, PLAYER_IDS, has_keyw
 
 use super::combat::{CombatInput, WarbandUnit, watch_combat};
 use super::content::{BgBackrowKind, bg_content};
-use super::testing::Lobby;
+use super::testing::{Lobby, STRONG};
 use super::{BgAction, BgFindTo, BgTribe, bg_view};
 use crate::config::{BG_SHOP_UNITS, BG_TIER_COST};
 
@@ -264,11 +264,11 @@ fn bg7_mr_vanilla_takes_a_units_text_and_leaves_the_rest() {
         "it has no text to lose"
     );
     lobby.act(0, lobby.power(Some(brute)));
-    assert_eq!(lobby.stats(0, brute), (4 + 3, 5 + 3));
+    assert_eq!(lobby.stats(0, brute), (4 + 3, 4 + 3));
     assert!(!super::rules::shows(
         &lobby.content,
         lobby.card(0, brute),
-        KeywordKind::Rush
+        KeywordKind::Charge
     ));
     let view = bg_view(&lobby.state, &lobby.content, 0);
     let shown = view.own.board[1].as_ref().expect("the brute");
@@ -286,7 +286,7 @@ fn bg7_mr_vanilla_takes_a_units_text_and_leaves_the_rest() {
     let (_, boards) = seen(&input);
     let units = fighters_of(&boards[0], PLAYER_IDS[0]);
     let brute = unit_view(&boards[0], units[1]);
-    assert_eq!((brute.attack, brute.health, brute.keywords.len()), (7, 8, 0));
+    assert_eq!((brute.attack, brute.health, brute.keywords.len()), (7, 7, 0));
 }
 
 #[test]
@@ -295,7 +295,10 @@ fn bg7_tempo_timmy_attacks_first_with_first_strike_in_front() {
     let mut lobby = with_hero("timmy", "bg-hero-tempo-timmy");
     lobby.field(0, BODY, 2);
     lobby.field(0, "bg-4-mana-7-7", 4);
-    lobby.field_strong(1);
+    // All of STRONG but Paragon mk2, whose Charge comes before anyone's turn (R9944001).
+    for (id, lane) in STRONG[..4].iter().zip(1..) {
+        lobby.field(1, id, lane);
+    }
     let input = fight_of(&mut lobby);
     assert_eq!(input.p1.units[0].keywords, [Keyword::FirstStrike]);
     assert!(input.p1.units[1].keywords.is_empty());
@@ -496,7 +499,7 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
         );
     }
     lobby.act(0, lobby.power(Some(wolf)));
-    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 7));
+    assert_eq!(lobby.stats(0, wolf), (4 + 5, 2 + 7));
     assert!(lobby.seat(0).board[1].is_none());
     let keywords = super::rules::keywords_of(&lobby.content, lobby.card(0, wolf));
     assert!(has_keyword(&keywords, KeywordKind::Windfury) && has_keyword(&keywords, KeywordKind::Frenzy));
