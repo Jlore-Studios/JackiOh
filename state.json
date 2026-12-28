@@ -65820,7 +65820,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9827": {
+        "at": "2026-12-28T07:04:35Z",
+        "why": "Confirmed on main: AssaultFightScreen.tsx:177-182 ignores the attempt's answer and :310 disables Continue once sent, while the dungeon twin keeps Continue live and prints the refusal (FightScreen.tsx:159-169, :266, :275-279); threading the answer through is a small player-facing fix."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
