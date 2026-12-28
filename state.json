@@ -41323,6 +41323,8 @@
       }
     },
     "9870": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T08:48:10Z",
@@ -41336,8 +41338,11 @@
         "trail": "f \\\"jackioh sweep --pass2\\\" >/dev/null; do sleep 5; done; date; for f in base radiant; do (time ./bin felinorsvshumans-173 $f out/p1-173.jsonl,out/p1-026.json\u2026\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-9815/.bot-notes.md <<'E'\\n- Harness binary /tmp/s9815/bin (source src/main.rs), outputs /tmp/s9815/out (c-* counts, x-* declines+playouts, p2-* t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; renice -n 15 -p $(pgrep -f \\\"bin felinors\\\") >/dev/null; python3 - <<'E'\\nimport json\\nfor c in ['felinorsvshumans-173','meditative-026']:\\n fo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; sed -n 420,530p crates/tools/src/sweep.rs; sed -n 1940,1990p crates/tools/src/sweep.rs; grep -n \\\"register\\\" crates/tools/src/main.rs crates/to\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; sed -n 700,760p crates/ai/src/deck.rs; grep -n \\\"deny\\\\|gated\\\\|cfg(feature\\\\|debug_assertions\\\" crates/ai/src/*.rs | head -20; grep -n \\\"^\\\\[f\u2026\n- Bash: {\"command\": \"pkill -f \\\"bin felinors\\\"; sleep 1; pkill -f \\\"bin felinors\\\"; cd /tmp/s9815; grep -rn 'feature = \\\"testkit\\\"\\\\|feature = \\\"ts\\\"))\\\\]' /home/runner/work/_temp/work/item-9815/crates/engin\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; P=out/p1-173.jsonl,out/p1-026.jsonl; (RAYON_NUM_THREADS=1 ./bin felinorsvshumans-173 base $P ref 2>/dev/null | sort -n | awk '{s+=$3;p+=$5} END{print \\\"1 thread\\\",s,p}') &\u2026\n- said: Neither one. The catalog comment gives a better lead: the win-rate table is registered separately from the cards, and `build_ai_deck` weights picks by it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; sed -n 1886,1940p crates/tools/src/sweep.rs; grep -rn \\\"register_win_rate\\\\|win_rate_table\\\\|fn register\\\" crates/*/src --include=*.rs | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; grep -rn \\\"fn preview_every_set\\\" -B12 -A22 crates/engine/src crates/tools/src | head -80; grep -rn \\\"previewed_sets\\\\|PREVIEW\\\" crates/engine/\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; python3 - <<'E'\\np='/tmp/s9815/src/main.rs'\\ns=open(p).read()\\ns=s.replace(''' jackioh_cards::register_all();\\n''',''' jackioh_cards::register_all();\\n std::mem::forget(ja\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; P=out/p1-173.jsonl,out/p1-026.jsonl; for c in meditative-026 felinorsvshumans-173; do for f in base radiant; do ./bin $c $f $P > out/x-$c-$f.json 2> out/x-$c-$f.err; date;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; cat >> .bot-notes.md <<'E'\\n- Shipped pass 2 on 0fbe2e580 repeats the plan's table exactly (Easy M#26 base 3/20 radiant 1/10). First harness ru\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; for i in $(seq 1 110); do n=$(ls out/x-*radiant.json 2>/dev/null | wc -l); [ \\\"$(cat /tmp/claude-1001/*/*/tasks/bdercu2h4.output | wc -l)\\\" -ge 2 ] && break; sleep 5; done\u2026\n- said: Alternate Fate on the sweep's own deals: 10 declines, and none favours the card. Waiting on Ego Death now.\n- Bash: {\"command\": \"cd /tmp/s9815; for i in $(seq 1 110); do [ \\\"$(cat /tmp/claude-1001/*/*/tasks/bdercu2h4.output | wc -l)\\\" -ge 4 ] && break; sleep 5; done; cat /tmp/claude-1001/*/*/tasks/bdercu2h4.output\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; python3 - <<'E'\\np='src/main.rs'; s=open(p).read()\\ns=s.replace(''' hold_lines.truncate(1);\\n''',''' hold_lines.truncate(1);\\n let mut forced = false;\\n if lines.is_empty(\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; for i in $(seq 1 112); do [ \\\"$(cat /tmp/claude-1001/*/*/tasks/bdercu2h4.output | wc -l)\\\" -ge 4 ] && break; sleep 5; done; date; grep -c \\\"^game\\\" out/x-fel*radiant.err; \u2026\n- Bash: {\"command\": \"cd /tmp/s9815; for i in $(seq 1 100); do [ \\\"$(cat /tmp/claude-1001/*/*/tasks/bdercu2h4.output | wc -l)\\\" -ge 4 ] && break; sleep 3; done; date; python3 show.py $(find out -maxdepth 1 -n\u2026\n- said: Drop confirmed on all four card faces. I'm filling in the last two positions, where no search kept a line of the card. At the same time I'm running the full `jackioh-ai` suite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; echo \\\"- VERDICT drop, both cards (33+33+6+4 declines; best tallies 16/3 and 16/8, under 18). Next: record via /tmp/s9815/table.py, full jackio\u2026\n- Bash: {\"command\": \"cd /tmp/s9815; NS=2,9 ./bin felinorsvshumans-173 radiant out/p1-173.jsonl,out/p1-026.jsonl > out/f-173r.json 2>/dev/null\\ncat > table.py <<'E'\\nimport json,math\\nL={'felinorsvshumans-173\u2026\n- said: The evidence is in: 76 declines, and none of the four faces meets either condition. I'm checking the two code claims the record will repeat, then writing it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; grep -n \\\"summoned_field_spells\\\" -B6 -A22 crates/ai/src/evaluate.rs | sed -n 1,110p; python3 - <<'E'\\nimport json\\nfor f in ['base','radiant']\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; python3 - <<'E'\\nrows=open('/tmp/s9815/rows.md').read()\\nname={'173 base':'#173 base','173 radiant':'#173 Radiant','026 base':'#26 base','026 r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; python3 - <<'E'\\np='training/history/screen-9815-ego-death-alternate-fate.md'; s=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,\u2026\n- said: The full `jackioh-ai` suite passes (2,466 tests, 0 failures). Now the remaining checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; J=/tmp/s9815/jackioh\\ncargo fmt --check & ($J comments check 2>&1 | tail -5; echo \\\"comments ${PIPESTATUS[0]}\\\") & ($J spec check 2>&1 | tail -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9815; rm -f /home/runner/work/JackiOh/JackiOh/target/release/s9815.d; echo \\\"- ALL DONE: tests, clippy, fmt, comments, spec, patches, scans green. On\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: price hand swaps and symmetric mana denial, so Hard plays Ego Death and Alternate Fate where they win\"} --> **Verdict: drop both cards. No AI change, only the record and four scenes.** Hard already plays both cards on today's `main`, but rarely. Where i\u2026"
       },
       "issue": 9815,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T10:24:01Z",
         "from_run": "52259879151",
         "gates": [
           {
@@ -41459,7 +41464,11 @@
         "source": "build",
         "until": "2026-12-28T10:52:38Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-28T10:22:38Z",
+      "run_id": "pending:e0c6ebb4-1798453406",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18041920635,
@@ -41477,6 +41486,9 @@
         "provider": "claude-6",
         "run": "52259879151"
       },
+      "started_at": "2026-12-28T10:24:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41490,9 +41502,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T10:18:34Z",
+    "at": "2026-12-28T10:24:01Z",
     "url": "",
-    "what": "build #9864 on claude-8"
+    "what": "review #9870 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T09:56:11Z",
