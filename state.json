@@ -68425,13 +68425,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -69823,15 +69816,17 @@
         "title": "Patch: the Duos gate's slowest-decision ceiling is re-timed after the new per-decision pricing",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T11:47:34Z",
+        "number": 9895,
+        "reason": "Overlaps approved suggestion 1, whose fetch-override gating to person causes plus a threaded non-person refresh cause already keeps every internal ask off the reported time",
+        "title": "Patch: the dashboard's last-request time ignores the Worker's own checks",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -71025,6 +71020,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T11:47:34Z",
+        "number": 9895,
+        "reason": "Overlaps approved suggestion 1, whose fetch-override gating to person causes plus a threaded non-person refresh cause already keeps every internal ask off the reported time",
+        "title": "Patch: the dashboard's last-request time ignores the Worker's own checks",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-28T11:39:13Z",
