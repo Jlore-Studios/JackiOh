@@ -1,0 +1,72 @@
+/* The hand (HandRow.tsx): whole cards. One too full for its row lays each card over the last, down to a finger's width,
+   and past that it scrolls. */
+
+.bg-hand {
+  display: flex;
+  grid-area: hand;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  gap: var(--space-2);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.bg-screen .bg-hand {
+  padding: var(--space-1) var(--space-2);
+}
+
+.bg-hand > li:not(.bg-heard) {
+  --card: calc(100cqh * 5 / 7);
+
+  position: relative;
+  flex: 0 1 var(--card);
+  min-width: var(--hit-min);
+  height: 100%;
+}
+
+.bg-hand > li:last-child:not(.bg-heard) {
+  flex-shrink: 0;
+}
+
+.bg-hand .bg-card {
+  box-sizing: border-box;
+  width: var(--card);
+  height: 100%;
+  touch-action: pan-x;
+}
+
+.bg-hand > li[data-chosen="true"] {
+  z-index: var(--z-raised);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bg-hand > li:hover {
+    z-index: var(--z-raised);
+  }
+}
+
+/* Upright, the hand has a row of its own and stands in its middle. */
+@media (orientation: portrait) {
+  .bg-hand > li:first-child {
+    margin-inline-start: auto;
+  }
+
+  .bg-hand > li:last-child {
+    margin-inline-end: auto;
+  }
+}
+
+/* Beside the hero it is as wide as its cards, so the two stand in the middle together: no size container, which would
+   have no width of its own. */
+@media (orientation: landscape) {
+  .bg-hand {
+    container-type: normal;
+  }
+
+  .bg-hand > li:not(.bg-heard) {
+    --card: calc((var(--foot) - 2 * var(--space-1)) * 5 / 7);
+  }
+}

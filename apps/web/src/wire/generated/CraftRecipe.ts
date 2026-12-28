@@ -25,4 +25,8 @@ item?: CraftItemKind,
  * R9663071: the two effects of VG+ #14's crafted Field Spell, in the order picked; absent on every other
  * recipe, so their JSON, digest and id are unchanged (R882).
  */
-field?: [CraftFieldOption, CraftFieldOption], };
+field?: [CraftFieldOption, CraftFieldOption], 
+/**
+ * R10006000: `field`'s effects are one Activate; absent on a recipe from before it, which has one for each.
+ */
+oneActivate?: true, };
