@@ -42314,7 +42314,8 @@
     "9905": {
       "owner": "muse-4",
       "owner_since": "2026-12-28T12:20:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9906": {
       "owner": "muse-4",
@@ -68798,13 +68799,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -70198,6 +70192,13 @@
         "title": "Patch: a fair marketplace offer never loads the Glitch card's definition",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-28T12:20:59Z",
+        "number": 9905,
+        "title": "Patch: the dungeon start builder virtualizes its card pool",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
