@@ -5974,8 +5974,7 @@ struct DefPatch {
     unset: Vec<String>,
 }
 
-/// A `DefPatch`'s faces as cards read them: `set`'s `Map` sorts keys, and a face's `grants` keep the
-/// order they were written in.
+/// A `DefPatch`'s faces, typed: `set`'s `Map` would sort their `grants`.
 #[derive(Deserialize)]
 struct FacesPatch {
     set: PatchedFaces,
@@ -6312,8 +6311,7 @@ fn build(at: usize) -> ShippedCatalog {
     }
 }
 
-/// `version`'s definition of `id`, `now` the catalog's: patched back where `place` says so, its faces
-/// read typed so their `grants` keep their order.
+/// `version`'s definition of `id`, `now` the catalog's: patched back where `place` says so.
 fn placed(version: &str, id: &str, now: &CardDef, place: Place) -> CardDef {
     match place {
         Place::Patched(patch) => {
@@ -7473,8 +7471,7 @@ mod tests {
         "infiniteassault-041-1",
     ];
 
-    /// By bytes, as `patches check` compares: `==` ignores the order of `grants`. The newest version is
-    /// read too, so a card fails here before the patch after it makes its version a carried one.
+    /// By bytes: `==` ignores the order of `grants`. The newest version, not carried yet, is read too.
     #[test]
     fn r767000_a_shipped_face_is_carried_with_its_grants_in_the_snapshots_order() {
         #[derive(Deserialize)]

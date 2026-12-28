@@ -648,8 +648,7 @@ fn deltas_rs(patches_dir: &Path) -> String {
     out
 }
 
-/// R767000: whether two entries, or two values of one key, are equal, `grants` in the same order
-/// included: `==` ignores key order, and `grants` is the one map a `CardDef` keeps in order.
+/// R767000: `==`, and `grants` in the same order, which `==` ignores.
 fn alike(a: &serde_json::Value, b: &serde_json::Value) -> bool {
     let grants = |value: &serde_json::Value| {
         [
@@ -682,7 +681,6 @@ fn read_catalog_ids(path: &Path) -> Vec<String> {
     let object = value
         .as_object()
         .unwrap_or_else(|| panic!("{}: not a JSON object", path.display()));
-    // The order is not used, only membership.
     object.keys().cloned().collect()
 }
 
