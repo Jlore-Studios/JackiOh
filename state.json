@@ -68798,13 +68798,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -70197,15 +70190,17 @@
         "title": "Patch: the remaining whole-second countdowns repaint once a second",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T12:20:54Z",
+        "number": 9907,
+        "reason": "It adds a test pinning which catalog key Offer reads for the lookup at Marketplace.tsx:114, while its own Why admits the lookup is cheap and pixels, words and timing stay identical",
+        "title": "Patch: a fair marketplace offer never loads the Glitch card's definition",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
@@ -71399,6 +71394,14 @@
         "number": 9901,
         "reason": "It undoes R3060000, which says the draw offer and its answers are never dropped (spec/rulings/R3060000.md:8), without naming that exclusion or what changed",
         "title": "Patch: a repeated draw offer or answer sends once",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-28T12:20:54Z",
+        "number": 9907,
+        "reason": "It adds a test pinning which catalog key Offer reads for the lookup at Marketplace.tsx:114, while its own Why admits the lookup is cheap and pixels, words and timing stay identical",
+        "salvage": "Read the Glitch definition only on the glitched path in Marketplace.tsx:114, or move the glitched caption into GlitchFace, holding only the existing Marketplace.test.tsx cases green.",
+        "title": "Patch: a fair marketplace offer never loads the Glitch card's definition",
         "why": "rejected by the judge"
       }
     ],
