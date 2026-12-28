@@ -21,16 +21,16 @@
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "10.0.1",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-regexp": "3.3.3",
     "fast-check": "5.0.1",
     "tsx": "4.23.16",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
+    "typescript": "7.1.2",
+    "typescript-eslint": "8.77.0",
     "vitest": "5.1.2"
   }
 }
