@@ -146,10 +146,16 @@ pub(super) fn tier_up_price(content: &BgContent, own: &BgSeat) -> Option<i32> {
     Some((cost - own.tier_up_less - less).max(0))
 }
 
-/// What selling a Unit pays.
+/// What selling a Unit or a Field Spell pays (R9941000): a Unit pays its tier plus `extra` on the first sale
+/// while Severance Package holds, else 1; a Field Spell pays a flat 1, outside that machinery.
 pub(super) fn sale_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 {
-    if card.created {
-        return 0;
+    if !content.units.contains_key(&card.id)
+        && matches!(
+            content.backrow.get(&card.id).map(|entry| entry.kind),
+            Some(BgBackrowKind::FieldSpell)
+        )
+    {
+        return BG_SELL_PRICE;
     }
     let tier = content.units.get(&card.id).map_or(0, |unit| unit.tier);
     passives(content, own)
@@ -745,11 +751,18 @@ impl Table<'_> {
         self.run_joined(seat, card, host);
     }
 
+    /// R9941000: Units and Field Spells sell, from the hand or wherever they stand; Traps and Field Traps do
+    /// not. A Field-Spell sale pays a flat 1 and sets off no Sold rule.
     pub(super) fn sell(&mut self, seat: usize, uid: u32) -> Result<(), String> {
         let own = self.seat(seat);
         let card = card_of(own, uid).ok_or(NO_CARD)?;
-        if !self.content.units.contains_key(&card.id) {
-            return Err("Only Units can be sold.".into());
+        let unit = self.content.units.contains_key(&card.id);
+        let field_spell = matches!(
+            self.content.backrow.get(&card.id).map(|entry| entry.kind),
+            Some(BgBackrowKind::FieldSpell)
+        );
+        if !unit && !field_spell {
+            return Err("Only Units and Field Spells can be sold.".into());
         }
         let gold = sale_of(self.content, own, card);
         let lane = lane_of(&own.board, uid);
@@ -758,8 +771,10 @@ impl Table<'_> {
         self.give_back(&sold);
         let own = self.seat_mut(seat);
         own.gold += gold;
-        own.counts.units_sold += 1;
-        self.run_sold(seat, &sold, lane);
+        if unit {
+            own.counts.units_sold += 1;
+            self.run_sold(seat, &sold, lane);
+        }
         Ok(())
     }
 

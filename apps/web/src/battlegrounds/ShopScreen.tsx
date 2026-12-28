@@ -90,6 +90,13 @@ function cardName(card: BgCardView): string {
   return bgFace(card)?.name ?? t("Trap");
 }
 
+/** What the Sell button offers: Units, and Field Spells from the hand or the backrow (R9941000). A Trap its player
+ * cannot see has no id, and a Trap or Field Trap seen is still refused. */
+function sellable(card: BgCardView): boolean {
+  const entry = bgEntry(card.id ?? "");
+  return entry?.kind === "unit" || (entry?.kind === "backrow" && entry.entry.kind === "fieldSpell");
+}
+
 /** What opens the next combat (R9254000), by its entry ids. */
 export function spellNames(ids: readonly string[]): string {
   const entries = ids.map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined);
@@ -431,7 +438,7 @@ export function ShopScreen(): ReactElement {
             {t("Cast")}
           </button>
         )}
-        {carried !== null && carried.on !== "shop" && bgEntry(carried.card.id ?? "")?.kind === "unit" && (
+        {carried !== null && carried.on !== "shop" && sellable(carried.card) && (
           <button
             type="button"
             className="button-secondary"

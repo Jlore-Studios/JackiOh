@@ -238,6 +238,33 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
 
 /// R9253000: a piece fights again in its Starship, so of two bodies as big it is worth the more.
 #[test]
+fn a_bot_sells_a_field_spell_it_replaces() {
+    let mut lobby = bare("replaces", 6, 0);
+    lobby.field_strong(0);
+    lobby.with(|table| {
+        for at in 0..5 {
+            let card = table.take(0, "bg-suppressive-aura");
+            table.seat_mut(0).backrow[at] = Some(card);
+        }
+    });
+    let weak: Vec<u32> = lobby
+        .seat(0)
+        .backrow
+        .iter()
+        .flatten()
+        .map(|card| card.uid)
+        .collect();
+    let better = lobby.give(0, "bg-jlockeeds-weapons");
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Sell { uid: weak[0] });
+    assert!(
+        done.iter()
+            .any(|action| matches!(action, BgAction::Play { uid, .. } if *uid == better)),
+        "{done:?}"
+    );
+}
+
+#[test]
 fn a_bot_prices_a_starship_pieces_second_life() {
     let bought = |ids: [&'static str; 2]| {
         let mut lobby = bare("pieces", 1, 3);

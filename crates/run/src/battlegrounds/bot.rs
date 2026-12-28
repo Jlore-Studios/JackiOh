@@ -217,6 +217,7 @@ impl Bot<'_> {
         self.cast(false)
             .or_else(|| self.play_unit())
             .or_else(|| self.set())
+            .or_else(|| self.replace_field())
     }
 
     /// The first spell in hand that does some good now, `aimed` or not.
@@ -324,6 +325,31 @@ impl Bot<'_> {
                 .find(|slot| self.own.backrow[*slot].is_none() && self.may_set(card, *slot))?;
             Some(set_on(card, slot))
         })
+    }
+
+    /// The weakest set Field Spell, and its slot, by its entry's worth: sold to set a better backrow card
+    /// (R9941000). Traps spring and vanish on their own, so the bot never sells them.
+    fn weakest_field(&self) -> Option<(i32, usize, &BgCardView)> {
+        self.own
+            .backrow
+            .iter()
+            .enumerate()
+            .filter_map(|(at, held)| {
+                let held = held.as_ref()?;
+                let entry = self.content.backrow.get(id(held))?;
+                (entry.kind == BgBackrowKind::FieldSpell).then_some((self.backrow_worth(entry), at, held))
+            })
+            .min_by_key(|(worth, _, _)| *worth)
+    }
+
+    /// A backrow card in hand worth setting over the weakest set Field Spell: sell that one first (R9941000).
+    fn replace_field(&self) -> Option<BgAction> {
+        let (weak, at, weakest) = self.weakest_field()?;
+        let (worth, _) = best(self.own.hand.iter().filter_map(|card| {
+            let entry = self.content.backrow.get(id(card))?;
+            self.may_set(card, at).then(|| (self.backrow_worth(entry), card))
+        }))?;
+        (worth >= weak + BG_BOT_REPLACE_MARGIN).then_some(BgAction::Sell { uid: weakest.uid })
     }
 
     /// Whether this card may go on `slot`: a Trap has no twin its player can see.
