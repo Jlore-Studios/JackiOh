@@ -119,6 +119,7 @@
       "radiant": 2
     },
     "meditative-026": {
+      "base": "clamp",
       "radiant": "clamp"
     },
     "meditative-039-5": {
@@ -527,24 +528,14 @@
         "en": "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free."
       }
     },
+    "stinkyscapeplus-t-terminus-starship-ark-of-ashes": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Patcher Nanobots, Defensive Crystal, Hull Booster, Flaming Rounds."
+      }
+    },
     "stinkyscapeplus-t-terminus-starship-dying-ember": {
       "radiant": {
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-final-ferry": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-dusk-tender": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
-      }
-    },
-    "stinkyscapeplus-t-terminus-starship-cinder-barge": {
-      "radiant": {
-        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1."
       }
     },
     "stinkyscapeplus-133": {
