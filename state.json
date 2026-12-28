@@ -36029,7 +36029,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T23:56:58Z",
       "issue": 9591,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "25a679c1e512d4a979a23b2fc197984278ffcfe9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
