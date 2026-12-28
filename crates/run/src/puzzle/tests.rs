@@ -14,6 +14,9 @@ use serde_json::json;
 const VANILLA: &str = "core-008";
 /// Classic #3, Book of Heal: "Heal a target {heal}." for 1.
 const HEAL: &str = "classic-003";
+/// Training Grounds #31, Level Up!: a Field Spell, "After a friendly Unit attacks, if it destroyed an enemy Unit, it
+/// becomes Radiant."
+const LEVEL_UP: &str = "traininggrounds-031";
 /// Vainglorious #204, Fireball: "Deal {damage} damage." (6) for 2.
 const FIREBALL: &str = "vainglorious-204";
 
@@ -195,6 +198,41 @@ fn r8352004_lethal_mid_turn_solves() {
     assert!(late.reason.contains("after the game ended"), "{}", late.reason);
 }
 
+/// The 4/4 into an enemy 4/4 with `backrow` beside the solver's, judged as `goal`.
+fn trade(goal: Goal, backrow: serde_json::Value, solved: bool) {
+    let board = puzzle(
+        goal,
+        json!({
+            "seed": "r9689001-trade", "turn": 9, "active": "p1",
+            "p1": { "field": [VANILLA], "backrow": backrow },
+            "p2": { "field": [{ "def": VANILLA, "lane": 2 }] },
+        }),
+    );
+    let start = opening(&board);
+    let enemy = unit_id(&start, PlayerId::P2, 2);
+    holds(&board, &[attack(&start, 1, enemy), end_turn()], solved);
+    holds(&board, &[end_turn()], false);
+}
+
+#[test]
+fn r9689001_clear_all_leaves_nothing_of_either_side() {
+    // Both die: nothing is left.
+    trade(Goal::ClearAll, json!([]), true);
+    // The solver's own Field Spell, then its own Unit, is a permanent as much as the enemy's.
+    trade(Goal::ClearAll, json!([LEVEL_UP]), false);
+    let last = puzzle(
+        Goal::ClearAll,
+        json!({
+            "seed": "r9689001-own", "turn": 9, "active": "p1",
+            "p1": { "field": [VANILLA] },
+            "p2": {},
+        }),
+    );
+    holds(&last, &[end_turn()], false);
+    // Clear board asks for the enemy's Units alone.
+    trade(Goal::ClearBoard, json!([LEVEL_UP]), true);
+}
+
 #[test]
 fn r8352004_killing_your_own_hero_fails() {
     // A conceded game is the solver's hero lost; every goal fails, Survive and Win included.
@@ -219,6 +257,7 @@ fn r8352004_killing_your_own_hero_fails() {
         Goal::Lethal,
         Goal::Win,
         Goal::ClearBoard,
+        Goal::ClearAll,
         Goal::ReachHealth { n: 1 },
     ] {
         let burn = puzzle(

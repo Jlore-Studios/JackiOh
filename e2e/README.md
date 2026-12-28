@@ -365,6 +365,8 @@ was recorded; a change that reads better raises it. A floor of 0 cannot catch a 
 each as soon as its scenario reads anything.
 
 A recording is frozen: no patch or rule change moves it, so what the floors measure is the client.
+Its cards' names alone follow the catalog: the client prints today's, so `legibilityClip` names the true
+tree's cards by definition id as it loads, and a renamed card needs no new recording and no new floor.
 `cargo jackioh legibility record` records every scenario again on today's engine, from a fixed fuzz
 wave and seed searches. Do it when the client can no longer draw an old view, or to score what the
 engine emits now. A recording is a new scenario: measure it and set its floor from that run, never

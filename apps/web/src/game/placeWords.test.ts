@@ -74,7 +74,8 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
-  { file: "puzzles/words.ts", text: "Defeat the enemy hero this turn.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/GoalPlacard.tsx", text: "Enemy Units left", why: "a count under a puzzle's goal, never picked on the board" },
+  { file: "puzzles/words.ts", text: "Defeat the enemy hero", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "If your hero dies, you lose.", why: "a puzzle's rule, said whole beside its goal and never picked on the board" },

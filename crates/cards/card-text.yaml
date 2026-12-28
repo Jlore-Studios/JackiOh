@@ -18863,6 +18863,60 @@ puzzlebox-020: # Short Fuse
     name: 短引信
     base: 触发一个单位的亡语。
     radiant: 触发一个单位的亡语{repeats}次。
+puzzlebox-021: # Fault Line
+  flavour: The floor was level when the first one fell.
+  voice:
+    cast: The ground remembers.
+  zh:
+    name: 断层线
+    base: 在一个单位死亡后，对所有单位造成{damage}点伤害。
+    radiant: 在一个单位死亡后，对所有单位造成{damage}点伤害。
+puzzlebox-022: # Guillotine
+  flavour: It has never once been on the wrong side of an argument.
+  voice:
+    cast: One volunteer, please.
+  zh:
+    name: 断头台
+    base: 激活：消灭你的一个单位。
+    radiant: 激活：消灭一个单位。
+puzzlebox-023: # Death Toll
+  flavour: Exact change only. It keeps count.
+  voice:
+    cast: Everybody pays eventually.
+  zh:
+    name: 亡者通行费
+    base: 在你的一个单位死亡后，在本回合中获得{mana}点法力值。
+    radiant: 在你的一个单位死亡后，在本回合中获得{mana}点法力值。
+puzzlebox-024: # Live Wire
+  flavour: Perfectly safe, as long as nobody lets go.
+  voice:
+    play: Don't touch that end.
+    attack: Feel that hum?
+    death: Pass it on.
+  zh:
+    name: 带电导线
+    base: 亡语：触发此单位右侧单位的亡语。
+    radiant: 亡语：触发此单位右侧单位的亡语{repeats}次。
+puzzlebox-025: # Trapdoor
+  flavour: It opens the other way, which nobody checks.
+  voice:
+    play: Stand right there.
+    attack: Watch your step.
+    death: Down you go.
+  zh:
+    name: 活板门
+    base: 亡语：消灭此单位对面的单位。
+    radiant: 亡语：消灭此单位对面的单位及其相邻的单位。
+puzzlebox-026: # War Drum
+  flavour: The best beat it ever kept was its last.
+  voice:
+    play: Keep the beat.
+    attack: From the top!
+    death: One more time!
+  zh:
+    name: 出征鼓
+    base: 亡语：你的单位在本回合中可以再次攻击。
+    radiant: 亡语：你的单位获得突袭，并在本回合中可以再次攻击。
 battlegrounds-001: # Plagiarized: Crash Test Dummy
   zh:
     name: 抄袭：碰撞测试假人

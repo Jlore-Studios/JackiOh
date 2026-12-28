@@ -72,6 +72,11 @@ pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
         if !crate::zones::in_units_row_or_standing(ctx.state, &unit) {
             return;
         }
+        // "It may attack again": the fuzz monitor reads a card's own refresh off its kills (R1869002).
+        #[cfg(feature = "testkit")]
+        if !matches!(args.target, TargetSpec::SelfCard) {
+            crate::testkit::seams::record_refresh(ctx, &unit.id);
+        }
         let turn = ctx.state.turn;
         let allowance = crate::combat::attacks_per_turn(ctx.state, &unit);
         if let Some(live) = find_instance_mut(ctx.state, &unit.id) {

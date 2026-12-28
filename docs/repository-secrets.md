@@ -79,7 +79,7 @@ GitHub's runners have no IPv6.
 
 | Secret | What it is | Read by |
 | --- | --- | --- |
-| `STATS_DATABASE_URL` | Production's read-only statistics login, `stats_reader` (R1933001): the card statistics' totals, which `jackioh-server stats-cards --window` reads. Set: winrates-refresh's run 43600686946 (2026-11-14) read production through it | winrates-refresh, db-size (production) |
+| `STATS_DATABASE_URL` | Production's read-only statistics login, `stats_reader` (R1933001): the card statistics' totals. Unread once production is on AWS Amplify (#8149), whose site the job passes over: a person deletes it with the Supabase project | db-size (production) |
 | `STATS_IMPORT_DATABASE_URL` | Staging's statistics importer, `stats_importer`, which the development lanes file their games through. cutover also takes its pooler host for production's addresses | gather-production (the daily filing; R5363000), db-size (staging), cutover |
 | `PRODUCTION_STATS_IMPORT_DATABASE_URL` | Production's `stats_importer`, set on 2026-11-03 by cutover's `stats-logins` (R1933001) | gather-production (the daily filing; R5363000 and R5335000; gather until 2026-11-28) |
 | `PRODUCTION_DATABASE_URL` | JackiOh-Production's session pooler URI for its owner role, as Supabase shows it | cutover |
