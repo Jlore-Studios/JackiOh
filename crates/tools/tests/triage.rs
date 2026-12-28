@@ -23,6 +23,11 @@ fn scratch(tag: &str) -> PathBuf {
 /// `fuzz-*.log` the collector reads) and return `failures.json` and
 /// `findings.json` as parsed JSON.
 fn triage(logs: &[(&str, &str)], tag: &str) -> (serde_json::Value, serde_json::Value) {
+    triage_with(logs, tag, &[])
+}
+
+/// [`triage`] with more of the script's flags; `logs` may then be of any kind it reads.
+fn triage_with(logs: &[(&str, &str)], tag: &str, flags: &[&str]) -> (serde_json::Value, serde_json::Value) {
     let dir = scratch(tag);
     for (name, text) in logs {
         fs::write(dir.join(name), text).expect("write the canned log");
@@ -33,6 +38,7 @@ fn triage(logs: &[(&str, &str)], tag: &str) -> (serde_json::Value, serde_json::V
         .arg(&script)
         .arg("--job")
         .arg("t")
+        .args(flags)
         .arg("--out")
         .arg(&out)
         .arg(&dir)
@@ -586,4 +592,98 @@ fn a_lone_failed_jobs_findings_are_read_without_an_artifact_folder() {
     let section = after["section"].as_str().expect("a section");
     assert!(section.contains(KEY), "{section}");
     assert!(!section.contains("job t"), "{section}");
+}
+
+/// The end of `deckable.cy.tsx` and the start of `dungeon-tiles.cy.tsx`, as super run 52215491811's
+/// `e2e component (3/4)` printed them (#9791).
+fn stopped_in_dungeon_tiles() -> String {
+    let row = |text: &str| format!("  \u{2502} {text:<94} \u{2502}\n");
+    let rows: String = [
+        "Tests:        2",
+        "Passing:      2",
+        "Failing:      0",
+        "Pending:      0",
+        "Skipped:      0",
+        "Screenshots:  0",
+        "Video:        false",
+        "Duration:     0 seconds",
+        "Spec Ran:     deckable.cy.tsx",
+    ]
+    .map(row)
+    .concat();
+    format!(
+        "  Running:  deckable.cy.tsx    (12 of 31)\n\n  (Results)\n\n{rows}  \u{2514}{}\u{2518}\n\n\n{}\n\n  \
+         Running:  dungeon-tiles.cy.tsx    (13 of 31)\n\n\n  #9338 the dungeon's shop and campfire on a phone\n",
+        "\u{2500}".repeat(96),
+        "\u{2500}".repeat(100),
+    )
+}
+
+#[test]
+fn a_job_out_of_time_shows_the_newest_lines_of_its_log() {
+    let (failures, _) = triage_with(
+        &[("cypress-component.log", &stopped_in_dungeon_tiles())],
+        "out-of-time",
+        &["--component", "--status", "cancelled"],
+    );
+    let text = text_of(&failures);
+    assert!(
+        text.contains("Running:  dungeon-tiles.cy.tsx"),
+        "the spec it was in: {text}"
+    );
+    assert!(
+        text.ends_with("#9338 the dungeon's shop and campfire on a phone"),
+        "the last line it printed: {text}"
+    );
+}
+
+#[test]
+fn a_killed_page_is_a_finding_that_names_its_spec() {
+    let crash = "We detected that the Chrome for Testing Renderer process just crashed.\n\n\
+                 We have failed the current spec but will continue running the next spec.\n";
+    let stall = "[e2e] stalled: dungeon-tiles.cy.tsx did not end within 300 s; killing its page \
+                 (CPU over 1 s: renderer 4242 used 0.06 s)";
+    let next = "  Running:  friends-screen.cy.tsx    (14 of 31)\n\n  1 passing (1s)\n";
+    let stopped = stopped_in_dungeon_tiles();
+    for (tag, log, what) in [
+        (
+            "killed-page",
+            format!("{stopped}{stall}\n\n{crash}{next}"),
+            "the page never returned and was killed",
+        ),
+        (
+            "crashed-page",
+            format!("{stopped}\n{crash}{next}"),
+            "the page or the browser crashed",
+        ),
+    ] {
+        let (failures, findings) = triage_with(
+            &[("cypress-component.log", &log)],
+            tag,
+            &["--component", "--status", "failure"],
+        );
+        let text = text_of(&failures);
+        assert_eq!(failures["count"], 1, "one finding: {text}");
+        assert!(
+            text.starts_with(&format!("dungeon-tiles.cy.tsx: {what}")),
+            "{text}"
+        );
+        assert!(
+            text.contains("#9338 the dungeon's shop and campfire on a phone"),
+            "where it was: {text}"
+        );
+        assert_eq!(
+            text.contains("renderer 4242 used 0.06 s"),
+            tag == "killed-page",
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "replay: pnpm --dir e2e exec cypress run --component --browser chrome \
+                 --spec 'cypress/**/dungeon-tiles.cy.tsx'"
+            ),
+            "{text}"
+        );
+        assert_eq!(keys_of(&findings), [format!("spec dungeon-tiles.cy.tsx: {what}")]);
+    }
 }
