@@ -9,11 +9,11 @@
 
 mod balance;
 mod bound;
-mod chain;
 mod generate;
 mod hall;
 mod hits;
 mod judge;
+mod lab;
 mod plain;
 mod rate;
 mod seed;
@@ -38,9 +38,10 @@ mod solve_tests;
 #[cfg(test)]
 mod tests;
 
-pub use generate::{Generated, GoalFamily, Refused, generate, puzzle_pool};
+pub use generate::{Generated, GoalFamily, Proof, Refused, generate, puzzle_pool};
 pub use hall::{HallPuzzle, hall_of_fame};
 pub use judge::judge;
+pub use lab::LabAnswer;
 pub use rate::{RatingFeatures, band, rate};
 pub use seed::{puzzle_day_seed, puzzle_rush_seed, tier_name};
 pub use serve::{ServeCheck, revalidate};
@@ -83,6 +84,8 @@ pub enum Goal {
     Mirror,
     /// After Submit, the enemy's unit row is empty.
     ClearBoard,
+    /// R9689001: after Submit, neither side has a Unit or a backrow card on the field.
+    ClearAll,
     /// The solver's hero lives through the enemy's turn, played by the puzzle's policy (§17.3).
     Survive,
     /// After Submit, the solver's hero has at least `n` health.

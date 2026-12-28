@@ -249,14 +249,17 @@ function ManaTray({
 
 /**
  * A pile: `regionId` is what the M5-T4 animation table moves, `testId` what e2e reads (`e2e/support/testids.ts`). Graveyards and
- * exiles are public (§10.8), as is the viewer's own library (R313, `SideView.ownLibrary` R310; R311 faces, R312 backs): `browse`. Not the opponent's (CLAUDE.md rule 7).
+ * exiles are public (§10.8), as is the viewer's own library (R313, `SideView.ownLibrary` R310; R311 faces, R312 backs): `browse`. The opponent's is
+ * a count outside a puzzle (CLAUDE.md rule 7).
  */
 type PileBrowse =
-  | { kind: "pile"; title: string; cards: readonly CardView[]; view: PlayerView }
+  | { kind: "pile"; title: string; cards: readonly CardView[]; view: PlayerView; order?: string }
   | { kind: "library"; title: string; library: LibraryView; view: PlayerView; back?: string };
 
 /** R313: what the library's list says of its order. */
 const LIBRARY_ORDER = "Order hidden";
+/** R9689003: and of a puzzle's, which shows its order (R8352003). */
+const DRAW_ORDER = "Next draw first";
 
 /**
  * B5 E11: what the viewer's graveyard pile needs to offer "Play": the highlight (`pile-play-<id>` is
@@ -293,9 +296,20 @@ function listsAny(browse: PileBrowse): boolean {
   return browse.cards.some((card) => hasFace(card.defId));
 }
 
-/** R313: what a pile's list says of its order: only the library's has a note. */
+/** R313: what a pile's list says of its order: only a library's has a note. */
 function orderOf(browse: PileBrowse): string | undefined {
-  return browse.kind === "library" ? t(LIBRARY_ORDER) : undefined;
+  return browse.kind === "library" ? t(LIBRARY_ORDER) : browse.order;
+}
+
+/** What a Deck lists: in a puzzle either side's cards in draw order (R9689003), else the viewer's own by name (R310, R313); the
+ * opponent's is a count. */
+function deckBrowse(view: PlayerView, side: Side, back: string | undefined): { browse?: PileBrowse } {
+  const seat = sideView(view, side);
+  const title = side === "you" ? t("Your deck") : t("Enemy deck");
+  // The list draws a pile's last card first.
+  if (seat.library !== undefined) return { browse: { kind: "pile", title, cards: [...seat.library].reverse(), view, order: t(DRAW_ORDER) } };
+  if (side !== "you" || seat.ownLibrary === undefined) return {};
+  return { browse: { kind: "library", title, library: seat.ownLibrary, view, ...(back === undefined ? {} : { back }) } };
 }
 
 /**
@@ -579,10 +593,7 @@ function SeatPlate({
           count={seat.libraryCount}
           fatigue={seat.fatigueCount}
           animating={animating}
-          // R310, R313: only the viewer's own side carries the list; the opponent's is a count.
-          {...(side === "you" && seat.ownLibrary !== undefined
-            ? { browse: { kind: "library" as const, title: t("Your deck"), library: seat.ownLibrary, view, ...(back === undefined ? {} : { back }) } }
-            : {})}
+          {...deckBrowse(view, side, back)}
           back={back}
           riffle
         >

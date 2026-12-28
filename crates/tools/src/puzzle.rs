@@ -25,7 +25,7 @@ pub enum PuzzleCommand {
     Solve {
         /// A `GamePosition` or a `Puzzle` as JSON.
         file: PathBuf,
-        /// lethal, win, clearBoard, survive, mirror or reachHealth:N; a puzzle's own goal by default.
+        /// lethal, win, clearBoard, clearAll, survive, mirror or reachHealth:N; a puzzle's own goal by default.
         #[arg(long)]
         goal: Option<String>,
         /// easy, medium, hard, extreme or a node count; the puzzle's tier by default, medium for a position.
@@ -37,7 +37,7 @@ pub enum PuzzleCommand {
         /// easy, medium, hard or extreme.
         #[arg(long)]
         tier: String,
-        /// lethal, mirror, clearBoard, survive, reachHealth or win; every one the tier deals by default.
+        /// lethal, mirror, clearBoard, clearAll, survive, reachHealth or win; every one the tier deals by default.
         #[arg(long)]
         goal: Option<String>,
         /// The first seed; with --count n the next are `<seed>-1` to `<seed>-(n-1)`.
@@ -66,9 +66,7 @@ pub fn run(args: Args) -> Result<()> {
             let tier = parse_tier(&tier)?;
             let families = match goal {
                 Some(goal) => vec![parse_family(&goal)?],
-                // R9269000: a chain deal is set for its own goals alone.
-                None if matches!(tier, Tier::Hard | Tier::HallOfFame) => GoalFamily::CHAIN.to_vec(),
-                None => GoalFamily::ALL.to_vec(),
+                None => GoalFamily::of_tier(tier).to_vec(),
             };
             jackioh_cards::register_all();
             for at in 0..count {
@@ -111,7 +109,9 @@ fn parse_family(text: &str) -> Result<GoalFamily> {
         .into_iter()
         .find(|family| family.name() == text)
         .with_context(|| {
-            format!("no goal family {text:?}: lethal, mirror, clearBoard, survive, reachHealth or win")
+            format!(
+                "no goal family {text:?}: lethal, mirror, clearBoard, clearAll, survive, reachHealth or win"
+            )
         })
 }
 
@@ -144,6 +144,7 @@ fn parse_goal(text: &str) -> Result<Goal> {
         "lethal" => Goal::Lethal,
         "win" => Goal::Win,
         "clearBoard" => Goal::ClearBoard,
+        "clearAll" => Goal::ClearAll,
         "survive" => Goal::Survive,
         "mirror" => Goal::Mirror,
         _ => match text.strip_prefix("reachHealth:") {
@@ -151,7 +152,9 @@ fn parse_goal(text: &str) -> Result<Goal> {
                 n: n.parse()
                     .with_context(|| format!("reachHealth's health {n:?} is no number"))?,
             },
-            None => bail!("no goal {text:?}: lethal, win, clearBoard, survive, mirror or reachHealth:N"),
+            None => {
+                bail!("no goal {text:?}: lethal, win, clearBoard, clearAll, survive, mirror or reachHealth:N")
+            }
         },
     })
 }
