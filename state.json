@@ -39426,7 +39426,8 @@
     "9827": {
       "owner": "muse-3",
       "owner_since": "2026-12-28T07:04:33Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9828": {
       "owner": "muse-3",
@@ -65888,13 +65889,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -67284,6 +67278,13 @@
         "at": "2026-12-28T06:56:22Z",
         "number": 9824,
         "title": "Patch: the whole-second readouts repaint once a second, not four times",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T07:04:46Z",
+        "number": 9827,
+        "title": "Patch: a refused Assault fight report keeps Continue live and says why, as the dungeon's does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
