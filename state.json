@@ -39772,6 +39772,13 @@
     "9827": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T07:40:05Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: two client components, a testid and their tests in apps/web, with no engine, AI, cross-crate design or migration work and about 5 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
