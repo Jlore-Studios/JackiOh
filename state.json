@@ -41692,9 +41692,11 @@
     "9873": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T09:56:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T10:32:04Z",
         "family": "muse",
@@ -41704,6 +41706,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt budget reads through the shared count words\"} -->\n- The `prompt-budget` line now reads through a shared `budgetWord(spent, limit)` helper instead of building the sentence inline.\n- What changed:\n- - [countWords.ts](/home/runner/work/_temp/work/item-9860/apps/web/src/game/countWords.ts) gains `budgetWord(spent, limit)` beside the other count helpers. It keeps the exact key `({spent}) of ({limit}) spent` and calls `formatNumber` on both values, exactly as the old inline code did, so no diction\u2026\n- - [Prompt.tsx](/home/runner/work/_temp/work/item-9860/apps/web/src/game/Prompt.tsx) `CardChoice` renders `{budgetWord(props.spent, budget.limit)}`; the `t`/`formatNumber` imports stay because both are still used elsewhere in the file (number pad, streak line).\n- - [countWords.test.ts](/home/runner/work/_temp/work/item-9860/apps/web/src/game/countWords.test.ts) covers the helper: 0-of-5, 1-of-5, at-limit and over-budget read byte-identical, plus a reader-digits case via `writeArabicDigits`, mirroring the `cardsWord` blocks.\n- How I checked it (commands I ran, output I saw):\n- - `pnpm --dir apps/web test src/game/countWords.test.ts` \u2014 7 passed (5 existing + 2 new).\n- - `pnpm --dir apps/web test src/game/PromptE18.test.tsx src/game/Prompt.test.tsx src/game/PromptBare.test.tsx src/game/v020-real.test.tsx` \u2014 144 passed, unchanged, so the R515 budget line, the #6894 digits test, and the bare/v020 assertions still prove byte-identity.\n- - `cargo fmt --check` clean; `eslint` on the three touched files clean; `pnpm --dir apps/web typecheck` passes (it needed `NODE_OPTIONS=--max-old-space-size=4096` after crashing on the default heap in this box \u2014 an environment limit, not a code problem).\n- - `git status` shows only the three intended files; no wire, translation, spec, or ruling files touched.\n- Decisions the issue left open: helper shape is one invariant string with no plural branch (the English line never varies with number; a branch would have forced dictionary work and broken byte-identity), placed after `readyBackWord`, so the saved \"singular/plural\" acceptance item is met by covering\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9860 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9860/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9860,
       "kind": "review",
       "live": "reviewing",
