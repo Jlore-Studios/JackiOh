@@ -1,0 +1,5 @@
+{
+  "set": {
+    "meditative-097-7": {"id":"meditative-097-7","index":"97.7","name":"The Great Wall","set":"Meditative","type":"Unit","tags":["Token"],"rarity":"Token","printedRarity":"Epic","token":true,"cost":2,"loc":25,"base":{"attack":0,"health":50,"keywords":[{"kind":"Immutable"},{"kind":"Can't attack"}],"text":"Tribute 3, Immutable, Can't attack\nTakes up 3 unit zones."},"radiant":{"attack":0,"health":100,"keywords":[{"kind":"Immutable"},{"kind":"Armor","n":2},{"kind":"Can't attack"}],"text":"Tribute 3, Immutable, Can't attack, Armor 2\nTakes up 3 unit zones."}}
+  }
+}
