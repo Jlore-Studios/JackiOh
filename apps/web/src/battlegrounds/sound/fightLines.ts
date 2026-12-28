@@ -27,13 +27,14 @@ const isTopTier = (defId: string): boolean => {
 export function createFightLines(floor: VoiceFloor, dice: LineDice, now: () => number = () => performance.now()): BoardLines {
   let stepEnds = Infinity;
 
-  /** How long a line may wait and still end near the blow it is about. */
+  /** How long a line may still wait, `delayMs` from now its start, and end near the blow it is about. */
   const slack = (defId: string, line: PlayableLineKind, delayMs: number): number =>
     stepEnds + LINE_TRAIL_MS - now() - delayMs - lengthOf(defId, line);
 
   return {
     onView(ms) {
-      stepEnds = ms === undefined ? Infinity : now() + ms;
+      // Whole ms, as the timer that ends the step counts them.
+      stepEnds = ms === undefined ? Infinity : now() + Math.floor(ms);
     },
 
     onAttack(event, attacker) {
@@ -53,12 +54,16 @@ export function createFightLines(floor: VoiceFloor, dice: LineDice, now: () => n
     speak(out, { defId, line, delayMs, priority }) {
       // A death answers a blow as a Trap does, but here the blow may be talking: it waits, and cuts nobody short.
       const claim = priority === VOICE_PRIORITY.react && line.startsWith("death") ? FLOOR.card : priority;
+      const blow = line.startsWith("attack") && claim !== FLOOR.ending;
       const asked = now();
       floor.ask({
         priority: claim,
         waitMs: Math.min(VOICE_QUEUE_WAIT_MS, Math.max(0, slack(defId, line, delayMs))),
         speak: () => {
-          const spoke = out.playVoice(defId, line, Math.max(0, delayMs - (now() - asked)), claim);
+          const left = Math.max(0, delayMs - (now() - asked));
+          // `onAttack` could not know what the board adds to the delay for a blow it shows with another event.
+          if (blow && slack(defId, line, left) < 0) return false;
+          const spoke = out.playVoice(defId, line, left, claim);
           if (spoke) dice.said(defId);
           return spoke;
         },
