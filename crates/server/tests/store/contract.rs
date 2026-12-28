@@ -9354,7 +9354,7 @@ mod social {
         assert_eq!(q!(harness, shares_remove_between("not-a-uuid", &a.id)), 0);
     }
 
-    /// B49 (#936 review): open or closed.
+    /// B49 (#936 review): open or closed. R9756000: the purge answers the rows it deleted.
     async fn s7_challenges_lapsed_by_now_are_purged_whatever_their_state(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
         let now = harness.now();
@@ -9364,14 +9364,21 @@ mod social {
         for row in [&open, &declined, &live] {
             assert!(q!(harness, challenges_create(row, now - 3_000)));
         }
-        assert!(q!(harness, challenges_close(&declined.id, ChallengeState::Declined)).is_some());
+        let declined =
+            must(q!(harness, challenges_close(&declined.id, ChallengeState::Declined)), "the decline");
+        assert_eq!(declined.state, ChallengeState::Declined);
 
-        assert_eq!(q!(harness, challenges_purge(now)), 2);
+        // Open or closed: both go, each answered with its state; in no promised order, so by id.
+        let mut purged = q!(harness, challenges_purge(now));
+        purged.sort_by(|a, b| a.id.cmp(&b.id));
+        let mut wanted = [open.clone(), declined.clone()];
+        wanted.sort_by(|a, b| a.id.cmp(&b.id));
+        assert_eq!(purged, wanted);
 
         assert!(q!(harness, challenges_get(&open.id)).is_none());
         assert!(q!(harness, challenges_get(&declined.id)).is_none());
         assert_eq!(q!(harness, challenges_get(&live.id)), Some(live.clone()));
-        assert_eq!(q!(harness, challenges_purge(now)), 0);
+        assert!(q!(harness, challenges_purge(now)).is_empty());
     }
 
     /// R6023000: the Live tab's people online, those seen at `since` or after.
@@ -18282,8 +18289,10 @@ mod r8356000_puzzles {
         let other = made(&p1.id, &p3.id, 2_100);
         assert!(q!(harness, battle_challenges_insert(&other)), "{name}");
         assert_eq!(q!(harness, battle_challenges_close_between(&p2.id, &p1.id)), 2, "{name}: both ways");
-        assert_eq!(q!(harness, battle_challenges_purge(3_099)), 0, "{name}");
-        assert_eq!(q!(harness, battle_challenges_purge(3_100)), 1, "{name}");
+        assert!(q!(harness, battle_challenges_purge(3_099)).is_empty(), "{name}");
+        let purged = q!(harness, battle_challenges_purge(3_100));
+        assert_eq!(purged.len(), 1, "{name}");
+        assert_eq!(purged[0], other, "{name}");
         assert_eq!(q!(harness, battle_challenges_get(&other.id)), None, "{name}");
     }
 

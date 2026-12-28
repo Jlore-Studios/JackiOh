@@ -277,8 +277,9 @@ impl Tx<'_> {
         puzzles_dispatch!(self, challenges_close_between(x, y))
     }
 
-    /// R8359002: deletes the challenges lapsed by `now`; answers how many.
-    pub async fn battle_challenges_purge(&mut self, now: i64) -> StoreResult<u64> {
+    /// R8359002: deletes the challenges lapsed by `now`; answers the rows that went, in no promised
+    /// order (R9756000). Every row is still open: an answered one is deleted, not closed.
+    pub async fn battle_challenges_purge(&mut self, now: i64) -> StoreResult<Vec<BattleChallenge>> {
         puzzles_dispatch!(self, challenges_purge(now))
     }
 }
@@ -1326,13 +1327,16 @@ mod pg {
         Ok(done.rows_affected())
     }
 
-    pub async fn challenges_purge(t: &mut PgTx<'_>, now: i64) -> Result<u64, StoreError> {
+    pub async fn challenges_purge(t: &mut PgTx<'_>, now: i64) -> Result<Vec<BattleChallenge>, StoreError> {
         run_as(t, None).await?;
-        let done = sqlx::query("delete from public.rush_battle_challenges where expires_at <= $1")
-            .bind(now)
-            .execute(&mut **t)
-            .await?;
-        Ok(done.rows_affected())
+        let rows = sqlx::query(
+            "delete from public.rush_battle_challenges where expires_at <= $1
+              returning id::text, from_profile::text, to_profile::text, created_at, expires_at",
+        )
+        .bind(now)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(challenge_of).collect()
     }
 }
 
@@ -2014,8 +2018,17 @@ mod fake {
         }))
     }
 
-    pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<u64, StoreError> {
+    pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<Vec<BattleChallenge>, StoreError> {
         let tables = call(f, "rushBattleChallenges.purge")?;
-        Ok(drop_challenges(tables, |held| held.expires_at <= now))
+        let mut purged = Vec::new();
+        tables.challenges.retain(|held| {
+            if held.expires_at <= now {
+                purged.push(held.clone());
+                false
+            } else {
+                true
+            }
+        });
+        Ok(purged)
     }
 }

@@ -548,8 +548,16 @@ async fn settle(app: &App, id: &str, forced: bool) -> StoreResult<()> {
     }
     battle.settled_at = Some(now);
     battle.winner = Some(winner);
+    // R9756000: a lapsed friend battle tells its players whoever settled it, after the commit: a restart
+    // between the deadline and the settling still leaves nobody untold. Rated battles stay silent (R8359003),
+    // as do battles both sides ended in time (each side was already told alone, R8359002).
+    let tell_lapsed_friend = battle.kind == BattleKind::Friend && battle.lapsed(now);
     tx.battles_settle(&battle).await?;
     tx.commit().await?;
+    if tell_lapsed_friend {
+        let players: Vec<&str> = battle.players().into_iter().map(String::as_str).collect();
+        push_social(app, &players);
+    }
     log_info(
         "puzzles.battle_settled",
         json!({ "battle": id, "kind": battle.kind.name(), "winner": winner.name() }),
@@ -608,13 +616,27 @@ pub(super) async fn settle_after_run(app: &App, id: &str) {
 }
 
 /// R8359001: settles every battle `RUSH_SWEEP_AFTER_MS` past its grace, and R8359002 deletes the challenges that
-/// lapsed. One battle's failure leaves the others settled and is the sweep's.
+/// lapsed. R9756000: the sweep tells the purged challenges' accounts, after the commit and before the settle
+/// loop, so one battle's failure costs no challenge its frame. One battle's failure leaves the others settled
+/// and is the sweep's.
 pub(super) async fn sweep(app: &App) -> StoreResult<()> {
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
-    tx.battle_challenges_purge(now).await?;
+    let purged = tx.battle_challenges_purge(now).await?;
     let due = tx.battles_due(now - RUSH_GRACE_MS - RUSH_SWEEP_AFTER_MS).await?;
     tx.commit().await?;
+    let mut told: Vec<String> = Vec::new();
+    for row in &purged {
+        for id in [&row.from_profile, &row.to_profile] {
+            if !told.contains(id) {
+                told.push(id.clone());
+            }
+        }
+    }
+    if !told.is_empty() {
+        let ids: Vec<&str> = told.iter().map(String::as_str).collect();
+        push_social(app, &ids);
+    }
     let mut failed = None;
     for id in &due {
         if let Err(error) = settle(app, id, true).await {
