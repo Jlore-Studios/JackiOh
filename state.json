@@ -36206,7 +36206,6 @@
       "file_wait": {
         "behind": [
           9763,
-          9752,
           9744
         ],
         "building": [],
@@ -36217,7 +36216,6 @@
           "crates/server/src/db/fake.rs",
           "crates/server/tests/store/contract.rs",
           "crates/server/README.md",
-          "spec/17-puzzles.md",
           "spec/09-architecture/9.5-matchmaking-lifecycle.md",
           "docs/implicit-states.md"
         ],
