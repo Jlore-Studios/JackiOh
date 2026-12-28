@@ -5675,10 +5675,10 @@ cards:
     previews:
       "you've launched": "hayas hecho despegar"
   stinkyscapeplus-081:
-    from: "4d312f14-01e8c0b8"
+    from: "4d312f14-d1a210ea"
     name: "Agorero"
-    base: "Al inicio del turno: Exilia todo tu tablero y añade una carta de Término al azar a tu mano."
-    radiant: "Al inicio del turno: Exilia todo tu tablero y añade una carta de Término Radiante al azar a tu mano."
+    base: "Al inicio del turno: Exilia todo tu tablero y añade una carta de Término al azar a tu mano. Cuesta ({setCost})."
+    radiant: "Al inicio del turno: Exilia todo tu tablero y añade una carta de Término Radiante al azar a tu mano. Cuesta ({setCost})."
   stinkyscapeplus-082:
     from: "3f93227e-392b4dd2"
     name: "Expedición sin fin"
