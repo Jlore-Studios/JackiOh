@@ -97,7 +97,7 @@ fn a_seat_is_told_of_its_own_fight_and_can_play_it_again() {
             (side, foe, pair.ghost)
         );
         let call = BgCall::ReplayCombat {
-            input: fight.input.clone(),
+            input: Box::new(fight.input.clone()),
             seat: PlayerId::P1,
         };
         let BgAnswer::Replay { replay } = bg_call(call, &lobby.content) else {

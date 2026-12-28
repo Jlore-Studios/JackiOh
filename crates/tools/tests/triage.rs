@@ -295,6 +295,57 @@ fn rotation_findings_keys_are_the_same_as_before() {
     );
 }
 
+/// `jackioh gate merge`'s lines (gate.rs `merge_report_line`): a short matchup
+/// carrying the live full-run suffix, a passing one in gate.rs's pinned shape,
+/// and the merge's shard-mismatch bail line, which files nothing.
+const GATE_MERGE: &str = "[gate ai-vs-greedy] 4 wins and 0 turn-cap draws of 10; 8 wins needed; 0 search panics (12.3s)\n\
+[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed\n\
+hard-vs-easy: shard 2 played a run of 8, not 10\n";
+
+#[test]
+fn a_short_gate_matchup_files_its_replay_and_key() {
+    let (failures, findings) = triage(&[("gate-merge.log", GATE_MERGE)], "short-gate");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(replays(text_of(&failures)), ["cargo jackioh gate --full"]);
+    assert_eq!(keys_of(&findings), ["gate ai-vs-greedy (needs 8 wins)"]);
+}
+
+/// The pool probe's report (pool_probe.rs `report`) as the daily log holds it:
+/// the probe test's stdout block names two leaning tests and the cards rerun,
+/// beside a passing probe test that files nothing.
+const PROBE_CARGO: &str = "     Running tests/pool_probe.rs (target/debug/deps/pool_probe-0123abcd)\n\
+\n\
+running 2 tests\n\
+test every_cards_test_passes_with_every_random_pool_rotated ... FAILED\n\
+test every_ai_test_passes_with_every_random_pool_rotated ... ok\n\
+\n\
+failures:\n\
+\n\
+---- every_cards_test_passes_with_every_random_pool_rotated stdout ----\n\
+\n\
+thread 'every_cards_test_passes_with_every_random_pool_rotated' panicked at crates/tools/tests/pool_probe.rs:89:5:\n\
+the pool probe (every random pool rotated one place, #3117) failed 2 of the cards' tests: each leans on where a roll lands, so the pull request that next adds a card to its pool would fail it (R380):\n  scripts::a::tests::pins_a_roll\n  scripts::c::tests::pins_an_order\nConvert each as crates/engine/src/testkit/pool_probe.rs's header says: a test of a pool's content or order reads it under `with_pool_shift(0, …)`; a test of a roll searches for it with `seed_where` or `cursor_where` (#848) or builds the position directly. One runs alone with `cargo test -p jackioh-cards --features jackioh-engine/pool-probe <name>`.\n\
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\
+\n\
+\n\
+failures:\n\
+    every_cards_test_passes_with_every_random_pool_rotated\n\
+\n\
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n";
+
+#[test]
+fn a_pool_probe_report_files_one_finding_per_leaning_test() {
+    let (failures, findings) = triage(&[("cargo-test.log", PROBE_CARGO)], "pool-probe");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(
+        keys_of(&findings),
+        [
+            "pool probe, one place: jackioh-cards scripts::a::tests::pins_a_roll",
+            "pool probe, one place: jackioh-cards scripts::c::tests::pins_an_order",
+        ]
+    );
+}
+
 /// A changed card's Duos rotation failure as the bare gate prints it (#8815).
 fn duos_block(seed: u32, error: &str, reproduced: u32) -> String {
     format!(

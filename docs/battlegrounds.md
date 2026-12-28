@@ -132,18 +132,21 @@ The backrow is what makes this mode JackiOh's rather than a copy.
 - **Traps** cost 1 or 2 gold. Placed face down, one is armed for **the next combat only**: it is discarded after
   it, sprung or not. Opponents see a face-down card in the fight and nothing before it.
 - **Field Spells and Field Traps** cost 3 to 5 gold and are permanent. Field Spells are face up; Field Traps stay
-  hidden until they first spring.
+  hidden until they spring, and are hidden again in the next combat.
 - **Slots open with your tier** (the table above), so a slot spent on a permanent card is a slot you no longer bluff
   with. A placed card can be replaced; it is lost.
 - **Which Traps are in the mode.** Combat plays no cards, so only Traps that fire on what combat holds are used:
   a Unit attacked, a Unit dying (the first, the Nth, the last), combat starting, damage. Hearthstone's own
-  secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination.
+  secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination: none touches
+  Health or Armor. Two pay their player in the shop after the combat (Shadowstep, Insurance Fraud).
 - One Trap of each name at a time.
 
 ## BG6. Tavern spells
 
 One a shop, at your tier or below. The price is paid to buy; casting it from hand is free and happens in the
 shop. Four jobs: lasting buffs, economy, finding cards, and **next combat only** effects. A tavern spell never fuses.
+A next-combat Spell is cast by the warband as its combat opens, before the first attack, the side that attacks first
+going first. Most aim at a Unit on your board; Rain Check aims at one in the shop.
 
 ## BG7. Heroes
 
@@ -178,7 +181,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - **A Starship** waits off the board: the Starship Pieces a side loses are set aside, and launch free as one Unit when
   that side's last Unit dies, before the next attack, once a combat.
 - Burn ticks once after its side's turn to attack.
-- Combat ends when a side has no Units and no Starship waiting, when no one can attack, or at `BG_ATTACK_CAP`; the last
+- Combat ends when a side has no Units and no Starship waiting, when no one can attack, or at `BG_ATTACK_CAP`
+  attacks or `BG_OTHER_STEP_CAP` other steps; the last
   two are ties.
 - Nothing a fight does lasts: both warbands are as they were when the shop closed.
 - **The server decides, the client replays.** The server folds the fight from both warbands and a seed. It sends the

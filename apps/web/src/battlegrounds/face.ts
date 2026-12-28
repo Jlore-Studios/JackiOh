@@ -12,7 +12,7 @@ import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
-export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "vanilla" | "eaten" | "tribes" | "worn" | "grown">>;
+export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "vanilla" | "eaten" | "tribes" | "worn" | "grown" | "will">>;
 
 /** The words of the tribe on a card, in the reader's language. */
 export function tribeWord(tribe: BgTribe): string {
@@ -45,15 +45,17 @@ function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
   };
 }
 
-/** R9252000, R9252001: what the shop made of a Unit that its stats and keywords do not show, as lines under its words. */
+/** R9252000, R9252001, R9254006: what the shop made of a Unit that its stats and keywords do not show, as lines under its words. */
 function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const damage = def.params?.find((param) => param.key === "damage");
   const grown = card.grown?.["damage"];
+  const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
   const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
   return [
     ...(damage === undefined || grown === undefined
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
+    ...(will === undefined ? [] : [t("Death: Add a {name} to your hand.", { name: entryName(will) })]),
     ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
 }

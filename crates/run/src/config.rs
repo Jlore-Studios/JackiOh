@@ -829,6 +829,9 @@ pub const PUZZLE_RUSH_SEED_PREFIX: &str = "puzzle-rush-";
 /// The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible,
 /// high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84.
 pub const BG_ATTACK_CAP: usize = 100;
+/// The steps that are no attack (opening Spells, starts of combat, thaws, launches, Burn, perks) after which a combat
+/// is a tie, whatever its cards do (R9254008). Units that attack reach `BG_ATTACK_CAP` first: a turn Burns once.
+pub const BG_OTHER_STEP_CAP: usize = 300;
 /// The hero health a combat's board shows when its warband names none.
 pub const BG_HERO_HEALTH: i32 = HERO_HEALTH;
 

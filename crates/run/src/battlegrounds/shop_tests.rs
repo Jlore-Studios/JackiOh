@@ -547,16 +547,251 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
             lobby.act(0, cast(None));
             continue;
         }
+        let in_shop = lobby.content.spells[id].rules.iter().any(|rule| rule.in_shop);
+        let shown = in_shop.then(|| std::mem::take(&mut lobby.seat_mut(0).shop.units));
+        let refusal = lobby.refused(0, cast(None));
+        if let Some(units) = shown {
+            lobby.seat_mut(0).shop.units = units;
+        }
         assert_eq!(
-            lobby.refused(0, cast(None)),
-            "You have no Unit to use this on.",
+            refusal,
+            if in_shop {
+                "The shop has no Unit to use this on."
+            } else {
+                "You have no Unit to use this on."
+            },
             "{id}"
         );
         let unit = lobby.field(0, "bg-duplicating-felinors", 1);
+        let first = lobby.seat(0).shop.units[0].uid;
+        let (unit, other) = if in_shop { (first, unit) } else { (unit, first) };
         assert_eq!(lobby.refused(0, cast(None)), "Choose a Unit first.", "{id}");
-        let before = lobby.state.clone();
+        assert_eq!(
+            lobby.refused(0, cast(Some(other))),
+            "That Unit cannot be chosen for this.",
+            "{id}"
+        );
+        // Less what every cast changes.
+        let mut before = lobby.seat(0).clone();
         lobby.act(0, cast(Some(unit)));
-        assert_ne!(before.seats[0].board, lobby.seat(0).board, "{id} changed nothing");
+        before.hand.retain(|card| card.uid != uid);
+        before.counts = lobby.seat(0).counts;
+        before.spells_cast = lobby.seat(0).spells_cast;
+        assert_ne!(before, *lobby.seat(0), "{id} changed nothing");
+    }
+}
+
+#[test]
+fn r9254004_a_rain_checked_unit_is_in_the_next_shop_for_less() {
+    let mut lobby = rich("rain check");
+    let shown: Vec<u32> = lobby.seat(0).shop.units.iter().map(|card| card.uid).collect();
+    let kept = shown[0];
+    lobby.cast(0, "bg-rain-check", Some(kept));
+    let price = |lobby: &Lobby| {
+        let view = bg_view(&lobby.state, &lobby.content, 0);
+        let unit = view.own.shop.units.iter().find(|card| card.uid == kept);
+        unit.map(|card| (card.gold, card.kept))
+    };
+    assert_eq!(price(&lobby), Some((3, true)), "less in the next shop alone");
+    let again = lobby.give(0, "bg-rain-check");
+    let twice = BgAction::Play {
+        uid: again,
+        lane: None,
+        target: Some(kept),
+    };
+    assert_eq!(lobby.refused(0, twice), "That Unit cannot be chosen for this.");
+    lobby.act(0, lobby.refresh());
+    let units = &lobby.seat(0).shop.units;
+    assert_eq!(
+        units.len() as i32,
+        BG_SHOP_UNITS[0],
+        "it takes a place of the shop"
+    );
+    assert!(
+        units
+            .iter()
+            .all(|card| card.uid == kept || !shown.contains(&card.uid))
+    );
+    lobby.next_shop();
+    assert_eq!(lobby.seat(0).shop.units.len() as i32, BG_SHOP_UNITS[0]);
+    assert_eq!(price(&lobby), Some((2, false)));
+    let gold = lobby.seat(0).gold;
+    lobby.act(0, BgAction::Buy { uid: kept });
+    assert_eq!(gold - lobby.seat(0).gold, 2);
+    let bought = lobby.card(0, kept);
+    assert_eq!(
+        (bought.less, bought.kept),
+        (0, None),
+        "a card like any other in hand"
+    );
+    // One it is not bought in lets it go, its copy back in the pool (`Lobby::whole`).
+    let mut lobby = rich("rain check");
+    lobby.cast(0, "bg-rain-check", Some(kept));
+    lobby.next_shop();
+    lobby.next_shop();
+    assert_eq!(price(&lobby), None);
+    // In a frozen shop it is there with the others, and still for less.
+    let mut lobby = rich("rain check");
+    lobby.cast(0, "bg-rain-check", Some(kept));
+    lobby.act(0, BgAction::Freeze { on: true });
+    lobby.next_shop();
+    assert_eq!(price(&lobby), Some((2, false)));
+    assert!(
+        shown
+            .iter()
+            .all(|uid| lobby.seat(0).shop.units.iter().any(|card| card.uid == *uid))
+    );
+}
+
+#[test]
+fn r9254005_cries_and_ends_of_turn_trigger_again() {
+    let set = |lobby: &mut Lobby, id: &str, radiant: bool| {
+        lobby.seat_mut(0).tier = BG_TIER_MAX;
+        let uid = lobby.give(0, id);
+        lobby.play(0, uid, 1, None);
+        lobby.seat_mut(0).backrow[0].as_mut().expect("it").radiant = radiant;
+    };
+    // Intrepid Initiate stands for any body: what Adorable Infestation and the like give is a spell's, and once.
+    for (radiant, times) in [(false, 2), (true, 3)] {
+        let mut lobby = rich("again");
+        set(&mut lobby, "bg-double-counting", radiant);
+        let trainer = lobby.give(0, "bg-personal-trainer");
+        let body = lobby.field(0, BODY, 2);
+        let plain = lobby.stats(0, body);
+        let targets = {
+            let source = Source::Unit(trainer);
+            super::rules::targets_of(&lobby.content, lobby.seat(0), &source, BgTrigger::Cry)
+        };
+        lobby.play(0, trainer, 1, targets.map(|_| body));
+        let more = lobby.stats(0, body);
+        let mut once = rich("again");
+        let trainer = once.give(0, "bg-personal-trainer");
+        let body = once.field(0, BODY, 2);
+        let targets = {
+            let source = Source::Unit(trainer);
+            super::rules::targets_of(&once.content, once.seat(0), &source, BgTrigger::Cry)
+        };
+        once.play(0, trainer, 1, targets.map(|_| body));
+        let one = once.stats(0, body);
+        let gain = (one.0 - plain.0, one.1 - plain.1);
+        assert_ne!(gain, (0, 0));
+        assert_eq!(
+            (more.0 - plain.0, more.1 - plain.1),
+            (gain.0 * times, gain.1 * times)
+        );
+    }
+    // The end of a turn, a backrow card's too, and each time draws anew.
+    for (radiant, times) in [(false, 2), (true, 3)] {
+        let mut lobby = rich("ends");
+        set(&mut lobby, "bg-joint-filing", radiant);
+        let cluster = lobby.give(0, "bg-plagiarized-compute-cluster");
+        lobby.play(0, cluster, 2, None);
+        // Three of one Unit would fuse.
+        let bodies = [(1, BODY), (3, BODY), (5, "bg-felinorsvshumans-084")];
+        let bodies = bodies.map(|(lane, id)| lobby.field(0, id, lane));
+        lobby.end();
+        let total: i32 = bodies.iter().map(|uid| lobby.card(0, *uid).attack).sum();
+        assert_eq!(total, 2 * times, "2 Units each time");
+    }
+    // What a hero power or an augment does is no card's.
+    let mut lobby = rich("not a power's");
+    set(&mut lobby, "bg-joint-filing", false);
+    let own = lobby.seat(0).clone();
+    lobby.with(|table| assert_eq!(table.more_times(0, BgTrigger::ShopEnd), 1));
+    assert_eq!(own.hero.as_deref(), Some(super::testing::QUIET_HERO));
+}
+
+#[test]
+fn r9254006_a_unit_wears_one_top_hat() {
+    let mut lobby = rich("top hat");
+    lobby.seat_mut(0).tier = BG_TIER_MAX;
+    let unit = lobby.field(0, BODY, 1);
+    let hat = "bg-scandalous-top-hat";
+    lobby.cast(0, hat, Some(unit));
+    lobby.cast(0, hat, Some(unit));
+    let (attack, health) = lobby.stats(0, unit);
+    assert_eq!((attack, health), (6, 4), "each gives its +1/+1");
+    let view = bg_view(&lobby.state, &lobby.content, 0);
+    let shown = view.own.board[0].as_ref().expect("it");
+    assert_eq!(shown.will.as_deref(), Some(hat));
+    lobby.field_strong(1);
+    let hats = |lobby: &Lobby| lobby.seat(0).hand.iter().filter(|card| card.id == hat).count();
+    // Of two seats, a loss has no cap.
+    let lose = |lobby: &mut Lobby| {
+        lobby.seat_mut(0).health = 40;
+        lobby.next_shop();
+    };
+    lose(&mut lobby);
+    assert_eq!(hats(&lobby), 1, "one hat, however many it was given");
+    lose(&mut lobby);
+    assert_eq!(hats(&lobby), 2, "it wears it still, and died again");
+    let counting = lobby.give(0, "bg-double-counting");
+    lobby.play(0, counting, 1, None);
+    lose(&mut lobby);
+    assert_eq!(hats(&lobby), 4, "its Death effects trigger an additional time");
+    // Alone it lives, and leaves nothing.
+    let mut lobby = rich("top hat");
+    let unit = lobby.field(0, BODY, 1);
+    lobby.cast(0, hat, Some(unit));
+    lobby.next_shop();
+    assert_eq!(hats(&lobby), 0);
+}
+
+#[test]
+fn bg5_every_fifth_unit_bought_adds_one() {
+    for (radiant, added) in [(false, 1), (true, 2)] {
+        let mut lobby = rich("frequent");
+        lobby.seat_mut(0).tier = 2;
+        let card = lobby.give(0, "bg-frequent-buyer-card");
+        lobby.play(0, card, 1, None);
+        lobby.seat_mut(0).backrow[0].as_mut().expect("it").radiant = radiant;
+        let spell = lobby.seat(0).shop.spell.as_ref().expect("a spell").uid;
+        lobby.act(0, BgAction::Buy { uid: spell });
+        lobby.seat_mut(0).hand.clear();
+        for bought in 1..=10 {
+            let uid = lobby.show(0, BODY);
+            lobby.act(0, BgAction::Buy { uid });
+            let hand = std::mem::take(&mut lobby.seat_mut(0).hand);
+            let extra = if bought % 5 == 0 { added } else { 0 };
+            assert_eq!(hand.len(), 1 + extra, "Unit {bought}: a spell does not count");
+            assert!(hand.iter().all(|card| lobby.content.units[&card.id].tier <= 2));
+            lobby.with(|table| hand.iter().for_each(|card| table.give_back(card)));
+        }
+    }
+}
+
+#[test]
+fn bg6_the_tutor_finds_the_targets_tribe() {
+    let mut lobby = rich("tutor");
+    lobby.seat_mut(0).tier = 3;
+    let tutor = lobby.give(0, "bg-kys-private-tutor");
+    let cast = |target| BgAction::Play {
+        uid: tutor,
+        lane: None,
+        target: Some(target),
+    };
+    let tribeless = lobby
+        .content
+        .units
+        .values()
+        .find(|unit| unit.tribes.is_empty() && !unit.token);
+    let tribeless = tribeless.expect("one").id.clone();
+    let plain = lobby.field(0, &tribeless, 1);
+    assert_eq!(
+        lobby.refused(0, cast(plain)),
+        "That Unit cannot be chosen for this."
+    );
+    let cat = lobby.field(0, "bg-duplicating-felinors", 2);
+    lobby.act(0, cast(cat));
+    let options = &lobby.seat(0).finds[0].options;
+    assert_eq!(options.len(), crate::config::BG_FIND_OPTIONS);
+    for card in options {
+        let unit = &lobby.content.units[&card.id];
+        assert!(
+            unit.tribes.contains(&BgTribe::Felinor) && unit.tier <= 3,
+            "{}",
+            card.id
+        );
     }
 }
 

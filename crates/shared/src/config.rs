@@ -1626,9 +1626,9 @@ pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 
 // A Battlegrounds lobby's pace (SPEC §18.1, #9256); its phases' seconds are `jackioh_run::config`'s.
 
-/// R9256000: what a combat's playback takes for its steps that are no attack, and for each attack. R9262005: enough
-/// that the client shows each step of a fight for a second, its share for the damage aside.
-pub const BG_PLAYBACK_LEAD_MS: i64 = 7_500;
+/// R9256000: what a combat's playback takes before its first attack, and for each attack or other step (R9254008).
+/// R9262005: enough that the client shows each step of a fight for a second, its share for the damage aside.
+pub const BG_PLAYBACK_LEAD_MS: i64 = 4_000;
 pub const BG_PLAYBACK_ATTACK_MS: i64 = 1_500;
 /// R9256000: how often each bot takes one action.
 pub const BG_BOT_INTERVAL_MS: i64 = 2_000;

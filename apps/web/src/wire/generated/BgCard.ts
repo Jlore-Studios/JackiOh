@@ -64,6 +64,18 @@ memory?: { [key in string]: number },
  */
 worn?: Array<BgWorn>, eaten?: BgMeal, 
 /**
+ * The entry id of the tavern spell it brings when it dies (`BgEffect::Will`).
+ */
+will?: string, 
+/**
+ * A shop's Unit kept for the next shop, and what it will cost less there (`BgEffect::Keep`).
+ */
+kept?: number, 
+/**
+ * What it costs less in this shop.
+ */
+less?: number, 
+/**
  * Its text is gone (R9255002).
  */
 vanilla?: boolean, };

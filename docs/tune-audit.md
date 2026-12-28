@@ -271,6 +271,7 @@ place in the turn.
 | stinkyscape-007 | The Greatest Heist | 1, 2, 3, 5 |
 | stinkyscape-112 | Job Application | 1, 2, three, 8, 0, 3 |
 | felinorsvshumans-129 | Plagiarized: Overflow Error | third |
+| battlegrounds-046 | Plagiarized: Overflow Error | third |
 | vainglorious-200 | In Pursuit of Arcane Dust | 5, 12, 8 |
 | vainglorious-215 | Frozen Through Time | third |
 | infiniteassault-014 | Overflow Error | third |
@@ -353,6 +354,11 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
 | battlegrounds-040 | Alpha's Understudy | 1, 2 |
 | battlegrounds-042 | Salvage Tug | 2 |
+| battlegrounds-051 | Shadowstep | 2 |
+| battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
+| battlegrounds-062 | Insurance Fraud | 1, 2, 4, 8 |
+| battlegrounds-064 | Frequent Buyer Card | 2, 5 |
+| battlegrounds-065 | Rain Check | 1, 2 |
 
 ### The number KY's Constant is named for
 
@@ -406,6 +412,7 @@ for the reason its row gives.
 | stinkyscape-022 | Gatinsir | `chance` | The designer named its step in the card's own balance issue. |
 | stinkyscape-165 | The Trade Union | `trades` | Every turn already has one Trade. |
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
+| battlegrounds-050 | Aerelret | `chance` | It keeps the step the designer named for the card it rewrites. |
 | traininggrounds-028 | Occidental | `lanes` | It summons into zones, or picks from the board, and there are five. |
 | stinkyscapeplus-035 | Scatter | `least` | 0 is the least a random hit can deal or a drawback can take. |
 | stinkyscapeplus-080 | No Turning Back | `steepCost` | Below its printed (5) it would be no surcharge. |

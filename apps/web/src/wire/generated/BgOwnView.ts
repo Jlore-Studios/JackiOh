@@ -28,4 +28,8 @@ powerTargets?: Array<number>, powerUses: number, letters: string,
 /**
  * Its accepted actions this shop, of `BG_ACTIONS_MAX`.
  */
-actions: number, ready: boolean, };
+actions: number, ready: boolean, 
+/**
+ * The tavern spells its warband opens the next combat with, by entry id, in order (R9254000).
+ */
+opening?: Array<string>, };

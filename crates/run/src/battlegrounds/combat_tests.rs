@@ -10,11 +10,11 @@ use jackioh_engine::state::{
     GameState, StarshipPieceRecord, every_instance, find_instance, find_instance_mut,
 };
 use jackioh_engine::wire::{
-    AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PlayerId, Row, Winner,
+    AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Winner,
 };
 
 use super::combat::*;
-use crate::config::BG_ATTACK_CAP;
+use crate::config::{BG_ATTACK_CAP, BG_OTHER_STEP_CAP};
 
 /// Core #8, Mr. Vanilla: a 4/4 with no text, whose stats the tests set.
 const VANILLA: &str = "core-008";
@@ -536,6 +536,50 @@ fn r9249023_units_frozen_again_on_every_thaw_reach_the_cap_too() {
     );
     // The board and each side's start of combat, then the thaws.
     assert_eq!(steps, 3 + BG_ATTACK_CAP);
+}
+
+/// A Unit that cannot attack or die and burns again whenever it is burned: the watcher's doing, as no card says so.
+#[test]
+fn r9254008_a_fight_that_only_burns_ends_as_the_attack_cap_does() {
+    // What a perk does counts too, so the steps are as many with them.
+    let perks = [
+        WarbandPerk::StartDamage { n: 1 },
+        WarbandPerk::StartDamage { n: 2 },
+    ];
+    let still = || with_perks(side(vec![unit(3, 0, 9, &[])]), &perks);
+    let mut steps = 0;
+    let result = fight_out(&input("alight", still(), still()), &mut |state| {
+        steps += 1;
+        assert!(steps <= 2 * BG_OTHER_STEP_CAP, "it never ends");
+        for card in ["c1", "c2"] {
+            let unit = find_instance_mut(state, card).expect("a Unit");
+            unit.damage = 0;
+            unit.counters.burn = Some(1);
+        }
+    })
+    .expect("a fight");
+    assert_eq!(
+        (result.winner, result.end, result.attacks),
+        (Winner::Draw, CombatEnd::AttackCap, 0)
+    );
+    // The board as it is made, then every step there may be, each side's start of combat among them.
+    assert_eq!(steps, 1 + BG_OTHER_STEP_CAP);
+    assert_eq!(result.others, BG_OTHER_STEP_CAP - 2);
+}
+
+/// The Spells a side opens with count as well.
+#[test]
+fn r9254008_a_warband_casts_no_more_opening_spells_than_the_cap() {
+    let coins = WarbandCast {
+        card: "battlegrounds-059".into(),
+        radiant: false,
+    };
+    let mut ours = side(vec![unit(3, 0, 9, &[])]);
+    ours.opening = vec![coins; BG_OTHER_STEP_CAP + 5];
+    let fought = watch(&input("many", ours, side(vec![unit(3, 0, 9, &[])])));
+    assert_eq!(fought.result.end, CombatEnd::AttackCap);
+    // Both starts of combat are told, whatever came before them.
+    assert!(fought.steps.len() <= BG_OTHER_STEP_CAP + 3);
 }
 
 #[test]
@@ -1134,6 +1178,98 @@ fn r9253002_a_reborn_unit_returns_with_its_entrys_attack() {
     }
 }
 
+/// Battlegrounds #59, Freeze Ray: "Freeze the enemy Unit with the highest Attack and the Units adjacent to it."
+const FREEZE_RAY: &str = "battlegrounds-059";
+/// Battlegrounds #60, Hit Job: "Destroy a random enemy Unit."
+const HIT_JOB: &str = "battlegrounds-060";
+/// Core #58, Rush Token Farm: "Start of combat: Summon a Rush Token."
+const RUSH_FARM: &str = "core-058";
+
+fn opens(warband: Warband, spells: &[&str]) -> Warband {
+    let casts = spells.iter().map(|card| WarbandCast {
+        card: (*card).into(),
+        radiant: false,
+    });
+    Warband {
+        opening: casts.collect(),
+        ..warband
+    }
+}
+
+#[test]
+fn r9254000_openings_are_cast_before_the_first_attack_first_side_first() {
+    let ours = || opens(side(vec![unit(1, 1, 9, &[])]), &[HIT_JOB, FREEZE_RAY]);
+    let theirs = || {
+        let units = vec![unit(1, 2, 9, &[]), unit(2, 3, 9, &[]), unit(4, 1, 9, &[])];
+        opens(behind(units, &[RUSH_FARM]), &[FREEZE_RAY])
+    };
+    let fought = watch(&input("openings", ours(), theirs()));
+    let place = |wanted: &dyn Fn(&GameEvent) -> bool| {
+        let has = |events: &Vec<GameEvent>| events.iter().any(wanted);
+        fought.steps.iter().position(has).expect("it happens")
+    };
+    let cast = |player: PlayerId, card: &str| {
+        place(
+            &|event| matches!(event, GameEvent::CardPlayed { player: by, def_id, .. } if *by == player && def_id == card),
+        )
+    };
+    let summoned = place(&|event| matches!(event, GameEvent::Summoned { .. }));
+    let attack = place(&|event| matches!(event, GameEvent::AttackDeclared { .. }));
+    // p2 has more Units, so it is first: its Spell, its start of combat, then p1's Spells in their order.
+    let order = [
+        cast(PlayerId::P2, FREEZE_RAY),
+        summoned,
+        cast(PlayerId::P1, HIT_JOB),
+        cast(PlayerId::P1, FREEZE_RAY),
+        attack,
+    ];
+    assert!(order.is_sorted_by(|one, next| one < next), "{order:?}");
+    let refused = watch_combat(
+        &input("openings", opens(ours(), &[VANILLA]), theirs()),
+        &mut |_| {},
+    );
+    assert_eq!(refused.map(|_| ()), Err(format!("no Spell is {VANILLA}")));
+    // Either seat reads both sides' Spells, each as it is cast.
+    for seat in [PlayerId::P1, PlayerId::P2] {
+        let replay = replay_combat(&input("openings", ours(), theirs()), seat).expect("a fight");
+        let first = serde_json::to_string(&replay.steps[0].view).expect("JSON");
+        assert!(!first.contains(HIT_JOB) && !first.contains(FREEZE_RAY));
+        let view = serde_json::to_string(&replay.steps[order[2]].view).expect("JSON");
+        assert!(view.contains(HIT_JOB));
+    }
+}
+
+/// The mode's own entries, whose cards no other set's sweep deals: every Unit, backrow card and opening Spell.
+#[test]
+fn random_boards_of_the_modes_own_entries_always_end() {
+    jackioh_cards::register_all();
+    let content = super::content::bg_content();
+    let catalog = registered_catalog();
+    let units: Vec<&CardDef> = content.units.values().map(|unit| &catalog[&unit.def]).collect();
+    let backrow: Vec<&CardDef> = content.backrow.values().map(|card| &catalog[&card.def]).collect();
+    let spells = [FREEZE_RAY, HIT_JOB, "core-062"];
+    let mut sprung = BTreeSet::new();
+    for seed in 0..SWEEP_SEEDS {
+        let mut given = fitted(dealt(seed, &units, &backrow));
+        given.numbers = super::fights::numbers_of(&content, [&given.p1, &given.p2]);
+        given.p1.opening = opens(Warband::default(), &spells[..seed % 4]).opening;
+        given.p2.opening = opens(Warband::default(), &spells[..seed / 4 % 4]).opening;
+        let fought = watch(&given);
+        assert!(fought.result.attacks <= BG_ATTACK_CAP, "seed {seed}");
+        assert_ne!(fought.result.end, CombatEnd::Stuck, "seed {seed}");
+        sprung.extend(fought.events().filter_map(|event| match event {
+            GameEvent::TrapFired { def_id, .. } => Some(def_id.clone()),
+            _ => None,
+        }));
+    }
+    let traps = backrow.iter().filter(|card| card.type_ == CardType::Trap);
+    let quiet: Vec<&str> = traps
+        .map(|card| card.id.as_str())
+        .filter(|id| !sprung.contains(*id))
+        .collect();
+    assert!(quiet.is_empty(), "never sprang: {quiet:?}");
+}
+
 fn with_perks(mut warband: Warband, perks: &[WarbandPerk]) -> Warband {
     warband.perks = perks.to_vec();
     warband
@@ -1188,7 +1324,13 @@ fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
         ),
         with_perks(foes(), &perks),
     );
-    let result = watch(&input).result;
+    let watched = watch(&input);
+    let result = watched.result;
+    // R9254008: the clock has each of a perk's steps. The first look is the board, and each side has a start.
+    assert_eq!(
+        watched.steps.len(),
+        1 + PLAYER_IDS.len() + result.attacks + result.others
+    );
     let sent: CombatInput =
         serde_json::from_str(&serde_json::to_string(&input).expect("json")).expect("the same input");
     assert_eq!(sent, input);
