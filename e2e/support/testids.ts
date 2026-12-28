@@ -474,7 +474,7 @@ export function duosPingId(kind: DuosPingKind): string {
 // routes/QuestsPanel.tsx and collection/collection.ts;
 // this project can import none of them (each reaches `@jackioh/*`, which only the client's own build resolves).
 
-/** R3156000: the front screen's Dev button, for a dev account on a computer, and the dialog it opens. */
+/** R3156000: the front screen's Dev button, for a dev account, and the dialog it opens. */
 export const LANDING_DEV = "landing-dev";
 export const DEV_PANEL = "dev-panel";
 

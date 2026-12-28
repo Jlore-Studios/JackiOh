@@ -21,8 +21,8 @@ use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
 use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
     AnswersTried, LineStatus, SignatureParts, UNPAID_SURCHARGE, added_below_printed, added_play_score,
-    best_auto_answer, close_line, create_sub_counter, lane_free_since, line_status, own_prompt_answered,
-    own_prompt_score, simulate, simulate_walked, static_score, unit_lanes,
+    best_auto_answer, close_line, create_sub_counter, idle_cast, lane_free_since, line_status,
+    own_prompt_answered, own_prompt_score, simulate, simulate_walked, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -248,8 +248,24 @@ fn expand(
     moves
 }
 
+/// R9739000: removes from `complete` those of the lines at `casts`, each ending on a play that ended the turn,
+/// whose play was idle beside `ended`, the state End turn reaches from the same position.
+fn drop_idle_casts(complete: &mut Vec<Line>, casts: &[usize], ended: &GameState, seat: PlayerId) {
+    for at in casts.iter().rev() {
+        let idle = complete.get(*at).is_some_and(|line| {
+            line.actions
+                .last()
+                .is_some_and(|cast| idle_cast(ended, &line.end, seat, cast))
+        });
+        if idle {
+            complete.remove(*at);
+        }
+    }
+}
+
 /// Beam search on one determinization (`root_expansion`, #1635, then `expansion`): scores intermediate
-/// states (`own_prompt_score`, #1112), drops transpositions, tracks lane variants (#1797, R4132000).
+/// states (`own_prompt_score`, #1112), drops transpositions and idle casts (R9739000), tracks lane variants
+/// (#1797, R4132000).
 pub fn beam_search(
     det: &GameState,
     seat: PlayerId,
@@ -315,6 +331,8 @@ pub fn beam_search(
             // move that draws every node left still leaves the beam a line.
             let mut end_turn = (depth == 0 && moves.last().is_some_and(|m| matches!(m, ActionBody::EndTurn)))
                 .then(|| simulate(&line.state, seat, &ActionBody::EndTurn, counter, prices));
+            // R9739000: this line's casts that ended the turn, by index in `complete`, read against its End turn.
+            let mut ending_casts: Vec<usize> = Vec::new();
             for action in moves {
                 let stepped = match end_turn.take_if(|_| matches!(action, ActionBody::EndTurn)) {
                     Some(stepped) => stepped,
@@ -328,10 +346,18 @@ pub fn beam_search(
                     Some(Err(_)) => continue,
                     Some(Ok(next)) => next,
                 };
+                if matches!(action, ActionBody::EndTurn) {
+                    drop_idle_casts(&mut complete, &ending_casts, &next, seat);
+                } else if idle_cast(&line.state, &next, seat, &action) {
+                    continue;
+                }
 
+                let status = line_status(&next, seat, root_turn);
+                if status == LineStatus::Passed && matches!(action, ActionBody::Play { .. }) {
+                    ending_casts.push(complete.len());
+                }
                 let mut actions = line.actions.clone();
                 actions.push(action);
-                let status = line_status(&next, seat, root_turn);
                 if status != LineStatus::Open {
                     let score = static_score(&next, seat, root_turn, prices);
                     complete.push(Line {
@@ -404,6 +430,7 @@ pub fn beam_search(
             }
             // R5044000: a cut before End turn's place files the line End turn already closed.
             if let Some(Some(Ok(next))) = end_turn {
+                drop_idle_casts(&mut complete, &ending_casts, &next, seat);
                 let mut actions = line.actions.clone();
                 actions.push(ActionBody::EndTurn);
                 let status = line_status(&next, seat, root_turn);
@@ -638,6 +665,9 @@ fn fill_turn(
                 .as_ref()
                 .is_some_and(|pending| pending.player_id == seat)
             {
+                continue;
+            }
+            if idle_cast(&state, &next, seat, &action) {
                 continue;
             }
             let score = static_score(&next, seat, root_turn, prices);

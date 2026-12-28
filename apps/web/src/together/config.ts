@@ -31,7 +31,7 @@ export const WATCH_RECONNECT_ATTEMPTS = 5;
 export const WATCH_RETRY_CLOSE_CODES: readonly number[] = [1011, 4429, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL];
 
 /** How often a watched game's clock repaints (presentation only, not a SPEC value). */
-export const WATCH_CLOCK_TICK_MS = 250;
+export const WATCH_CLOCK_TICK_MS = 1_000;
 
 /** #4444: how near the message list's top a scroll-up asks for the earlier page. */
 export const CHAT_EARLIER_EDGE_PX = 160;

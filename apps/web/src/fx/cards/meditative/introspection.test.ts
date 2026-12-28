@@ -146,6 +146,23 @@ describe("R3405001 Introspection's signature, cue by cue", () => {
     });
   });
 
+  it("Issue #9800 its dart's number links the Field Spell to the enemy it hits, and stamps nothing for a hidden source or target", () => {
+    const view = baseView({
+      you: emptySide("p1", { backrow: [null, faceUpBackrow("p1", { instanceId: "ex", defId: INTROSPECTION }), null, null, null] }),
+      opponent: emptySide("p2", { units: [unit("p2", { instanceId: "foe" }), null, null, null, null] }),
+    });
+    const dart = (sourceId: string, targetId: string) => {
+      const [hit] = run(INTROSPECTION, [{ type: "damage", sourceId, targetId, amount: 1, combat: false }], D, "p1", view, "startOfTurn");
+      const splats = (hit?.cues ?? []).filter((cue) => cue.kind === "splat");
+      expect(splats).toHaveLength(1);
+      return splats[0];
+    };
+    expect(dart("ex", "foe")).toMatchObject({ tone: "damage", at: tid(testid.card("foe")), link: { from: testid.card("ex"), to: testid.card("foe") } });
+    expect(dart("ex", "hero-p2")).toMatchObject({ link: { from: testid.card("ex"), to: testid.hero("opponent") } });
+    expect(dart("hidden", "foe")).not.toHaveProperty("link");
+    expect(dart("ex", "hidden")).not.toHaveProperty("link");
+  });
+
   it("R2797000 only its owner's draw flies home under it: another player's draw keeps its own row", () => {
     const drawn = (player: PlayerId): GameEvent => ({ type: "drawn", player, instanceId: "hidden", defId: "hidden" });
     expect(run(INTROSPECTION, [drawn("p2")], D, "p1", fullBoardView(), "startOfTurn")).toEqual([UNCLAIMED]);

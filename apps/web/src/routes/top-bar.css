@@ -240,6 +240,58 @@
   }
 }
 
+/* R9832000: a dev account's Dev button is one control more than a phone's bar has room for: the language button
+   steps aside, as for Friends and the bell, the gaps close, and Back and Account are their glyph, as every
+   account's are under 360 px (R7362000). */
+@media (max-width: 600px) {
+  .screen-nav:has(.dev-button),
+  .screen-nav__end:has(> .dev-button),
+  .landing .landing-corner:has(> .dev-button) {
+    gap: var(--space-3);
+  }
+
+  /* With the bell too, a 320 px corner is a few pixels short: it wraps rather than cut the first button. */
+  .landing .landing-corner:has(> .dev-button) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .screen-nav:has(.dev-button) .language-button,
+  .landing .landing-corner:has(> .dev-button) .language-button {
+    display: none;
+  }
+
+  :is(.screen-nav, .landing-corner):has(.dev-button) .top-bar-button.top-bar-button--text.dev-button {
+    padding: 0 var(--space-4);
+  }
+
+  :is(.screen-nav, .landing-corner):has(.dev-button) .top-bar-button.top-bar-button--text.top-bar-button--compact {
+    position: relative;
+    justify-content: center;
+    width: var(--hit-min);
+    min-width: var(--hit-min);
+    padding: 0;
+    border-radius: var(--radius-round);
+  }
+
+  :is(.screen-nav, .landing-corner):has(.dev-button) .top-bar-button--compact .top-bar-button__glyph {
+    display: block;
+  }
+
+  :is(.screen-nav, .landing-corner):has(.dev-button) .top-bar-button--compact .arrow-icon {
+    margin-inline-end: 0;
+  }
+
+  :is(.screen-nav, .landing-corner):has(.dev-button) .top-bar-button--compact .top-bar-button__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* #5480: on a phone (this sheet's 600 px) /stats' header row has room for Show card text and Fetch live
    (R5274000) side by side, not for the chips as well, so Fetch live wrapped to a line of its own. #5974: the
    chips are small (stats.css) and share one line, and the two buttons share the next. The row starts at the
