@@ -50,7 +50,7 @@ const other = (side: Side): Side => (side === "you" ? "opponent" : "you");
 const MIDDLE_LANE = 3;
 
 const knockedOut = (outcome: ReturnType<typeof outcomeOf>, foe: string): string =>
-  outcome === "lost" ? t("You are knocked out") : t("{name} is knocked out", { name: foe });
+  outcome === "lost" ? t("You're knocked out") : t("{name} is knocked out", { name: foe });
 
 type Reached = { shown: number; count: number; capped: boolean; hit: boolean };
 
