@@ -6288,11 +6288,16 @@ pub(crate) mod tests {
     }
 
     mod fuzz_probe_stage {
+        use std::cell::Cell;
+
         use super::*;
         use jackioh_engine::testkit::{
             ANSWERED_MULLIGAN_ACTION, I14_NONCE, PROMPT_OPEN_END_TURN_ACTION, PROMPT_OPEN_PLAY_ACTION,
             UNDEALT_KEEP_ACTION,
         };
+
+        /// The seeds searched for a game with a prompt open that is no mulligan.
+        const PROMPT_SEEDS: std::ops::RangeInclusive<u32> = 2..=20;
 
         /// A reducer that answers a probe's forged action for the seat the game waits on, whoever sent it;
         /// any other action (I14's) reduces as sent.
@@ -6318,6 +6323,39 @@ pub(crate) mod tests {
             let Some(failure) = fuzz_deal_probed(seed, decks_for_seed(seed), probe).err() else {
                 panic!("a reducer that breaks the {name} probe must fail seed {seed}");
             };
+            assert_names_the_probe(seed, &failure, name);
+        }
+
+        thread_local! {
+            /// Whether a broken reducer let one of the running game's probes through.
+            static LET_THROUGH: Cell<bool> = const { Cell::new(false) };
+        }
+
+        fn let_through(action: &Action) {
+            if action.nonce.starts_with("fuzz-probe-") {
+                LET_THROUGH.set(true);
+            }
+        }
+
+        /// `assert_caught` for a probe of an open prompt, on the first of `PROMPT_SEEDS` whose game has one open where
+        /// it is probed: which seeds do is the card pool's to say. `probe` tells `let_through` of what it breaks.
+        fn assert_caught_at_a_prompt(probe: Reducer, name: &str) {
+            register_all();
+            for seed in PROMPT_SEEDS {
+                LET_THROUGH.set(false);
+                let failure = fuzz_deal_probed(seed, decks_for_seed(seed), probe).err();
+                if let Some(failure) = failure {
+                    return assert_names_the_probe(seed, &failure, name);
+                }
+                assert!(
+                    !LET_THROUGH.get(),
+                    "seed {seed} passes though its {name} probe was let through"
+                );
+            }
+            panic!("no seed of {PROMPT_SEEDS:?} reaches the {name} probe");
+        }
+
+        fn assert_names_the_probe(seed: u32, failure: &Failure, name: &str) {
             assert_eq!(failure.stage, FailureStage::Probe, "{}", failure.message);
             assert!(
                 failure
@@ -6326,7 +6364,7 @@ pub(crate) mod tests {
                 "{}",
                 failure.message
             );
-            let text = report(std::slice::from_ref(&failure), 1, 0.0);
+            let text = report(std::slice::from_ref(failure), 1, 0.0);
             assert!(text.contains(&format!("example: seed {seed} (")), "{text}");
             assert!(text.contains("[probe]"), "{text}");
         }
@@ -6360,6 +6398,7 @@ pub(crate) mod tests {
                 && pending.player_id == action.player_id
                 && let Some(first) = jackioh_engine::prompt_answers(pending).into_iter().next()
             {
+                let_through(action);
                 return reduce(state, &Action::new(first, action.player_id, action.nonce.clone()));
             }
             reduce(state, action)
@@ -6392,15 +6431,15 @@ pub(crate) mod tests {
 
         #[test]
         fn a_reducer_that_breaks_a_probe_fails_the_seed_in_that_probe() {
-            let cases: [(u32, Reducer, &str); 4] = [
+            let cases: [(u32, Reducer, &str); 3] = [
                 (1, seatless, WRONG_SEAT_PROBE),
                 (1, forgetful, REUSED_NONCE_PROBE),
-                (2, lenient, MALFORMED_ANSWER_PROBE),
                 (1, forgiving, MALFORMED_ACTION_PROBE),
             ];
             for (seed, probe, name) in cases {
                 assert_caught(seed, probe, name);
             }
+            assert_caught_at_a_prompt(lenient, MALFORMED_ANSWER_PROBE);
         }
 
         #[test]
@@ -6591,6 +6630,7 @@ pub(crate) mod tests {
                 && matches!(action.body, ActionBody::Play { .. } | ActionBody::EndTurn)
                 && action.nonce.starts_with("fuzz-probe-")
             {
+                let_through(action);
                 return ReduceResult {
                     state: state.clone(),
                     events: Vec::new(),
@@ -6602,7 +6642,7 @@ pub(crate) mod tests {
 
         #[test]
         fn a_reducer_that_accepts_a_play_while_a_prompt_is_open_fails_the_prompt_open_probe() {
-            assert_caught(2, takes_prompt_open_plays, PROMPT_OPEN_PROBE);
+            assert_caught_at_a_prompt(takes_prompt_open_plays, PROMPT_OPEN_PROBE);
         }
 
         #[test]
@@ -6610,7 +6650,7 @@ pub(crate) mod tests {
             register_all();
             let _preview = preview_every_set();
             let mut found = None;
-            for seed in 2..=20 {
+            for seed in PROMPT_SEEDS {
                 let mut state = begin_game(&create_game(&CreateGameOptions {
                     seed: format!("jackioh-fuzz-{seed}"),
                     decks: decks_for_seed(seed),
