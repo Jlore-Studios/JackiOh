@@ -41490,9 +41490,11 @@
         "by": "`claude` (strong)",
         "sha": "373b4b114258b2e85d4dc32419c94bfb2fbc95de"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T10:05:30Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T10:44:00Z",
         "family": "claude",
@@ -41502,6 +41504,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cat apps/web/src/replay/config.ts apps/web/src/replay/sources.ts apps/web/src/duos/DuosReplay.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/replay/opening.test.tsx apps/web/src/duos/DuosReplay.test.tsx; grep -rn \\\"REPLAY_OPEN\\\\|openOnlineMatchReplay\\\\|openDuosReplay\\\\|R768000\\\" apps e2e spec docs --include=*\u2026\n- Bash: {\"command\": \"grep -n \\\"REPLAY_OPEN\\\\|openOnlineMatchReplay\\\\|openDuosReplay\\\\|409\\\\|^import\\\\|^vi\\\\.\\\\|^describe\\\\|^ describe\\\\| it(\\\\| it\\\\.each\\\\|beforeEach\\\\|afterEach\\\" apps/web/src/replay/openin\u2026\n- Bash: {\"command\": \"sed -n 1,90p apps/web/src/duos/DuosReplay.test.tsx; grep -n \\\"B41\\\\|REPLAY_OPEN\\\\|409\\\" -A0 apps/web/src/duos/DuosReplay.test.tsx; grep -rn \\\"REPLAY_OPEN\\\\|openOnlineMatchReplay\\\\|openDu\u2026\n- Bash: {\"command\": \"sed -n 75,175p apps/web/src/together/TogetherRoute.tsx; sed -n 812,820p apps/web/README.md; cat apps/web/src/replay/OpenedReplay.tsx; sed -n 590,615p crates/server/src/api/replays.rs; se\u2026\n- said: The code matches the plan, so I'm implementing it as written. One small change: the default `wait` moves into the shared helper, so the two openers don't each keep a copy.\n- Bash: {\"command\": \"cat > /tmp/edit9863.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new, count=1):\\n p = pathlib.Path(path); s = p.read_text()\\n assert s.count(old) == count, (path, old, s.count(old))\\n \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/replay apps/web/src/duos 2>&1 | tail -15; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check\u2026\n- said: ESLint and `spec check` are clean. The web typecheck ran out of Node heap, so I'll rerun it with a larger heap once the web gate finishes.\n- Bash: {\"command\": \"timeout 580 sh -c 'while pgrep -f \\\"bot/web-gate.mjs\\\" >/dev/null; do sleep 10; done'; tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-9863/45ede616-b559-4392-8c09-aafb768b70\u2026\n- said: The web gate passed (225 files, 6147 tests). Now the typecheck again, with a larger heap.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/replay apps/web/src/duos; echo \\\"eslint\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- tests (3 files, 58), web-gate (225 files, 6147 passed, 21 skipped), typecheck (needs 8 GB heap here), eslint, spec/patches/comments checks: all pass. Done\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a just-finished match's replay keeps being asked for while the server says it is still writing it\"} --> Opening a just-finished match's replay now keeps asking through 409s for 31 s of waiting, up from 4 s. The waits are 1, 2 and 4 s, then 4 s each, for\u2026"
       },
+      "interruptions": 0,
       "issue": 9863,
       "kind": "review",
       "live": "reviewing",
