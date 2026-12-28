@@ -43597,6 +43597,13 @@
     "9934": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T14:39:15Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no line of the rule holds: nothing in the repository changes, and alert 1249 looks like a false positive for a person to dismiss in Security -> Code scanning"
+      },
       "kind": "build",
       "live": "building",
       "owner": "claude-6",
