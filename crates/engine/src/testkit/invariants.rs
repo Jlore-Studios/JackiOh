@@ -5737,7 +5737,8 @@ fn vg_unforeseen(
 /// - no `hookResolving` (R2783000), `trapFired` (R3477000), `attackCancelled` or `redirected` (of the attack,
 ///   R1122, or a hit, §4.4 steps 0a and 4a, R4032000);
 /// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the attack's
-///   (R82).
+///   (R82);
+/// - no exile of the target once an attacker from the hand is resummoned (R9663030).
 fn plain_combat(
     events: &[GameEvent],
     state: &GameState,
@@ -5748,8 +5749,14 @@ fn plain_combat(
         return false;
     }
     let mut declared = 0;
+    let mut resummoned = false;
     for event in events {
         match event {
+            GameEvent::Summoned { instance_id, .. } if *instance_id == entry.attacker_id => resummoned = true,
+            // R9663030: what its return to the field (its aura, S #115's) takes is not the attack's.
+            GameEvent::Exiled { instance_id, .. } if resummoned && *instance_id == entry.target_id => {
+                return false;
+            }
             GameEvent::AttackDeclared {
                 attacker_id,
                 target_id,
@@ -5778,6 +5785,19 @@ fn plain_combat(
         }
     }
     declared == 1
+}
+
+/// Whether `attack`'s own combat dealt a hit since it was last declared.
+fn struck_since_declared(events: &[GameEvent], attack: &ShadowAttack) -> bool {
+    events
+        .iter()
+        .rev()
+        .take_while(|event| {
+            !matches!(event, GameEvent::AttackDeclared { attacker_id, .. } if *attacker_id == attack.attacker_id)
+        })
+        .any(|event| {
+            matches!(event, GameEvent::Damage { source_id: Some(id), combat: true, .. } if *id == attack.attacker_id)
+        })
 }
 
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
@@ -5811,7 +5831,7 @@ pub struct InvariantMonitor {
     unsettled_credits: IndexSet<String>,
     /// R424: the latest attack, and whether its attacker destroyed its target (R42).
     attack: Option<ShadowAttack>,
-    /// R1203: Primes' attacks held behind their joiners' forced ones, outermost first (fuzz seed 867).
+    /// R1203: attacks held behind forced ones, a Prime's behind its joiners' (fuzz seed 867), outermost first.
     behind_joiners: Vec<ShadowAttack>,
     /// R424, R1869002: the last action left a prompt or work owed, so its attack is kept, maybe resolving.
     attack_open: bool,
@@ -7726,15 +7746,19 @@ impl InvariantMonitor {
                     }
                     // R7167000: a forced attack spends (below), readies nothing (R424), may earn a credit.
                     let previous = self.attack.take();
-                    // R1203: a Prime's attack waits behind its joiners' forced ones.
+                    // R1203: a Prime's attack waits behind its joiners' forced ones; any attack not yet fought
+                    // waits behind those a Trap it met makes (Duos fuzz seed 221).
                     if *forced {
-                        self.behind_joiners.retain(|prime| prime.target_id == *target_id);
+                        let unfought = |held: &ShadowAttack| !struck_since_declared(&events[..index], held);
+                        self.behind_joiners
+                            .retain(|prime| prime.target_id == *target_id || unfought(prime));
                         if let Some(prime) = previous.filter(|prime| {
                             !prime.killed
-                                && prime.target_id == *target_id
-                                && find_instance(state, &prime.attacker_id).is_some_and(|card| {
-                                    crate::scripts::flags_of(state, card).attack_joiners == Some(true)
-                                })
+                                && (unfought(prime)
+                                    || prime.target_id == *target_id
+                                        && find_instance(state, &prime.attacker_id).is_some_and(|card| {
+                                            crate::scripts::flags_of(state, card).attack_joiners == Some(true)
+                                        }))
                         }) {
                             self.behind_joiners.push(prime);
                         }

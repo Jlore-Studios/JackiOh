@@ -6390,12 +6390,22 @@ pub(crate) mod tests {
             reduce(state, action)
         }
 
+        const PROMPT_SEEDS: u32 = 12;
+
+        /// The first seed `probe` fails, a prompt having to open in its game (R380).
+        fn first_failing(probe: Reducer) -> u32 {
+            register_all();
+            (1..=PROMPT_SEEDS)
+                .find(|seed| fuzz_deal_probed(*seed, decks_for_seed(*seed), probe).is_err())
+                .expect("a prompt opens in some seed")
+        }
+
         #[test]
         fn a_reducer_that_breaks_a_probe_fails_the_seed_in_that_probe() {
             let cases: [(u32, Reducer, &str); 4] = [
                 (1, seatless, WRONG_SEAT_PROBE),
                 (1, forgetful, REUSED_NONCE_PROBE),
-                (2, lenient, MALFORMED_ANSWER_PROBE),
+                (first_failing(lenient), lenient, MALFORMED_ANSWER_PROBE),
                 (1, forgiving, MALFORMED_ACTION_PROBE),
             ];
             for (seed, probe, name) in cases {
@@ -6602,7 +6612,11 @@ pub(crate) mod tests {
 
         #[test]
         fn a_reducer_that_accepts_a_play_while_a_prompt_is_open_fails_the_prompt_open_probe() {
-            assert_caught(2, takes_prompt_open_plays, PROMPT_OPEN_PROBE);
+            assert_caught(
+                first_failing(takes_prompt_open_plays),
+                takes_prompt_open_plays,
+                PROMPT_OPEN_PROBE,
+            );
         }
 
         #[test]

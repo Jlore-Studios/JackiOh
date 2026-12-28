@@ -298,6 +298,7 @@ mod tests {
     const WALL: &str = "stand-in (1) Trap";
     const HEROS_JOURNEY: &str = "vainglorious-096";
     const CULL: &str = "vainglorious-121";
+    const YATES_PLUS: &str = "vaingloriousplus-011";
     const FROZEN_THROUGH_TIME: &str = "vainglorious-215";
     const FIRST_WINTER: &str = "vainglorious-215-1";
 
@@ -379,7 +380,12 @@ mod tests {
             (c177_malene::ID, c177_malene::script_before_8513()),
         ];
         crate::under_kept_all(kept, || {
-            let s = chaos("mightyHeroic", vec![]);
+            // Yates+ came after #8513: its count of hits is no term a game that old holds.
+            let cursor = cursor_where(SEED, |cursor| {
+                rolled_names(SEED, cursor, false).first() == Some(&"mightyHeroic")
+                    && added(&chaos_at(cursor, vec![], vec![]))[0].def_id != YATES_PLUS
+            });
+            let s = chaos_at(cursor, vec![], vec![]);
             let heroic = added(&s).remove(0);
             let memory = heroic.heroic.clone().expect("marked");
             assert_eq!((memory.mighty, memory.forced), (Some(true), None));
