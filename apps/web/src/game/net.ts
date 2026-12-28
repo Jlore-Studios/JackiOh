@@ -634,8 +634,9 @@ export function parseServerFrame(text: string): ServerFrame | null {
     }
     case "portraits": {
       if (!isPortraitId(parsed.p1) || !isPortraitId(parsed.p2)) return null;
-      // R1342: absent or null means no dealt hand.
-      const emotes = parsed.emotes ?? null;
+      // R1342: absent or null means no dealt hand; so does the empty one a watcher is sent (R10040000).
+      const sent = parsed.emotes ?? null;
+      const emotes = Array.isArray(sent) && sent.length === 0 ? null : sent;
       if (emotes !== null && !isEmoteHand(emotes)) return null;
       // R6371000: the game's format, public, `"all"` when absent; a drawn Random format arrives as the one drawn.
       const format = parsed.format ?? FORMAT_ALL;

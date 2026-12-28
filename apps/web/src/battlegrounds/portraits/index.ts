@@ -2,11 +2,11 @@
 
 import type { ReactElement } from "react";
 
-import type { BustProps } from "./ink.ts";
+import { BUST_SIDE, type BustProps } from "./ink.ts";
 import { Dfender, Felinors, Shredder, Yates, Zephrys } from "./others.tsx";
 import { DrakeBreeder, FreshJack, Gary, Jazakus, Jlease, Ky, Silas, Timmy, Vanilla, Yile, Zoomerbin } from "./people.tsx";
 
-export const BUST_SIDE = 64;
+export { BUST_SIDE };
 
 export const HERO_ART: Readonly<Record<string, (props: BustProps) => ReactElement>> = {
   "bg-hero-gary": Gary,

@@ -1126,13 +1126,13 @@ async fn r1661001_an_account_cosmetic_a_duplicate_drops_is_owned_on_no_card_and_
 async fn r1827000_r1833000_a_duplicate_drops_each_account_cosmetic_on_no_card_until_all_are_owned() {
     let (app, token) = setup().await;
     grant_entire_catalog(&app, PROFILE, None).await.expect("R111's grant");
-    // The shipped registry, whose global roll drops the five portraits but vanilla (R1827000) and the six
-    // playmats, six backdrops and six card backs (R1833000): every slot a duplicate, so each takes the
+    // The shipped registry, whose global roll drops every portrait but vanilla (R1827000's five and R10040001's
+    // twelve) and the six playmats, six backdrops and six card backs (R1833000): every slot a duplicate, so each takes the
     // global draw while one is left unowned.
     let registry = shipped().expect("the registry");
     let global: Vec<String> = global_cosmetics(&registry).into_iter().map(|cosmetic| cosmetic.id).collect();
-    assert_eq!(global.len(), 5 + 18);
-    assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5);
+    assert_eq!(global.len(), 5 + 12 + 18);
+    assert_eq!(global.iter().filter(|id| portrait_of(id).is_some()).count(), 5 + 12);
     let pool = pack_pool(defs(&app), PackKind::Set(SetName::Core));
     let mut dropped = 0;
     // A duplicate's global roll hits GLOBAL_COSMETIC_ROLL_WEIGHT times in TIER_WEIGHT_TOTAL, so a few dozen

@@ -2775,6 +2775,71 @@ mod r642_the_portrait_the_ticket_freezes_and_the_seed_deals {
     }
 }
 
+/// R10040000: writes `profile`'s favorite hero through the settings route, owned first.
+async fn pick_favorite(app: &Arc<App>, profile: &str, token: &str, hero: PortraitId) {
+    own_portraits(app, profile, &[hero]).await;
+    let write = json!({ "groups": { "cosmetics": {
+        "at": 1, "values": { "portrait": jackioh_server::cosmetics::portrait_cosmetic_id(hero) },
+    } } });
+    let (status, body) = request(app, "PUT", "/api/settings", token, Some(write)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["settings"]["groups"]["cosmetics"]["values"]["portrait"],
+        json!(format!("portrait-{hero}"))
+    );
+}
+
+/// R10040000: which hero a match uses, the account's favorite where a deck has none and in All Random.
+mod r10040000_the_hero_a_match_uses {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn r10040000_a_match_uses_the_favorite_without_a_decks_own_and_the_decks_with_one() {
+        let app = test_app().await;
+        let bare = active_profile(&app, "bare", 1000.0).await;
+        let dressed = active_profile(&app, "dressed", 1000.0).await;
+        let [first, second, _] = decks_from();
+        pick_favorite(&app, "bare", &bare, PortraitId::Ky).await;
+        pick_favorite(&app, "dressed", &dressed, PortraitId::Zephrys).await;
+        own_portraits(&app, "dressed", &[PortraitId::Gary]).await;
+        let bare_deck = save_deck_for(&app, "bare", &first, "bare's deck").await;
+        let dressed_deck = next_uuid();
+        assert_eq!(save(&app, &dressed, &dressed_deck, &second, Some("gary")).await, 200);
+
+        enqueue_with(&app, &bare, json!({ "mode": "bo1", "deckId": bare_deck })).await;
+        let (_, paired) =
+            enqueue_with(&app, &dressed, json!({ "mode": "bo1", "deckId": dressed_deck })).await;
+        assert_eq!(paired["status"], "matched");
+        let row = matches_table(&app).await.last().cloned().expect("the match row");
+        let expected =
+            if row["players"][0] == "bare" { json!(["ky", "gary"]) } else { json!(["gary", "ky"]) };
+        assert_eq!(row["portraits"], expected);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10040000_all_random_brings_the_favorite_and_deals_the_other_seat() {
+        let _seeds = SEED_MAP.lock().await;
+        let app = test_app().await;
+        let one = active_profile(&app, "fav", 1000.0).await;
+        let two = active_profile(&app, "none", 1000.0).await;
+        pick_favorite(&app, "fav", &one, PortraitId::Yile).await;
+
+        enqueue_with(&app, &one, json!({ "mode": "random", "seed": "favorite-seed" })).await;
+        tokio::time::advance(Duration::from_millis(1)).await;
+        let (_, paired) = enqueue_with(&app, &two, json!({ "mode": "random" })).await;
+        assert_eq!(paired["status"], "matched");
+        let row = matches_table(&app).await.last().cloned().expect("the match row");
+        assert_eq!(row["seed"], "favorite-seed");
+        let dealt = |seat: &str| json!(pick_portrait_from_seed(&format!("favorite-seed:portrait:{seat}")));
+        let expected = if row["players"][0] == "fav" {
+            json!(["yile", dealt("p2")])
+        } else {
+            json!([dealt("p1"), "yile"])
+        };
+        assert_eq!(row["portraits"], expected);
+    }
+}
+
 /// R1834002, queue half: a Bo1 ticket freezes its deck's slots (as R642 its portrait), and the match row
 /// keeps each seat's loadout: the deck's pick, else the account's, else the default, plus card picks of the
 /// dealt cards. All Random wears the account's.

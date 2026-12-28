@@ -191,6 +191,16 @@ describe("B50 the watch screen", () => {
     expect(socket.sent).toHaveLength(1);
   });
 
+  it("R10040000 a watcher's board draws both heroes", () => {
+    watch();
+    const socket = latest();
+    socket.emit("open");
+    socket.frame({ type: "portraits", p1: "ky", p2: "zephrys", emotes: [], format: "all" });
+    socket.frame({ type: "view", view: baseView({ viewer: "p1" }), legal: [] });
+    expect(screen.getByTestId("hero-you").querySelector('[data-portrait-art="ky"]')).not.toBeNull();
+    expect(screen.getByTestId("hero-opponent").querySelector('[data-portrait-art="zephrys"]')).not.toBeNull();
+  });
+
   it("#1378 names the friend's cards from the catalog the client ships and asks the server for none", () => {
     const server = stubServer((call) => {
       if (call.method === "GET" && call.path === "/api/friends") {

@@ -11,6 +11,9 @@
 // one-item mute); a hold opens `emotes/HeroInspect.tsx` (R1330). Owed extra turns are a modifier badge (R846).
 // R3976000: a hero with no emote surface (a replay's) draws `portrait`, its seat's, and opens nothing.
 // R8190007: a seat that became a Jade Beauty (`jadeBeauty`) wears her art over its portrait, a look only.
+// R10040002: a Mythic hero dresses the plate (`emotes/heroes/HeroDressing.tsx`) and answers a hit, a win and a loss; a
+// Legendary or Mythic one has an entrance while the opening deal runs. The dressing and the entrance show only with the
+// seat's own portrait, and the opponent's only while the viewer shows opponents' cosmetics.
 // R1840005: a seat's Credits (spent by R1853003's Marketplace, earned by R2250001's Resource) show as
 // `market-credits-<side>`, even at 0; a Resource is a hand card (#2250, R2250000), so the hand draws it.
 
@@ -20,8 +23,12 @@ import { DEFAULT_PORTRAIT } from "@jackioh/shared";
 
 import { CardArt } from "../cards/art/CardArt.tsx";
 import { readerName } from "../cards/chinese.ts";
+import { useCardSettings } from "../cards/settings.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import type { FaceModel } from "../cards/model.ts";
+import { HeroDressing } from "../emotes/heroes/HeroDressing.tsx";
+import { HeroEntrance } from "../emotes/heroes/HeroEntrance.tsx";
+import { heroMood } from "../emotes/heroes/mood.ts";
 import { HeroInspect } from "../emotes/HeroInspect.tsx";
 import { HeroPortrait, usePortraitReaction } from "../emotes/Portrait.tsx";
 import { portraitDefs } from "../emotes/portraits.ts";
@@ -68,6 +75,8 @@ export type HeroProps = {
   portrait?: SeatFace;
   /** The seat's label, drawn over `You`/`Opponent` (a practice game's `AI · Easy` on the opponent's seat). */
   seatLabel?: string;
+  /** R10040002: how long the opening deal runs, while it does: the hero's entrance lasts as long. */
+  entranceMs?: number | undefined;
 };
 
 /** The portrait's hold has no overlay of its own: it opens the hero's view through Game. */
@@ -88,6 +97,10 @@ export default function Hero(props: HeroProps): ReactElement {
   const emotes = props.emotes;
   const face = emotes?.portrait ?? props.portrait ?? DEFAULT_PORTRAIT;
   const portrait = typeof face === "string" ? face : DEFAULT_PORTRAIT;
+  // R10040002
+  const mood = heroMood(portrait, props.animating?.get(testid.hero(side)), view.result, seat.player);
+  const { opponentCosmetics } = useCardSettings();
+  const dressed = typeof face === "string" && seat.jadeBeauty !== true && (side === "you" || opponentCosmetics);
   const menu = emotes?.menu ?? null;
   const inspect = emotes?.inspect === true;
   const portraitName = readerName(portraitDefs()[portrait].def);
@@ -156,6 +169,7 @@ export default function Hero(props: HeroProps): ReactElement {
         props.onClick?.(target);
       }}
     >
+      {dressed && <HeroDressing portrait={portrait} mood={mood} />}
       {/* Issue §1: the portrait is the hero's art, with health and armor badged on it. The badges
           are the same `hero-health`/`hero-armor` elements, moved inside the oval. */}
       <HeroPortrait
@@ -164,6 +178,7 @@ export default function Hero(props: HeroProps): ReactElement {
         health={hero.health}
         armor={hero.armor}
         reacting={reacting}
+        mood={mood}
         press={emotes === undefined ? undefined : press.handlers}
       >
         {emotes !== undefined && (
@@ -194,6 +209,7 @@ export default function Hero(props: HeroProps): ReactElement {
         {emotes?.show !== null && emotes?.show !== undefined && (
           <EmoteShowEl key={emotes.show.key} show={emotes.show} />
         )}
+        {dressed && props.entranceMs !== undefined && <HeroEntrance portrait={portrait} durationMs={props.entranceMs} />}
         {/* R8190007: a seat that became a Jade Beauty wears her portrait over its own. */}
         {seat.jadeBeauty === true && <JadeBeautyPortrait side={side} />}
         {/* #2877: the Jade Counter (R961) and the Credits (R1840005) ride on the portrait as

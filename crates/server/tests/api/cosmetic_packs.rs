@@ -408,6 +408,23 @@ async fn r1833000_a_legendary_or_mythic_slot_grants_a_new_chase() {
 }
 
 #[tokio::test]
+async fn r10040001_the_chase_shard_buys_a_mythic_hero_and_no_epic_one() {
+    let registry = shipped().expect("the shipped registry");
+    let (app, _) = setup().await;
+    nearly_full(&app).await;
+    grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
+    open_cosmetic_pack(&app, PROFILE, &[], "r10040001").await.expect("the opening that fills the bar");
+    assert!(
+        buy_chase(&app, PROFILE, &registry, "portrait-silas", None).await.is_err(),
+        "an Epic is no chase"
+    );
+    assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
+    buy_chase(&app, PROFILE, &registry, "portrait-ky", None).await.expect("the purchase");
+    assert!(owns_cosmetic(&app, None, "portrait-ky").await);
+    assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, 0);
+}
+
+#[tokio::test]
 async fn r1306001_nothing_unowned_pays_bar_points() {
     let (app, _) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;

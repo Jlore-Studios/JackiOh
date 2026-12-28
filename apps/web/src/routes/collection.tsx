@@ -15,6 +15,7 @@ import OwnedCards from "../collection/OwnedCards.tsx";
 import TracksPanel from "../collection/TracksPanel.tsx";
 import WalletPanel from "../collection/WalletPanel.tsx";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
+import HeroTiles from "../collection/HeroTiles.tsx";
 import FleetTrackPanel from "../collection/FleetTrackPanel.tsx";
 import StarshipLooks from "../collection/StarshipLooks.tsx";
 import {
@@ -197,8 +198,8 @@ function Section<T>({
   );
 }
 
-/** R3335000: the Cosmetics tab's tabs: the board's slots, and the Starship's. */
-type CosmeticsTab = "board" | "starship";
+/** R3335000: the Cosmetics tab's tabs: the board's slots, the heroes (R10040001), and the Starship's. */
+type CosmeticsTab = "board" | "heroes" | "starship";
 
 export default function CollectionRoute({ token }: { token: string }): ReactElement {
   const section = collectionSectionOf(useSearch());
@@ -363,6 +364,17 @@ function CosmeticsSection({
                       )}
                     </p>
                     <AccountCosmeticTiles token={token} browse={browse} />
+                  </>
+                ),
+              },
+              {
+                id: "heroes",
+                label: t("Heroes"),
+                testId: collectionTestid.cosmeticsTab("heroes"),
+                panel: (
+                  <>
+                    <p>{t("Your favorite hero plays every deck with no hero picked. A hero picked in the deck builder wins.")}</p>
+                    <HeroTiles token={token} browse={browse} />
                   </>
                 ),
               },

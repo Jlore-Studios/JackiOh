@@ -234,6 +234,18 @@ export const COSMETICS = [
   {"id":"starship-hull-stinkyscape","kind":"starshipHull","name":"Stinkyscape","rarity":"Mythic","default":false,"starter":false,"chase":false,"track":"fleet","trackLevel":30},
   {"id":"card-back-proof-by-construction","kind":"cardBack","name":"Proof by Construction","rarity":"Legendary","default":false,"starter":false,"chase":false,"track":"hallOfFame","trackLevel":10},
   {"id":"card-back-qed","kind":"cardBack","name":"Q.E.D.","rarity":"Mythic","default":false,"starter":false,"chase":false,"track":"hallOfFame","trackLevel":20},
+  {"id":"portrait-silas","kind":"portrait","name":"Silly Silas portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-zoomerbin","kind":"portrait","name":"Zoomerbin Oomen portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-drakebreeder","kind":"portrait","name":"Drake Breeder portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-jazakus","kind":"portrait","name":"Jazakus portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-jlease","kind":"portrait","name":"J-lease J-Jungle EX-plorer portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-pancake","kind":"portrait","name":"The Mother Pancake portrait","rarity":"Epic","default":false,"starter":false,"chase":false},
+  {"id":"portrait-zephrys","kind":"portrait","name":"Zephrys portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-freshjack","kind":"portrait","name":"xxFreshJack portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-yates","kind":"portrait","name":"Yates portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-wagtoggle","kind":"portrait","name":"King Wagtoggle portrait","rarity":"Legendary","default":false,"starter":false,"chase":true},
+  {"id":"portrait-ky","kind":"portrait","name":"KY's Private Tutor portrait","rarity":"Mythic","default":false,"starter":false,"chase":true},
+  {"id":"portrait-yile","kind":"portrait","name":"Yile, Acceleration Supremacist portrait","rarity":"Mythic","default":false,"starter":false,"chase":true},
 ] as const;
 export const COSMETIC_LEVELS: Readonly<Record<string, { readonly variant: string; readonly rank: number; readonly adds: "art" | "fullArt" | "animated" | "signed"; readonly defaultOn?: readonly string[] }>> = {
   "version-full-art": {"variant":"full-art","rank":1,"adds":"fullArt","defaultOn":["Mythic"]},

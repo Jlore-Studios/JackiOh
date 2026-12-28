@@ -2,9 +2,8 @@
 
 import type { ReactElement } from "react";
 
-import { portraitOrDefault } from "@jackioh/shared";
-
 import { CardDefsProvider } from "../cards/index.ts";
+import { heroOfDeck, useFavoritePortrait } from "../emotes/favorite.ts";
 import { PortraitArt } from "../emotes/PortraitArt.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { DECK_SIZE } from "../game/deckbuilder/deckSize.ts";
@@ -29,6 +28,8 @@ export default function DeckTiles({
   collection: CollectionResponse | null;
 }): ReactElement {
   const catalog = currentCatalog();
+  // R10040000: a deck with no hero of its own shows the one it brings.
+  const favorite = useFavoritePortrait();
   const owned = collection === null ? null : collectionFrom(collection.entries);
   const { decks, trios, limits } = data;
   const atCap = decks.length >= limits.decks;
@@ -50,7 +51,7 @@ export default function DeckTiles({
                 data-modes={modes.join(" ")}
                 onClick={followInApp(href)}
               >
-                <PortraitArt portrait={portraitOrDefault(deck.portrait)} className="collection-deck-tile__portrait" />
+                <PortraitArt portrait={heroOfDeck(deck.portrait, favorite)} className="collection-deck-tile__portrait" />
                 <span className="collection-deck-tile__name">{deckLabel(deck, limits.nameLength)}</span>
                 <span className="collection-deck-tile__count">{`${String(deck.cards.length)}/${String(DECK_SIZE)}`}</span>
                 <span className="ws-chip collection-deck-tile__status" data-status={status.kind}>

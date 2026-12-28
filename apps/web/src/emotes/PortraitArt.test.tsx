@@ -1,4 +1,4 @@
-// R1332's vivid portraits (issue #544): six looks, layered over the card's oval, deterministic and
+// R1332's vivid portraits (issue #544): a look for each, layered over the card's oval, deterministic and
 // stilled by Reduce Motion. `portrait.css` is read here as text.
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -18,6 +18,7 @@ import {
   PORTRAIT_MOTE_MIN_PCT,
   PORTRAIT_MOTE_PHASES,
 } from "./config.ts";
+import { HERO_BUSTS } from "./heroes/index.ts";
 import { PORTRAIT_LOOKS, PORTRAIT_MOTES, portraitMotes, portraitPhaseDelayMs } from "./portraitLook.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 import { PortraitPicker } from "./PortraitPicker.tsx";
@@ -28,8 +29,8 @@ afterEach(() => {
   cleanup();
 });
 
-describe("R1332 the six looks", () => {
-  it("R1332 every portrait has a look of its own: six different grounds, every color #rrggbb", () => {
+describe("R1332 the looks", () => {
+  it("R1332 every portrait has a look of its own: as many grounds as portraits, every color #rrggbb", () => {
     expect(Object.keys(PORTRAIT_LOOKS).sort()).toEqual([...PORTRAIT_IDS].sort());
     const grounds = new Set<string>();
     for (const id of PORTRAIT_IDS) {
@@ -80,7 +81,8 @@ describe("R1332 PortraitArt", () => {
       expect(root).toHaveAttribute("aria-hidden", "true");
       const layers = [...root.children].map((child) => child.className);
       expect(layers).toEqual([
-        "cf-art cf-art--oval",
+        // R10040001: a hero drawn for the roster has its own bust in the card's place.
+        HERO_BUSTS[id] === undefined ? "cf-art cf-art--oval" : "hero-bust",
         "portrait-art-light",
         "portrait-art-breath",
         "portrait-art-motes",
@@ -166,7 +168,7 @@ describe("R1332 the deck builder's picker", () => {
       const art = tile.querySelector(`.portrait-art[data-portrait-art="${id}"]`);
       expect(art, `${id}'s tile`).not.toBeNull();
       expect(art?.querySelectorAll(".portrait-art-mote")).toHaveLength(PORTRAIT_MOTE_COUNT);
-      expect(art?.querySelector(".cf-art--oval")).not.toBeNull();
+      expect(art?.querySelector(".cf-art--oval, .hero-bust")).not.toBeNull();
     }
   });
 });

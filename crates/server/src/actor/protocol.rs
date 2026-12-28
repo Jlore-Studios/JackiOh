@@ -170,7 +170,7 @@ pub enum ServerMessage {
     Clock { now: i64, clocks: MatchClocks },
     /// R642: both seats' hero portraits, with the account's emote hand. R6370000: and the format the match
     /// was dealt in, `"all"` or a format's id (never `"random"`), public to both seats and never in
-    /// `PlayerView`.
+    /// `PlayerView`. R10040000: a watcher's greeting carries it too, its `emotes` empty.
     Portraits {
         p1: PortraitId,
         p2: PortraitId,

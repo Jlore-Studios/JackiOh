@@ -15,11 +15,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use jackioh_engine::wire::emotes::{PortraitId, portrait_or_default};
 use jackioh_engine::{BackrowView, GameState, PLAYER_IDS, PlayerId, PlayerView, SideView};
 use serde::{Deserialize, Serialize};
 
 use crate::cosmetics::{
-    Cosmetic, CosmeticKind, OwnedCosmetics, default_of, level_of_pick, offered, owns, registry, worn_level,
+    Cosmetic, CosmeticKind, OwnedCosmetics, default_of, level_of_pick, offered, owns, owns_portrait,
+    portrait_of, registry, worn_level,
 };
 use crate::deck::DeckSlots;
 
@@ -38,6 +40,17 @@ pub const CARD_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Foil, CosmeticKind::Finish, CosmeticKind::Border];
 /// R3335000: the kinds that dress the Starships a seat launches, picked on the account alone.
 pub const STARSHIP_SLOT_KINDS: [CosmeticKind; 4] = CosmeticKind::STARSHIP;
+
+/// R10040000: every kind the `cosmetics` settings group may hold a pick of. The portrait is the account's
+/// favorite hero, absent while it has none, so it is no kind with a default to fall back on
+/// (`CosmeticKind::PICKED`).
+pub fn account_pick_kinds() -> impl Iterator<Item = CosmeticKind> {
+    CARD_SLOT_KINDS
+        .into_iter()
+        .chain(DECK_SLOT_KINDS)
+        .chain(STARSHIP_SLOT_KINDS)
+        .chain([CosmeticKind::Portrait])
+}
 
 /// The key a kind's pick has in the `cosmetics` settings group: its camel-case name. A version is picked as
 /// a card's `fullArt` and an augment in its `augments` (R2725000).
@@ -349,11 +362,7 @@ impl AccountPicks {
             return AccountPicks::default();
         };
         let mut picks = BTreeMap::new();
-        for kind in CARD_SLOT_KINDS
-            .into_iter()
-            .chain(DECK_SLOT_KINDS)
-            .chain(STARSHIP_SLOT_KINDS)
-        {
+        for kind in account_pick_kinds() {
             if let Some(id) = settings.cosmetics.get(setting_key(kind)) {
                 picks.insert(setting_key(kind).to_string(), id.clone());
             }
@@ -417,6 +426,23 @@ pub struct SeatPicks {
 }
 
 impl SeatPicks {
+    /// R10040000: the account's favorite hero, if it picked one and owns it.
+    pub fn favorite(&self) -> Option<PortraitId> {
+        let id = self.account.get(CosmeticKind::Portrait)?;
+        portrait_of(id).filter(|portrait| owns_portrait(*portrait, &self.owned.account))
+    }
+
+    /// R10040000: the hero a seat wears. `seated` is what its match was made with: its deck's own pick, which
+    /// the favorite never replaces, or in All Random (`dealt`) the seed's deal, which it does. With neither,
+    /// `vanilla`.
+    pub fn hero(&self, seated: Option<&str>, dealt: bool) -> PortraitId {
+        match (seated, self.favorite()) {
+            (None, Some(favorite)) => favorite,
+            (Some(_), Some(favorite)) if dealt => favorite,
+            _ => portrait_or_default(seated),
+        }
+    }
+
     pub fn freeze(&self, deck: Option<&DeckSlots>, deck_cards: &[String]) -> Loadout {
         Loadout {
             stamps: freeze_stamps(&self.stamps, deck_cards),

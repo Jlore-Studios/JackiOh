@@ -18,10 +18,22 @@ const ROSTER: Record<PortraitId, { cardName: string; defId: string }> = {
   dfender: { cardName: "Big D-fender", defId: "core-001" },
   felinors: { cardName: "Duplicating Felinors", defId: "core-012" },
   shredder: { cardName: "Jlockeed Shredder-10", defId: "core-013" },
+  silas: { cardName: "Silly Silas", defId: "core-052" },
+  zoomerbin: { cardName: "Zoomerbin Oomen", defId: "core-067" },
+  drakebreeder: { cardName: "Drake Breeder", defId: "vainglorious-049" },
+  jazakus: { cardName: "Jazakus", defId: "meditativeplus-016" },
+  jlease: { cardName: "J-lease J-Jungle EX-plorer", defId: "classicplus-075" },
+  pancake: { cardName: "The Mother Pancake", defId: "classicplus-012" },
+  zephrys: { cardName: "Zephrys", defId: "core-097" },
+  freshjack: { cardName: "xxFreshJack", defId: "stinkyscape-109" },
+  yates: { cardName: "Yates", defId: "vainglorious-069" },
+  wagtoggle: { cardName: "King Wagtoggle", defId: "classic-085" },
+  ky: { cardName: "KY's Private Tutor", defId: "core-051" },
+  yile: { cardName: "Yile, Acceleration Supremacist", defId: "felinorsvshumans-074" },
 };
 
 describe("R641 the portrait roster", () => {
-  it("R641 all six PORTRAIT_IDS resolve to a real catalog card def, by name", () => {
+  it("R641 every one of PORTRAIT_IDS resolve to a real catalog card def, by name", () => {
     expect(Object.keys(portraitDefs()).sort()).toEqual([...PORTRAIT_IDS].sort());
 
     for (const id of PORTRAIT_IDS) {
@@ -32,7 +44,7 @@ describe("R641 the portrait roster", () => {
     }
   });
 
-  it("R641 the launch roster maps to the issue's cards, each portrait its own card", () => {
+  it("R641 the roster maps to its issues' cards, each portrait its own card", () => {
     const seen = new Set<string>();
     for (const id of PORTRAIT_IDS) {
       const { defId, def } = portraitDefs()[id];

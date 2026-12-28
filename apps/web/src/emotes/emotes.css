@@ -507,11 +507,25 @@
   z-index: 60;
   width: max-content;
   max-width: min(92vw, 460px);
+  /* Eighteen heroes are six rows of tiles (R10040001): the menu scrolls rather than run off the screen. */
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px;
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-lg);
   background: var(--bg-raised);
   box-shadow: 0 10px 30px color-mix(in srgb, var(--pal-black) 60%, transparent);
+}
+
+.portrait-favorite {
+  display: block;
+  width: 100%;
+  margin-bottom: var(--space-4);
+}
+
+.portrait-favorite[aria-pressed="true"] {
+  border-color: var(--selected, var(--pal-gold-400));
 }
 
 .portrait-grid {

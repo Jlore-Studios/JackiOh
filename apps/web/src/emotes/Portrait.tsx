@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type CSSProperties, type DOMAttributes, ty
 
 import type { PortraitId } from "@jackioh/shared";
 
+import type { HeroState } from "../battlegrounds/portraits/ink.ts";
+
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PORTRAIT_REACT_MS } from "./config.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
@@ -37,6 +39,7 @@ export function HeroPortrait({
   health,
   armor,
   reacting,
+  mood,
   press,
   children,
 }: {
@@ -47,6 +50,8 @@ export function HeroPortrait({
   health: number;
   armor: number;
   reacting?: boolean;
+  /** R10040002: a Mythic hero's face for the moment (`heroes/mood.ts`). */
+  mood?: HeroState;
   /** R1449: the hold's pointer handlers, on the whole oval, since its badges sit over the open button. */
   press?: DOMAttributes<HTMLElement>;
   children?: ReactNode;
@@ -61,7 +66,7 @@ export function HeroPortrait({
       {...press}
     >
       {art === undefined ? (
-        <PortraitArt portrait={portrait} className="hero-portrait-art" budgeted />
+        <PortraitArt portrait={portrait} className="hero-portrait-art" budgeted mood={mood} />
       ) : (
         <span className="portrait-art hero-portrait-art" aria-hidden="true">
           {art}

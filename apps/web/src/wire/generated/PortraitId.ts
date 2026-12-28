@@ -3,4 +3,4 @@
 /**
  * A portrait's id; a deck naming none saves `null` and reads back `vanilla` (R641).
  */
-export type PortraitId = "vanilla" | "gary" | "timmy" | "dfender" | "felinors" | "shredder";
+export type PortraitId = "vanilla" | "gary" | "timmy" | "dfender" | "felinors" | "shredder" | "silas" | "zoomerbin" | "drakebreeder" | "jazakus" | "jlease" | "pancake" | "zephrys" | "freshjack" | "yates" | "wagtoggle" | "ky" | "yile";

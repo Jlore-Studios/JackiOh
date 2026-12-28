@@ -10,12 +10,14 @@ import { KEYWORD_KINDS, PORTRAIT_IDS, type Keyword, type KeywordKind } from "@ja
 
 import CardMarks from "../cards/CardMarks.tsx";
 import { DRAWN_BY_MINION, KeywordFx } from "../cards/KeywordFx.tsx";
-import { MOTION_LOOP_COSTS } from "../cards/constants.ts";
+import { MOTION_LOOP_COSTS, MOTION_LOOP_MAX } from "../cards/constants.ts";
 import { KEYWORD_VISUALS } from "../cards/keywordVisuals.ts";
 import { MARK_MOTE_PHASES } from "../cards/marks.ts";
 import { MinionFace } from "../cards/MinionFace.tsx";
 import { faceModel } from "../cards/model.ts";
 import { PORTRAIT_MOTE_PHASES } from "../emotes/config.ts";
+import { HeroDressing } from "../emotes/heroes/HeroDressing.tsx";
+import { hasEntrance, isMythicHero } from "../emotes/heroes/index.ts";
 import { PORTRAIT_LOOPS, PortraitArt } from "../emotes/PortraitArt.tsx";
 import AuraLayer from "../fx/aura/AuraLayer.tsx";
 import { FX_CARD_TABLE } from "../fx/cards/tables.ts";
@@ -25,6 +27,7 @@ import { animatedElements } from "../test/animationCount.ts";
 import { parseSheet } from "../test/cssSheet.ts";
 import { readSheet } from "../test/setup.ts";
 import {
+  HERO_ANIMATIONS_MAX,
   KEYWORD_ANIMATIONS_MAX,
   KEYWORD_COGS_ANIMATIONS_MAX,
   MARKS_AURA_ANIMATIONS_MAX,
@@ -33,6 +36,7 @@ import {
 } from "./layerBudgets.ts";
 
 const PORTRAIT = parseSheet(readSheet("src/emotes/portrait.css"));
+const HEROES = parseSheet(readSheet("src/emotes/heroes/heroes.css"));
 const MARKS = parseSheet(readSheet("src/cards/marks.css"));
 const KEYWORDS = parseSheet(readSheet("src/cards/keywords.css"));
 const AURA = parseSheet(readSheet("src/fx/aura/aura.css"));
@@ -80,6 +84,24 @@ describe("R5391000 a looping effect's animation budget", () => {
       );
       unmount();
     }
+  });
+
+  it("R10040002 a hero's movement and dressing cost what they claim, HERO_ANIMATIONS_MAX a hero at most", () => {
+    for (const id of PORTRAIT_IDS) {
+      const { container, unmount } = render(
+        <>
+          <HeroDressing portrait={id} mood="idle" />
+          <PortraitArt portrait={id} />
+        </>,
+      );
+      const animated = animatedElements([PORTRAIT, HEROES], container).length;
+      const moves = hasEntrance(id) ? MOTION_LOOP_COSTS.portraitMove : 0;
+      const dressing = isMythicHero(id) ? MOTION_LOOP_COSTS.heroDressing : 0;
+      expect(animated, id).toBe(PORTRAIT_LOOPS + moves + dressing);
+      expect(animated, id).toBeLessThanOrEqual(HERO_ANIMATIONS_MAX);
+      unmount();
+    }
+    expect(2 * HERO_ANIMATIONS_MAX, "two Mythic heroes fit the board's budget").toBeLessThanOrEqual(MOTION_LOOP_MAX);
   });
 
   it("R5391000 a keyword treatment runs at most KEYWORD_ANIMATIONS_MAX animations, Animated's cogs KEYWORD_COGS_ANIMATIONS_MAX", () => {

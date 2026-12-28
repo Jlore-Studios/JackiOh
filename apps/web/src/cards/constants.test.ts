@@ -110,6 +110,8 @@ describe("cards constants", () => {
       countered: 2,
       dormant: 2,
       portraitBreath: 1,
+      portraitMove: 1,
+      heroDressing: 1,
     });
   });
 

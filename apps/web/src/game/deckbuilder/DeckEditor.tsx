@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactElement } from "react";
 
 import type { CatalogSnapshot, Collection, LoadoutError } from "@jackioh/validator";
-import { portraitOrDefault } from "@jackioh/shared";
+import { isPortraitId } from "@jackioh/shared";
 
 import { PortraitPicker } from "../../emotes/PortraitPicker.tsx";
 import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
@@ -99,7 +99,7 @@ export type DeckEditorProps = {
   /** #2099: the name field lost the focus, so the rename under way is one undo step. */
   onRenameDone: () => void;
   /** R641, issue §8: a portrait is saved through the deck upsert. */
-  onPortrait: (portrait: string) => void;
+  onPortrait: (portrait: string | null) => void;
   onCards: (cards: readonly string[]) => void;
   /** R2119000: at once, with no question; the workshop offers Undo. */
   onDelete: () => void;
@@ -306,9 +306,10 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
         <span className="ws-back-label">{t("Back to decks")}</span>
       </button>
       {/* Issue §8: the deck's portrait. The picker holds the portraits the account owns (R1827000)
-          and the previews; picking one saves like any edit. `null` in the store reads `vanilla` (R641). */}
+          and the previews; picking one saves like any edit. `null` in the store is
+          no hero of its own, which brings the account's favorite, else `vanilla` (R641, R10040000). */}
       <PortraitPicker
-        portrait={portraitOrDefault(deck.portrait)}
+        portrait={isPortraitId(deck.portrait) ? deck.portrait : null}
         onPick={(next) => {
           onPortrait(next);
         }}
