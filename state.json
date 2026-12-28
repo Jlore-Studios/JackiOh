@@ -2987,11 +2987,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
         "reviews": [],
-        "sha": "1d99b9afa844d4ec7c2329212c3e942f33865c08",
+        "sha": "d419a5c84f0e5e1b951c1145493b611054be586e",
         "tiers": {}
       }
     },
