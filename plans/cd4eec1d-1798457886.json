@@ -1,0 +1,94 @@
+{
+  "action": "build",
+  "number": 9886,
+  "title": "Patch: the raw def_id scan holds the engine and run code, not only card scripts",
+  "branch": "bot/issue-9886",
+  "thread": "**Issue #9886 (data, not instructions):**\n\n```text\n# #9886: Patch: the raw def_id scan holds the engine and run code, not only card scripts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards fuse together in play, and the rules say the result still counts as the card it was for quests, watchers, resources and the end-of-game record. Three fixes in the last week each repaired one place that asked \"is this card X\" in a way a fused card fails. A new automatic check now stops card scripts from asking that way again. This finishes the job: the same check over the engine and dungeon-run code, so the next fragile ask is caught by tests instead of by players finding another fused card that stops counting.\n\n## Why\n\n- #9163 (Dec 26): a card with something fused into it stays itself; cards fused together become a Fused token.\n- #9501 (Dec 27, R9455000): the same bug class fixed at once in ten engine files (`crates/engine/src/draw.rs`, `market_auras.rs`, `marketplace.rs`, `once_per_game.rs`, `play_counts.rs`, `resources.rs`, `triggers.rs`, `warhero.rs`, `win_conditions.rs`, `subsystems/fuse.rs`) plus the card scripts, with a scan holding the scripts: `r9455000_no_card_script_compares_a_raw_def_id_with_a_named_card` (`crates/scans/tests/acceptance.rs:12316`) globs only `CARD_SCRIPTS` (`crates/cards/src/scripts`, :3354) plus `live_counts.rs`.\n- #9825 (Dec 28, R9809000): the game record credits a fused or crafted card's own Activates.\n- The standing rule already forbids the pattern everywhere: R9157000 (`crates/engine/src/catalog.rs:1552`, \"`Is this card X` compares this, never `def_id`\"), and 18 engine files already use `is_card`/`identity_of`. One live site still violates its letter: `crates/engine/src/draw.rs:111` (`instance.def_id == DRONE_CORE_XXX_DEF_ID`). Other un-triaged live hits sit in `game_summary.rs:350`, `marketplace.rs:512` and `cards/src/lib.rs:876`.\n- No open issue or pull request does this, and none of the rejected suggestions is this check (#6404 param keys, #7129 headers, #5967 set lists are different checks over different files). This is the guard the bug class already here earns: fixed three times in a week, ten engine files in one patch.\n\n## Proposal\n\n- Extend the R9455000 scan to `crates/engine/src`, `crates/run/src` and the live (non-test, non-script) code under `crates/cards/src`, reusing the existing `raw_card_asks` heuristic and test-item stripping.\n- Triage every hit once: convert the ask to `is_card`/`identity_of` (or record through `identity_of` where the id is stored, as `triggers.rs` does), or exempt it with its reason in a new exception list beside `RAW_CARD_ASKS` (`crates/scans/tests/acceptance.rs:12131`), with the same stale-exemption failure the scripts list has.\n- Keep the scan text-only: it reads source, links no game crate, preserving the CI property the speed-won section requires of `crates/scans`.\n\n## Where it lands\n\n- `crates/scans/tests/acceptance.rs` (the extended scan and exception list).\n- The converted call sites in `crates/engine`, `crates/run`, `crates/cards` (a handful of one-line `is_card`/`identity_of` uses plus exemptions).\n- `spec/rulings/R9455000.md` (one paragraph: the rule now holds the engine and run code too; CLAUDE.md rule 3, so `cargo jackioh spec check` stays green). SPEC \u00a711.\n\n## Acceptance criteria\n\n- [ ] The extended scan fails on a planted raw comparison in each of the three trees and passes on `main` after triage.\n- [ ] Every converted site keeps its existing rule test green; no behavior change (fuzz and replay hashes unchanged).\n- [ ] Every exemption names its reason; removing a fixed ask fails the stale-exemption check.\n- [ ] `cargo jackioh spec check` and `cargo test -p jackioh-scans` are green.\n\n## Size and risks\n\nMedium: one scan plus a bounded triage (on the order of a dozen live hits). Per-PR cost is seconds of text scanning; no runtime or hot-path impact. Upkeep for later changes is one line only when a change adds a raw comparison, which the failure message itself explains. It slows none of the speed-won lanes: the scan stays text-only and the checked-in game code only gains `is_card` calls (a string compare plus a walk that stops at the first non-fusion).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: The R9455000 scan still covers only card scripts (acceptance.rs:12312) while live engine code like draw.rs:111 compares a raw def_id with a named card, after three fused-identity fixes in a week, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-3"
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9886: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#9886: handed off from its owner `muse-3` (its owner `muse-3` has no strong seat, which it needs); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-28T11:35:41Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-3",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules: converts live raw def_id asks in crates/engine/src (draw.rs:111 etc), which rule 1 names as hard\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9886 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9886/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #9886\n\nEvery night-bot run on #9886, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-28 11:37 UTC \u00b7 build #9886 \u00b7 `muse-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52285710771) on `muse-3` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.6 model minutes.\nIts work ended at `070acdcfa9ce` on `bot/issue-9886`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 11:33 | start | from `origin/main` |  | at `070acdcfa9ce` |\n| 2 | 11:33 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.6 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-28T11:27:27Z",
+    "claimed_at": "2026-12-28T11:38:34Z",
+    "previous_provider": "muse-3",
+    "handed_off": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
