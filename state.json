@@ -2299,6 +2299,8 @@
       }
     },
     "10028": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T17:38:02Z",
@@ -2312,8 +2314,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; cat .bot-notes.md; cat apps/web/src/battlegrounds/playback.ts apps/web/src/battlegrounds/face.ts; cat apps/web/src/battlegrounds/playback.test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022/apps/web/src; cat battlegrounds/FightScreen.tsx battlegrounds/FightScreen.test.tsx; grep -n \\\"defs\\\\|sameMatchCards\\\" game/faces.ts game/catalo\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-7/claude/projects/-home-runner-work--temp-work-item-10022/606a9475-8012-4f34-992b-71679bf1f6a7/tool-results/bb1loxz4o.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022/apps/web/src; cat game/faces.ts; sed -n 1,200p game/catalog.ts; sed -n 1,140p battlegrounds/test/fixtures.ts; cat cards/catalog.ts 2>/dev/null \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; grep -rn \\\"numbers\\\" apps/web/src/wire/generated/*ombat* apps/web/src/wire/generated/Bg*.ts | head; cat apps/web/src/wire/generated/CombatInpu\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; cat apps/web/src/wire/generated/FaceNumbers.ts apps/web/src/wire/generated/SkirmishNumbers.ts 2>/dev/null; grep -rn \\\"StatNumbers\\\\|Numbers\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022/apps/web/src; grep -rn \\\"withMatchDefs\\\\|\\\\.defs\\\\b\\\\|lookupFromDefs\\\\|CatalogContext.Provider\\\\|<CatalogContext\\\" --include=*.ts* . | grep -v \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022 && cat > /tmp/edit.py <<'EOF'\\nimport pathlib\\ndef sub(p, old, new, count=1):\\n f = pathlib.Path(p); s = f.read_text()\\n assert s.count(old) ==\u2026\n- said: The fight tests pass. The shop-face test didn't find a `.stat-attack` element, so it's a wrong selector in my test. Checking how `CardFace` draws the stats:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022/apps/web/src; grep -n \\\"data-tone\\\\|stat-\\\\|attack\\\" cards/CardFace.tsx | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; sed -n 835,860p apps/web/src/cards/CardFace.tsx\\npython3 - <<'EOF'\\nimport pathlib\\nf=pathlib.Path(\\\"apps/web/src/battlegrounds/face.test.tsx\\\u2026\n- said: All tests in that file pass now. Next: confirm the fight test fails without the fix, then run typecheck, lint, spec check and the text scans.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; f=apps/web/src/battlegrounds/playback.ts; cp $f /tmp/pb.bak; sed -i 's/views: definedAt(stepsOf(answer.replay), input.numbers ?? {}) }/views: \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc $?; tail -15 /tmp/tc.log; pnpm exec eslint apps/web > /tmp/es.log 2>&1; echo es $?; \u2026\n- said: Typecheck ran out of Node's default heap before reporting anything. Rerunning it with a larger heap, which only changes this shell's memory limit and nothing in the repo:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10022; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc $?; tail -15 /tmp/tc.log; git status --short\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Show Battlegrounds units as buffed or nerfed against their Battlegrounds stats\"} --> In a Battlegrounds fight, Units are now marked buffed or nerfed against their Battlegrounds stats, not their 1v1 card's. The shop, hand, board and inspect views already\u2026"
       },
       "issue": 10022,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T18:05:13Z",
         "from_run": "52349417462",
         "gates": [
           {
@@ -2432,7 +2437,14 @@
         "source": "build",
         "until": "2026-12-28T18:33:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-28T18:03:54Z",
+      "run_id": "pending:bb433446-1798481080",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T18:05:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46495,9 +46507,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T17:57:35Z",
+    "at": "2026-12-28T18:05:13Z",
     "url": "",
-    "what": "review #10027 on claude-3"
+    "what": "review #10028 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T17:59:42Z",
