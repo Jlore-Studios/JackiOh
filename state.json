@@ -3902,6 +3902,13 @@
     "10082": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T23:26:56Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a behavior-preserving refactor of about five files inside crates/run, with no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
