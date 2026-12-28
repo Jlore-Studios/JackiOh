@@ -30,7 +30,7 @@ export const gameBannerTestid = {
   practice: "practice-resume-banner",
   /** In the practice banner: back into that game. */
   practiceResume: "practice-resume",
-  /** The live online game (`data-kind="match|series|duos"`), on the main and practice menus. */
+  /** The live online game (`data-kind="match|series|duos|battlegrounds"`), on the main and practice menus. */
   live: "live-game-banner",
   /** In the live banner: a link back to the board, or to the series screen between games. */
   rejoin: "live-game-rejoin",
@@ -144,6 +144,10 @@ const LIVE_WORDS: Readonly<Record<LiveGame["kind"], { title: string; body: strin
   duos: {
     title: "You're in a co-op game",
     body: "Your co-op game is still on. If you stay away from it for {seconds} seconds, the AI plays your seat until you come back.",
+  },
+  battlegrounds: {
+    title: "You're in a Battlegrounds game",
+    body: "Your game is still on. If you stay away from it for {seconds} seconds, a bot plays your seat until you come back.",
   },
 };
 

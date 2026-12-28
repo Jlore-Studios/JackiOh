@@ -45,6 +45,18 @@ const CREATE_USER_PATH: &str = "/auth/admin/create-user";
 /// Amplify requires a name and nothing shows it: the client's, `ACCOUNT_NAME` in `net/amplifyAuth.ts`.
 const ACCOUNT_NAME: &str = "Player";
 const SIGNING_SERVICE: &str = "amplifygen3";
+/// R9324010: every request names itself. The front of a backend refuses one with no `User-Agent`, a 403 in
+/// plain text before Amplify sees it, and reqwest sends none of its own.
+const USER_AGENT: &str = "jackioh-server";
+/// How much of a refusal that is not JSON an error repeats, in characters.
+const REFUSAL_SHOWN: usize = 160;
+
+fn http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .build()
+        .expect("a client with one constant header")
+}
 const USER_NOT_FOUND: &str = "USER_NOT_FOUND";
 const LOCKED: &str = "ACCOUNT_TEMPORARILY_LOCKED";
 /// What refuses a password sign-in for the player's own reasons. Anything else is a fault of ours or
@@ -251,7 +263,7 @@ impl AmplifyAuth {
             HOST_PREFIX
         };
         AmplifyAuth {
-            http: reqwest::Client::new(),
+            http: http_client(),
             cookie: format!("{prefix}{SESSION_COOKIE}"),
             admin: Admin::new(&url, input.signer),
             accounts: input.accounts,
@@ -512,14 +524,14 @@ impl Admin {
         let url = trim_trailing_slash(backend_url);
         let host = url.split_once("://").map_or(url.as_str(), |(_, host)| host);
         Self {
-            http: reqwest::Client::new(),
+            http: http_client(),
             host: host.to_string(),
             signer,
             url,
         }
     }
 
-    /// The answer, or `None` when there was none.
+    /// The answer, or `None` when there was none. One that is not JSON is its text.
     async fn post(&self, path: &str, body: &Value) -> Option<(reqwest::StatusCode, Value)> {
         let body = body.to_string();
         let signed = self.signer.headers(&Post {
@@ -539,12 +551,13 @@ impl Admin {
         }
         let answer = request.body(body).send().await.ok()?;
         let status = answer.status();
-        Some((status, answer.json::<Value>().await.unwrap_or(Value::Null)))
+        let text = answer.text().await.unwrap_or_default();
+        Some((status, serde_json::from_str(&text).unwrap_or(Value::String(text))))
     }
 
-    /// Makes an account under an id we choose, with no password. Amplify mails nobody. The error names no
-    /// address.
-    pub async fn create_user(&self, id: &str, email: &str, email_verified: bool) -> Result<(), String> {
+    /// Makes an account with no password and returns its id: the one we ask for, or another when Amplify
+    /// makes its own (R9324010). Amplify mails nobody. The error names no address.
+    pub async fn create_user(&self, id: &str, email: &str, email_verified: bool) -> Result<String, String> {
         let body = json!({
             "email": email,
             "name": ACCOUNT_NAME,
@@ -552,12 +565,17 @@ impl Admin {
         });
         match self.post(CREATE_USER_PATH, &body).await {
             None => Err("Amplify did not answer".to_string()),
-            Some((status, body)) if status.is_success() && body["user"]["id"] == id => Ok(()),
-            Some((status, body)) => Err(format!(
-                "Amplify answered {} {}",
-                status.as_u16(),
-                body["code"].as_str().unwrap_or("with another id")
-            )),
+            Some((status, body)) => match body["user"]["id"].as_str() {
+                Some(made) if status.is_success() => Ok(made.to_string()),
+                _ => {
+                    let said = body["code"].as_str().or(body.as_str()).unwrap_or("no reason");
+                    Err(format!(
+                        "Amplify answered {}: {}",
+                        status.as_u16(),
+                        said.chars().take(REFUSAL_SHOWN).collect::<String>()
+                    ))
+                }
+            },
         }
     }
 }

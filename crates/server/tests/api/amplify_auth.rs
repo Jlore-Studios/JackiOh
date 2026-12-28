@@ -48,7 +48,8 @@ struct Backed {
     asked: Vec<(String, String, String)>,
 }
 
-/// Amplify's auth service: 401 without the key or a signature, else what the test set for the path.
+/// Amplify's auth service: 403 from its front without a `User-Agent` (R9324010), 401 without the key or a
+/// signature, else what the test set for the path.
 #[derive(Clone)]
 struct Amplify {
     url: String,
@@ -56,6 +57,10 @@ struct Amplify {
 }
 
 async fn answer(State(state): State<Arc<Mutex<Backed>>>, request: Request) -> Response {
+    if !request.headers().contains_key("user-agent") {
+        return (StatusCode::FORBIDDEN, "Request blocked because it has no User-Agent header.")
+            .into_response();
+    }
     let path = request.uri().path().to_string();
     let (known, shown) = {
         let text = |name: &str| {
@@ -185,6 +190,19 @@ async fn r9324000_a_live_session_is_our_player_by_our_id_and_the_answer_is_remem
     );
 }
 
+/// The front of a real backend answers 403 to a request that names no client, as reqwest's own do.
+#[tokio::test]
+async fn r9324010_the_server_names_itself_so_amplifys_front_lets_it_through() {
+    let amplify = Amplify::start().await;
+    let nameless = reqwest::Client::new().get(format!("{}/auth/get-session", amplify.url)).send().await;
+    assert_eq!(nameless.expect("an answer").status(), 403);
+    assert!(amplify.asked().is_empty(), "the front refused it");
+    let auth = amplify.auth(&Clock::new());
+    assert_eq!(auth.verify(TOKEN).await.expect("a live session").user_id, ALICE);
+    amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
+    auth.delete_user(ALICE).await.expect("the signed call gets through too");
+}
+
 #[tokio::test]
 async fn r9324000_requests_that_arrive_together_ask_once() {
     let (amplify, clock) = (Amplify::start().await, Clock::new());
@@ -235,7 +253,7 @@ async fn r9324000_a_refused_publishable_key_is_our_fault_and_signs_nobody_out() 
     let (amplify, clock) = (Amplify::start().await, Clock::new());
     let auth = amplify.auth_with_key(&clock, "wrong");
     assert!(silence(&auth.verify(TOKEN).await));
-    assert_eq!(auth.password_grant("alice@example.test", "x").await, PasswordGrantOutcome::Unavailable);
+    assert_eq!(auth.password_grant("alice@example.test", "x", None).await, PasswordGrantOutcome::Unavailable);
 }
 
 #[tokio::test]
@@ -393,7 +411,7 @@ async fn r1443_a_password_sign_in_hands_back_the_session_cookie_and_tells_refusa
     let (amplify, clock) = (Amplify::start().await, Clock::new());
     let auth = amplify.auth(&clock);
     let path = "/auth/sign-in/email";
-    let grant = async || auth.password_grant("alice@example.test", "a password").await;
+    let grant = async || auth.password_grant("alice@example.test", "a password", None).await;
     let cookie = format!("{COOKIE}={TOKEN}; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax");
     amplify.reply(path, 200, json!({ "user": { "emailVerified": true } }), &["other=1; Path=/", &cookie]);
     assert_eq!(

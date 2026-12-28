@@ -98,6 +98,11 @@ size and fails when the page is taller or wider than its allowance; it runs dail
 `src/shell/oneScreen.test.ts` fails a pull request whose tavern menu's root is not `one-screen`
 with a `one-screen__body`, unless the file is listed there with its reason.
 
+The button that moves a player on is never scrolled away (R1581000, R9712000): `shell/FinishRow.tsx` is a row that
+stays at the foot of what scrolls while the rest scrolls behind it, on a Dungeon run's screens, its setup and the
+Infinite Assault's screens. It must be the last child of the region, since a sticky box cannot leave its parent's,
+and a refusal or a question it answers goes inside it. `e2e/cypress/component/finish-row.cy.tsx` measures it.
+
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
 board's (`isBoardPath`; practice's is inside, its setup a menu, R7326001), the series screen and the dev screens. The shell draws the screen's column, then its
@@ -337,7 +342,9 @@ A kept answer carries the time its read finished (R3206000): one younger than `R
 (`net/readCache.ts`, 45 s) is *fresh*, and `keptGet` returns it and sends no read behind it. The gate skips its
 `/api/auth/me` read the same way (`freshRead`, for an active account that owes nothing; the renewal timer and the
 401 path are as they were), and the wallet pill reads through `getWallet`, so a navigation inside the window sends
-nothing. An older answer is drawn and read again as above. A fold of a write's answer keeps the age it found,
+nothing. An older answer is drawn and read again as above. The leaderboard's is never fresh (R9581000):
+`getLeaderboard` keeps each ladder's answer and ends its freshness, so every visit draws it and reads again, since
+the server's page is already up to its own window old. A fold of a write's answer keeps the age it found,
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
@@ -912,6 +919,7 @@ routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, l
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
+shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel, disabled while a
                         Cancel that canceled nothing waits to learn its ticket's fate (R9565000)
@@ -921,7 +929,7 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
                         on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
                         clear of what a screen marks with `useToastClearance` (the lobby's and practice's
-                        sticky answers, a pack's, a Dungeon run's finishing row, the deck editor's column);
+                        sticky answers, a pack's, a finishing row (`shell/FinishRow.tsx`), the deck editor's column);
                         news goes after TOAST_INFO_MS,
                         the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
@@ -1573,12 +1581,22 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 ## Battlegrounds
 
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
-places (#9261; SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
-the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262). `/dev/battlegrounds`
+is a game against seven bots with no server, in the dev and e2e builds only: `?seed=` makes the game the same each time and `?skip=9`
+starts at round 9's shop.
+
+- The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
+  the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
+- `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
+  the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
+- `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
+  `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
+  (R9262004) and the rating at the end (R9262001).
+- No screen of a ranked game may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
-  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
-  file that sees a `BgState`.
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does on the dev page, and is the only
+  file that sees a `BgState`; the server does online.
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.

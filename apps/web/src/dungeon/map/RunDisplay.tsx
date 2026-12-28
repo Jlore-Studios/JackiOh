@@ -12,7 +12,6 @@ import { readerName } from "../../cards/chinese.ts";
 import { useInspectTrigger } from "../../cards/inspect/useInspectTrigger.tsx";
 import { currentCatalog } from "../../game/currentCatalog.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
-import { useToastClearance } from "../../toast/Toast.tsx";
 import { TIER_LABEL } from "../fight/ArtifactTray.tsx";
 
 export type SendRunAction = (action: RunAction) => void;
@@ -257,18 +256,5 @@ export function TileSection({ title, children }: { title: string; children: Reac
       <h3 className="dungeon-run-section__title">{title}</h3>
       {children}
     </section>
-  );
-}
-
-/**
- * R1581000: the row that finishes a run screen stays at the foot of what scrolls while the list scrolls behind it
- * (run.css), and the toasts' stack keeps above it (R7325000).
- */
-export function RunFinish({ children }: { children: ReactNode }): ReactElement {
-  const clearance = useToastClearance("bottom");
-  return (
-    <div className="dungeon-run-actions dungeon-run-finish" ref={clearance}>
-      {children}
-    </div>
   );
 }

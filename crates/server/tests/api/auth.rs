@@ -26,7 +26,7 @@ use jackioh_server::config::{
 use jackioh_server::db::store::{Db, Profile};
 
 use crate::support::common::api_expect;
-use crate::support::deps::{call, test_app};
+use crate::support::deps::{call, json_request, send, test_app};
 use crate::support::store::q;
 
 pub(crate) const JWT_SECRET: &str = "hs256-secret-used-only-by-this-test";
@@ -148,6 +148,9 @@ struct GoTrueState {
     gone: IndexSet<String>,
     grant: GrantReply,
     grants: Vec<(Option<String>, Value)>,
+    grant_networks: Vec<Option<String>>,
+    /// While set, a grant is answered only once this many are waiting.
+    hold: Option<Arc<tokio::sync::Barrier>>,
 }
 
 #[derive(Clone)]
@@ -250,13 +253,21 @@ async fn user_by_token(State(state): State<Arc<Mutex<GoTrueState>>>, headers: He
 async fn token(
     State(state): State<Arc<Mutex<GoTrueState>>>,
     RawQuery(query): RawQuery,
+    headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
-    let reply = {
+    let (reply, hold) = {
         let mut state = state.lock().expect("GoTrue state");
         state.grants.push((query, body));
-        state.grant.clone()
+        let network = headers
+            .get("sb-forwarded-for")
+            .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
+        state.grant_networks.push(network);
+        (state.grant.clone(), state.hold.clone())
     };
+    if let Some(hold) = hold {
+        hold.wait().await;
+    }
     match reply {
         GrantReply::Tokens(body) => (StatusCode::OK, Json(body)).into_response(),
         GrantReply::Refused => (
@@ -299,6 +310,8 @@ impl GoTrue {
             gone: IndexSet::new(),
             grant: GrantReply::Refused,
             grants: Vec::new(),
+            grant_networks: Vec::new(),
+            hold: None,
         }));
         let routes = axum::Router::new()
             .route("/auth/v1/.well-known/jwks.json", get(jwks))
@@ -360,6 +373,14 @@ impl GoTrue {
 
     fn grants(&self) -> Vec<(Option<String>, Value)> {
         self.state.lock().expect("GoTrue state").grants.clone()
+    }
+
+    fn grant_networks(&self) -> Vec<Option<String>> {
+        self.state.lock().expect("GoTrue state").grant_networks.clone()
+    }
+
+    fn hold_grants_until(&self, waiting: usize) {
+        self.state.lock().expect("GoTrue state").hold = Some(Arc::new(tokio::sync::Barrier::new(waiting)));
     }
 }
 
@@ -992,6 +1013,158 @@ mod r1443_username_sign_in {
         tokio::time::advance(Duration::from_millis(u64::try_from(wait).expect("a wait"))).await;
         let (status, _) = sign_in_from(&app, "198.51.100.1", "e2e_p1", "e2e-p1-password").await;
         assert_eq!(status, 200);
+    }
+
+    async fn pupils(app: &Arc<App>, count: usize) -> Vec<String> {
+        let mut data = fake_of(app).lock().await;
+        (0..count)
+            .map(|n| {
+                let name = format!("pupil_{n}");
+                data.seed_profile(json!({
+                    "id": format!("profile-{name}"),
+                    "username": name,
+                    "email": format!("{name}@example.test"),
+                }));
+                name
+            })
+            .collect()
+    }
+
+    fn granted() -> GrantReply {
+        GrantReply::Tokens(json!({ "access_token": "access-1", "user": { "id": "pupil" } }))
+    }
+
+    async fn all_at_once(app: &Arc<App>, names: &[String]) -> Vec<(u16, String)> {
+        let sent = names.iter().map(|name| sign_in(app, name, "pw")).collect();
+        super::r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys::join_all(sent).await
+    }
+
+    #[tokio::test]
+    async fn r1443_thirty_good_sign_ins_from_one_address_all_work() {
+        let h = Harness::new().await;
+        h.gotrue.answer_grant(granted());
+        let app = h.app().await;
+        for name in pupils(&app, 3 * USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW).await {
+            let (status, text) = sign_in(&app, &name, "pw").await;
+            assert_eq!(status, 200, "{name}: {text}");
+        }
+    }
+
+    #[tokio::test]
+    async fn r1443_thirty_good_sign_ins_at_the_same_moment_all_work() {
+        let h = Harness::new().await;
+        h.gotrue.answer_grant(granted());
+        // Holding a whole allowance at the provider makes the rest wait for a slot.
+        h.gotrue.hold_grants_until(USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW);
+        let app = h.app().await;
+        let names = pupils(&app, 3 * USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW).await;
+        let answers = all_at_once(&app, &names).await;
+        assert!(answers.iter().all(|(status, _)| *status == 200), "{answers:?}");
+        assert_eq!(h.gotrue.grants().len(), names.len());
+    }
+
+    #[tokio::test]
+    async fn r1443_eleven_bad_sign_ins_from_one_address_are_limited() {
+        let h = Harness::new().await;
+        let app = h.app().await;
+        let names = pupils(&app, USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW + 1).await;
+        let (last, first) = names.split_last().expect("eleven names");
+        for name in first {
+            assert_eq!(sign_in(&app, name, "wrong").await.0, 401, "{name}");
+        }
+        let (status, text) = sign_in(&app, last, "wrong").await;
+        assert_eq!(status, 429, "{text}");
+        let wait = body_of(&text)["error"]["details"]["retryAfterMs"].as_i64().expect("R192's wait");
+        assert!(wait > 0 && wait <= USERNAME_SIGN_IN_WINDOW_MS, "{wait}");
+        assert_eq!(h.gotrue.grants().len(), USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW);
+
+        let h = Harness::new().await;
+        let app = h.app().await;
+        let names = pupils(&app, 2 * USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW).await;
+        let answers = all_at_once(&app, &names).await;
+        let answered = |wanted: u16| answers.iter().filter(|(status, _)| *status == wanted).count();
+        assert_eq!(answered(401), USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW, "{answers:?}");
+        assert_eq!(answered(429), USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW, "{answers:?}");
+        assert_eq!(h.gotrue.grants().len(), USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW);
+    }
+
+    #[tokio::test]
+    async fn r1443_only_a_refusal_counts_against_the_address() {
+        let h = Harness::new().await;
+        let app = h.app().await;
+        let more = USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW + 1;
+        let names = pupils(&app, 2 * more + 2).await;
+
+        h.gotrue.answer_grant(GrantReply::RateLimited);
+        for name in &names[..more] {
+            assert_eq!(sign_in(&app, name, "pw").await.0, 429, "{name}");
+        }
+        h.gotrue.answer_grant(GrantReply::Unavailable);
+        for name in &names[more..2 * more] {
+            assert_eq!(sign_in(&app, name, "pw").await.0, 503, "{name}");
+        }
+        // A name's own limit refuses without judging a password, so those cost the address nothing.
+        h.gotrue.answer_grant(granted());
+        let spent = &names[2 * more];
+        for _ in 0..USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW {
+            assert_eq!(sign_in(&app, spent, "pw").await.0, 200);
+        }
+        for _ in 0..more {
+            assert_eq!(sign_in(&app, spent, "pw").await.0, 429);
+        }
+        let (status, text) = sign_in(&app, &names[2 * more + 1], "pw").await;
+        assert_eq!(status, 200, "{text}");
+    }
+
+    #[tokio::test]
+    async fn r1443_the_grant_carries_the_callers_network() {
+        let h = Harness::new().await;
+        let app = h.app().await;
+        for (forwarded, network) in [
+            ("198.51.100.9", "198.51.100.9"),
+            // An IPv6 caller is its /56 (R190), sent as a bare address.
+            ("2001:db8:1:1ff:abcd::1", "2001:db8:1:100::"),
+            ("6.6.6.6, 198.51.100.10", "198.51.100.10"),
+        ] {
+            let body = json!({ "username": "e2e_p1", "password": "pw" });
+            let mut request = json_request("POST", "/api/auth/username-signin", &body, None, Some(forwarded));
+            request.headers_mut().insert("sb-forwarded-for", "6.6.6.6".parse().expect("a header"));
+            let (status, _, reply) = send(&app, request).await;
+            assert_eq!(status, 401, "{reply}");
+            assert_eq!(h.gotrue.grant_networks().last(), Some(&Some(network.to_string())), "{forwarded}");
+        }
+        assert_eq!(sign_in_from(&app, "somewhere", "e2e_p1", "pw").await.0, 401);
+        assert_eq!(h.gotrue.grant_networks().last(), Some(&None));
+    }
+
+    #[tokio::test]
+    async fn r1443_no_log_line_names_the_address_or_the_username() {
+        const CALLER: &str = "198.51.100.77";
+        let h = Harness::new().await;
+        let app = h.app().await;
+        let name = pupils(&app, 1).await.remove(0);
+        let log = Captured::default();
+        let _guard = log.install();
+
+        h.gotrue.answer_grant(granted());
+        assert_eq!(sign_in_from(&app, CALLER, &name, "pw").await.0, 200);
+        h.gotrue.answer_grant(GrantReply::Unavailable);
+        assert_eq!(sign_in_from(&app, CALLER, &name, "pw").await.0, 503);
+        h.gotrue.answer_grant(GrantReply::Refused);
+        for _ in 0..USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW - 2 {
+            assert_eq!(sign_in_from(&app, CALLER, &name, "pw").await.0, 401);
+        }
+        assert_eq!(sign_in_from(&app, CALLER, &name, "pw").await.0, 429);
+        for _ in 0..2 {
+            assert_eq!(sign_in_from(&app, CALLER, "ghost", "pw").await.0, 401);
+        }
+        assert_eq!(sign_in_from(&app, CALLER, "ghost", "pw").await.0, 429);
+
+        let logged = log.text();
+        assert!(logged.contains("auth.username_signin_rejected"), "{logged}");
+        for secret in [CALLER, "pupil_0", "pupil_0@example.test", "ghost"] {
+            assert!(!logged.contains(secret), "the log names {secret}: {logged}");
+        }
     }
 
     #[tokio::test]

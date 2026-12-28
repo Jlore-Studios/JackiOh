@@ -22,6 +22,11 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
     why: "the bell is mounted by a screen (the top bar and the front screen), so the route's boundary takes it (#9059)",
   },
   {
+    file: "battlegrounds/BattlegroundsRoutes.tsx",
+    draws: ["game.Screen"],
+    why: "drawn by the app's `/battlegrounds` routes alone, inside the route's boundary",
+  },
+  {
     file: "routes/DevButton.tsx",
     draws: ["Suspense", "DevTools"],
     why: "the shell makes the button but a screen's top bar mounts it, never over a board, so the route's boundary takes it",

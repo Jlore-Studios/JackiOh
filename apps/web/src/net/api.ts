@@ -21,6 +21,7 @@ import type { VariantKind } from "../wire/generated/VariantKind.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { stripTrailingSlashes } from "./navigate.ts";
 import {
+  expireRead,
   forgetRead,
   freshRead,
   keepRead,
@@ -384,6 +385,8 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
+  /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
+  currentBattlegroundsGameId?: string | null;
   /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
   battlegroundsQueued?: boolean;
 };
@@ -1366,8 +1369,10 @@ export function enqueue(token: string, choice: ModeChoice): Promise<EnqueueRespo
   return apiRequest<EnqueueResponse>("/api/queue", { method: "POST", token, body: choice });
 }
 
-export function dequeue(token: string): Promise<{ cancelled: boolean; ticketId?: string }> {
-  return apiRequest<{ cancelled: boolean; ticketId?: string }>("/api/queue", { method: "DELETE", token });
+/** Leaves the card game's queue, or Battlegrounds' own (R9257000). */
+export function dequeue(token: string, mode?: QueueMode | "battlegrounds"): Promise<{ cancelled: boolean; ticketId?: string }> {
+  const path = mode === "battlegrounds" ? "/api/battlegrounds/queue" : "/api/queue";
+  return apiRequest<{ cancelled: boolean; ticketId?: string }>(path, { method: "DELETE", token });
 }
 
 /**
@@ -1542,9 +1547,16 @@ export type LeaderboardResponse = {
   you: VisibleRank;
 };
 
-/** R2778000: `ladder`'s board, kept under its own path (`ladderPath`), so each ladder keeps its own. */
-export function getLeaderboard(token: string, ladder: Ladder = "constructed"): Promise<LeaderboardResponse> {
-  return keptGet<LeaderboardResponse>(ladderPath(keptPaths.leaderboard, ladder), token);
+/**
+ * R2778000: `ladder`'s board, kept under its own path (`ladderPath`), so each ladder keeps its own.
+ * R9581000: kept to draw, never fresh. The server's page is already up to its own window old, so holding it
+ * for `READ_CACHE_FRESH_MS` as well would hide a player's own game far past that window.
+ */
+export async function getLeaderboard(token: string, ladder: Ladder = "constructed"): Promise<LeaderboardResponse> {
+  const path = ladderPath(keptPaths.leaderboard, ladder);
+  const board = await keptGet<LeaderboardResponse>(path, token);
+  expireRead(token, path);
+  return board;
 }
 
 /**

@@ -44,6 +44,7 @@ export type PlayCardId =
   | "bo1"
   | "bo3"
   | "random"
+  | "battlegrounds"
   | "daily"
   | "lobby"
   | "challenge"
@@ -76,6 +77,7 @@ export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonl
   bo1: [10, 20],
   bo3: [25, 50],
   random: [10, 20],
+  battlegrounds: [15, 30],
   lobby: [10, 20],
   challenge: [10, 20],
   practice: [10, 20],
@@ -90,6 +92,7 @@ export const PLAY_CARD_TESTID: Readonly<Record<PlayCardId, string>> = {
   bo1: playTestid.modeBo1,
   bo3: playTestid.modeBo3,
   random: playTestid.modeRandom,
+  battlegrounds: playTestid.battlegrounds,
   daily: playTestid.daily,
   lobby: playTestid.lobby,
   challenge: playTestid.challenge,
@@ -119,13 +122,15 @@ export type PlayCardsOptions = {
   signedIn: boolean;
   /** #3727: the daily games waiting on the player. */
   dailyWaiting: number;
+  /** Whether the server has Battlegrounds open (R9262000): unsaid, the hub does not mention it. */
+  battlegrounds?: boolean;
 };
 
 /**
  * R3729000: the hub's cards in their groups' order. A visitor gets the solo cards and nothing that calls the
  * engine's module, since the signed-out hub does not wait for it.
  */
-export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonly PlayCard[] {
+export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: PlayCardsOptions): readonly PlayCard[] {
   const solo: readonly PlayCard[] = [
     {
       id: "practice",
@@ -206,6 +211,20 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
       t("A trio of decks"),
     ),
     queue("random", t("The server deals you both a deck, so only skill counts."), t("Nothing to bring")),
+    ...(battlegrounds
+      ? [
+          {
+            id: "battlegrounds" as const,
+            group: "online" as const,
+            name: t("Battlegrounds"),
+            line: t("Buy Units between fights and be the last player left."),
+            time: minutesText(GAME_MINUTES.battlegrounds),
+            needs: t("Nothing to bring"),
+            testid: PLAY_CARD_TESTID.battlegrounds,
+            action: { kind: "link" as const, href: paths.battlegrounds },
+          },
+        ]
+      : []),
     {
       id: "daily",
       group: "daily",

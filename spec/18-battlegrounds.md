@@ -178,10 +178,11 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The Fleet and the Beasts, and the Starship in combat (issue #9253).
 - The bots of [[§18.11]] (issue #9250).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). A developer can start one with seven bots.
-- Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]). No screen opens one yet.
-- Ranked, on the server ([[§18.13]], issue #9257). It has no screens yet.
+- Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]).
+- Ranked, on the server ([[§18.13]], issue #9257).
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
+- The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked

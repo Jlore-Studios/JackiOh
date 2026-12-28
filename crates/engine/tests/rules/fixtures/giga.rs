@@ -33,6 +33,8 @@ pub const CHEAP_GROWER: &str = "giga-cheap-grower";
 pub const TRIBUTE_GIGA: &str = "giga-tribute-field";
 /// (0) 3/3 Unit with Tribute 1 (R391).
 pub const TRIBUTE_PLAIN: &str = "giga-tribute-plain";
+/// (0) 3/3 Unit with Stack and Tribute 1 (R391, R9699000).
+pub const TRIBUTE_STACKER: &str = "giga-tribute-stacker";
 /// (0) 1/3 Unit with Indestructible, "Death: deal 1 damage to the enemy hero" (R5359001).
 pub const DEATH_WARDEN: &str = "giga-death-warden";
 /// (0) textless Trap (R5359001).
@@ -126,6 +128,7 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         ),
         (TRIBUTE_GIGA, tribute_1()),
         (TRIBUTE_PLAIN, tribute_1()),
+        (TRIBUTE_STACKER, tribute_1()),
         (
             DEATH_WARDEN,
             Script {
@@ -253,6 +256,14 @@ pub fn defs() -> Vec<CardDef> {
             json!(0),
         ),
         card(35474, PLAIN_TRAP, "Trap", None, json!([]), json!(0)),
+        card(
+            35476,
+            TRIBUTE_STACKER,
+            "Unit",
+            Some((3, 3)),
+            json!([{ "kind": "Stack" }]),
+            json!(0),
+        ),
         CardDef {
             token: true,
             ..card(35475, UNIT_TOKEN, "Unit", Some((1, 1)), json!([]), json!(0))
