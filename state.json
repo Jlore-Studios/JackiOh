@@ -40352,6 +40352,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T09:14:14Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `crates/server/tests/api/puzzles_battles.rs:1092`: BATTLE_ANSWER_CALLS = 13 and BATTLE_ANSWER_BEGINS = 5 include a store read made by the test's own `submit` hel"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
