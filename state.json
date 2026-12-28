@@ -4039,7 +4039,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T18:43:06Z",
       "issue": 10040,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "39e84aaad57a16982b5c1c3bd61775010e0f1251",
+        "tiers": {}
+      }
     },
     "7865": {
       "failures": 0,
