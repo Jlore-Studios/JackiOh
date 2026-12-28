@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import { BREAKPOINT_PX, PHONE_SHEET_QUERY, over, upTo, type Breakpoint } from "./breakpoints.ts";
 import { HERO_DESKTOP_QUERY, HERO_TABLET_QUERY, PHONE_BAR_QUERY, PHONE_PORTRAIT_QUERY, TURN_PLATE_QUERY } from "./game/config.ts";
 import { PATCH_LEGEND_PHONE_QUERY } from "./patches/constants.ts";
-import { DEV_PANEL_HIDDEN_QUERY, DEV_PANEL_MIN_WIDTH_PX } from "./routes/devPanel.ts";
 import { TOUCH_ONLY_QUERY } from "./shortcuts/shortcuts.ts";
 import { COACH_DOCK_QUERY } from "./tutorial/config.ts";
 
@@ -131,7 +130,6 @@ const SCRIPT_QUERIES: Record<string, string> = {
   TURN_PLATE_QUERY,
   COACH_DOCK_QUERY,
   PATCH_LEGEND_PHONE_QUERY,
-  DEV_PANEL_HIDDEN_QUERY,
   TOUCH_ONLY_QUERY,
 };
 
@@ -190,8 +188,6 @@ describe("#3227 the named breakpoints", () => {
     expect(HERO_TABLET_QUERY).toBe("(min-width: 761px) and (max-width: 1024px)");
     expect(TURN_PLATE_QUERY).toBe(`${over("narrow")} and ${over("short")}, (orientation: landscape) and ${upTo("short")}`);
     expect(PATCH_LEGEND_PHONE_QUERY).toBe("(max-width: 760px)");
-    expect(DEV_PANEL_HIDDEN_QUERY).toBe("(max-width: 1024px), (pointer: coarse)");
-    expect(DEV_PANEL_MIN_WIDTH_PX).toBe(1025);
     expect(TOUCH_ONLY_QUERY).toBe("(hover: none) and (pointer: coarse)");
     for (const [name, query] of Object.entries(SCRIPT_QUERIES)) {
       for (const size of sizes(query)) expect(NAMED, `${name}: ${size}`).toContain(size);

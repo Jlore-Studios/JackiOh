@@ -1,7 +1,7 @@
 // The Dev tools panel (SPEC §14.10, R1300000): a dev account moves its own economy by hand, to try
 // each part on staging and production. The quest tools (§14.9, #1304) give or complete a quest; the
 // bar tools (§14.5, R1310003) fill a token bar so it pays its token at once.
-// R3156000: the Dev button (`DevButton.tsx`) opens it in a dialog, on a computer; and
+// R3156000: the Dev button (`DevButton.tsx`) opens it in a dialog; and
 // R3156001's Unlock all cosmetics grants every cosmetic the fill does, and nothing else.
 // R7327000: the tools in headed sections, each with its own answer line; the Danger zone's clears ask once,
 // inline, before they run (R3221000).
