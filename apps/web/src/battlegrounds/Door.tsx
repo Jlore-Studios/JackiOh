@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { JoinByCode, type PanelError } from "../lobby/shared.tsx";
+import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { ApiRequestError, getMe } from "../net/api.ts";
 import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLobby, joinBattlegroundsQueue } from "../net/battlegrounds.ts";
 import { attempt, messageOf } from "../net/errors.ts";
@@ -110,7 +111,7 @@ function Ranked(): ReactElement {
   }, [waiting]);
   const queued = waiting === "battlegrounds";
   const status = queued
-    ? t("In the queue. You'll be taken to the game as soon as it starts. You can leave this screen while you wait.")
+    ? t("We'll take you to your game from any screen.")
     : expired
       ? t("Your queue expired. Find a match to queue again.")
       : null;
@@ -135,6 +136,7 @@ function Ranked(): ReactElement {
       <button type="button" className="button-primary" data-testid={bgTestid.queue} disabled={busy || waiting !== null} aria-busy={busy || undefined} onClick={find}>
         {queued ? t("You're in the queue") : t("Find a match")}
       </button>
+      {queued ? <WaitingLine mode="battlegrounds" /> : null}
       <p className="lobby-note" role="status" data-testid={bgTestid.queueStatus}>
         {status}
       </p>
