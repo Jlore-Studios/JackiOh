@@ -743,25 +743,15 @@ export function unconfirmedPatch(
 }
 
 /**
- * R9862000: whether a tap made while the socket is down keeps the line already on
- * screen instead of writing the not-connected one. A `refused`, `elsewhere` or
- * `closed` connection carries its own wording (R1115000, R3767000, R679, R3694000),
- * so a tap there writes nothing, whatever the error is — R3767000's `elsewhere`
- * shows no error at all. Anywhere else (`connecting`, `reconnecting`, or `open`
- * read in the closing race before `onclose` fires) the tap writes the not-connected
- * line only when no error shows, or the shown code is `transport` or `offline`; any
- * other shown code (a refusal or a just-refused move the next tap would clobber)
- * is kept, since errors stay until a view, an ack, a send or a refusal replaces them.
- * R6914000 is unchanged: a pending unanswered send still swallows the tap silently.
+ * R9862000: whether a tap made while the socket is down keeps the line already on screen instead of
+ * writing the not-connected one. A `refused`, `elsewhere` or `closed` connection says why itself
+ * (R1115000, R3767000, R679, R3694000), so a tap there writes nothing. While the socket is still coming
+ * back, only a `forbidden` refusal is kept: a refused move (`illegal_action` and the like) is about an
+ * earlier tap, and a board may have put its line away already, so this tap must say it was not sent.
  */
-export function shouldKeepSettledError(
-  connection: ConnectionState,
-  error: string | null,
-  errorCode: string | null,
-): boolean {
+export function shouldKeepSettledError(connection: ConnectionState, errorCode: string | null): boolean {
   if (connection === "refused" || connection === "elsewhere" || connection === "closed") return true;
-  if (error === null) return false;
-  return errorCode !== "transport" && errorCode !== "offline";
+  return errorCode === "forbidden";
 }
 
 /**
@@ -1266,7 +1256,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         // down: the first move may have landed, and the warning stays until an answer or a live send.
         if (pending.unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
         // R9862000: a settled refusal or a taken seat keeps its own wording; a tap there writes nothing.
-        if (shouldKeepSettledError(snapshot.connection, snapshot.error, snapshot.errorCode)) return;
+        if (shouldKeepSettledError(snapshot.connection, snapshot.errorCode)) return;
         // Do not replay an intent formed against an older view.
         patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;

@@ -250,7 +250,7 @@ export function createGameSocket(options: GameSocketOptions): GameSocket {
         if (pending.unanswered !== null || state().error === ACTION_UNCONFIRMED_ERROR) return;
         // R9862000: a settled refusal or a taken seat keeps its own wording; a tap there writes nothing.
         const shown = state();
-        if (shouldKeepSettledError(shown.connection, shown.error, shown.errorCode)) return;
+        if (shouldKeepSettledError(shown.connection, shown.errorCode)) return;
         // An intent formed against an older view is not replayed later.
         patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
         return;

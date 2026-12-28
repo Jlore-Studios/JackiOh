@@ -571,17 +571,20 @@ describe("R9862000 an offline tap keeps a settled line", () => {
     expect(h.client.snapshot().errorCode).toBe("offline");
   });
 
-  it("R9862000 a tap while reconnecting keeps a settled server refusal instead of the not-connected line", () => {
-    const h = connected();
-    h.socket().deliver({ type: "view", view: baseView() });
-    h.socket().deliver({ type: "error", code: "illegal_action", message: "it is not your turn" });
-    h.socket().drop(1006);
-    expect(h.client.snapshot().connection).toBe("reconnecting");
-    const sent = h.socket().sent.length;
-    h.client.send({ type: "endTurn" });
-    expect(h.client.snapshot().error).toBe("it is not your turn");
-    expect(h.client.snapshot().errorCode).toBe("illegal_action");
-    expect(h.socket().sent).toHaveLength(sent);
+  it("R9862000 a tap while reconnecting keeps a forbidden refusal, and writes the not-connected line over a refused move", () => {
+    const after = (code: string): Harness => {
+      const h = connected();
+      h.socket().deliver({ type: "view", view: baseView() });
+      h.socket().deliver({ type: "error", code, message: "it is not your turn" });
+      h.socket().drop(1006);
+      expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", errorCode: code });
+      const sent = h.socket().sent.length;
+      h.client.send({ type: "endTurn" });
+      expect(h.socket().sent).toHaveLength(sent);
+      return h;
+    };
+    expect(after("forbidden").client.snapshot()).toMatchObject({ error: "it is not your turn", errorCode: "forbidden" });
+    expect(after("illegal_action").client.snapshot()).toMatchObject({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
   });
 });
 
