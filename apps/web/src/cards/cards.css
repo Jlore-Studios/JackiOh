@@ -442,33 +442,6 @@
   opacity: 0;
 }
 
-/* Six stars on a badge under 26 px are dust: one star holds the number. */
-@container cardface (max-height: 149px) {
-  .cf-tier-plate,
-  .cf-tier-many {
-    display: none;
-  }
-
-  .cf-tier-one {
-    display: inline;
-  }
-
-  .cf-tier-number {
-    position: relative;
-    padding-top: 0.12em;
-    color: var(--pal-brass-950);
-    font-size: max(0.92em, var(--card-floor-cost));
-    font-weight: var(--weight-black);
-    line-height: 1;
-    opacity: 1;
-    text-shadow: none;
-  }
-
-  .cf-tier {
-    inset: -16%;
-  }
-}
-
 /* A three-digit price (Ceaseless Void's 100) steps down so it stays inside the crystal. */
 .cf .cost-gem[data-digits="3"] {
   font-size: 7.6cqw;
@@ -2416,6 +2389,33 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+}
+
+/* Six stars on a badge under 26 px are dust: one star holds the number. */
+@container cardface (max-height: 149px) {
+  .cf-tier-plate,
+  .cf-tier-many {
+    display: none;
+  }
+
+  .cf-tier-one {
+    display: inline;
+  }
+
+  .cf-tier-number {
+    position: relative;
+    padding-top: 0.12em;
+    color: var(--pal-brass-950);
+    font-size: max(0.92em, var(--card-floor-cost));
+    font-weight: var(--weight-black);
+    line-height: 1;
+    opacity: 1;
+    text-shadow: none;
+  }
+
+  .cf-tier {
+    inset: -16%;
   }
 }
 

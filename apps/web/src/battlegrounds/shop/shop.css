@@ -12,7 +12,7 @@
   isolation: isolate;
   grid-template-areas:
     "stand stand"
-    "head gold"
+    "head purse"
     "counter counter"
     "shop shop"
     "lanes lanes"
@@ -129,7 +129,7 @@
 }
 
 .bg-control[aria-pressed="true"] {
-  box-shadow: 0 0 0 3px var(--pal-ink-300);
+  outline: 3px solid var(--pal-ink-300);
 }
 
 .bg-control:is([data-poor="true"], :disabled) .bg-tavern-icon {
@@ -211,7 +211,7 @@
 
 .bg-gold {
   display: flex;
-  grid-area: gold;
+  grid-area: purse;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
@@ -292,14 +292,15 @@
   .bg-shop[data-hand="empty"] {
     /* The hero's row and the hand's: a card's width comes from it (handRow.css). */
     --foot: clamp(72px, 20dvh, 236px);
+    --ready: clamp(var(--hit-min), 9dvh, 88px);
 
     gap: var(--space-3) var(--space-5);
     grid-template-areas:
       "stand . counter counter . head"
       "stand shop shop shop shop head"
       "stand lanes lanes lanes lanes side"
-      "stand . seat hand . gold";
-    grid-template-columns: clamp(4.75rem, 8vw, 9rem) minmax(0, 1fr) auto minmax(0, max-content) minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
+      "stand . seat hand . purse";
+    grid-template-columns: var(--stand) minmax(0, 1fr) auto minmax(0, max-content) minmax(0, 1fr) clamp(9.5rem, 14vw, 15rem);
     grid-template-rows: clamp(46px, 8.4dvh, 92px) minmax(0, 1fr) minmax(0, 1.62fr) var(--foot);
   }
 
@@ -330,7 +331,7 @@
   /* Between the tavern and the lanes, as an End turn is between two sides. */
   .bg-ready {
     align-self: start;
-    height: clamp(var(--hit-min), 9dvh, 88px);
+    height: var(--ready);
     font-size: clamp(var(--type-2xl), 2.8dvh, var(--type-4xl));
   }
 
@@ -357,7 +358,7 @@
     align-items: stretch;
     justify-content: center;
     min-height: 0;
-    padding-block-start: clamp(var(--hit-min), 9dvh, 88px);
+    padding-block-start: var(--ready);
   }
 
   .bg-bar button {
@@ -404,7 +405,6 @@
   .bg-gold__amount {
     font-size: var(--type-2xl);
   }
-
 
   .bg-bar {
     display: grid;

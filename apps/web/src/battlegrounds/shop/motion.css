@@ -25,7 +25,7 @@
 }
 
 .bg-flight > [data-cast] {
-  box-shadow: 0 0 0 3px var(--pal-ink-300);
+  outline: 3px solid var(--pal-ink-300);
 }
 
 .bg-rays,

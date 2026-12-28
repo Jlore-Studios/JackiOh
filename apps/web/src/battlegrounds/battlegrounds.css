@@ -11,6 +11,9 @@
   background: var(--bg);
   color: var(--text);
   font-size: var(--type-md);
+
+  /* The standings' column in a wide window, the same in the shop and between shops. */
+  --stand: clamp(4.75rem, 8vw, 9rem);
 }
 
 .bg-screen :is(h1, h2, h3, p, ul, ol) {
@@ -107,12 +110,12 @@
   position: absolute;
   inset-inline-end: -6%;
   display: grid;
-  min-width: 2.1em;
-  height: 2.1em;
-  padding-inline: var(--space-1);
+  box-sizing: border-box;
+  width: 2.3em;
+  height: 2.3em;
   place-items: center;
   border: 2px solid var(--pal-brass-300);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-round);
   background: var(--pal-red-600);
   color: var(--pal-white);
   font-size: var(--type-lg);
@@ -247,10 +250,11 @@
 }
 
 /* R9254004: a Unit the next shop has too, between its tier and its price, off its stats. */
+/* Under the tier and the price, which a small card has no room beside. */
 .bg-kept {
   position: absolute;
   z-index: var(--z-content);
-  inset-block-start: 0;
+  inset-block-start: 26%;
   inset-inline: 0;
   width: fit-content;
   margin-inline: auto;

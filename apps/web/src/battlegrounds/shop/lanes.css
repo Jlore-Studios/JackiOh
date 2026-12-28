@@ -102,3 +102,11 @@
   height: 1em;
   fill: var(--pal-gold-300);
 }
+
+/* A backrow card is narrower than a finger on a phone's side: its press reaches past it, inside its own lane. */
+.bg-row[data-area="backrow"] .bg-card__press::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: min(0px, calc((100% - var(--hit-min)) / 2));
+}

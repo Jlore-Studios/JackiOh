@@ -136,14 +136,21 @@
   opacity: 0.4;
 }
 
+/* The standings stand where the shop had them. */
+@media (orientation: landscape) {
+  .bg-between {
+    gap: var(--space-3);
+    grid-template-areas: "stand card";
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: var(--stand) minmax(0, 1fr);
+  }
+}
+
 /* Last in the sheet: it wins over every rule above at equal specificity. */
 @media (orientation: landscape) and (max-height: 500px) {
   .bg-between {
     gap: var(--space-2);
     padding: var(--space-2);
-    grid-template-areas: "stand card";
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: 4.75rem minmax(0, 1fr);
   }
 
   .bg-between__card {

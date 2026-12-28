@@ -169,8 +169,8 @@ function playUnit(card: string): void {
   cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).click();
   cy.get("body").then(($body) => {
     const lane = [1, 2, 3, 4, 5].find((at) => $body.find(`${ts(bgTestid.zone("units", at))} .bg-card`).length === 0);
-    // Only a Unit can be sold; put down again, the card asks for nothing.
-    if (lane === undefined || $body.find(ts(bgTestid.sell)).length === 0) {
+    // Only a Unit may stand in a lane of Units; put down again, the card asks for nothing.
+    if (lane === undefined || $body.find(`${ts(bgTestid.zone("units", lane))}[data-legal="true"]`).length === 0) {
       cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).click();
       return;
     }

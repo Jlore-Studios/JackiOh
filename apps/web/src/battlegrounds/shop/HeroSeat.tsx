@@ -38,11 +38,11 @@ function Power({ hero }: { hero: BgHero }): ReactElement {
         data-spent={ready ? undefined : "true"}
         data-passive={price === undefined ? "true" : undefined}
         data-aiming={aim?.on === "power" ? "true" : undefined}
-        aria-label={`${name}, ${powerPrice(hero)}`}
         onClick={() => {
           make(powerMove(view));
         }}
       >
+        <span className="bg-heard">{`${name}, ${powerPrice(hero)}`}</span>
         <span className="bg-power__mark" aria-hidden="true">
           {markOf(name)}
         </span>
@@ -91,9 +91,9 @@ export function HeroSeat({ onOpen }: { onOpen: () => void }): ReactElement {
         type="button"
         className="button-secondary bg-own"
         data-testid={bgTestid.heroInfo}
-        aria-label={[t("Your hero"), hero === undefined ? "" : entryName(hero), vitals].filter((word) => word !== "").join(". ")}
         onClick={onOpen}
       >
+        <span className="bg-heard">{[t("Your hero"), hero === undefined ? "" : entryName(hero), vitals].filter((word) => word !== "").join(". ")}</span>
         <HeroPortrait hero={me?.hero} />
         {armor > 0 && (
           <span className="bg-own__armor" aria-hidden="true">

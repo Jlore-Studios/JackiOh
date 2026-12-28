@@ -103,7 +103,7 @@
 .bg-hero__price {
   padding-inline: var(--space-3);
   border: 1px solid var(--pal-brass-600);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   color: var(--pal-brass-200);
   font-size: var(--type-sm);
 }
