@@ -39583,6 +39583,13 @@
       "started_at": "2026-12-28T07:09:03Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9834": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T06:05:18Z",
+      "issue": 9599,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
