@@ -1404,6 +1404,18 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "language-offer.cy.tsx": [
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/i18n/",
+      "apps/web/src/net/",
+      "apps/web/src/routes/",
+      "apps/web/src/shell/",
+      "apps/web/src/wasm/",
+      "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "layer-budgets.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/emotes/",

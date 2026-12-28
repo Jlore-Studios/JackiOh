@@ -194,3 +194,17 @@ Its statistics (issue #9259) keep three more, under the policy's same words:
 | A person's ranked games: when, the place, the hero, the last warband and augments, the rating before and after | `battlegrounds_histories` | until the account is deleted (`on delete cascade`); only its owner reads it |
 | The same games added up by hero | `battlegrounds_player_heroes` | as above |
 | Counts by patch for each hero, card, augment and tribe | `battlegrounds_card_totals`, and what is public of them in `battlegrounds_published_stats` | for good, an account's deletion included: they name nobody and cannot be traced to an account |
+
+## 11. The visitor's country (R9600000)
+
+A first-time visitor whose browser reads English, or a language the game lacks, is offered the language of the country
+their connection comes from. The Privacy Policy says so under "Why".
+
+- Cloudflare works the country out for every request (`request.cf.country`). The Worker answers it at `GET /api/country`
+  (`apps/edge/src/country.ts`), two letters or nothing: no IP address leaves it, no server wakes, and our code stores and
+  logs nothing. Cloudflare's own traffic analytics count requests by country, as before.
+- No third party looks anything up, and the browser is not fingerprinted.
+- The page asks once, and only where an offer could be made. The one thing kept is on the device:
+  `jackioh.locale.offerAnswered`, set by Yes or No thanks.
+- Keep it true. Storing or logging the country, or using it for anything but the offer, changes the policy's words and
+  `TERMS_VERSION` with them (section 4).

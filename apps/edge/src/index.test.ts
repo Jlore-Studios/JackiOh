@@ -43,6 +43,7 @@ import {
   type Wake,
 } from "./routing.ts";
 import { ROBLOX_PROFILE_PATH } from "./roblox.ts";
+import { COUNTRY_PATH } from "../../web/src/net/countryPath.ts";
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 const library = vi.hoisted(() => ({
@@ -2734,6 +2735,19 @@ describe("R9324004 the Roblox profile", () => {
     const onAmplify = site("https://backend.example.test");
     expect((await worker.fetch(new Request(url), onAmplify, REQUEST_CTX)).status).toBe(401);
     expect((await worker.fetch(new Request(url), site(""), REQUEST_CTX)).status).toBe(404);
+    expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe("R9600000 the visitor's country", () => {
+  it("R9600000 answers the country and wakes no server", async () => {
+    const get = vi.fn();
+    const env = { SERVER: { get, idFromName: vi.fn() } } as unknown as Env;
+    const request = new Request<unknown, IncomingRequestCfProperties>(`https://jackioh.com${COUNTRY_PATH}`);
+    Object.defineProperty(request, "cf", { value: { country: "BR" } });
+    const answer = await worker.fetch(request, env, REQUEST_CTX);
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ country: "BR" });
     expect(get).not.toHaveBeenCalled();
   });
 });

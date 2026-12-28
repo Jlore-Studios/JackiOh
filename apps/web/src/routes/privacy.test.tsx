@@ -54,6 +54,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-24/2026-12-20": "aaa9b16cef4c9d826f27bf60393bfee698401e6ad9d711b542d92d5e6feeb723",
   // The contact address on both pages is support@jackioh.com, in place of an owner's own.
   "2026-12-27/2026-12-27": "aac97aa27208e8031ceb7d318431cdf14ddc5119728b930a238c196ebb32fe96",
+  // R9600000: the policy says the country the connection comes from is used to suggest a language.
+  "2026-12-27/2026-12-28": "36648bd090f148d04acdd0210129de3aa53f592402b952800cfed0793705fa7a",
 };
 
 /**
@@ -109,7 +111,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-27");
+    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-28");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -173,6 +175,11 @@ describe("the privacy policy", () => {
     expect(sees).toHaveTextContent(
       "We don’t track you across sites, so a browser’s “Do Not Track” setting changes nothing here.",
     );
+  });
+
+  it("R9600000 the policy says the country suggests a language", () => {
+    render(<PrivacyRoute />);
+    expect(region("Why")).toHaveTextContent("We use the country your connection comes from to suggest a language.");
   });
 
   it("R1442 the policy says it collects how you play and uses it to improve the AI opponents", () => {
