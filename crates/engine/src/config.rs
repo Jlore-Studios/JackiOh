@@ -1489,7 +1489,7 @@ pub const SCORER_NESTED_SAMPLE: usize = 40;
 
 /// R9991002: how far below the best play a play may be and still be Pareto Optimal, in the judge's points, of
 /// which a hero's health point is worth about one (`AI_EVAL`).
-pub const PARETO_CLOSE: f64 = 3.0;
+pub const PARETO_CLOSE: f64 = 5.0;
 
 /// R753: Life Tap's draw (Radiant: from each deck) and self-damage (`subsystems::hero_power`).
 pub const LIFE_TAP_DRAW: i32 = 1;

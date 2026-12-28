@@ -22,8 +22,8 @@ Any call outside a decision passes
 
 `src/judge.rs` hands the engine §10.7's judge (R9991000): `evaluate`, asked by every card that ranks, picks or
 plays for a player (Zephrys, Pareto Optimality, the Scouts, the autopilot and the rest). A change to `evaluate`
-or `AI_EVAL` changes those cards with it, so its pull request says so in its patch fragment. Verdicts already
-given stay as they were (R9991001).
+or `AI_EVAL` makes those cards judge better with it, and claims none of them. Verdicts already given stay as
+they were (R9991001).
 
 `src/` never depends on `jackioh-cards`, which depends on it to register that judge. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).

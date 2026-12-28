@@ -400,6 +400,9 @@ pub fn concealed_copy(state: &GameState, viewer: PlayerId) -> GameState {
     base.applied = Vec::new();
     // R9991001: a try is no part of the action it is made in.
     base.judged = Default::default();
+    // R222: nor may a try foresee what the game would draw.
+    base.seed = DRY_RUN_SEED.to_string();
+    base.rng_cursor = 0;
     conceal_from(&mut base, viewer);
     forget_hidden_records(state, &mut base, viewer);
     base
