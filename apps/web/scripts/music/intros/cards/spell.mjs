@@ -394,6 +394,6 @@ export const CARDS = [
   {
     card: "classic-t-glitch", family: "heist", name: "Glitch", set: "Classic", type: "Spell", tags: ["Token"], rarity: "Mythic",
     // A rigged machine: the trumpet sticks on one high note, stutters down in jumps and drops through the floor.
-    tune: { tonic: "F#", mode: "phrygian", bpm: 122, prog: PROG.phrygian, melody: [[7, 0.25], [7, 0.25], [7, 0.25], [3, 0.25], [5, 0.5], [1, 0.5], [6, 0.25], [2, 0.25], [4, 0.5], [-2, 1], [4, 0.25], [-1, 0.25], [4, 0.5], [2, 0.5], [6, 0.5], [0, 2]] },
+    tune: { tonic: "Gb", mode: "phrygian", bpm: 122, prog: PROG.phrygian, melody: [[7, 0.25], [7, 0.25], [7, 0.25], [3, 0.25], [5, 0.5], [1, 0.5], [6, 0.25], [2, 0.25], [4, 0.5], [-2, 1], [4, 0.25], [-1, 0.25], [4, 0.5], [2, 0.5], [6, 0.5], [0, 2]] },
   },
 ];
