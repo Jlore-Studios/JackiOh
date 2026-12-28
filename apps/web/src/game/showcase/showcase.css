@@ -266,6 +266,7 @@
   font-weight: var(--weight-black);
   line-height: 1;
   animation: showcase-ordinal-pop var(--showcase-burst-ms, 420ms) var(--ease-out) both;
+  font-variant-numeric: tabular-nums;
 }
 
 .showcase[data-motion="reduce"] .showcase-card::before,
