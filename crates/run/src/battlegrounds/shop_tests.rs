@@ -18,6 +18,8 @@ use crate::config::{
 /// A plain body with no rule.
 const BODY: &str = "bg-spikey-steven";
 const RICH: i32 = 100;
+/// Its Cry summons a Created copy of itself.
+const CAT: &str = "bg-duplicating-felinors";
 
 fn rich(seed: &str) -> Lobby {
     let mut lobby = Lobby::new(seed, 2);
@@ -31,6 +33,11 @@ fn hold(lobby: &mut Lobby, augment: &str) {
         id: augment.into(),
         ..BgHeld::default()
     });
+}
+
+fn make_created(lobby: &mut Lobby, uid: u32) {
+    let card = super::rules::card_mut(lobby.seat_mut(0), uid);
+    card.expect("it is held").created = true;
 }
 
 fn has(lobby: &Lobby, uid: u32, keyword: KeywordKind) -> bool {
@@ -242,19 +249,11 @@ fn r9260000_a_shop_card_says_it_completes_a_set() {
     };
     lobby.give(0, BODY);
     assert!(!completes(&lobby));
-    // Neither is a copy to fuse with.
-    let made = lobby.field(0, BODY, 1);
-    lobby.with(|table| {
-        super::rules::card_mut(table.seat_mut(0), made)
-            .expect("made")
-            .created = true
-    });
+    // A Radiant copy is none to fuse with.
     let radiant = lobby.field(0, BODY, 2);
-    lobby.with(|table| {
-        super::rules::card_mut(table.seat_mut(0), radiant)
-            .expect("made")
-            .radiant = true
-    });
+    super::rules::card_mut(lobby.seat_mut(0), radiant)
+        .expect("made")
+        .radiant = true;
     assert!(!completes(&lobby));
     // Two are enough where an augment says so.
     let pair = lobby.content.augments.values().find(|augment| {
@@ -267,7 +266,16 @@ fn r9260000_a_shop_card_says_it_completes_a_set() {
     assert!(completes(&lobby));
     lobby.seat_mut(0).augments = held;
     assert!(!completes(&lobby));
-    lobby.field(0, BODY, 3);
+    // A Created copy counts, held or for sale.
+    let made = lobby.field(0, BODY, 1);
+    make_created(&mut lobby, made);
+    assert!(completes(&lobby));
+    let units = &mut lobby.seat_mut(0).shop.units;
+    let sold = units.iter_mut().find(|card| card.uid == shown);
+    let sold = sold.expect("it is on show");
+    let copies = std::mem::take(&mut sold.copies);
+    sold.created = true;
+    *lobby.state.pool.get_mut(BODY).expect("it has a pool") += copies;
     assert!(completes(&lobby));
     lobby.act(0, BgAction::Buy { uid: shown });
     let fused = |card: &&super::BgCard| card.radiant && card.id == BODY;
@@ -275,28 +283,119 @@ fn r9260000_a_shop_card_says_it_completes_a_set() {
 }
 
 #[test]
-fn bg4_a_radiant_and_a_created_copy_never_fuse() {
-    let mut lobby = rich("created");
-    let cat = "bg-duplicating-felinors";
-    let left = lobby.state.pool[cat];
-    let uid = lobby.give(0, cat);
+fn r9249002_two_duplicating_felinors_make_a_radiant_one() {
+    for bought in [false, true] {
+        let mut lobby = rich("two cats");
+        assert_eq!(lobby.content.units[CAT].tier, 2);
+        let left = lobby.state.pool[CAT];
+        let first = lobby.give(0, CAT);
+        if bought {
+            lobby.play(0, first, 1, None);
+            let second = lobby.show(0, CAT);
+            assert_eq!(lobby.seat(0).board.iter().flatten().count(), 2);
+            lobby.act(0, BgAction::Buy { uid: second });
+        } else {
+            lobby.give(0, CAT);
+            lobby.play(0, first, 1, None);
+        }
+        let own = lobby.seat(0);
+        assert!(own.board.iter().all(Option::is_none), "bought {bought}");
+        assert_eq!(own.hand.len(), 1);
+        let fused = own.hand[0].clone();
+        assert!(fused.radiant && !fused.created);
+        assert_eq!((fused.copies, lobby.state.pool[CAT]), (2, left - 2));
+
+        // Its own Cry makes another Radiant one, and Radiant copies never fuse.
+        lobby.play(0, fused.uid, 1, None);
+        assert_eq!(lobby.seat(0).finds.len(), 1);
+        let third = lobby.field(0, CAT, 3);
+        super::rules::card_mut(lobby.seat_mut(0), third)
+            .expect("fielded")
+            .radiant = true;
+        lobby.act(0, BgAction::Freeze { on: true });
+        let board = &lobby.seat(0).board;
+        assert_eq!(board.iter().flatten().filter(|card| card.radiant).count(), 3);
+        lobby.whole();
+    }
+}
+
+#[test]
+fn r9249002_three_of_each_token_fuse() {
+    for token in ["bg-felinor-token", "bg-sheep-token", "bg-runt"] {
+        for created in 0..=3 {
+            let mut lobby = rich("tokens");
+            let held = [
+                lobby.field(0, token, 1),
+                lobby.field(0, token, 2),
+                lobby.give(0, token),
+            ];
+            for uid in &held[..created] {
+                make_created(&mut lobby, *uid);
+            }
+            lobby.act(0, BgAction::Freeze { on: true });
+            let own = lobby.seat(0);
+            assert!(
+                own.board.iter().all(Option::is_none),
+                "{token}, {created} Created"
+            );
+            assert_eq!(own.hand.len(), 1);
+            let fused = own.hand[0].clone();
+            assert!(fused.radiant && !fused.created && fused.id == token);
+            assert_eq!(fused.copies, 0);
+            assert_eq!(lobby.stats(0, fused.uid), (2, 2));
+            lobby.play(0, fused.uid, 1, None);
+            assert_eq!(lobby.seat(0).finds.len(), 1);
+            lobby.whole();
+        }
+    }
+}
+
+#[test]
+fn r9249002_bought_and_created_copies_fuse_and_the_pool_stays_exact() {
+    let mut lobby = rich("mixed");
+    let left = lobby.state.pool[CAT];
+    let uid = lobby.give(0, CAT);
     lobby.play(0, uid, 4, None);
     let copy = lobby.seat(0).board[0].clone().expect("the first empty lane");
-    assert!(copy.created && copy.id == cat);
+    assert!(copy.created && copy.id == CAT);
     assert_eq!(
-        lobby.state.pool[cat],
+        lobby.state.pool[CAT],
         left - 1,
         "a Created copy is none of the pool's"
     );
-    lobby.give(0, cat);
-    lobby.act(0, BgAction::Freeze { on: true });
-    assert!(
-        lobby.seat(0).hand.iter().all(|card| !card.radiant),
-        "two copies and a Created one"
-    );
+    let shown = lobby.show(0, CAT);
+    lobby.act(0, BgAction::Buy { uid: shown });
+    let fused = lobby.seat(0).hand[0].clone();
+    assert!(fused.radiant);
+    let gold = lobby.seat(0).gold;
+    lobby.act(0, BgAction::Sell { uid: fused.uid });
+    assert_eq!((lobby.seat(0).gold, lobby.state.pool[CAT]), (gold + 1, left));
+    lobby.whole();
+}
+
+#[test]
+fn r9249002_selective_breeding_fuses_a_unit_with_its_own_created_copy() {
+    let mut lobby = rich("bred");
+    hold(&mut lobby, "bg-aug-selective-breeding");
+    let uid = lobby.give(0, CAT);
+    lobby.play(0, uid, 1, None);
+    let own = lobby.seat(0);
+    assert!(own.board.iter().all(Option::is_none));
+    assert!(own.hand.len() == 1 && own.hand[0].radiant);
+    assert_eq!(own.hand[0].copies, 1);
+}
+
+#[test]
+fn bg4_a_radiant_copy_never_fuses() {
+    let mut lobby = rich("created");
+    let left = lobby.state.pool[CAT];
+    let uid = lobby.give(0, CAT);
+    lobby.play(0, uid, 4, None);
+    let copy = lobby.seat(0).board[0].clone().expect("the first empty lane");
+    // A Created copy sells for nothing and gives nothing back.
     let gold = lobby.seat(0).gold;
     lobby.act(0, BgAction::Sell { uid: copy.uid });
-    assert_eq!((lobby.seat(0).gold, lobby.state.pool[cat]), (gold, left - 2));
+    assert_eq!((lobby.seat(0).gold, lobby.state.pool[CAT]), (gold, left - 1));
     for lane in [1, 2, 3] {
         let uid = lobby.field(0, BODY, lane);
         super::rules::card_mut(lobby.seat_mut(0), uid)
@@ -570,7 +669,7 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
             },
             "{id}"
         );
-        let unit = lobby.field(0, "bg-duplicating-felinors", 1);
+        let unit = lobby.field(0, "bg-the-trickster", 1);
         let first = lobby.seat(0).shop.units[0].uid;
         let (unit, other) = if in_shop { (first, unit) } else { (unit, first) };
         assert_eq!(lobby.refused(0, cast(None)), "Choose a Unit first.", "{id}");
@@ -852,6 +951,26 @@ fn bg6_spells_do_what_they_say() {
                     .any(|tribe| unit.tribes.contains(tribe))
         })
     }));
+}
+
+/// Its Unit has no tribe, so nothing but the copy makes it the perfect one.
+#[test]
+fn bg6_a_perfect_find_counts_a_created_copy() {
+    let mut lobby = rich("perfect");
+    lobby.seat_mut(0).tier = 2;
+    let sun = "bg-chosen-by-the-sun";
+    let held = lobby.field(0, sun, 1);
+    make_created(&mut lobby, held);
+    for _ in 0..4 {
+        lobby.cast(0, "bg-zephrys", None);
+    }
+    let finds = &lobby.seat(0).finds;
+    assert_eq!(finds.len(), 4);
+    assert!(
+        finds
+            .iter()
+            .all(|find| find.options.iter().any(|card| card.id == sun))
+    );
 }
 
 #[test]

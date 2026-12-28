@@ -63,6 +63,9 @@ describe("the fight on screen", () => {
       const drawn = [...at(bgTestid.battle).querySelectorAll<HTMLElement>(".hero-portrait")];
       expect(drawn).toHaveLength(2);
       for (const portrait of drawn) expect(portrait.dataset["portrait"]).toBeUndefined();
+      // #9951: a portrait of their own, not their card's picture.
+      expect(drawn.map((portrait) => portrait.querySelector("[data-portrait-art]")?.getAttribute("data-portrait-art")).sort()).toEqual([...heroes(watched)].sort());
+      for (const portrait of drawn) expect(portrait.querySelector(".hero-portrait-art .cf-art")).toBeNull();
       const [one, other] = drawn.map((portrait) => portrait.querySelector(".hero-portrait-art")?.innerHTML);
       expect(one).toBeTruthy();
       expect(one).not.toBe(other);
@@ -241,6 +244,9 @@ describe("the damage", () => {
       else expect(text).toContain(`You take ${String(damage)} damage.`);
       if (parts.left === undefined) expect(screen.queryByTestId(bgTestid.hit)).toBeNull();
       else expect(at(bgTestid.hit).textContent).toContain(`${String(parts.left.health)} Health, ${String(parts.left.armor)} Armor`);
+      // R9951000: the one it lands on is hurt, or out where it leaves no Health.
+      const face = parts.left === undefined ? undefined : parts.left.health <= 0 ? "out" : "hurt";
+      expect(screen.queryByTestId(bgTestid.hit)?.querySelector<HTMLElement>(".bg-portrait")?.dataset["state"]).toBe(face);
       cleanup();
     }
     expect(capped).toBeGreaterThan(0);

@@ -167,7 +167,7 @@ fn fusible<'s>(content: &BgContent, own: &'s BgSeat) -> Vec<&'s BgCard> {
         .iter()
         .flatten()
         .chain(&own.hand)
-        .filter(|card| !card.radiant && !card.created && content.units.contains_key(&card.id))
+        .filter(|card| !card.radiant && content.units.contains_key(&card.id))
         .collect()
 }
 
@@ -191,7 +191,6 @@ pub(super) fn completes_set(content: &BgContent, own: &BgSeat, card: &BgCard) ->
         .filter(|held| held.id == card.id)
         .count();
     !card.radiant
-        && !card.created
         && content.units.contains_key(&card.id)
         && held + 1 >= copies_to_fuse(content, own, &card.id)
 }
