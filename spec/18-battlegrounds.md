@@ -55,10 +55,10 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
-| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [115, 95, 70, 50, 0] | [[§18.11]] |
+| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [260, 150, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
-| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 55 | [[§18.11]] |
+| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 90 | [[§18.11]] |
 | `BG_BOT_TASTE_TRIBE` | What a Unit of the tribe a bot leans to is worth to it on top: 40 | [[§18.11]] |
 | `BG_BOT_CARE` | By strength, the percent it sees of what a card does beyond its stats, tier and copies: [25, 40, 55, 70, 100] | [[§18.11]] |
 | `BG_BOT_TIER_LAG` | By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them: [-1, -1, 0, 0, 0] | [[§18.11]] |
@@ -143,7 +143,7 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 
 - Offered as the rounds of `BG_AUGMENT_ROUNDS` start: a player picks 1 of `BG_AUGMENT_OPTIONS`. Each option may be swapped once, for nothing. The offer comes before anything else in the shop, and only a pick closes it ([[R9260001]]).
 - **The tier is the lobby's** ([[R9249008]]): one sequence of Silver, Gold and Prismatic, a tier for each of those rounds, is drawn as the game starts, by `BG_AUGMENT_TIER_WEIGHTS`. The options are each player's own.
-- An augment a player has been shown is never shown to them again. No two options of an offer are of one category, and economy never stands beside streak, a swap's included. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
+- **The tier always holds** ([[R9249008]]): a swap gives an augment of the tier of the one swapped. No two options of an offer are of one category, economy never stands beside streak, and an augment a player has been shown is not shown to them again, a swap's included, as long as the tier has one to show that way. When it has not, those rules give way in that order. One already picked, or on the screen, is never shown. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
 - There are 36, 12 a tier.
 
 ### 18.8 Combat
@@ -173,7 +173,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]). A card of the player's own says whether the tavern takes it ([[R9950001]]).
 
 ### 18.11 Bots
 
@@ -198,6 +198,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - Ranked, on the server ([[§18.13]], issue #9257).
 - Statistics and rewards, on the server ([[§18.14]], issue #9259). Their pages are the leaderboard and the statistics below ([[R9263000]], [[R9263001]]).
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
+- The shop as one board that fills any window, with its motion ([[R9950000]], issue #9950).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
 - A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).

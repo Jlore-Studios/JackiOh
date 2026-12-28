@@ -9,7 +9,7 @@ use crate::preview::is_face_down;
 use crate::script::EffectContext;
 use crate::state::{CardInstance, GameState};
 use crate::wire::{CardType, PlayerId, Row, Tag, Zone, opponent_of};
-use crate::zones::{BOTH_ROWS, active_units_of, card_at, is_standing_unit, slots_of};
+use crate::zones::{BOTH_ROWS, active_units_of, is_standing_unit};
 
 /// Field (`rows` narrows it), hand, deck, graveyard, exile pile (R3569001).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -146,9 +146,8 @@ fn field_cards(state: &GameState, player: PlayerId, rows: &[Row]) -> Vec<CardIns
             if *row == Row::Units {
                 return active_units_of(state, player).into_iter().cloned().collect();
             }
-            slots_of(player, *row)
+            crate::zones::backrow_and_lying_of(state, player)
                 .into_iter()
-                .filter_map(|slot| card_at(state, slot))
                 // R1081000: an Animated Unit in a backrow zone is no backrow card (§6.1).
                 .filter(|card| !is_standing_unit(state, card))
                 // R1839000: a Dormant card is in no card scope.

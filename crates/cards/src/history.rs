@@ -4715,7 +4715,16 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
+    // R10006000: #10006.
+    (
+        crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::ID,
+        ONE_ACTIVATE_KEY,
+        crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::script_before_10006,
+    ),
 ];
+
+/// R10006000, R767000: the last version whose crafted Field Spell had two Activates.
+const ONE_ACTIVATE_KEY: &str = "fragment:j-lease-v-vain-ex-plorer-s-field-spell-does-both-effects";
 
 /// R9663014, R9663160, R767000: the last version before Vainglorious+, for the five shipped cards it changes.
 const VGP_KEY: &str = "fragment:vainglorious-the-mini-set";
@@ -9469,6 +9478,30 @@ mod tests {
         for version in &order[shipped_as..] {
             assert_ne!(
                 kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    /// R10006000, R767000, R4779000.
+    #[test]
+    fn r10006000_r767000_games_before_it_fold_j_lease_under_the_kept_script() {
+        use crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::{ID, script_before_10006};
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(ONE_ACTIVATE_KEY, order, &HISTORY.fragments).expect("a version");
+        let at = kept_row(&order[last], ID).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (ID, ONE_ACTIVATE_KEY));
+        let kept: fn() -> CardScripts = script_before_10006;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        assert_eq!(
+            kept_row("v0.10.1p", ID),
+            Some(at),
+            "the version that brought the card"
+        );
+        for version in &order[last + 1..] {
+            assert_ne!(
+                kept_row(version, ID),
                 Some(at),
                 "{version} runs the build's script"
             );
