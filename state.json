@@ -39223,6 +39223,8 @@
       "suggestion": true
     },
     "9825": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T06:06:15Z",
@@ -39236,8 +39238,11 @@
         "trail": "- said: Building now, starting with the engine change.\n- Bash: {\"command\": \"cat > /tmp/edit9809.py <<'E'\\nimport re\\np='crates/engine/src/game_summary.rs'\\ns=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)\\nr(\\\"\u2026\n- Bash: {\"command\": \"cat > /tmp/test9809.rs <<'E'\\n\\n const TWINSPELL: &str = \\\"core-079\\\"; // Twinspell: Activate, Durability; two fused have two Activates.\\n\\n /// The variants of the Created cards P1 play\u2026\n- said: The four main tests pass. The fifth failed because my hand-written event left out a required field, so I'm fixing that and writing the spec notes.\n- Bash: {\"command\": \"sed -i 's/\\\"instanceId\\\": fused.id, \\\"defId\\\": fused.def_id,$/\\\"instanceId\\\": fused.id, \\\"defId\\\": fused.def_id, \\\"costPaid\\\": 0,/' crates/cards/tests/cross/game_summary.rs\\nsed -i \\\"s|a\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n\\n## State\\nEngine fix, 5 tests in cross/game_summary.rs, R9809000 + spec edits written. Left: clippy, spec check, comments check, engine rules tests, final r\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; cargo jackioh comments check 2>&1 | tail -8; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh catalog check 2>&1 | tail -3\", \"timeout\": \u2026\n- said: All five new tests pass, along with the stats audit. The engine suite and the repository checks are running, and I'm adding clippy and the text scans alongside them.\n- Bash: {\"command\": \"(cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-scans 2>&1 | grep -E \\\"FAILED|panicked|test result|^error\\\")\", \"timeou\u2026\n- Bash: {\"command\": \"git diff crates/engine; git status --short\"}\n- said: The diff matches the plan. I'm waiting on the engine suite, the repository checks, and clippy with the scans.\n- Bash: {\"command\": \"cd /tmp/claude-1001/-home-runner-work--temp-work-item-9809/a6c23c9e-2831-417e-bf6e-14ae560c7739/tasks/; cat baqdmnw5v.output; echo ----; cat bxiylz9v0.output; echo ----; cat bb8nwrqfb.ou\u2026\n- said: The spec, comments, patches and catalog checks all pass. Clippy has finished without warnings. The engine rules tests and the scans are still running.\n- said: The engine test run hit its 10-minute background limit while competing for the CPU, and it printed no results. I'm restarting it with a longer limit.\n- Bash: {\"command\": \"(cargo test -p jackioh-engine --features testkit --lib game_summary; cargo test -p jackioh-engine --features testkit --test 'rules*') 2>&1 | grep -E \\\"FAILED|panicked|test result|^error\\\u2026\n- said: The engine tests are running again, and I'm waiting on them and the scans.\n- Bash: {\"command\": \"tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-9809/a6c23c9e-2831-417e-bf6e-14ae560c7739/tasks/bb8nwrqfb.output; git status --short\"}\n- said: The scans pass (192). Only the engine rules tests are left.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9809/a6c23c9e-2831-417e-bf6e-14ae560c7739/tasks/bdizw9omq.output; echo \\\"- all checks green; only the report is left\\\" >> .bot-note\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the game record credits a fused or crafted card's own Activates\"} --> ## What changed The game record looked up a play's Activate abilities in the catalog's scripts alone, and those hold no fused or crafted id. `has_activates` and `is_own_ability` in `c\u2026"
       },
       "issue": 9809,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T06:58:38Z",
         "from_run": "52236697706",
         "gates": [
           {
@@ -39366,7 +39371,11 @@
         "source": "build",
         "until": "2026-12-28T07:27:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-28T06:57:30Z",
+      "run_id": "pending:b676cf2a-1798441085",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18028911535,
@@ -39384,6 +39393,9 @@
         "provider": "claude-6",
         "run": "52236697706"
       },
+      "started_at": "2026-12-28T06:58:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39397,9 +39409,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T06:51:33Z",
+    "at": "2026-12-28T06:58:38Z",
     "url": "",
-    "what": "revise #9818 on claude-4"
+    "what": "review #9825 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T06:52:28Z",
