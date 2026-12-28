@@ -10,8 +10,8 @@ use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{Action, ActionBody, CardType, PlayerId, Position, Row, opponent_of};
 
 use super::super::judge::is_solver_move;
-use super::kit::Kit;
 use super::board::{Aim, BIG, Board, ENEMY, LANES, Move, OWN, Slot};
+use super::kit::Kit;
 use super::step::{Bench, Scratch};
 use super::{read, table};
 
@@ -41,12 +41,19 @@ fn placed(id: &str, row: Row, lane: i32, rng: &mut Rng) -> FieldSetup {
 }
 
 /// A side's cards at random, each where it fits, a GIGA with two lanes of both rows to itself.
-fn random_rows(kit: &Kit, rng: &mut Rng, units: &[&'static str], fields: &[&'static str]) -> [Vec<FieldSetup>; 2] {
+fn random_rows(
+    kit: &Kit,
+    rng: &mut Rng,
+    units: &[&'static str],
+    fields: &[&'static str],
+) -> [Vec<FieldSetup>; 2] {
     let mut filled = [[false; LANES]; 2];
     let mut rows = [Vec::new(), Vec::new()];
     for lane in 0..LANES {
         let id = pick(rng, units);
-        let big = kit.find(id).is_some_and(|piece| kit.standing(piece, false).has(BIG));
+        let big = kit
+            .find(id)
+            .is_some_and(|piece| kit.standing(piece, false).has(BIG));
         if rng.int(3) == 0 || filled[0][lane] || big && lane + 1 == LANES {
             continue;
         }
@@ -195,7 +202,8 @@ fn legal(kit: &Kit, state: &GameState, board: &Board) -> Vec<Move> {
 fn alike(kit: &Kit, state: &GameState, board: &Board) -> bool {
     if state.result.is_some() {
         let heroes = [SOLVER, opponent_of(SOLVER)].map(|player| state.players[player].hero.health <= 0);
-        let won = [SOLVER, opponent_of(SOLVER)].map(|player| state.players[player].won_by_effect == Some(true));
+        let won =
+            [SOLVER, opponent_of(SOLVER)].map(|player| state.players[player].won_by_effect == Some(true));
         return heroes == board.health.map(|health| health <= 0)
             && won == [OWN, ENEMY].map(|side| board.won == Some(side as u8));
     }

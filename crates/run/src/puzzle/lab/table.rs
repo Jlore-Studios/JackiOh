@@ -4,8 +4,8 @@ use jackioh_engine::reduce::legal_actions;
 use jackioh_engine::state::{GameState, find_instance};
 use jackioh_engine::wire::{ActionBody, PLAYER_IDS, PlayerId, Row, Selection, Zone};
 
-use super::kit::Kit;
 use super::board::{Aim, ENEMY, LANES, Move, OWN};
+use super::kit::Kit;
 
 fn aim_of(state: &GameState, solver: PlayerId, target: &Selection) -> Option<Aim> {
     let side = |player: PlayerId| if player == solver { OWN as u8 } else { ENEMY as u8 };

@@ -11,15 +11,15 @@ use serde::{Deserialize, Serialize};
 
 use super::super::Goal;
 use super::super::generate::{SOLVER, between};
+use super::board::{BACKROW, Board, ENEMY, LANES, OWN, Slot, UNITS};
 use super::kit::Kit;
 use super::search::{Entry, SURE, Walk};
-use super::board::{BACKROW, Board, ENEMY, LANES, OWN, Slot, UNITS};
 use super::table;
 use super::theme::{Shelf, Theme};
 use crate::config::{
     LabProfile, LabSize, LabTarget, PUZZLE_DEAL_TURN, PUZZLE_LAB_DAMAGED_PERCENT, PUZZLE_LAB_DEATH_PERCENT,
-    PUZZLE_LAB_DRAW_PERCENT, PUZZLE_LAB_LOCKS, PUZZLE_LAB_PLENTY, PUZZLE_LAB_RADIANT_PERCENT, PUZZLE_LAB_SCORE,
-    PUZZLE_LAB_STALE, PUZZLE_LAB_START, PUZZLE_LAB_TWICE_PERCENT,
+    PUZZLE_LAB_DRAW_PERCENT, PUZZLE_LAB_LOCKS, PUZZLE_LAB_PLENTY, PUZZLE_LAB_RADIANT_PERCENT,
+    PUZZLE_LAB_SCORE, PUZZLE_LAB_SHELVES, PUZZLE_LAB_STALE, PUZZLE_LAB_START, PUZZLE_LAB_TWICE_PERCENT,
 };
 
 /// R9689000: how hard a lab puzzle is, proven by a finished walk of its turn.
@@ -99,6 +99,8 @@ pub(in crate::puzzle) struct Dealer<'a> {
     kit: &'a Kit,
     pub(in crate::puzzle) goal: Goal,
     profile: &'a LabProfile,
+    /// What it deals about and from which cards, and the positions past which it picks others.
+    about: Option<(Theme, Shelf<'a>, usize)>,
     /// Every position its walks looked at.
     pub(in crate::puzzle) walked: usize,
 }
@@ -109,6 +111,7 @@ impl<'a> Dealer<'a> {
             kit,
             goal,
             profile,
+            about: None,
             walked: 0,
         }
     }
@@ -153,6 +156,7 @@ impl<'a> Dealer<'a> {
         theme.size(&self.profile.size)
     }
 
+    /// A board to climb from, of the fewest cards the size allows: a crowded one seldom has an answer at all.
     fn random(&self, theme: Theme, shelf: &Shelf, rng: &mut Rng) -> Board {
         let size = &self.size(theme);
         let mut board = Board::empty(
@@ -164,24 +168,27 @@ impl<'a> Dealer<'a> {
             .into_iter()
             .enumerate()
         {
-            for (unit, wanted) in [(true, between(rng, units)), (false, between(rng, fields))] {
+            for (unit, wanted) in [(true, units.0), (false, fields.0)] {
                 let rows = if unit { &board.units } else { &board.fields };
                 for _ in Board::count(&rows[side])..wanted {
-                    let slot = if unit { self.unit(shelf, rng) } else { self.field(shelf, rng, side) };
+                    let slot = if unit {
+                        self.unit(shelf, rng)
+                    } else {
+                        self.field(shelf, rng, side)
+                    };
                     // A GIGA with no room left stays out.
                     let from = rng.int(LANES as i32) as usize;
                     let _ = (0..LANES).any(|lane| board.place(side, (from + lane) % LANES, unit, slot));
                 }
             }
         }
-        let held = between(rng, size.hand);
         if self.goal == Goal::ClearAll && board.fields.iter().any(|row| Board::count(row) > 0) {
-            board.hold(pick(rng, &shelf.breaks));
+            shelf.put(pick(rng, &shelf.breaks), &mut board, size, rng);
         }
-        if odds(rng, PUZZLE_LAB_DRAW_PERCENT) {
+        if !shelf.draws.is_empty() && odds(rng, PUZZLE_LAB_DRAW_PERCENT) {
             board.hold(pick(rng, &shelf.draws));
         }
-        while board.hand().count() < held {
+        while board.hand().count() < size.hand.0 {
             board.hold(pick(rng, &shelf.hand));
         }
         let library: Vec<u8> = (0..between(rng, size.library))
@@ -201,7 +208,8 @@ impl<'a> Dealer<'a> {
         match rng.int(if theme == Theme::Locks { 14 } else { 12 }) {
             0..=2 => {
                 next.units[side][lane] = Slot::OPEN;
-                next.place(side, lane, true, self.unit(shelf, rng)).then_some(())?;
+                next.place(side, lane, true, self.unit(shelf, rng))
+                    .then_some(())?;
             }
             3 => next.units[side][lane] = Slot::OPEN,
             4 => {
@@ -232,7 +240,8 @@ impl<'a> Dealer<'a> {
             }
             7 => {
                 next.fields[side][lane] = Slot::OPEN;
-                next.place(side, lane, false, self.field(shelf, rng, side)).then_some(())?;
+                next.place(side, lane, false, self.field(shelf, rng, side))
+                    .then_some(())?;
             }
             8 => next.fields[side][lane] = Slot::OPEN,
             9 | 10 => {
@@ -335,22 +344,29 @@ impl<'a> Dealer<'a> {
         looked.is_ok_and(|entry| !entry.wins() || entry.moves != found.entry.moves)
     }
 
+    /// Whether the proof will find what the climb did, and the answer turns on the theme.
+    pub(super) fn holds(&mut self, theme: Theme, found: &Found) -> bool {
+        self.walk(found.board)
+            .is_some_and(|proof| proof.meets(self.target()))
+            && self.matters(theme, found)
+    }
+
     /// One board about `theme`, bettered a change at a time until it meets the target or `PUZZLE_LAB_STALE` changes in
     /// a row better nothing.
-    pub(super) fn climb(&mut self, theme: Theme, rng: &mut Rng) -> Option<Found> {
-        let shelf = Shelf::new(self.kit, self.goal, theme, rng);
-        let start = self.random(theme, &shelf, rng);
+    pub(super) fn climb(&mut self, theme: Theme, shelf: &Shelf, rng: &mut Rng) -> Option<Found> {
+        let start = self.random(theme, shelf, rng);
         if !theme.stands(self.kit, &start) {
             return None;
         }
         let mut best = self.weigh(&start, PUZZLE_LAB_START)?;
         let target = self.target();
         let mut stale = 0;
-        while stale < PUZZLE_LAB_STALE && !(best.meets(target) && self.matters(theme, &best)) {
+        let mut done = best.meets(target) && self.holds(theme, &best);
+        while stale < PUZZLE_LAB_STALE && !done {
             stale += 1;
-            let mut next = self.changed(theme, &shelf, &best.board, rng);
+            let mut next = self.changed(theme, shelf, &best.board, rng);
             if rng.int(PERCENT) < PUZZLE_LAB_TWICE_PERCENT {
-                next = next.and_then(|next| self.changed(theme, &shelf, &next, rng));
+                next = next.and_then(|next| self.changed(theme, shelf, &next, rng));
             }
             let Some(next) = next else {
                 continue;
@@ -362,6 +378,7 @@ impl<'a> Dealer<'a> {
                     stale = 0;
                 }
                 best = found;
+                done = best.meets(target) && self.holds(theme, &best);
             }
         }
         Some(best)
@@ -370,15 +387,25 @@ impl<'a> Dealer<'a> {
     /// The next board drawn that has an answer, bettered and proven, or why it is no puzzle.
     pub(in crate::puzzle) fn candidate(&mut self, rng: &mut Rng) -> Result<Found, &'static str> {
         let target = self.target();
-        let theme = Theme::drawn(rng, self.goal);
-        let found = loop {
-            if let Some(found) = self.climb(theme, rng) {
-                break found;
+        let (theme, shelf, until) = self
+            .about
+            .take()
+            .filter(|(_, _, until)| self.walked < *until)
+            .unwrap_or_else(|| {
+                let theme = Theme::drawn(rng, self.goal);
+                let until = self.walked + self.profile.positions / PUZZLE_LAB_SHELVES;
+                (theme, Shelf::new(self.kit, self.goal, theme, rng), until)
+            });
+        let climbed = loop {
+            if let Some(found) = self.climb(theme, &shelf, rng) {
+                break Some(found);
             }
-            if !self.deals_on() {
-                return Err("no board drawn has an answer");
+            if self.walked >= until {
+                break None;
             }
         };
+        self.about = Some((theme, shelf, until));
+        let found = climbed.ok_or("no board drawn has an answer")?;
         if !found.meets(target) {
             return Err("no change makes the board hard enough");
         }

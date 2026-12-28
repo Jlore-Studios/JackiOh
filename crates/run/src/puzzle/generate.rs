@@ -190,7 +190,7 @@ fn way(tier: Tier, family: GoalFamily) -> Option<Way> {
     if !GoalFamily::of_tier(tier).contains(&family) {
         return None;
     }
-    // R8364006: a Unit that wins as it dies is the Puzzle Box's on Easy and Medium, and Coda Aeterna on Hard (R9983013).
+    // R8364006: a Unit that wins as it dies is the Puzzle Box's on Easy and Medium, and Coda Aeterna on Hard (R9983015).
     let lab = GoalFamily::LAB.contains(&family) && family != GoalFamily::Win;
     Some(match tier {
         Tier::Easy if lab => Way::Lab(&EASY_LAB),

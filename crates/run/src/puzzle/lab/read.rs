@@ -7,11 +7,11 @@ use jackioh_engine::state::{CardInstance, GameState};
 use jackioh_engine::wire::{KeywordKind, PLAYER_IDS, PlayerId, Position, Row, has_keyword};
 use jackioh_engine::zones::{card_at, slots_of};
 
-use super::kit::Kit;
 use super::board::{
-    ATTACKED, BACKROW, BIG, Board, DEFENSE, ENEMY, FLYING, LAB_CARDS, OWN, RETURNED, RUSH, SHIELD, SICK, SWITCHED,
-    Slot, TAILS, UNITS, USED,
+    ATTACKED, BACKROW, BIG, Board, DEFENSE, ENEMY, FLYING, LAB_CARDS, OWN, RETURNED, RUSH, SHIELD, SICK,
+    SWITCHED, Slot, TAILS, UNITS, USED,
 };
+use super::kit::Kit;
 
 /// The seats in the lab's order: the solver's, then the enemy's.
 fn seats(solver: PlayerId) -> [PlayerId; 2] {

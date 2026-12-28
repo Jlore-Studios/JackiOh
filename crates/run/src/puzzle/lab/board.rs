@@ -41,19 +41,25 @@ pub(super) const FLYING: u16 = 1 << 10;
 pub(super) const USED: u16 = 1 << 1;
 pub(super) const TAILS: u16 = 1 << 2;
 
-/// What a zone holds, a Unit or a Field Spell.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What a zone holds, a Unit or a Field Spell. Two are equal when a player could not tell them apart.
+#[derive(Clone, Copy, Debug, Eq)]
 pub(in crate::puzzle) struct Slot {
     pub(super) piece: u8,
     pub(super) marks: u16,
     pub(super) damage: u8,
     pub(super) attack: i16,
     pub(super) health: i16,
-    /// Its number in this resolution, so a trigger finds its own card wherever it moved, or none; 0 between moves.
+    /// Its number in the last move's resolution, so a trigger finds its own card wherever it moved, or none.
     pub(super) stay: u8,
 }
 
 pub(super) const EMPTY: Slot = Slot::OPEN;
+
+impl PartialEq for Slot {
+    fn eq(&self, other: &Slot) -> bool {
+        self.word() == other.word()
+    }
+}
 
 impl Slot {
     /// An empty zone.
@@ -72,6 +78,18 @@ impl Slot {
             marks: if radiant { RADIANT } else { 0 },
             ..EMPTY
         }
+    }
+
+    /// All of it but its number, in one word: a mark on an empty zone is no card's.
+    fn word(&self) -> u64 {
+        if self.piece == NONE {
+            return u64::from(NONE);
+        }
+        u64::from(self.piece)
+            | u64::from(self.marks) << 8
+            | u64::from(self.damage) << 24
+            | u64::from(self.attack as u16) << 32
+            | u64::from(self.health as u16) << 48
     }
 
     pub(in crate::puzzle) fn piece(&self) -> Option<u8> {
@@ -169,12 +187,25 @@ pub(in crate::puzzle) enum Aim {
 /// A move of the solver's; Submit is none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(in crate::puzzle) enum Move {
-    Attack { lane: u8, at: Aim },
-    Switch { lane: u8 },
-    Activate { lane: u8, at: Aim },
+    Attack {
+        lane: u8,
+        at: Aim,
+    },
+    Switch {
+        lane: u8,
+    },
+    Activate {
+        lane: u8,
+        at: Aim,
+    },
     /// Radiant Coda Aeterna's Activate: it is Tributed.
-    Tribute { lane: u8 },
-    Play { piece: u8, at: Aim },
+    Tribute {
+        lane: u8,
+    },
+    Play {
+        piece: u8,
+        at: Aim,
+    },
 }
 
 pub(super) fn other(side: usize) -> usize {
@@ -261,7 +292,11 @@ impl Board {
 
     /// The Locked zones of both sides.
     pub(in crate::puzzle) fn locks(&self) -> usize {
-        self.locked.iter().flatten().map(|row| row.count_ones() as usize).sum()
+        self.locked
+            .iter()
+            .flatten()
+            .map(|row| row.count_ones() as usize)
+            .sum()
     }
 
     /// The lane of the GIGA that covers `lane` from the one before it.
@@ -282,7 +317,9 @@ impl Board {
 
     /// Whether nothing fills the backrow zone, a GIGA of the unit row included.
     fn clear_behind(&self, side: usize, lane: usize) -> bool {
-        self.fields[side][lane].piece == NONE && !self.units[side][lane].has(BIG) && self.cover(side, lane).is_none()
+        self.fields[side][lane].piece == NONE
+            && !self.units[side][lane].has(BIG)
+            && self.cover(side, lane).is_none()
     }
 
     /// Whether a Field Spell may be played there.
@@ -331,12 +368,19 @@ impl Board {
     /// Every card on the field, in the hand and in the library, by piece.
     pub(super) fn pieces(&self) -> impl Iterator<Item = u8> {
         let stand = self.units.iter().chain(&self.fields).flatten();
-        stand.filter_map(Slot::piece).chain(self.hand()).chain(self.library())
+        stand
+            .filter_map(Slot::piece)
+            .chain(self.hand())
+            .chain(self.library())
     }
 
     /// Puts `slot` where nothing stands in its way, in the unit row for a `unit`, or says it does not fit.
     pub(super) fn place(&mut self, side: usize, lane: usize, unit: bool, slot: Slot) -> bool {
-        let fits = if unit { self.fits(side, lane, slot.has(BIG)) } else { self.clear_behind(side, lane) };
+        let fits = if unit {
+            self.fits(side, lane, slot.has(BIG))
+        } else {
+            self.clear_behind(side, lane)
+        };
         if fits {
             let rows = if unit { &mut self.units } else { &mut self.fields };
             rows[side][lane] = slot;
@@ -368,39 +412,37 @@ impl Board {
         let mana = self.mana.min(costs);
         let foe = if counted { self.health[ENEMY] } else { 0 };
         let mut key = Mix(0);
-        for slot in self.units.iter().chain(&self.fields).flatten() {
-            key.add(
-                u64::from(slot.piece)
-                    | u64::from(slot.marks) << 8
-                    | u64::from(slot.damage) << 24
-                    | u64::from(slot.attack as u16) << 32
-                    | u64::from(slot.health as u16) << 48,
-            );
+        for rows in [&self.units, &self.fields] {
+            for (own, enemy) in rows[OWN].iter().zip(&rows[ENEMY]) {
+                key.add(own.word(), enemy.word());
+            }
         }
-        for held in self.hand.chunks(LAB_CARDS / 2) {
-            key.add(held.iter().fold(0, |sum, piece| sum << 8 | u64::from(*piece)));
+        for held in self.hand.chunks(size_of::<u128>()) {
+            let word = held.iter().fold(0, |sum, piece| sum << 8 | u128::from(*piece));
+            key.add(word as u64, (word >> 64) as u64);
         }
         key.add(
-            self.locked.iter().flatten().fold(0, |sum, row| sum << LANES | u64::from(*row))
+            self.locked
+                .iter()
+                .flatten()
+                .fold(0, |sum, row| sum << LANES | u64::from(*row))
                 | u64::from(self.drawn) << 24
                 | u64::from(self.fatigue[OWN]) << 32
                 | u64::from(self.fatigue[ENEMY]) << 40
                 | (mana as u32 as u64) << 48,
+            self.health[OWN] as u32 as u64 | (foe as u32 as u64) << 32,
         );
-        key.add(self.health[OWN] as u32 as u64 | (foe as u32 as u64) << 32);
         key.0
     }
 }
 
-/// A 64-bit mixing step (the finalizer of MurmurHash3), one word at a time.
+/// A 64-bit mixing step (wyhash's folded multiply), two words at a time.
 struct Mix(u64);
 
 impl Mix {
-    fn add(&mut self, word: u64) {
-        let mut mixed = (self.0 ^ word).wrapping_mul(0xff51_afd7_ed55_8ccd);
-        mixed ^= mixed >> 33;
-        mixed = mixed.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
-        self.0 = mixed ^ mixed >> 29;
+    fn add(&mut self, one: u64, two: u64) {
+        let left = u128::from(self.0.rotate_left(29) ^ one ^ 0x9e37_79b9_7f4a_7c15);
+        let product = left * u128::from(two ^ self.0 ^ 0xe703_7ed1_a0b4_28db);
+        self.0 = product as u64 ^ (product >> 64) as u64;
     }
 }
-

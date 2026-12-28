@@ -10,7 +10,8 @@ use super::board::{Board, ENEMY, LANES, OWN, Slot};
 use super::deal::{odds, pick};
 use super::kit::{Kit, Piece, Text};
 use crate::config::{
-    LabSize, PUZZLE_LAB_HELD_PERCENT, PUZZLE_LAB_LOCKS, PUZZLE_LAB_SHELF, PUZZLE_LAB_THEMES, PUZZLE_LAB_THEME_MANA,
+    LabSize, PUZZLE_LAB_DRAWS_PERCENT, PUZZLE_LAB_HELD_PERCENT, PUZZLE_LAB_LOCKS, PUZZLE_LAB_SHELF,
+    PUZZLE_LAB_STRONG, PUZZLE_LAB_STRONG_PERCENT, PUZZLE_LAB_THEME_MANA, PUZZLE_LAB_THEMES,
 };
 
 /// What a deal is about.
@@ -69,7 +70,10 @@ impl Theme {
             ),
             Theme::Locks => matches!(piece.text, Text::Bolt | Text::Foreclose),
             Theme::Space => face.giga || piece.text == Text::Swell,
-            Theme::Terminus => matches!(piece.text, Text::Flip | Text::Encore | Text::Farewell | Text::Coda),
+            Theme::Terminus => matches!(
+                piece.text,
+                Text::Flip | Text::Encore | Text::Farewell | Text::Coda
+            ),
             Theme::Sky => face.flying || matches!(piece.text, Text::Lift | Text::Lava),
             Theme::Luck => matches!(piece.text, Text::Bet | Text::Weigh),
         }
@@ -81,7 +85,13 @@ impl Theme {
         match self {
             Theme::Deaths => true,
             Theme::Locks => board.locks() >= PUZZLE_LAB_LOCKS.0,
-            Theme::Luck => has(Text::Bet) && has(Text::Weigh),
+            Theme::Luck => {
+                let weighs = |slot: &Slot| {
+                    slot.piece()
+                        .is_some_and(|piece| kit.piece(piece).text == Text::Weigh)
+                };
+                has(Text::Bet) && board.fields.iter().flatten().any(weighs)
+            }
             _ => board.pieces().any(|piece| self.owns(kit.piece(piece))),
         }
     }
@@ -124,7 +134,11 @@ impl Theme {
             Theme::Locks => {
                 let wanted = between(rng, PUZZLE_LAB_LOCKS);
                 while board.locks() < wanted {
-                    board.lock(rng.int(2) as usize, rng.int(2) as usize, rng.int(LANES as i32) as usize);
+                    board.lock(
+                        rng.int(2) as usize,
+                        rng.int(2) as usize,
+                        rng.int(LANES as i32) as usize,
+                    );
                 }
                 if let Some(piece) = shelf.staple(rng) {
                     shelf.put(piece, board, size, rng);
@@ -169,67 +183,107 @@ fn some(rng: &mut Rng, mut from: Vec<u8>, count: usize) -> Vec<u8> {
 
 impl<'a> Shelf<'a> {
     pub(super) fn new(kit: &'a Kit, goal: Goal, theme: Theme, rng: &mut Rng) -> Shelf<'a> {
-        let of = |wanted: &dyn Fn(&Piece) -> bool| -> Vec<u8> {
-            kit.all()
-                .filter(|(_, piece)| piece.text != Text::Coda && wanted(piece))
-                .map(|(at, _)| at)
-                .collect()
-        };
+        let size = &PUZZLE_LAB_SHELF;
         let field = |piece: &Piece| piece.kind == CardType::FieldSpell;
-        let ends = |piece: &Piece| Theme::Terminus.owns(piece);
-        let draws = |piece: &Piece| matches!(piece.text, Text::Study | Text::Lift);
-        let breaks = |piece: &Piece| matches!(piece.text, Text::Jam | Text::Devour | Text::Foreclose);
-        let deaths = some(
-            rng,
-            of(&|piece| piece.stands() && piece.kind == CardType::Unit && piece.text != Text::Plain),
-            PUZZLE_LAB_SHELF.deaths,
-        );
-        let plain = some(
-            rng,
-            of(&|piece| piece.stands() && piece.text == Text::Plain),
-            PUZZLE_LAB_SHELF.plain,
-        );
-        // Weapons only ever help the side that attacks, and on the enemy's side a card must act on its own.
-        let own = some(
-            rng,
-            of(&|piece| field(piece) && piece.text != Text::Arm),
-            PUZZLE_LAB_SHELF.fields,
-        );
-        let foe = some(
-            rng,
-            of(&|piece| field(piece) && piece.acts_alone()),
-            PUZZLE_LAB_SHELF.fields,
-        );
-        let spells = some(
-            rng,
-            of(&|piece| piece.held() && !field(piece) && piece.kind != CardType::Unit && !ends(piece) && !draws(piece)),
-            PUZZLE_LAB_SHELF.spells,
-        );
-        // A Field Spell in hand is one more thing to clear, and a wall one more body.
-        let units = deaths
-            .iter()
-            .chain(&plain)
-            .chain(&own)
-            .copied()
-            .filter(|at| kit.piece(*at).held())
-            .filter(|at| goal != Goal::ClearAll || kit.piece(*at).kind != CardType::Unit || kit.piece(*at).dies_loud());
-        let hand = spells.iter().copied().chain(units).collect();
-        let owned = kit
+        let staples: Vec<u8> = kit
             .all()
             .filter(|(_, piece)| !piece.token || piece.kind != CardType::Unit)
             .filter(|(_, piece)| theme.owns(piece) && (piece.text == Text::Coda) == (goal == Goal::Win))
             .map(|(at, _)| at)
             .collect();
+        let staples = some(rng, staples, size.staples);
+        let left_out: Vec<&str> = PUZZLE_LAB_STRONG
+            .into_iter()
+            .filter(|_| !odds(rng, PUZZLE_LAB_STRONG_PERCENT))
+            .collect();
+        // What does nothing without its theme is dealt with it alone.
+        let of = |wanted: &dyn Fn(&Piece) -> bool| -> Vec<u8> {
+            kit.all()
+                .filter(|(_, piece)| !piece.needs_company() && !left_out.contains(&piece.id) && wanted(piece))
+                .map(|(at, _)| at)
+                .collect()
+        };
+        let of_staples = |wanted: &dyn Fn(&Piece) -> bool| -> Vec<u8> {
+            staples
+                .iter()
+                .copied()
+                .filter(|at| wanted(kit.piece(*at)))
+                .collect()
+        };
+        let deaths = some(
+            rng,
+            of(&|piece| piece.stands() && piece.kind == CardType::Unit && piece.text != Text::Plain),
+            size.deaths,
+        );
+        let plain = some(
+            rng,
+            of(&|piece| piece.stands() && piece.text == Text::Plain),
+            size.plain,
+        );
+        // Weapons only ever help the side that attacks, and on the enemy's side a card must act on its own.
+        let mut foe = some(rng, of(&|piece| field(piece) && piece.acts_alone()), size.shared);
+        let mut own = some(
+            rng,
+            of(&|piece| field(piece) && piece.text != Text::Arm),
+            size.fields,
+        );
+        own.extend(foe.iter().chain(&of_staples(&field)));
+        own.sort_unstable();
+        own.dedup();
+        foe.extend(of_staples(&|piece| field(piece) && piece.acts_alone()));
+        let clears = goal == Goal::ClearAll;
+        let breaks = some(rng, of(&Piece::breaks), usize::from(clears));
+        let spell = |piece: &Piece| {
+            let apart = Theme::Terminus.owns(piece) || piece.draws() || clears && piece.breaks();
+            piece.held() && piece.kind == CardType::Spell && !apart
+        };
+        let mut hand = some(rng, of(&spell), size.spells);
+        hand.extend(breaks.iter().filter(|at| kit.piece(**at).held()));
+        // A Field Spell in hand is one more thing to clear, and a wall one more body.
+        hand.extend(deaths.iter().chain(&plain).chain(&own).copied().filter(|at| {
+            let piece = kit.piece(*at);
+            piece.held() && (!clears || piece.kind != CardType::Unit || piece.dies_loud())
+        }));
+        hand.extend(of_staples(&|piece| {
+            piece.held() && piece.kind != CardType::FieldSpell
+        }));
+        // A Weighted Coin still in the hand decides nothing, so any line could be won by luck (R9983014).
+        hand.retain(|at| kit.piece(*at).text != Text::Weigh);
+        let draws = if odds(rng, PUZZLE_LAB_DRAWS_PERCENT) {
+            some(rng, of(&Piece::draws), 1)
+        } else {
+            Vec::new()
+        };
         Shelf {
             kit,
             deaths,
             plain,
             fields: [own, foe],
             hand,
-            draws: some(rng, of(&draws), 1),
-            breaks: some(rng, of(&breaks), 1),
-            staples: owned,
+            draws,
+            breaks,
+            staples,
         }
+    }
+
+    /// Every card a deal may take.
+    #[cfg(test)]
+    pub(super) fn cards(&self) -> std::collections::BTreeSet<u8> {
+        let [own, foe] = &self.fields;
+        [
+            &self.deaths,
+            &self.plain,
+            own,
+            foe,
+            &self.hand,
+            &self.draws,
+            &self.breaks,
+            &self.staples,
+        ]
+        .into_iter()
+        .flatten()
+        .copied()
+        .collect()
     }
 
     fn staple(&self, rng: &mut Rng) -> Option<u8> {
@@ -237,13 +291,13 @@ impl<'a> Shelf<'a> {
     }
 
     /// Puts `piece` where it is of use: a card that only acts from a hand there, another on the field at times.
-    fn put(&self, piece: u8, board: &mut Board, size: &LabSize, rng: &mut Rng) {
+    pub(super) fn put(&self, piece: u8, board: &mut Board, size: &LabSize, rng: &mut Rng) {
         let card = self.kit.piece(piece);
         let stands = match card.kind {
             CardType::Unit => card.stands(),
             kind => kind == CardType::FieldSpell && size.own_fields.1 > 0,
         };
-        if card.held() && (!stands || odds(rng, PUZZLE_LAB_HELD_PERCENT)) {
+        if card.held() && card.text != Text::Weigh && (!stands || odds(rng, PUZZLE_LAB_HELD_PERCENT)) {
             board.hold(piece);
             return;
         }

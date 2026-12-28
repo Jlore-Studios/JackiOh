@@ -86,6 +86,32 @@ mod tests {
     }
 
     #[test]
+    fn r9983002_a_death_tells_its_place_only_while_a_card_asks() {
+        for asked in [true, false] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": [{ "def": "stand-in (1) 9/9", "lane": 2 }],
+                    "backrow": if asked { json!([{ "def": ID, "faceUp": true }]) } else { json!([]) },
+                    "library": filler(2),
+                },
+                "p2": { "field": [{ "def": "stand-in (1) 1/1", "lane": 4 }], "library": filler(2) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.attack(s.unit_at(P1, 2), s.unit_at(P2, 4));
+            let told: Vec<Option<DeathPlace>> = s
+                .events()
+                .iter()
+                .filter_map(|event| match event {
+                    GameEvent::Destroyed { fell, .. } => Some(*fell),
+                    _ => None,
+                })
+                .collect();
+            let place = DeathPlace { row: Row::Units, first: 4, last: 4 };
+            assert_eq!(told, [asked.then_some(place)]);
+        }
+    }
+
+    #[test]
     fn radiant_answers_your_dead_alone() {
         assert_eq!(rocked(true, "stand-in (1) 9/9", "stand-in (1) 1/1"), [true, true, true, false]);
         assert_eq!(rocked(true, "stand-in (1) 1/1", "stand-in (1) 9/9"), [false, true, false, true]);

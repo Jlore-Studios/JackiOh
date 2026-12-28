@@ -28,9 +28,10 @@ const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true &&
  * their own side (#9269), 1519 before the held Battlegrounds set's two new Humans and Felinors (#9251), 1521
  * before its two new Plagiarized Units and two tribeless ones (#9252), 1525 before its five new Fleet and
  * Beast cards (#9253), 1530 before the Puzzle Box's six that answer a Death (#9689), 1536 before the
- * Battlegrounds set's five new backrow cards (#9254), and 1541 before Vainglorious+ (#9663) added its 22.
+ * Battlegrounds set's five new backrow cards (#9254), 1541 before Vainglorious+ (#9663) added its 22, and
+ * 1563 before the Puzzle Box's twelve that bend the board (#9983).
  */
-const NON_TOKEN_CARDS = 1563;
+const NON_TOKEN_CARDS = 1575;
 
 /** A Spell part's own moments are the Starship's, not the card's: its entry stays `none` (R2801000). */
 const STARSHIP_PART_NONE = "none: Starship part";

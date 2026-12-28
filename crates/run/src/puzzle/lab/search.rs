@@ -2,8 +2,8 @@
 //! show no progress, and how often a player who moves at random gets there.
 
 use super::super::Goal;
-use super::kit::Kit;
 use super::board::{Board, ENEMY, Move, OWN};
+use super::kit::Kit;
 use super::step::{Bench, Scratch};
 
 /// A certain win, as `Entry::chance` counts one.
@@ -293,7 +293,13 @@ impl<'a> Walk<'a> {
     }
 
     /// Whether either side of the coin `played` flips still reaches the goal, `heads` the board its heads leave.
-    fn gamble_wins(&mut self, board: &Board, played: Move, heads: &Board, depth: usize) -> Result<bool, Stopped> {
+    fn gamble_wins(
+        &mut self,
+        board: &Board,
+        played: Move,
+        heads: &Board,
+        depth: usize,
+    ) -> Result<bool, Stopped> {
         if self.look_from(heads, depth + 1)?.wins() {
             return Ok(true);
         }

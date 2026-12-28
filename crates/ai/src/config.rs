@@ -864,6 +864,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "played in puzzles alone (R9689002): its set is held from every deck and pack, so no AI game deals it",
     ),
     (
+        "puzzlebox-032",
+        "played in puzzles alone (R9983006): its set is held from every deck and pack, so no AI game deals it",
+    ),
+    (
         "stinkyscape-018-1",
         "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
     ),

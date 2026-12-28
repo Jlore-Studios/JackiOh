@@ -195,6 +195,21 @@ impl Piece {
         )
     }
 
+    /// Whether it does nothing without a card or a Lock its theme brings: a coin needs a coin to weigh, one to flip.
+    pub(super) fn needs_company(&self) -> bool {
+        matches!(self.text, Text::Weigh | Text::Bet | Text::Foreclose | Text::Coda)
+    }
+
+    /// Whether it is dealt to draw.
+    pub(super) fn draws(&self) -> bool {
+        matches!(self.text, Text::Study | Text::Lift)
+    }
+
+    /// Whether it is dealt to take a backrow card, which clearing everything asks for.
+    pub(super) fn breaks(&self) -> bool {
+        matches!(self.text, Text::Jam | Text::Devour | Text::BreakBackrows)
+    }
+
     /// Whether where a card stands in its row matters to it, its order aside.
     fn lanes(&self) -> bool {
         self.faces[0].giga || matches!(self.text, Text::Wreck | Text::Devour | Text::Bolt | Text::Swell)
@@ -202,7 +217,8 @@ impl Piece {
 
     /// Whether it has a Death.
     pub(in crate::puzzle) fn dies_loud(&self) -> bool {
-        self.kind == CardType::Unit && !matches!(self.text, Text::Plain | Text::Pulse | Text::Devour | Text::Rotate)
+        self.kind == CardType::Unit
+            && !matches!(self.text, Text::Plain | Text::Pulse | Text::Devour | Text::Rotate)
     }
 }
 

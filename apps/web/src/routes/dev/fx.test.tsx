@@ -101,7 +101,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R9689002: the Puzzle Box's six that answer a Death, each with its row.
     // R9249053: a Battlegrounds rewrite plays its original's entry, which is counted already.
     // #9663: Vainglorious+'s 29 (its 30 entries less Green Wurm's `none`): 1557.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1557);
+    // R9983001: the Puzzle Box's twelve that bend the board, each with its row.
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1569);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

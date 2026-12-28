@@ -213,3 +213,34 @@ begin
   raise notice 'OK (R9689006): 0138 retires the generated puzzles older than version 8, once, and leaves the rest';
 end $$;
 rollback;
+
+-- 0141 the same.
+\echo '### R9983016: 0141 retires the generated puzzles older than version 9, of every tier, and nothing else ###'
+begin;
+insert into public.puzzles (id, kind, tier, goal, seed, rating, deviation, volatility, catalog_version,
+                            generator_version, policy_version, position, created_at, day, daily_tier)
+values
+  ('r9983-easy', 'generated', 'easy', '{"kind":"lethal"}', 't1', 700, 350, 0.06, 'v1', 8, 'v1', '{"seed":"s"}', 1, null, null),
+  ('r9983-medium', 'generated', 'medium', '{"kind":"mirror"}', 't2', 1200, 350, 0.06, 'v1', 8, 'v1', '{"seed":"s"}', 1, null, null),
+  ('r9983-hard', 'generated', 'hard', '{"kind":"lethal"}', 't3', 1800, 350, 0.06, 'v1', 6, 'v1', '{"seed":"s"}', 1, null, null),
+  ('r9983-new', 'generated', 'hard', '{"kind":"clearAll"}', 't4', 1800, 350, 0.06, 'v1', 9, 'v1', '{"seed":"s"}', 1, null, null),
+  ('r9983-daily', 'daily', 'hard', '{"kind":"lethal"}', 't5', 1800, 350, 0.06, 'v1', 8, 'v1', '{"seed":"s"}', 1, '2026-12-21', 'hard'),
+  ('r9983-gone', 'generated', 'easy', '{"kind":"mirror"}', 't6', 700, 350, 0.06, 'v1', 4, 'v1', '{"seed":"s"}', 1, null, null);
+update public.puzzles set retired_at = 7, retired_reason = 'earlier_patch' where id = 'r9983-gone';
+\i /tmp/0141_retire_repeating_puzzles.sql
+\i /tmp/0141_retire_repeating_puzzles.sql
+do $$
+declare
+  got text;
+begin
+  select string_agg(id || ' ' || coalesce(retired_reason, 'served'), ', ' order by id) into got
+    from public.puzzles where id like 'r9983-%';
+  if got is distinct from 'r9983-daily served, r9983-easy rules_changed, r9983-gone earlier_patch, r9983-hard rules_changed, r9983-medium rules_changed, r9983-new served' then
+    raise exception 'FAIL (R9983016): 0141 left [%]', got;
+  end if;
+  if (select retired_at from public.puzzles where id = 'r9983-gone') <> 7 then
+    raise exception 'FAIL (R9983016): 0141 retired a retired puzzle again';
+  end if;
+  raise notice 'OK (R9983016): 0141 retires the generated puzzles older than version 9, once, and leaves the rest';
+end $$;
+rollback;

@@ -19,6 +19,8 @@ pub(super) use kit::Kit;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod theme_tests;
 
 /// The lab's proof of a puzzle's position, or `None` for a board that is not the lab's or a turn past `most` positions.
 #[cfg(test)]
@@ -32,6 +34,3 @@ pub(super) fn answer_of(
     let state = build_puzzle_game(position, goal.stop(PuzzlePolicy::V1)).ok()?;
     deal::answer(&kit, read::read(&kit, &state, position.active)?, goal, most)
 }
-
-#[cfg(test)]
-mod measure;

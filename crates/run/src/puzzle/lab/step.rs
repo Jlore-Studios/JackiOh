@@ -5,8 +5,8 @@
 use jackioh_engine::wire::CardType;
 
 use super::board::{
-    ATTACKED, Aim, BACKROW, BIG, Board, DEFENSE, DOOMED, EMPTY, ENEMY, FLYING, LANES, Move, NONE, OWN, RADIANT,
-    RETURNED, RUSH, SHIELD, SICK, SWITCHED, Slot, TAILS, UNITS, USED, other,
+    ATTACKED, Aim, BACKROW, BIG, Board, DEFENSE, DOOMED, EMPTY, ENEMY, FLYING, LANES, Move, NONE, OWN,
+    RADIANT, RETURNED, RUSH, SHIELD, SICK, SWITCHED, Slot, TAILS, UNITS, USED, other,
 };
 use super::kit::{Kit, Text};
 use crate::config::PUZZLE_LAB_DEFENSE_ARMOR;
@@ -14,7 +14,9 @@ use crate::config::PUZZLE_LAB_DEFENSE_ARMOR;
 /// An event the kit's triggers answer.
 #[derive(Clone, Copy, Debug)]
 enum Event {
-    Hurt { stay: u8 },
+    Hurt {
+        stay: u8,
+    },
     /// A Unit's death, with the lanes it filled.
     Died {
         side: usize,
@@ -85,21 +87,23 @@ impl Bench<'_> {
         self.scratch.gambled = false;
         self.scratch.astray = false;
         self.scratch.arrivals = 0;
-        for slot in self.slots() {
-            slot.stay = 0;
+        for rows in [&mut self.board.units, &mut self.board.fields] {
+            for slot in rows.iter_mut().flatten() {
+                self.scratch.arrivals += 1;
+                slot.stay = self.scratch.arrivals;
+            }
         }
-        let mut arrivals = 0;
-        for slot in self.slots().filter(|slot| slot.piece != NONE) {
-            arrivals += 1;
-            slot.stay = arrivals;
-        }
-        self.scratch.arrivals = arrivals;
         match played {
-            Move::Attack { lane, at } => self.fight(usize::from(lane), at),
+            Move::Attack { lane, at } => {
+                self.fight(usize::from(lane), at);
+                self.settle(true);
+                return;
+            }
             Move::Switch { lane } => {
                 let slot = &mut self.board.units[OWN][usize::from(lane)];
                 slot.marks ^= DEFENSE;
                 slot.mark(SWITCHED);
+                return;
             }
             Move::Activate { lane, at } => {
                 self.board.fields[OWN][usize::from(lane)].mark(USED);
@@ -112,14 +116,7 @@ impl Bench<'_> {
             Move::Tribute { lane } => self.doom_unit(OWN, usize::from(lane)),
             Move::Play { piece, at } => self.play(piece, at),
         }
-        self.settle();
-        for slot in self.slots() {
-            slot.stay = 0;
-        }
-    }
-
-    fn slots(&mut self) -> impl Iterator<Item = &mut Slot> {
-        self.board.units.iter_mut().chain(&mut self.board.fields).flatten()
+        self.settle(false);
     }
 
     fn next_stay(&mut self) -> u8 {
@@ -138,7 +135,9 @@ impl Bench<'_> {
 
     fn place(rows: &[[Slot; LANES]; 2], stay: u8) -> Option<(usize, usize)> {
         (OWN..=ENEMY).find_map(|side| {
-            let lane = rows[side].iter().position(|slot| slot.piece != NONE && slot.stay == stay)?;
+            let lane = rows[side]
+                .iter()
+                .position(|slot| slot.piece != NONE && slot.stay == stay)?;
             Some((side, lane))
         })
     }
@@ -559,23 +558,14 @@ impl Bench<'_> {
         let back = self.attack_of(ENEMY, &struck);
         let first = face.first_strike || self.arms(OWN).is_some();
         let answers_first = struck_face.first_strike || self.arms(ENEMY).is_some();
-        let stood: Vec<usize> = (0..LANES)
-            .filter(|lane| {
-                let unit = &self.board.units[ENEMY][*lane];
-                unit.piece != NONE && !self.fallen(unit)
-            })
-            .collect();
         // R3546001: beside a GIGA on both ends of it, and a GIGA beside the target once.
-        let beside: Vec<usize> = [foe.checked_sub(1), Some(struck.last(foe) + 1)]
-            .into_iter()
-            .flatten()
-            .filter_map(|lane| self.board.unit_at(ENEMY, lane))
-            .collect();
+        let beside = [foe.checked_sub(1), Some(struck.last(foe) + 1)]
+            .map(|lane| lane.and_then(|lane| self.board.unit_at(ENEMY, lane)));
         let strike = |bench: &mut Self| {
             bench.hit(ENEMY, foe, power, face.pierce);
             if face.cleave {
-                for lane in &beside {
-                    bench.hit(ENEMY, *lane, power, face.pierce);
+                for lane in beside.into_iter().flatten() {
+                    bench.hit(ENEMY, lane, power, face.pierce);
                 }
             }
         };
@@ -592,9 +582,10 @@ impl Bench<'_> {
                 self.hit(OWN, lane, back, struck_face.pierce);
             }
         }
-        let killed = stood
+        // A settled board holds no fallen Unit, so one there now fell to this attack.
+        let killed = self.board.units[ENEMY]
             .iter()
-            .any(|lane| self.fallen(&self.board.units[ENEMY][*lane]));
+            .any(|unit| unit.piece != NONE && self.fallen(unit));
         self.check();
         self.fought(striker.stay, killed);
     }
@@ -611,15 +602,13 @@ impl Bench<'_> {
                     _ => false,
                 }
         };
-        let answering: Vec<u8> = self
-            .board
-            .fields
-            .iter()
-            .enumerate()
-            .flat_map(|(side, row)| row.iter().filter(move |slot| hears(side, slot)))
-            .map(|slot| slot.stay)
-            .collect();
-        for stay in answering {
+        let mut answering = [None; 2 * LANES];
+        for (side, row) in self.board.fields.iter().enumerate() {
+            for (lane, slot) in row.iter().enumerate().filter(|(_, slot)| hears(side, slot)) {
+                answering[side * LANES + lane] = Some(slot.stay);
+            }
+        }
+        for stay in answering.into_iter().flatten() {
             if self.board.over() {
                 return;
             }
@@ -654,10 +643,6 @@ impl Bench<'_> {
     fn check(&mut self) -> bool {
         let mut died = false;
         loop {
-            // A mark on an empty zone is no card's.
-            for slot in self.slots().filter(|slot| slot.piece == NONE) {
-                *slot = EMPTY;
-            }
             if self.board.over() {
                 return died;
             }
@@ -671,7 +656,8 @@ impl Bench<'_> {
                     }
                 }
                 for lane in 0..LANES {
-                    if self.board.fields[side][lane].has(DOOMED) {
+                    let slot = &self.board.fields[side][lane];
+                    if slot.piece != NONE && slot.has(DOOMED) {
                         self.board.fields[side][lane] = EMPTY;
                         died = true;
                     }
@@ -707,11 +693,12 @@ impl Bench<'_> {
         }
     }
 
-    /// §10.3: events wake triggers, the board is checked, one trigger runs, until all is still.
-    fn settle(&mut self) {
+    /// §10.3: events wake triggers, the board is checked, one trigger runs, until all is still. A board `checked`
+    /// since the last thing done to it is not looked over again.
+    fn settle(&mut self, mut checked: bool) {
         loop {
             self.wake();
-            let died = self.check();
+            let died = !std::mem::take(&mut checked) && self.check();
             if self.board.over() || (!died && self.scratch.waiting.is_empty()) {
                 return;
             }
@@ -795,7 +782,11 @@ impl Bench<'_> {
             Text::Seesaw => (first..=last).for_each(|lane| self.doom_unit(other(whose), lane)),
             Text::Belt => self.step_row(whose),
             Text::Bolt => {
-                let sides = if slot.radiant() { other(side)..=other(side) } else { OWN..=ENEMY };
+                let sides = if slot.radiant() {
+                    other(side)..=other(side)
+                } else {
+                    OWN..=ENEMY
+                };
                 for side in sides {
                     for lane in first..=last {
                         self.board.lock(side, UNITS, lane);
@@ -810,7 +801,9 @@ impl Bench<'_> {
     /// R64: a Rush Token for `side`, in its first open zone, or the first Locked one with no other.
     fn summon(&mut self, side: usize, radiant: bool) {
         let mut lanes = 0..LANES;
-        let open = lanes.clone().find(|lane| self.board.takes_unit(side, *lane, false));
+        let open = lanes
+            .clone()
+            .find(|lane| self.board.takes_unit(side, *lane, false));
         if let Some(lane) = open.or_else(|| lanes.find(|lane| self.board.fits(side, *lane, false))) {
             self.board.units[side][lane] = self.arrival(side, self.kit.token(), radiant);
         }
