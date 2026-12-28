@@ -41503,11 +41503,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T10:44:43Z",
+        "at": "2026-12-28T11:48:37Z",
         "difficulty": "medium",
-        "provider": "claude-1",
+        "provider": "claude-8",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #9865, a medium change"
+        "why": "none of the hard lines holds: one e2e shell script, its README and package.json note, and one scan test; no engine rules, AI, cross-crate design or migration, and 4 files"
       },
       "failures": 0,
       "forced": false,
