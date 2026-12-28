@@ -74009,13 +74009,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -75407,16 +75400,18 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T20:04:57Z",
+        "number": 10055,
+        "reason": "It undoes R2214000, which pins the miss's mulligan to the greedy baseline's keep (spec/rulings/R2214000.md:14; crates/ai/src/skill.rs:67), frozen without bonus or Tribute cost (R2977000/R3936000), without naming any change since",
+        "title": "Patch: the skill miss mulligans by a card's cast cost within the seat's bound",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -76609,6 +76604,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T20:04:57Z",
+        "number": 10055,
+        "reason": "It undoes R2214000, which pins the miss's mulligan to the greedy baseline's keep (spec/rulings/R2214000.md:14; crates/ai/src/skill.rs:67), frozen without bonus or Tribute cost (R2977000/R3936000), without naming any change since",
+        "title": "Patch: the skill miss mulligans by a card's cast cost within the seat's bound",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
