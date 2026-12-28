@@ -187,6 +187,13 @@ pub(crate) fn voided(id: &str, held: i64, seats: usize, at: i64) -> BgSave {
     }
 }
 
+fn facts_of(app: &Arc<App>, state: &BgState) -> BgFacts {
+    BgFacts {
+        clock_ms: registry(app).e2e.get().phase_ms,
+        ..BgFacts::of(state)
+    }
+}
+
 pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     let BgActorInput {
         id,
@@ -197,7 +204,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     } = input;
     let people: Vec<bool> = seats.iter().map(|seat| !seat.bot).collect();
     let core = Core {
-        host: BgHost::new(&people, BgFacts::of(&state)),
+        host: BgHost::new(&people, facts_of(&app, &state)),
         placed: state.seats.iter().filter(|seat| !seat.alive()).count(),
         state: Arc::new(state),
         seats: seats.iter().map(|_| SeatIo::default()).collect(),
@@ -293,7 +300,7 @@ impl BgActor {
 
     fn facts(&self) -> BgHostEvent {
         BgHostEvent::Stepped {
-            facts: BgFacts::of(&self.lock().state),
+            facts: facts_of(&self.shared.app, &self.lock().state),
         }
     }
 

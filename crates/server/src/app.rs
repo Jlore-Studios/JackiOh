@@ -1734,6 +1734,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(crate::puzzles::e2e::post_puzzles),
     ),
+    // R9265000's clocks, E2E mode only.
+    (
+        "POST",
+        crate::battlegrounds::e2e::E2E_BATTLEGROUNDS_PATH,
+        AuthLevel::None,
+        h!(crate::battlegrounds::e2e::post_clocks),
+    ),
     (
         "POST",
         "/api/client-errors",
