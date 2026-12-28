@@ -66426,7 +66426,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9849": {
+        "at": "2026-12-28T08:55:31Z",
+        "why": "Both swaps repeat the same guard-roll-swap-note_text steps in crates/engine/src/draw.rs:93-132, so one shared helper removes the duplication with no behavior change."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
