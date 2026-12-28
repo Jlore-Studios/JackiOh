@@ -5,7 +5,7 @@
 
 import { AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS } from "@jackioh/server-config";
 import { holdAccount, type SessionAccount } from "../auth/claims.ts";
-import { challengeForRequest, forgetVerifier, newestFlow, type PkceFlow } from "../auth/pkce.ts";
+import { challengeFor, challengeForRequest, forgetVerifier, newestFlow, newVerifier, type PkceFlow } from "../auth/pkce.ts";
 import { ApiRequestError, apiRequest } from "./api.ts";
 import type { AuthConfig, CodeExchange, LinkedIdentity, OAuthProvider, SignInResult } from "./auth.ts";
 import { AuthError, genericRefusal, type AuthEndpoint, type AuthFailure } from "./authFailure.ts";
@@ -349,13 +349,22 @@ function providerId(provider: OAuthProvider): string {
   return PROVIDER_IDS.get(provider) ?? provider;
 }
 
-/** `nonce` is the raw one; Google's token holds its SHA-256, which is what the backend compares. */
+/** Where the backend may send a provider's sign-in back: it takes only a marked address on this site. */
+function returnUrl(): string {
+  return `${window.location.origin}/?${MODE_PARAMETER}=token`;
+}
+
+/**
+ * `nonce` is the raw one; Google's token holds its SHA-256, which is what the backend compares. Nothing leaves
+ * the page, but the backend refuses the token unread without a return address and a challenge, so it gets both.
+ */
 export async function amplifyGoogle(config: AuthConfig, token: string, nonce: string): Promise<SignInResult> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce));
   const hashed = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
   const answer = await ask(config, {
     path: "/sign-in/social",
-    body: { provider: "google", idToken: { token, nonce: hashed } },
+    body: { provider: "google", callbackURL: returnUrl(), idToken: { token, nonce: hashed } },
+    headers: { [CODE_CHALLENGE_HEADER]: await challengeFor(newVerifier()) },
   });
   if (!isSuccess(answer)) {
     if (answer.status >= 500 || answer.status === TOO_MANY) throw amplifyRefusal("signIn", answer.status, answer.json);
@@ -384,7 +393,7 @@ export async function amplifyProviderUrl(config: AuthConfig, provider: OAuthProv
     path: flow === "link" ? "/link-social" : "/sign-in/social",
     body: {
       provider: providerId(provider),
-      callbackURL: `${window.location.origin}/?${MODE_PARAMETER}=token`,
+      callbackURL: returnUrl(),
       [RESUME_FIELD]: true,
     },
     headers: { [CODE_CHALLENGE_HEADER]: challenge },
