@@ -31,7 +31,6 @@ pub fn value(state: &GameState, seat: PlayerId) -> f64 {
 /// R9991001: the verdicts of the action in flight, those its log gives and those it reached, in the order asked.
 #[derive(Clone, Debug, Default)]
 pub struct JudgeTape {
-    /// An action is in flight.
     open: bool,
     given: Arc<[JudgeVerdict]>,
     next: usize,
@@ -91,12 +90,10 @@ pub(crate) fn ask<T>(
     answer
 }
 
-/// `ask` for cards by id, best first.
 pub fn ask_cards(state: &mut GameState, work: impl FnOnce(&GameState) -> Vec<String>) -> Vec<String> {
     ask(
         state,
         |verdict| match verdict {
-            // An unknown card is no answer.
             JudgeVerdict::Cards { ids } => ids
                 .iter()
                 .all(|id| crate::catalog::find_def(None, id).is_some())
@@ -114,13 +111,11 @@ pub fn recorded(mut action: Action, after: &GameState) -> Action {
     action
 }
 
-/// R9991001: `recorded`, of a Duos action, whose two duels' verdicts are one list (§13).
 pub fn recorded_duos(mut action: DuosAction, after: &DuosState) -> DuosAction {
     action.judged = after.judged.reached.clone();
     action
 }
 
-/// The last action's verdicts, for a client that keeps its own log.
 pub fn verdicts_of(after: &GameState) -> &[JudgeVerdict] {
     &after.judged.reached
 }
@@ -129,7 +124,6 @@ pub fn duos_verdicts_of(after: &DuosState) -> &[JudgeVerdict] {
     &after.judged.reached
 }
 
-/// R9991001: a Duos action's verdicts, given and reached, across the duel actions it makes.
 #[derive(Clone, Debug, Default)]
 pub struct DuosTape {
     given: Vec<JudgeVerdict>,
@@ -150,7 +144,6 @@ impl DuosTape {
         }
     }
 
-    /// `action` carrying the verdicts given and not yet read.
     pub(crate) fn hand(&self, mut action: Action) -> Action {
         action.judged = self.given.get(self.reached.len()..).unwrap_or_default().to_vec();
         action

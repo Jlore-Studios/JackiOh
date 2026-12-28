@@ -51,7 +51,6 @@ pub enum ScorePriority {
 #[serde(rename_all = "camelCase")]
 pub struct Scored {
     pub def: CardDef,
-    /// The judge's value of the best position the card gives (R9991000).
     pub score: f64,
     pub priority: ScorePriority,
 }
@@ -195,7 +194,6 @@ fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> boo
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct DryRun {
     pub lethal: bool,
-    /// The best position a play left; `None` when none went through.
     pub best: Option<f64>,
 }
 

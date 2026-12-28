@@ -320,7 +320,6 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         assert_eq!(lethal, vec![CHARGER.to_string()]);
         assert_eq!(top_three(&state, P1, &no_options())[0].def.id, CHARGER);
 
-        // With no mana nothing is lethal: back to what each card is worth held.
         state.players.p1.mana.current = 0;
         let broke = rank(&state, P1, &no_options());
         assert!(broke.iter().all(|entry| entry.priority != ScorePriority::Lethal));
@@ -429,7 +428,6 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         assert!(!reduce(&state, &end).state.searched.0);
     }
 
-    /// Issue #9991: killing one enemy Unit of two beats a body that answers nothing.
     #[test]
     fn r9991000_a_card_that_kills_one_enemy_unit_of_two_beats_a_body_that_answers_none() {
         let mut state = game("scorer-partial-clear", &[wall()]);
@@ -506,7 +504,6 @@ mod r1446_the_perfect_pool {
         {
             let _preview = preview_sets(&[SetName::Boss]);
             assert!(in_pool());
-            // A 9/9 for 1 joins the ranking, among the best.
             let order = scored_ids(&rank(&state, P1, &no_options()));
             assert!(index_of(&order, UNSHIPPED) < index_of(&order, CHARGER));
         }

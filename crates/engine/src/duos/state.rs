@@ -44,7 +44,6 @@ pub struct DuosState {
     /// Each team's open concede offer (B11), awaiting the teammate.
     pub concede_offer: PerTeam<Option<DuosSeat>>,
     pub result: Option<DuosResult>,
-    /// R9991001: what the judge decided in the last action.
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub judged: crate::subsystems::judge::DuosTape,

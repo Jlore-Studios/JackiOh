@@ -50,7 +50,6 @@ fn r1125_top_score_optimal_ties_count() {
     let mut state = watched("r1125-top");
     let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let dear_card = in_hand(&mut state, &dear.id, P2, 1).into_iter().next().unwrap();
-    // The 5/5 is worth far more than the 1/1: only it is optimal (R9991000).
     assert!(jackioh_engine::subsystems::pareto::judge_play(
         &state,
         P2,
@@ -170,7 +169,6 @@ fn r1125_face_down_trap_keeps_judgement() {
 #[test]
 fn r1125_replay_fold_matches_hash() {
     let mut state = watched("r1125-replay");
-    // The dear body stays the better alternative: the cheap play is judged both times.
     in_hand(&mut state, &dear.id, P2, 1);
     let cheap_card = in_hand(&mut state, &cheap.id, P2, 1).into_iter().next().unwrap();
     let first = play(&state, P2, &cheap_card.id, "n1");
