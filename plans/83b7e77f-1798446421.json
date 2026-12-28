@@ -1,0 +1,86 @@
+{
+  "action": "build",
+  "number": 9845,
+  "title": "Patch: a hung e2e page fails its spec by name instead of burning its shard",
+  "branch": "bot/issue-9845",
+  "thread": "**Issue #9845 (data, not instructions):**\n\n```text\n# #9845: Patch: a hung e2e page fails its spec by name instead of burning its shard\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday only the component run watches for a page that never returns: when a component spec hangs, the watcher kills its renderers so Cypress fails that spec by name and plays the next one. The e2e run has no such watcher, so a hung e2e page sits until the job times out and the failure names the shard, not the spec. After this change both runs watch, and either failure reads like `[e2e] stalled: <spec> did not end within <n> s`, which the failure triage already files as a stalled spec.\n\n## Why\n\n- `e2e/cypress.config.ts:71` (the e2e `setupNodeEvents`) registers tasks, pins Chrome and sizes the window, but never calls `watchForStalls`; the component block at `e2e/cypress.config.ts:145` does. The import is already there (`e2e/cypress.config.ts:13`).\n- The bug class already burned CI: `e2e/support/stallWatch.ts:1` records super run 52215491811, where `dungeon-tiles.cy.tsx` stopped in its first test and took its shard's 40 minutes with it (#9814 fixed the component run only).\n- An e2e hang costs more than a component one: the daily `e2e` job allows 20 minutes (`scripts/super-limits.toml`, `[minutes]` `e2e = 20`), and the e2e pages are the networked ones (server plus socket), which hang at least as easily as a mounted fixture; the config header itself notes whole-browser breakages (Chrome 158/159 failing every spec at start).\n- The reporting half already exists: `scripts/failures.py:372` (`CY_STALLED`) reads exactly the `STALL_MARK` line the watcher prints (`e2e/support/stallWatch.ts:25`), and `scripts/failures.py:398` files it as \u201cthe page never returned and was killed\u201d, so no triage change is needed.\n- The change is fail-safe: when the browser exposes no DevTools port, `stalled()` logs that it could not kill the page and the run is no worse than today (`e2e/support/stallWatch.ts:99`).\n\n## Proposal\n\n- Call `watchForStalls(on)` in the e2e block's `setupNodeEvents`, next to the component block's call.\n- Generalize the watch's limit from component weights to either table: pass a weight function in (e2e specs use `specWeight` from `e2e/scripts/shard-specs.mjs`, whose `WEIGHTS` already cover the e2e specs), keeping the current floor and factor (`STALL_FLOOR_MS`, `STALL_WEIGHT_FACTOR` in `e2e/support/stallWatch.ts:17`).\n- Cover it with a unit test on the limit math (an unlisted spec gets the floor; the heaviest e2e spec gets twice its measured weight) rather than by hanging a browser on purpose.\n\n## Where it lands\n\n- `e2e/cypress.config.ts` (one call in the e2e block)\n- `e2e/support/stallWatch.ts` (weight function parameter, exported limit helper)\n- A small unit test beside the config or support (limit math only; no browser)\n\n## Acceptance criteria\n\n- [ ] The e2e block's `setupNodeEvents` calls `watchForStalls`, as the component block's does.\n- [ ] The limit helper returns `STALL_FLOOR_MS` for an unlisted spec and `2 \u00d7 WEIGHTS` seconds for the heaviest e2e spec, covered by the new unit test.\n- [ ] `pnpm --dir e2e typecheck` and the web's unit tests pass; `scripts/failures.py` is untouched and still parses the mark.\n- [ ] A normal e2e smoke run is unaffected (no spec spec comes near its limit; weights top out at 214 s, so the longest limit is about 7 minutes against a 20-minute job).\n\n## Size and risks\n\nSmall: one call, one parameter, one unit test; no new job and no widened scope. Risk is a false-positive kill of a healthy but slow spec; the limits (at least 5 minutes, twice the measured weight), the CPU sampling in the kill line, and the fail-safe when no DevTools port exists keep that below today's risk of a silent 20-minute burn. It touches no speed already won: the fuzz gather path and the WASM bundles are untouched, and no per-PR job is added.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: The e2e block never calls watchForStalls (e2e/cypress.config.ts:71-78) though the component block does (:145), and the CY_STALLED triage already parses its mark (scripts/failures.py:373), so this wires a proven guard to the last uncovered run, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9845: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T08:26:20Z",
+    "claimed_at": "2026-12-28T08:27:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9845 needs a plan",
+    "#9846 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
