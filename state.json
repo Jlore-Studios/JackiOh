@@ -42586,6 +42586,7 @@
       "review_notes": "",
       "run_id": "52298236696",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1745,
       "started_at": "2026-12-28T12:48:11Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -69631,9 +69632,33 @@
         "title": "Patch: No Turning Back's waiver from the AI's cast-time price is measured again, and it stands",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "558cf48c76fc26b0a85df785c753b10c7e129bb8",
+        "issue": 9892,
+        "merged_at": "2026-12-28T13:11:41Z",
+        "n": 1745,
+        "pr": 9909,
+        "queued_at": "2026-12-28T13:11:41Z",
+        "sha": "63741882cfd7dcdf9bfb8092c5086a746a34328d",
+        "status": "queued",
+        "title": "Patch: the edge's own stats refresh stops counting as a player visit",
+        "tries": 0
       }
     ],
-    "count": 1744
+    "count": 1745
   },
   "statistics": {
     "at": "2026-12-28T13:07:15Z"
