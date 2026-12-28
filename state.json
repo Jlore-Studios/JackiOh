@@ -42386,6 +42386,13 @@
     "9900": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T13:28:19Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Client-only pacing change (four named constants plus web tests, ~11 files): no engine-rules, AI, cross-crate, migration, or 40-file work, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
