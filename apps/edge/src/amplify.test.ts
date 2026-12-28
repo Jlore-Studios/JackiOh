@@ -97,8 +97,10 @@ describe("infra/amplify/amplify.jsonc", () => {
   it("#9820 staging's server-side callback paths answer with no sign-in", () => {
     // Amplify's backend fetches each staging userInfoUrl server-side during sign-in, carrying no Access
     // identity, so infra/cloudflare.json must let exactly that path through without a sign-in.
+    // Cloudflare gives a policy its id when it is made: until then its application names it instead.
     interface AccessPolicy {
-      id: string;
+      id?: string;
+      name: string;
       decision: string;
       include: unknown;
     }
@@ -121,9 +123,10 @@ describe("infra/amplify/amplify.jsonc", () => {
       const apps = access.applications.filter((app) => app.domain === domain);
       expect(apps, `infra/cloudflare.json's bypass application for ${domain}`).toHaveLength(1);
       expect(apps[0]?.policies).toHaveLength(1);
-      const policy = access.policies.find((candidate) => candidate.id === apps[0]?.policies[0]);
-      expect(policy?.decision).toBe("bypass");
-      expect(policy?.include).toEqual([{ everyone: {} }]);
+      const policies = access.policies.filter(({ id, name }) => (id ?? name) === apps[0]?.policies[0]);
+      expect(policies, `the policy of ${domain}`).toHaveLength(1);
+      expect(policies[0]?.decision).toBe("bypass");
+      expect(policies[0]?.include).toEqual([{ everyone: {} }]);
     }
     // The Roblox answer is the single path, never a prefix of it.
     const roblox = urls.find((url) => url.pathname === ROBLOX_PROFILE_PATH);
