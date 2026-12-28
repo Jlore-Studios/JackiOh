@@ -38,6 +38,8 @@ import MatchRoute, { matchTestid, promptHolderOf, withoutToken } from "./match.t
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { currentTitleFor } from "../net/head.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
+import { faceTestid } from "../profile/ProfileFace.tsx";
+import { rankMovesTestid } from "../rank/RankMoves.tsx";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { gifTestid } from "../replay/ShareGif.tsx";
 import { writeSettings } from "../settings/index.ts";
@@ -947,6 +949,15 @@ describe("the match screen in a player's words", () => {
   });
 });
 
+/** Every profile picture under `root`, in order: its picture, its frame, and the username right after it (R10039002). */
+function facesIn(root: Element | null): (string | null | undefined)[][] {
+  return [...(root?.querySelectorAll(`[data-testid="${faceTestid}"]`) ?? [])].map((face) => {
+    const next = face.nextElementSibling;
+    const name = next?.matches("bdi.username") === true ? next : next?.querySelector("bdi.username");
+    return [face.getAttribute("data-picture"), face.getAttribute("data-frame-worn"), name?.getAttribute("title")];
+  });
+}
+
 describe("the match screen's ranks (R604, R612)", () => {
   /** Profile ids as the server sends them: keys, never shown (R1436). */
   const P1_ID = "c0ffee00-1234-4abc-9def-0123456789ab";
@@ -1069,6 +1080,26 @@ describe("the match screen's ranks (R604, R612)", () => {
     });
     await act(async () => {});
     expect(screen.queryByTestId("match-ranks")).toBeNull();
+  });
+
+  it("R10039002 the match bar draws each seat's picture before its name on both lines, the default for a seat with none, held still", async () => {
+    const { p1, p2 } = ranksBody.seats;
+    stubFetch({ ...ranksBody, seats: { p1, p2: { ...p2, face: { picture: "picture-void", frame: "frame-prism" } } } });
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+
+    const banner = await screen.findByTestId("match-ranks");
+    for (const line of [".match-ranks__full", ".match-ranks__short"]) {
+      expect(facesIn(banner.querySelector(line)), line).toEqual([
+        ["picture-standard", "frame-plain", "Max#3"],
+        ["picture-void", "frame-prism", "שרה"],
+      ]);
+    }
+    // The art is its own chunk; a Mythic pair in the bar leaves the loop budget to the board.
+    await waitFor(() => {
+      expect(banner.querySelectorAll(".face-art")).toHaveLength(4);
+    });
+    for (const art of banner.querySelectorAll(".face-art")) expect(art).toHaveAttribute("data-loop-motion", "held");
   });
 
   function withStreaks(p1: number, p2: number, ranked = true): unknown {
@@ -1257,6 +1288,43 @@ describe("R2388000 a ranked match's result shows the rank it moved each seat to"
 
     expect(screen.queryByTestId("match-rank-move")).toBeNull();
     expect(reads()).toBe(2);
+  });
+
+  const face = { picture: "picture-void", frame: "frame-ink" };
+  /** What `facesIn` reads of the two seats when p1 wears `face` and p2 nothing. */
+  const facesRead = [
+    ["picture-void", "frame-ink", "Max#3"],
+    ["picture-standard", "frame-plain", "Rowan"],
+  ];
+
+  it("R10039002 a ranked result shows each player's picture on their move", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    stubReads([{ ...moved, seats: { ...moved.seats, p1: { ...moved.seats.p1, face } } }]);
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: finished });
+    await advance(0);
+
+    const overlay = within(screen.getByTestId("result-overlay"));
+    expect(overlay.getAllByTestId(rankMovesTestid.move).map((move) => facesIn(move))).toEqual(facesRead.map((read) => [read]));
+    expect(overlay.queryByTestId(rankMovesTestid.faces)).toBeNull();
+  });
+
+  it("R10039002 an unranked result shows both players and their pictures on one line, with no move", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    stubReads([{ ranked: false, seats: { ...before.seats, p1: { ...before.seats.p1, face } } }]);
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ view: finished });
+    await advance(0);
+
+    const overlay = within(screen.getByTestId("result-overlay"));
+    expect(facesIn(overlay.getByTestId(rankMovesTestid.faces))).toEqual(facesRead);
+    expect(overlay.queryByTestId(rankMovesTestid.move)).toBeNull();
   });
 
   it("R2388000 a ranked read whose record never comes stops after MATCH_RANKS_READ_ATTEMPTS reads", async () => {
