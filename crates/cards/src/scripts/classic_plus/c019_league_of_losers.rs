@@ -1,8 +1,12 @@
-//! C+ #19 League of Losers (SPEC §8.7 row 19, R411, R688, R1, R11, R47, R64).
+//! C+ #19 League of Losers (SPEC §8.7 row 19, R411, R688, R1, R11, R47, R64, R9663014, R767000).
 //! An occupied or Locked zone is skipped: occupancy fizzles in the engine; the Lock is this card's own
-//! override of R688, so the script skips a Locked lane itself.
+//! override of R688, so the script skips a Locked lane itself. Support Loser is River Loser one time in ten
+//! (R9663014, `swaps`), which no text says.
 
 use jackioh_engine::prelude::*;
+
+use crate::query::RIVER;
+use crate::river::summon_support_or_river;
 
 pub const ID: &str = "classicplus-019";
 
@@ -16,6 +20,7 @@ const FIVE_STACK: [&str; 5] = [
 ];
 
 const MID_LOSER: &str = "classicplus-019-3";
+const SUPPORT_LOSER: &str = "classicplus-019-4";
 
 /// R411: the Mid Loser summoned into `lane`, if there, has its Cry triggered.
 fn mid_loser_cry(lane: i32) -> Effect {
@@ -31,7 +36,8 @@ fn mid_loser_cry(lane: i32) -> Effect {
     })
 }
 
-fn league(radiant: bool) -> Script {
+/// `swaps`: R9663014's River Loser; off for replays from before it.
+pub(crate) fn league(radiant: bool, swaps: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             FIVE_STACK
@@ -40,6 +46,9 @@ fn league(radiant: bool) -> Script {
                 .flat_map(|(&def_id, lane): (&&str, i32)| {
                     if is_locked(&*ctx.state, ZoneRef { player: ctx.controller, row: Row::Units, lane }) {
                         return Vec::new();
+                    }
+                    if swaps && identity_of(def_id) == SUPPORT_LOSER {
+                        return vec![summon_support_or_river(def_id, RIVER.loser, lane, radiant)];
                     }
                     let summoned = summon(json_as(json!({ "defId": def_id, "lane": lane, "radiant": radiant })));
                     if identity_of(def_id) == MID_LOSER {
@@ -56,8 +65,8 @@ fn league(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: league(false),
-        radiant: league(true),
+        base: league(false, true),
+        radiant: league(true, true),
     }
 }
 
@@ -122,6 +131,28 @@ mod tests {
             .into_iter()
             .find(|card| card.def_id == HIT_JOB)
             .map_or_else(|| HIT_JOB.to_string(), |card| card.id)
+    }
+
+    /// Mid's zone taken, so no coin but River Loser's own could show.
+    fn swapped_for_river_loser(radiant_face: bool) {
+        const TRIES: usize = 400;
+        let mut swapped = 0;
+        for n in 0..TRIES {
+            let field = json!({ "field": [{ "def": BODY, "lane": 3 }] });
+            let mut s = league(field, radiant_face, Some(&format!("river-{n}")));
+            s.play(LEAGUE, json!({}));
+            let support = s.unit(P1, 4).expect("a Support Loser");
+            assert_eq!(support.radiant, radiant_face);
+            if support.def_id == RIVER.loser {
+                swapped += 1;
+                assert!(s.last_events_of("rolled").is_empty());
+                assert_eq!(s.card(support.id.as_str()).damage, 0);
+            } else {
+                assert_eq!(support.def_id, FIVE[3]);
+            }
+        }
+        // One in ten of 400: 40, give or take over three deviations.
+        assert!((20..=60).contains(&swapped), "{swapped}");
     }
 
     mod c_n19_league_of_losers {
@@ -207,7 +238,13 @@ mod tests {
                 );
                 let standing = standing.map(|unit| unit.id).unwrap_or_default();
                 s.expect_stats(&standing, json!({ "attack": 3, "health": 3 }));
-                assert_eq!(s.state().rng_cursor, cursor);
+                // R9663014's one draw, and no coin.
+                assert_eq!(s.state().rng_cursor, cursor + 1);
+            }
+
+            #[test]
+            fn r9663014_support_loser_is_sometimes_river_loser_silently_and_with_no_cry() {
+                swapped_for_river_loser(false);
             }
 
             #[test]
@@ -258,8 +295,15 @@ mod tests {
 
             #[test]
             fn summons_all_five_radiant() {
-                let mut s = league(json!({}), true, None);
-                s.play(LEAGUE, json!({}));
+                // A seed that leaves Support Loser as it is (R9663014).
+                let mut s = (0..)
+                    .map(|n| {
+                        let mut s = league(json!({}), true, Some(&format!("five-{n}")));
+                        s.play(LEAGUE, json!({}));
+                        s
+                    })
+                    .find(|s| s.unit_at(P1, 4).def_id != RIVER.loser)
+                    .expect("a seed");
                 assert_eq!(row(&s), row_ids(&FIVE.map(Some)));
                 for lane in 1..=5 {
                     assert_eq!(s.unit(P1, lane).map(|unit| unit.radiant), Some(true));
@@ -273,7 +317,13 @@ mod tests {
                 let mut s = league(json!({}), true, None);
                 let cursor = s.state().rng_cursor;
                 s.play(LEAGUE, json!({}));
-                assert_eq!(s.state().rng_cursor - cursor, 2);
+                // And R9663014's one draw.
+                assert_eq!(s.state().rng_cursor - cursor, 2 + 1);
+            }
+
+            #[test]
+            fn r9663014_support_loser_is_sometimes_river_loser_silently_and_with_no_cry() {
+                swapped_for_river_loser(true);
             }
         }
     }

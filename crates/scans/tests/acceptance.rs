@@ -615,6 +615,10 @@ const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
     ("classic_plus", &["spec/08-catalog/8.7-classic-plus.md"]),
     ("vainglorious", &["spec/08-catalog/8.16-vainglorious.md"]),
+    (
+        "vainglorious_plus",
+        &["spec/08-catalog/8.19-vainglorious-plus.md"],
+    ),
 ];
 
 /// Each set and the §8 subsections that hold its rows (`spec/08-catalog/8.<n>-*.md`).
@@ -632,6 +636,7 @@ const SECTION_8_SETS: &[(&str, &[u32])] = &[
     ("Stinkyscape++", &[15]),
     ("Vainglorious", &[16]),
     ("Puzzle Box", &[17]),
+    ("Vainglorious+", &[19]),
 ];
 
 /// A §8 row's Cost cell as `catalog.json`'s `cost` prints it: `2`, `X`, `2 embiggen 5`.
@@ -949,13 +954,17 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "stinkyscapeplus-123",
         ],
     ),
-    ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
+    (
+        "damage_rules.rs",
+        &["vainglorious-162", "vainglorious-194", "vaingloriousplus-022-3"],
+    ),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
     (
         "effects/firewall.rs",
         &["felinorsvshumans-160", "infiniteassault-152"],
     ),
     ("exile_aura.rs", &["stinkyscape-113", "vainglorious-080-6"]),
+    ("heroic.rs", &["vaingloriousplus-011"]),
     (
         "items.rs",
         &["vainglorious-028", "vainglorious-042", "vainglorious-061"],
@@ -7623,7 +7632,7 @@ const SET_BRIEFS: &[(&str, &[&str])] = &[
     ("felinors-vs-humans-set.md", &["FelinorsVsHumans"]),
     ("stinkyscape-plus-plus-set.md", &["StinkyscapePlusPlus"]),
     ("vainglorious-set.md", &["Vainglorious"]),
-    ("vainglorious-plus-set.md", &[]),
+    ("vainglorious-plus-set.md", &["VaingloriousPlus"]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
@@ -11794,6 +11803,7 @@ const RECORD_READS: &[&str] = &[
     "last_spell_played",
     "last_played_rank",
     "mana_discounted_this_game",
+    "different_costs_played",
     "books_played",
     "subdued_count",
     "launch_count",

@@ -943,6 +943,43 @@ pub fn place_beneath_top(state: &mut GameState, instance: &mut CardInstance, slo
     true
 }
 
+/// R9663035: move a card to the top or the bottom of the pile it lies in, wherever it lies there; the card a
+/// move uncovers is stamped (R1829000). Nothing for a card alone in its zone, or in one carrying a Unit (R446).
+pub fn move_in_pile(state: &mut GameState, instance_id: &str, to_top: bool) -> bool {
+    let Some(slot) = find_instance(state, instance_id).and_then(|card| slot_of(state, card)) else {
+        return false;
+    };
+    if carried_at(state, slot).is_some() {
+        return false;
+    }
+    let mut pile = zone_contents(state, slot);
+    let (Some(from), Some(index)) = (
+        pile.iter().position(|card| card.id == instance_id),
+        lane_index(slot.lane),
+    ) else {
+        return false;
+    };
+    let to = if to_top { 0 } else { pile.len() - 1 };
+    if from == to {
+        return false;
+    }
+    let old_top = pile[0].id.clone();
+    let moved = pile.remove(from);
+    pile.insert(to, moved);
+    let new_top = pile[0].id.clone();
+    let side = &mut state.players[slot.player];
+    if slot.row == Row::Units {
+        side.units[index] = Some(pile);
+    } else {
+        side.backrow[index] = Some(pile.remove(0));
+        set_beneath(side, slot.lane, pile);
+    }
+    if new_top != old_top {
+        stamp_uncovered(state, &new_top);
+    }
+    true
+}
+
 /// R227: does a card set in this row land face-down? A backrow Trap or Field Trap does (§3.2, R33), not a
 /// Field Spell or standing Unit (R1081000).
 pub fn lands_face_down(state: &GameState, instance: &CardInstance, row: Row) -> bool {

@@ -38,6 +38,9 @@ const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 /// Vainglorious: #212 Boosting Session shows both last ranks (R9131004).
 const VAINGLORIOUS_PREVIEWED: [&str; 1] = ["vainglorious-212"];
 
+/// Vainglorious+: #14 J-lease shows the different Costs played (R9663070), proved in its own file.
+const VAINGLORIOUS_PLUS_PREVIEWED: [&str; 1] = ["vaingloriousplus-014"];
+
 /// Classic+ #1–#39 that declare one (R280), proved in their test files.
 const SNAKE: &str = "classicplus-003";
 const FROZEN_WASTES: &str = "classicplus-012-6";
@@ -61,7 +64,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 100] = [
+const REMEMBERED: [&str; 101] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -169,6 +172,7 @@ const REMEMBERED: [&str; 100] = [
     "vainglorious-200",
     "vainglorious-213",
     "stinkyscapeplus-084",
+    "vaingloriousplus-011",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
 const LIVE_COUNTS: [&str; 74] = [
@@ -422,6 +426,7 @@ mod r280_the_core_cards_that_declare_preview {
             .chain(CLASSIC_PLUS_C_PREVIEWED.iter())
             .chain(NEW_SET_PREVIEWED.iter())
             .chain(VAINGLORIOUS_PREVIEWED.iter())
+            .chain(VAINGLORIOUS_PLUS_PREVIEWED.iter())
             .chain(MEDITATIVE_PREVIEWED.iter())
             .chain(AUDITS.iter())
             .chain(REMEMBERED.iter())

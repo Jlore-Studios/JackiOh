@@ -365,6 +365,7 @@ fn r3114000_each_shipped_set_s_offset_is_its_catalog_place_in_thousands() {
             "Felinors vs Humans": 8000,
             "Stinkyscape++": 9000,
             "Vainglorious": 10000,
+            "Vainglorious+": 11000,
         })
     );
     for set in [SetName::Boss, SetName::BossX] {
@@ -416,6 +417,11 @@ fn r8144000_the_vainglorious_set_is_exported_at_10000_since_it_shipped() {
         Some(&json!(10000)),
         "a shipped set is in a deck"
     );
+}
+
+#[test]
+fn r9663000_the_vainglorious_plus_set_is_exported_at_11000() {
+    assert_eq!(c::catalog_number_set_offset(SetName::VaingloriousPlus), Some(11000));
 }
 
 fn exported(name: &str) -> Value {

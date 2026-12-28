@@ -121,6 +121,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   puzzlebox: 0xf3b5d2e9,
   // R9249052: so no Battlegrounds card with a picture of its own repeats another card's.
   battlegrounds: 0x5bd1e995,
+  // R503: so no Vainglorious+ card repeats another card's picture.
+  vaingloriousplus: 0x165667b1,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the
@@ -227,6 +229,14 @@ const VAINGLORIOUS_REDRAWS: Readonly<Record<string, number>> = {
   "vainglorious-202": 1,
   "vainglorious-215-6": 3,
   "vainglorious-218": 2,
+};
+/** R503: the Vainglorious+ cards' redraws, found as the Felinors vs Humans table's are. */
+const VAINGLORIOUS_PLUS_REDRAWS: Readonly<Record<string, number>> = {
+  "vaingloriousplus-001": 2,
+  "vaingloriousplus-011": 1,
+  "vaingloriousplus-014": 1,
+  "vaingloriousplus-015": 1,
+  "vaingloriousplus-019": 2,
 };
 /** R503, R9249052: the Battlegrounds cards' redraws, found as the Felinors vs Humans table's are. */
 const BATTLEGROUNDS_REDRAWS: Readonly<Record<string, number>> = {
@@ -1759,11 +1769,13 @@ export function varietySalt(defId: string): number {
         ? STINKYSCAPE_PLUS_PLUS_REDRAWS
         : Object.hasOwn(VAINGLORIOUS_REDRAWS, defId)
           ? VAINGLORIOUS_REDRAWS
-          : Object.hasOwn(BATTLEGROUNDS_REDRAWS, defId)
-            ? BATTLEGROUNDS_REDRAWS
-            : Object.hasOwn(PUZZLE_BOX_REDRAWS, defId)
-              ? PUZZLE_BOX_REDRAWS
-              : INFINITE_ASSAULT_REDRAWS;
+          : Object.hasOwn(VAINGLORIOUS_PLUS_REDRAWS, defId)
+            ? VAINGLORIOUS_PLUS_REDRAWS
+            : Object.hasOwn(BATTLEGROUNDS_REDRAWS, defId)
+              ? BATTLEGROUNDS_REDRAWS
+              : Object.hasOwn(PUZZLE_BOX_REDRAWS, defId)
+                ? PUZZLE_BOX_REDRAWS
+                : INFINITE_ASSAULT_REDRAWS;
   const redraws = Object.hasOwn(table, defId) ? (table[defId] ?? 0) : 0;
   return redraws === 0 ? salt : (salt + Math.imul(redraws, REDRAW_STEP)) >>> 0;
 }

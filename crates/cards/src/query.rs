@@ -134,6 +134,7 @@ pub const DISCIPLE_OF: &[(&str, &str)] = &[
     ("vainglorious-069", "vainglorious-097"),
     ("vainglorious-106", "vainglorious-107"),
     ("vainglorious-177", "vainglorious-178"),
+    ("vaingloriousplus-011", "vaingloriousplus-012"),
     ("vainglorious-096-1", "vainglorious-096-2"),
 ];
 
@@ -342,10 +343,31 @@ pub const ROLL_LOCKS: [RollLock; 5] = [
     },
 ];
 
+/// R9663013 (VG+ #4): Roll Lock: River, the sixth, of no lane: its six are Roll Lock cards, and it joins no
+/// perfect team (#168).
+pub const RIVER: RollLock = RollLock {
+    id: "vaingloriousplus-004", // Roll Lock: River
+    lane: "River",
+    loser: "vaingloriousplus-004-1",        // River Loser
+    mobile_loser: "vaingloriousplus-004-2", // River Mobile Loser
+    units: [
+        "vaingloriousplus-003", // Skye
+        "vaingloriousplus-005", // Mr. Vamos
+        "vaingloriousplus-007", // Clove
+        "vaingloriousplus-011", // Jafka
+        "vaingloriousplus-001", // Ozo
+        "vaingloriousplus-008", // Brim Stoner
+    ],
+};
+
+/// R9663013: every Roll Lock, the five lanes' then River.
+pub fn every_roll_lock() -> impl Iterator<Item = &'static RollLock> {
+    ROLL_LOCKS.iter().chain(std::iter::once(&RIVER))
+}
+
 /// R7779000: the Roll Lock whose Spell is `id`.
 pub fn roll_lock(id: &str) -> &'static RollLock {
-    ROLL_LOCKS
-        .iter()
+    every_roll_lock()
         .find(|lock| lock.id == id)
         .unwrap_or_else(|| panic!("{id} is no Roll Lock (R7779000)"))
 }
@@ -361,12 +383,11 @@ pub fn roll_lock_units(lock: &RollLock) -> CardQuery {
     }
 }
 
-/// R7779000 (#173, #174): "a Roll Lock Unit", any of the five Roll Locks' thirty, one draw over them all.
+/// R7779000 (#173, #174): "a Roll Lock Unit", any Roll Lock's (R9663013), one draw over them all.
 pub fn every_roll_lock_unit() -> CardQuery {
     CardQuery {
         def_id: Some(OneOrMany::Many(
-            ROLL_LOCKS
-                .iter()
+            every_roll_lock()
                 .flat_map(|lock| lock.units.iter().map(|id| id.to_string()))
                 .collect(),
         )),
@@ -767,11 +788,10 @@ pub const POOLS: &[NamedPool] = &[
     },
     NamedPool {
         name: "roll-lock-units",
-        rule: "Each Roll Lock's Units (R7779000): the six Vainglorious Units its text lists, named card by card, Top to Bot; \"a Roll Lock Unit\" is any of the thirty.",
+        rule: "Each Roll Lock's Units (R7779000): the six Units its text lists, named card by card, Top to Bot, then River (R9663013); \"a Roll Lock Unit\" is any of the thirty-six.",
         call: "roll_lock_units",
         parts: || {
-            ROLL_LOCKS
-                .iter()
+            every_roll_lock()
                 .map(|lock| (lock.lane, query(&roll_lock_units(lock))))
                 .collect()
         },

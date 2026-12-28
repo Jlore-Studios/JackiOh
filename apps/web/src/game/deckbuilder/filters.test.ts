@@ -874,7 +874,7 @@ describe("the set chips (R380: one format, every set)", () => {
   const setOf = (id: string): string | undefined => CORE_CATALOG[id]?.set;
 
   it("offers one chip per shipped set, Classic+ with a testid of its own", () => {
-    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"]);
+    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious", "Vainglorious+"]);
     expect(FILTER_SETS.map(filterSetId)).toEqual([
       "db-filter-set-core",
       "db-filter-set-classic",
@@ -887,6 +887,7 @@ describe("the set chips (R380: one format, every set)", () => {
       "db-filter-set-felinors-vs-humans",
       "db-filter-set-stinkyscape-plus-plus",
       "db-filter-set-vainglorious",
+      "db-filter-set-vainglorious-plus",
     ]);
   });
 
@@ -926,6 +927,9 @@ describe("the set chips (R380: one format, every set)", () => {
     // Re-pinned for the Vainglorious release (#8144, R8144000): its 219 cards join the pool; its 47 tokens never do.
     expect(pool(["Vainglorious"])).toHaveLength(deckableIn(["Vainglorious"]));
     expect(new Set(pool(["Vainglorious"]).map(setOf))).toEqual(new Set(["Vainglorious"]));
+    // Re-pinned for the Vainglorious+ release (#9663): its 22 cards join the pool; its 8 tokens never do.
+    expect(pool(["Vainglorious+"])).toHaveLength(deckableIn(["Vainglorious+"]));
+    expect(new Set(pool(["Vainglorious+"]).map(setOf))).toEqual(new Set(["Vainglorious+"]));
     expect(pool([])).toHaveLength(
       deckableIn([
         "Core",
@@ -939,6 +943,7 @@ describe("the set chips (R380: one format, every set)", () => {
         "Felinors vs Humans",
         "Stinkyscape++",
         "Vainglorious",
+        "Vainglorious+",
       ]),
     );
   });

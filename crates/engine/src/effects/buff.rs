@@ -275,6 +275,13 @@ fn grant_keyword_on(ctx: &mut EffectContext<'_>, args: &GrantKeywordArgs, refuse
     land_grant(ctx, &mut instance, &args.keyword, true);
 }
 
+/// A keyword given to a card already returned to a hand by the same effect list.
+pub(crate) fn grant_in_hand(ctx: &mut EffectContext<'_>, id: &str, keyword: &Keyword) {
+    if let Some(mut held) = find_instance(ctx.sink.state, id).cloned() {
+        land_grant(ctx, &mut held, keyword, true);
+    }
+}
+
 /// `grantKeywords`' argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

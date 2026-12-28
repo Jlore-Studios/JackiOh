@@ -6,7 +6,7 @@ use crate::config::{HALF_HOLD_DIVISOR, NEAR_ATTACK_LANES};
 use crate::damage::{DamageFlags, acting_texts_of, acting_texts_with};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
-use crate::wire::{KeywordKind, PlayerId, Zone, opponent_of};
+use crate::wire::{GameEvent, KeywordKind, PlayerId, Zone, opponent_of};
 
 /// R7772000; R78 clears it.
 const HALF_HELD_KEY: &str = "@halfHeld";
@@ -61,6 +61,61 @@ pub(crate) fn spend_half_hold(sink: &mut EngineSink<'_>, unit_id: &str) {
             crate::resources::add_market_credits(sink, controller, credits);
         }
     }
+}
+
+/// R9663010: the declared multiple of a `takesFriendlyDamage` card.
+const FRIENDLY_DAMAGE_MULTIPLE_PARAM: &str = "multiple";
+
+/// R9663010, §4.4 step 4: the first card in board order (R68) that takes the damage `unit` would take: never
+/// `unit` itself, nor one killed and not yet collected (R42).
+pub fn friendly_damage_taker<'a>(state: &'a GameState, unit: &CardInstance) -> Option<&'a CardInstance> {
+    acting_texts_with(
+        state,
+        unit.controller,
+        crate::texts::Feature::takes_friendly_damage,
+    )
+    .into_iter()
+    .find(|card| {
+        card.id != unit.id
+            && crate::scripts::flags_of(state, card)
+                .takes_friendly_damage
+                .is_some()
+            && !crate::damage::already_killed(state, card)
+    })
+}
+
+/// R9663010: `taker_id` gains its multiple of the `prevented` damage as Attack and Health, for good (§10.4
+/// layer 4).
+pub(crate) fn gain_prevented(sink: &mut EngineSink<'_>, taker_id: &str, prevented: i32) {
+    let Some(taker) = find_instance(sink.state, taker_id) else {
+        return;
+    };
+    let Some(times) = crate::scripts::flags_of(sink.state, taker).takes_friendly_damage else {
+        return;
+    };
+    let times = crate::params::declared_or(sink.state, taker, FRIENDLY_DAMAGE_MULTIPLE_PARAM, times);
+    let gain = prevented.saturating_mul(times.max(0));
+    if gain <= 0 {
+        return;
+    }
+    // Its own ability's gain, not the hitting card's (R8517000).
+    #[cfg(feature = "testkit")]
+    let judge = taker.clone();
+    let frame = crate::causes::open_card(sink, Some(taker_id.to_string()), None);
+    #[cfg(feature = "testkit")]
+    let run_from = crate::testkit::seams::open_span(sink);
+    if let Some(live) = find_instance_mut(sink.state, taker_id) {
+        live.buffs.attack = live.buffs.attack.saturating_add(gain);
+        live.buffs.health = live.buffs.health.saturating_add(gain);
+    }
+    sink.events.push(GameEvent::Buffed {
+        instance_id: taker_id.to_string(),
+        attack: gain,
+        health: gain,
+    });
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_source_span(sink, run_from, Some(&judge));
+    crate::causes::close(sink, frame);
 }
 
 /// R7772001, R9131017: another friendly Unit stands in one of its lanes.

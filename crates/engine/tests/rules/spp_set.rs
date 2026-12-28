@@ -81,32 +81,33 @@ mod r5680000_r5677000_the_set_held_then_shipped {
     fn r5680000_its_row_comes_just_before_vainglorious_and_after_felinors_vs_humans() {
         let rows: Vec<SetName> = SET_TABLE.iter().map(|row| row.set).collect();
         assert_eq!(
-            rows[rows.len() - 4..],
+            rows[rows.len() - 5..],
             [
                 SPP,
                 SetName::Vainglorious,
                 SetName::PuzzleBox,
-                SetName::Battlegrounds
+                SetName::Battlegrounds,
+                SetName::VaingloriousPlus
             ]
         );
         let at = |set: SetName| CATALOG_SETS.iter().position(|listed| *listed == set);
         assert_eq!(at(SPP), at(SetName::FelinorsVsHumans).map(|place| place + 1));
         assert_eq!(
-            CATALOG_SETS[CATALOG_SETS.len() - 2..],
-            [SPP, SetName::Vainglorious]
+            CATALOG_SETS[CATALOG_SETS.len() - 3..],
+            [SPP, SetName::Vainglorious, SetName::VaingloriousPlus]
         );
     }
 
     /// It was the newest set (R1371) until Vainglorious shipped after it (#8144, R8144000).
     #[test]
-    fn r5677000_it_ships_open_just_before_the_newest_set() {
+    fn r5677000_it_ships_open_two_before_the_newest_set() {
         assert!(set_ships(SPP));
-        assert_eq!(SHIPPED_SETS.iter().rev().nth(1), Some(&SPP));
+        assert_eq!(SHIPPED_SETS.iter().rev().nth(2), Some(&SPP));
         assert!(set_is_open(SPP));
-        assert_eq!(newest_shipped_set(), SetName::Vainglorious);
+        assert_eq!(newest_shipped_set(), SetName::VaingloriousPlus);
         assert_eq!(LeanPick::parse(SPP_NAME), Some(LeanPick::Set(SPP)));
         assert!(LeanPick::choices().contains(&LeanPick::Set(SPP)));
-        assert_eq!(LeanPick::Newest.resolve(), SetName::Vainglorious);
+        assert_eq!(LeanPick::Newest.resolve(), SetName::VaingloriousPlus);
     }
 
     #[test]
@@ -183,7 +184,7 @@ mod r5680000_r5677000_the_set_held_then_shipped {
         {
             let _preview = preview_sets(&[SPP, SetName::Boss]);
             assert!(set_is_open(SPP));
-            assert_eq!(newest_shipped_set(), SetName::Vainglorious);
+            assert_eq!(newest_shipped_set(), SetName::VaingloriousPlus);
             assert_eq!(of_the_set(&pool_ids(json!({}))), vec![SPP_CARD.to_string()]);
         }
         assert!(set_is_open(SPP));

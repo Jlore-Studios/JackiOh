@@ -171,6 +171,8 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   "core-082": trialSets(),
   // #98 Heroic Power's Cry (R3134002): the powers offered, by their stored names (R103).
   "core-098": heroicPowers(false),
+  // VG+ #14 J-lease V-Vain EX-plorer (R9663071): the crafted Field Spell's Cost by its name, then its effects at (1)/(3)/(5).
+  "vaingloriousplus-014": craftedFieldSpell(),
   // M #20 Aestheticize the Game: the thresholds are the card's, so the detail names none.
   "meditative-020": {
     health: { label: "Health", detail: "For the rest of the game, you also win while your hero has enough Health." },
@@ -365,6 +367,13 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     discord: { label: "Discord", detail: "Gain “Activate: Cast a Discord Note.”" },
     powerBallad: { label: "Power Ballad", detail: "Gain “Activate: Spend your last 3 Notes on the song their mix plays.”" },
   },
+  // VG+ #11 Jafka: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
+  "vaingloriousplus-011": {
+    mercyIsNotForgiveness: { label: "Mercy Is Not Forgiveness", detail: "Toxic {toxic} all enemies." },
+    caressingMoonlight: { label: "Caressing Moonlight", detail: "Deal {damage} damage with Cleave to a Unit." },
+    twilightTrill: { label: "Twilight Trill", detail: "Trigger your opponent's Toxic {times|time|times}." },
+    gentleButCruel: { label: "Gentle but Cruel", detail: "After another friendly Unit attacks, this attacks its target {attacks|time|times}." },
+  },
   // VG #69 Yates: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-069": {
     devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn, each attack dealing {percent}% more than the last. Attacking a hero ends its attacks this turn.”" },
@@ -430,6 +439,30 @@ function trialSets(): Record<string, ModeText> {
   return Object.fromEntries(
     SHIPPED_SETS.map((set) => [set, { label: set, detail: `Then Discover a number in the ${set} set, and add the Radiant card with that number to your hand.` }]),
   );
+}
+
+/**
+ * VG+ #14 J-lease V-Vain EX-plorer's craft (R9663071): the three Field Spells by name, then the effects, each told
+ * at (1), (3) and (5), as one option is offered whatever Cost was chosen.
+ */
+function craftedFieldSpell(): Record<string, ModeText> {
+  const options: readonly [string, string][] = [
+    ["The River", "Craft a Field Spell that costs (1)."],
+    ["Base Walls", "Craft a Field Spell that costs (3)."],
+    ["The Fountain", "Craft a Field Spell that costs (5)."],
+    ["Bursting Geyser", "Deal 2/4/6 damage to all enemies."],
+    ["Lava Stream", "Your hero gains 2/4/6 Armor."],
+    ["Nesting Grounds", "Summon a Rush Token / 2 Rush Tokens / a full board of Rush Tokens."],
+    ["Radiant Crystals", "Summon a 1/1 copy / a copy / a Radiant copy of a friendly Unit."],
+    ["Runic Inscriptions", "Discover a Spell, (1) less / a Spell, (3) less / a Radiant Spell, (3) less."],
+    ["Shining Moonlight", "Summon a random Common / Rare / Epic Crystal Item."],
+    ["Snapping Plants", "Give your Units +2/4/6 Attack."],
+    ["Edge of the World", "Add a random Terminus card to your hand / Discover one / Discover one that costs (0)."],
+    ["Unending Stampede", "Recruit a Unit / your most expensive Unit / your 3 most expensive Units."],
+    ["Treasure Trove", "Gain 2/3/4 Jade and 50/100/150 Credits."],
+    ["Mysterious Portal", "Steal 1/2/3 random cards from each of your opponent's hand, deck and graveyard into your own."],
+  ];
+  return Object.fromEntries(options.map(([name, detail]) => [name, { label: name, detail }]));
 }
 
 /**

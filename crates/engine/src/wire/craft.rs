@@ -5,10 +5,12 @@
 //! `Option`s skipped), so it survives a paused state's JSON round trip (§10.6, R113) and names the definition
 //! it compiles to (R882). Meditative+ adds the potion frame (M+ #16, #16.1), which the recipe carries
 //! (`frame`), and Scratch Pad's canvas (M+ #26), which only the prompt carries (`CraftMode::Scratch`):
-//! R1182000 to R1182002. Vainglorious #95 Craft an Item crafts an Item of a kind (`item`), R7768004.
+//! R1182000 to R1182002. Vainglorious #95 Craft an Item crafts an Item of a kind (`item`), R7768004; Vainglorious+
+//! #14 a Field Spell of two chosen effects (`field`), R9663071.
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::FIELD_CRAFT_EFFECTS;
 use crate::wire::catalog_types::{CardDef, CardType, KeywordKind, Tag};
 use crate::wire::string_union;
 
@@ -45,6 +47,37 @@ impl CraftItemKind {
             CraftItemKind::Power => "Power",
             CraftItemKind::Defense => "Defense",
         }
+    }
+}
+
+string_union! {
+    /// R9663071 (VG+ #14 J-lease V-Vain EX-plorer): an effect a crafted Field Spell may hold, each an Activate
+    /// sized by the card's Cost (`subsystems::field_craft`); the last four are the Radiant face's.
+    pub enum CraftFieldOption {
+        BurstingGeyser = "Bursting Geyser",
+        LavaStream = "Lava Stream",
+        NestingGrounds = "Nesting Grounds",
+        RadiantCrystals = "Radiant Crystals",
+        RunicInscriptions = "Runic Inscriptions",
+        ShiningMoonlight = "Shining Moonlight",
+        SnappingPlants = "Snapping Plants",
+        EdgeOfTheWorld = "Edge of the World",
+        UnendingStampede = "Unending Stampede",
+        TreasureTrove = "Treasure Trove",
+        MysteriousPortal = "Mysterious Portal",
+    }
+}
+
+impl CraftFieldOption {
+    /// R9663071: one of the "secret extra options" only the Radiant face offers.
+    pub fn is_secret(self) -> bool {
+        matches!(
+            self,
+            CraftFieldOption::EdgeOfTheWorld
+                | CraftFieldOption::UnendingStampede
+                | CraftFieldOption::TreasureTrove
+                | CraftFieldOption::MysteriousPortal
+        )
     }
 }
 
@@ -215,6 +248,11 @@ pub struct CraftRecipe {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub item: Option<CraftItemKind>,
+    /// R9663071: the two effects of VG+ #14's crafted Field Spell, in the order picked; absent on every other
+    /// recipe, so their JSON, digest and id are unchanged (R882).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub field: Option<[CraftFieldOption; FIELD_CRAFT_EFFECTS]>,
 }
 
 impl CraftRecipe {

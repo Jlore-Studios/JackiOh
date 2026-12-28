@@ -482,12 +482,33 @@ const PROPER_NAMES = [
   "Shadow Tendrils",
   "Royal Amnesty",
   "Wicked Escapade",
+  "Mercy Is Not Forgiveness",
+  "Caressing Moonlight",
+  "Twilight Trill",
+  "Gentle but Cruel",
   // The Puzzle Hall of Fame's first card back (R8366003).
   "Proof by Construction",
   // The Vainglorious Quests' stages that no card is named after (VG #96, VG #200), as the inspect panel names them (R9022000).
   "The First Trial",
   "The Second Trial",
   "The Last Trial",
+  // The Coin, by its short name on VG+ #21 Go Big or Go Home's first prize.
+  "a Coin",
+  // VG+ #14 J-lease V-Vain EX-plorer's crafted Field Spells and their effects (R9663071), as its choices name them.
+  "The River",
+  "Base Walls",
+  "The Fountain",
+  "Bursting Geyser",
+  "Lava Stream",
+  "Nesting Grounds",
+  "Radiant Crystals",
+  "Runic Inscriptions",
+  "Shining Moonlight",
+  "Snapping Plants",
+  "Edge of the World",
+  "Unending Stampede",
+  "Treasure Trove",
+  "Mysterious Portal",
   "Arcane Dust",
 ];
 const ASSAULT_NAMES = ((content) => [

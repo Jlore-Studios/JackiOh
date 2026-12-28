@@ -8,6 +8,7 @@
 //! rule 4) makes the history an argument; versions are never ordered (R105).
 
 use std::borrow::Cow;
+use std::cell::OnceCell;
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -465,18 +466,18 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
     let live_games = |version: &str| live.get(version).copied().unwrap_or(0);
     let part =
         |version: &str, source: GameSource| part_of(totals, version, source, query.live_pilot, query.mode);
-    let mut parts: IndexMap<(String, GameSource), Part> = IndexMap::new();
-    for step in &history[..=at] {
-        for source in [GameSource::Live, GameSource::Dev] {
-            parts.insert((step.version.clone(), source), part(&step.version, source));
-        }
-    }
+    // R8053000: each part made as a window first counts it, so a live window holds no development figures.
+    let parts: IndexMap<(String, GameSource), OnceCell<Part>> = history[..=at]
+        .iter()
+        .flat_map(|step| [GameSource::Live, GameSource::Dev].map(|source| (step.version.clone(), source)))
+        .map(|key| (key, OnceCell::new()))
+        .collect();
     let counted_parts = |window: &CardWindow| {
         let mut chosen: Vec<&Part> = Vec::new();
         for version in &window.counted {
             for source in window.sources() {
-                if let Some(part) = parts.get(&(version.clone(), *source)) {
-                    chosen.push(part);
+                if let Some(cell) = parts.get(&(version.clone(), *source)) {
+                    chosen.push(cell.get_or_init(|| part(version, *source)));
                 }
             }
         }
@@ -488,9 +489,12 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
         (games + part.games, decks + part.decks)
     });
 
-    let mut ids: Vec<&str> = parts
-        .values()
-        .flat_map(|part| part.cards.keys().map(String::as_str))
+    // Every card any of them holds; one with no figure in its window gets no row.
+    let mut ids: Vec<&str> = totals
+        .cards
+        .iter()
+        .filter(|(key, _)| parts.contains_key(&(key.patch.clone(), key.source)))
+        .flat_map(|(_, cards)| cards.keys().map(String::as_str))
         .collect();
     ids.sort_unstable();
     ids.dedup();
@@ -498,7 +502,7 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
     let mut windows: IndexMap<&str, CardWindow> = IndexMap::new();
     let mut shown: IndexMap<&str, CardWindow> = IndexMap::new();
     let mut cards: Vec<WindowedCard> = Vec::new();
-    for id in ids {
+    for &id in &ids {
         let family = card_family(id);
         let own = windows
             .entry(family)
@@ -533,14 +537,8 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
         }
     }
     // R2089000: the Created cards, likewise.
-    let mut ids: Vec<&str> = parts
-        .values()
-        .flat_map(|part| part.created.keys().map(String::as_str))
-        .collect();
-    ids.sort_unstable();
-    ids.dedup();
     let mut created: Vec<WindowedCreated> = Vec::new();
-    for id in ids {
+    for &id in &ids {
         let family = card_family(id);
         let own = windows
             .entry(family)
@@ -567,12 +565,6 @@ pub fn windowed_card_stats(totals: &StatsTotals, query: &WindowQuery) -> Windowe
         }
     }
     // R4676000: each card's choices, likewise.
-    let mut ids: Vec<&str> = parts
-        .values()
-        .flat_map(|part| part.choices.keys().map(String::as_str))
-        .collect();
-    ids.sort_unstable();
-    ids.dedup();
     let mut choices: IndexMap<String, CardChoices> = IndexMap::new();
     for id in ids {
         let family = card_family(id);

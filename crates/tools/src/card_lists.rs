@@ -549,6 +549,7 @@ pub(crate) mod tests {
                     "stinkyscapeplus-018",
                     // R5677000: S++ #42 5 Year Plan's Year 4 fuse, since the set ships.
                     "stinkyscapeplusplus-042",
+                    "vaingloriousplus-015",
                 ]
                 .map(String::from)
             )

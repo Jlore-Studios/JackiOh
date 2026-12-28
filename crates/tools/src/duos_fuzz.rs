@@ -3201,7 +3201,11 @@ mod tests {
                 && state.duels[action.seat.duel()]
                     .pending
                     .as_ref()
-                    .is_some_and(|pending| pending.kind != jackioh_engine::PromptKind::Mulligan)
+                    .is_some_and(|pending| {
+                        pending.kind != jackioh_engine::PromptKind::Mulligan
+                            // So the wrong-seat probe is still refused.
+                            && pending.player_id == action.seat.player()
+                    })
             {
                 return DuosReduceResult {
                     state: state.clone(),

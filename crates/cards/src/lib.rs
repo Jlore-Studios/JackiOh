@@ -79,6 +79,9 @@ pub(crate) mod disciples;
 /// R767000: the Disciple scripts before issue #9652.
 mod before_9652;
 
+/// The hidden swaps for Roll Lock: River's cards (R9663014).
+pub(crate) mod river;
+
 mod history;
 
 /// R5268000: the shipped snapshots folded from `patches/deltas/`, for tests.

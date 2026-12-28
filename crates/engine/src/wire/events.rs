@@ -1366,7 +1366,8 @@ pub enum GameEvent {
         landed: String,
         outcomes: Vec<ChanceOutcome>,
     },
-    /// R5865990: a field pile stepped whole to another lane of its own row.
+    /// R5865990: a field pile stepped whole to another lane of its own row, or (R9663012) from its backrow to
+    /// `to_lane` of its unit row, `row` the one it stands in now.
     UnitMoved {
         instance_id: String,
         player: PlayerId,

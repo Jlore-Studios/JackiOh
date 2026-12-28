@@ -299,6 +299,10 @@ pub struct TimedBuff {
     pub attack: i32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<Keyword>,
+    /// R9663032: it holds through that turn of `player`'s as well, to its end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(type = "true", optional))]
+    pub through: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
@@ -1994,6 +1998,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub launches: Option<i32>,
+    /// R9663050: `heroic::hits_dealt`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hits_dealt: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2727,6 +2735,11 @@ pub struct GameLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_discounted: Option<i32>,
+    /// R9663070: the different Costs (R213's) this player has paid for plays, as first paid; kept only in a game
+    /// with a `reads_played_costs` card (R767000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub played_costs: Option<Vec<i32>>,
     /// R7780006: kept by a `reads_play_before` play alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -2824,6 +2837,7 @@ pub fn create_player_state() -> PlayerState {
         unlucky: None,
         subdued: None,
         launches: None,
+        hits_dealt: None,
     }
 }
 
