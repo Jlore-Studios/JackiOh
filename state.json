@@ -45852,6 +45852,8 @@
       }
     },
     "9998": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T15:05:15Z",
@@ -45865,8 +45867,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; cat .bot-notes.md | tail -15; sed -n 1,20p crates/run/src/battlegrounds/bot_tests.rs; grep -n \\\"matched\\\\|fn bare\\\\|fn plays\\\" -A12 crates/run/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; python3 - <<'E'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; sed -n 750,768p crates/run/src/battlegrounds/bot/worth.rs\\npython3 - <<'E'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s\u2026\n- said: My own edit dropped the shared test helpers, so I'm putting them back. I'm also starting the simulator's release build in parallel.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; python3 - <<'E'\\np='crates/run/src/battlegrounds/shop_tests.rs'\\ns=open(p).read()\\ns=s.replace('''const RICH: i32 = 100;\\n''','''const RICH: i3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -4; until grep -q \\\"Finished\\\\|^error\\\\|could not\\\" /tmp/rel.log; do sleep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; B=crates/run/src/battlegrounds; cp $B/rules.rs /tmp/r.rs; cp $B/bot/worth.rs /tmp/w.rs\\nsed -i 's/card.id == id \\\\&\\\\& !card.radiant)/card.id =\u2026\n- said: Both new tests fail against the old code, so they prove the change. Next, the remaining gates run side by side.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; echo \\\"- run tests, sims, mutation checks green; now web tests, clippy, tools target test\\\" >> .bot-notes.md\\ncargo fmt --check && echo fmt ok\\\u2026\n- said: The web tests pass and the e2e seed still suits. Clippy was killed for lack of memory because I ran it beside the WebAssembly build, so I'm rerunning it alone.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; cargo clippy --workspace --all-targets -j 3 -- -D warnings 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9942; cargo test --release -p jackioh-tools --bin jackioh battlegrounds 2>&1 | grep \\\"^test \\\\|error\\\\|no bin\\\" | tail -20; git status --short\", \"tim\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every Battlegrounds Unit of the same name fuses into a Radiant copy, and Duplicating Felinors is Tier 2\"} --> Created Units, summoned tokens included, now count toward a Radiant copy like any other copy, and Duplicating Felinors is Tier 2. Part of #9940\u2026"
       },
       "issue": 9942,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T16:34:42Z",
         "from_run": "52321886098",
         "gates": [
           {
@@ -45991,7 +45996,14 @@
         "source": "build",
         "until": "2026-12-28T17:02:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-28T16:32:05Z",
+      "run_id": "pending:187d98ad-1798475640",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T16:34:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46005,9 +46017,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T16:28:20Z",
+    "at": "2026-12-28T16:34:42Z",
     "url": "",
-    "what": "review #9996 on claude-8"
+    "what": "review #9998 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T16:11:09Z",
