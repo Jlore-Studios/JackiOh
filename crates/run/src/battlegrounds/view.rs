@@ -409,6 +409,44 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
     }
 }
 
+/// Which way a spectator goes through the living seats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgWatchTurn {
+    Next,
+    Previous,
+}
+
+/// The living seat `seat` watches once it is out (R9939000), none while it plays or once the game is over. `now` is
+/// the one it watched, kept while it lives unless `turn` moves on from it. The order is the seats', round and round.
+pub fn bg_watched(
+    state: &BgState,
+    seat: usize,
+    now: Option<usize>,
+    turn: Option<BgWatchTurn>,
+) -> Option<usize> {
+    let living = |at: &usize| state.seats[*at].alive();
+    if state.phase == BgPhase::Over || state.seats.get(seat)?.alive() {
+        return None;
+    }
+    if turn.is_none() && now.is_some_and(|now| living(&now)) {
+        return now;
+    }
+    let from = now.unwrap_or(seat);
+    let count = state.seats.len();
+    (1..=count)
+        .map(|step| match turn {
+            Some(BgWatchTurn::Previous) => (from + count - step) % count,
+            Some(BgWatchTurn::Next) | None => (from + step) % count,
+        })
+        .find(living)
+}
+
 fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
     state.pairs.iter().find_map(|pair| {
         let foe = foe_in(pair, seat)?;

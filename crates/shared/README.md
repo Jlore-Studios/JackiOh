@@ -427,7 +427,7 @@ alive, bot and ready, the longest fight's steps) in `stepped`, and it decides wh
 act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrace` and `bgBots`, and its numbers
 `BG_PLAYBACK_LEAD_MS`, `BG_PLAYBACK_ATTACK_MS`, `BG_BOT_INTERVAL_MS` and `BG_TAKEOVER_STRENGTH`; the phases'
 lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds
-the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
+the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004, a spectator's among them, R9939000) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
 machine is not, since no browser runs a lobby.
 
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)

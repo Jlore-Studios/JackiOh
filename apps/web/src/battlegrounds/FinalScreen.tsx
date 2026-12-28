@@ -26,12 +26,12 @@ export type FinalScreenProps = {
   result?: ReactNode;
 };
 
-function placeWords(view: BgView): string {
+export function placeWords(view: BgView): string {
   const place = view.seats[view.seat]?.place ?? 1;
   return t("Place {place} of {count}", { place: formatNumber(place), count: formatNumber(view.seats.length) });
 }
 
-function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement {
+export function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement {
   return (
     <div className="bg-ways">
       {onLeave !== undefined && (
@@ -63,7 +63,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
       </span>
       <HeroPortrait hero={seat.hero} />
       <div className="bg-placed__who">
-        <h2>{seatName(view, seat.seat)}</h2>
+        <h2>{seatName(view, seat.seat, null)}</h2>
         <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
       </div>
       <div className="bg-placed__band">

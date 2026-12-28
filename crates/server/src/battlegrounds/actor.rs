@@ -12,8 +12,8 @@ use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgEntry, BgFightView, BgPhase, BgSeatRecord, BgState, BgStep, BgView, bg_bot_action,
-    bg_bot_step, bg_content_version, bg_record, bg_step, bg_view,
+    BgAction, BgEntry, BgFightView, BgPhase, BgSeatRecord, BgState, BgStep, BgView, BgWatchTurn,
+    bg_bot_action, bg_bot_step, bg_content_version, bg_record, bg_step, bg_view, bg_watched,
 };
 use jackioh_shared::host::battlegrounds::{
     BgClientMessage, BgErrorCode, BgFacts, BgHost, BgHostEvent, BgHostOutput, BgServerMessage,
@@ -39,6 +39,8 @@ use crate::config::{
     MATCH_RECORD_RESULT_BACKOFF_MS, SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON,
 };
 
+const TOO_FAST: &str = "too many actions; slow down";
+
 pub(crate) struct BgActorInput {
     pub id: String,
     pub version: i64,
@@ -63,6 +65,10 @@ enum Task {
         nonce: String,
         action: BgAction,
     },
+    Watch {
+        seat: usize,
+        turn: BgWatchTurn,
+    },
     Timer {
         key: TimerKey,
         id: u32,
@@ -82,6 +88,10 @@ struct SeatIo {
     /// What its socket was last sent: the view, and the round of the fight.
     seen: Option<BgView>,
     fought: Option<i32>,
+    /// R9939000: once it is out, the living seat it watches, and what it was last sent of that one.
+    watching: Option<usize>,
+    watch_seen: Option<BgView>,
+    watch_fought: Option<(usize, i32)>,
 }
 
 impl SeatIo {
@@ -287,6 +297,7 @@ impl BgActor {
                 self.greet(&mut core, seat);
             }
             Task::Action { seat, nonce, action } => self.on_action(seat, nonce, action).await,
+            Task::Watch { seat, turn } => self.on_watch(seat, turn),
             Task::Timer { key, id } => {
                 {
                     let mut core = self.lock();
@@ -435,6 +446,22 @@ impl BgActor {
         self.drive(self.facts()).await;
     }
 
+    /// R9939000: no step of the lobby, whose state it only reads.
+    fn on_watch(&self, seat: usize, turn: BgWatchTurn) {
+        let mut core = self.lock();
+        match bg_watched(&core.state, seat, core.seats[seat].watching, Some(turn)) {
+            Some(watched) => {
+                core.seats[seat].watching = Some(watched);
+                self.show(&mut core, seat);
+            }
+            None => {
+                self.note_rejection(&mut core, seat);
+                let why = "Only a player who is out of a game that is still on can watch the others.";
+                core.seats[seat].send(&error_message(BgErrorCode::IllegalAction, why, None));
+            }
+        }
+    }
+
     fn set_timer(&self, command: TimerCommand) {
         let mut core = self.lock();
         match command {
@@ -484,11 +511,37 @@ impl BgActor {
             });
             own.fought = Some(core.state.round);
         }
+        self.show_watched(core, seat);
+    }
+
+    /// R9939000: to a seat that is out, the seat it watches as that one's own player sees it.
+    fn show_watched(&self, core: &mut Core, seat: usize) {
+        let watched = bg_watched(&core.state, seat, core.seats[seat].watching, None);
+        let own = &mut core.seats[seat];
+        own.watching = watched;
+        let Some(watched) = watched else { return };
+        let view = bg_view(&core.state, content(), watched);
+        if own.watch_seen.as_ref() != Some(&view) {
+            own.send(&BgServerMessage::Watch {
+                view: Box::new(view.clone()),
+            });
+            own.watch_seen = Some(view);
+        }
+        let fight = (watched, core.state.round);
+        if own.watch_fought != Some(fight)
+            && let Some(view) = BgFightView::of(&core.state, watched)
+        {
+            own.send(&BgServerMessage::WatchFight {
+                fight: Box::new(view),
+            });
+            own.watch_fought = Some(fight);
+        }
     }
 
     fn greet(&self, core: &mut Core, seat: usize) {
         let own = &mut core.seats[seat];
         (own.seen, own.fought) = (None, None);
+        (own.watch_seen, own.watch_fought) = (None, None);
         self.show(core, seat);
         core.seats[seat].send(&clock(core));
     }
@@ -710,14 +763,21 @@ impl BgActor {
                     self.enqueue(Task::Greet { seat, generation });
                 }
             }
+            Ok(BgClientMessage::Watch { turn }) => {
+                if core.seats[seat].guard.action_allowed(now) {
+                    self.enqueue(Task::Watch { seat, turn });
+                    return;
+                }
+                self.note_rejection(&mut core, seat);
+                core.seats[seat].send(&error_message(BgErrorCode::RateLimited, TOO_FAST, None));
+            }
             Ok(BgClientMessage::Action { nonce, action }) => {
                 if core.seats[seat].guard.action_allowed(now) {
                     self.enqueue(Task::Action { seat, nonce, action });
                     return;
                 }
                 self.note_rejection(&mut core, seat);
-                let slow = "too many actions; slow down";
-                core.seats[seat].send(&error_message(BgErrorCode::RateLimited, slow, Some(&nonce)));
+                core.seats[seat].send(&error_message(BgErrorCode::RateLimited, TOO_FAST, Some(&nonce)));
             }
         }
     }

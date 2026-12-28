@@ -10,6 +10,7 @@ import { INITIAL_SOCKET_STATE, createGameSocket, type SocketSeams, type SocketSt
 import { defaultTimers, isNumberOrNull, type SocketFactory, type SocketLike } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { BgServerMessage } from "../wire/generated/BgServerMessage.ts";
+import type { BgWatchTurn } from "../wire/generated/BgWatchTurn.ts";
 import { isRecord } from "../wire/json.ts";
 import { SEEN_AGAIN_MS } from "./config.ts";
 import type { BgRefusal, BgStore, BgTable } from "./store.ts";
@@ -30,8 +31,8 @@ export function parseBattlegroundsFrame(text: string): BgServerMessage | null {
   }
   if (!isRecord(parsed)) return null;
   const known =
-    (parsed.type === "view" && isRecord(parsed.view)) ||
-    (parsed.type === "fight" && isRecord(parsed.fight)) ||
+    ((parsed.type === "view" || parsed.type === "watch") && isRecord(parsed.view)) ||
+    ((parsed.type === "fight" || parsed.type === "watchFight") && isRecord(parsed.fight)) ||
     (parsed.type === "clock" && typeof parsed.now === "number" && isNumberOrNull(parsed.deadline)) ||
     (parsed.type === "ack" && typeof parsed.nonce === "string") ||
     (parsed.type === "error" && typeof parsed.code === "string" && typeof parsed.message === "string");
@@ -41,7 +42,8 @@ export function parseBattlegroundsFrame(text: string): BgServerMessage | null {
 /** Null until the server's first view. */
 export type OnlineSnapshot = SocketState & { table: BgTable | null };
 
-export type OnlineGame = Omit<BgStore, "table"> & {
+export type OnlineGame = Omit<BgStore, "table" | "watch"> & {
+  watch: (turn: BgWatchTurn) => void;
   snapshot: () => OnlineSnapshot;
   connect: () => void;
   close: () => void;
@@ -49,6 +51,9 @@ export type OnlineGame = Omit<BgStore, "table"> & {
 };
 
 export type OnlineGameOptions = SocketSeams & { gameId: string; baseUrl?: string };
+
+/** A socket in one of these brings no more views until someone asks for another. */
+const ENDED: readonly (SocketState["connection"] | undefined)[] = ["refused", "closed", "elsewhere"];
 
 const INITIAL: OnlineSnapshot = { ...INITIAL_SOCKET_STATE, table: null };
 
@@ -72,7 +77,8 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
     },
     state: () => snapshot,
     patch: (next) => {
-      patch(next);
+      // R9939000: a board nothing moves any more must not look live.
+      patch(next, ENDED.includes(next.connection) && snapshot.table?.watching ? { watching: null } : {});
     },
     words: { signedOut: "Sign in again to play.", refused: "the server refused this Battlegrounds socket" },
   });
@@ -99,13 +105,26 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
     if (before === null) snapshot = { ...snapshot, table: { view, deadline: null, fight: null, refusal: null } };
     // A phase's clock and fight come after its view.
     const moved = before === null || before.view.phase !== view.phase || before.view.round !== view.round;
-    patch(next, { view, ...(moved ? { deadline: null, fight: null } : {}) });
+    // R9939000: the watched player's view comes after the viewer's own, which says whether there is one.
+    const watches = view.phase !== "over" && (view.seats[view.seat]?.place ?? null) !== null;
+    patch(next, { view, ...(moved ? { deadline: null, fight: null } : {}), ...(watches || !before?.watching ? {} : { watching: null }) });
     if (seen !== null && view.phase === "combat" && view.round === seen.round && !view.own.ready && socket.live() !== seen.on) saySeen(view);
   }
 
   function fought(fight: BgFightView): void {
     const { table } = snapshot;
     if (table !== null && table.view.phase === "combat" && table.view.round === fight.round) patch({}, { fight });
+  }
+
+  function watched(view: BgView): void {
+    const before = snapshot.table?.watching ?? null;
+    const same = before !== null && before.view.seat === view.seat && before.view.round === view.round && before.view.phase === view.phase;
+    patch({}, { watching: { view, fight: same ? before.fight : null } });
+  }
+
+  function watchedFight(fight: BgFightView): void {
+    const { view } = snapshot.table?.watching ?? {};
+    if (view?.phase === "combat" && view.round === fight.round) patch({}, { watching: { view, fight } });
   }
 
   function handle(frame: BgServerMessage): void {
@@ -115,6 +134,12 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
         return;
       case "fight":
         fought(frame.fight);
+        return;
+      case "watch":
+        watched(frame.view);
+        return;
+      case "watchFight":
+        watchedFight(frame.fight);
         return;
       case "clock":
         // The server's clock may be off this device's, so its deadline is told by what is left.
@@ -131,6 +156,15 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
 
   function act(action: BgAction): void {
     socket.sendAction({ action });
+  }
+
+  /** No action of the game, so it has no nonce: the next player's view is its answer. */
+  function watch(turn: BgWatchTurn): void {
+    try {
+      socket.live()?.send(JSON.stringify({ type: "watch", turn }));
+    } catch {
+      // The socket is going, and the next one shows a player by itself.
+    }
   }
 
   function saySeen(view: BgView): void {
@@ -157,6 +191,7 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
     },
     snapshot: () => snapshot,
     act,
+    watch,
     next: () => {
       const view = snapshot.table?.view;
       if (view?.phase === "combat") saySeen(view);
@@ -199,7 +234,7 @@ export function useOnlineGame(gameId: string, token: string, socketFactory?: Soc
       if (current === null) throw new Error("a Battlegrounds table was read before its first view");
       return current;
     };
-    return { subscribe: game.subscribe, table: tableNow, act: game.act, next: game.next };
+    return { subscribe: game.subscribe, table: tableNow, act: game.act, next: game.next, watch: game.watch };
   }, [game, ready]);
   return { ...snapshot, connect: game.connect, store };
 }

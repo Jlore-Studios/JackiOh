@@ -7,13 +7,15 @@ import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
+import { Spectator } from "./Spectator.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
 
 export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
-  const { view, fight } = useBattlegrounds();
+  const { view, fight, watching } = useBattlegrounds();
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
+  if (out && view.phase !== "over" && watching) return <Spectator {...end} />;
   // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
   if (!out && view.phase === "combat") return <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />;
   return (

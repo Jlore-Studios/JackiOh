@@ -1,7 +1,7 @@
 // Everyone at the table, best first: hero, Health, Armor, tier, streak and last fight, and who the viewer fights next.
 // All of it is public (`BgRivalView`).
 
-import type { ReactElement } from "react";
+import { useContext, type ReactElement } from "react";
 
 import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
@@ -10,11 +10,12 @@ import { Icon } from "../icons/Icon.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
+import { SpectatorContext } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
-/** A seat's name as the viewer reads it. */
-export function seatName(view: BgView, seat: number): string {
-  return seat === view.seat ? t("You") : (view.seats[seat]?.name ?? "");
+/** A seat's name as the viewer reads it, whose own seat is the view's unless they watch it (`SpectatorContext`). */
+export function seatName(view: BgView, seat: number, viewer: number | null): string {
+  return seat === (viewer ?? view.seat) ? t("You") : (view.seats[seat]?.name ?? "");
 }
 
 /** Best first: those still in by what they have left, then the places taken. */
@@ -41,9 +42,9 @@ function resultMark({ outcome, damage }: BgResult): string | ReactElement {
 }
 
 /** The seat in words, for a reader who cannot see the strip. */
-function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined): string[] {
+function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, viewer: number | null): string[] {
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
-  const words = [seatName(view, seat.seat)];
+  const words = [seatName(view, seat.seat, viewer)];
   if (seat.bot === true) words.push(t("Bot"));
   if (hero !== undefined) words.push(entryName(hero));
   if (last !== undefined) words.push(resultWords(last));
@@ -54,12 +55,15 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined):
   );
   if (seat.streak > 0) words.push(t("Wins in a row: {streak}", { streak: formatNumber(seat.streak) }));
   if (seat.streak < 0) words.push(t("Losses in a row: {streak}", { streak: formatNumber(-seat.streak) }));
-  if (view.next?.seat === seat.seat) words.push(view.next.ghost ? t("You fight a copy of their warband next") : t("You fight them next"));
+  if (view.next?.seat === seat.seat && viewer !== null) {
+    words.push(t("{name} fights them next", { name: seatName(view, view.seat, viewer) }));
+  } else if (view.next?.seat === seat.seat) words.push(view.next.ghost ? t("You fight a copy of their warband next") : t("You fight them next"));
   return words;
 }
 
 export function Standings({ view }: { view: BgView }): ReactElement {
   useLocale();
+  const viewer = useContext(SpectatorContext);
   const round = lastRound(view);
   return (
     <ol className="bg-standings" data-testid={bgTestid.standings} aria-label={t("Standings")}>
@@ -75,11 +79,11 @@ export function Standings({ view }: { view: BgView }): ReactElement {
             data-next={next ? "true" : undefined}
             data-out={seat.place === null ? undefined : "true"}
           >
-            <span className="bg-heard">{seatWords(view, seat, last).join(". ")}</span>
+            <span className="bg-heard">{seatWords(view, seat, last, viewer).join(". ")}</span>
             <HeroPortrait hero={seat.hero} />
             <span className="bg-standing__name" aria-hidden="true">
               {seat.bot === true && <span className="bg-standing__bot">{t("Bot")} </span>}
-              {seatName(view, seat.seat)}
+              {seatName(view, seat.seat, viewer)}
             </span>
             {seat.place !== null ? (
               <span className="bg-standing__place" aria-hidden="true">

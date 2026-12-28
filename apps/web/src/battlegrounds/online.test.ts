@@ -120,6 +120,55 @@ describe("the frames", () => {
   });
 });
 
+describe("R9939000 watching once out", () => {
+  const placed = (view: BgView): BgView => ({ ...view, seats: view.seats.map((seat) => (seat.seat === 0 ? { ...seat, place: 8 } : seat)) });
+
+  it("R9939000 keeps the watched player's view and fight beside the viewer's own, and asks for another with no nonce", () => {
+    const { view, fight } = fightWhere((fight) => fight.side === "p1");
+    const h = inGame(placed({ ...view, seat: 0 }));
+    expect(h.game.snapshot().table?.watching ?? null).toBeNull();
+    const theirs = placed({ ...view, seat: 3 });
+    h.socket().deliver({ type: "watch", view: theirs });
+    h.socket().deliver({ type: "watchFight", fight });
+    expect(h.game.snapshot().table).toMatchObject({ view: { seat: 0 }, fight: null, watching: { view: { seat: 3 }, fight: { round: fight.round } } });
+
+    // The same player's next view keeps the fight on screen; another player's does not.
+    h.socket().deliver({ type: "watch", view: { ...theirs, own: { ...theirs.own, ready: true } } });
+    expect(h.game.snapshot().table?.watching?.fight).not.toBeNull();
+    h.socket().deliver({ type: "watch", view: { ...theirs, seat: 4 } });
+    expect(h.game.snapshot().table?.watching).toMatchObject({ view: { seat: 4 }, fight: null });
+
+    h.game.watch("next");
+    h.game.watch("previous");
+    expect(h.socket().frames().slice(1)).toEqual([
+      { type: "watch", turn: "next" },
+      { type: "watch", turn: "previous" },
+    ]);
+  });
+
+  it("R9939000 the end, another tab or a refused socket ends the watch, and a drop does not", () => {
+    const watching = (): Harness => {
+      const h = inGame(placed(shopView()));
+      h.socket().deliver({ type: "watch", view: { ...shopView(), seat: 3 } });
+      return h;
+    };
+    const over = watching();
+    over.socket().deliver({ type: "view", view: { ...placed(shopView()), phase: "over" } });
+    expect(over.game.snapshot().table?.watching).toBeNull();
+    for (const code of [SEAT_TAKEN_CLOSE_CODE, MATCH_OVER_CLOSE_CODE, NO_SUCH_GAME]) {
+      const h = watching();
+      h.socket().drop(code);
+      expect(h.game.snapshot().table?.watching, String(code)).toBeNull();
+    }
+    const dropped = watching();
+    dropped.socket().drop();
+    expect(dropped.game.snapshot().table?.watching).not.toBeNull();
+    // Down, there is nobody to ask.
+    dropped.game.watch("next");
+    expect(dropped.sockets).toHaveLength(1);
+  });
+});
+
 describe("a seen fight the server refused", () => {
   const { view } = fightWhere(() => true);
   const waiting: BgView = { ...view, own: { ...view.own, ready: false } };

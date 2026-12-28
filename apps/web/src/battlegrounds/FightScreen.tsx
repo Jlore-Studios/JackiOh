@@ -16,11 +16,12 @@ import { reportClientError } from "../net/clientErrors.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import { useSetting } from "../settings/index.ts";
 import { FightResult, foeName } from "./FightResult.tsx";
+import { seatName } from "./Standings.tsx";
 import { WayOut } from "./WayOut.tsx";
 import { COMBAT_GAP_MS, COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
 import { bgContent } from "./content.ts";
 import { playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
-import { BattlegroundsContext, useBattlegrounds } from "./store.ts";
+import { BattlegroundsContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
 const NOTHING_LEGAL: readonly ActionBody[] = [];
@@ -41,6 +42,7 @@ type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; onEnd
 function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElement {
   useLocale();
   const store = useContext(BattlegroundsContext);
+  const viewer = useContext(SpectatorContext);
   const { view, deadline } = useBattlegrounds();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const busy = useBoardBusy(root);
@@ -88,7 +90,8 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
   }, [at, busy, rest, leave]);
 
   const board = views[at];
-  const foe = foeName(view, fight.foe);
+  const foe = foeName(view, fight.foe, viewer);
+  const watched = viewer === null ? undefined : seatName(view, view.seat, viewer);
   const portraits = useMemo(() => {
     const own = faceOf(view.seats[view.seat]?.hero);
     const theirs = faceOf(view.seats[fight.foe.seat]?.hero);
@@ -105,8 +108,9 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
           drainWhenHidden
           showOfferDraw={false}
           maxViewMs={slot}
-          heading={t("The fight against {name}", { name: foe })}
+          heading={watched === undefined ? t("The fight against {name}", { name: foe }) : t("{name} against {foe}", { name: watched, foe })}
           enemyLabel={foe}
+          {...(watched === undefined ? {} : { ownLabel: watched })}
           portraits={portraits}
           musicKey={store ?? undefined}
           phoneRailTop
@@ -128,7 +132,9 @@ export function FightScreen(): ReactElement {
   const { view, fight, next } = useBattlegrounds();
   // The table's `fight` is a new object at each change of the table, and the fight is one.
   const [playback] = useState<Playback | null>(() => (fight === null ? null : playbackOf(fight)));
-  const seenBefore = view.own.ready;
+  // R9939000: a watched player may be Ready before the one who watches has seen a thing.
+  const watching = useContext(SpectatorContext) !== null;
+  const seenBefore = view.own.ready && !watching;
   const [stage, setStage] = useState<"board" | "sum" | "skipped">(playback?.kind === "steps" && !seenBefore ? "board" : "sum");
   const [sent, setSent] = useState(seenBefore);
   const sentOnce = useRef(seenBefore);

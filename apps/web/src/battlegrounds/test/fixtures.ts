@@ -5,7 +5,8 @@ import type { BgAction, BgCall, BgCardView, BgFightView, BgState, BgView, Combat
 import type { PlayerId } from "@jackioh/shared";
 
 import { battlegrounds } from "../../wasm/index.ts";
-import type { BgStore, BgTable } from "../store.ts";
+import type { BgWatchTurn } from "../../wire/generated/BgWatchTurn.ts";
+import type { BgStore, BgTable, BgWatched } from "../store.ts";
 
 /** Everyone's first shop, from the module, so a field added to the view is here too. */
 export function shopView(changes: Partial<BgView["own"]> = {}): BgView {
@@ -103,16 +104,28 @@ export function card(id: string, changes: Partial<BgCardView> = {}): BgCardView 
   return { uid: uids, id, radiant: false, created: false, attack: 2, health: 3, keywords: [], dormant: 0, gold: 1, ...changes };
 }
 
-export type TestStore = BgStore & { acted: BgAction[]; set: (changes: Partial<BgTable>) => void; nexts: () => number };
+/** `viewer`'s table once they are out in 7th place, watching `watched`'s side of the same lobby. */
+export function spectating(watched: BgWatched, viewer: number): Pick<BgTable, "view" | "watching"> {
+  const out = (view: BgView): BgView => ({ ...view, seats: view.seats.map((seat) => (seat.seat === viewer ? { ...seat, health: 0, place: 7 } : seat)) });
+  const view = out({ ...watched.view, seat: viewer, own: { ...watched.view.own, shop: { ...watched.view.own.shop, units: [], spell: null, backrow: null }, hand: [], board: [], backrow: [], ready: false } });
+  return { view, watching: { view: out(watched.view), fight: watched.fight } };
+}
+
+export type TestStore = BgStore & { turns: BgWatchTurn[]; acted: BgAction[]; set: (changes: Partial<BgTable>) => void; nexts: () => number };
 
 /** A table a test changes; it writes down what is asked and answers nothing. */
 export function testStore(view: BgView, fight: BgFightView | null = null): TestStore {
   const listeners = new Set<() => void>();
   const acted: BgAction[] = [];
+  const turns: BgWatchTurn[] = [];
   let nexts = 0;
   let table: BgTable = { view, deadline: null, fight, refusal: null };
   return {
     acted,
+    turns,
+    watch: (turn) => {
+      turns.push(turn);
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => {

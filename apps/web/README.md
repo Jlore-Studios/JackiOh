@@ -1625,6 +1625,10 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
+- `Spectator.tsx` is the screen of a viewer who is out of a game that goes on (R9939000): `table.watching`, which only `online.ts`
+  fills, drawn by `WatchedShop.tsx` or the same `FightScreen.tsx` under a store of its own (`watchedStore`, which sends nothing),
+  and the pop-up docked beside it. `SpectatorContext` holds the viewer's own seat, so the screens name the watched one. The dev
+  page has no watching and keeps `FinalScreen.tsx`'s card. `e2e/cypress/component/battlegrounds-spectator.cy.tsx` measures it.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial

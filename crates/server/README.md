@@ -643,9 +643,9 @@ the same transaction (R1044000); a failure is logged as `game.record.failed` and
 
 `/ws/battlegrounds` is authenticated as `/ws/match` is, and is a 404 before the upgrade while the mode is closed
 (R9249050). The client sends `hello {gameId?}` (without one, the game the account is in) and `action {nonce, action}`
-(a `BgAction`); the server sends `view {view}`, `fight {fight}`, `clock {now, deadline}`, `ack {nonce}` and
-`error {code, message, nonce?}` (`malformed`, `illegal_action`, `forbidden`, `rate_limited`, `internal`). The
-frames are `jackioh_shared::host::battlegrounds`'s, and what they never hold is R9256004's. One actor plays a
+(a `BgAction`), or, once its seat is out, `watch {turn}` (`next` or `previous`); the server sends `view {view}`, `fight {fight}`, `clock {now, deadline}`, `ack {nonce}` and
+`error {code, message, nonce?}` (`malformed`, `illegal_action`, `forbidden`, `rate_limited`, `internal`), and to a seat that
+is out `watch {view}` and `watchFight {fight}`, the living seat it watches (R9939000). The frames are `jackioh_shared::host::battlegrounds`'s, and what they never hold is R9256004's. One actor plays a
 lobby:
 
 - `jackioh_shared`'s `BgHost` decides its clocks, bots and seats; the actor steps the `BgState`, a fresh salt from
@@ -656,6 +656,8 @@ lobby:
 - a phase's end that fails calls the game off (R9256003), its sockets closed with 4411;
 - each seat has a 1v1 seat's `SeatGuard`, at `BG_ACTIONS_PER_SECOND` (R9265002), and hello gate, and the last `BG_NONCES_KEPT` nonces it had accepted are
   answered again without being done again;
+- a seat that is out keeps which seat it watches in memory alone (`show_watched`, over the run crate's `bg_watched`):
+  `watch` spends the seat's action budget and never steps the `BgState`;
 - the loop `battlegrounds.sweeper` drops finished actors once nobody watches or `REMATCH_OFFER_TTL_MS` has passed,
   and resumes a live game nobody has saved for `BG_RESUME_AFTER_MS`; it deletes the custom lobbies whose time is out too;
 - the write that ends or voids a custom lobby's game opens the lobby again (`Tx::battlegrounds_save`, R9258003), and

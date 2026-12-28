@@ -20,7 +20,7 @@ const HELLO_FIRST: &str = "send hello first";
 pub fn install(socket: &Socket) -> HelloGate<Option<String>> {
     HelloGate::install(socket, |text| match parse_message(text) {
         Ok(BgClientMessage::Hello { game_id }) => Ok(game_id),
-        Ok(BgClientMessage::Action { .. }) => Err(HELLO_FIRST.to_string()),
+        Ok(BgClientMessage::Action { .. } | BgClientMessage::Watch { .. }) => Err(HELLO_FIRST.to_string()),
         Err(malformed) => Err(malformed.reason),
     })
 }
