@@ -65843,16 +65843,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9827": {
-        "at": "2026-12-28T07:04:35Z",
-        "why": "Confirmed on main: AssaultFightScreen.tsx:177-182 ignores the attempt's answer and :310 disables Continue once sent, while the dungeon twin keeps Continue live and prints the refusal (FightScreen.tsx:159-169, :266, :275-279); threading the answer through is a small player-facing fix."
-      },
-      "9828": {
-        "at": "2026-12-28T07:04:40Z",
-        "why": "Confirmed on main: AudioToggle.tsx:69-71 plays uiClick after an unmute while AudioControls.tsx:142-145 only writes the setting, and the panel's own sliders all preview by ear (:25-41); adding the same click on unmute is tiny and consistent."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
@@ -65902,7 +65893,9 @@
       "2026-12-28T06:28:27Z",
       "2026-12-28T06:28:27Z",
       "2026-12-28T06:56:09Z",
-      "2026-12-28T06:56:09Z"
+      "2026-12-28T06:56:09Z",
+      "2026-12-28T07:04:42Z",
+      "2026-12-28T07:04:42Z"
     ],
     "decided": [
       {
