@@ -13,4 +13,9 @@
   "battlegrounds-041": { trigger: { motif: "radiance" } }, // Apex Committee
   "battlegrounds-042": "none: it acts in the shop, where no card effect plays", // Salvage Tug
   "battlegrounds-043": "none: what it does shows on the Starship as it launches", // Keel Layer
+  "battlegrounds-061": { cast: { motif: "curse", palette: "Hustle/cash" } }, // Surprise Audit
+  "battlegrounds-062": { cast: { motif: "tithe", palette: "Hustle/cash" } }, // Insurance Fraud
+  "battlegrounds-063": { cast: { motif: "bolt", palette: "Tech/glitch" } }, // Motion Sensor
+  "battlegrounds-064": { cast: { motif: "tally", palette: "Hustle/cash" }, aura: { look: "arcane", palette: "Hustle/cash", scope: "side" } }, // Frequent Buyer Card
+  "battlegrounds-065": { cast: { motif: "bind", palette: "Hustle/cash" } }, // Rain Check
 }

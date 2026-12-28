@@ -144,16 +144,16 @@ use crate::wire::{
 use crate::zones::{BOTH_ROWS, ZoneSlot};
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
-/// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
-/// `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
+/// tools' daily sweeps check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4
+/// cores, `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
 pub const I6_GATE_STRIDE: usize = 5;
 
-/// I8 in the 1,000-seed waves, the Duos wave included: every this-many-th state (#1192); the test sweep checks all. Seeds 1–1000, 2
-/// cores: `fuzz` 103 s without I8, 104 s at this stride, 314 s on every state; seeds 1–200 after #4143's
-/// forges: 50 s, 51 s.
+/// I8 in the 1,000-seed waves, the Duos wave included: every this-many-th state (#1192); the tools' daily
+/// sweeps check all. Seeds 1–1000, 2 cores: `fuzz` 103 s without I8, 104 s at this stride, 314 s on every
+/// state; seeds 1–200 after #4143's forges: 50 s, 51 s.
 pub const I8_GATE_STRIDE: usize = 100;
 
-/// I14 in every wave and the test sweep: every this-many-th state, setup's always (#3062). Seeds 1–200, 4
+/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). Seeds 1–200, 4
 /// cores: `fuzz` 39 s without I14, 44 s at this stride and cap, 152 s on every state uncapped.
 pub const I14_GATE_STRIDE: usize = 20;
 
@@ -4202,11 +4202,7 @@ fn discard_room(state: &GameState, card: &CardInstance) -> bool {
     if crate::faces::card_type_of(state, card) != CardType::Unit {
         return true;
     }
-    if crate::giga::enters_giga(state, card) {
-        return crate::giga::first_anchor(card.owner, Row::Units, |slot| crate::zones::is_open(state, slot))
-            .is_some();
-    }
-    crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()
+    crate::giga::open_anchor(state, card.owner, card, Row::Units).is_some()
 }
 
 /// I31: a discarded flag card whose cast is owed, with what a settled state cannot show.

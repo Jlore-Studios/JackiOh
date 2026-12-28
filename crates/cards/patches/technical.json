@@ -2937,5 +2937,8 @@
   {"version":"v0.10.1","commit":"7f803c9c231c7517541f573b1303fe48c77fb1ff","pr":9651,"title":"a card's shortened names are underlined too","kind":"internal","player":"A card's shortened names, such as The Mimicked Otherworld's Radiant \"Shadowreaper\", are now underlined and show the card they mean."},
   {"version":"v0.10.1","commit":"26fd83f75b0e474c54bab59dcd304b3f237ca269","pr":9653,"title":"bot: build pass 1 for #9532","kind":"app"},
   {"version":"v0.10.1","commit":"288fc24f3f102b522653774ac62396a9bd9a5508","pr":9636,"title":"bot: build pass 1 for #9578","kind":"app"},
-  {"version":"v0.10.1","commit":"fcc6df2956a8714dcc694fad32e6f4b27315129b","pr":9655,"title":"the code scanning report leaves out Rust test code","kind":"internal"}
+  {"version":"v0.10.1","commit":"fcc6df2956a8714dcc694fad32e6f4b27315129b","pr":9655,"title":"the code scanning report leaves out Rust test code","kind":"internal"},
+  {"version":"v0.10.1","commit":"ae7b3e1007036618b32e88975a75b178897d0f21","pr":9769,"title":"bot: build pass 1 for #9757","kind":"app"},
+  {"version":"v0.10.1","commit":"229e9a6a79016b582c22c47c5bca60255bfbccba","pr":9715,"title":"Battlegrounds: all 16 heroes and 36 augments","kind":"app"},
+  {"version":"v0.10.1","commit":"71f432834d40f10c1c1334a1e435aee1f702d021","pr":9774,"title":"production runs on Amplify","kind":"app"}
 ]

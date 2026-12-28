@@ -900,6 +900,65 @@ mod the_choose_effects_s6_3_s10_6_m3_t1 {
         );
     }
 
+    /// A Discover over the Fruit pool under one seed, `extra` added to its arguments.
+    fn fruit_discover(extra: Value) -> GameState {
+        let mut state = game("discover-radiant");
+        let self_card = put_at(&mut state, &fruit_generator().id, slot(P1, Row::Units, 1));
+        let mut args = json!({ "step": "chosen", "query": { "tags": ["Fruit"] } });
+        for (key, value) in extra.as_object().expect("arguments") {
+            args[key.as_str()] = value.clone();
+        }
+        run(
+            &mut state,
+            Some(&self_card),
+            vec![discover_from_catalog(json_as(args))],
+        );
+        state
+    }
+
+    fn option_marks(state: &GameState) -> Vec<Option<bool>> {
+        let pending = state.pending.as_ref().expect("a prompt");
+        pending.options.iter().map(|option| option.radiant).collect()
+    }
+
+    #[test]
+    fn r9722000_a_radiant_discover_marks_every_option_and_keeps_keys_and_order() {
+        let normal = fruit_discover(json!({}));
+        let unmarked = fruit_discover(json!({ "radiant": false }));
+        let radiant = fruit_discover(json!({ "radiant": true }));
+        assert_eq!(option_marks(&normal), vec![None; 3]);
+        assert_eq!(
+            option_marks(&unmarked),
+            vec![None; 3],
+            "absent, never `Some(false)`"
+        );
+        assert_eq!(option_marks(&radiant), vec![Some(true); 3]);
+        assert_eq!(option_keys(&radiant), option_keys(&normal));
+        assert_eq!(option_labels(&radiant), option_labels(&normal));
+        assert_eq!(option_selections(&radiant), option_selections(&normal));
+        assert_eq!(radiant.rng_cursor, normal.rng_cursor, "the same draw");
+
+        let Some(PendingView::ForYou(shown)) = view_for(&radiant, P1).pending else {
+            panic!("p1 holds the prompt");
+        };
+        assert!(shown.options.iter().all(|option| option.radiant == Some(true)));
+        assert!(matches!(
+            view_for(&radiant, P2).pending,
+            Some(PendingView::Elsewhere(_))
+        ));
+    }
+
+    #[test]
+    fn r9722000_a_number_or_code_option_is_never_marked() {
+        let numbers = fruit_discover(json!({ "offer": "index", "radiant": true }));
+        assert_eq!(option_marks(&numbers), vec![None; 3]);
+
+        let ids = [fruit_a().id, fruit_b().id, fruit_c().id];
+        register_code_blocks(ids.iter().map(|id| (id.as_str(), "a line of code")).collect());
+        let codes = fruit_discover(json!({ "offer": "code", "radiant": true }));
+        assert_eq!(option_marks(&codes), vec![None; 3]);
+    }
+
     #[test]
     fn r50_discover_from_the_graveyard_offers_the_cards_actually_in_your_own_graveyard() {
         let mut state = game("discover-graveyard");

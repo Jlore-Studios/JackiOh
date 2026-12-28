@@ -1222,6 +1222,7 @@ const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
     "give a random friendly unit ",
+    "random friendly units ",
     "give a non-cn permanent ",
     "give all units ",
     "give each that's a unit ",
@@ -2549,8 +2550,10 @@ mod tests {
     ) -> (Scenario, String, String) {
         jackioh_cards::register_all();
         converting();
-        let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker] });
-        let mut p2 = json!({ "field": [target] });
+        // Four cards, so no side is about to fatigue (R9738000).
+        let library = [VANILLA; 4];
+        let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker], "library": library });
+        let mut p2 = json!({ "field": [target], "library": library });
         for (side, pool) in [(&mut p1, pools.0), (&mut p2, pools.1)] {
             if pool {
                 side["backrow"] = json!([{ "def": PROJECTOR, "faceUp": true }]);

@@ -7,6 +7,7 @@ use jackioh_engine::effects::buff::candidates_beside;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
+use super::combat::WarbandCast;
 use super::content::{
     BG_TRIBES, BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick,
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
@@ -152,7 +153,31 @@ impl<'a> Table<'a> {
             event,
             lane: None,
         };
-        self.run_rules(&scene, &rules, on)
+        self.run_again(&scene, &rules, on)
+    }
+
+    /// `run_rules`, as many more times as `seat`'s cards make it happen (R9254005).
+    fn run_again(&mut self, scene: &Scene, rules: &[BgRule], on: BgTrigger) -> Result<(), String> {
+        let more = match scene.source {
+            Source::Unit(_) | Source::Backrow(_) => self.more_times(scene.seat, on),
+            _ => 0,
+        };
+        let mut answer = Ok(());
+        for _ in 0..=more {
+            answer = answer.and(self.run_rules(scene, rules, on));
+        }
+        answer
+    }
+
+    /// `BgPassive::Again` for `on`.
+    pub(super) fn more_times(&self, seat: usize, on: BgTrigger) -> i32 {
+        let held = super::shop::passives(self.content, self.seat(seat));
+        held.iter()
+            .map(|passive| match passive {
+                BgPassive::Again { on: again, times } if *again == on => *times,
+                _ => 0,
+            })
+            .sum()
     }
 
     /// The Cry of an Equipped card, whose "this" is the Unit it joined (R9252000).
@@ -167,7 +192,19 @@ impl<'a> Table<'a> {
             event: None,
             lane: None,
         };
-        let _refused = self.run_rules(&scene, text_of(unit, card), BgTrigger::Cry);
+        let _refused = self.run_again(&scene, text_of(unit, card), BgTrigger::Cry);
+    }
+
+    /// What a Unit that died in the combat just fought does and leaves (`BgTrigger::Death`).
+    pub(super) fn last_words(&mut self, seat: usize, uid: u32) {
+        let _refused = self.run(seat, &Source::Unit(uid), BgTrigger::Death, None, None);
+        let Some(will) = card_of(self.seat(seat), uid).and_then(|card| card.will.clone()) else {
+            return;
+        };
+        for _ in 0..=self.more_times(seat, BgTrigger::Death) {
+            let left = self.take(seat, &will);
+            self.deal(seat, left);
+        }
     }
 
     /// The Sold rules of a Unit that has left the hand or `lane`.
@@ -224,7 +261,7 @@ impl<'a> Table<'a> {
 
     /// Counts a rule that is due and says whether this is a time it runs (`every`, `once`).
     fn counted_in(&mut self, scene: &Scene, index: usize, rule: &BgRule) -> bool {
-        if rule.every.is_none() && rule.once.is_none() {
+        if !rule.counts() {
             return true;
         }
         let every = rule.every.unwrap_or(1).max(1);
@@ -233,7 +270,9 @@ impl<'a> Table<'a> {
         };
         let count = counts.entry(index).or_default();
         *count += 1;
-        *count % every == 0 && (rule.once.is_none() || *count == every)
+        *count % every == 0
+            && (rule.once.is_none() || *count == every)
+            && rule.most.is_none_or(|most| *count <= most * every)
     }
 
     /// A new shop: what runs once each shop may run again.
@@ -445,9 +484,18 @@ impl<'a> Table<'a> {
                 own.tier = (own.tier + n).min(BG_TIER_MAX);
                 own.tier_up_less = 0;
             }
-            BgEffect::Find { pick, times } => {
+            BgEffect::Find {
+                pick,
+                times,
+                like_target,
+            } => {
+                let own = self.seat(seat);
+                let target = scene.target.filter(|_| *like_target);
+                let kin = target
+                    .and_then(|uid| card_of(own, uid))
+                    .map_or(Vec::new(), |card| tribes_of(self.content, own, card));
                 for _ in 0..*times {
-                    self.find(seat, pick);
+                    self.find_like(seat, pick, &kin);
                 }
             }
             BgEffect::Add { card, n } => {
@@ -636,6 +684,23 @@ impl<'a> Table<'a> {
                 }
                 own.closed_until = own.closed_until.max(round + rounds);
             }
+            BgEffect::Will { to, card } => {
+                for uid in self.drawn(scene, to) {
+                    if let Some(heir) = card_mut(self.seat_mut(seat), uid) {
+                        heir.will = Some(card.clone());
+                    }
+                }
+            }
+            BgEffect::Keep { less } => {
+                let shown = &mut self.seat_mut(seat).shop.units;
+                if let Some(unit) = shown.iter_mut().find(|unit| Some(unit.uid) == scene.target) {
+                    unit.kept = Some(*less);
+                }
+            }
+            BgEffect::Opening { card, radiant } => self.seat_mut(seat).opening.push(WarbandCast {
+                card: card.clone(),
+                radiant: *radiant,
+            }),
             BgEffect::Vanilla { to } => {
                 for uid in self.drawn(scene, to) {
                     if let Some(card) = card_mut(self.seat_mut(seat), uid) {
@@ -662,9 +727,14 @@ impl<'a> Table<'a> {
     /// Puts a find in front of `seat`: up to `BG_FIND_OPTIONS` different cards, held out of the pool while it
     /// chooses. Nothing to offer is no find.
     pub(super) fn find(&mut self, seat: usize, pick: &BgPick) {
+        self.find_like(seat, pick, &[]);
+    }
+
+    /// `find` among the Units of one of the tribes `kin`, or among all with none named.
+    fn find_like(&mut self, seat: usize, pick: &BgPick, kin: &[BgTribe]) {
         let mut ids: Vec<String> = Vec::new();
         while ids.len() < BG_FIND_OPTIONS {
-            let Some(id) = self.draw(seat, pick, &ids) else {
+            let Some(id) = self.draw_like(seat, pick, &ids, kin) else {
                 break;
             };
             ids.push(id);
@@ -680,6 +750,10 @@ impl<'a> Table<'a> {
     /// One entry id `pick` allows, none of `skip`: a Unit by the copies left of it, a tavern spell or a backrow
     /// card evenly. With no Unit left on its tiers it looks one tier lower at a time.
     pub(super) fn draw(&mut self, seat: usize, pick: &BgPick, skip: &[String]) -> Option<String> {
+        self.draw_like(seat, pick, skip, &[])
+    }
+
+    fn draw_like(&mut self, seat: usize, pick: &BgPick, skip: &[String], kin: &[BgTribe]) -> Option<String> {
         let own = self.seat(seat);
         let (mut low, high) = match pick.tiers {
             BgTiers::Tavern => (1, own.tier),
@@ -717,6 +791,7 @@ impl<'a> Table<'a> {
                         !unit.token
                             && within(unit.tier, low)
                             && !skip.contains(&unit.id)
+                            && (kin.is_empty() || unit.tribes.iter().any(|tribe| kin.contains(tribe)))
                             && entry_fits(unit, &unit.tribes, &unit.keywords, &pick.filter)
                     })
                     .filter_map(|unit| {
@@ -951,6 +1026,8 @@ pub(super) fn entry_fits(
         && filter.keyword.is_none_or(|kind| has_keyword(keywords, kind))
         && filter.tier_max.is_none_or(|tier| unit.tier <= tier)
         && (!filter.cry || unit.has_cry())
+        && (!filter.tribal || !tribes.is_empty())
+        && (!filter.no_token || !unit.token)
 }
 
 pub(super) fn name_of<'a>(content: &'a BgContent, id: &str) -> &'a str {
@@ -1000,22 +1077,35 @@ pub(super) fn rules_of<'a>(content: &'a BgContent, own: &BgSeat, source: &Source
     .unwrap_or_default()
 }
 
-/// The Units on the board the rules of `source` for `on` may be aimed at, never itself; `None` when none of
-/// them is aimed.
+/// Whether what `source` aims at for `on` stands in the shop.
+pub(super) fn aims_at_the_shop(content: &BgContent, own: &BgSeat, source: &Source, on: BgTrigger) -> bool {
+    let mut rules = rules_of(content, own, source).iter();
+    rules.any(|rule| rule.on == on && rule.in_shop)
+}
+
+/// The Units the rules of `source` for `on` may be aimed at, never itself; `None` when none of them is aimed. They
+/// stand on the board, or in the shop for a rule that aims there, less those kept already.
 pub(super) fn targets_of(
     content: &BgContent,
     own: &BgSeat,
     source: &Source,
     on: BgTrigger,
 ) -> Option<Vec<u32>> {
-    let filter = rules_of(content, own, source)
+    let (filter, in_shop) = rules_of(content, own, source)
         .iter()
         .filter(|rule| rule.on == on)
-        .find_map(|rule| rule.target.as_ref())?;
+        .find_map(|rule| Some((rule.target.as_ref()?, rule.in_shop)))?;
+    let shown = own.shop.units.iter().filter(|card| card.kept.is_none());
+    let (board, shop) = if in_shop {
+        (None, Some(shown))
+    } else {
+        (Some(own.board.iter().flatten()), None)
+    };
     Some(
-        own.board
-            .iter()
+        board
+            .into_iter()
             .flatten()
+            .chain(shop.into_iter().flatten())
             .filter(|card| *source != Source::Unit(card.uid) && fits(content, own, card, filter))
             .map(|card| card.uid)
             .collect(),

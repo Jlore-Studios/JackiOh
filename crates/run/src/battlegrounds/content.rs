@@ -138,6 +138,8 @@ pub enum BgTrigger {
     EnemyDied,
     /// The warband is built: what these change lasts one combat.
     Combat,
+    /// This Unit died in the combat just fought: what `BgEffect::Will` gave it is paid.
+    Death,
 }
 
 /// Which cards a rule may touch: every field named must hold.
@@ -166,6 +168,14 @@ pub struct BgFilter {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub cry: bool,
+    /// Has a tribe.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub tribal: bool,
+    /// Is no Token.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub no_token: bool,
     /// Says something `BgEffect::Vanilla` would take from it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
@@ -366,6 +376,9 @@ pub enum BgEffect {
         pick: BgPick,
         #[serde(default = "one")]
         times: i32,
+        /// Only Units that share a tribe with the target.
+        #[serde(default)]
+        like_target: bool,
     },
     /// So many of one named card to your hand.
     Add {
@@ -437,6 +450,23 @@ pub enum BgEffect {
     /// No shop for so many rounds from the next.
     CloseShop {
         rounds: i32,
+    },
+    /// R9254006: a tavern spell each brings to your hand after every combat it dies in. A Unit has one: a second
+    /// takes the first's place.
+    Will {
+        to: BgSelect,
+        card: String,
+    },
+    /// R9254004: the shop's Unit it is aimed at (`BgRule.in_shop`) is in your next shop too, for so much less.
+    Keep {
+        less: i32,
+    },
+    /// R9254000: your warband casts the catalog's Spell `card` as its combat starts. Only where a warband is built:
+    /// inside `NextCombat`, or in a `Combat` rule.
+    Opening {
+        card: String,
+        #[serde(default)]
+        radiant: bool,
     },
     /// R9255002: its text goes, with the keywords and rules it prints; what it gained stays.
     Vanilla {
@@ -529,9 +559,18 @@ pub struct BgRule {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub once: Option<BgOnce>,
     pub effects: Vec<BgEffect>,
+    /// `target` is a Unit of the shop, not of your board.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub in_shop: bool,
+    /// Only the first so many times.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub most: Option<i32>,
 }
 
-/// What a hero power or an augment changes for as long as you have it, read where the rule it bends is played.
+/// What a hero power, an augment or a card in the backrow changes for as long as you have it, read where the rule it
+/// bends is played.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -585,6 +624,12 @@ pub enum BgPassive {
         refreshes: i32,
         attack: i32,
         health: i32,
+    },
+    /// R9254005: what your Units and backrow cards do on `Cry`, `ShopEnd`, `Combat` or `Death` happens so many
+    /// more times.
+    Again {
+        on: BgTrigger,
+        times: i32,
     },
     /// R9255000: your warband has it.
     Perk {
@@ -732,6 +777,13 @@ pub struct BgBackrow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant_rules: Option<Vec<BgRule>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgPassive>>", optional))]
+    pub passives: Vec<BgPassive>,
+    /// Its Radiant face's passives, `passives` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_passives: Option<Vec<BgPassive>>,
 }
 
 /// BG7. `price` is absent for a passive power, whose rules and passives always hold.
@@ -823,6 +875,13 @@ pub struct BgContent {
     pub augments: BTreeMap<String, BgAugment>,
 }
 
+impl BgRule {
+    /// Whether how often it has come up is kept.
+    pub fn counts(&self) -> bool {
+        self.every.is_some() || self.once.is_some() || self.most.is_some()
+    }
+}
+
 impl BgContent {
     /// The Unit whose combat body is the catalog card `def`.
     pub fn unit_of_def(&self, def: &str) -> Option<&BgUnit> {
@@ -865,9 +924,13 @@ impl BgBackrow {
     pub fn rules_of(&self, radiant: bool) -> &[BgRule] {
         face_rules(&self.rules, self.radiant_rules.as_deref(), radiant)
     }
+
+    pub fn passives_of(&self, radiant: bool) -> &[BgPassive] {
+        face_rules(&self.passives, self.radiant_passives.as_deref(), radiant)
+    }
 }
 
-fn face_rules<'a>(base: &'a [BgRule], radiant_rules: Option<&'a [BgRule]>, radiant: bool) -> &'a [BgRule] {
+fn face_rules<'a, T>(base: &'a [T], radiant_rules: Option<&'a [T]>, radiant: bool) -> &'a [T] {
     match radiant_rules {
         Some(rules) if radiant => rules,
         _ => base,

@@ -1,7 +1,7 @@
 //! The Battlegrounds lobby's machine (SPEC §18.1, §18.11; R9256000, R9256001): a `Table` keeps its timers and
 //! plays the host, on facts alone.
 
-use jackioh_run::battlegrounds::{BgPace, BgPhase, bg_shop_seconds};
+use jackioh_run::battlegrounds::{BgFight, BgPace, BgPhase, BgState, bg_shop_seconds};
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use jackioh_shared::config::{
     BG_BOT_INTERVAL_MS, BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS, BG_TAKEOVER_STRENGTH,
@@ -9,6 +9,7 @@ use jackioh_shared::config::{
 };
 use jackioh_shared::host::battlegrounds::{BgFacts, BgHost, BgHostEvent, BgHostOutput, BgSeatFacts};
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
+use serde_json::json;
 
 const EPOCH: i64 = 1_700_000_000_000;
 const GRACE: i64 = DISCONNECT_GRACE_SECONDS * 1000;
@@ -34,7 +35,7 @@ fn table(people: usize, bots: usize) -> Table {
         phase: BgPhase::Hero,
         pace: BgPace::Normal,
         seats: dealt.iter().map(|person| BgSeatFacts { alive: true, ready: false, bot: !person }).collect(),
-        attacks: 0,
+        steps: 0,
     };
     let mut table = Table {
         host: BgHost::new(&dealt, facts.clone()),
@@ -110,6 +111,34 @@ impl Table {
     }
 }
 
+/// A fight of `attacks` attacks and `others` other steps.
+fn fight(attacks: usize, others: usize) -> BgFight {
+    let side = json!({ "units": [] });
+    let fight = json!({
+        "pair": {},
+        "input": { "seed": "", "p1": side, "p2": side },
+        "result": {
+            "winner": "draw", "end": "wiped", "first": "p1", "attacks": attacks, "others": others,
+            "survivors": { "p1": [], "p2": [] }, "hash": "",
+        },
+        "damage": 0, "fell": [[], []], "deaths": [0, 0],
+    });
+    serde_json::from_value(fight).expect("a fight")
+}
+
+#[test]
+fn r9254008_each_step_of_the_longest_fight_has_its_time_on_the_clock() {
+    for (fights, steps) in [
+        (vec![], 0),
+        (vec![fight(3, 0)], 3),
+        (vec![fight(3, 3), fight(5, 0)], 6),
+        (vec![fight(3, 3), fight(7, 0)], 7),
+    ] {
+        let state = BgState { fights, ..BgState::default() };
+        assert_eq!(BgFacts::of(&state).steps, steps);
+    }
+}
+
 #[test]
 fn r9256000_each_phase_ends_on_its_clock() {
     let mut table = table(1, 1);
@@ -117,7 +146,7 @@ fn r9256000_each_phase_ends_on_its_clock() {
     table.told(|facts| facts.seats[1].ready = true);
     let augment = BG_AUGMENT_ROUNDS[0];
     let long = BG_COMBAT_SECONDS_MAX;
-    for (round, phase, attacks, ms) in [
+    for (round, phase, steps, ms) in [
         (0, BgPhase::Hero, 0, seconds(BG_HERO_SECONDS)),
         (1, BgPhase::Shop, 0, seconds(bg_shop_seconds(1, BgPace::Normal))),
         (1, BgPhase::Combat, 0, BG_PLAYBACK_LEAD_MS),
@@ -127,7 +156,7 @@ fn r9256000_each_phase_ends_on_its_clock() {
         (augment, BgPhase::Combat, 1_000, seconds(long)),
     ] {
         if round > 0 {
-            table.facts.attacks = attacks;
+            table.facts.steps = steps;
             table.phase(round, phase);
         }
         assert_eq!(table.host.deadline(), Some(table.now + ms), "{phase:?} {round}");

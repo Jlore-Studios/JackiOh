@@ -326,6 +326,7 @@ fn witness_value(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         "step": POWER_RESUME,
         "query": { "type": "Unit" },
         "prompt": if radiant { "Discover a Radiant Unit" } else { "Discover a Unit" },
+        "radiant": radiant,
         "data": { POWER_DATA_KEY: "discover" }
     })))]
 }
@@ -365,6 +366,7 @@ fn stitching(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         } else {
             format!("Discover a Unit that costs ({max_cost}) or less")
         },
+        "radiant": radiant,
         "data": { POWER_DATA_KEY: "stitching", STITCHING_PICKS_KEY: picks }
     })))]
 }
@@ -587,6 +589,7 @@ fn terminus_tricks(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         "step": POWER_RESUME,
         "query": { "type": crate::catalog::TRAP_TYPES },
         "prompt": if radiant { "Discover a Radiant Trap to summon" } else { "Discover a Trap to summon" },
+        "radiant": radiant,
         "data": { POWER_DATA_KEY: "tricks" }
     })))]
 }

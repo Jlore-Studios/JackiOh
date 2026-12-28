@@ -630,7 +630,7 @@ The Meditative set's 102 cards and 30 tokens (SPEC §8.8, §7), from the designe
 | 97.4 | Mega Church | Unit | Tribute 5, Can't attack / This may Tribute any side's (1) Cost or less permanent. / Activate: Steal an enemy permanent. | Tribute 5, Can't attack, Divine Shield / This may Tribute any side's (1) Cost or less permanent. / Activate: Steal an enemy permanent. Make it Radiant. | Meets | Health doubled; adds Divine Shield, and the permanent it takes becomes Radiant. |
 | 97.5 | Bunker | Unit | 5/10 · Tribute 2, Armor 3, Can't attack, First Strike / This strikes Units in its lane with 3× its Attack. | 10/20 · Tribute 2, Armor 6, Can't attack, First Strike / This strikes Units in its lane with 3× its Attack. | Raised | The designer's Radiant face printed 5/30, not doubling the attack, and the stat half names no exception; 10/30, 30 in its lane, and 10/20 with Armor 6 since patch v0.3.10 (⚠ designer). Armor 3 → 5. |
 | 97.6 | University | Unit | 0/12 · Can't attack / Activate: Buff each of your other permanents 2 times. | 0/24 · Can't attack / Activate: Buff each of your other permanents 4 times. | Meets | Health doubled; 2 Buffs on each other permanent → 4 (2×). |
-| 97.7 | The Great Wall | Unit | 0/50 · Tribute 3, Immutable, Can't attack / Cry: Lock every unit zone on your side. | 0/100 · Tribute 3, Immutable, Armor 2, Can't attack / Cry: Lock every unit zone on your side. | Meets | Health doubled; adds Armor 2, a keyword more. |
+| 97.7 | The Great Wall | Unit | 0/50 · Tribute 3, Immutable, Can't attack / Takes up 3 unit zones. | 0/100 · Tribute 3, Immutable, Armor 2, Can't attack / Takes up 3 unit zones. | Meets | Health doubled; adds Armor 2, a keyword more. |
 | 97.8 | Prison | Unit | 0/16 · Tribute 2 / After your opponent plays a Unit: 50% chance to stack it under this. You control it. | 0/32 · Tribute 2, Lucky 1 / After your opponent plays a Unit: 50% chance to stack it under this. You control it. | Meets | Health doubled; adds Lucky 1, each capture 75% against 50%; the Tribute 2 the designer's Radiant face left out is kept by §8's Conventions. |
 | 97.9 | Jlockeed's Headquarters | Unit | 0/20 · Tribute 5, Indestructible, Can't attack / Activate: Fill your board with random Jlockeed Units. | 0/40 · Tribute 5, Indestructible, Can't attack / Activate 2: Fill your board with random Radiant Jlockeed Units. | Meets | Health 0/20 → 0/40 (0/50 before patch v0.3.10); Activate → Activate 2, and the Units are Radiant. |
 | 98 | Showdown | Spell | Choose an empty lane. Lock every other lane until the start of your next turn. | Choose an empty lane. Lock every other lane until the start of your next turn. This turn, after you put a card into that lane, cast Book of Buff on it. | Meets | Adds a Book of Buff cast on each card you put into the chosen lane this turn: a rider. |
@@ -2164,3 +2164,16 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
 | battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
 | battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
+| battlegrounds-045 | Prepare For Liftoff | Meets | It launches the Starship as the base does and deals 3 damage to every enemy Unit as well. |
+| battlegrounds-048 | Sheepish | Meets | Up to 3 Units become Sheep Tokens where the base takes 1. |
+| battlegrounds-049 | Final Gambit | Meets | Up to 3 Units die where the base destroys 1. |
+| battlegrounds-051 | Shadowstep | Meets | It adds 2 copies where the base adds 1. |
+| battlegrounds-052 | Unlicensed Experimentation | Meets | Every Unit left takes the fallen one where the base picks 1. |
+| battlegrounds-053 | Doom Shroom | Meets | It spares its own side, as the original's Radiant face does. |
+| battlegrounds-054 | My Pawn | Meets | It steals 2 Units where the base steals 1. |
+| battlegrounds-056 | Plagiarized: Compute Cluster | Meets | Each number doubles: 4 Units get +2/+2 where the base gives 2 of them +1/+1. |
+| battlegrounds-059 | Freeze Ray | Meets | It Freezes every enemy Unit where the base takes 3 at most, as the original's Radiant face does. |
+| battlegrounds-061 | Surprise Audit | Meets | It halves 2 Attacks where the base halves 1. |
+| battlegrounds-062 | Insurance Fraud | Meets | The gold for each fallen Unit doubles 1 → 2, and its cap 4 → 8. |
+| battlegrounds-064 | Frequent Buyer Card | Meets | Each fifth Unit bought adds 2 Units where the base adds 1. |
+| battlegrounds-065 | Rain Check | Meets | The Unit kept is 2 gold cheaper where the base takes 1 off. |

@@ -1,10 +1,11 @@
 //! #8631: the scenes `training/history/screen-8631-weak-cards.md` tabulates, four cards Hard plays far less
-//! often than Easy in the 2026-12-19 sweep. Each is played where it is the better play.
+//! often than Easy in the 2026-12-19 sweep. Each is played where it is the better play. #9771: both Drills on their
+//! Radiant faces too, which the 2026-12-26 sweep banned (`training/history/screen-9771-giga-drills.md`).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, register_cards, trace};
+use super::support::{AI, act, is_legal, register_cards, trace};
 
 const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 const LASER_DRILL: &str = "stinkyscapeplus-053";
@@ -34,9 +35,13 @@ fn tiers() -> Vec<(bool, i32)> {
     tiers
 }
 
+fn radiant(card: &str) -> Value {
+    json!({ "def": card, "radiant": true })
+}
+
 /// `card` in hand beside `beside` and `dead` priced-out cards; `hard` seats it on Hard's handicap.
 fn scene(
-    card: &str,
+    card: impl Into<Value>,
     (hard, crystals): (bool, i32),
     field: Value,
     beside: &[&str],
@@ -44,7 +49,7 @@ fn scene(
     library: Value,
 ) -> Scenario {
     register_cards();
-    let mut hand = vec![json!(card)];
+    let mut hand = vec![card.into()];
     hand.extend(beside.iter().map(|def| json!(def)));
     hand.extend((0..dead).map(|_| json!({ "def": SMALL, "costMod": PRICED_OUT })));
     let handicap = AI_DIFFICULTY.hard;
@@ -73,12 +78,40 @@ fn ai_turn(s: &Scenario, cursor: u32) -> AiTurnResult {
     )
 }
 
-/// Per cursor at `AI_GATE_BUDGET`: `P` played `card`, `-` held it.
+/// Every decision of `turn` is legal where it was made, no fallback, and simulated without a panic.
+fn assert_clean(s: &Scenario, turn: &AiTurnResult) {
+    assert_eq!(turn.decisions.len(), turn.actions.len(), "a refused decision");
+    let mut state = s.state().clone();
+    for (decision, action) in turn.decisions.iter().zip(&turn.actions) {
+        assert!(
+            is_legal(&state, AI, &decision.action),
+            "an illegal decision: {}",
+            trace(turn)
+        );
+        assert_ne!(
+            decision.reason,
+            DecisionReason::Fallback,
+            "a fallback: {}",
+            trace(turn)
+        );
+        assert_eq!(
+            decision.stats.sim_panics,
+            0,
+            "a simulation panicked: {}",
+            trace(turn)
+        );
+        state = act(&state, AI, &action.body);
+    }
+}
+
+/// Per cursor at `AI_GATE_BUDGET`: `P` played `card`, `-` held it; each turn is clean (`assert_clean`).
 fn ai_plays(s: &Scenario, card: &str) -> String {
     let id = s.card(card).id.clone();
     (0..CURSORS)
         .map(|cursor| {
-            let played = ai_turn(s, cursor).decisions.iter().any(
+            let turn = ai_turn(s, cursor);
+            assert_clean(s, &turn);
+            let played = turn.decisions.iter().any(
                 |decision| matches!(&decision.action, ActionBody::Play { instance_id, .. } if *instance_id == id),
             );
             if played { "P" } else { "-" }
@@ -94,6 +127,24 @@ fn airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_either_tier() {
     for tier in tiers() {
         for hand in HANDS {
             let s = scene(AIRBLAST_DRILL, tier, json!([VANILLA]), &[], hand - 1, json!(DECK));
+            assert_eq!(ai_plays(&s, AIRBLAST_DRILL), PLAYED, "{tier:?}, hand {hand}");
+        }
+    }
+}
+
+#[test]
+fn a_radiant_airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_either_tier() {
+    for tier in tiers() {
+        for hand in HANDS {
+            let s = scene(
+                radiant(AIRBLAST_DRILL),
+                tier,
+                json!([VANILLA]),
+                &[],
+                hand - 1,
+                json!(DECK),
+            );
+            assert!(s.card(AIRBLAST_DRILL).radiant);
             assert_eq!(ai_plays(&s, AIRBLAST_DRILL), PLAYED, "{tier:?}, hand {hand}");
         }
     }
@@ -155,11 +206,29 @@ fn a_hard_seat_attacks_with_the_rocks_tribute_before_it_plays_the_rock() {
     }
 }
 
+/// What Laser Drill's scenes hold beside it: other cards, and `dead` priced-out ones.
+const LASER_HANDS: [(&[&str], usize); 3] = [(&[], 2), (&[], 5), (&[TIMMY], 2)];
+
 #[test]
 fn laser_drill_is_played_on_an_open_backrow_on_either_tier() {
     for tier in tiers() {
-        for (beside, dead) in [(&[][..], 2), (&[][..], 5), (&[TIMMY][..], 2)] {
+        for (beside, dead) in LASER_HANDS {
             let s = scene(LASER_DRILL, tier, json!([]), beside, dead, json!(DECK));
+            assert_eq!(
+                ai_plays(&s, LASER_DRILL),
+                PLAYED,
+                "{tier:?}, beside {beside:?}, dead {dead}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_radiant_laser_drill_is_played_on_an_open_backrow_on_either_tier() {
+    for tier in tiers() {
+        for (beside, dead) in LASER_HANDS {
+            let s = scene(radiant(LASER_DRILL), tier, json!([]), beside, dead, json!(DECK));
+            assert!(s.card(LASER_DRILL).radiant);
             assert_eq!(
                 ai_plays(&s, LASER_DRILL),
                 PLAYED,

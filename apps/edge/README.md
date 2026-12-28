@@ -187,8 +187,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   an `/api/*` or `/ws/*` request to the `Server` object only when a listed route takes it (its method, or
   a CORS preflight's `OPTIONS`, which is an `OPTIONS` carrying `Access-Control-Request-Method`, as the
   server's CORS layer reads one; `isRoutedRequest`); anything else, and a path holding `/.` or ending in
-  `.php`, `.env`, `.git` or `.sql` even under a real route (`PROBE_PATH`), gets the Worker's own 404 and
-  starts nothing. A `:name` segment that decodes to a NUL takes no route either, as the server's router
+  `.php`, `.env`, `.git` or `.sql` even under a real route (`PROBE_PATH`), gets the Worker's own 404
+  (`Cache-Control: no-store`, #9781) and starts nothing. A `:name` segment that decodes to a NUL takes no route either, as the server's router
   refuses it (R5160000). It logs nothing of its own for one: Workers Logs already holds every invocation with
   its path and status. The server's other routes (`/readyz`, `/healthz`, `/daily-sweep`, `/daily-next`)
   are not on the list and answer 404 from outside, as before; the Worker's cron and object call them.

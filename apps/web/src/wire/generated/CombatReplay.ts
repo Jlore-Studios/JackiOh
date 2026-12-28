@@ -3,8 +3,8 @@ import type { CombatResult } from "./CombatResult";
 import type { ReplayStep } from "./ReplayStep";
 
 /**
- * A combat from one seat: the board before it, after each side's start of combat, then after every attack,
- * thaw, launch and Burn.
+ * A combat from one seat: the board before it, after each opening Spell and each side's start of combat, then after
+ * every attack, thaw, launch and Burn.
  */
 export type CombatReplay = { steps: Array<ReplayStep>, 
 /**

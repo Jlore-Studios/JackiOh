@@ -29,8 +29,8 @@ pub struct BgFacts {
     pub phase: BgPhase,
     pub pace: BgPace,
     pub seats: Vec<BgSeatFacts>,
-    /// The attacks of the round's longest fight.
-    pub attacks: i32,
+    /// The steps of the round's longest fight, its starts of combat apart (R9254008).
+    pub steps: i32,
 }
 
 impl BgFacts {
@@ -48,12 +48,12 @@ impl BgFacts {
                     bot: own.bot.is_some(),
                 })
                 .collect(),
-            attacks: state
+            steps: state
                 .fights
                 .iter()
-                .map(|fight| fight.result.attacks)
+                .map(|fight| fight.result.attacks + fight.result.others)
                 .max()
-                .and_then(|attacks| i32::try_from(attacks).ok())
+                .and_then(|steps| i32::try_from(steps).ok())
                 .unwrap_or(0),
         }
     }
@@ -62,7 +62,7 @@ impl BgFacts {
         match self.phase {
             BgPhase::Hero => i64::from(BG_HERO_SECONDS) * MS_PER_SECOND,
             BgPhase::Shop => i64::from(bg_shop_seconds(self.round, self.pace)) * MS_PER_SECOND,
-            BgPhase::Combat => (BG_PLAYBACK_LEAD_MS + i64::from(self.attacks) * BG_PLAYBACK_ATTACK_MS)
+            BgPhase::Combat => (BG_PLAYBACK_LEAD_MS + i64::from(self.steps) * BG_PLAYBACK_ATTACK_MS)
                 .min(i64::from(BG_COMBAT_SECONDS_MAX) * MS_PER_SECOND),
             BgPhase::Over => 0,
         }
