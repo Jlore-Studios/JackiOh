@@ -38203,6 +38203,8 @@
       "stop_requested": false
     },
     "9796": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T03:36:46Z",
@@ -38216,8 +38218,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the seat ledger marks a profile changed only when its seat changes\"} -->\n- Changed `crates/server/src/seats.rs` only: `Seats::release` now stamps only when its `swap_remove` runs, and `Seats::end_game` only in the two arms that insert or remove, so no-op calls leave `changed` empty and `clock` unmoved. Added the three `r1523000_*` unit tests from the plan covering no-op s\u2026\n- How I tested it:\n- - `cargo test -p jackioh-server --lib seats::` \u2014 15 passed, 0 failed (12 existing plus 3 new).\n- - `cargo test -p jackioh-server` \u2014 full suite passed (exit 0).\n- - `cargo fmt --check` \u2014 clean after one `cargo fmt` pass; `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (4497 rulings, 10043 proofs), no spec or ruling change.\n- Decisions the issue left open: I guarded at the `release`/`end_game` call sites rather than inside `touch`, since `reserve`, `commit`, lease drop and `fill` only call it on real changes and must keep stamping. I accepted that a stale in-flight read can adopt a seat that just ended when the ledger n\u2026\n- Reviewers should look twice at the second test's ordering (`mark`, no-op calls, then `settle` on that same reading \u2014 the only order that fails on the old code) and at the third test, which locks in the accepted adopt-then-free tick.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9782 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9782/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9782,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T04:30:44Z",
         "from_run": "52218145195",
         "gates": [
           {
@@ -38336,7 +38341,14 @@
         "source": "build",
         "until": "2026-12-28T04:59:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-28T04:29:17Z",
+      "run_id": "pending:42891c9f-1798432194",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T04:30:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -38350,9 +38362,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T04:22:35Z",
+    "at": "2026-12-28T04:30:44Z",
     "url": "",
-    "what": "spot-check #9783 on claude-3"
+    "what": "review #9796 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-28T04:12:18Z",
