@@ -43527,6 +43527,13 @@
     "9929": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T14:53:42Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: one web test helper, not engine rules, AI, cross-crate design, a migration, or ~40 files"
+      },
       "kind": "build",
       "live": "building",
       "owner": "muse-1",
