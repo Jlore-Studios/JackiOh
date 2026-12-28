@@ -1614,16 +1614,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-1",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
         "reviews": [],
-        "sha": "4fcce77ff14c53e670e66f30778fc946a9ff6f31",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "8bc95fbd1d996ea870b17b053f9952d016f13eb9",
+        "tiers": {}
       }
     },
     "10011": {
