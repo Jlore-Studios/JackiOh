@@ -70,7 +70,7 @@ terms:
     "Disciple": "Discípulo"
     "Minion": "Esbirro"
     "Trace": "Rastro"
-    "Roll-Lock": "Bloqueo de tirada"
+    "Roll-Lock": "Rol fijo"
     "Token": "Ficha"
   rarities:
     "Common": "Común"
@@ -230,7 +230,7 @@ terms:
     "Plague Counter": "Contador de plaga"
     "Set health": "Fijar la salud"
     "Redirect": "Redirigir"
-    "Trigger a Cry": "Repetir un Grito de batalla"
+    "Trigger a Cry": "Desencadenar un Grito de batalla"
     "Exile": "Exiliar"
     "Mark in a hand": "Marcar en la mano"
     "Evolve": "Evolucionar"
