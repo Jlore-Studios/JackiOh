@@ -99,6 +99,8 @@
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
 //!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
 //!    Nor does the AI's ask one of a constant or a constant list.
+//!  - Mutants halves (#9720): no simulation module reaches a `TOOLS_NO_SIM` file, whose tools
+//!    shards skip the simulations; the shard split and the `--in-diff` skips behave.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -2104,6 +2106,356 @@ pub fn after() {
 }
 "#;
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
+}
+
+/// The `TOOLS_NO_SIM` modules of scripts/mutants.sh, read out of the script so the two never
+/// drift. Empty when the line is missing or holds no module.
+fn tools_no_sim_modules() -> Vec<String> {
+    let script = fs::read_to_string(repo().join("scripts/mutants.sh")).expect("scripts/mutants.sh reads");
+    let line = script
+        .lines()
+        .find(|line| line.starts_with("TOOLS_NO_SIM=\""))
+        .unwrap_or("");
+    let list = line
+        .strip_prefix("TOOLS_NO_SIM=\"")
+        .unwrap_or("")
+        .split('"')
+        .next()
+        .unwrap_or("");
+    list.split_whitespace().map(str::to_string).collect()
+}
+
+/// The `crates/tools/src` modules `text` reaches: each `crate::`/`super::` path and each name
+/// of each `use crate::…;` list, comments aside, tests and strings included (errs toward reaching).
+fn tools_reached_modules(text: &str) -> Vec<String> {
+    let mut reached: Vec<String> = Vec::new();
+    let mut push = |name: &str| {
+        if !name.is_empty() && !reached.iter().any(|known| known == name) {
+            reached.push(name.to_string());
+        }
+    };
+    let code = without_line_comments(text);
+    for marker in ["use crate::", "use super::"] {
+        let mut rest = code.as_str();
+        while let Some(at) = rest.find(marker) {
+            let after = &rest[at + marker.len()..];
+            let statement = &after[..after.find(';').unwrap_or(after.len())];
+            for word in statement.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+                push(word);
+            }
+            rest = after;
+        }
+    }
+    for marker in ["crate::", "super::"] {
+        for (at, _) in code.match_indices(marker) {
+            let name: String = code[at + marker.len()..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            push(&name);
+        }
+    }
+    reached
+}
+
+/// The modules `roots` reaches in `modules` (each name to its source); a reached name with no
+/// module is no file and is left out.
+fn reachable_tools_modules(roots: &[&str], modules: &BTreeMap<String, String>) -> BTreeSet<String> {
+    let mut reached = BTreeSet::new();
+    let mut stack: Vec<String> = roots.iter().map(|name| name.to_string()).collect();
+    while let Some(name) = stack.pop() {
+        if !reached.insert(name.clone()) {
+            continue;
+        }
+        if let Some(text) = modules.get(&name) {
+            for next in tools_reached_modules(text) {
+                if modules.contains_key(&next) && !reached.contains(&next) {
+                    stack.push(next);
+                }
+            }
+        }
+    }
+    reached
+}
+
+#[test]
+fn mutants_no_simulation_reaches_a_file_the_tools_shards_skip_them_for() {
+    let list = tools_no_sim_modules();
+    assert!(
+        !list.is_empty(),
+        "scripts/mutants.sh names no TOOLS_NO_SIM module: the tools shards' first half is empty, or the line was reworded past the scan"
+    );
+    let mut modules = BTreeMap::new();
+    let dir = repo().join("crates/tools/src");
+    for entry in fs::read_dir(&dir).expect("crates/tools/src reads") {
+        let path = entry.expect("a directory entry").path();
+        if path.extension().is_some_and(|extension| extension == "rs") {
+            let name = path
+                .file_stem()
+                .expect("a file stem")
+                .to_string_lossy()
+                .to_string();
+            modules.insert(
+                name,
+                fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display())),
+            );
+        }
+    }
+    for name in &list {
+        assert!(
+            modules.contains_key(name),
+            "TOOLS_NO_SIM names {name}, which is no file under crates/tools/src: remove it from scripts/mutants.sh's list"
+        );
+    }
+    for root in ["fuzz", "duos_fuzz", "selfplay", "assault_sim"] {
+        assert!(
+            modules.contains_key(root),
+            "crates/tools/src/{root}.rs is gone: point the scan at the simulation modules that replace it"
+        );
+    }
+    let reached = reachable_tools_modules(&["fuzz", "duos_fuzz", "selfplay", "assault_sim"], &modules);
+    let bad: Vec<&String> = list.iter().filter(|name| reached.contains(*name)).collect();
+    assert!(
+        bad.is_empty(),
+        "a simulation reaches {bad:?}, which the tools shards skip the simulations for: take them out of scripts/mutants.sh's TOOLS_NO_SIM, or stop the reach"
+    );
+}
+
+#[test]
+fn mutants_the_reach_scan_finds_each_planted_path() {
+    let reached_from = |fuzz: &str, others: &[(&str, &str)]| {
+        let mut modules = BTreeMap::new();
+        modules.insert("fuzz".to_string(), fuzz.to_string());
+        modules.insert("spec".to_string(), String::new());
+        for (name, text) in others {
+            modules.insert(name.to_string(), text.to_string());
+        }
+        reachable_tools_modules(&["fuzz"], &modules).contains("spec")
+    };
+    // Each planted path reaches `spec` from `fuzz`; the comment names none.
+    assert!(reached_from(
+        "pub fn run() {\n    crate::spec::check();\n}\n",
+        &[]
+    ));
+    assert!(reached_from(
+        "#[cfg(test)]\nmod tests {\n    #[test]\n    fn it() {\n        crate::spec::check();\n    }\n}\n",
+        &[]
+    ));
+    assert!(reached_from(
+        "use crate::mid;\n",
+        &[(
+            "mid",
+            "pub fn run() {\n    crate::mid_helper::check();\n}\nuse crate::{spec};\n"
+        )]
+    ));
+    assert!(reached_from("use crate::{other, spec};\n", &[]));
+    assert!(reached_from("fn run() {\n    super::spec::check();\n}\n", &[]));
+    assert!(!reached_from("// crate::spec::check();\n", &[]));
+    assert!(!reached_from("pub fn run() {}\n", &[]));
+}
+
+/// scripts/mutants.sh in a scratch repository with a stub `cargo` first on `PATH`: canned
+/// `--list` answers (twelve `-f`, ten `-e`, twenty-two whole) and every call's args in the log.
+fn mutants_script_harness() -> (TempRepo, PathBuf, PathBuf) {
+    let tmp = TempRepo::new();
+    tmp.write(
+        "scripts/mutants.sh",
+        &fs::read_to_string(repo().join("scripts/mutants.sh")).expect("scripts/mutants.sh reads"),
+    );
+    tmp.write(
+        ".cargo/mutants.toml",
+        &fs::read_to_string(repo().join(".cargo/mutants.toml")).expect(".cargo/mutants.toml reads"),
+    );
+    let bin = tmp.path().join("bin");
+    fs::create_dir_all(&bin).expect("a bin dir");
+    tmp.write(
+        "bin/cargo",
+        "#!/bin/sh\nlog=\"$STUB_LOG\"\necho \"$@\" >>\"$log\"\ncase \" $* \" in\n*\" --list \"*)\ncase \" $* \" in\n*\" -f \"*) base=spec; count=12 ;;\n*\" -e \"*) base=fuzz; count=10 ;; \n*) base=whole; count=22 ;; \nesac\ni=1\nwhile [ \"$i\" -le \"$count\" ]; do\necho \"crates/tools/src/$base.rs:$i:1: replace + with - in run\"\ni=$((i + 1))\ndone\n;;\nesac\nexit 0\n",
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(tmp.path().join("bin/cargo"), fs::Permissions::from_mode(0o755))
+            .expect("the stub cargo runs");
+    }
+    let log = tmp.path().join("stub.log");
+    fs::write(&log, "").expect("a stub log");
+    let script = tmp.path().join("scripts/mutants.sh");
+    (tmp, script, log)
+}
+
+/// The lines of `log` holding `needle`, each as its words.
+fn logged_calls(log: &Path, needle: &str) -> Vec<Vec<String>> {
+    fs::read_to_string(log)
+        .expect("the stub log reads")
+        .lines()
+        .filter(|line| line.contains(needle))
+        .map(|line| line.split_whitespace().map(str::to_string).collect())
+        .collect()
+}
+
+/// Runs `sh script tools…` with the stub `cargo` first on `PATH`; the log holds every call.
+fn run_harness_script(tmp: &TempRepo, script: &Path, log: &Path, args: &[&str]) -> std::process::Output {
+    fs::write(log, "").expect("a fresh stub log");
+    let path = format!(
+        "{}:{}",
+        tmp.path().join("bin").display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    Command::new("sh")
+        .arg(script)
+        .args(args)
+        .env("PATH", path)
+        .env("STUB_LOG", log)
+        .env("MUTANTS_SHARD_SIZE", "5")
+        .current_dir(tmp.path())
+        .output()
+        .expect("sh runs")
+}
+
+#[test]
+fn mutants_tools_shards_split_by_what_a_simulation_reaches() {
+    let (tmp, script, log) = mutants_script_harness();
+    let expected = [
+        ("0/3", true),
+        ("1/3", true),
+        ("2/3", true),
+        ("0/2", false),
+        ("1/2", false),
+    ];
+    for (k, (shard, first)) in expected.iter().enumerate() {
+        let out = run_harness_script(&tmp, &script, &log, &["tools", &k.to_string()]);
+        assert!(
+            out.status.success(),
+            "tools {k}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let shard_calls = logged_calls(&log, &format!("--shard {shard}"));
+        assert_eq!(
+            shard_calls.len(),
+            2,
+            "tools {k} logged no half of its own (--shard {shard}): {}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
+        let run = logged_calls(&log, "--output");
+        assert_eq!(
+            run.len(),
+            1,
+            "tools {k} ran no single shard: {}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
+        let has = |word: &str| run[0].iter().any(|found| found == word);
+        assert!(
+            has("--shard") && has(shard),
+            "tools {k}'s run carries no --shard {shard}: {:?}",
+            run[0]
+        );
+        if *first {
+            assert!(
+                has("-f"),
+                "tools {k}'s run is not the listed files' half: {:?}",
+                run[0]
+            );
+            for skip in ["fuzz::", "selfplay::", "assault_sim::"] {
+                assert!(has(skip), "tools {k}'s run skips no {skip}: {:?}", run[0]);
+            }
+        } else {
+            assert!(has("-e"), "tools {k}'s run is not the rest's half: {:?}", run[0]);
+            assert!(
+                !has("--cargo-test-arg"),
+                "tools {k}'s run skips the simulations outside the first half: {:?}",
+                run[0]
+            );
+        }
+    }
+    drop(tmp);
+}
+
+#[test]
+fn mutants_tools_run_without_a_shard_runs_whole_with_the_whole_suite() {
+    let (tmp, script, log) = mutants_script_harness();
+    let out = run_harness_script(&tmp, &script, &log, &["tools"]);
+    assert!(
+        out.status.success(),
+        "tools without a k: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    assert!(
+        !text.contains("--shard"),
+        "tools without a k shards its run: {text}"
+    );
+    assert!(
+        !text.contains("--cargo-test-arg"),
+        "tools without a k skips the simulations: {text}"
+    );
+    assert_eq!(
+        logged_calls(&log, "--output").len(),
+        1,
+        "tools without a k runs no single whole run: {text}"
+    );
+    drop(tmp);
+}
+
+#[test]
+fn mutants_in_diff_skips_the_simulations_only_for_unreached_files() {
+    let (tmp, script, log) = mutants_script_harness();
+    tmp.write("crates/tools/src/spec.rs", "pub fn check() {}\n");
+    tmp.write("crates/tools/src/fuzz.rs", "pub fn run() {}\n");
+    tmp.write("crates/tools/src/gate.rs", "pub fn run() {}\n");
+    tmp.git(&["add", "-A"]);
+    tmp.git(&["commit", "-q", "-m", "start"]);
+    tmp.git(&["tag", "base"]);
+    let in_diff = |message: &str| {
+        let out = run_harness_script(&tmp, &script, &log, &["--in-diff", "base"]);
+        assert!(
+            out.status.success(),
+            "{message}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let run = logged_calls(&log, "--in-diff");
+        assert_eq!(
+            run.len(),
+            1,
+            "{message} ran no single --in-diff: {}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
+        run.into_iter().next().expect("one --in-diff run")
+    };
+    fs::write(
+        tmp.path().join("crates/tools/src/spec.rs"),
+        "pub fn check() -> bool {\n    true\n}\n",
+    )
+    .expect("a changed spec.rs");
+    tmp.git(&["add", "-A"]);
+    tmp.git(&["commit", "-q", "-m", "spec"]);
+    let run = in_diff("spec.rs alone");
+    let has = |word: &str| run.iter().any(|found| found == word);
+    for skip in ["fuzz::", "selfplay::", "assault_sim::"] {
+        assert!(has(skip), "spec.rs alone skips no {skip}: {run:?}");
+    }
+    fs::write(
+        tmp.path().join("crates/tools/src/fuzz.rs"),
+        "pub fn run() -> bool {\n    true\n}\n",
+    )
+    .expect("a changed fuzz.rs");
+    tmp.git(&["add", "-A"]);
+    tmp.git(&["commit", "-q", "-m", "fuzz"]);
+    let run = in_diff("spec.rs with fuzz.rs");
+    assert!(
+        !run.iter().any(|word| word == "--cargo-test-arg"),
+        "spec.rs with fuzz.rs skips the simulations: {run:?}"
+    );
+    let gate = tmp.path().join("crates/tools/src/gate.rs");
+    fs::remove_file(&gate).expect("gate.rs deletes");
+    tmp.git(&["rm", "-q", "crates/tools/src/gate.rs"]);
+    tmp.git(&["commit", "-q", "-m", "drop gate"]);
+    let run = in_diff("spec.rs with a deleted gate.rs");
+    assert!(
+        !run.iter().any(|word| word == "--cargo-test-arg"),
+        "spec.rs with a deleted gate.rs skips the simulations: {run:?}"
+    );
+    drop(tmp);
 }
 
 /// True for a source that runs SQL through sqlx: a `sqlx::query*`, `sqlx::raw_sql` or

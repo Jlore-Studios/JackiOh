@@ -33,7 +33,9 @@
 # settings) and the client's two adapters (wire, wasm); edge for the Worker. Shard k of a Rust area
 # holds the k-th of n runs of its mutants in the order cargo-mutants finds them, file after file
 # (its `slice` sharding, the default since 26.0), and of a web area the k-th run of its source lines,
-# file after file (SIZE_WEB_LINES, below); the weeks walk every shard in turn.
+# file after file (SIZE_WEB_LINES, below); the weeks walk every shard in turn. The tools area's shards
+# are its first half's and then its second's (TOOLS_NO_SIM, below): shard k runs the k-th of their
+# sum, the half's own shard of its mutants, the second half exactly as before.
 #
 # A run writes target/mutants/<area>/: cargo-mutants' mutants.out/ (caught.txt, missed.txt…) or
 # Stryker's mutation.json and mutation.html. The Rust areas need cargo-mutants
@@ -89,6 +91,23 @@ SIZE_RUN=250
 SIZE_SHARED=250
 SIZE_SERVER=14
 SIZE_TOOLS=8
+# The tools' first half holds 8, like the second, until a measured shard sizes it: #9720's
+# sizing run did not finish before its night-bot run ended, so this stays provisional. A small
+# size cannot overrun the step; the measured one will hold about 200 minutes after the baseline,
+# as the second half's does.
+SIZE_TOOLS_NOSIM=8
+# The tools modules no simulation test reaches (`fuzz::`, `duos_fuzz::`, `selfplay::` and
+# `assault_sim::`, with their tests), one per word: a broken line in one of these files is judged
+# by the tests that can notice it, with the simulations skipped (TOOLS_NO_SIM_SKIP), in a fraction
+# of the time. `crates/scans/tests/acceptance.rs` fails when a simulation reaches one of them; it
+# reads this list. `--skip fuzz::` also matches `duos_fuzz::` (.github/ci/rust-test.toml notes it),
+# as the test names hold the module path.
+TOOLS_NO_SIM="battlegrounds board bot_api bot_play duos_compare fx_census legibility names perf puzzle sample_size spec spec_cards stats sweep think trace win_probability winrates"
+# The skips, as cargo-mutants' `--cargo-test-arg`, one per word, the first the `--` the test
+# command passes to the test binaries: `--skip` is libtest's, matching the test names that hold
+# the module path. The unmutated baseline takes the same arguments, so the test timeout shrinks
+# with it.
+TOOLS_NO_SIM_SKIP="--cargo-test-arg -- --cargo-test-arg --skip --cargo-test-arg fuzz:: --cargo-test-arg --skip --cargo-test-arg selfplay:: --cargo-test-arg --skip --cargo-test-arg assault_sim::"
 SIZE_WASM=200
 # Source lines per Stryker shard. Stryker runs each mutant against only the tests that cover it, but a
 # layer the board imports relates most of the web's tests, so a mutant takes about 10 s whatever its
@@ -378,12 +397,69 @@ count_lines() {
   wc -l | tr -d ' '
 }
 
+# The two halves' cargo-mutants file arguments: the first half the listed files (`-f` each),
+# the second every other file (`-e` each). In cargo-mutants 27.1.0 both add to
+# .cargo/mutants.toml's exclude_globs, and `main.rs` stays left out by it either way.
+tools_half_filters() {
+  NOSIM=
+  REST=
+  for module in $TOOLS_NO_SIM; do
+    NOSIM="$NOSIM -f crates/tools/src/$module.rs"
+    REST="$REST -e crates/tools/src/$module.rs"
+  done
+}
+
+# One shard of the tools area's two halves: shard k mod the first half's shards and then the
+# second's. The first half holds the files no simulation reaches (TOOLS_NO_SIM), tested with the
+# simulations skipped (TOOLS_NO_SIM_SKIP); the second holds the rest, tested whole as before. The
+# label, the left-out count and the printed total stay the whole area's. `areas` (below) prints
+# the one `tools` row both halves add up to. Without a k (run_rust's other arm) the area runs
+# whole with the whole suite: two runs would share one mutants.out, and several `-f` add up, so a
+# caller's own `-- -f <file>` would stop narrowing.
+run_tools_shard() {
+  k=$1
+  shift
+  tools_half_filters
+  total_nosim=$(cargo mutants --list $FILTER $NOSIM | count_lines)
+  total_rest=$(cargo mutants --list $FILTER $REST | count_lines)
+  total=$((total_nosim + total_rest))
+  all=$(cargo mutants --list --no-config $FILTER | count_lines)
+  size_nosim=${MUTANTS_SHARD_SIZE:-$SIZE_TOOLS_NOSIM}
+  n_nosim=$(shards "$total_nosim" "$size_nosim")
+  n_rest=$(shards "$total_rest" "$SIZE")
+  n=$((n_nosim + n_rest))
+  k=$((k % n))
+  if [ "$k" -lt "$n_nosim" ]; then
+    half=$NOSIM half_shard="--shard $k/$n_nosim" extra=$TOOLS_NO_SIM_SKIP
+  else
+    half=$REST half_shard="--shard $((k - n_nosim))/$n_rest" extra=
+  fi
+  label="$((k + 1))/$n"
+  mkdir -p "$out"
+  # The shard's mutants by name, as the outcome files name them, so `score` can name any it never
+  # finished.
+  cargo mutants --list $FILTER $half $half_shard >"$out/list.txt"
+  mine=$(count_lines <"$out/list.txt")
+  printf 'shard=%s\nmutants=%s\nexcluded=%s\n' "$label" "$mine" "$((all - total))" >"$out/area.env"
+  echo "mutants: tools shard $label, $mine of the area's $total mutants ($((all - total)) left out)"
+  code=0
+  capped cargo mutants $FILTER $half $half_shard $COPY_VCS --jobs "$AREA_JOBS" $extra --output "$out" "$@" || code=$?
+  case $code in
+    0 | 2 | 3) return 0 ;;
+    *) return "$code" ;;
+  esac
+}
+
 # cargo-mutants exits 2 when a mutant survived and 3 when one timed out: a report, not a failure.
 run_rust() {
   config_check
   area=$1 k=$2
   shift 2
   out=$ROOT/target/mutants/$area
+  if [ "$area" = tools ] && [ -n "$k" ]; then
+    run_tools_shard "$k" "$@"
+    return $?
+  fi
   total=$(cargo mutants --list $FILTER | count_lines)
   all=$(cargo mutants --list --no-config $FILTER | count_lines)
   n=$(shards "$total" "$SIZE")
@@ -531,7 +607,20 @@ in_diff() {
     cards_tree
     dir="--dir $TREE"
   fi
-  capped cargo mutants $dir --in-diff "$out/diff.patch" $COPY_VCS --jobs "$JOBS" --output "$out" "$@"
+  # The simulations' skips when every changed Rust file is one the tools' first half holds
+  # (TOOLS_NO_SIM): a deleted file is in the diff's names but in no `+++ b/` line, so the names
+  # come from git, not the patch. Any other `.rs` file in the diff, `main.rs` or
+  # `crates/tools/tests/` among them, keeps the whole suite.
+  skips=$TOOLS_NO_SIM_SKIP
+  changed=$(git diff "$(git merge-base "$base" HEAD)" --name-only --no-renames -- '*.rs'; cat "$out/untracked.txt")
+  for file in $changed; do
+    listed=
+    for module in $TOOLS_NO_SIM; do
+      if [ "$file" = "crates/tools/src/$module.rs" ]; then listed=1; break; fi
+    done
+    if [ -z "$listed" ]; then skips=; break; fi
+  done
+  capped cargo mutants $dir --in-diff "$out/diff.patch" $COPY_VCS --jobs "$JOBS" $skips --output "$out" "$@"
 }
 
 # Every area, one per line, as a run's summary table names it (`cards` reports as its week's set).
@@ -558,10 +647,23 @@ list_areas() {
       web-*) files=$(web_files "${area#web-}") ;;
       *)
         rust_area "$area"
-        total=$(cargo mutants --list $FILTER | count_lines)
+        if [ "$area" = tools ]; then
+          # One `tools` row: the whole area's mutants, in the first half's shards and then the
+          # second's (run_tools_shard's), which together hold every mutant exactly once.
+          tools_half_filters
+          total_nosim=$(cargo mutants --list $FILTER $NOSIM | count_lines)
+          total_rest=$(cargo mutants --list $FILTER $REST | count_lines)
+          total=$((total_nosim + total_rest))
+          n_nosim=$(shards "$total_nosim" "${MUTANTS_SHARD_SIZE:-$SIZE_TOOLS_NOSIM}")
+          n_rest=$(shards "$total_rest" "$SIZE")
+          n=$((n_nosim + n_rest))
+        else
+          total=$(cargo mutants --list $FILTER | count_lines)
+          n=$(shards "$total" "$SIZE")
+        fi
         # CARGO_TERM_COLOR=always (mutants.yml's) would colour the names `stale` matches against.
         all=$(CARGO_TERM_COLOR=never cargo mutants --list --no-config $FILTER | tee -a "$LIST" | count_lines)
-        echo "| $area | $total | $((all - total)) | $(shards "$total" "$SIZE") |"
+        echo "| $area | $total | $((all - total)) | $n |"
         continue
         ;;
     esac
