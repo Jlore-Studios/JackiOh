@@ -6,7 +6,7 @@
 // its buy adds, its changed values marked as any tuned card's are, with a line for each Buff under its price
 // (R7580003); no offer is Nerfed (R7580001). "Buy" is live exactly when `legal` lists that lot's `marketBuy`,
 // and sends the listed body. Otherwise the button is greyed (`aria-disabled`, so a touch press reaches it),
-// its tooltip the engine's reason; a press shows that reason in a line under it and sends nothing
+// its tooltip the engine's reason; a press shows that reason in a line above it and sends nothing
 // (R3768000, as a greyed Activate or Trade does), and the line goes with the next view or the panel's
 // closing. Nothing sells here (R4410000): a Resource or Spice pays its Credits as it is played or
 // discarded, its quote in braces on it in hand. Every number shown is the view's: nothing here prices,
@@ -81,6 +81,14 @@ function GlitchFace({ offer }: { offer: number }) {
   );
 }
 
+/**
+ * #9906: the reason is drawn above its Buy, so where the shop is scrolled until only the Buy shows at its
+ * top, the shop scrolls just far enough to show the line. Seen whole already, nothing scrolls.
+ */
+function showWhole(line: HTMLElement | null): void {
+  line?.scrollIntoView?.({ block: "nearest" });
+}
+
 function Offer(props: {
   view: PlayerView;
   offer: MarketOfferView;
@@ -131,29 +139,31 @@ function Offer(props: {
       <span className="market-price">{t("{n} Credits", { n: formatNumber(offer.price) })}</span>
       <BuffLines offer={offer} />
       <span className="marketplace-left">{t("{left} left", { left: formatNumber(offer.left) })}</span>
-      <button
-        type="button"
-        className="marketplace-deal"
-        data-testid={testid.marketBuy(offer.offer)}
-        data-legal={listed === undefined ? "false" : "true"}
-        aria-disabled={listed === undefined ? "true" : undefined}
-        title={listed === undefined && offer.reason !== undefined ? t(offer.reason) : undefined}
-        aria-label={t("Buy {name} for {n} Credits", { name, n: formatNumber(offer.price) })}
-        onClick={() => {
-          if (listed === undefined) {
-            setPressedOn(view);
-            return;
-          }
-          props.onAction(listed);
-        }}
-      >
-        {t("Buy")}
-      </button>
-      {listed === undefined && pressedOn === view && offer.reason !== undefined ? (
-        <span className="marketplace-reason" data-testid={testid.marketReason(offer.offer)} role="status">
-          {t(offer.reason)}
-        </span>
-      ) : null}
+      <div className="marketplace-buy">
+        <button
+          type="button"
+          className="marketplace-deal"
+          data-testid={testid.marketBuy(offer.offer)}
+          data-legal={listed === undefined ? "false" : "true"}
+          aria-disabled={listed === undefined ? "true" : undefined}
+          title={listed === undefined && offer.reason !== undefined ? t(offer.reason) : undefined}
+          aria-label={t("Buy {name} for {n} Credits", { name, n: formatNumber(offer.price) })}
+          onClick={() => {
+            if (listed === undefined) {
+              setPressedOn(view);
+              return;
+            }
+            props.onAction(listed);
+          }}
+        >
+          {t("Buy")}
+        </button>
+        {listed === undefined && pressedOn === view && offer.reason !== undefined ? (
+          <span ref={showWhole} className="marketplace-reason" data-testid={testid.marketReason(offer.offer)} role="status">
+            {t(offer.reason)}
+          </span>
+        ) : null}
+      </div>
     </li>
   );
 }
