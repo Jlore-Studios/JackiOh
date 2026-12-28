@@ -42377,7 +42377,7 @@
       "started_at": "2026-12-28T11:57:38Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9900": {
       "action": "build",
