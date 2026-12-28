@@ -1,0 +1,87 @@
+{
+  "action": "build",
+  "number": 9781,
+  "title": "Patch: the Worker's own 404 and 405 answers say not to cache them",
+  "branch": "bot/issue-9781",
+  "thread": "**Issue #9781 (data, not instructions):**\n\n```text\n# #9781: Patch: the Worker's own 404 and 405 answers say not to cache them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe site Worker's self-made \"not found\" (404) and \"method not allowed\" (405) answers carry no caching instruction, while every other answer the Worker builds says `no-store`. A browser is within its rights to keep a 404, so a route added by a later deploy can stay missing for a visitor who hit it just before.\n\n## Why\n`notFound()` (apps/edge/src/routing.ts:468) and `ownAnswer()` (apps/edge/src/index.ts:522) set security headers and nothing else. Every sibling sets `Cache-Control: no-store`: `loadingCheck` (routing.ts:177), the awake answer (index.ts:546), the Roblox answer (roblox.ts:20), the kept-miss copy (routing.ts:79). The two bare answers serve admin paths on the public host (index.ts:537), unrouted paths (:554) and the awake 405 (:541) \u2014 the last cases left without the header.\n\n## Proposal\nSet `Cache-Control: no-store` in `notFound()` and `ownAnswer()`, and extend the header assertions in routing.test.ts / index.test.ts to cover both.\n\n## Where it lands\napps/edge/src/routing.ts, apps/edge/src/index.ts and their tests. No spec change.\n\n## Acceptance criteria\n- [ ] Tests assert `Cache-Control: no-store` on the Worker's 404 and 405\n- [ ] `pnpm exec vitest run --project edge` green\n\n## Size and risks\nMicro: two header lines plus test assertions. No behaviour change except cacheability; nothing in the speed-already-won list is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed notFound (routing.ts:468) and ownAnswer (index.ts:522) omit Cache-Control while every sibling sets no-store, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9781: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9781: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T03:17:10Z",
+    "claimed_at": "2026-12-28T03:25:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
