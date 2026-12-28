@@ -1,7 +1,7 @@
 //! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
 
 use jackioh_engine::PlayerId;
-use jackioh_engine::config::PERCENT;
+use jackioh_engine::config::{PERCENT, SKIRMISH_PIECES_LEAST};
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
@@ -631,6 +631,7 @@ pub struct BgConstants {
     pub find_options: usize,
     pub augment_options: usize,
     pub damage_uncapped_alive: usize,
+    pub starship_pieces: usize,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -661,5 +662,6 @@ pub fn bg_constants() -> BgConstants {
         find_options: BG_FIND_OPTIONS,
         augment_options: BG_AUGMENT_OPTIONS,
         damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
+        starship_pieces: SKIRMISH_PIECES_LEAST,
     }
 }
