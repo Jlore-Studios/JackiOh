@@ -68716,7 +68716,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9905": {
+        "at": "2026-12-28T12:20:41Z",
+        "why": "DeckBuilder's CardBrowser at DeckBuilder.tsx:128 passes no virtual while DeckEditor.tsx:526 and almanac.tsx:200 do, so PoolGrid.tsx:380 sends the dungeon pool to StagedPool, which mounts every unlocked card at once."
+      }
+    },
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
