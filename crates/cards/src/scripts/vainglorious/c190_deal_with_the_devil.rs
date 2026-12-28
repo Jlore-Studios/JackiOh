@@ -877,6 +877,10 @@ mod tests {
 
     /// Midas's Touch taken by p1, on either face of the card.
     fn midas_taken(radiant: bool) -> Scenario {
+        midas_taken_times(radiant, 1)
+    }
+
+    fn midas_taken_times(radiant: bool, deals: usize) -> Scenario {
         let mut s = scenario(json!({
             "seed": "devil-midas-later",
             "p1": {
@@ -891,6 +895,10 @@ mod tests {
             s.state_mut().players[player].auto_end_turn = Some(false);
         }
         s.play(ID, json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        for _ in 1..deals {
+            let again = handed(&mut s, ID, radiant);
+            s.play(again.as_str(), json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
+        }
         s
     }
 
@@ -994,11 +1002,7 @@ mod tests {
     #[test]
     fn r9067000_r177_a_trap_set_later_is_cued_once_whichever_face_it_had() {
         let set = |deals: usize, radiant: bool| {
-            let mut s = midas_taken(true);
-            for _ in 1..deals {
-                let again = handed(&mut s, ID, true);
-                s.play(again.as_str(), json!({ "modes": [DEAL_NAMES[MIDAS as usize]] }));
-            }
+            let mut s = midas_taken_times(true, deals);
             assert_eq!(radiant_plays_held(&s, P1), 1, "{deals} deals");
             let trap = handed(&mut s, TRAP, radiant);
             s.play(trap.as_str(), json!({ "zone": 1 }));
@@ -1018,20 +1022,22 @@ mod tests {
     /// A Trap no play set is still cued on either face: its silence would tell a Radiant one (R177).
     #[test]
     fn r9067000_r177_a_trap_cast_by_an_effect_is_cued_whichever_face_it_had() {
-        let cast = |effect: fn() -> Effect| {
+        let cast = |deals: usize, effect: fn() -> Effect| {
             let mut told = String::new();
             with_pek_doing(effect, || {
-                let mut s = midas_taken(true);
+                let mut s = midas_taken_times(true, deals);
                 let pek = handed(&mut s, PEK, true);
                 s.play(pek.as_str(), json!({}));
                 let card = backrow_card(&s, P1, 1);
                 assert!(card.radiant, "the watch reaches it");
-                assert_eq!(radiant_cues(&s), vec![card.id]);
+                assert_eq!(radiant_cues(&s), vec![card.id], "{deals} deals");
                 told = js(&s.view(P2)).to_string();
             });
             told
         };
-        assert_eq!(cast(|| cast_of(TRAP, false)), cast(|| cast_of(TRAP, true)));
+        for deals in [1, 2] {
+            assert_eq!(cast(deals, || cast_of(TRAP, false)), cast(deals, || cast_of(TRAP, true)));
+        }
     }
 
     #[test]
@@ -1062,7 +1068,7 @@ mod tests {
 
     /// Classic #23 Devil's Pact makes the card a base Book of Flame, 4 damage (8 Radiant).
     #[test]
-    fn r9067000_r449_a_replaced_play_is_still_a_play() {
+    fn r9067000_a_replaced_play_is_still_a_play() {
         let mut s = midas_taken(true);
         s.state_mut().players[P1].mods.push(json_as(json!({
             "id": "m-pact",
