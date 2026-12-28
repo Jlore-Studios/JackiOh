@@ -367,6 +367,8 @@ const VERBS_6_3: readonly VerbTermId[] = [
   // R7760000, R7760010: the VG set's Once Per Game mark and Disciple tag (#7760).
   "Once Per Game",
   "Disciple",
+  // R9686000: a Bound hand card can't be played for its turns.
+  "Bind",
 ];
 
 /**
@@ -868,6 +870,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Tribute: ["Tributes", "Tributed"],
       // R7782000: VG #193 prints the plural.
       Disciple: ["Disciples"],
+      // R9686000: "It is Bound for 2 turns."
+      Bind: ["Bound"],
       Fuse: ["fuse", "fused", "Fused", "fuses"],
       Transform: ["transform", "transforms"],
       Lock: ["Locked", "lock"],

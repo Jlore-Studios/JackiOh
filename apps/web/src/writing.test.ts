@@ -863,6 +863,30 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   { key: "{tier} {division} · {pips}/{total} pips", reason: "the noun agrees with {total}, the division's 3 pips" },
   { key: "{trio}, {count} of {size} decks, {status}, not saved yet", reason: "the noun agrees with {size}, the trio's 3 slots" },
   { key: "{trio}, {count} of {size} decks, {status}", reason: "the noun agrees with {size}, the trio's 3 slots" },
+  {
+    key: "It goes on without you. After {seconds} seconds a bot plays your seat until you come back. If you concede, you're out at once, in the lowest place left.",
+    reason: "the disconnect grace is 60 seconds",
+  },
+  {
+    key: "{count} players, each on their own. The better your place, the more your rating rises.",
+    reason: "a ranked game of Battlegrounds seats 8",
+  },
+  {
+    key: "{min} to {max} players: friends, and bots in the seats left. It doesn't change your rating.",
+    reason: "a custom lobby seats 2 to 8",
+  },
+  {
+    key: "Up to {players} players each pick 1 of {heroes} heroes. Every round you shop, then your warband fights another player's by itself. The last player left wins.",
+    reason: "a game of Battlegrounds seats up to 8",
+  },
+  {
+    key: "{copies} copies of a Unit become one Radiant copy with {factor} times its Attack and Health. It keeps what the copies gained.",
+    reason: "three copies fuse",
+  },
+  {
+    key: "There is a limit on the damage of one fight until {alive} players are left. At 0 Health you're out, and the later you go out, the better your place.",
+    reason: "the limit ends with 4 players left",
+  },
 ];
 
 const NEVER_ONE_KEYS: ReadonlySet<string> = new Set(NEVER_ONE.map((row) => row.key));

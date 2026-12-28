@@ -17,7 +17,7 @@ use crate::config::{
     BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, ENGINE_KEY_BYTES,
     MAX_TRUSTED_PROXY_HOPS, POOL_MAX_CEILING, POOL_MAX_DEFAULT, POOL_MAX_FLOOR,
 };
-use crate::db::copy::COPY_SUPABASE_DATA;
+use crate::db::copy::{COPY_KEEP_ACCOUNTS, COPY_SUPABASE_DATA};
 use crate::db::kind::{self, AMPLIFY_DATABASE_URL, DATABASE_KIND, DatabaseKind};
 use crate::seal::{EngineKey, EngineKeys};
 
@@ -108,8 +108,7 @@ pub struct Env {
     /// lower-case hyphenated UUID. Empty when unset: no dev accounts.
     pub dev_profile_ids: Vec<String>,
     /// R3074000: `DEV_STRICT`, the dev dashboard's strict mode (SPEC §14.10), on unless set to `off`:
-    /// every `/api/admin/*` route then needs the two-step code (`aal2`), and a hand-set rating is off
-    /// the public ladder until it is reset (R3074001). Production leaves it unset.
+    /// a hand-set rating is then off the public ladder until it is reset (R3074001).
     pub dev_strict: bool,
     /// `ALERT_RESEND_API_KEY`: a Resend key that may send from jackioh.com, with which an alert is
     /// emailed to `alert_emails` (`alerts.rs`); unset, to nobody. Secret.
@@ -245,6 +244,7 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "SUPABASE_URL",
     "SUPABASE_SECRET_KEY",
     "DATABASE_URL",
+    COPY_KEEP_ACCOUNTS,
     COPY_SUPABASE_DATA,
     DATABASE_KIND,
     AMPLIFY_DATABASE_URL,
@@ -490,7 +490,7 @@ fn parse_dev_strict(value: Option<&str>, problems: &mut Vec<String>) -> bool {
         "off" => false,
         _ => {
             problems.push(format!(
-                "{DEV_STRICT}: whether the dev dashboard is strict (SPEC §14.10, R3074000): every /api/admin route then needs the two-step code, and a hand-set rating is off the public ladder. Must be 'on' or 'off' (got {}). Optional; defaults to 'on'. Staging sets 'off'.",
+                "{DEV_STRICT}: whether the dev dashboard is strict (SPEC §14.10, R3074000): a hand-set rating is then off the public ladder. Must be 'on' or 'off' (got {}). Optional; defaults to 'on'. Staging sets 'off'.",
                 quoted(raw)
             ));
             true

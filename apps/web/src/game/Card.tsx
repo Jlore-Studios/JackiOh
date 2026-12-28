@@ -63,6 +63,7 @@ import { outcomeFor, splashFor } from "./attackOutcome.ts";
 import { sameHighlightAt } from "./cardHighlight.ts";
 import { cardLoops } from "./cardLoops.ts";
 import { BadgeBubble } from "./badgeBubble.tsx";
+import { BoundChains, boundOf } from "./BoundChains.tsx";
 import FieldBadges from "./FieldBadges.tsx";
 import HandHints from "./HandHints.tsx";
 import type { HandHint, HintView } from "./handHints.ts";
@@ -434,6 +435,8 @@ function Card(props: CardProps): ReactElement {
   const brittleLast = card !== null && onField && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
   // #2437: the face's Temporary count, which only a hand card's carries, at its last.
   const temporaryLast = card !== null && face.temporary === TEMPORARY_LAST_COUNT;
+  // R9686000: only a card in a hand is Bound.
+  const bound = card === null ? null : boundOf(face);
   const spent = unit !== undefined && unit !== null && isSpent(unit, acting);
 
   // R5389000: the card's looping decorations make one claim on the shared loop budget, ranked first while the pointer or
@@ -622,6 +625,7 @@ function Card(props: CardProps): ReactElement {
       <CardMarks marks={marks} instanceId={card.instanceId} bareAura={brittleLast ? BRITTLE_LAST_COLOR : temporaryLast ? TEMPORARY_LAST_COLOR : undefined} />
       {/* R2321000: the counts cards on the field keep on the unit (Level Up!'s attacks). */}
       <Tallies tallies={tallies} instanceId={card.instanceId} />
+      {bound !== null && <BoundChains bound={bound} instanceId={card.instanceId} />}
       {card.counteredOnPlay === true && (
         // R667: "don't play this" by shape as well as color. The film takes no pointer, and a click
         // or drag on the badge still reaches the card it sits in (countered.css).

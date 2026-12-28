@@ -110,10 +110,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         ),
         known_profiles: jackioh_server::api::http::KnownProfiles::default(),
         route_health: jackioh_server::api::http::RouteHealth::default(),
-        sign_in_limiter: jackioh_server::api::http::create_rate_limiter(
-            jackioh_server::config::USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW,
-            jackioh_server::config::USERNAME_SIGN_IN_WINDOW_MS,
-        ),
+        sign_in_limiter: jackioh_server::api::sign_in_limits::SignInLimits::default(),
         code_guesses: jackioh_server::api::guesses::CodeGuesses::default(),
         catalog,
         redemption_pause: Mutex::new(jackioh_server::api::codes::create_pause_state()),
@@ -144,6 +141,10 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         peaks: jackioh_server::admin::peaks::Peaks::default(),
         bot_api_live: jackioh_server::config::BOT_API_LIVE,
         bot_limiter: jackioh_server::api::http::create_rate_limiter(
+            jackioh_server::config::BOT_REQUESTS_PER_MINUTE,
+            API_RATE_WINDOW_MS as _,
+        ),
+        bot_asked: jackioh_server::api::http::create_rate_limiter(
             jackioh_server::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),

@@ -45,6 +45,7 @@ use crate::lethal::{find_lethal_reaching, trim_lethal};
 use crate::match_::replacements_for;
 use crate::mulligan::mulligan_keep_curved;
 use crate::observe::{HIDDEN_DEF_ID, ai_to_act, redact, unanswered_draw_offer};
+use crate::rank_order::highest_ranked_first;
 use crate::reply::{hidden_card_ids, reply_score};
 use crate::search::{Line, ReplayFill, beam_search, open_in_main, replay_line};
 use crate::simulate::{
@@ -1022,10 +1023,16 @@ fn plan(
     } else {
         DecisionReason::Search
     };
+    // R9686011: the ranked memory's play order, on the plan alone; a question's answer keeps its line.
+    let line = if reason == DecisionReason::Search {
+        highest_ranked_first(det0, seat, &chosen.actions, &prices).unwrap_or_else(|| chosen.actions.clone())
+    } else {
+        chosen.actions.clone()
+    };
     Plan {
-        action,
+        action: line.first().cloned().unwrap_or(action),
         reason,
-        line: chosen.actions.clone(),
+        line,
         score: chosen_mean,
         stopped_by: Some(stopped_by),
         runners_up: runners_up_of(&finalists, &means, chosen_index, lost.then_some(rows.as_slice())),

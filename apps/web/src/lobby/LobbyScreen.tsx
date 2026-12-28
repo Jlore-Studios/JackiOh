@@ -6,7 +6,6 @@
 // socket is down, and as the lobby's time runs out.
 
 import {
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -15,7 +14,6 @@ import {
   type DragEvent,
   type FormEvent,
   type ReactElement,
-  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -30,25 +28,21 @@ import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
 import { Loading } from "../shell/Loading.tsx";
-import { ApiRequestError, joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
+import { joinRoom, type ModeChoice, type QueueMode, type SavedDeck } from "../net/api.ts";
 import { joinDuosRoom } from "../net/duos.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { readFailureOf, type ReadFailure } from "../net/gate.ts";
+import type { ReadFailure } from "../net/gate.ts";
 import { navigate, paths } from "../net/navigate.ts";
-import { lobbyLinkUrl, sendRoomLink } from "../net/roomLink.ts";
-import { getFriends } from "../net/social.ts";
-import { steadyInterval } from "../net/steadyInterval.ts";
-import { attempt, isAbort, messageOf } from "../net/errors.ts";
+import { lobbyLinkUrl } from "../net/roomLinkShare.ts";
+import { attempt, messageOf } from "../net/errors.ts";
 import { QUEUE_MODES, Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
-import { onFriendsPush, onLobbyPush, useSocialPoll } from "../together/socialPoll.ts";
+import { onLobbyPush } from "../together/socialPoll.ts";
 import { STATUS_WORDS } from "../together/words.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
 import { choiceOf, pickDeck, pickTrio, readChallengeChoice, rememberChallengeChoice } from "../together/challengeChoice.ts";
-import { FRIENDS_POLL_MS } from "../together/config.ts";
-import { usePolled } from "../together/session.ts";
 import {
   enterLobby,
   getLobby,
@@ -72,9 +66,10 @@ import {
   type LobbyView,
   type RoomView,
 } from "./api.ts";
-import { LOBBY_COUNTDOWN_TICK_MS, LOBBY_POLL_MS } from "./config.ts";
+import { LOBBY_COUNTDOWN_TICK_MS } from "./config.ts";
 import { takeInviteRefusal } from "./inviteRefusal.ts";
 import { canStart, deckWords, lobbyTeamOf, moveTargetOf, otherTeamHasRoom, seatsOf, type SeatShown } from "./seats.ts";
+import { InviteList, LobbyCode, useLobbyRead, type LobbySource } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import { coopStartingDeck, rememberCoopPick } from "./coopDeck.ts";
 import "./lobby.css";
@@ -108,83 +103,17 @@ function roleOf(shown: SeatShown): LobbyRole | null {
   return shown.kind === "player" ? shown.seat.role : shown.role;
 }
 
-type Read =
-  | { kind: "loading" }
-  | { kind: "ready"; value: LobbyRead }
-  | { kind: "closed" }
-  | { kind: "failed"; failure: ReadFailure };
-
-/** Read again on `reload`, a push, a poll and its expiry. */
-function useLobbyRead(code: string): [Read, () => void] {
-  const [read, setRead] = useState<Read>({ kind: "loading" });
-  const [round, setRound] = useState(0);
-  const [retry, setRetry] = useState(0);
-  const readRef = useRef(read);
-  useEffect(() => {
-    readRef.current = read;
-  }, [read]);
-  const social = useSocialPoll();
-  const reload = useCallback((): void => {
-    setRound((before) => before + 1);
-  }, []);
-  useEffect(() => {
-    let canceled = false;
-    attempt(() => getLobby(code)).then(
-      (value) => {
-        if (!canceled) setRead({ kind: "ready", value });
-      },
-      (cause: unknown) => {
-        if (canceled) return;
-        // R4021000: a non-404 re-read keeps a lobby already shown and schedules one retry.
-        if (cause instanceof ApiRequestError && cause.status === 404) setRead({ kind: "closed" });
-        else if (readRef.current.kind === "ready") setRetry((n) => n + 1);
-        else setRead({ kind: "failed", failure: readFailureOf(cause) });
-      },
-    );
-    return () => {
-      canceled = true;
-    };
-  }, [code, round]);
-  useEffect(() => onLobbyPush((pushed) => pushed === code && reload()), [code, reload]);
-  // R3730000: the server pushes only to a socket it holds when it writes, so whenever the socket comes up or
-  // drops the lobby reads once, as the open chat does (R3214000).
-  const lastLive = useRef<boolean | null>(null);
-  useEffect(() => {
-    if (lastLive.current !== null && lastLive.current !== social.live) reload();
-    lastLive.current = social.live;
-  }, [social.live, reload]);
-  // Socket down: read at the lobby's pace, hidden tab or not (R3205000), so a Start (R3730002) reaches the board.
-  // R8986000: on a worker's ticks, which hiding the tab does not slow; a closed lobby has nothing left to say.
-  const closed = read.kind === "closed";
-  useEffect(() => {
-    if (social.live || closed) return undefined;
-    return steadyInterval(reload, LOBBY_POLL_MS);
-  }, [social.live, closed, reload]);
-  // R4021000: retry a failed re-read once at the lobby's pace even while the socket is live.
-  useEffect(() => {
-    if (retry === 0) return undefined;
-    const timer = window.setTimeout(reload, LOBBY_POLL_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [retry, reload]);
-  // R3730004: an idle lobby closes at its expiry, so the screen reads it then.
-  const expiresAt = read.kind === "ready" && read.value.kind === "lobby" ? read.value.expiresAt : null;
-  useEffect(() => {
-    if (expiresAt === null) return undefined;
-    const timer = window.setTimeout(reload, Math.max(0, expiresAt - Date.now()) + MS_PER_SECOND);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [expiresAt, reload]);
-  return [read, reload];
-}
+const SOURCE: LobbySource<LobbyRead> = {
+  read: getLobby,
+  onPush: onLobbyPush,
+  expiresAt: (value) => (value.kind === "lobby" ? value.expiresAt : null),
+};
 
 export type LobbyScreenProps = { token: string; code: string };
 
 export function LobbyScreen({ token, code }: LobbyScreenProps): ReactElement {
   useLocale();
-  const [read, reload] = useLobbyRead(code);
+  const [read, reload] = useLobbyRead(code, SOURCE);
   // R3730004: a member who reads the lobby as a visitor was removed from it.
   const [wasMember, setWasMember] = useState(false);
   const view = read.kind === "ready" && read.value.kind === "lobby" ? read.value : null;
@@ -229,8 +158,6 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
   // R3874000: an invite refused on Play together opens this lobby saying why, once. The English sentence
   // is kept and worded when drawn, so a later language switch rewords it.
   const [error, setError] = useState<string | null>(() => takeInviteRefusal(view.code));
-  const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
-  const [copyLinkError, setCopyLinkError] = useState<string | null>(null);
   // R3954000: Ready is drawn in the action bar, so YourDeck portals it into this slot.
   const [readySlot, setReadySlot] = useState<HTMLElement | null>(null);
   const inviteHeading = useRef<HTMLHeadingElement>(null);
@@ -274,54 +201,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
   return (
     <section className="lobby-card lobby" aria-labelledby={PAGE_TITLE_ID} data-format={view.settings.format}>
       <header className="lobby__head">
-        <div className="lobby__code">
-          <span className="lobby__code-label">{t("Code")}</span>
-          <code data-testid={lobbyTestid.code}>{view.code}</code>
-          <button
-            type="button"
-            className="button-secondary"
-            data-testid={lobbyTestid.copyCode}
-            onClick={() => {
-              void attempt(() => navigator.clipboard.writeText(view.code)).then(() => {
-                // #8814: the note draws the link's error first, so an earlier one would hide Copied.
-                setCopyLinkError(null);
-                setCopied("code");
-              }, () => undefined);
-            }}
-          >
-            {t("Copy")}
-          </button>
-          <button
-            type="button"
-            className="button-secondary"
-            data-testid={lobbyTestid.copyLink}
-            onClick={() => {
-              void attempt(() => sendRoomLink(lobbyLinkUrl(view.code))).then(
-                (result) => {
-                  setCopyLinkError(null);
-                  setCopied(result);
-                },
-                (cause: unknown) => {
-                  // A dismissed share sheet is the viewer's answer, not a failure.
-                  if (isAbort(cause)) return;
-                  setCopied(null);
-                  setCopyLinkError(messageOf(cause));
-                },
-              );
-            }}
-          >
-            {t("Copy link")}
-          </button>
-          {copyLinkError !== null ? (
-            <span className="lobby-note" role="status" data-testid={lobbyTestid.copyNote}>
-              {t(copyLinkError)}
-            </span>
-          ) : copied === null ? null : (
-            <span className="lobby-note" role="status">
-              {copied === "shared" ? t("Link shared.") : t("Copied.")}
-            </span>
-          )}
-        </div>
+        <LobbyCode code={view.code} url={lobbyLinkUrl(view.code)} />
       </header>
 
       {removed ? (
@@ -399,6 +279,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
               busy={busy}
               heading={inviteHeading}
               run={run}
+              invite={inviteToLobby}
             />
           ) : null}
         </div>
@@ -911,77 +792,6 @@ function YourDeck({
 function DecksFailed({ failure, retry }: { failure: ReadFailure; retry: () => void }): ReactElement {
   return (
     <LoadFailed compact what={t("Your decks didn't load.")} failure={failure} retryTestId={lobbyTestid.decksRetry} onRetry={retry} />
-  );
-}
-
-/**
- * R3730005: the member's friends, online first, each one Invite away from the empty seat. R8891000: read
- * again every `FRIENDS_POLL_MS`, no status being pushed. R5801000: a list already shown survives a failed
- * re-read. No kept answer starts it (`cachedFriends`): its statuses would be old.
- * R9417000: "Invited" lasts until the friend is seen in a seat, and no invite goes while a request is out.
- */
-function InviteList({
-  code,
-  seated,
-  busy,
-  heading,
-  run,
-}: {
-  code: string;
-  seated: readonly string[];
-  busy: boolean;
-  heading: RefObject<HTMLHeadingElement | null>;
-  run: (work: () => Promise<unknown>) => void;
-}): ReactElement {
-  const [read, reload] = usePolled(getFriends, FRIENDS_POLL_MS);
-  const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => onFriendsPush(reload), [reload]);
-  // Whoever is in both, not whoever has just sat: a friend can sit before their invite's answer arrives.
-  if (seated.some((id) => sent.has(id))) setSent((before) => new Set([...before].filter((id) => !seated.includes(id))));
-  const order = { online: 0, inMatch: 1, offline: 2 } as const;
-  const listed = [...(read.kind === "ready" ? read.value.friends : [])].sort((a, b) => order[a.status] - order[b.status]);
-  return (
-    <div className="lobby__invites">
-      <h2 className="lobby__subhead" tabIndex={-1} ref={heading}>
-        {t("Invite")}
-      </h2>
-      {read.kind === "loading" ? null : read.kind === "failed" ? (
-        <LoadFailed
-          compact
-          what={t("Your friends didn't load.")}
-          failure={read}
-          retryTestId={lobbyTestid.friendsRetry}
-          onRetry={reload}
-        />
-      ) : listed.length === 0 ? (
-        <p className="lobby-note">{t("Add friends on the Friends page to invite them here, or share the code.")}</p>
-      ) : (
-        <ul className="lobby__friends">
-          {listed.map((friend) => (
-            <li key={friend.profileId} className="lobby__friend" data-status={friend.status}>
-              <span className="lobby__friend-name">{friend.username}</span>
-              <span className="lobby__friend-status">{t(STATUS_WORDS[friend.status])}</span>
-              {friend.status === "offline" || seated.includes(friend.profileId) ? null : (
-                <button
-                  type="button"
-                  className="button-secondary"
-                  data-testid={lobbyTestid.inviteFriend}
-                  disabled={busy || sent.has(friend.profileId)}
-                  onClick={() => {
-                    run(async () => {
-                      await inviteToLobby(code, friend.profileId);
-                      setSent((before) => new Set(before).add(friend.profileId));
-                    });
-                  }}
-                >
-                  {sent.has(friend.profileId) ? t("Invited") : t("Invite")}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 

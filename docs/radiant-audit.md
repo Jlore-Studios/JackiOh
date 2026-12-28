@@ -1130,7 +1130,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-030 | Yeah I’m a War Hero | Meets | The replacement for your first draw each turn is a Radiant Warhero Token instead of a plain one: a rider-level raise of an effect with no number. |
 | stinkyscapeplus-031 | Soul Read | Meets | The trap now springs when the opponent plays the chosen card at any point, not only before the other cards you saw, and the Tribute drawback is gone: a broader trigger and a lighter drawback. |
 | stinkyscapeplus-032 | Z-Patch | Meets | Both faces Buff every permanent 5 times, but the Radiant face's 5 Nerfs hit only enemy permanents instead of every permanent: a broader effect by sparing your side. |
-| stinkyscapeplus-033 | True Conservative | Meets | The stats double 4/4 → 8/8 (3/3 → 6/6 through v0.6.7k, issue #4285) and the Cry adds a rider: your own Units become their strongest version instead of just a past one. |
+| stinkyscapeplus-033 | True Conservative | Meets | The stats double 6/6 → 12/12 (4/4 → 8/8 before issue #9686) and the Cry adds a rider: your own Units become their strongest version instead of just a past one. |
 | stinkyscapeplus-034 | Neoconservative | Meets | The stats double 5/3 → 10/6 and the Cry adds a Radiant Jlockeed card from the past instead of a plain one: a rider-level raise. |
 | stinkyscapeplus-035 | Scatter | Meets, lowered by #8853 | 0 attack stays 0 and health doubles 6 → 12. Uses per turn rise 1 → 2 and the damage 0~2 → 1~3 (average 1 → 2, 2×); the Flying damage rises 8 → 10. Issue #8853: 1 to 3 damage, Activate 2 → 0 to 2, Activate 2 (4× → 2×). |
 | stinkyscapeplus-036 | Duo | Meets | The stats double 2/1 → 4/2 and Pierce is added to Flexible, Ranged and Windfury: a keyword more (Can't Defend gone from both faces since issue #5382). |
@@ -1227,7 +1227,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-122 | Quad | Meets | Stats double 2/7 → 4/14 and the end-of-turn heal rises 2 → 4 and the damage 2 → 4 (2×), so both halves meet R275. Issue #5691 lowered them from 3/9 and 3 (Radiant 6/18 and 6); issue #4285 cut the heal from 6 → 12 and took the Radiant face's Armor 2. |
 | stinkyscapeplus-123 | Oct | Meets | Stats double 4/16 → 8/32, the end-of-turn heal rises 8 → 16 and the damage it nullifies 5 → 10 (2×), so both halves meet R275; its Armor 2 went in issue #4292. |
 | stinkyscapeplus-124 | Sei | Meets | Stats double 3/9 → 6/18 and Armor 2 → 4 (2×, lowered by issue #5691 from 5/12 and Armor 5); the Activate may be used 2 times a turn instead of 1 with the same 2 Pierce Cleave damage, twice the output, so it meets R275. |
-| stinkyscapeplus-125 | Omura | Meets | Stats double 5/15 → 10/30, Armor 5 → 10 and the Activate damage 10 → 20 (2×, the 3-turn cooldown kept), so both halves meet R275. Issue #5691 lowered them from 7/17, Armor 8 and 12 (Radiant 14/34, 16 and 24). |
+| stinkyscapeplus-125 | Omura | Meets | Stats double 3/12 → 6/24, Armor 3 → 6 and the Activate damage 9 → 18 (2×, the 3-turn cooldown kept), so both halves meet R275 (issue #9686). |
 | stinkyscapeplus-126 | Vela | Meets | Attack stays 0 and health doubles 10 → 20. The Activate's 8 Pierce damage to the Units in the line now also Cleaves: a broader scope that meets R275. |
 | stinkyscapeplus-127 | Corvus | Meets | Attack stays 0 and health doubles 20 → 40. The Activate's 80 Pierce damage to the Units in the line now also Cleaves: a broader scope that meets R275. |
 | stinkyscapeplus-128 | Additive Reconstructor | Meets | The card it adds each turn is a Radiant (0) or (1) Cost Automa card instead of a plain one: a Radiant rider that meets R275. |
@@ -1264,7 +1264,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-152 | Venomous Rounds | Meets | Stats double 1/4 → 2/8 (2/1 → 4/2 until issue #4783) and the Toxic its damage applies rises 2 → 4 (2×), so both halves meet R275. Since issue #9131 the Toxic is as much as the damage dealt (R9131007), so it doubles with the Attack. |
 | stinkyscapeplus-153 | Noxious Rounds | Designer's word (effect half) | Stats double 3/1 → 6/2 (issue #4440, R4440005; 1/1 → 2/2 before it, and 6/1 in v0.6.11d), but its text (Starship Piece, Equip, damage dealt is Toxic) has no number and is identical on both faces, so the effect half is the designer's printed word. |
 | stinkyscapeplus-154 | Chaos Accelerator | Meets | Stats double 3/6 → 6/12, and the Call to Chaos it casts when launched is a random Radiant one instead of a plain one: a Radiant rider that meets R275. |
-| stinkyscapeplus-155 | The Far Vagabond | Meets | The Terminus Starship it summons can be launched for (0) instead of (2), and since issue #5382 it and every Starship Piece of it are Radiant: the whole launch price removed and a Radiant rider, which meets R275. |
+| stinkyscapeplus-155 | The Far Vagabond | Meets | The Terminus Starship it summons can be launched for (0) instead of the usual launch cost (issue #9686; (2) before), and since issue #5382 it and every Starship Piece of it are Radiant: the whole launch price removed and a Radiant rider, which meets R275. |
 | stinkyscapeplus-156 | Horizon Breaker | Meets | Stats double 4/6 → 8/12 (3/6 → 6/12 through v0.6.7k, issue #4285), and the Terminus card it casts when launched is a random Radiant one instead of a plain one: a Radiant rider that meets R275. |
 | stinkyscapeplus-157 | Phantom Shipyard | Meets | Attack and health stay 0/0. The shipyard fuses a random Radiant Starship Piece each turn instead of a plain one, a Radiant rider that meets R275; the launch, Activate once a turn and free since issue #6510 (Activate 3 before, R6510012), is unchanged. |
 | stinkyscapeplus-158 | Quick Chaos | Meets | The Spell cast on draw is a random Radiant Spell instead of a plain one, still with random targets, and the base face's discard of a random card (issue #4783) is gone: a Radiant rider and a drawback dropped, which meets R275. |
@@ -1308,7 +1308,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-t-ai-05 | Lantern Distiller | Meets | Stats double 1/2 → 2/4 and the first turn's gain is +4/+4 instead of +2/+2 (2×), so both halves meet R275. |
 | stinkyscapeplus-t-ai-06 | Abacus Optimizer | Meets | The leftmost and rightmost cards in your hand cost (2) less instead of (1) less (2×), so it meets R275. |
 | stinkyscapeplus-t-ai-07 | KY's Line Search Bot | Meets | Stats double 2/2 → 4/4, and the Cry's damage to every Unit on the line between it and the chosen enemy tile rises 2 → 4 (2×), so both halves meet R275. |
-| felinorsvshumans-001 | NGMI Joe | Meets | Stats double 8/8 → 16/16, and the Nerf moves from the end of your turn to the start of it, so the Radiant body keeps its full size through the opponent's turn: a lighter drawback, which R275 counts as the upgrade. |
+| felinorsvshumans-001 | NGMI Joe | Meets | Stats double 9/9 → 18/18, and the Nerf moves from the end of your turn to the start of it, so the Radiant body keeps its full size through the opponent's turn: a lighter drawback, which R275 counts as the upgrade. |
 | felinorsvshumans-002 | M.O.T.H.E.R | Meets | Stats double 9/7 → 18/14 with Tribute 2 on both, and the cut on the chosen card rises (3) → (5); the cascade outward then runs five steps instead of three, about 2.8× the total discount on a full hand. |
 | felinorsvshumans-003 | KY's Pocket Galaxy | Meets | The same set to (2) on every card in your hand and deck, and the Radiant face also Replenishes your mana: an added rider. |
 | felinorsvshumans-004 | KY's Unification Mandate | Meets | Since issue #5382 the set stats rise 4/4 → 8/8 (2×) for the board now and every later summon, so the Radiant face is twice the base one. |
@@ -1340,7 +1340,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-026 | Book of Entropy | Meets | The same two random Call to Chaos cards, Radiant ones (three effects each instead of one): about 3×. |
 | felinorsvshumans-027 | Book of Monstruo | Meets | A Radiant Chaos Golem instead of a plain one (twice the stats, Charge for Rush): about 2×. |
 | felinorsvshumans-028 | Book of Design Principles | Meets | The same two Goetzmann Game Designs, Radiant ones (each adding a Radiant card): a rider-level raise. |
-| felinorsvshumans-029 | Book of Legends | Meets | It adds three random Radiant Acclaimed cards instead of one (3×). |
+| felinorsvshumans-029 | Book of Legends | Meets | It adds two random Radiant Acclaimed cards instead of one (2×), each Bound for the same 2 turns (issue #9686). |
 | felinorsvshumans-030 | Big Book | Meets | The same five random Books, Radiant ones, and each aims where it helps you instead of at random: a stronger effect and a rider. |
 | felinorsvshumans-031 | Desperate Plea | Meets | The heal rises 30 → 60 (2×), and the board it fills holds Radiant Legendaries instead of plain ones; the Float and 1-Health lines are on both faces. |
 | felinorsvshumans-032 | Refreshable Shop | Meets | The same Durability 3 reroll of your hand, every new card Radiant instead of one of them: several times the Radiant cards. |
@@ -1457,7 +1457,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-112-13 | Indestructible Module | Meets, lowered by #8853 | Its only text, Indestructible, is the same on both faces, and its stats rise tenfold 2/2 → 20/20 instead: the designer's numbers. Issue #8853: 20/20 → 6/6 (10× → 3×, as the other Modules). |
 | felinorsvshumans-113 | Ball Knower | Meets | Stats double 1/1 → 2/2, the gain for picking the Unit from the past rises +3/+3 → +6/+6 (2×), and the Discovered Unit is a Radiant one. |
 | felinorsvshumans-114 | Kethspiracy | Meets | The same Starship Piece for every simple Human and Felinor card of yours, and the Radiant face also cuts their cost by (2): an added rider. |
-| felinorsvshumans-115 | Chaos Vending Machine | Meets | The same Durability 3 and (2) a use, each use casting the edition's Radiant face: three effects of the list for one, about 2× at its cost. |
+| felinorsvshumans-115 | Chaos Vending Machine | Meets | The same Durability 3 and (5) a use, each use casting the edition's Radiant face: three effects of the list for one, about 2× at its cost. |
 | felinorsvshumans-116 | Plagiarized: Spark Plug | Meets | Stats double 2/1 → 4/2 with Rush on both, and the mana each attack gains rises 1 → 2 (2×), so both halves meet R275. |
 | felinorsvshumans-117 | Plagiarized: Backdoor | Meets | It Steals two random cards from their hand instead of one (2×) when they play a Spell, so it meets R275. |
 | felinorsvshumans-118 | Plagiarized: Benchmark Run | Meets | The same copy of the highest enemy Attack and Health, and the Radiant face adds Rush, so the copied body can trade the turn it is set: an added rider. |
@@ -1496,7 +1496,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-151 | Plagiarized: Logic Bomb | Meets | Stats double 0/6 → 0/12 (with Can't attack on both faces until issue #6510), and the countdown shortens to 2 turns from 3, so it meets R275. |
 | felinorsvshumans-152 | Plagiarized: Mana Leech | Meets | Stats double 2/4 → 4/8, and the Cry Steals two empty mana crystals instead of one (2×), so both halves meet R275. |
 | felinorsvshumans-153 | Plagiarized: Overclocked Core | Meets | Stats double 1/5 → 2/10; the (1) cut and the 1 to your hero are the same, and the Radiant face adds +1 Attack to your Units: an added rider, so it meets R275. |
-| felinorsvshumans-154 | Plagiarized: Patch Tuesday Exploit | Meets | It Nerfs every card in the opponent's hand twice instead of once (2×), so it meets R275. |
+| felinorsvshumans-154 | Plagiarized: Patch Tuesday Exploit | Meets | It Nerfs every card in the opponent's hand five times instead of twice (2.5×, issue #9686), so it meets R275. |
 | felinorsvshumans-155 | Plagiarized: Patient Machine | Meets | Stats double 5/6 → 10/12 with the same 1-turn Dormant, and the Radiant awakening deals 4 damage to a random enemy: an added rider, so it meets R275. |
 | felinorsvshumans-156 | Plagiarized: Prompt Engineer | Meets | Stats double 2/4 → 4/8; the Aura's (1) cut on Created cards, floored at (1), is the same, and the Radiant face adds +1/+1 to your Created Units: an added rider. |
 | felinorsvshumans-157 | Plagiarized: Prompt Injection | Meets | It scrambles the targets of the opponent's next two Spells instead of one (2×), so it meets R275. |
@@ -1831,9 +1831,9 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplusplus-034 | Anchor | Meets | Stats double 10/10 → 20/20 and its Armor doubles 5 → 10: 2×, so it meets R275. |
 | stinkyscapeplusplus-035 | Broadside-Ready | Meets | Stats double 8/2 → 16/4 and it gains Rush: past 2×, so it meets R275. |
 | stinkyscapeplusplus-036 | Starport | Meets | Stats double 1/6 → 2/12 and each Radi is Radiant (twice its stats, an Epic Weapon for a Rare): past 2×, so it meets R275. |
-| stinkyscapeplusplus-037 | Splicing Matrix | Meets | Stats double 2/2 → 4/4 and the launch summons two copies of its Starship instead of one: past 2×, so it meets R275. |
+| stinkyscapeplusplus-037 | Splicing Matrix | Meets | Stats double 5/4 → 10/8 and the launch summons two copies of its Starship instead of one: past 2×, so it meets R275. |
 | stinkyscapeplusplus-038 | Chancemaker | Meets | Stats double 2/2 → 4/4, the gain doubles to +2X/+2X and Lucky 2 keeps a higher roll: past 2×, so it meets R275. |
-| stinkyscapeplusplus-039 | Coda Aeterna | Meets | Stats double 10/10 → 20/20 and it gains an Activate that Tributes it, firing its Death when you choose: past 2×, so it meets R275. |
+| stinkyscapeplusplus-039 | Coda Aeterna | Meets | Stats double 20/20 → 40/40 and it gains an Activate that Tributes it, firing its Death when you choose: past 2×, so it meets R275. |
 | stinkyscapeplusplus-040 | Mencion Stronghold | Meets | The same four stances, chosen by you instead of at random: the right stance when it matters, which R275 counts as the upgrade. |
 | stinkyscapeplusplus-041 | Coercive Compute Build Out | Meets | A Radiant Claude's Datacenter (Radiant AI generated cards) and no Overload (2): a better summon with its drawback gone, so it meets R275. |
 | stinkyscapeplusplus-042 | 5 Year Plan | Meets | Every year's card is Radiant (twice its effect) and Year 4 fuses dearer Units: about 2×, so it meets R275. |
@@ -1867,7 +1867,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-017 | Krul | Designer's word (effect half) | Stats 1/10 → 2/20; its gain moves, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-A built as printed (R5865100). |
 | vainglorious-018 | Celeste | Designer's word (effect half) | Stats 1/4 → 2/8; its text changes, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-C built as printed (R5865100). |
 | vainglorious-018-1 | Fallen Star | Designer's word (effect half) | Stats 0/2 → 0/4, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-C built as printed (R5865100). |
-| vainglorious-019 | Minion's Foot | Designer's word (effect half) | Its keywords change, its text changes, its lucky moves, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-H built as printed (R5865100). |
+| vainglorious-019 | Minion's Foot | Designer's word (effect half) | Its Durability goes: used every turn, where the base face is used once (issue #9686), a Lucky 5 a turn for one. |
 | vainglorious-020 | Book of Eulogies | Designer's word (effect half) | Its attack, heal move, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-A built as printed (R5865100). |
 | vainglorious-021 | Blazing Salvo | Designer's word (effect half) | Its keywords change, its text changes, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-A built as printed (R5865100). |
 | vainglorious-022 | Sorrow Blade | Designer's word (effect half) | Stats 9/3 → 18/6; its text changes, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`); slice VG-G built it (R5865905; the stand mode adds Frenzy). |
@@ -1891,7 +1891,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-040 | Alpha | Designer's word (effect half) | Stats 6/3 → 12/6; its keywords change, its text changes, its damage moves, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-C built as printed (R5865100). |
 | vainglorious-041 | Flare Gun | Designer's word (effect half) | Its text changes, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-H built as printed (R5865100). |
 | vainglorious-042 | Storm Crown | Designer's word (effect half) | Its text changes, its bonus moves, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`); slice VG-F built it as the designer wrote it, so it stands on the designer's word against R275's effect half (R5865100). |
-| vainglorious-043 | Shiversteel | Designer's word (effect half) | Its text changes: the Freeze never thaws (R5865658); the designer's Radiant face (v5). |
+| vainglorious-043 | Shiversteel | Designer's word (effect half) | Its Armor doubles 1 → 2 (issue #9686) and its Freeze never thaws (R5865658); the designer's Radiant face (v5). |
 | vainglorious-044 | Catherine | Designer's word (effect half) | Stats 2/12 → 4/24; its tribute moves, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-J built as printed (R5865100). |
 | vainglorious-045 | Twilight Drake | Meets | Stats 4/1 → 8/2 and its gain per card in hand 1 → 2 (slice VG-D, R5865100): twice the card. |
 | vainglorious-046 | Midnight Drake | Meets | Stats 1/4 → 2/8 and its gain per card in hand 1 → 2 (slice VG-D, R5865100): twice the card. |
@@ -1933,7 +1933,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-078-1 | Blastcrystal Potion | Meets | Cleave also destroys the Units beside the target, for the same Overload (slice VG-D, R5865100; issue #8846, R8846002). |
 | vainglorious-078-2 | Volcanic Potion | Meets | Its damage 2 → 4 to every Unit, Pierce on both faces (slice VG-D, R5865100). |
 | vainglorious-078-3 | Greater Healing Potion | Meets | Its heal 12 → 24 and its draw 1 → 2 (slice VG-D, R5865100). |
-| vainglorious-079 | Arch Astrologist | Meets | Stats 3/2 → 6/4; the card it adds and the Prime it shuffles are Radiant (slice VG-D, R5865100). |
+| vainglorious-079 | Arch Astrologist | Meets | Stats 3/1 → 6/2; the card it adds and the Prime it shuffles are Radiant (slice VG-D, R5865100). |
 | vainglorious-079-1 | Arch Astrologist Prime | Meets | Stats 5/5 → 10/10 and every card it fills the hand with is Radiant (slice VG-D, R5865753). |
 | vainglorious-080 | Yile, Mechanical Anomaly | Designer's word (effect half) | Stats 2/6 → 4/12; its text changes, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-I built as printed (R5865100). |
 | vainglorious-080-1 | Yile, Mechanical Anomaly Prime | Designer's word (effect half) | Stats 4/12 → 8/24; its text changes, the designer's Radiant face (v5, `JackiOh_Vainglorious_Cards.md`), which slice VG-I built as printed (R5865100). |
@@ -2051,7 +2051,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-174 | Two Trick | Designer's word (effect half) | Its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-Q builds as printed (R7758000). |
 | vainglorious-176 | Release a Beast | Designer's word (effect half) | Its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-Q builds as printed (R7758000). |
 | vainglorious-177 | Malene | Designer's word (effect half) | Stats 4/4 → 8/8; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-T builds as printed (R7758000). |
-| vainglorious-178 | Manor Attendant | Designer's word (effect half) | Stats 1/2 → 2/4; both prices double (1 → 2), and the Malene it adds is Radiant, the designer's Radiant face (issue #9652) (R9652004). |
+| vainglorious-178 | Manor Attendant | Designer's word (effect half) | Stats 1/2 → 2/4; its Death lowers Malene by 2 instead of 1, and the Malene it adds is Radiant (issue #9686) (R9686005). |
 | vainglorious-179 | Miho Main | Designer's word (effect half) | Stats 2/2 → 4/4; the Miho it adds is Radiant (R9652001), the designer's Radiant face (issue #9652); its text is the same. |
 | vainglorious-180 | Minion Miner | Designer's word (effect half) | Stats 3/10 → 6/20; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-N builds as printed (R7758000). |
 | vainglorious-180-1 | Stabby Minion | Designer's word (effect half) | Stats 3/1 → 6/2; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-N builds as printed (R7758000). |
@@ -2088,7 +2088,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-204 | Fireball | Designer's word (effect half) | Its damage moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-K builds as printed (R7758000). |
 | vainglorious-205 | Pyro Blast | Designer's word (effect half) | Its damage moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-K builds as printed (R7758000). |
 | vainglorious-206 | Crackle | Designer's word (effect half) | Its keywords change; its text changes; its low, high move, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-K builds as printed (R7758000). |
-| vainglorious-207 | Lightning Bolt | Designer's word (effect half) | Its damage moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-K builds as printed (R7758000). |
+| vainglorious-207 | Lightning Bolt | Designer's word (effect half) | Its damage and its splash double (3 → 6, 1 → 2; issue #9686), the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-K builds as printed (R7758000). |
 | vainglorious-208 | Rolling Fireball | Designer's word (effect half) | Its damage moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-O builds as printed (R7758000). |
 | vainglorious-209 | Skill Based Match Making | Designer's word (effect half) | Its boost moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-V builds as printed (R7758000). |
 | vainglorious-210 | Unit Mastery | Designer's word (effect half) | Its boost moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-V builds as printed (R7758000). |
@@ -2134,6 +2134,12 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-018 | Pressure Vessel | Meets | Stats double 1/3 → 2/6, the damage doubles and it no longer hits its own side. |
 | puzzlebox-019 | Blood Idol | Meets | Stats double 3/2 → 6/4 and the price its Death asks is paid by the enemy hero. |
 | puzzlebox-020 | Short Fuse | Meets | The Death goes off twice where the base sets it off once. |
+| puzzlebox-021 | Fault Line | Meets | Each death deals 2 damage to all Units where the base deals 1. |
+| puzzlebox-022 | Guillotine | Meets | It destroys any Unit, an enemy's too, where the base reaches only your own. |
+| puzzlebox-023 | Death Toll | Meets | Each death pays 2 mana where the base pays 1. |
+| puzzlebox-024 | Live Wire | Meets | Stats double 2/1 → 4/2 and it sets the Death off twice. |
+| puzzlebox-025 | Trapdoor | Meets | Stats double 1/2 → 2/4 and it takes up to three Units where the base takes one. |
+| puzzlebox-026 | War Drum | Meets | Stats double 1/3 → 2/6 and your Units gain Rush too, so those played this turn can attack. |
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |

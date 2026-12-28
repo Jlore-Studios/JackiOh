@@ -9,6 +9,7 @@ import { boardShownNow } from "../game/boardShown.ts";
 import { reducedMotionNow } from "../settings/motion.ts";
 import { stripTrailingSlashes } from "../wire/trailingSlashes.ts";
 import { moveOverBackEntry, popBackLayer } from "./backLayers.ts";
+import { battlegroundsOpenNow } from "./battlegroundsOpen.ts";
 import { fullLoadPage, updateWaiting } from "./update.ts";
 
 const NAVIGATED = "jackioh:navigated";
@@ -404,6 +405,14 @@ export const paths = {
   daily: "/daily",
   /** #3727: read on every move (no socket). */
   dailyGame: (matchId: string): string => `/daily/${matchId}`,
+  /** #9262: Ranked and custom lobbies; this and the five under it are a 404 where the server says the mode is closed. */
+  battlegrounds: "/battlegrounds",
+  battlegroundsHowTo: "/battlegrounds/how-to-play",
+  battlegroundsLeaderboard: "/battlegrounds/leaderboard",
+  battlegroundsStats: "/battlegrounds/stats",
+  /** `BG_LOBBY_PATH` in `crates/server/src/config.rs`, the link a lobby answers with. */
+  battlegroundsLobby: (code: string): string => `/battlegrounds/lobby/${code}`,
+  battlegroundsGame: (gameId: string): string => `/battlegrounds/game/${gameId}`,
   /** #936 B65; a 404 in production. */
   duosDev: "/dev/duos",
   /** R2784000; a 404 in production. */
@@ -471,6 +480,31 @@ export function lobbyCodeOf(path: string): string | null {
   return idUnder(path, "lobby");
 }
 
+function battlegroundsIdUnder(path: string, second: string): string | null {
+  return new RegExp(`^${paths.battlegrounds}/${second}/([^/]+)$`, "u").exec(path)?.[1] ?? null;
+}
+
+/** #9262: as typed (the screen canonicalizes it). */
+export function battlegroundsLobbyCodeOf(path: string): string | null {
+  return battlegroundsIdUnder(path, "lobby");
+}
+
+export function battlegroundsGameIdOf(path: string): string | null {
+  return battlegroundsIdUnder(path, "game");
+}
+
+/** #9262: Battlegrounds' screens, whether or not the server has them open. */
+export function isBattlegroundsPath(path: string): boolean {
+  return (
+    path === paths.battlegrounds ||
+    path === paths.battlegroundsHowTo ||
+    path === paths.battlegroundsLeaderboard ||
+    path === paths.battlegroundsStats ||
+    battlegroundsLobbyCodeOf(path) !== null ||
+    battlegroundsGameIdOf(path) !== null
+  );
+}
+
 export function dailyIdOf(path: string): string | null {
   return idUnder(path, "daily");
 }
@@ -492,6 +526,8 @@ export function isBoardPath(path: string): boolean {
     watchIdOf(path) !== null ||
     duosIdOf(path) !== null ||
     dailyIdOf(path) !== null ||
+    // R9262000: while the mode is closed it is a missing page like any other.
+    (battlegroundsGameIdOf(path) !== null && battlegroundsOpenNow() !== false) ||
     path === paths.practice ||
     path === paths.tutorial ||
     path === paths.hotseat ||
@@ -507,6 +543,7 @@ export function isLivePath(path: string): boolean {
     isBoardPath(path) ||
     seriesIdOf(path) !== null ||
     lobbyCodeOf(path) !== null ||
+    battlegroundsLobbyCodeOf(path) !== null ||
     (isPuzzlesPath(path) && path !== paths.puzzlesLeaderboards) ||
     path === paths.dungeon ||
     path === paths.assault ||

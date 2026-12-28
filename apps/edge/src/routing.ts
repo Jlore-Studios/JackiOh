@@ -3,7 +3,7 @@
 
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
-/** The paths the Worker hands to the server; wrangler.jsonc's `assets.run_worker_first` names the same, and every other path is a static asset. */
+/** The paths the Worker hands to the server; wrangler.jsonc's `assets.run_worker_first` names them, with `KEPT_ROUTES`. */
 export const SERVER_ROUTES = ["/api/*", "/ws/*"] as const;
 
 /** `SERVER_ROUTES` as path prefixes. */
@@ -49,17 +49,45 @@ export function isRoutedRequest(method: string, pathname: string, preflight: boo
 }
 
 /**
- * #3183: the engine's WebAssembly module, which the build ships brotli-compressed (scripts/build-wasm.sh)
- * and Vite names `jackioh_wasm_bg.wasm-<hash>.br`. Cloudflare serves a stored file with the type of its
- * extension and no `Content-Encoding`, and a `_headers` rule cannot add one (the asset Worker sets it on
- * a response whose body the runtime would then compress again), so this Worker serves it.
+ * #9590: the folders `apps/web/public/_headers` lets a browser keep a year (config.test.ts holds the two
+ * alike). Cloudflare's asset Worker puts those headers on every answer under them by path, its 404 among
+ * them, and `_headers` cannot ask for a status, so this Worker answers these folders from the `ASSETS`
+ * binding and takes the year off a miss (`keptOnlyIfFound`).
  */
-export const MODULE_ROUTES = ["/assets/*.wasm-*.br"] as const;
+export const KEPT_ROUTES = ["/assets/*", "/fonts/*", "/audio/*"] as const;
 
-/** Every path wrangler.jsonc's `assets.run_worker_first` sends here: the server's, and the module's. */
-export const WORKER_ROUTES = [...SERVER_ROUTES, ...MODULE_ROUTES] as const;
+/** `KEPT_ROUTES` as path prefixes. */
+const KEPT_PREFIXES = KEPT_ROUTES.map((route) => route.slice(0, -1));
 
-/** `MODULE_ROUTES`' one glob, as Cloudflare's router reads a `run_worker_first` glob: `*` is any run of characters. */
+export function isKeptPath(pathname: string): boolean {
+  return KEPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+/** Every path wrangler.jsonc's `assets.run_worker_first` sends here: the server's, and the folders kept a year. */
+export const WORKER_ROUTES = [...SERVER_ROUTES, ...KEPT_ROUTES] as const;
+
+/** A held copy still being good (`If-None-Match`): the one answer outside 2xx that is a found file's. */
+const NOT_MODIFIED = 304;
+
+/**
+ * #9590: a file that was found, or a 304 for a held copy, as `ASSETS` gave it, the very object, so its
+ * encoding and ETag stand. Anything else (a 404, and the asset Worker's 405, 307 and 500, which carry
+ * the folder's year too) is sent on `no-store`, so the browser asks again once the file is there.
+ */
+export function keptOnlyIfFound(answer: Response): Response {
+  if (answer.ok || answer.status === NOT_MODIFIED) return answer;
+  // A fetched response's headers are immutable, so the miss is copied; its status, body and CSP stay.
+  const headers = new Headers(answer.headers);
+  headers.set("Cache-Control", "no-store");
+  return new Response(answer.body, { status: answer.status, statusText: answer.statusText, headers });
+}
+
+/**
+ * #3183: the engine's WebAssembly module, which the build ships brotli-compressed (scripts/build-wasm.sh)
+ * and Vite names `jackioh_wasm_bg.wasm-<hash>.br`, under `/assets/`. Cloudflare serves a stored file with
+ * the type of its extension and no `Content-Encoding`, and a `_headers` rule cannot add one (the asset
+ * Worker sets it on a response whose body the runtime would then compress again), so this Worker labels it.
+ */
 const MODULE_PATH = /^\/assets\/.*\.wasm-.*\.br$/u;
 
 export function isModulePath(pathname: string): boolean {
@@ -362,8 +390,8 @@ export const SERVER_PORT = 8080;
 
 /**
  * #4297: the static security headers the Worker's own answers carry, copied character-for-character
- * from the `/*` block of `apps/web/public/_headers`. The Worker sets them because those answers are
- * never files Cloudflare serves: `precompressedModule` builds the module's answer and `notFound` the
+ * from the `/*` block of `apps/web/public/_headers`. The Worker sets them because those answers may
+ * carry none of their own: `precompressedModule` builds the module's answer and `notFound` the
  * Worker's own 404. `Content-Security-Policy` is excluded: its `connect-src` is a per-build
  * `%CONNECT_SRC%` placeholder `static-pages.ts` fills, which the edge cannot reproduce, and a
  * hardcoded CSP would drift or break hosts.
@@ -501,6 +529,8 @@ export const SERVER_VARS = [
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */
 export const SERVER_SECRETS = [
   "SUPABASE_SECRET_KEY",
+  // R9324008: the accounts the copy of Supabase's data keeps, by their secret IDs.
+  "COPY_KEEP_ACCOUNTS",
   // #5724: the HS256 secret Supabase signs sign-in tokens with, the key that holds if every curve is broken.
   "SUPABASE_JWT_SECRET",
   "DATABASE_URL",

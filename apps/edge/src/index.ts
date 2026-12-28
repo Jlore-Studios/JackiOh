@@ -1,7 +1,8 @@
 // The Worker in front of the site and its game server (wrangler.jsonc, apps/edge/README.md).
-// `run_worker_first` sends only `/api/*`, `/ws/*` and the engine's brotli module here. A routed request
-// (R6003000) goes to one container via the `Server` Durable Object, which sleeps it after `SLEEP_AFTER`
-// idle. #3183: the module is served with its stored `Content-Encoding`.
+// `run_worker_first` sends only `/api/*`, `/ws/*` and the folders a browser keeps a year here. A routed
+// request (R6003000) goes to one container via the `Server` Durable Object, which sleeps it after
+// `SLEEP_AFTER` idle. #9590: a file in those folders is served from `ASSETS`, a missing one `no-store`.
+// #3183: the engine's brotli module is served with its stored `Content-Encoding`.
 // #3618: a server that cannot start, or that `/readyz` cannot reach, cannot tell people itself, so the
 // Worker alerts (alerts.ts), at most hourly, from `ctx.waitUntil`.
 
@@ -26,9 +27,11 @@ import {
   forServer,
   isAdminPath,
   isEdgeCachedRead,
+  isKeptPath,
   isLoadingCheck,
   isModulePath,
   isRoutedRequest,
+  keptOnlyIfFound,
   loadingCheck,
   nextDueOf,
   notFound,
@@ -525,7 +528,11 @@ function ownAnswer(body: string, status: number): Response {
 /** The dashboard's API (`ADMIN_PREFIX`, `AWAKE_PATH` among it) only `viaAdmin`. */
 async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmin: boolean): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (isModulePath(pathname)) return precompressedModule(await env.ASSETS.fetch(request));
+  // #9590: the web build's files, never the server's; a miss is kept by no browser.
+  if (isKeptPath(pathname)) {
+    const file = keptOnlyIfFound(await env.ASSETS.fetch(request));
+    return isModulePath(pathname) ? precompressedModule(file) : file;
+  }
   // Only through the dashboard's binding, behind Cloudflare Access; the public hostnames start nothing for it.
   if (!viaAdmin && isAdminPath(pathname)) return notFound();
   // #6022: no server route, so before the gate.

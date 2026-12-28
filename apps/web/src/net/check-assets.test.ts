@@ -98,7 +98,7 @@ describe("#3183 check-assets.mjs", () => {
     expect(status, output).toBe(0);
     const assets = readdirSync(join(BUILT, "assets"));
     // Vite keeps a file's last extension and hashes the rest of its name: `jackioh_wasm_bg.wasm-<hash>.br`,
-    // which apps/edge's MODULE_ROUTES glob (`/assets/*.wasm-*.br`) sends to the Worker.
+    // which apps/edge's `isModulePath` (`/assets/*.wasm-*.br`) has the Worker label brotli.
     expect(assets.some((name) => /^jackioh_wasm_bg\.wasm-[\w-]+\.br$/u.test(name)), assets.join(", ")).toBe(true);
   });
 });

@@ -52,7 +52,10 @@ pub use crate::numbers::*;
 pub use crate::origin::*;
 pub use crate::params::*;
 pub use crate::plague::*;
-pub use crate::play_rules::{PlayReplacement, pit_first_two_units, second_unit_play, units_played_this_turn};
+pub use crate::play_rules::{
+    PlayReplacement, pit_first_two_summoned, pit_first_two_units, second_unit_play, units_played_this_turn,
+    units_summoned_this_turn,
+};
 pub use crate::preview::{
     NOTHING_REMEMBERED, card_preview, count_of, count_preview, met_preview, number_preview, plays_preview,
 };

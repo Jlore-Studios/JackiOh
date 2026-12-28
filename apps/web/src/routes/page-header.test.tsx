@@ -59,7 +59,7 @@ afterEach(() => {
 
 function serve(): void {
   stubServer((call) => {
-    if (call.path === "/api/auth/me") return { status: 200, body: meBody() };
+    if (call.path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true }) };
     if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
     return undefined;
   });

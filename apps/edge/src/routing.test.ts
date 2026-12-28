@@ -21,8 +21,8 @@ import {
   STATS_EDGE_FRESH_SECONDS,
   STATS_EDGE_KEEP_SECONDS,
   STATS_KEPT_AT_HEADER,
+  KEPT_ROUTES,
   MODULE_CACHE_CONTROL,
-  MODULE_ROUTES,
   SERVER_PORT,
   SERVER_ROUTES,
   SERVER_SECRETS,
@@ -31,9 +31,11 @@ import {
   WORKER_ROUTES,
   containerEnv,
   forServer,
+  isKeptPath,
   isModulePath,
   isRoutedRequest,
   isServerPath,
+  keptOnlyIfFound,
   matchesRoute,
   nextDueOf,
   precompressedModule,
@@ -279,9 +281,9 @@ describe("#3183 the engine's brotli-compressed module", () => {
     }
   });
 
-  it("matches what wrangler.jsonc routes: the Worker's routes are the server's and the module's", () => {
-    expect(WORKER_ROUTES).toEqual([...SERVER_ROUTES, ...MODULE_ROUTES]);
-    expect(MODULE_ROUTES).toEqual(["/assets/*.wasm-*.br"]);
+  it("matches what wrangler.jsonc routes: the Worker's routes are the server's and the folders kept a year", () => {
+    expect(WORKER_ROUTES).toEqual([...SERVER_ROUTES, ...KEPT_ROUTES]);
+    expect(KEPT_ROUTES).toEqual(["/assets/*", "/fonts/*", "/audio/*"]);
   });
 
   it("serves the stored bytes as they are, labelled brotli and WebAssembly, its other headers kept", async () => {
@@ -334,6 +336,36 @@ describe("#3183 the engine's brotli-compressed module", () => {
     expect(served.headers.get("Content-Type")).toBe("application/wasm");
     expect(served.headers.get("Content-Encoding")).toBe("br");
     expect([...new Uint8Array(await served.arrayBuffer())]).toEqual([0x1b, 0x2a, 0x00]);
+  });
+});
+
+describe("#9590 a missing file is not kept a year", () => {
+  it("#9590 the Worker answers the three folders kept a year, and no path beside them", () => {
+    for (const path of ["/assets/index-abc.js", "/assets/", "/fonts/a-5.0.0-b.woff2", "/audio/music/x.mp3"]) {
+      expect(isKeptPath(path), path).toBe(true);
+    }
+    for (const path of ["/assets", "/fontsx/a", "/brand/x.svg", "/api/assets/x", "/", "/version.json"]) {
+      expect(isKeptPath(path), path).toBe(false);
+    }
+  });
+
+  it("#9590 only a found file or a 304 keeps its Cache-Control", async () => {
+    const year = "public, max-age=31536000, immutable";
+    for (const status of [200, 304]) {
+      const found = new Response(null, { status, headers: { "Cache-Control": year } });
+      expect(keptOnlyIfFound(found), String(status)).toBe(found);
+    }
+    for (const status of [307, 404, 405, 500]) {
+      const miss = new Response("gone", {
+        status,
+        headers: { "Cache-Control": year, "Content-Security-Policy": "default-src 'self'" },
+      });
+      const sent = keptOnlyIfFound(miss);
+      expect(sent.status, String(status)).toBe(status);
+      expect(sent.headers.get("Cache-Control"), String(status)).toBe("no-store");
+      expect(sent.headers.get("Content-Security-Policy"), String(status)).toBe("default-src 'self'");
+      expect(await sent.text(), String(status)).toBe("gone");
+    }
   });
 });
 

@@ -64,7 +64,7 @@ import {
   type AnimationEntry,
   type SetPieceClaimer,
 } from "./animations.ts";
-import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatPortraits } from "./contract.ts";
+import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatFace } from "./contract.ts";
 import { CatalogContext } from "./catalog.ts";
 import { cardMotionLevel } from "./cardMotion.ts";
 import { aimDeal, clearDeal, planOpening, type OpeningPlan } from "./opening.ts";
@@ -259,7 +259,7 @@ export type GameProps = {
   /** R1834004: both seats' frozen loadouts (R1834002): a seat not wearing the device's picks wears its own. */
   loadouts?: SeatLoadouts | null;
   /** R3976000: each seat's portrait on a board with no emote session (a replay's), drawn read-only; null or absent, the default. */
-  portraits?: SeatPortraits | null;
+  portraits?: Readonly<Record<PlayerId, SeatFace>> | null;
   /** R738: `emit` sends this seat's aim as it changes; `opponent` is the opponent's as last relayed. */
   aim?: GameAim;
   /** R2739001: `emit` sends the option of this seat's card picker under its pointer; `opponent` is theirs as last relayed. */
@@ -1239,10 +1239,12 @@ export default function Game({
               </p>
             ) : null}
             {/* `view` is newest for this notice: it changes no board position, and its actions use
-                the same held-back legal list as every other board control. */}
+                the same held-back legal list as every other board control. `answerable` is that
+                same caught-up check, so the answers render only once the board shows their view. */}
             <DrawOfferNotice
               view={view}
               legal={legal}
+              answerable={shown === view}
               animating={animating.get(animTestid.drawToast)}
               onAction={dispatch}
             />

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005, R9455000, R767000).
+//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005, R9455000, R9686009, R767000).
 //! `stages`, each a `byEffect` goal met by its Winter's `cardResolved`, so The First Winter's transform lands first.
 
 use jackioh_engine::effects::{complete_this_quest, next_stage};
@@ -171,7 +171,7 @@ mod tests {
     }
 
     #[test]
-    fn r1854000_the_third_winter_tributes_it_for_fimbulwinter_in_its_zone() {
+    fn r1854000_r9686009_the_third_winter_tributes_it_for_fimbulwinter_in_its_zone() {
         let mut s = quest(false);
         let lane = slot_of(s.state(), s.card(ID)).expect("on the field").lane;
         s.play(FIRST_WINTER, json!({}));
@@ -180,6 +180,7 @@ mod tests {
         let there = s.backrow(P1, lane).expect("Fimbulwinter in the quest's zone");
         assert_eq!(there.def_id, FIMBULWINTER);
         assert!(!there.radiant);
+        assert_eq!(s.state().active, P2, "R9686009: the turn ends once the Quest is done");
         assert_eq!(def_ids(&s.pile(P1, "graveyard")).iter().filter(|id| **id == ID).count(), 1, "Tributed");
     }
 

@@ -1251,7 +1251,7 @@
     },
     "classic-084": { // Lockdown
       cast: { voice: "sapi-bureaucrat", effect: ["snapWind", "metalClank", "ringTail"] },
-      activate: { voice: "sapi-bureaucrat", effect: "crumble" },
+      whenever: { effect: "lockRelease" },
     },
     "classic-085": { // King Wagtoggle
       play: { voice: "sapi-critter" },
@@ -9307,6 +9307,30 @@
     },
     "puzzlebox-020": { // Short Fuse
       cast: { voice: "robot" },
+    },
+    "puzzlebox-021": { // Fault Line
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-022": { // Guillotine
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-023": { // Death Toll
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-024": { // Live Wire
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-025": { // Trapdoor
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-026": { // War Drum
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
     },
     "battlegrounds-005": { // Neighborhood Watch
       play: { voice: "guard" },

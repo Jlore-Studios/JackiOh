@@ -65,6 +65,7 @@ const { commandEntryTestid, commandMenuTestid } = await import("./CommandMenu.ts
 const { CosmeticLook } = await import("../collection/CosmeticLook.tsx");
 const { deferSceneDataForTests } = await import("../cards/art/sceneLoader.ts");
 const { WhenEngineReady } = await import("../wasm/WhenEngineReady.tsx");
+const { engineHold, landingHold } = await import("../wasm/bootHold.ts");
 const { notFoundTestid } = await import("../notfound/NotFoundPlay.tsx");
 
 async function arrive(): Promise<void> {
@@ -134,6 +135,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  engineHold.release();
+  landingHold.release();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -313,6 +316,44 @@ describe("#778 the screens that never call the engine", () => {
       cleanup();
       at("/");
     }
+    expect(arrived).toBe(false);
+  });
+});
+
+// R9647000: `/` before the boot has started the engine (`wasm/engineStart.ts`, whose own test holds when it does)
+
+describe("R9647000 / while the boot holds the engine", () => {
+  it("R9647000 the landing asks for no engine while the boot holds it, then deals its fan", async () => {
+    serveAs("active");
+    engineHold.hold();
+    landingHold.hold();
+    render(<App />);
+    expect(await screen.findByTestId(landingTestid.root, undefined, SLOW)).toBeTruthy();
+    // The one card back the fan has always drawn before its cards are in.
+    expect(screen.getByTestId(landingFanCardTestid(0)).className).toContain("landing-fan-card--back");
+    expect(downloads).toBe(0);
+
+    act(() => {
+      engineHold.release();
+    });
+    expect(downloads).toBeGreaterThan(0);
+    await arrive();
+    await waitFor(() => {
+      expect(screen.getByTestId(landingFanCardTestid(0)).className).toContain("landing-fan-card--face");
+    }, SLOW);
+  });
+
+  it("R9647000 Play before the engine has started asks for it at once", async () => {
+    signIn();
+    serveAs("active");
+    engineHold.hold();
+    landingHold.hold();
+    render(<App />);
+    fireEvent.click(await screen.findByTestId(landingTestid.play, undefined, SLOW), { button: 0 });
+    expect(window.location.pathname).toBe("/play");
+    await waitFor(() => {
+      expect(downloads).toBeGreaterThan(0);
+    });
     expect(arrived).toBe(false);
   });
 });

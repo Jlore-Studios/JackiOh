@@ -49,7 +49,7 @@ pub struct App {
     /// Each route's run of internal errors (`api.route.failing`).
     pub route_health: api::http::RouteHealth,
     /// R1443: username sign-ins, per address and per username.
-    pub sign_in_limiter: api::http::RateLimiter,
+    pub sign_in_limiter: api::sign_in_limits::SignInLimits,
     /// R4008000: wrong room, co-op and lobby codes, per account and address.
     pub code_guesses: api::guesses::CodeGuesses,
     /// The shipped catalog, version and deployed commit; `Arc` so test apps share one parsed copy (#8780).
@@ -106,6 +106,9 @@ pub struct App {
     pub bot_api_live: bool,
     /// R7858005: each bot token's own allowance, beside its account's in `limiter`.
     pub bot_limiter: api::http::RateLimiter,
+    /// R9757000: what each bot token asked, refused requests too, up to its own allowance: whether a
+    /// refusal by its account's limit is the token's own.
+    pub bot_asked: api::http::RateLimiter,
     /// R7860010: each bot token's refused requests and queue churn, flushed with its touch.
     pub bot_tally: crate::bot_api::conduct::HourTally,
     /// R7862007: `BOT_REPORTS_PER_HOUR` Report bot requests an hour per account.
@@ -1012,6 +1015,26 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::board::get_leaderboard),
     ),
+    // R9259003, R9259004
+    (
+        "GET",
+        "/api/battlegrounds/stats",
+        AuthLevel::None,
+        h!(crate::battlegrounds::stats::get_stats),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/me/stats",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::stats::get_my_stats),
+    ),
+    // R9262001
+    (
+        "GET",
+        "/api/battlegrounds/games/:id",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::board::get_own_game),
+    ),
     (
         "GET",
         "/api/puzzles/next",
@@ -1807,10 +1830,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         ),
         known_profiles: api::http::KnownProfiles::default(),
         route_health: api::http::RouteHealth::default(),
-        sign_in_limiter: api::http::create_rate_limiter(
-            crate::config::USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW,
-            crate::config::USERNAME_SIGN_IN_WINDOW_MS,
-        ),
+        sign_in_limiter: api::sign_in_limits::SignInLimits::default(),
         code_guesses: api::guesses::CodeGuesses::default(),
         catalog,
         redemption_pause: Mutex::new(api::codes::create_pause_state()),
@@ -1839,6 +1859,10 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         peaks: crate::admin::peaks::Peaks::default(),
         bot_api_live: crate::config::BOT_API_LIVE,
         bot_limiter: api::http::create_rate_limiter(
+            crate::config::BOT_REQUESTS_PER_MINUTE,
+            API_RATE_WINDOW_MS as _,
+        ),
+        bot_asked: api::http::create_rate_limiter(
             crate::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),

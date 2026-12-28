@@ -13,12 +13,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::Feature;
 use jackioh_engine::afflictions::{Affliction, Riders};
+use jackioh_engine::bind::bound_turns;
 use jackioh_engine::casts_on_draw;
 use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
     BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
     HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
-    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
+    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
 };
 use jackioh_engine::discard_cast::casts_on_discard;
 use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
@@ -28,11 +29,13 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
+use jackioh_engine::geometry::is_void;
 use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::revealed_hand::hand_card_revealed_to;
 use jackioh_engine::script::{InsteadRedirect, ReplacementMoment, ReplacementWhere};
 use jackioh_engine::state::{GrantOn, KnownAs};
+use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, AuraTable, CardDef, CardInstance, CardType,
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
@@ -62,17 +65,18 @@ use jackioh_engine::{
 };
 use jackioh_engine::{card_type_of, times_played_of};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
-use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FRAGILE_KEPT_HEALTH,
-    AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS, AI_HELD_EFFECT_FLAT_FIRINGS,
-    AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED,
-    AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_ENTRENCH_LOCKED_KEY, AI_EVAL, AI_EVOLVE_PROBE_NODES,
+    AI_FILLED_LOCK_SHARE, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS,
+    AI_HELD_EFFECT_CARDS, AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES,
+    AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS,
+    AI_LIFT_STEP, AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
     AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH,
     AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT,
     AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
@@ -80,6 +84,7 @@ use crate::config::{
     AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES,
     AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
+use crate::config::{AI_BOUND_TURN_DISCOUNT, AI_TRAP_PROBE_OWN_PLAYS};
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
 use crate::price_auras::price_rules_worth;
@@ -1768,7 +1773,7 @@ fn doomed_hand_card_value(
         temporary
     };
     // A card that owes an extra turn once cast (R846), as the build finds it.
-    let turn = if is_extra_turn_card(&card.def_id) {
+    let turn = if is_extra_turn_card(identity_of(&card.def_id)) {
         w.extra_turn_in_hand * w.extra_turn
     } else {
         0.0
@@ -1821,7 +1826,7 @@ fn traded_by_field_cards(state: &GameState, seat: PlayerId, card: &CardInstance)
                 )
         })
     };
-    AI_TRADED_BY_FIELD_CARDS.contains(&card.def_id.as_str()) && (holds(seat) || !holds(seat.opponent()))
+    AI_TRADED_BY_FIELD_CARDS.contains(&identity_of(&card.def_id)) && (holds(seat) || !holds(seat.opponent()))
 }
 
 /// R9124000: the most crystals `side` can count on, from public counts, never the handicap (R180): this turn's
@@ -1880,6 +1885,11 @@ fn own_hand_card_value(
 ) -> f64 {
     let past_reach = crystals_past_reach(state, seat, card, w);
     let value = doomed_hand_card_value(state, card, doomed, past_reach, w);
+    // R9686000: unusable until its Bind ends.
+    let value = match bound_turns(card) {
+        Some(turns) => value * (1.0 - AI_BOUND_TURN_DISCOUNT * f64::from(turns)).max(0.0),
+        None => value,
+    };
     let value = if w.dead_tradable_discount != 0.0 && dead_in_hand(state, seat, card) {
         value * (1.0 - w.dead_tradable_discount)
     } else {
@@ -2008,6 +2018,7 @@ fn coming_cost_hike(state: &GameState, player: PlayerId, side: &PlayerState) -> 
             || rule.min_cost.is_some()
             || rule.created == Some(true)
             || rule.from_opponents_deck == Some(true)
+            || rule.def_id.is_some()
             || rule.set_to.is_some()
         {
             continue;
@@ -2036,7 +2047,7 @@ fn coming_random_targets(state: &GameState, side: &PlayerState) -> i32 {
 pub fn deals_taken(side: &PlayerState) -> i32 {
     side.graveyard
         .iter()
-        .filter(|card| card.def_id == AI_DEAL_CARD)
+        .filter(|card| identity_of(&card.def_id) == AI_DEAL_CARD)
         .map(times_played_of)
         .sum()
 }
@@ -2062,6 +2073,58 @@ pub fn locked_unit_plays(state: &GameState, player: PlayerId) -> i32 {
     }
     let expected = (side.hand.len() as i32).min(AI_LOCKED_PLAYS);
     (expected.min(room) - open).max(0)
+}
+
+/// R945, R7777001: the unit lanes of `player` whose Lock a card already lifts: those a pending Showdown of
+/// either player lists, and those an Entrench on that side's field remembers.
+fn lifting_lanes(state: &GameState, player: PlayerId) -> Vec<i32> {
+    let lane_of = |lane: &Value| lane.as_i64().and_then(|lane| i32::try_from(lane).ok());
+    let showdown = state
+        .delayed
+        .iter()
+        .filter(|entry| entry.resume.step == AI_LIFT_STEP)
+        .filter_map(|entry| entry.resume.data.get(AI_LIFT_ZONES_KEY)?.as_array())
+        .flatten()
+        .filter(|zone| {
+            zone.get("player").and_then(Value::as_str) == Some(player.as_str())
+                && zone.get("row").and_then(Value::as_str) == Some(Row::Units.as_str())
+        })
+        .filter_map(|zone| lane_of(zone.get("lane")?));
+    let entrench = BOTH_ROWS
+        .into_iter()
+        .flat_map(|row| slots_of(player, row))
+        .filter_map(|slot| card_at(state, slot))
+        .flat_map(|card| &card.memory)
+        .filter(|(key, _)| key.split('@').next() == Some(AI_ENTRENCH_LOCKED_KEY))
+        .filter_map(|(_, lanes)| lanes.as_array())
+        .flatten()
+        .filter_map(lane_of);
+    showdown.chain(entrench).collect()
+}
+
+/// R9571000, §3.2: how much of `player`'s unit row Locks that last hold shut, 0 for none to 1 for all of it.
+/// A Lock on an empty zone counts one and on a filled one `AI_FILLED_LOCK_SHARE`; `held` of them come to
+/// `held * (held + 1) / 2` over the whole row's, so each counts more than the one before. A Lock a card
+/// already lifts (`lifting_lanes`) counts nothing, nor one in the void (R3554002) or the hole (R3554000).
+pub fn lasting_locks(state: &GameState, player: PlayerId) -> f64 {
+    if !state.players[player].locks.units.contains(&true) {
+        return 0.0;
+    }
+    let lifting = lifting_lanes(state, player);
+    let held: f64 = slots_of(player, Row::Units)
+        .into_iter()
+        .filter(|slot| is_locked(state, *slot) && !lifting.contains(&slot.lane))
+        .filter(|slot| !in_hole(state, *slot) && !is_void(state, *slot))
+        .map(|slot| {
+            if takes_move(state, slot) {
+                1.0
+            } else {
+                AI_FILLED_LOCK_SHARE
+            }
+        })
+        .sum();
+    let row = f64::from(UNIT_ZONES);
+    held * (held + 1.0) / (row * (row + 1.0))
 }
 
 /// R844, R5122000, R5353000, §2.3, §9.9: what `side`'s coming refreshes will or will not give: its rider
@@ -2255,7 +2318,7 @@ fn held_firings(side: &PlayerState, resume: &Resume, ran: bool, turns: i32, shar
 /// R9020000: the turns `side` has started since it cast S+ #82, for its effect; `None` for any other.
 fn alternate_turns(side: &PlayerState, resume: &Resume) -> Option<i64> {
     let started = Some(resume)
-        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)?
+        .filter(|resume| identity_of(&resume.def_id) == AI_ALTERNATE_EFFECT)?
         .data
         .get(AI_ALTERNATE_EFFECT_START)?
         .as_i64()?;
@@ -2868,7 +2931,7 @@ fn draw_worth(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
 fn library_created_worth(state: &GameState, root: &CreatedSince, w: &EvalWeights) -> Option<f64> {
     let mut kinds: Vec<(CardInstance, usize)> = Vec::new();
     for card in root.cards(state) {
-        if AI_HARMFUL_DRAWS.contains(&card.def_id.as_str()) {
+        if AI_HARMFUL_DRAWS.contains(&identity_of(&card.def_id)) {
             continue;
         }
         let Some(known) = &card.known_as else {
@@ -2972,6 +3035,15 @@ fn material(
         && let Some(crystals) = lasting_crystals(side, prices.stay_turns.unwrap_or(1), w.stay_turn_share)
     {
         value += w.lasting_max_mana * crystals;
+    }
+    // R9571000: the opponent's Locks that last, over the same turns. Outside `coming_refreshes`: they still
+    // stand after a reply. The seat's own are never read (R5353000).
+    if player != seat && w.enemy_lasting_lock != 0.0 {
+        let shut = lasting_locks(state, player);
+        if shut != 0.0 {
+            let turns = discounted_turns(prices.stay_turns.unwrap_or(1), w.stay_turn_share);
+            value -= w.enemy_lasting_lock * w.next_turn_mana * shut * turns;
+        }
     }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {
@@ -5615,9 +5687,9 @@ fn held_effects_of(
     })
 }
 
-/// R9127000: whether a held effect of `def_id` is priced by a probe at all.
+/// R9127000: whether a held effect of `def_id` is priced by a probe at all, by the card it is (R9157000).
 fn prices_held_effect(def_id: &str) -> bool {
-    !AI_UNPRICED_HELD_EFFECTS.contains(&def_id)
+    !AI_UNPRICED_HELD_EFFECTS.contains(&identity_of(def_id))
 }
 
 /// R9127000: what one firing of `holder`'s effect `resume` gives it on sandbox `before`: the median of up to

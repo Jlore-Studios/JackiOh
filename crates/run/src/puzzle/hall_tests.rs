@@ -5,18 +5,18 @@ use std::collections::BTreeSet;
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::puzzle::build_puzzle_game;
 use jackioh_engine::state::find_instance;
-use jackioh_engine::wire::{CardDef, SetName};
+use jackioh_engine::wire::{ActionBody, CardDef, SetName};
 use serde_json::Value;
 
 use super::generate::submit_alone;
-use super::solve::solve_chain;
+use super::lab::answer_of;
 use super::*;
-use crate::config::{PUZZLE_CHAIN_UNITS, SOLVER_NODES_EXTREME};
+use crate::config::{EXTREME_LAB, SOLVER_NODES_EXTREME};
 
 /// §17.14: the puzzles, and the last of the first ones.
 const PUZZLES: usize = 20;
 const OPENERS: usize = 5;
-/// §17.14, R9269000: the goals no entry has, as each tells the solver what to do.
+/// §17.14: the goals no entry has, as each tells the solver what to do.
 const FORCED_GOALS: [GoalFamily; 2] = [GoalFamily::Mirror, GoalFamily::ReachHealth];
 /// §17.14: the ratings of the first ones, and of the rest.
 const OPENING_RATINGS: (i32, i32) = (1200, 1600);
@@ -24,8 +24,9 @@ const CLIMBING_RATINGS: (i32, i32) = (1700, 3000);
 const EACH_GOAL: usize = 1;
 const LEAN_ON_THE_BOX: usize = 5;
 const SET_OFF_A_DEATH: usize = 10;
-/// R9269001: from this version on, two orders of one answer are one.
-const FIRST_CHAIN_VERSION: u32 = 5;
+const FROM_THE_LAB: usize = 15;
+/// R9689000: the first version whose puzzles for the lab's goals are the lab's.
+const FIRST_LAB_VERSION: u32 = 8;
 
 fn puzzle(id: &str) -> Puzzle {
     jackioh_cards::register_all();
@@ -152,11 +153,8 @@ fn r8365002_the_ramp_the_goals_and_the_cards_are_as_the_spec_says() {
     };
     let boxed = holding(|def| def.set == SetName::PuzzleBox);
     assert!(boxed >= LEAN_ON_THE_BOX, "{boxed} use a Puzzle Box card");
-    let deadly = holding(|def| PUZZLE_CHAIN_UNITS.contains(&def.id.as_str()));
-    assert!(
-        deadly >= SET_OFF_A_DEATH,
-        "{deadly} use a card whose Death deals damage"
-    );
+    let deadly = holding(|def| def.base.text.contains("Death:"));
+    assert!(deadly >= SET_OFF_A_DEATH, "{deadly} use a card with a Death");
     for entry in &hall {
         assert_eq!(entry.puzzle.tier, Tier::HallOfFame);
         assert_eq!(entry.puzzle.policy_version, PuzzlePolicy::V1);
@@ -177,31 +175,56 @@ fn r8367002_no_puzzle_is_solved_by_submit_alone() {
     }
 }
 
+/// R9689000: a lab puzzle's stored line is as short as any answer to it, by a finished walk of its turn.
 #[test]
-#[ignore = "daily: twenty finished searches, two minutes together; the twenty folds that r8365002_every_puzzle_has_a_fold_test_in_order counts hold every stored line per pull request"]
-fn r8365002_every_puzzle_has_one_answer() {
+fn r8365002_r9689000_no_answer_to_a_lab_puzzle_is_shorter_than_the_stored_one() {
+    jackioh_cards::register_all();
+    let hall = hall_of_fame();
+    let labs = hall
+        .iter()
+        .map(|entry| &entry.puzzle)
+        .filter(|puzzle| puzzle.generator_version >= FIRST_LAB_VERSION);
+    let mut seen = 0;
+    for puzzle in labs {
+        let walked = under_version(&puzzle.catalog_version, || {
+            answer_of(&puzzle.position, puzzle.goal, EXTREME_LAB.size.proof)
+        });
+        let answer = walked
+            .unwrap_or_else(|refused| panic!("{}: {refused}", puzzle.id))
+            .expect("a finished walk");
+        let log = &puzzle.solution.as_ref().expect("a stored solution").log;
+        let made = log
+            .iter()
+            .filter(|action| action.body != ActionBody::EndTurn)
+            .count();
+        assert_eq!(answer.moves as usize, made, "{}", puzzle.id);
+        seen += 1;
+    }
+    assert!(seen >= FROM_THE_LAB, "{seen} are the lab's");
+}
+
+#[test]
+#[ignore = "daily: finished searches, two minutes together; the twenty folds that r8365002_every_puzzle_has_a_fold_test_in_order counts hold every stored line per pull request"]
+fn r8365002_every_solver_puzzle_has_one_answer() {
+    jackioh_cards::register_all();
     for entry in hall_of_fame() {
         let id = &entry.puzzle.id;
-        jackioh_cards::register_all();
         let puzzle = &entry.puzzle;
-        let search = || {
-            if puzzle.generator_version >= FIRST_CHAIN_VERSION {
-                solve_chain(&puzzle.position, puzzle.goal, false, SOLVER_NODES_EXTREME)
-                    .map(|made| made.report)
-            } else {
-                solve_bounded(
-                    &puzzle.position,
-                    puzzle.goal,
-                    puzzle.policy_version,
-                    2,
-                    SOLVER_NODES_EXTREME,
-                )
-            }
-        };
+        if puzzle.generator_version >= FIRST_LAB_VERSION {
+            continue;
+        }
         // R767000: under the catalog it was made on.
-        let report = under_version(&puzzle.catalog_version, search)
-            .unwrap_or_else(|refused| panic!("{id}: {refused}"))
-            .expect("the position builds");
+        let report = under_version(&puzzle.catalog_version, || {
+            solve_bounded(
+                &puzzle.position,
+                puzzle.goal,
+                puzzle.policy_version,
+                2,
+                SOLVER_NODES_EXTREME,
+            )
+        })
+        .unwrap_or_else(|refused| panic!("{id}: {refused}"))
+        .expect("the position builds");
         assert!(report.finished, "{id}: {report:?}");
         let goal = report.goal.expect("a goal report");
         assert!(

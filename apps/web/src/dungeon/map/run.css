@@ -97,18 +97,6 @@
   min-height: var(--hit-min);
 }
 
-/* R1581000 (#9526): the row that finishes a run screen (RunDisplay.tsx's `RunFinish`) stays at the foot of what
-   scrolls, the list behind it. Over 500 px tall that is the body, which already ends above a phone's tab bar; under
-   501 px it is the page (below). */
-.dungeon-run-finish {
-  position: sticky;
-  bottom: 0;
-  z-index: var(--z-content);
-  padding: var(--space-5) 0;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-}
-
 /* The map (#3587): one tall climbing path read bottom to top, scrolling under the legend. */
 .dungeon-run-map {
   display: flex;
@@ -708,33 +696,6 @@ span.dungeon-run-card {
 
   .dungeon-run-map__legend {
     flex: none;
-  }
-}
-
-/* A card focused or scrolled into view stops short of the finishing row: 80 px covers the tallest, one
-   `.button-primary` with the row's padding. Only while there is a row, as the map scrolls its own node into view. */
-@media (min-height: 501px) {
-  .dungeon-run-body:has(.dungeon-run-finish) {
-    scroll-padding-bottom: calc(var(--space-11) * 2);
-  }
-}
-
-/* A phone on its side: the page scrolls, so the row clears the tab bar and the bottom inset as the lobby's does
-   (R3954000), and the padding is the page's. The root cannot see the shell's `--shell-bottom`, so where the tab bar
-   is drawn (menu-shell.css) its padding adds the bar's height. */
-@media (max-height: 500px) {
-  .dungeon-run-finish {
-    bottom: max(var(--shell-bottom, 0px), env(safe-area-inset-bottom, 0px));
-  }
-
-  :root:has(.dungeon-run-finish) {
-    scroll-padding-bottom: calc(var(--space-11) * 2 + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-@media (max-height: 500px) and (max-width: 600px) {
-  :root:has(.menu-shell:not([data-board]) .dungeon-run-finish) {
-    scroll-padding-bottom: calc(var(--space-11) * 2 + var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px));
   }
 }
 

@@ -9,9 +9,9 @@ use jackioh_engine::reduce::reduce;
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::state::{CardInstance, GameState};
 use jackioh_engine::wire::{
-    Action, ActionBody, GameOverReason, PlayerId, Position, Row, Winner, opponent_of,
+    Action, ActionBody, GameOverReason, PLAYER_IDS, PlayerId, Position, Row, Winner, opponent_of,
 };
-use jackioh_engine::zones::{card_at, slots_of};
+use jackioh_engine::zones::{BOTH_ROWS, card_at, slots_of};
 
 use super::{Goal, Puzzle, Verdict, under_version};
 use crate::config::PUZZLE_LOG_MAX_ACTIONS;
@@ -149,7 +149,7 @@ pub(super) fn read_goal(state: &GameState, solver: PlayerId, goal: Goal) -> (boo
                 fail("the enemy's turn did not end")
             }
         }
-        Goal::ClearBoard | Goal::ReachHealth { .. } | Goal::Mirror if !submitted => {
+        Goal::ClearBoard | Goal::ClearAll | Goal::ReachHealth { .. } | Goal::Mirror if !submitted => {
             fail("the turn was not submitted")
         }
         Goal::ClearBoard => {
@@ -159,6 +159,11 @@ pub(super) fn read_goal(state: &GameState, solver: PlayerId, goal: Goal) -> (boo
                 fail("a unit still stands in the enemy's unit row")
             }
         }
+        Goal::ClearAll => match permanents(state) {
+            0 => (true, "no permanent is left on the field".to_string()),
+            1 => fail("a permanent still stands"),
+            left => fail(&format!("{left} permanents still stand")),
+        },
         Goal::ReachHealth { n } => {
             let health = state.players[solver].hero.health;
             if health >= n {
@@ -180,6 +185,16 @@ pub(super) fn unit_row(state: &GameState, player: PlayerId) -> Vec<Option<&CardI
         .into_iter()
         .map(|slot| card_at(state, slot))
         .collect()
+}
+
+/// R9689001: the Units and backrow cards on the field, both sides', face-down ones included; a Stack is one.
+pub(super) fn permanents(state: &GameState) -> i32 {
+    PLAYER_IDS
+        .into_iter()
+        .flat_map(|player| BOTH_ROWS.map(|row| slots_of(player, row)))
+        .flatten()
+        .filter(|slot| card_at(state, *slot).is_some())
+        .count() as i32
 }
 
 /// R8352005: what Mirror compares of a unit: def id, Radiant, attack, health, max health, damage, position

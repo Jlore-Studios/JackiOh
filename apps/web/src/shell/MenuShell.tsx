@@ -17,9 +17,8 @@ import type { ReactElement, ReactNode } from "react";
 import { sessionKeyOf } from "../auth/redirect.ts";
 import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
-import type { QueueMode } from "../net/api.ts";
 import { useAccount } from "../net/gate.ts";
-import { useLiveGame, useQueued, type BannerGame } from "../net/liveGame.ts";
+import { useLiveGame, useWaiting, type BannerGame, type WaitingIn } from "../net/liveGame.ts";
 import { isBoardPath, isLivePath, paths, seriesIdOf } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
 import { DevButton } from "../routes/DevButton.tsx";
@@ -146,7 +145,7 @@ function ShellStatus({
   path,
 }: {
   game: BannerGame | null;
-  queued: QueueMode | null;
+  queued: WaitingIn | null;
   token: string | null;
   path: string;
 }): ReactElement | null {
@@ -172,7 +171,7 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   // R3206000: the screen's own gate shares this read while it is out, and opens on its answer after.
   const account = useAccount();
   const game = useLiveGame(account);
-  const queued = useQueued();
+  const queued = useWaiting();
   const board = useBoardShown();
   const token = account.kind === "ready" ? account.token : null;
   // A board on screen owns it: its rail's bar gets no status row.

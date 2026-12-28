@@ -42,6 +42,7 @@ import {
   type ClickTarget,
   type HeroEmotes,
   type Highlight,
+  type SeatFace,
   type Side,
 } from "./contract.ts";
 import { faceModelIn, useLiveFace } from "./faces.ts";
@@ -50,7 +51,7 @@ import { useOsReducedMotion } from "./useOsReducedMotion.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { JADE_BEAUTY_DEF_ID } from "../wire/engineConfig.ts";
 import { heroPlace } from "./placeWords.ts";
-import type { CardView, HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
+import type { CardView, HeroPowerView, PlayerView } from "@jackioh/shared";
 
 export type { HeroEmotes } from "./contract.ts";
 
@@ -64,7 +65,7 @@ export type HeroProps = {
   pops?: Pops;
   emotes?: HeroEmotes;
   /** R3976000: the seat's portrait where no emote surface gives one (a replay's board); absent, the default. */
-  portrait?: PortraitId;
+  portrait?: SeatFace;
   /** The seat's label, drawn over `You`/`Opponent` (a practice game's `AI · Easy` on the opponent's seat). */
   seatLabel?: string;
 };
@@ -85,7 +86,8 @@ export default function Hero(props: HeroProps): ReactElement {
   const seat = sideView(view, side);
   const hero = seat.hero;
   const emotes = props.emotes;
-  const portrait = emotes?.portrait ?? props.portrait ?? DEFAULT_PORTRAIT;
+  const face = emotes?.portrait ?? props.portrait ?? DEFAULT_PORTRAIT;
+  const portrait = typeof face === "string" ? face : DEFAULT_PORTRAIT;
   const menu = emotes?.menu ?? null;
   const inspect = emotes?.inspect === true;
   const portraitName = readerName(portraitDefs()[portrait].def);
@@ -158,6 +160,7 @@ export default function Hero(props: HeroProps): ReactElement {
           are the same `hero-health`/`hero-armor` elements, moved inside the oval. */}
       <HeroPortrait
         portrait={portrait}
+        {...(typeof face === "string" ? {} : { art: <FaceArt card={face.card} /> })}
         health={hero.health}
         armor={hero.armor}
         reacting={reacting}
@@ -285,6 +288,12 @@ export default function Hero(props: HeroProps): ReactElement {
       )}
     </div>
   );
+}
+
+/** A Battlegrounds hero's own card in the oval. */
+function FaceArt({ card }: { card: string }): ReactElement {
+  const info = useCardInfo(card, false);
+  return <CardArt defId={card} radiant={false} tags={info.def?.tags ?? []} type={info.def?.type ?? "Unit"} shape="oval" name={info.name} />;
 }
 
 /** R8190007: Jade Beauty's art in the portrait's oval, over the seat's own portrait; a look only. */

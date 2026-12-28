@@ -54,6 +54,22 @@ afterEach(() => {
 });
 
 describe("the fight on screen", () => {
+  it("R9262004 draws each side's Battlegrounds hero, a ghost's too, and no default portrait", () => {
+    const heroes = ({ view, fight }: Watched): (string | undefined)[] => [view.seats[view.seat]?.hero, view.seats[fight.foe.seat]?.hero];
+    for (const ghost of [false, true]) {
+      const watched = everyFight().find((one) => new Set(heroes(one)).size === 2);
+      if (watched === undefined) throw new Error("no such fight");
+      show({ ...watched, fight: { ...watched.fight, foe: { ...watched.fight.foe, ghost } } });
+      const drawn = [...at(bgTestid.battle).querySelectorAll<HTMLElement>(".hero-portrait")];
+      expect(drawn).toHaveLength(2);
+      for (const portrait of drawn) expect(portrait.dataset["portrait"]).toBeUndefined();
+      const [one, other] = drawn.map((portrait) => portrait.querySelector(".hero-portrait-art")?.innerHTML);
+      expect(one).toBeTruthy();
+      expect(one).not.toBe(other);
+      cleanup();
+    }
+  });
+
   it("R9261000 plays every step in the time it has, then shows the damage and waits", () => {
     const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks === 4));
     const steps = Number(at(bgTestid.battle).dataset["steps"]);
@@ -227,6 +243,21 @@ describe("the damage", () => {
     }
     expect(capped).toBeGreaterThan(0);
     expect(counted).toBeGreaterThan(capped);
+  });
+
+  it("R9261001 every survivor in the sum has its picture and its name, a launched Starship too", () => {
+    let ships = 0;
+    for (const { view, fight } of someFights()) {
+      if (fight.parts === undefined || fight.result.winner === "draw") continue;
+      show({ view: { ...view, own: { ...view.own, ready: true } }, fight });
+      const survivors = [...at(bgTestid.sum).querySelectorAll("li")].slice(1);
+      expect(survivors.map((survivor) => survivor.querySelector(".cf-art") !== null && survivor.querySelector(".bg-heard")?.textContent !== "")).toEqual(
+        fight.parts.survivors.map(() => true),
+      );
+      ships += survivors.filter((survivor) => survivor.querySelector(".bg-heard")?.textContent === "Starship").length;
+      cleanup();
+    }
+    expect(ships).toBeGreaterThan(0);
   });
 
   it("R9261001 what the hero is left with is what the next round's view says", () => {

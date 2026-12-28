@@ -1095,7 +1095,7 @@ describe("the Worker's routes", () => {
     }
   });
 
-  it("answers anything that is neither the server's nor the module's with 404", async () => {
+  it("answers anything that is neither the server's nor a kept folder's with 404", async () => {
     const env = routedEnv(() => Promise.resolve(new Response("unreached")));
     const answer = await worker.fetch(new Request("https://jackioh.com/login"), env, REQUEST_CTX);
 
@@ -2382,6 +2382,55 @@ describe("#3183 the engine's compressed module", () => {
     expect(served.headers.get("Content-Encoding")).toBe("br");
     expect(served.headers.get("Content-Type")).toBe("application/wasm");
     expect(await served.text()).toBe("stored brotli bytes");
+  });
+});
+
+describe("#9590 a file under the folders kept a year", () => {
+  beforeEach(() => {
+    resetLibrary();
+  });
+
+  const YEAR = "public, max-age=31536000, immutable";
+  const CSP = "default-src 'self'";
+  const FOLDERS = ["/assets/index-abc.js", "/fonts/a-5.0.0-latin.woff2", "/audio/music/x.mp3?v=abc"];
+
+  function filesEnv(answer: () => Response) {
+    const assets = { fetch: vi.fn((_request: Request) => Promise.resolve(answer())) };
+    const env = { ASSETS: assets, SERVER: { idFromName: vi.fn(), get: vi.fn() } };
+    return { assets, env: env as unknown as Env, server: env.SERVER };
+  }
+
+  it("#9590 a missing file under /assets/, /fonts/ or /audio/ answers 404 with no-store, the compressed module among them, and never wakes the server", async () => {
+    // The asset Worker's 404 page, which `_headers` gives the folder's year.
+    const { env, server } = filesEnv(
+      () => new Response("the 404 page", { status: 404, headers: { "Cache-Control": YEAR, "Content-Security-Policy": CSP } }),
+    );
+
+    for (const path of [...FOLDERS, "/assets/jackioh_wasm_bg.wasm-BIXTgzSO.br"]) {
+      const answer = await worker.fetch(new Request(`https://jackioh.com${path}`), env, REQUEST_CTX);
+      expect(answer.status, path).toBe(404);
+      expect(answer.headers.get("Cache-Control"), path).toBe("no-store");
+      expect(answer.headers.get("Content-Security-Policy"), path).toBe(CSP);
+      expect(answer.headers.get("Content-Encoding"), path).toBeNull();
+      expect(await answer.text(), path).toBe("the 404 page");
+    }
+    expect(server.get).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+  });
+
+  it("#9590 a file that exists keeps its year", async () => {
+    for (const path of FOLDERS) {
+      const stored = new Response("the file", { headers: { "Cache-Control": YEAR } });
+      const { assets, env, server } = filesEnv(() => stored);
+      const asked = new Request(`https://jackioh.com${path}`) as Parameters<typeof worker.fetch>[0];
+
+      const answer = await worker.fetch(asked, env, REQUEST_CTX);
+
+      // The very answer `ASSETS` gave, so its encoding and ETag stand.
+      expect(answer, path).toBe(stored);
+      expect(assets.fetch, path).toHaveBeenCalledExactlyOnceWith(asked);
+      expect(server.get, path).not.toHaveBeenCalled();
+    }
   });
 });
 

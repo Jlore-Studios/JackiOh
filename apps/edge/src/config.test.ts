@@ -20,6 +20,7 @@ import {
   HEALTH_PATH,
   isAdminPath,
   isEdgeCachedRead,
+  isKeptPath,
   MODULE_CACHE_CONTROL,
   READY_PATH,
   SECURITY_HEADERS,
@@ -128,8 +129,36 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(worker.assets.directory).toBe("./apps/web/dist");
   });
 
-  it("runs the Worker for the server's paths and the engine's compressed module alone", () => {
+  it("runs the Worker for the server's paths and the folders kept a year alone", () => {
     expect(worker.assets.run_worker_first).toEqual([...WORKER_ROUTES]);
+  });
+
+  it("#9590 lists no worker-first rule that another makes redundant, which wrangler refuses to deploy", () => {
+    const rules = worker.assets.run_worker_first;
+    for (const rule of rules) {
+      // As wrangler's `validateStaticRoutingRules` reads them: a rule ending in `*` covers every other that
+      // starts with what stands before it.
+      const covering = rules.filter((other) => other !== rule && other.endsWith("*") && rule.startsWith(other.slice(0, -1)));
+      expect(covering, rule).toEqual([]);
+    }
+    expect(new Set(rules).size).toBe(rules.length);
+  });
+
+  it("#9590 the Worker answers every path public/_headers lets a browser keep a year", () => {
+    const headers = readFileSync(join(ROOT, "apps/web/public/_headers"), "utf8");
+    // Each `Cache-Control` line belongs to the rule path written above it.
+    const kept: string[] = [];
+    let rule = "";
+    for (const line of headers.split("\n")) {
+      if (line.startsWith("/")) rule = line.trim();
+      else if (line.trim().startsWith("Cache-Control:") && line.includes("immutable")) kept.push(rule);
+    }
+    expect(kept.length).toBeGreaterThan(0);
+    for (const path of kept) {
+      const probe = path.replace(/\*$/u, "x");
+      expect(isKeptPath(probe), path).toBe(true);
+      expect(worker.assets.run_worker_first, path).toContain(path);
+    }
   });
 
   it("#3183 binds the web build's files as ASSETS, which the Worker serves the module from", () => {
@@ -171,22 +200,21 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     if (worker.vars.DATABASE_KIND !== "amplify") expect(worker.vars.COPY_SUPABASE_DATA).toBe("");
   });
 
-  it("#9323 keeps the server on Supabase until a person moves it, and production knows no Amplify address", () => {
-    expect(worker.vars.DATABASE_KIND).toBe("");
-    const { AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION } = worker.vars;
-    if (label === "production") {
-      expect([AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION]).toEqual(
-        ["", "", "", ""],
-      );
-    } else {
-      const database = new URL(AMPLIFY_DATABASE_URL ?? "");
-      expect(database.password).toBe("");
-      // #9324: accounts and the rows that name them are one backend's.
-      expect(new URL(AMPLIFY_BACKEND_URL ?? "").host).toBe(database.hostname.replace(".db.", ".backend."));
-      // The key in a public file is the public one. A JWT's middle part says which it is.
-      const claims = Buffer.from((AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "").split(".")[1] ?? "", "base64url").toString();
-      expect(claims).toContain("publishable");
-    }
+  it("#9323 runs the server on Amplify, its database and its sign-in one backend's", () => {
+    const { DATABASE_KIND, AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY } = worker.vars;
+    expect(DATABASE_KIND).toBe("amplify");
+    const database = new URL(AMPLIFY_DATABASE_URL ?? "");
+    expect(database.password).toBe("");
+    // #9324: accounts and the rows that name them are one backend's.
+    expect(new URL(AMPLIFY_BACKEND_URL ?? "").host).toBe(database.hostname.replace(".db.", ".backend."));
+    // The key in a public file is the public one. A JWT's middle part says which it is.
+    const claims = Buffer.from((AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "").split(".")[1] ?? "", "base64url").toString();
+    expect(claims).toContain("publishable");
+  });
+
+  it("#8149 keeps each site on a backend of its own", () => {
+    const backends = ENVIRONMENTS.map(({ worker: site }) => site.vars.AMPLIFY_BACKEND_URL);
+    expect(new Set(backends).size).toBe(ENVIRONMENTS.length);
   });
 
   it("R9249050 opens Battlegrounds on staging and keeps it closed in production", () => {

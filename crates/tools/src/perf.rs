@@ -914,7 +914,7 @@ struct PlayStreams {
     endings: Option<Rng>,
 }
 
-/// `golden::record_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), seats answering
+/// `golden::play_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), seats answering
 /// in the order `order` draws and acting as `policy` draws, with no hashing: `label` names the game in a
 /// refusal, and each action's nonce is `<nonce>-<n>`. When `endings` is set the channel may send a
 /// step's action in the policy's place (#1572).

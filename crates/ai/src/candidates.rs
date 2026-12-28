@@ -1089,11 +1089,11 @@ pub(crate) fn sent_back_at_mulligan(
     card: &CardInstance,
     kept: &[&CardInstance],
 ) -> bool {
-    let def_id = identity_of(&card.def_id);
-    AI_LAST_RESORT.contains(&def_id)
-        || (AI_HELD_WHILE_DOOMED.contains(&def_id)
+    let named = identity_of(&card.def_id);
+    AI_LAST_RESORT.contains(&named)
+        || (AI_HELD_WHILE_DOOMED.contains(&named)
             && condition_active(state, card, seat, ConditionZone::Field))
-        || (AI_HELD_UNSUPPORTED.contains(&def_id)
+        || (AI_HELD_UNSUPPORTED.contains(&named)
             && !supports_among(state, kept.iter().copied())
             && !kept.iter().any(|other| frees(state, other))
             && !frees_on_field(state, seat))

@@ -483,6 +483,7 @@ A passed line's Float counts toward the seat's own "Float reduces cost" cards (R
 An unconditional price hike on the coming turn (IA #123 Cost Injection, IA #144 Total Compromise, IA #225 Root Kit, C+ T-AI-7 Alignment Tax) counts in `coming_refreshes` as harm against that player's next-turn crystals (`coming_cost_hike`, R5122000): each crystal of the hike is priced at `next_turn_mana` times `AI_TAXED_PLAYS` (1), weighted by `cost_hike` in `AI_EVAL` (1.0), and preserved across reply scoring in `replied_score`; `GREEDY_EVAL` keeps 0.
 An acting price Aura (`Script.cost_aura`: IA #58 Overclocked Core, IA #129 Signal Jammer, C #68 Small Card Lobbyist) and an "until used" price rule still waiting (C #2 The Trickster, Core #77 Professor Curvature) count at the end of `score_board`, the seat's side less its opponent's (`price_auras::price_rules_worth`, R9125000): the crystals they take off each side's next plays, at `next_turn_mana` times `price_aura` or `waiting_discount` (0.5 each in `AI_EVAL`, 0 in `GREEDY_EVAL`). The seat's hand is read card by card, over the `AI_AURA_PLAYS` (2) cards the Auras move most; the opponent's by its size alone, a rule that reaches only some cards at `AI_LIMITED_PRICE_SHARE` (0.5). It is no part of `coming_mana`, so a source the reply kills keeps no credit.
 A Lock on the opponent's empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts in `coming_refreshes` for the seat's opponent only, before its turn starts (`locked_unit_plays`, R5353000): of the `min(hand, AI_LOCKED_PLAYS)` (2) plays its coming turn is expected to make, those beyond its open unit zones are lost, each priced at `next_turn_mana` times `enemy_zone_lock` in `AI_EVAL` (2.0), and preserved across reply scoring in `replied_score`; the seat's own Locks are never read, and `GREEDY_EVAL` keeps 0.
+A Lock there that lasts also counts in `material` (`lasting_locks`, R9571000), so the AI uses C+ #34 Memory Leak's free Lock from the start: an empty zone's counts 1, a filled one's `AI_FILLED_LOCK_SHARE` (0.5), and their sum `held` shuts `held × (held + 1)` over 30 of the row, so each Lock counts more than the one before. That share is priced at `next_turn_mana` times `enemy_lasting_lock` in `AI_EVAL` (0.5) for each turn of `Prices::stay_turns`, each at `stay_turn_share` of the one before. Locks a card lifts count nothing here: those a pending Meditative #98 Showdown lists (R945) and those a VG #126 Entrench on that side remembers (R7777001). Nor do backrow Locks, those in the void or the hole, or the seat's own. It is no part of `coming_mana`, since the Locks outlast the reply, and `GREEDY_EVAL` keeps 0.
 A Nerf on a card in the enemy's hand counts against that player in `material` at `enemy_hand_nerf` (0.5) a step
 (`hand_nerfs`, R5246000): a crystal its `costMod` made it dearer, a `TUNE_STAT_TOTAL` of stats below its face, a
 keyword lost or a harmful one gained, a step a number moved the worse way, never a secret Nerf (R1845000) nor what
@@ -952,8 +953,9 @@ promotion, sweep and live practice keep the live table.
 
 `play_match(&MatchConfig, &mut MatchHooks) -> MatchRecord` plays one whole game between two
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
-hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`AI_GATE`, played by `cargo jackioh gate` through
-`play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
+hash and bookkeeping; `play_ai_turn` plays one AI turn out. A turn that reaches `AI_MATCH.turn_actions` (100)
+is ended for its player, with no decision asked, so an endless combo still leaves a result (R9700000).
+The gates (`AI_GATE`, played by `cargo jackioh gate` through `play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
 needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000); only wins count.
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
@@ -1203,6 +1205,9 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) for one it should keep back, or
   `AI_DETERMINIZE.exclude_def_ids` for one no hidden slot may sample. For example, a Vainglorious Activate
   card lands with `("vainglorious-019", "unjudged: #5865, no sweep yet")` in `ACTIVATION_LINE_WAIVED`.
+  A list names a card by what it is (`identity_of`, R9157000): a listed card with something fused into it is
+  still listed, and so is its prompt, while a Fused token made of one is not. A scan
+  (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).

@@ -303,7 +303,7 @@ export function anomalyArtUri(code: AnomalyCode, radiant: boolean, restyle: ArtR
 }
 
 /** R3337003: where an inlined picture names an id: its `id` attributes and the `url(#…)` paints that point at them. */
-const INLINE_ID = /(?<=\s)id="|url\(#/g;
+const INLINE_ID = /\sid="|url\(#/g;
 
 /**
  * R3337003: the same picture as SVG markup the effects layer draws in place (the title card's, fx/dom.ts), no image

@@ -11,14 +11,14 @@ import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
 
-export default function BattlegroundsScreen({ onAgain, onLeave }: FinalScreenProps): ReactElement {
+export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
   const { view, fight } = useBattlegrounds();
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
   // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
   if (!out && view.phase === "combat") return <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />;
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>
-      {out ? <FinalScreen onAgain={onAgain} onLeave={onLeave} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
+      {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
     </div>
   );
 }

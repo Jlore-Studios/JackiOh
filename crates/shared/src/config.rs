@@ -1626,9 +1626,10 @@ pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 
 // A Battlegrounds lobby's pace (SPEC §18.1, #9256); its phases' seconds are `jackioh_run::config`'s.
 
-/// R9256000: what a combat's playback takes before its first attack, and for each attack.
-pub const BG_PLAYBACK_LEAD_MS: i64 = 2_000;
-pub const BG_PLAYBACK_ATTACK_MS: i64 = 900;
+/// R9256000: what a combat's playback takes for its steps that are no attack, and for each attack. R9262005: enough
+/// that the client shows each step of a fight for a second, its share for the damage aside.
+pub const BG_PLAYBACK_LEAD_MS: i64 = 7_500;
+pub const BG_PLAYBACK_ATTACK_MS: i64 = 1_500;
 /// R9256000: how often each bot takes one action.
 pub const BG_BOT_INTERVAL_MS: i64 = 2_000;
 /// R9256001: the strength of the bot that plays for a person who left: the middle one (R9250001).
@@ -1644,6 +1645,8 @@ pub const BG_BOT_DRAW_FACTOR: usize = 2;
 /// R9257002: how long after its last rated game a bot plays one with other bots (2 hours), so the games the
 /// leaderboard shows of it are a player's and not a program's.
 pub const BG_BOT_REST_SECONDS: i64 = 7_200;
+/// R9259004: the fewest games a hero is ranked from among a person's best.
+pub const BG_BEST_HERO_MIN_GAMES: i64 = 3;
 
 // ---------------------------------------------------------------------------------------------
 // The collection economy's rolls (SPEC §14): drop tables, pity, token bars, cosmetic packs and the
@@ -1962,6 +1965,8 @@ pub const XP_GAME_CAP: i32 = 2000;
 pub const XP_PRACTICE_SCALE: f64 = 0.5;
 /// SPEC §14.8, R1502000: a co-op game's share of the XP the same moves earn on the ladder, as practice's.
 pub const XP_COOP_SCALE: f64 = 0.5;
+/// SPEC §14.8, R9259002: the XP of a ranked Battlegrounds game per round its person played.
+pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 80;
 /// SPEC §14.8: the XP a ladder game averages, over R1333001's measured games.
 pub const XP_LADDER_TARGET_MEAN: i32 = 1000;
 /// SPEC §14.9: how often a quest arrives while fewer than `QUEST_MAX_HELD` are held, in hours.

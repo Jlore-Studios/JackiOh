@@ -4,24 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   COOP_LINK_STORAGE_KEY,
-  ROOM_LINK_SHARE_TITLE,
   ROOM_LINK_STORAGE_KEY,
   adoptCoopLink,
   adoptRoomLink,
   coopLinkOf,
   coopLinkPath,
-  findRoomLinkInText,
   lobbyLinkPath,
-  lobbyLinkUrl,
   forgetCoopLink,
   forgetRoomLink,
   readCoopLink,
   readRoomLink,
   roomLinkOf,
   roomLinkPath,
-  sendRoomLink,
-  stripTrailingPunct,
 } from "./roomLink.ts";
+import { ROOM_LINK_SHARE_TITLE, findRoomLinkInText, lobbyLinkUrl, sendRoomLink, stripTrailingPunct } from "./roomLinkShare.ts";
 
 /** #4009: an adversarial input must finish in milliseconds, not the exponential blowup it replaces. */
 const REDOS_BUDGET_MS = 1_000;

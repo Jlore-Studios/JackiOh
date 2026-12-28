@@ -1,4 +1,6 @@
-# Warns before either Supabase database outgrows its plan. Twice a day this reads each project's
+# Warns before a site's Supabase database outgrows its plan. A site on AWS Amplify (`DATABASE_KIND` in
+# wrangler.jsonc, #8149) is passed over: no job holds a key to its database, and AWS's own budget alerts
+# watch what it costs. Twice a day this reads each project's
 # database size and, once one holds ALERT_PERCENT of DB_CAP_MB, opens an issue for a person,
 # labelled `human`: the fix is a bigger allowance or a lane turned off, neither of them code. One
 # issue per project at a time: while it is open, a run that finds the database still that full adds
@@ -95,6 +97,8 @@ env:
   USAGE_ALERT_PERCENT: "80"
   # The issue asking for the monthly check opens once the last figures are this many days old.
   CHECK_EVERY_DAYS: "31"
+  # The sites' settings, which say where each database is: production first, staging second.
+  SITES: wrangler.jsonc
 
 # The data branch's rows need contents: write; the issues, issues: write.
 permissions:
@@ -124,7 +128,10 @@ jobs:
       # The data branch's script alone, from the default branch.
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/ci
+          sparse-checkout: |
+            .github/ci
+            wrangler.jsonc
+          sparse-checkout-cone-mode: false
       - name: measure the database, and open an issue when it is near the cap
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,6 +144,11 @@ jobs:
           TEST_ALERT_PERCENT: ${{ inputs.alert_percent }}
         run: |
           set -euo pipefail
+          place=1; [ "$SITE" = production ] || place=2
+          if [ "$(grep -o '"DATABASE_KIND": "[a-z]*"' "$SITES" | sed -n "${place}p")" = '"DATABASE_KIND": "amplify"' ]; then
+            echo "::notice::$SITE is on AWS Amplify, so there is no Supabase database to measure"
+            exit 0
+          fi
           if [ -z "$DATABASE_URL" ]; then
             echo "::notice::$SECRET is not set, so $SITE's database is not measured"
             exit 0
@@ -310,10 +322,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The data branch's script alone, from the default branch.
+      # The data branch's script and the sites' settings alone, from the default branch.
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: .github/ci
+          sparse-checkout: |
+            .github/ci
+            wrangler.jsonc
+          sparse-checkout-cone-mode: false
       - name: record the month's figures, warn near either budget, and ask for the check when it is due
         env:
           GH_TOKEN: ${{ github.token }}
@@ -408,6 +423,10 @@ jobs:
             fi
           else
             echo "no egress or Disk IO figure has been given yet" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$(grep -c '"DATABASE_KIND": "amplify"' "$SITES")" = 2 ]; then
+            echo "both sites are on AWS Amplify, so no check of Supabase is due" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           export PREFIX="Supabase: the monthly egress and Disk IO check is due"
           open_once "" "$(printf '%s\n' \

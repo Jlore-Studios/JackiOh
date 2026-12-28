@@ -82,8 +82,8 @@ pub(crate) mod tests {
         use super::*;
 
         #[test]
-        fn r7775000_on_your_side_its_death_gives_your_opponent_35_credits() {
-            assert_eq!(credits_after(false, P1), (0, 35));
+        fn r7775000_on_your_side_its_death_gives_your_opponent_20_credits() {
+            assert_eq!(credits_after(false, P1), (0, 20));
         }
 
         #[test]
@@ -92,8 +92,8 @@ pub(crate) mod tests {
         }
 
         #[test]
-        fn r7775000_on_the_other_side_its_death_gives_you_35_credits() {
-            assert_eq!(credits_after(false, P2), (35, 0));
+        fn r7775000_on_the_other_side_its_death_gives_you_20_credits() {
+            assert_eq!(credits_after(false, P2), (20, 0));
         }
     }
 

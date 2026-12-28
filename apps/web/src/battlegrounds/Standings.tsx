@@ -3,25 +3,14 @@
 
 import type { ReactElement } from "react";
 
-import { CATALOG } from "@jackioh/cards";
 import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
-import { CardArt } from "../cards/art/CardArt.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { bgTestid } from "./testids.ts";
-
-/** The hero's portrait: its card's art in an oval. */
-export function HeroPortrait({ hero }: { hero: string | undefined }): ReactElement {
-  const def = CATALOG[hero === undefined ? "" : (bgContent().heroes[hero]?.def ?? "")];
-  return (
-    <span className="bg-portrait" aria-hidden="true">
-      {def !== undefined && <CardArt defId={def.id} radiant={false} tags={def.tags} type={def.type} shape="oval" name={def.name} />}
-    </span>
-  );
-}
 
 /** A seat's name as the viewer reads it. */
 export function seatName(view: BgView, seat: number): string {
@@ -55,6 +44,7 @@ function resultMark({ outcome, damage }: BgResult): string | ReactElement {
 function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined): string[] {
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
   const words = [seatName(view, seat.seat)];
+  if (seat.bot === true) words.push(t("Bot"));
   if (hero !== undefined) words.push(entryName(hero));
   if (last !== undefined) words.push(resultWords(last));
   if (seat.place !== null) return [...words, t("Place {place}", { place: formatNumber(seat.place) })];
@@ -88,6 +78,7 @@ export function Standings({ view }: { view: BgView }): ReactElement {
             <span className="bg-heard">{seatWords(view, seat, last).join(". ")}</span>
             <HeroPortrait hero={seat.hero} />
             <span className="bg-standing__name" aria-hidden="true">
+              {seat.bot === true && <span className="bg-standing__bot">{t("Bot")} </span>}
               {seatName(view, seat.seat)}
             </span>
             {seat.place !== null ? (

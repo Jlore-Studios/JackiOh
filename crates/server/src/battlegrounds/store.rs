@@ -1,8 +1,14 @@
 //! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0137), on Postgres and in the
-//! fake. The queue's and the ratings' tables are `ranked_store`'s.
+//! fake. The queue's and the ratings' tables are `ranked_store`'s, the statistics' `stats_store`'s.
+
+use std::collections::BTreeMap;
+
+use jackioh_run::battlegrounds::BgStatKind;
+use jackioh_shared::ranked::battlegrounds_stats::BgCardTotal;
 
 use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
 use crate::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
+use crate::battlegrounds::stats_store::{BgHistoryRow, BgPlayerHeroRow, BgPublished};
 use crate::db::store::{StoreResult, Tx};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -72,6 +78,12 @@ pub struct BgTables {
     pub lobbies: Vec<BgLobby>,
     pub ratings: Vec<BgRatingRow>,
     pub tickets: Vec<BgTicketRow>,
+    pub histories: Vec<BgHistoryRow>,
+    pub heroes: Vec<BgPlayerHeroRow>,
+    /// By patch, kind and id.
+    pub totals: BTreeMap<(String, BgStatKind, String), BgCardTotal>,
+    /// By patch.
+    pub published: BTreeMap<String, BgPublished>,
 }
 
 macro_rules! bg_dispatch {
@@ -144,11 +156,13 @@ pub fn refuse_live_seat(tables: &BgTables, profile_id: &str) -> StoreResult<()> 
     }
 }
 
-/// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat) and 0137 (its rating and
-/// its ticket).
+/// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat), 0137 (its rating and its
+/// ticket) and 0139 (its games and its heroes).
 pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
     tables.ratings.retain(|row| row.profile_id != profile_id);
     tables.tickets.retain(|row| row.profile_id != profile_id);
+    tables.histories.retain(|row| row.profile_id != profile_id);
+    tables.heroes.retain(|row| row.profile_id != profile_id);
     for seat in tables.games.iter_mut().flat_map(|row| &mut row.seats) {
         if seat.profile_id.as_deref() == Some(profile_id) {
             seat.profile_id = None;

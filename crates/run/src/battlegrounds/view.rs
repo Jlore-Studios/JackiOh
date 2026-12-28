@@ -14,15 +14,16 @@ use super::shop::{
     tier_up_price,
 };
 use super::{
-    BgCard, BgDamageParts, BgFielded, BgFoe, BgMeal, BgPace, BgPair, BgPhase, BgResult, BgSeat, BgStanding,
-    BgState, BgTribe,
+    BgCard, BgDamageParts, BgFielded, BgFindTo, BgFoe, BgMeal, BgPace, BgPair, BgPhase, BgResult, BgSeat,
+    BgStanding, BgState, BgTribe,
 };
 use crate::config::{
-    BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
-    BG_GOLD_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
-    BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE,
-    BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT,
-    BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
+    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE,
+    BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_GOLD_MAX,
+    BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES,
+    BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
+    BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP,
+    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -80,6 +81,10 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub eaten: Option<BgMeal>,
+    /// Without its entry's text, keywords among it (R9255002).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub vanilla: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -114,6 +119,10 @@ pub struct BgShopView {
 #[serde(rename_all = "camelCase")]
 pub struct BgFindView {
     pub options: Vec<BgCardView>,
+    /// Where the pick goes, the hand when absent (R9255004).
+    #[serde(default, skip_serializing_if = "BgFindTo::is_hand")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgFindTo>", optional))]
+    pub to: BgFindTo,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -185,6 +194,10 @@ pub struct BgFinishCard {
     pub health: i32,
     /// The keywords it gained; its face's are its entry's.
     pub keywords: Vec<Keyword>,
+    /// As `BgCardView::vanilla`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub vanilla: bool,
 }
 
 /// What a seat ended the game with (R9261002): the warband it last fought with and its augments, by id.
@@ -396,7 +409,7 @@ fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
 }
 
 /// `own`'s last warband and its augments. The board itself is empty by now: a seat gives its cards back as it is placed.
-fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
+pub(super) fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
     let BgFielded { warband, .. } = own.fielded.clone().unwrap_or_default();
     let unit = |unit: &WarbandUnit| {
         let entry = content.unit_of_def(&unit.card)?;
@@ -414,9 +427,14 @@ fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
             keywords: unit
                 .keywords
                 .iter()
-                .skip(entry.extra_keywords.len())
+                .skip(if unit.vanilla {
+                    0
+                } else {
+                    entry.extra_keywords.len()
+                })
                 .cloned()
                 .collect(),
+            vanilla: unit.vanilla,
         })
     };
     BgFinish {
@@ -480,6 +498,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             .iter()
             .map(|find| BgFindView {
                 options: find.options.iter().map(held).collect(),
+                to: find.to,
             })
             .collect(),
         offer: own.offer.as_ref().map(|offer| BgOfferView {
@@ -522,6 +541,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         grown: card.memory.clone(),
         completes: false,
         eaten: card.eaten.clone(),
+        vanilla: card.vanilla,
     }
 }
 
@@ -574,6 +594,12 @@ pub struct BgConstants {
     pub rounds_max: i32,
     /// How many strengths a bot may have, from 1.
     pub bot_strengths: usize,
+    pub gold_start: i32,
+    pub hero_options: usize,
+    pub fuse_copies: usize,
+    pub find_options: usize,
+    pub augment_options: usize,
+    pub damage_uncapped_alive: usize,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -598,5 +624,11 @@ pub fn bg_constants() -> BgConstants {
         augment_rounds: BG_AUGMENT_ROUNDS.to_vec(),
         rounds_max: BG_ROUNDS_MAX,
         bot_strengths: BG_BOT_NOISE.len(),
+        gold_start: BG_GOLD_START,
+        hero_options: BG_HERO_OPTIONS,
+        fuse_copies: BG_FUSE_COPIES,
+        find_options: BG_FIND_OPTIONS,
+        augment_options: BG_AUGMENT_OPTIONS,
+        damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
     }
 }

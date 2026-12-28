@@ -5,11 +5,14 @@
 // a face drawn before the scene tables arrive throws, so readiness waits for both; a scene-chunk failure leaves
 // the face undrawn rather than wrong. #7429: a failed load says so (`failed`) as `EngineGate` does, and `retry`
 // asks again in every reader on the screen, since neither download caches a failure. The module-and-tables download
-// itself is `startEngineLoad` (`loadGate.ts`), shared with `EngineGate`.
+// itself is `startEngineLoad` (`loadGate.ts`), shared with `EngineGate`. R9647000: on `/` it waits for the boot's hold,
+// and an English reader is given no Chinese tables: nothing on `/` is flagged Chinese.
 
 import { useCallback, useEffect, useState } from "react";
 
 import { loadCardTables } from "../cards/chinese.ts";
+import { isZhCn } from "../i18n/i18n.ts";
+import { engineHold, landingHold } from "./bootHold.ts";
 import { engineLoaded, startEngineLoad } from "./loadGate.ts";
 
 type Load = "loading" | "ready" | "failed";
@@ -32,12 +35,19 @@ export function useEngineLoad(): EngineLoad {
   }, []);
   useEffect(() => {
     if (load !== "loading") return undefined;
-    const cancel = startEngineLoad(setLoad);
-    loadCardTables().then(
-      () => undefined,
-      () => undefined,
-    );
-    return cancel;
+    let cancel = (): void => undefined;
+    const stopWaiting = engineHold.whenReleased(() => {
+      cancel = startEngineLoad(setLoad);
+      if (landingHold.held() && !isZhCn()) return;
+      loadCardTables().then(
+        () => undefined,
+        () => undefined,
+      );
+    });
+    return () => {
+      stopWaiting();
+      cancel();
+    };
   }, [load]);
   const retry = useCallback(() => {
     for (const again of [...retrying]) again();

@@ -655,8 +655,8 @@ mod r386_the_numbers_an_ability_label_prints {
             (
                 "vainglorious-025",
                 "attacks",
-                "A Unit of yours attacks 3 times, at random targets",
-                "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets",
+                "A Unit of yours attacks 2 times, at random enemy Units",
+                "Give a Unit of yours First Strike this turn. It attacks 3 times, at random enemy Units",
             ),
             (
                 "vainglorious-116",
@@ -717,16 +717,16 @@ mod r386_the_numbers_an_ability_label_prints {
         let (base, radiant) = (FaceKind::Base, FaceKind::Radiant);
 
         let tornado = |face, value| reads("vainglorious-025", "attacks", face, value);
-        assert_eq!(tornado(base, None), "A Unit of yours attacks 3 times, at random targets");
-        assert_eq!(tornado(base, Some(5)), "A Unit of yours attacks 5 times, at random targets");
-        assert_eq!(tornado(base, Some(1)), "A Unit of yours attacks 1 time, at random targets");
+        assert_eq!(tornado(base, None), "A Unit of yours attacks 2 times, at random enemy Units");
+        assert_eq!(tornado(base, Some(5)), "A Unit of yours attacks 5 times, at random enemy Units");
+        assert_eq!(tornado(base, Some(1)), "A Unit of yours attacks 1 time, at random enemy Units");
         assert_eq!(
             tornado(radiant, None),
-            "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets"
+            "Give a Unit of yours First Strike this turn. It attacks 3 times, at random enemy Units"
         );
         assert_eq!(
             tornado(radiant, Some(1)),
-            "Give a Unit of yours First Strike this turn. It attacks 1 time, at random targets"
+            "Give a Unit of yours First Strike this turn. It attacks 1 time, at random enemy Units"
         );
 
         let contraption = |face, value| reads("vainglorious-116", "trapCost", face, value);

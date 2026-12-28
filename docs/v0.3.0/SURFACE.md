@@ -252,7 +252,8 @@ enforce it, and nothing else is needed (the ESLint purity rules go):
    `Cell` and `thread::LocalKey`, `OnceLock` and `LazyLock`, `mpsc` and the tests' atomic nonces.
 
 - **The only statics** in the pure crates are the catalog and the script registry, each a
-  `std::sync::OnceLock` set once by `jackioh_cards::register_all()` and read-only after. Everything
+  `std::sync::OnceLock` set once by `jackioh_cards::register_all()` and read-only after; the registry keeps a
+  `OnceLock` for each card, filled on its first read (R9647001). Everything
   that varies per game (transient defs, fused scripts, digests) is read from `GameState`;
   everything that varies per call (re-entrancy flags such as TS's `let converting` in
   `replacements.ts:383` and `let dryRunning` in `subsystems/scorer.ts:225`) is a field of the
@@ -722,7 +723,7 @@ pub static REGISTRY: &[(&str, fn() -> jackioh_engine::CardScripts)] = &[ /* (ID,
 
 ```rust
 include!(concat!(env!("OUT_DIR"), "/registry.rs"));
-pub fn register_all();                       // idempotent; builds every CardScripts once and hands them and the catalog to the engine's OnceLocks
+pub fn register_all();                       // idempotent; hands the catalog and REGISTRY to the engine's OnceLocks; a card's CardScripts are built on their first read (R9647001)
 pub fn catalog_json() -> &'static str;       // include_str!("../catalog.json")
 pub fn flavour_json() -> &'static str;       // include_str!("../flavour.json")
 pub fn catalog_version() -> &'static str;    // the newest entry of patches/patches.json, parsed at compile time by build.rs
@@ -939,9 +940,13 @@ with the route it missed, a body that arrives still compressed),
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `catalogAt` and `puzzleJudge` (R8355000, R8355002), `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
-`apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
-calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
-`practice.worker.ts` awaits it before handling a message.
+`apps/web/src/main.tsx` starts `loadWasm()` at boot (`src/wasm/engineStart.ts`), and its `EngineGate` holds every
+screen that calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
+`practice.worker.ts` awaits it before handling a message. On `/` and `/zh-cn` (R9647000) the boot's start waits
+until the page has painted and gone idle, or for the first press, key, or pointer or focus on a link or button, or for a
+move to another screen, whichever comes first; the scene tables start with it. `loadWasm()` itself never waits, and there is one
+download however it starts. While the visitor stays on `/`, the sound tables wait for the first gesture, the
+flavour lines for a card opened, and an English reader is sent no Chinese card tables.
 
 ### 10.4 `apps/web/src/wire/` and the aliases
 
@@ -1436,7 +1441,7 @@ case.rust: snake_case
 state.mut: &mut GameState writes, &GameState reads, &mut EngineSink for TS sink mutators
 rng.source: Rng::new(&state.seed, state.rng_cursor) and write the cursor back
 hook.style: Arc<dyn Fn + Send + Sync> via hook(); no fn pointers, no Box
-registry.style: OnceLock set once by register_all; fused scripts built on lookup from state
+registry.style: OnceLock set once by register_all, each card's script built on its first read; fused scripts built on lookup from state
 async.style: tokio in crates/server only; none in pure crates
 log.style: tracing JSON to stdout, server only
 ```
@@ -1515,6 +1520,7 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§6.1, the puzzle solver (issue #8353, R8353000–R8353003):** the engine gains `reduce::legal_actions_truncated(&GameState, PlayerId) -> bool` (R8353002: whether a bound cut `legal_actions`: prompt answers at `MAX_PROMPT_ANSWERS`, a mulligan past `MAX_MULLIGAN_SUBSETS`, or a hand or graveyard play or an Activate whose combinations R90 cut), with `prompts::prompt_answers_truncated`, `play_choices::graveyard_play_choices_truncated` and `subsystems::activate::activation_choices_truncated` beside it. `jackioh_run::puzzle` gains `solve`, `solve_puzzle`, `budget_for`, `transposition_key`, `end_state_key` and `SolveReport` (serde only, no generated type: no client reads it yet); `cargo jackioh puzzle solve` prints the report. No wire type, view or hash changes.
 - **§6.1, the puzzle generator and the serve check (issue #8354, R8354000–R8354007):** `jackioh_run::puzzle` gains `generate`, `GoalFamily`, `Generated`, `Refused`, `puzzle_pool`, `is_niche`, `rate`, `band`, `RatingFeatures`, `revalidate`, `ServeCheck`, `puzzle_day_seed`, `puzzle_rush_seed` and `tier_name` (serde only, no generated type: no client reads them yet); `end_state_key` reads a game that ended mid-action as settled (R8354005) and an end state without its play order (R8354006); the solver's walk keeps its own stack and cuts a line at `PUZZLE_LOG_MAX_ACTIONS` (R8354007); `cargo jackioh puzzle gen` prints generated puzzles. No wire type, view or hash changes.
 - **§6.1, chain boards and the auto-submit (issue #9269, R9269000–R9269005):** `jackioh_run::puzzle` loses `is_niche`; `GoalFamily` gains `CHAIN`; `RatingFeatures` holds `chain_links` in `niche_cards`' place and `GoalReport` gains `near_misses` (serde default 0). `PracticeSnapshot` gains `submits`, present and true while Submit would solve the puzzle on the board. No engine type, view or hash changes.
+- **§6.1, the lab, Clear all and a puzzle's decks (issue #9689, R9689000–R9689006):** `jackioh_run::puzzle`'s `Goal` gains `ClearAll` (`{ "kind": "clearAll" }` in the generated `PuzzleGoal.ts`) and `GoalFamily` with it; `GoalFamily::CHAIN` becomes `LAB` and `GoalFamily::of_tier(tier)` names a tier's goals; `Generated` holds `proof: Proof` (`Solver { report, features }` or `Lab { answer }`) in place of `report` and `features`; `LabAnswer` is new; `RatingFeatures` loses `chain_links`. No engine type, view or hash changes: the client draws `SideView.library`, which a puzzle's view already carried, as each side's deck in draw order.
 - **§6.3, a met Mighty condition plays Mighty only (issue #8513, R8513000):** `HeroicMemory` gains `forced?` (only `true`, in the web's generated `HeroicMemory.ts`), set beside `mighty?` by `AddRandomFromCatalogArgs.mighty` (Call to Chaos (Glorious Edition)'s entry 1); `AddRandomFromCatalogArgs` gains `mightyUnforced?` and `MightyTerms` gains `optional?`, both set only by the scripts kept for the versions before #8513 (R767000). The engine gains `heroic::mighty_forced(&GameState, &CardInstance) -> bool` and `heroic::optional_mighty(CardScripts) -> CardScripts`, both in the prelude, and the testkit `embiggens_in(&GameState, PlayerId, &str) -> Vec<bool>`. `legalActions` lists only the Mighty play of a forced card and §10.5 step 1 refuses its normal play, so the client asks no normal-or-Mighty question there; the web's remaining Mighty choice names the dearer card Mighty for a one-price Heroic card (Catherine, Viola), Radiant only for Mountaintop Garden's play (R5865551). No recorded hash moves: the new field is absent until set.
 - **§6.1, a failed chance roll is an Unlucky outcome (issue #8907, R8907000):** `MightyTerms` gains `rolledOnly?` (only `true`), set only by the script kept for the versions before #8907 (R767000). The engine gains `unlucky::note_failed_roll() -> Effect` and `heroic::rolled_only_mighty(CardScripts) -> CardScripts`, both in the prelude, and `heroic::game_counts_failed_rolls(&GameState) -> bool`. The `unlucky` event keeps its shape.
 - **§4.4 / §10.8 / §10.10, a hand Spell's numbers raised by Spell Damage (issue #8393, R8393000, R8393001):** `CardDef` gains `spellDamage?` (the keys of `params` a Spell's face raises; wording, `WORDING_FIELDS`), `CardView` gains `spellDamage?` (on the viewer's own hand Spell that marks numbers, `preview::spell_damage_shown`, read by `damage::spell_damage_if_cast`, the sum §4.4 step 0 reads; absent at 0), and jackioh-shared's `LiveCard` and `InPlay` carry it to the face model, whose `face::tuning::filled_text_raised` adds it to each marked number and whose `Span::Number` gains `spellDamage?`, titled by `number_title`. No state changes; a view hash moves only where a viewer's own hand holds a marked Spell under Spell Damage.

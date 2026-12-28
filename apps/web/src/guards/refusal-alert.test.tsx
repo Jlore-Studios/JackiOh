@@ -23,6 +23,9 @@ import { MAX_COPIES } from "@jackioh/engine/config";
 import { assaultTestid } from "../assault/testids.ts";
 import { CONSTANTS, CONTENT, DAY, RECORD, bindingFixtures } from "../assault/test/fixtures.ts";
 import type { Assault } from "../assault/store.ts";
+import CustomLobby from "../battlegrounds/CustomLobby.tsx";
+import BattlegroundsDoor from "../battlegrounds/Door.tsx";
+import { bgTestid } from "../battlegrounds/testids.ts";
 import { dailyKindTestid, dailyModeTestid, dailyPerMoveTestid, dailyTestid } from "../daily/testids.ts";
 import { DayScreen } from "../assault/day/DayScreen.tsx";
 import DailyBoard from "../daily/DailyBoard.tsx";
@@ -136,6 +139,53 @@ async function lobbyPanelJoin(): Promise<void> {
   expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toBeInTheDocument();
   fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k7q2" } });
   expect(screen.queryByTestId(lobbyTestid.error)).toBeNull();
+}
+
+/** `battlegrounds/Door.tsx`: a refused create's message goes as a code is typed. */
+async function battlegroundsDoorCreate(): Promise<void> {
+  const server = stubServer((call) => {
+    if (call.path !== "/api/battlegrounds/lobbies") return undefined;
+    return call.method === "POST" ? refusal(409, "conflict", "You are in a game.") : { status: 200, body: { lobby: null } };
+  });
+  render(<BattlegroundsDoor signedIn />);
+  fireEvent.click(screen.getByTestId(bgTestid.createLobby));
+  expect(await screen.findByTestId(bgTestid.doorError, undefined, SLOW)).toHaveTextContent("You are in a game.");
+  fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k" } });
+  expect(screen.queryByTestId(bgTestid.doorError)).toBeNull();
+  expect(server.to("POST", "/api/battlegrounds/lobbies")).toHaveLength(1);
+}
+
+/** `battlegrounds/CustomLobby.tsx`: a refused Ready's message goes as another request is sent. */
+async function battlegroundsLobbyAction(): Promise<void> {
+  const base = "/api/battlegrounds/lobbies/K7Q2XM";
+  const seat = { profileId: "p-ana", username: "Ana", ready: false };
+  const view = {
+    code: "K7Q2XM",
+    link: "/battlegrounds/lobby/K7Q2XM",
+    seats: [seat, { ready: false }],
+    pace: "normal",
+    host: 0,
+    you: 0,
+    started: false,
+    gameId: null,
+    expiresAt: Date.now() + 900_000,
+  };
+  const server = stubServer((call) => {
+    if (call.method === "GET" && call.path === base) return { status: 200, body: view };
+    if (call.method === "POST" && call.path === `${base}/ready`) return refusal(409, "conflict", "The lobby is busy.");
+    return call.method === "POST" ? { status: 204 } : undefined;
+  });
+  render(<CustomLobby code="K7Q2XM" />);
+  fireEvent.click(await screen.findByTestId(bgTestid.lobbyReady, undefined, SLOW));
+  expect(await screen.findByTestId(bgTestid.lobbyError, undefined, SLOW)).toHaveTextContent("The lobby is busy.");
+  await waitFor(() => {
+    expect(screen.getByTestId(bgTestid.lobbyFill)).toBeEnabled();
+  }, SLOW);
+  fireEvent.click(screen.getByTestId(bgTestid.lobbyFill));
+  await waitFor(() => {
+    expect(screen.queryByTestId(bgTestid.lobbyError)).toBeNull();
+  }, SLOW);
+  expect(server.to("POST", `${base}/ready`)).toHaveLength(1);
 }
 
 /** `lobby/LobbyScreen.tsx`: a refused join of a classic room drops when the deck, the trio or the lean changes. */
@@ -763,6 +813,8 @@ const CASES: Case[] = [
   { file: "lobby/LobbyScreen.tsx", what: "a refused room join drops when the trio changes", run: () => lobbyScreenJoin("trio") },
   { file: "lobby/LobbyScreen.tsx", what: "a refused room join drops when the lean changes", run: () => lobbyScreenJoin("lean") },
   { file: "lobby/LobbyScreen.tsx", what: "a refused invite or action drops when the next request is sent", run: lobbyScreenAction },
+  { file: "battlegrounds/Door.tsx", what: "a refused create drops when the join code is typed", run: battlegroundsDoorCreate },
+  { file: "battlegrounds/CustomLobby.tsx", what: "a refused action drops when the next request is sent", run: battlegroundsLobbyAction },
   { file: "daily/NewDailyDialog.tsx", what: "a refused send drops when any of its inputs changes", run: dailyNewDialog },
   { file: "daily/DailyRoute.tsx", what: "a refused accept drops when the deck or lean changes", run: dailyAcceptDialog },
   { file: "daily/DailyBoard.tsx", what: "a refused rematch drops when the lean changes", run: dailyBoardRematch },

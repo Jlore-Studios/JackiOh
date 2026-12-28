@@ -22,24 +22,64 @@ use crate::wire::catalog_types::FusedIngredient;
 /// The production registry (SURFACE §3: a set-once static).
 static REGISTERED: OnceLock<Registry> = OnceLock::new();
 
-/// The scripts by id, hashed by `IdHasher`, #9284's table of their places, read first, and what each declares
-/// (`texts`), by place.
+/// Each card's id and what builds its scripts (`jackioh_cards::REGISTRY`): a pure function that reads neither
+/// this registry nor the catalog.
+pub type ScriptTable = &'static [(&'static str, fn() -> CardScripts)];
+
+/// A card's scripts and what they declare.
+struct Built {
+    scripts: CardScripts,
+    text: CardText,
+}
+
+/// A registered card, built on its first read (R9647001).
+struct Entry {
+    build: fn() -> CardScripts,
+    built: OnceLock<Built>,
+}
+
+impl Entry {
+    fn built(&self) -> &Built {
+        self.built.get_or_init(|| {
+            let scripts = (self.build)();
+            Built {
+                text: CardText::of(&scripts.base, &scripts.radiant),
+                scripts,
+            }
+        })
+    }
+}
+
+/// The scripts by id, hashed by `IdHasher`, and #9284's table of their places, read first.
 pub(crate) struct Registry {
-    map: IndexMap<String, CardScripts, IdHash>,
+    map: IndexMap<String, Entry, IdHash>,
     table: IdTable,
-    texts: Vec<CardText>,
 }
 
 impl Registry {
-    fn new(scripts: IndexMap<String, CardScripts>) -> Registry {
+    fn new(scripts: ScriptTable) -> Registry {
+        let map: IndexMap<String, Entry, IdHash> = scripts
+            .iter()
+            .map(|(id, build)| {
+                let entry = Entry {
+                    build: *build,
+                    built: OnceLock::new(),
+                };
+                ((*id).to_string(), entry)
+            })
+            .collect();
         Registry {
-            table: IdTable::new(scripts.keys().map(String::as_str)),
-            texts: scripts
-                .values()
-                .map(|entry| CardText::of(&entry.base, &entry.radiant))
-                .collect(),
-            map: scripts.into_iter().collect(),
+            table: IdTable::new(map.keys().map(String::as_str)),
+            map,
         }
+    }
+
+    fn get(&self, def_id: &str) -> Option<&CardScripts> {
+        self.map.get(def_id).map(|entry| &entry.built().scripts)
+    }
+
+    fn at(&self, at: usize) -> Option<&Built> {
+        self.map.get_index(at).map(|(_, entry)| entry.built())
     }
 }
 
@@ -54,8 +94,9 @@ fn override_map() -> Option<&'static IndexMap<String, CardScripts>> {
     None
 }
 
-/// Set once (SURFACE §3); later calls are no-ops, for `jackioh_cards::register_all()`'s idempotence.
-pub fn register_scripts(scripts: IndexMap<String, CardScripts>) {
+/// Set once (SURFACE §3); later calls are no-ops, for `jackioh_cards::register_all()`'s idempotence. It builds no
+/// script: `init()` on the page is one uninterrupted task (R9647001).
+pub fn register_scripts(scripts: ScriptTable) {
     let _ = REGISTERED.set(Registry::new(scripts));
 }
 
@@ -68,7 +109,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
         && let Some(registry) = REGISTERED.get()
     {
         match registry.table.place_of(def_id) {
-            Place::At(at) => return registry.map.get_index(at).map(|(_, entry)| entry),
+            Place::At(at) => return registry.at(at).map(|built| &built.scripts),
             Place::Nowhere => return None,
             Place::Unread => {}
         }
@@ -81,7 +122,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
         let card = crate::catalog::past_card_of(def_id);
         return match override_map() {
             Some(over) => over.get(card),
-            None => REGISTERED.get().and_then(|registry| registry.map.get(card)),
+            None => REGISTERED.get().and_then(|registry| registry.get(card)),
         };
     }
     if let Some(kept) = crate::catalog::folding_script(def_id) {
@@ -89,7 +130,7 @@ pub fn registered_entry(def_id: &str) -> Option<&'static CardScripts> {
     }
     match override_map() {
         Some(over) => over.get(def_id),
-        None => REGISTERED.get().and_then(|registry| registry.map.get(def_id)),
+        None => REGISTERED.get().and_then(|registry| registry.get(def_id)),
     }
 }
 
@@ -113,7 +154,7 @@ fn own_place(card: &CardInstance) -> Option<(&'static Registry, usize)> {
 /// `registered_entry` of the card's own `def_id`.
 fn registered_card_entry(card: &CardInstance) -> Option<&'static CardScripts> {
     match own_place(card) {
-        Some((registry, at)) => registry.map.get_index(at).map(|(_, entry)| entry),
+        Some((registry, at)) => registry.at(at).map(|built| &built.scripts),
         None => registered_entry(&card.def_id),
     }
 }
@@ -129,9 +170,9 @@ pub(crate) fn read_text<R>(
     }
     if crate::subsystems::unit_text::text_copied_by(instance).is_none() {
         if let Some((registry, at)) = own_place(instance)
-            && let Some(text) = registry.texts.get(at)
+            && let Some(built) = registry.at(at)
         {
-            return read(text.face(instance.radiant));
+            return read(built.text.face(instance.radiant));
         }
         if let Some(entry) = fused_entry(state, &instance.def_id) {
             return read(entry.text.face(instance.radiant));
@@ -165,9 +206,9 @@ pub(crate) fn prints_answer(
 pub(crate) fn join_def_text(state: &GameState, def_id: &str, into: &mut FaceText) {
     if let Some(registry) = own_registry()
         && let Place::At(at) = registry.table.place_of(def_id)
-        && let Some(text) = registry.texts.get(at)
+        && let Some(built) = registry.at(at)
     {
-        into.join(&text.either);
+        into.join(&built.text.either);
         return;
     }
     match fused_entry(state, def_id) {
@@ -194,8 +235,8 @@ pub(crate) fn join_card_text(state: &GameState, card: &CardInstance, into: &mut 
     if let Some((copied, _)) = crate::subsystems::unit_text::text_copied_by(card) {
         join_def_text(state, copied, into);
     }
-    match own_place(card).and_then(|(registry, at)| registry.texts.get(at)) {
-        Some(text) => into.join(&text.either),
+    match own_place(card).and_then(|(registry, at)| registry.at(at)) {
+        Some(built) => into.join(&built.text.either),
         None => join_def_text(state, &card.def_id, into),
     }
 }
@@ -210,7 +251,7 @@ pub fn registered_scripts() -> IndexMap<String, CardScripts> {
                 registry
                     .map
                     .iter()
-                    .map(|(id, entry)| (id.clone(), entry.clone()))
+                    .map(|(id, entry)| (id.clone(), entry.built().scripts.clone()))
                     .collect()
             })
             .unwrap_or_default(),
@@ -637,4 +678,41 @@ pub fn texts_of(state: &GameState, instance: &CardInstance) -> Vec<TextFlags> {
             .collect()
     }
     walk(state, instance.radiant, &records)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const READ: &str = "test-read";
+    const UNREAD: &str = "test-unread";
+
+    fn read_card() -> CardScripts {
+        let mut scripts = CardScripts::default();
+        scripts.base.cry = Some(crate::script::hook(|_| Vec::new()));
+        scripts
+    }
+
+    fn unread_card() -> CardScripts {
+        panic!("a card nothing read was built")
+    }
+
+    #[test]
+    fn r9647001_a_script_is_built_on_its_first_read_and_no_other_is() {
+        let registry = Registry::new(&[(READ, read_card), (UNREAD, unread_card)]);
+        let Place::At(read) = registry.table.place_of(READ) else {
+            panic!("{READ} has a place");
+        };
+        assert_eq!(registry.table.place_of(UNREAD), Place::At(1));
+        assert!(registry.map.values().all(|entry| entry.built.get().is_none()));
+
+        let built = registry.at(read).expect("the read card is registered");
+        assert!(built.scripts.base.cry.is_some());
+        assert!(built.text.face(false).has(Feature::cry));
+        assert!(!built.text.face(true).has(Feature::cry));
+
+        let again = registry.get(READ).expect("the read card is registered");
+        assert!(std::ptr::eq(again, &built.scripts), "built once");
+        assert!(registry.map[UNREAD].built.get().is_none());
+    }
 }

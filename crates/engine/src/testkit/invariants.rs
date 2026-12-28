@@ -6225,6 +6225,32 @@ impl InvariantMonitor {
         self.unsettled_credits.insert(id.to_string());
     }
 
+    /// R9689002, R9659000: an effect that names `id` let it attack again: one of its declared attacks and its switch are back.
+    /// Unlike a kill's credit the step recorded it, so no settling takes it back.
+    fn credit_refresh(&mut self, id: &str) {
+        let stint = self.stint_of(id);
+        let declared = self
+            .last_attack
+            .get(id)
+            .filter(|mark| mark.turn == self.turn && mark.stint == stint)
+            .map_or(0, |mark| mark.count);
+        let one_more = |credit: Option<i32>| (credit.unwrap_or(0) + 1).min(declared);
+        let at = self.credited_at(id);
+        let before = if self.unsettled_credits.contains(id) {
+            self.kill_credits.get(id).and_then(|credit| credit.before)
+        } else {
+            at
+        };
+        let credit = KillCredit {
+            turn: self.turn,
+            stint,
+            at: Some(one_more(at)),
+            before: Some(one_more(before)),
+        };
+        self.kill_credits.insert(id.to_string(), credit);
+        self.last_switch.shift_remove(id);
+    }
+
     /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
     /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000), as
     /// does one spent past the attacks declared since the credit (R7619007). Settled once nothing is owed, as
@@ -7401,7 +7427,11 @@ impl InvariantMonitor {
         let log = record.map_or_else(RunLog::default, |record| record.log_for(&state.seed, events));
         let mut anchored: IndexSet<String> = IndexSet::new();
         let mut anchor_all = false;
+        let mut refreshes = log.refreshes.iter().peekable();
         for (index, event) in events.iter().enumerate() {
+            while let Some(refresh) = refreshes.next_if(|refresh| refresh.at <= index) {
+                self.credit_refresh(&refresh.instance_id);
+            }
             self.feed_damage(event, &mut anchored, &mut anchor_all);
             if let Some(violation) = self.feed_heroic(event, index, &log, state) {
                 found.push(violation);
@@ -7838,6 +7868,10 @@ impl InvariantMonitor {
                 }
                 _ => {}
             }
+        }
+
+        for refresh in refreshes {
+            self.credit_refresh(&refresh.instance_id);
         }
 
         // R3139004: an attacker answering an attack on a Unit (Core #89) is readied either way, earning a

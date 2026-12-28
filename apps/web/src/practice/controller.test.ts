@@ -172,7 +172,26 @@ describe("B36 the controller's lifecycle", () => {
       thinking: false,
       failure: null,
       refused: false,
+      unloaded: false,
     });
+  });
+
+  it("R9589000 a start whose worker never loaded says so in the state, and the next start clears it", async () => {
+    const fake = fakeHost();
+    const controller = controllerFor(fake);
+    void controller.start(CONFIG);
+    await flush();
+    fake.respond({ type: "failed", message: "the practice worker couldn't start", unloaded: true });
+    await flush();
+    expect(controller.getState()).toMatchObject({ phase: "failed", unloaded: true, refused: false });
+
+    void controller.start(CONFIG);
+    expect(controller.getState()).toMatchObject({ phase: "starting", unloaded: false });
+    await flush();
+    fake.respond({ type: "failed", message: "the deck was refused" });
+    await flush();
+    expect(controller.getState()).toMatchObject({ phase: "failed", unloaded: false });
+    controller.dispose();
   });
 
   it("R8807000 a free resume clears the record only when refused", async () => {

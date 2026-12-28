@@ -387,8 +387,10 @@ pub(crate) fn pay_mighty_discard(sink: &mut EngineSink<'_>, player: PlayerId, ke
     }
 }
 
-/// R5865401: leaving a hand ends what it counted there, and R7782008's Mighty mark, a hand card's.
+/// R5865401: leaving a hand ends what it counted there, and R7782008's Mighty mark, a hand card's; R9686001:
+/// and its Bind.
 pub(crate) fn end_hand_stay(card: &mut CardInstance) {
+    crate::bind::unbind(card);
     if let Some(memory) = card.heroic.as_mut() {
         memory.unlucky = None;
         memory.spelled = None;

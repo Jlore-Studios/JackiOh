@@ -7,7 +7,9 @@
 //! starts over, and once it has landed no boot copies under that label again (R9324007).
 //!
 //! Accounts go through Amplify's own API, under the uuid they had, which every other table names. Passwords,
-//! linked providers and authenticator apps stay behind: Amplify takes none of them.
+//! linked providers and authenticator apps stay behind: Amplify takes none of them. So does every account
+//! `COPY_KEEP_ACCOUNTS` does not list, whose player leaves the copied rows as a deleted account's does
+//! (R9324008).
 
 use std::str::FromStr as _;
 
@@ -29,12 +31,19 @@ use crate::seal::EngineKeys;
 /// copies again over everything Amplify's database holds, for a site that went back to Supabase and played on.
 pub const COPY_SUPABASE_DATA: &str = "COPY_SUPABASE_DATA";
 
+/// The accounts the copy keeps: comma-separated profile ids, each its account's secret ID (R1300000), so a
+/// Worker secret.
+pub const COPY_KEEP_ACCOUNTS: &str = "COPY_KEEP_ACCOUNTS";
+
 /// The copy's row in `app.migrations`, before its label; the checksum column holds the number of rows copied.
 /// The runner ignores a row that names no file.
 const COPIED: &str = "copied from Supabase: ";
 
 /// The one table outside `public` that is copied. The others in `app` are each database's own.
 const SETTINGS: &str = "app.settings";
+
+/// In staging's Supabase alone, made there by hand: the row a ping kept so that the project was not paused.
+const KEEPALIVE: &str = "public.keepalive";
 
 /// What Amplify's half of the accounts keeps, emptied with the rest.
 const ACCOUNT_TABLES: [&str; 3] = ["app.auth_users", "app.second_factors", "app.session_proofs"];
@@ -63,14 +72,32 @@ pub async fn run() -> anyhow::Result<Option<Copied>> {
     let backend = Backend::from_env(read).map_err(problems)?;
     let signer = Signer::from_env(read).map_err(problems)?;
     let admin = Admin::new(&backend.url, signer);
+    let keep = parse_keep(&read(COPY_KEEP_ACCOUNTS).unwrap_or_default())?;
     copy(
         &PgConnectOptions::from_str(&from)?,
         &to,
         &admin,
         &*crate::cli::engine_keys()?,
+        &keep,
         &label,
     )
     .await
+}
+
+/// `COPY_KEEP_ACCOUNTS`. Never empty: unset, the copy would leave every player behind.
+pub fn parse_keep(list: &str) -> anyhow::Result<Vec<String>> {
+    let keep = list
+        .split(',')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| uuid::Uuid::parse_str(entry).map(|id| id.hyphenated().to_string()))
+        .collect::<Result<Vec<_>, _>>()
+        .with_context(|| format!("{COPY_KEEP_ACCOUNTS}: comma-separated profile ids"))?;
+    ensure!(
+        !keep.is_empty(),
+        "{COPY_KEEP_ACCOUNTS}: the accounts to keep, while {COPY_SUPABASE_DATA} is set"
+    );
+    Ok(keep)
 }
 
 fn failed(error: sqlx::Error) -> anyhow::Error {
@@ -83,6 +110,7 @@ pub async fn copy(
     to: &PgConnectOptions,
     admin: &Admin,
     keys: &EngineKeys,
+    keep: &[String],
     label: &str,
 ) -> anyhow::Result<Option<Copied>> {
     let ledger_row = format!("{COPIED}{label}");
@@ -106,11 +134,12 @@ pub async fn copy(
         .map_err(failed)?;
     run_sql(&mut source, "set local statement_timeout = 0").await?;
 
-    let accounts = accounts(&mut source).await?;
+    let accounts = accounts(&mut source, keep).await?;
     let ids = in_amplify(&mut target, admin, &accounts).await?;
     let mut target = target.begin().await.map_err(failed)?;
     run_sql(&mut target, "set local statement_timeout = 0").await?;
     let rows = copy_rows(&mut source, &mut target, &accounts, &ids).await?;
+    leave_the_rest(&mut target, &accounts).await?;
     sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
         .bind(&ledger_row)
         .bind(rows.to_string())
@@ -143,23 +172,30 @@ struct Account {
     banned: bool,
 }
 
-/// Supabase's accounts. One that Amplify could not hold as it is stops the copy before anything is written.
-async fn accounts(source: &mut Transaction<'_, Postgres>) -> anyhow::Result<Vec<Account>> {
+/// The kept accounts. One that Amplify could not hold as it is stops the copy before anything is written.
+async fn accounts(source: &mut Transaction<'_, Postgres>, keep: &[String]) -> anyhow::Result<Vec<Account>> {
     // Through JSON, since `banned_until` is a column of Supabase's own that no migration of ours names.
     let accounts: Vec<Account> = sqlx::query_as(
         "select id::text as id, nullif(email, '') as email, email_confirmed_at::text as confirmed,
                 coalesce((to_jsonb(u) ->> 'banned_until')::timestamptz > now(), false) as banned
-           from auth.users u order by id",
+           from auth.users u where id::text = any($1) order by id",
     )
+    .bind(keep)
     .fetch_all(&mut **source)
     .await
     .map_err(failed)?;
+    if let Some(missing) = keep
+        .iter()
+        .find(|id| accounts.iter().all(|account| account.id != **id))
+    {
+        bail!("{COPY_KEEP_ACCOUNTS}: Supabase holds no account {missing}");
+    }
     let without_email = accounts.iter().filter(|account| account.email.is_none()).count();
     let banned = accounts.iter().filter(|account| account.banned).count();
     ensure!(
         without_email == 0 && banned == 0,
-        "Supabase holds {without_email} accounts with no address and {banned} banned ones, which this copy \
-         does not carry (#8149)"
+        "{without_email} of the accounts to keep have no address and {banned} are banned, which this copy does \
+         not carry (#8149)"
     );
     Ok(accounts)
 }
@@ -190,13 +226,10 @@ async fn in_amplify(
                 account.id
             ),
             Some((id, _)) => id.clone(),
-            None => {
-                admin
-                    .create_user(&account.id, email, account.confirmed.is_some())
-                    .await
-                    .map_err(|problem| anyhow!("player {}'s account: {problem}", account.id))?;
-                account.id.clone()
-            }
+            None => admin
+                .create_user(&account.id, email, account.confirmed.is_some())
+                .await
+                .map_err(|problem| anyhow!("player {}'s account: {problem}", account.id))?,
         };
         ids.insert(account.id.clone(), auth_id);
     }
@@ -251,7 +284,8 @@ async fn copy_rows(
     ids: &IndexMap<String, String>,
 ) -> anyhow::Result<u64> {
     let shape_here = shape(target).await?;
-    let shape_there = shape(source).await?;
+    let mut shape_there = shape(source).await?;
+    shape_there.shift_remove(KEEPALIVE);
     if let Some(table) = shape_here
         .keys()
         .chain(shape_there.keys())
@@ -333,6 +367,38 @@ async fn copy_rows(
     run_sql(target, checked("not deferrable")).await?;
     run_sql(target, triggers("enable")).await?;
     Ok(rows)
+}
+
+/// R9324008: takes out every player no kept account is, over the copied rows and with our triggers and keys back
+/// in place, so what a deleted account leaves is what they leave: a finished game's record and the card
+/// statistics stay, without them. An unfinished game of theirs goes. A kept account can play at once.
+async fn leave_the_rest(target: &mut Transaction<'_, Postgres>, accounts: &[Account]) -> anyhow::Result<()> {
+    let kept: Vec<&str> = accounts.iter().map(|account| account.id.as_str()).collect();
+    // An unfinished game takes its moves with it, which only this lets out of their append-only table.
+    run_sql(target, "set local jackioh.retention_purge = 'on'").await?;
+    for sql in [
+        "delete from public.matches m using public.profiles p
+          where m.status <> 'over' and p.id in (m.p1_profile_id, m.p2_profile_id)
+            and p.kind = 'human' and p.id::text <> all($1)",
+        "delete from public.series s using public.profiles p
+          where s.status <> 'over' and p.id in (s.p1_profile_id, s.p2_profile_id)
+            and p.kind = 'human' and p.id::text <> all($1)",
+        "delete from public.duos_matches d using public.profiles p
+          where d.ended_at is null and p.id in (d.a1, d.a2, d.b1, d.b2)
+            and p.kind = 'human' and p.id::text <> all($1)",
+        "delete from public.profiles where kind = 'human' and id::text <> all($1)",
+        "insert into public.profiles (id, status) select id::uuid, 'pending' from unnest($1) as id
+         on conflict (id) do nothing",
+        "update public.profiles set status = 'active', activated_at = coalesce(activated_at, now())
+          where id::text = any($1) and status = 'pending'",
+    ] {
+        sqlx::query(sql)
+            .bind(&kept)
+            .execute(&mut **target)
+            .await
+            .map_err(failed)?;
+    }
+    run_sql(target, "set local jackioh.retention_purge = 'off'").await
 }
 
 async fn counts(tx: &mut Transaction<'_, Postgres>, sql: &str) -> anyhow::Result<IndexMap<String, i64>> {

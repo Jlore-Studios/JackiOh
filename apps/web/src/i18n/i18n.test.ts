@@ -648,6 +648,16 @@ describe("R711000 internationalisation and reader language", () => {
         "Your teammate is playing another game right now.",
         "A player is playing another game right now.",
       ],
+      "battlegrounds/lobby.rs": [
+        "Every seat must be filled and everyone ready.",
+        "Finish your current game first.",
+        "Leave the lobby you are in first.",
+        "Someone sits there.",
+        "There are 5 people in this lobby.",
+        "Ana#1 is playing another game right now.",
+      ],
+      "battlegrounds/mod.rs": ["Too many Battlegrounds games are running; try again in a few minutes."],
+      "battlegrounds/actor.rs": ["too many actions; slow down", "something went wrong"],
       "actor/rooms.rs": [
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",

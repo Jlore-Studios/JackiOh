@@ -57,7 +57,7 @@ subprotocol on sockets).
 | A token leaked through a URL or a log | A socket's token travels as a subprotocol, not in the address (R1379000); no log line holds a request's query (`crates/server/README.md`, Conventions); no password is copied anywhere in the server, and a source scan fails on one (R5715000) | A socket upgrade's `?token=` is never read (R1379000, #7257), but Cloudflare's Workers Logs keep any request's full address, query included, for 7 days, so a client that still puts a token there leaks it to them |
 | Open redirect or a code minted for another browser | Redirect URLs are exactly each site's `/login` (`infra/supabase.json`); `authRedirectUrl()` is always `<origin>/login`; every emailed link and provider sign-in is PKCE (R323, R666) | #2629 §1's hand tests once Google is live, and the Google console review |
 | Account takeover by OAuth linking | Automatic linking only on a provider-verified address; Roblox asks no `email` scope (#4002); Microsoft stays off (`docs/architecture.md` §10 step 2) | The pre-account takeover check by hand before each provider goes live (§10 step 2, #2629 §1) |
-| Password guessing | Supabase's limits; minimum length 12 and the breached-password check (`infra/supabase.json`); the username sign-in's per-name and per-address limits (R1443, `crates/server/README.md`, Guessable values) | No CAPTCHA anywhere, carried to Better Auth's sign-in (#8149 part 4); Supabase's own rate limits (30 sign-ins per address in five minutes) and token lifetimes are in `infra/supabase.json` since 2026-12-18 |
+| Password guessing | Supabase's limits; minimum length 12 and the breached-password check (`infra/supabase.json`); the username sign-in's per-name limit and per-address limit on refused sign-ins, and the caller's network sent to Supabase so its limit counts each caller (R1443, `crates/server/README.md`, Guessable values; IP address forwarding must be on in both projects) | No CAPTCHA anywhere, carried to Better Auth's sign-in (#8149 part 4); Supabase's own rate limits (30 sign-ins per address in five minutes) and token lifetimes are in `infra/supabase.json` since 2026-12-18 |
 | A stolen password on an account with two-step sign-in | A verified TOTP factor makes the server require `aal2`, read from the provider, not the token, and remembered through an outage (R665) | Supabase accepts a used code again for about 90 seconds (#4003, accepted in #4041) |
 | A sign-in key leak (`SUPABASE_JWT_SECRET`) | A Worker secret only (`docs/deploy-cloudflare.md` §4) | Whoever holds it can sign in as anyone; rotated as [incident-runbook.md](incident-runbook.md) says (Rotating each key) |
 
@@ -106,7 +106,7 @@ subscriptions; a player's safety from harassment.
 | A spend run twice by a retry | `Idempotency-Key` per account, body kept as an HMAC (R2124000, `economy/idempotency.rs`) | none known |
 | Racing two spends | One economy request at a time per account (R1301003, R2378000) | none known |
 | Farming | Every roll and grant is the server's; `JLORE_GAMES_DAILY_CAP` a day; a server game is paid from the server's own log, a practice game only once replayed (R1483000, §9.8) | Multi-accounting is watched for by IP-hash clusters only (§9.8; `cli/invite_clusters.rs`) |
-| A dev account granting itself | Dev tools need the account in `DEV_PROFILE_IDS`; every dev and admin action writes an `admin_actions` row (R3074000) | On production, `/api/dev/*` needs the list alone, not `aal2` (R3074000): a dev's stolen password can grant that dev's own account |
+| A dev account granting itself | Dev tools need the account in `DEV_PROFILE_IDS`; every dev and admin action writes an `admin_actions` row (R3074000) | A dev account needs no authenticator app (R9324009), so a dev's stolen password reaches every dev and admin route on an account that has none |
 
 ## 5. The edge, the Worker and the hosts
 
@@ -168,7 +168,7 @@ Each is a gap from the tables above. The ones #2629 already lists are marked wit
   when to rotate are in [incident-runbook.md](incident-runbook.md), Rotating each key; who runs the admin
   CLI against production is in its Banning an account.
 - Production answers at its workers.dev address outside the zone's WAF and flood rule.
-- `/api/dev/*` on production does not ask for `aal2`.
+- No dev or admin route asks for a two-step code; an account that set one up owes it at sign-in (R9324009).
 - No alert on a chat report or an admin action.
 - No maintenance switch: see the runbook's "Put the site in a safe state".
 - No per-player data export.

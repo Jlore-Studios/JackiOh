@@ -224,12 +224,18 @@ fn starship_zone(state: &GameState, player: PlayerId) -> (ZoneSlot, bool) {
     }
 }
 
+/// R9255005: whether `player`'s board is full and a Starship can still land, on a pile.
+pub(crate) fn may_top_a_full_board(state: &GameState, player: PlayerId) -> bool {
+    let (slot, stack) = starship_zone(state, player);
+    stack && crate::zones::accepts_stack_card(state, slot, Default::default())
+}
+
 /// R1852000: summons `player` a Dormant Starship, in the backrow as a Flying Unit may stand (R1081000);
-/// `None` when no catalog holds it or the zone is held for a Reborn (R64).
+/// `None` when no catalog holds it, the zone is held for a Reborn (R64) or it would top a wide Unit (R9699000).
 fn summon_dormant_starship(sink: &mut EngineSink<'_>, player: PlayerId) -> Option<String> {
     crate::catalog::find_def(Some(&*sink.state), DORMANT_STARSHIP_DEF_ID)?;
     let (slot, stack) = starship_zone(sink.state, player);
-    if !crate::zones::is_reserved(sink.state, slot) {
+    if !crate::zones::is_reserved(sink.state, slot) && !(stack && crate::giga::is_wide_at(sink.state, slot)) {
         let mut card = new_instance(
             sink.state,
             DORMANT_STARSHIP_DEF_ID,

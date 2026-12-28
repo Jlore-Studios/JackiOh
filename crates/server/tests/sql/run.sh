@@ -176,7 +176,8 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0124_puzzles 0125_daily_puzzle_replacement 0126_rush_runs 0127_rush_battles 0128_token_seats_ai 0129_puzzle_boards \
   0130_puzzle_log_retention \
   0131_retire_old_hard_puzzles 0132_battlegrounds 0133_battlegrounds_lobbies \
-  0134_redeem_ip_counts_failures 0135_practice_answers 0136_username_number_locks 0137_battlegrounds_ranked"
+  0134_redeem_ip_counts_failures 0135_practice_answers 0136_username_number_locks 0137_battlegrounds_ranked \
+  0138_retire_short_puzzles 0139_battlegrounds_stats"
 
 if [ "$DB_KIND" = amplify ]; then
   echo "--- the stand-in for auth.users ---"
@@ -202,7 +203,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0137 ---"
+      echo "--- migrations 0028-0139 ---"
       ;;
   esac
 done
@@ -232,7 +233,7 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          63_admin_daily 64_formats 65_bot_tokens 66_bot_conduct 67_bot_standing 68_bot_arena 69_bot_people 70_drop_dev_stats \
          71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai \
          77_amplify_accounts 78_battlegrounds 79_battlegrounds_lobbies 80_redeem_ip_failures \
-         81_battlegrounds_ranked; do
+         81_battlegrounds_ranked 82_battlegrounds_stats; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \

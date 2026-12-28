@@ -22,6 +22,7 @@ pub mod amplify;
 pub mod second_factor;
 
 use std::hash::Hash;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -1181,14 +1182,24 @@ impl SupabaseAuth {
     }
 
     /// R1443: GoTrue's password grant (`POST /auth/v1/token?grant_type=password`) for a username's
-    /// address, the one password this server passes on. Only the status is read.
-    pub async fn password_grant(&self, email: &str, password: &str) -> PasswordGrantOutcome {
-        let response = match self
+    /// address, the one password this server passes on. Only the status is read. `network` goes as
+    /// `Sb-Forwarded-For` (infra/supabase.json).
+    pub async fn password_grant(
+        &self,
+        email: &str,
+        password: &str,
+        network: Option<IpAddr>,
+    ) -> PasswordGrantOutcome {
+        let mut request = self
             .http
             .post(format!("{}/token?grant_type=password", self.auth_base))
             .header("apikey", &self.secret_key)
             .header("authorization", format!("Bearer {}", self.secret_key))
-            .header("accept", "application/json")
+            .header("accept", "application/json");
+        if let Some(network) = network {
+            request = request.header("sb-forwarded-for", network.to_string());
+        }
+        let response = match request
             .json(&json!({ "email": email, "password": password }))
             .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64))
             .send()
@@ -1489,9 +1500,14 @@ impl Auth {
 
     /// R1443: the session for an address and password (a sign-in by username); the address never
     /// reaches the caller.
-    pub async fn password_grant(&self, email: &str, password: &str) -> PasswordGrantOutcome {
+    pub async fn password_grant(
+        &self,
+        email: &str,
+        password: &str,
+        network: Option<IpAddr>,
+    ) -> PasswordGrantOutcome {
         match self {
-            Auth::Supabase(auth) => auth.password_grant(email, password).await,
+            Auth::Supabase(auth) => auth.password_grant(email, password, network).await,
             Auth::Amplify(auth) => auth.password_grant(email, password).await,
             Auth::E2e(auth) => auth.password_grant(email, password),
         }

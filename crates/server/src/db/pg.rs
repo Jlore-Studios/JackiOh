@@ -4540,14 +4540,16 @@ pub async fn tickets_claim_pair(
     Ok(true)
 }
 
-pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Result<(), StoreError> {
+pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Result<bool, StoreError> {
     run_as(t, None).await?;
-    sqlx::query("update public.tickets set status = 'cancelled' where id = $1::uuid and status = 'queued'")
-        .bind(ticket_id)
-        .execute(&mut **t)
-        .await
-        .map_err(db_error)?;
-    Ok(())
+    let done = sqlx::query(
+        "update public.tickets set status = 'cancelled' where id = $1::uuid and status = 'queued'",
+    )
+    .bind(ticket_id)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
 }
 
 /// R4446000: no index or migration: `tickets_pairing_scan_idx` leads with `status`, and after the first
@@ -10357,6 +10359,24 @@ pub async fn daily_lock_account(t: &mut PgTx<'_>, profile_id: &str) -> Result<()
     run_as(t, Some(profile_id)).await?;
     sqlx::query("select pg_advisory_xact_lock(hashtextextended('jackioh.daily:' || $1::text, 0))")
         .bind(profile_id)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    Ok(())
+}
+
+/// R9592000: one lock per mode and days per move, transaction-scoped like `daily_lock_account`, under
+/// its own key so a seek of one mode and time never waits on another's; a seek of any format pick takes
+/// the same one, since different picks can pair (R6370000). The caller's transaction already runs as
+/// them, so no `run_as`: restamping it would move the later reads to another role.
+pub async fn daily_lock_seeks(
+    t: &mut PgTx<'_>,
+    mode: QueueMode,
+    per_move_days: i32,
+) -> Result<(), StoreError> {
+    let key = format!("jackioh.daily.seeks:{}:{per_move_days}", literal(&mode)?);
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(key)
         .execute(&mut **t)
         .await
         .map_err(db_error)?;

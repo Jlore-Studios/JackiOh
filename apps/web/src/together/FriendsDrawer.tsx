@@ -38,6 +38,7 @@ const IN_GAME_WORDS: Readonly<Record<BannerGame["kind"], string>> = {
   match: "finish your current match first",
   series: "Finish your Conquest series first.",
   duos: "Finish your co-op match first.",
+  battlegrounds: "Finish your Battlegrounds game first.",
   bot: "Your bot is playing online. You can challenge when its game ends.",
 };
 

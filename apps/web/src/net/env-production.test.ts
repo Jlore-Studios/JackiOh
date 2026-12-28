@@ -553,9 +553,9 @@ describe("R1933001 the development lanes' games reach both projects' card statis
 });
 
 describe("R1933000 production's figures are read through STATS_DATABASE_URL, which no workflow imports through", () => {
-  it("is read by the win-rate refresh and the size check alone, neither of which imports", () => {
+  it("is read by the size check alone, which imports nothing", () => {
     const readers = workflowFiles.filter((file) => /\bSTATS_DATABASE_URL\b/u.test(workflowText(file)));
-    expect(readers.sort()).toEqual(["db-size.yml", "winrates-refresh.yml"]);
+    expect(readers.sort()).toEqual(["db-size.yml"]);
     for (const file of readers) expect(workflowText(file), file).not.toContain("stats-import");
   });
 });

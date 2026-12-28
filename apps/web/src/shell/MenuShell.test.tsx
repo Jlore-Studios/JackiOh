@@ -9,7 +9,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { MATCH_FOUND_NAV_DELAY_MS, QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
+import {
+  MATCH_FOUND_NAV_DELAY_MS,
+  QUEUE_ENDED_AFTER_READS,
+  QUEUE_POPULATION_POLL_SECONDS,
+  SERIES_POLL_SECONDS,
+} from "@jackioh/server-config";
 import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
@@ -79,6 +84,7 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   watch: "a friend's game, watched on a board",
   duos: "a co-op match's board",
   dailyGame: "a daily game's board (#3727)",
+  battlegroundsGame: "a Battlegrounds game's board (#9262)",
 };
 
 /** R9586000: the live screens, by their name in `paths`; every other path stays translatable. */
@@ -105,6 +111,8 @@ const UNTRANSLATED: readonly string[] = [
   "duosDev",
   "fxGallery",
   "puzzleDev",
+  "battlegroundsLobby",
+  "battlegroundsGame",
   "battlegroundsDev",
 ];
 
@@ -428,6 +436,77 @@ describe("R3728002 the status row", () => {
     const onPhone = block(toasts, ".toast-host", toasts.indexOf(`@media ${upTo("phone")} {`));
     for (const side of ["left", "right", "bottom"]) expect(onPhone, side).toContain(`env(safe-area-inset-${side})`);
   });
+});
+
+describe("R9565000 Cancel that canceled nothing", () => {
+  const POLL_MS = SERIES_POLL_SECONDS * 1000;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * `/privacy` on a queue this tab remembers, so the real queue follow runs, on a faked poll clock. The account
+   * names an open ticket until Cancel is answered `cancelled: false`, then what `after` says.
+   */
+  async function cancelTooLate(after: Parameters<typeof meBody>[0]): Promise<StubServer> {
+    signIn("tok-too-late");
+    const paired = { now: false };
+    const server = stubServer((call) => {
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody(paired.now ? after : { queued: true }) };
+      if (call.method === "DELETE" && call.path === "/api/queue") {
+        paired.now = true;
+        return { status: 200, body: { cancelled: false } };
+      }
+      if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
+      return undefined;
+    });
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rememberQueued("bo1");
+    at(paths.privacy);
+    render(<App />);
+    const banner = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+    await settle({ advance: 0 });
+    fireEvent.click(within(banner).getByTestId(menuShellTestid.queueLeave));
+    await waitFor(() => {
+      expect(screen.getByTestId(menuShellTestid.queueLeave)).toBeDisabled();
+    }, SLOW);
+    expect(readQueued()).toBe("bo1");
+    return server;
+  }
+
+  it(
+    "R9565000 Cancel answered cancelled: false keeps the search, disabled, and the follow takes the player to the match",
+    async () => {
+      await cancelTooLate({ currentMatchId: "match-3", queued: false });
+      await settle({ advance: POLL_MS });
+      expect(await screen.findByTestId(gameBannerTestid.queueFound, undefined, SLOW)).toHaveTextContent(MATCH_FOUND_STATUS);
+      expect(readQueued()).toBeNull();
+      await waitFor(() => {
+        expect(currentPath()).toBe(paths.match("match-3"));
+      }, SLOW);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9565000 Cancel answered cancelled: false with no game forgets the queue after QUEUE_ENDED_AFTER_READS reads",
+    async () => {
+      const server = await cancelTooLate({ queued: false });
+      for (let read = 1; read < QUEUE_ENDED_AFTER_READS; read += 1) {
+        await settle({ advance: POLL_MS });
+        expect(screen.getByTestId(menuShellTestid.queueLeave)).toBeDisabled();
+        expect(readQueued()).toBe("bo1");
+      }
+      await settle({ advance: POLL_MS });
+
+      expect(screen.queryByTestId(menuShellTestid.queue)).toBeNull();
+      expect(readQueued()).toBeNull();
+      expect(screen.queryByTestId(menuShellTestid.queueFailed)).toBeNull();
+      expect(server.to("DELETE", "/api/queue")).toHaveLength(1);
+    },
+    TEST_MS,
+  );
 });
 
 /** What a screen's bar draws: the shell's status row. */

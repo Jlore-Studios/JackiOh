@@ -1,10 +1,12 @@
 //! `GET /api/battlegrounds/leaderboard?after=` (R9257003): people and ladder bots by rating, unmarked, a page at
-//! a time by a keyset cursor, with the caller's own row beside every page.
+//! a time by a keyset cursor, with the caller's own row beside every page. And `GET /api/battlegrounds/games/:id`
+//! (R9262001): what one game did for the caller.
 
 use std::sync::Arc;
 
 use serde::Serialize;
 
+use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::cursor::{join_parts, split_parts, uuid_part};
 use crate::api::http::{ApiResult, Req, bad_request, ok_of};
@@ -12,6 +14,7 @@ use crate::app::App;
 use crate::battlegrounds::ensure_open;
 use crate::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow};
 use crate::config::{BG_BOARD_PAGE, RANK_PLACEMENT_GAMES};
+use crate::social::not_found;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,9 +52,32 @@ struct Board {
     you: Own,
 }
 
+/// The caller's own seat and nothing of another's.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OwnGame {
+    ranked: bool,
+    over: bool,
+    /// None while the caller plays on, and in a voided game.
+    place: Option<i32>,
+    seats: usize,
+    /// None until a ranked game's end has rated it.
+    rating: Option<RatingChange>,
+}
+
+#[derive(Serialize)]
+struct RatingChange {
+    before: i64,
+    after: i64,
+}
+
 /// A rating as it is shown.
+fn rounded(rating: f64) -> i64 {
+    rating.round() as i64
+}
+
 fn shown(row: &BgRatingRow) -> i64 {
-    row.glicko.rating.round() as i64
+    rounded(row.glicko.rating)
 }
 
 fn top4_rate(row: &BgRatingRow) -> Option<f64> {
@@ -141,6 +167,33 @@ pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
             top4_rate: top4_rate(&own),
             needed: (rule.min_games - own.games).max(0),
         },
+    })
+}
+
+/// One 404 for a game that is not there and one the caller has no seat in.
+pub async fn get_own_game(app: &Arc<App>, req: Req) -> ApiResult {
+    ensure_open(app)?;
+    let caller = caller_profile(&req)?;
+    let id = req.params.get("id").and_then(|id| uuid_part(id));
+    let row = match id {
+        Some(id) => one_tx!(app.db, |t| t.battlegrounds_get(&id).await?)?,
+        None => None,
+    };
+    let own = row
+        .as_ref()
+        .and_then(|row| Some((row, row.seats.get(row.seat_of(&caller.id)?)?)));
+    let Some((row, seat)) = own else {
+        return Err(not_found("no such game"));
+    };
+    ok_of(&OwnGame {
+        ranked: row.ranked,
+        over: row.ended_at.is_some(),
+        place: seat.place.filter(|_| !row.voided),
+        seats: row.seats.len(),
+        rating: seat.rated.map(|(before, after)| RatingChange {
+            before: rounded(before),
+            after: rounded(after),
+        }),
     })
 }
 

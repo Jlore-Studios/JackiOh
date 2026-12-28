@@ -8,10 +8,12 @@ import type { BgDamageParts, BgFightView, BgView } from "@jackioh/run";
 
 import { CardArt } from "../cards/art/CardArt.tsx";
 import { readerName } from "../cards/chinese.ts";
+import { DORMANT_STARSHIP_ID } from "../cards/fused.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
-import { HeroPortrait, Standings, seatName } from "./Standings.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
+import { Standings, seatName } from "./Standings.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -65,13 +67,15 @@ function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): Re
           <Tier tier={parts.tier} />
         </li>
         {parts.survivors.map((tier, index) => {
-          const def = CATALOG[survivors[index]?.card ?? ""];
+          const card = survivors[index]?.card ?? "";
+          // A Starship's card is made as it launches, so no catalog has it: the hull's picture stands for it.
+          const def = CATALOG[card.includes(DORMANT_STARSHIP_ID) ? DORMANT_STARSHIP_ID : card];
           return (
             <li key={index} style={told(index + 1)} data-part={tier}>
               <span className="bg-portrait" aria-hidden="true">
                 {def !== undefined && <CardArt defId={def.id} radiant={false} tags={def.tags} type={def.type} shape="oval" name={def.name} />}
               </span>
-              <span className="bg-heard">{def === undefined ? "" : readerName(def)}</span>
+              <span className="bg-heard">{def === undefined ? "" : def.id === DORMANT_STARSHIP_ID ? t("Starship") : readerName(def)}</span>
               <Tier tier={tier} />
             </li>
           );

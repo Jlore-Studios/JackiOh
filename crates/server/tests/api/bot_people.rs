@@ -35,6 +35,7 @@ use jackioh_server::config::{
     QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
 };
 use jackioh_server::cosmetics::JLORIOUS_CARD_BACK;
+use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{
     ChallengeState, MatchActionRow, MatchRow, MatchSeat, ProfileStatus, TicketStatus,
 };
@@ -446,6 +447,34 @@ async fn r7862002_an_account_holds_one_human_facing_ticket_or_game_and_r7862010_
     bot_call(&app, "DELETE", "/api/bot/v1/ranked/queue", &bot.token, Value::Null, None).await;
     let open = q!(app, tickets_open_for_profile(&bot.owner.id));
     assert!(open.is_some(), "the person's ticket stays");
+}
+
+#[tokio::test]
+async fn r9565000_a_tokens_leave_that_loses_to_a_pairing_counts_no_churn() {
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    let (status, body) = bot_queue(&app, &bot, "casual").await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    fake_lock(&app).await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
+        if method == "tickets.cancel" {
+            for ticket in &mut tables.tickets {
+                ticket.status = TicketStatus::Matched;
+                ticket.match_id = Some("m-raced".to_string());
+            }
+        }
+        CallOutcome::Proceed
+    }));
+
+    let (status, _, body) =
+        bot_call(&app, "DELETE", "/api/bot/v1/casual/queue", &bot.token, Value::Null, None).await;
+    fake_lock(&app).await.before_call = None;
+
+    assert_eq!(status, 200, "{body}");
+    assert_ne!(body["status"].as_str(), Some("cancelled"), "{body}");
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Matched);
+    let churn: i32 = app.bot_tally.take(&bot.token_id).iter().map(|row| row.queue_churn).sum();
+    assert_eq!(churn, 0, "no churn is counted");
 }
 
 #[tokio::test]

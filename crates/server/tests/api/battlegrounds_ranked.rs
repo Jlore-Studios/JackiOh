@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
 use tokio::task::JoinHandle;
 
+use jackioh_run::battlegrounds::{BgFinish, BgStatKind};
 use jackioh_run::config::BG_SEATS_MAX;
 use jackioh_server::api::queue::{fallback_seconds, run_matchmaker};
 use jackioh_server::api::ranked::{SeasonDeps, open_season_in_tx};
@@ -18,6 +19,7 @@ use jackioh_server::app::{App, all_started, now_ms};
 use jackioh_server::battlegrounds::queue::sweep;
 use jackioh_server::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
 use jackioh_server::battlegrounds::registry::registry;
+use jackioh_server::battlegrounds::stats_store::BgHistoryRow;
 use jackioh_server::battlegrounds::store::BgGameRow;
 use jackioh_server::battlegrounds::{Player, careers, start_game};
 use jackioh_server::config::{
@@ -29,6 +31,7 @@ use jackioh_server::db::fake::FakeData;
 use jackioh_server::db::store::{NewBot, StoreError};
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::BG_BOT_REST_SECONDS;
+use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
 use jackioh_shared::ranked::glicko2::START_GLICKO;
 
 use super::battlegrounds_lobbies::{all_ready, filled, live_game, started};
@@ -39,6 +42,7 @@ use crate::support::store::{
 
 const QUEUE: &str = "/api/battlegrounds/queue";
 const BOARD: &str = "/api/battlegrounds/leaderboard";
+const GAMES: &str = "/api/battlegrounds/games";
 const ME: &str = "/api/auth/me";
 /// The bots' ids are apart from the accounts'.
 const FIRST_BOT: u32 = 1_000;
@@ -633,6 +637,18 @@ async fn r9257002_a_bots_only_lobby_rates_its_eight() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9259001_the_bots_own_games_count_for_nothing_and_pay_nothing() {
+    let app = open_app().await;
+    bots(&app, 8).await;
+    let before = fake_lock(&app).await.tables.economy.clone();
+    assert!(careers::play(&app, now_ms()).await.expect("a game"));
+    let tables = fake_lock(&app).await.tables.clone();
+    let bg = &tables.battlegrounds;
+    assert!(bg.totals.is_empty() && bg.histories.is_empty() && bg.heroes.is_empty());
+    assert_eq!(tables.economy, before);
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9257002_no_career_game_while_closed_or_a_person_waits() {
     for env in [&[("LADDER_BOTS", "on")][..], &[("BATTLEGROUNDS", "on")][..]] {
         let app = app_with(env).await;
@@ -732,6 +748,32 @@ fn read(value: &Value, keys: &mut BTreeSet<String>) {
 
 /// The socket's frames are `r9256004_no_message_of_a_full_game_holds_what_its_seat_may_not_see`'s and
 /// `r9257001_a_ranked_game_rates_every_seat_once`'s.
+/// A person's own statistics and the public ones, with a game in each.
+async fn statistics(app: &Arc<App>, who: &Account) -> (Value, Value) {
+    let hero = "bg-hero-gary".to_string();
+    let game = BgHistoryRow {
+        profile_id: who.id.clone(),
+        game_id: uuid(9),
+        ended_at: now_ms(),
+        patch: "v0.0.2".to_string(),
+        place: 3,
+        hero: Some(hero.clone()),
+        finish: BgFinish::default(),
+        rated: Some((1050.0, 1060.0)),
+    };
+    q!(app, battlegrounds_histories_add(&[game]));
+    let row = BgCardTotal { kind: BgStatKind::Hero, id: hero, tally: BgTally::of(3), offers: 1, picks: 1 };
+    q!(app, battlegrounds_game_counted("v0.0.2"));
+    q!(app, battlegrounds_publish("v0.0.2", &[row]));
+    let mine = ask(app, "GET", "/api/battlegrounds/me/stats", who).await.1;
+    let stats = ask(app, "GET", "/api/battlegrounds/stats", who).await.1;
+    assert_eq!(
+        (mine["history"].as_array().map(Vec::len), stats["rows"].as_array().map(Vec::len)),
+        (Some(1), Some(1))
+    );
+    (mine, stats)
+}
+
 #[tokio::test(start_paused = true)]
 async fn r9257003_no_answer_marks_a_bot() {
     let app = open_app().await;
@@ -758,13 +800,54 @@ async fn r9257003_no_answer_marks_a_bot() {
     let queued = ask(&app, "POST", QUEUE, who).await.1;
     let own = me(&app, who).await;
     assert!(own["currentBattlegroundsGameId"].is_string());
-    for answer in [&shown, &queued, &own] {
+    let id = own["currentBattlegroundsGameId"].as_str().expect("a game");
+    let game = ask(&app, "GET", &format!("{GAMES}/{id}"), who).await.1;
+    let (mine, mut stats) = statistics(&app, who).await;
+    for row in stats["rows"].as_array_mut().expect("rows") {
+        // What its id names, and no account's.
+        assert_eq!(row.as_object_mut().expect("a row").remove("kind"), Some(json!("hero")));
+    }
+    for answer in [&shown, &queued, &own, &game, &mine, &stats] {
         let mut keys = BTreeSet::new();
         read(answer, &mut keys);
         for mark in ["bot", "bots", "automated", "strength", "kind", "persona", "botgame"] {
             assert!(!keys.contains(mark), "{mark}: {answer}");
         }
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9262001_a_game_tells_a_player_their_own_place_and_rating() {
+    let app = open_app().await;
+    let people = people(&app, 2).await;
+    bots(&app, 9).await;
+    let who = &people[0];
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+    sweep(&app).await.expect("a sweep");
+    let id = games(&app).await.pop().expect("a game").id;
+    let own = async || ask(&app, "GET", &format!("{GAMES}/{id}"), who).await;
+    let live = json!({ "ranked": true, "over": false, "place": null, "seats": BG_SEATS_MAX, "rating": null });
+    assert_eq!(own().await, (200, live));
+
+    {
+        let mut data = fake_lock(&app).await;
+        let game = data.tables.battlegrounds.games.iter_mut().find(|game| game.id == id).expect("the game");
+        let seat = game.seat_of(&who.id).expect("a seat");
+        (game.state, game.ended_at) = (None, Some(now_ms()));
+        (game.seats[seat].place, game.seats[seat].rated) = (Some(3), Some((1000.4, 1012.6)));
+    }
+    let over = json!({
+        "ranked": true, "over": true, "place": 3, "seats": BG_SEATS_MAX, "rating": { "before": 1000, "after": 1013 },
+    });
+    assert_eq!(own().await, (200, over));
+
+    assert_eq!(ask(&app, "GET", &format!("{GAMES}/{id}"), &people[1]).await.0, 404, "another's game");
+    for other in [uuid(77).as_str(), "nonsense"] {
+        assert_eq!(ask(&app, "GET", &format!("{GAMES}/{other}"), who).await.0, 404, "{other}");
+    }
+    let closed = app_with(&[]).await;
+    let who = &self::people(&closed, 1).await[0];
+    assert_eq!(ask(&closed, "GET", &format!("{GAMES}/{id}"), who).await.0, 404, "while closed");
 }
 
 #[tokio::test(start_paused = true)]

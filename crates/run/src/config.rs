@@ -485,7 +485,7 @@ pub const SOLVER_NEAR_MISS: i32 = 2;
 /// R9269001: the most near misses a report counts.
 pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 7;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 8;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
@@ -496,90 +496,237 @@ pub const EASY_DISTRACTORS: (usize, usize) = (0, 1);
 pub const MEDIUM_DISTRACTORS: (usize, usize) = (2, 3);
 /// R8354000, a strawman: a Medium line's most `orderShare` percent.
 pub const MEDIUM_ORDER_SHARE_MAX: u32 = 90;
-/// R8354000, a strawman: a Hard line's most `orderShare` percent.
-pub const HARD_ORDER_SHARE_MAX: u32 = 30;
 /// R8354001, a strawman: how far short of the optimum an Easy number may be.
 pub const EASY_GOAL_SLACK: i32 = 2;
 /// R8354000, a strawman: the most solution cards a Medium deal puts in the hand; the rest stand ready on the
 /// field, whose attacks in any order reach one state.
 pub const MEDIUM_HAND_CARDS: usize = 3;
-/// R9269000: Lever, Domino, Fuse Box, Powder Keg, Pressure Vessel and Blood Idol.
-pub const PUZZLE_CHAIN_UNITS: [&str; 6] = [
+/// R8365000: the Extreme profile's name, in a seed and on the command line.
+pub const EXTREME_TIER_WORD: &str = "extreme";
+/// R9689000: the lab's cards, whose texts it plays; a card here needs its text in `puzzle/lab/kit.rs`.
+pub const PUZZLE_LAB_CARDS: [&str; 36] = [
+    // Vanilla Units.
+    "puzzlebox-001",
+    "puzzlebox-002",
+    "core-008",
+    "traininggrounds-001",
+    "traininggrounds-006",
+    "traininggrounds-007",
+    "traininggrounds-043",
+    // Units with a Death.
     "puzzlebox-005",
     "puzzlebox-006",
-    "puzzlebox-009",
     "puzzlebox-017",
     "puzzlebox-018",
     "puzzlebox-019",
+    "puzzlebox-024",
+    "puzzlebox-025",
+    "puzzlebox-026",
+    "classic-051",
+    "classic-082",
+    "core-081",
+    "felinorsvshumans-120",
+    "felinorsvshumans-140",
+    "traininggrounds-032",
+    // Fuse Box.
+    "puzzlebox-009",
+    // Field Spells.
+    "puzzlebox-021",
+    "puzzlebox-022",
+    "puzzlebox-023",
+    "core-014",
+    "traininggrounds-031",
+    "traininggrounds-035",
+    // Spells.
+    "puzzlebox-004",
+    "puzzlebox-020",
+    "classic-024",
+    "classicplus-021",
+    "classicplus-057",
+    "core-016",
+    "core-036",
+    "core-044",
 ];
-/// R9269000: Short Fuse.
-pub const PUZZLE_CHAIN_FUSE: &str = "puzzlebox-020";
-/// R9269000, a strawman: the percent of a chain deal's Units that are one of those, past each row's first.
-pub const PUZZLE_CHAIN_UNIT_PERCENT: i32 = 45;
-/// R9269000, a strawman: the percent of its hand that is Short Fuse.
-pub const PUZZLE_CHAIN_FUSE_PERCENT: i32 = 30;
-/// R9269000, a strawman: its plain Units' most Attack.
-pub const PUZZLE_CHAIN_ATTACK_MAX: i32 = 4;
-/// R9269000, a strawman: its Units' most health.
-pub const PUZZLE_CHAIN_HEALTH_MAX: i32 = 6;
-/// R9269000, a strawman: the lines a walk keeps for each value.
-pub const PUZZLE_CHAIN_PATHS: usize = 6;
-/// R9269000, a strawman: the lines of a board looked at, and the ones made into a puzzle.
-pub const PUZZLE_CHAIN_LOOKS: usize = 800;
-pub const PUZZLE_CHAIN_TRIES: usize = 20;
-/// R9269000, a strawman: the most health an enemy Unit gains past its printed.
-pub const PUZZLE_CHAIN_GROWTH: i32 = 6;
-/// R9269000: a chain deal's cards, each the fewest and the most.
+/// R9689000: the Armor of a Unit in Defense Position (§4.1), as the lab counts it.
+pub const PUZZLE_LAB_DEFENSE_ARMOR: i32 = 1;
+/// R9689000: a lab deal's cards, each the fewest and the most, and the widest turn it walks.
 #[derive(Clone, Copy, Debug)]
-pub struct ChainSize {
+pub struct LabSize {
     pub own: (usize, usize),
     pub enemy: (usize, usize),
-    pub moves: (usize, usize),
+    pub own_fields: (usize, usize),
+    pub enemy_fields: (usize, usize),
+    pub hand: (usize, usize),
+    pub library: (usize, usize),
+    pub mana: (usize, usize),
+    /// The solver's hero's health.
+    pub health: (usize, usize),
+    /// The positions one walk may hold, and the walk that proves a Lethal.
+    pub states: usize,
+    pub proof: usize,
 }
-/// R9269000, a strawman: Hard's.
-pub const HARD_CHAIN_SIZE: ChainSize = ChainSize {
-    own: (4, 4),
-    enemy: (3, 3),
-    moves: (6, 6),
+/// R9689000: what a lab deal's answer must be at least.
+#[derive(Clone, Copy, Debug)]
+pub struct LabTarget {
+    /// The fewest moves of any answer.
+    pub moves: usize,
+    /// The fewest moves of any answer that show no progress.
+    pub quiet: usize,
+    /// How many halvings a random player's chance of an answer is below certain.
+    pub rarity: u32,
+    /// The Deaths its shortest answer sets off.
+    pub links: usize,
+}
+/// R9689000: how a tier's lab puzzles are dealt.
+#[derive(Clone, Copy, Debug)]
+pub struct LabProfile {
+    pub size: LabSize,
+    pub target: LabTarget,
+    /// R9689001: the target when the goal is to clear everything, where every kill on either side is progress.
+    pub clear_all: LabTarget,
+    /// The positions one seed's walks hold together before it deals no further candidate.
+    pub positions: usize,
+}
+/// R9689000, a strawman: Hard's.
+pub const HARD_LAB: LabProfile = LabProfile {
+    size: LabSize {
+        own: (2, 4),
+        enemy: (3, 4),
+        own_fields: (1, 2),
+        enemy_fields: (0, 1),
+        hand: (2, 4),
+        library: (0, 4),
+        mana: (1, 5),
+        health: (2, 20),
+        states: 25_000,
+        proof: 200_000,
+    },
+    target: LabTarget {
+        moves: 8,
+        quiet: 4,
+        rarity: 13,
+        links: 4,
+    },
+    clear_all: LabTarget {
+        moves: 7,
+        quiet: 2,
+        rarity: 13,
+        links: 4,
+    },
+    positions: 30_000_000,
 };
-/// R9269000: a Hard line's fewest actions before Submit.
-pub const HARD_SOLUTION_ACTIONS: usize = 5;
-/// R9269000: its fewest links.
-pub const HARD_CHAIN_LINKS: u32 = 2;
-/// R9269001, a strawman: its fewest near misses.
-pub const HARD_NEAR_MISSES: u32 = 5;
-/// R9269000: one Hard search's nodes.
-pub const HARD_SEARCH_NODES: u64 = 15_000;
-/// R9269000: one Hard seed's nodes; a puzzle takes about 50,000.
-pub const HARD_MAX_NODES: u64 = 300_000;
-/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: its cards.
-pub const EXTREME_CHAIN_SIZE: ChainSize = ChainSize {
-    own: (4, 5),
-    enemy: (3, 4),
-    moves: (7, 7),
+/// R9689000, a strawman: Easy's.
+pub const EASY_LAB: LabProfile = LabProfile {
+    size: LabSize {
+        own: (1, 3),
+        enemy: (1, 3),
+        own_fields: (0, 1),
+        enemy_fields: (0, 0),
+        hand: (1, 2),
+        library: (0, 2),
+        mana: (0, 3),
+        states: 2_000,
+        proof: 10_000,
+        ..HARD_LAB.size
+    },
+    target: LabTarget {
+        moves: 4,
+        quiet: 1,
+        rarity: 6,
+        links: 2,
+    },
+    clear_all: LabTarget {
+        moves: 4,
+        quiet: 0,
+        rarity: 6,
+        links: 2,
+    },
+    positions: 3_000_000,
 };
-/// R8365000: Extreme's fewest actions.
-pub const EXTREME_SOLUTION_ACTIONS: usize = 6;
-/// R8365000: its fewest links.
-pub const EXTREME_CHAIN_LINKS: u32 = 3;
-/// R8365000: its fewest near misses.
-pub const EXTREME_NEAR_MISSES: u32 = 10;
-/// R8365000: the nodes one Extreme search walks before its candidate is dropped.
-pub const EXTREME_SEARCH_NODES: u64 = 80_000;
-/// R8365000: the Extreme profile's name, in a seed and on the command line.
-pub const EXTREME_TIER_WORD: &str = "extreme";
+/// R9689000, a strawman: Medium's.
+pub const MEDIUM_LAB: LabProfile = LabProfile {
+    size: LabSize {
+        own: (2, 3),
+        enemy: (2, 4),
+        own_fields: (0, 1),
+        hand: (1, 3),
+        library: (0, 3),
+        mana: (0, 4),
+        states: 8_000,
+        proof: 50_000,
+        ..HARD_LAB.size
+    },
+    target: LabTarget {
+        moves: 6,
+        quiet: 3,
+        rarity: 11,
+        links: 3,
+    },
+    clear_all: LabTarget {
+        moves: 6,
+        quiet: 2,
+        rarity: 11,
+        links: 3,
+    },
+    positions: 10_000_000,
+};
+/// R8365000, R9689000, a strawman: the Extreme profile, which deals the Hall of Fame's candidates.
+pub const EXTREME_LAB: LabProfile = LabProfile {
+    size: LabSize {
+        hand: (2, 5),
+        library: (0, 5),
+        states: 60_000,
+        proof: 500_000,
+        ..HARD_LAB.size
+    },
+    target: LabTarget {
+        moves: 10,
+        quiet: 5,
+        rarity: 18,
+        links: 5,
+    },
+    clear_all: LabTarget {
+        moves: 9,
+        quiet: 3,
+        rarity: 18,
+        links: 5,
+    },
+    positions: 150_000_000,
+};
+/// R9689000, a strawman: what each part of an answer adds to the score a climb betters, and what a card on the table
+/// takes from it.
+pub struct LabScore {
+    pub moves: i64,
+    pub quiet: i64,
+    pub rarity: i64,
+    pub links: i64,
+    pub drawn: i64,
+    pub shown: i64,
+}
+pub const PUZZLE_LAB_SCORE: LabScore = LabScore {
+    moves: 100,
+    quiet: 60,
+    rarity: 25,
+    links: 30,
+    drawn: 40,
+    shown: 12,
+};
+/// R9689000, a strawman: the percent of a deal's Units with a Death, of its cards Radiant, of its Units hurt, and of
+/// its changes and extra cards that are about drawing.
+pub const PUZZLE_LAB_DEATH_PERCENT: i32 = 65;
+pub const PUZZLE_LAB_RADIANT_PERCENT: i32 = 20;
+pub const PUZZLE_LAB_DAMAGED_PERCENT: i32 = 30;
+pub const PUZZLE_LAB_DRAW_PERCENT: i32 = 35;
+/// R9689000, a strawman: the changes in a row that better nothing before a board is as good as it gets.
+pub const PUZZLE_LAB_STALE: u32 = 40;
+/// R9689000, a strawman: the fewest moves the answer of a board drawn at random takes for it to be bettered.
+pub const PUZZLE_LAB_START: usize = 3;
+/// R9689000, a strawman: the percent of its changes made two at a time.
+pub const PUZZLE_LAB_TWICE_PERCENT: i32 = 35;
+/// R9689000: the enemy hero's health where the goal does not ask for it: more than a turn of the lab's takes.
+pub const PUZZLE_LAB_PLENTY: i32 = PUZZLE_HEALTH_MAX;
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
 pub const PUZZLE_HEAL_WORD: &str = "heal";
-/// R8354000: text that wins on a Unit's death, the shape Win's deal knows.
-pub const PUZZLE_WIN_ON_DEATH_WORD: &str = "death:";
-/// R8354000: the word a Win deal's spells carry: each deals damage, so it can always be cast at a hero.
-pub const PUZZLE_WIN_SPELL_WORD: &str = "damage";
-/// R8354000: words that keep a spell out of a Win deal: it would fill the board or the deck back up.
-pub const PUZZLE_WIN_SPELL_EXCLUDED_WORDS: [&str; 3] = ["draw", "summon", "shuffle"];
-/// R8354000: the tag of a card that wins another way.
-pub const PUZZLE_WIN_TAGS: [Tag; 1] = [Tag::Wincon];
-/// R8354000: text that wins another way.
-pub const PUZZLE_WIN_WORDS: [&str; 2] = ["win the game", "you also win"];
 /// R8354000: text that opens a prompt the solver cannot list.
 pub const PUZZLE_POOL_EXCLUDED_WORDS: [&str; 2] = ["craft", "market"];
 /// R8354000: text that draws from the `Rng`, kept out of Easy and Medium deals.
@@ -664,11 +811,14 @@ pub const PUZZLE_RATING_PER_TREE_DOUBLING: i32 = 25;
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_DISTRACTOR: i32 = 40;
 /// R8354002, a strawman.
-pub const PUZZLE_RATING_PER_LINK: i32 = 40;
-/// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_ORDER_PERCENT: i32 = 2;
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_EXTRA_SOLUTION: i32 = 50;
+/// R9689000, a strawman: what each move, quiet move, halving and Death of a lab answer past its tier's fewest adds.
+pub const PUZZLE_RATING_PER_LAB_MOVE: i32 = 60;
+pub const PUZZLE_RATING_PER_LAB_QUIET: i32 = 40;
+pub const PUZZLE_RATING_PER_LAB_HALVING: i32 = 15;
+pub const PUZZLE_RATING_PER_LAB_LINK: i32 = 20;
 /// R8354004.
 pub const PUZZLE_DAY_SEED_PREFIX: &str = "puzzle-";
 /// R8354004.
@@ -772,6 +922,8 @@ pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
         ([P, P, G], 1),
     ]
 };
+/// BG8: the most fielded tribes `BgPassive::SharedTribes` makes one.
+pub const BG_SHARED_TRIBES: usize = 2;
 /// BG10, a strawman: the most damage a combat deals, by the last round it holds for.
 pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
 /// BG10, a strawman: the most damage after `BG_DAMAGE_CAPS`' rounds.

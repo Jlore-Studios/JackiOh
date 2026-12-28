@@ -1093,8 +1093,7 @@
       ]
     },
     "classic-084": {
-      "cast": "Nobody in, nobody out.",
-      "activate": "Lockdown lifted."
+      "cast": "Nobody in, nobody out."
     },
     "classic-085": {
       "play": "You no take candle! Bow to king!",
@@ -9979,6 +9978,30 @@
     },
     "puzzlebox-020": {
       "cast": "Too late to run."
+    },
+    "puzzlebox-021": {
+      "cast": "The ground remembers."
+    },
+    "puzzlebox-022": {
+      "cast": "One volunteer, please."
+    },
+    "puzzlebox-023": {
+      "cast": "Everybody pays eventually."
+    },
+    "puzzlebox-024": {
+      "play": "Don't touch that end.",
+      "attack": "Feel that hum?",
+      "death": "Pass it on."
+    },
+    "puzzlebox-025": {
+      "play": "Stand right there.",
+      "attack": "Watch your step.",
+      "death": "Down you go."
+    },
+    "puzzlebox-026": {
+      "play": "Keep the beat.",
+      "attack": "From the top!",
+      "death": "One more time!"
     },
     "battlegrounds-005": {
       "play": "Evening. We saw everything.",

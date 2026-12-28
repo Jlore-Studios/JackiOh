@@ -102,6 +102,7 @@ import { TutorialHud } from "../tutorial/TutorialHud.tsx";
 import { TutorialPath } from "../tutorial/TutorialPath.tsx";
 import { TutorialResult } from "../tutorial/TutorialResult.tsx";
 import { readStoredJson, setStored } from "../net/storage.ts";
+import { reloadPage } from "../net/update.ts";
 
 /** The dev handle exists only outside a production build, like `window.__jackioh`. */
 const DEV_ONLY = import.meta.env.MODE !== "production";
@@ -1045,6 +1046,15 @@ function PracticeScreen({
             onClick={onRetry}
           >
             {t("Try again")}
+          </button>
+          {/* R9589000 */}
+          <button
+            type="button"
+            className="practice-play button-primary"
+            data-testid={practiceTestid.reload}
+            onClick={() => reloadPage()}
+          >
+            {t("Reload")}
           </button>
           <button
             type="button"

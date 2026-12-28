@@ -1,7 +1,8 @@
 //! Enchantments riding a card (B5 E39): lasting instructions on the instance, kept in every zone and past
 //! R78's reset. Readers: `returnAfterResolve` (play step 7, the cost floor E15), `castOnDraw` (the draw,
 //! §2.4), `targetEnemies` (a random cast's targets, E12), `trace` (`trace.rs`, R7767001),
-//! `castOnDiscard` (`discard_cast.rs`, R7767003) and `overload` (R8341006).
+//! `castOnDiscard` (`discard_cast.rs`, R7767003) and `overload` (R8341006). `bind` is
+//! the one that ends as its card leaves the hand (R9686001).
 
 use std::borrow::Borrow;
 
@@ -29,6 +30,8 @@ pub enum EnchantmentKind {
     DisenchantDiscount,
     #[serde(rename = "overload")]
     Overload,
+    #[serde(rename = "bind")]
+    Bind,
 }
 
 pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
@@ -41,6 +44,7 @@ pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
         Enchantment::CastOnDiscard => EnchantmentKind::CastOnDiscard,
         Enchantment::DisenchantDiscount { .. } => EnchantmentKind::DisenchantDiscount,
         Enchantment::Overload { .. } => EnchantmentKind::Overload,
+        Enchantment::Bind { .. } => EnchantmentKind::Bind,
     }
 }
 
@@ -73,7 +77,8 @@ pub fn add_enchantment(instance: &mut CardInstance, enchantment: &Enchantment) -
     true
 }
 
-/// R443: a copy's or Fuse's enchantments: its sources', once each, in order; `None` when none.
+/// R443: a copy's or Fuse's enchantments: its sources', once each, in order; `None` when none. A Bind is the
+/// hand card's own (R9686001).
 pub fn united_enchantments<I>(instances: I) -> Option<Vec<Enchantment>>
 where
     I: IntoIterator,
@@ -82,7 +87,8 @@ where
     let mut out: Vec<Enchantment> = Vec::new();
     for instance in instances {
         for entry in enchantments_of(instance.borrow()) {
-            if !out.iter().any(|held| same_enchantment(held, entry)) {
+            let bind = matches!(entry, Enchantment::Bind { .. });
+            if !bind && !out.iter().any(|held| same_enchantment(held, entry)) {
                 out.push(entry.clone());
             }
         }

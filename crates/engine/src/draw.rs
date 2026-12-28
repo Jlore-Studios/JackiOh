@@ -775,6 +775,7 @@ pub fn cast_dealt_card(sink: &mut EngineSink, card: &CardInstance) -> bool {
         return false;
     };
     let mut taken = hand.remove(at);
+    crate::bind::unbind(&mut taken);
     taken.zone = Zone::Resolving { player };
     // R7599000: it left the hand.
     crate::revealed_hand::forget_revealed(sink.state, &taken.id);

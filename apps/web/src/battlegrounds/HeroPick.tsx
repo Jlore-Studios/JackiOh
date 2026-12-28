@@ -6,10 +6,11 @@ import type { BgHero } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import { ShopClock } from "./ShopClock.tsx";
-import { HeroPortrait } from "./Standings.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
+import { WayOut } from "./WayOut.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -28,6 +29,7 @@ export function HeroPick(): ReactElement {
       <header className="bg-pick__head">
         <PageTitle>{picked === undefined ? t("Pick your hero") : t("Waiting for the others")}</PageTitle>
         <ShopClock deadline={deadline} />
+        <WayOut />
       </header>
       <p className="bg-pick__note" role="status">
         {refusal !== null && t(refusal.text)}
@@ -39,7 +41,7 @@ export function HeroPick(): ReactElement {
           const name = entryName(hero);
           return [
             <li key={id} className="bg-hero" data-picked={picked === id ? "true" : undefined}>
-              <HeroPortrait hero={id} />
+              <HeroPortrait hero={id} idle />
               <h2>{name}</h2>
               <p className="bg-hero__armor">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
               <h3>{t(hero.power.name)}</h3>

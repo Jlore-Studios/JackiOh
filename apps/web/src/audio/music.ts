@@ -32,7 +32,7 @@ import {
 } from "./constants.ts";
 import { fetchAudioBytes, getAudioEngine } from "./engine.ts";
 import { isStationTrack, musicUrl } from "./musicData.ts";
-import { loadSoundTables, onSoundTablesLoaded, soundTablesNow, type SoundTables } from "./soundTablesLoader.ts";
+import { loadSoundTables, onSoundTablesLoaded, soundTablesNow, startSoundTables, type SoundTables } from "./soundTablesLoader.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { savingData } from "../net/saveData.ts";
 import type { AudioEngine, AudioSettings, MusicManifest, MusicTrack } from "./types.ts";
@@ -183,7 +183,7 @@ export function createMusicPlayer(options: MusicPlayerOptions = {}): MusicPlayer
 
   if (loadedManifest === null) {
     onSoundTablesLoaded(onTablesLoaded);
-    void loadSoundTables().catch(() => {});
+    startSoundTables();
   }
   const fetchBytes = options.fetchBytes ?? ((url: string) => fetchAudioBytes(url, "music"));
   const focusPort = options.focus === undefined ? browserFocus() : options.focus;

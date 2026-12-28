@@ -15,6 +15,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const NOT_STORAGE_READS: Readonly<Record<string, string>> = {
   "net/storage.ts": "the shared reader itself",
   "auth/claims.ts": "base64url JWT claims",
+  "battlegrounds/online.ts": "socket frames, with their own error taxonomy",
   "duos/socket.ts": "socket frames, with their own error taxonomy",
   "game/net.ts": "socket frames, with their own error taxonomy",
   "together/socialSocket.ts": "socket frames, with their own error taxonomy",
@@ -24,6 +25,7 @@ const NOT_STORAGE_READS: Readonly<Record<string, string>> = {
   "replay/download.ts": "replay files, with their ReplayFailure kinds",
   "wasm/index.ts": "the engine bundle",
   "game/Card.tsx": "drag MIME decoding",
+  "i18n/importOrFetch.ts": "an HTTP response body: a language file asked for again (R9564000)",
   "fx/aura/AuraLayer.tsx": "a dataset attribute, not storage",
   "routes/dev/puzzle.tsx": "a puzzle pasted or loaded as a file on a dev route, not storage",
 };

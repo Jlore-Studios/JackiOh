@@ -1,9 +1,8 @@
 //! §17.4, R8353000–R8353003: the solver over hand-built positions on the real catalog, each with a known
 //! answer, and its keys over hand-changed states.
 
-use super::solve::solve_chain;
 use super::*;
-use crate::config::{SOLVER_NODES_EASY, SOLVER_NODES_EXTREME, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
+use crate::config::{SOLVER_NODES_EASY, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
 use jackioh_engine::catalog::catalog_version;
 use jackioh_engine::puzzle::{PuzzleStop, build_puzzle_game};
 use jackioh_engine::reduce::{legal_actions, reduce};
@@ -588,25 +587,6 @@ fn r9269001_a_near_miss_is_one_step_short() {
 }
 
 #[test]
-fn r9269000_either_of_two_copies_is_one_answer() {
-    let twins = puzzle(
-        Goal::Lethal,
-        json!({
-            "seed": "r9269000-twins", "turn": 9, "active": "p1",
-            "p1": {
-                "hand": [SHORT_FUSE, SHORT_FUSE], "mana": 1, "health": 20,
-                "field": [{ "def": PRESSURE_VESSEL, "attacked": true }],
-            },
-            "p2": { "health": 2 },
-        }),
-    );
-    let found =
-        solve_chain(&twins.position, twins.goal, false, SOLVER_NODES_EXTREME).expect("the position builds");
-    assert_finished(&found.report);
-    assert_eq!(goal_of(&found.report).solutions.len(), 1, "{:?}", found.report);
-}
-
-#[test]
 fn r8353001_adjacency_keeps_lanes_apart() {
     // A spent plain unit in lane 1: lanes 3 and 4 alike, lane 2 (beside it) and lane 5 (an edge) apart; each
     // placement in either position, and Submit alone.
@@ -654,6 +634,7 @@ fn r8353003_families_and_best_values() {
             enemy_dead: false,
             enemy_units: 0,
             own_units: 1,
+            permanents: 1,
             mirror_distance: 1,
             health: jackioh_engine::config::HERO_HEALTH,
             won: false,

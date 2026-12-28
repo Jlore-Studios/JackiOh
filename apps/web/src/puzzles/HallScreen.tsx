@@ -82,9 +82,12 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
       navigate(hallPath(null));
       read.again();
     };
+    // R9713000: the first puzzle after this one, in the list's order, not solved yet; never an earlier one.
+    const puzzles = read.kind === "ready" ? read.value.puzzles : [];
+    const onward = puzzles.slice(puzzles.indexOf(entry) + 1).find((each) => !each.solved);
+    // No key: the next puzzle starts on this one's board and engine.
     return (
       <PuzzleScreen
-        key={entry.puzzle.id}
         puzzle={entry.puzzle}
         who={who}
         mode="hall"
@@ -93,7 +96,11 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
         ownRating={null}
         solvedBefore={entry.solved}
         earned={(answer: AttemptAnswer) => <EarnedBacks ids={answer.granted} />}
-        next={{ label: t("Back to the hall of fame"), onClick: leave }}
+        next={
+          onward === undefined
+            ? { label: t("Back to the hall of fame"), onClick: leave }
+            : { label: t("Next puzzle"), onClick: () => navigate(hallPath(onward.puzzle.id), { replace: true }) }
+        }
         onLeave={leave}
         // R9100000: an answered try may have moved the marks, however the board is left.
         onAnswered={who === "account" ? read.again : undefined}

@@ -299,6 +299,8 @@ pub struct ShippedCatalog {
     mana_cap: i32,
     /// R9652000: its launch cost.
     launch_cost: i32,
+    /// R9686003: its games remembered a played card's rank without its BOOST.
+    remembers_unboosted: bool,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -362,6 +364,7 @@ impl ShippedCatalog {
             copies_drop_numbers: false,
             mana_cap: MAX_MANA,
             launch_cost: STARSHIP_LAUNCH_COST,
+            remembers_unboosted: false,
         }
     }
 
@@ -415,6 +418,14 @@ impl ShippedCatalog {
     /// R9652000: with its launch cost.
     pub fn with_launch_cost(self, launch_cost: i32) -> ShippedCatalog {
         ShippedCatalog { launch_cost, ..self }
+    }
+
+    /// R9686003, R767000.
+    pub fn with_unboosted_memory(self) -> ShippedCatalog {
+        ShippedCatalog {
+            remembers_unboosted: true,
+            ..self
+        }
     }
 
     fn find(&self, def_id: &str) -> Option<&CardDef> {
@@ -633,6 +644,11 @@ pub fn standard_mana_cap() -> i32 {
 /// R9652000: the launch's cost, or the folding version's (R767000).
 pub fn standard_launch_cost() -> i32 {
     folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
+}
+
+/// R9686003: whether a played card's rank is remembered with its BOOST; not in an older version's fold (R767000).
+pub(crate) fn remembers_boosts() -> bool {
+    !folding().is_some_and(|shipped| shipped.remembers_unboosted)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even
@@ -1112,14 +1128,13 @@ pub fn prints_crit(def: &CardDef) -> bool {
 
 /// R8856001: the cards whose own printed chance, range or random list the record is told of, with no Call to
 /// Chaos, coin, "-sided die" or Crit in their words.
-pub const CHANCE_DEF_IDS: [&str; 47] = [
+pub const CHANCE_DEF_IDS: [&str; 46] = [
     "classic-042",
     "classicplus-040",
     "classicplus-053",
     "core-023",
     "core-042",
     "felinorsvshumans-025",
-    "felinorsvshumans-154",
     "infiniteassault-025-1",
     "infiniteassault-047",
     "meditative-021",

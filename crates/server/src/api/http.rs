@@ -8,7 +8,7 @@
 //! **404** `not_found` "method not allowed for this path".
 
 use std::collections::VecDeque;
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -362,14 +362,40 @@ pub fn error_response(error: &ApiError) -> Response {
 /// - `params`: the route path's `:name` segments.
 /// - `query`: the first value of each search parameter.
 /// - `body`: the parsed JSON body, `{}` for none; anything but an object is refused before a handler.
-/// - `address`: only ever seen hashed (§9.4, §9.8).
+/// - `address`: the client's, hashed (§9.4, §9.8).
+/// - `network`: the client's R190 network, for the sign-in provider alone (R1443).
 pub struct Req {
     pub caller: Option<Caller>,
     pub params: IndexMap<String, String>,
     pub query: IndexMap<String, String>,
     pub body: Value,
     pub address: String,
+    pub network: ClientNetwork,
     pub headers: HeaderMap,
+}
+
+/// R1443: the caller's R190 network as a bare IP, for the sign-in provider. Never printed.
+#[derive(Clone, Copy, Default)]
+pub struct ClientNetwork(Option<IpAddr>);
+
+impl ClientNetwork {
+    pub fn of(address: &str) -> ClientNetwork {
+        let network = rate_limit_address(address);
+        let bare = network
+            .strip_suffix(&format!("/{IPV6_RATE_LIMIT_PREFIX_BITS}"))
+            .unwrap_or(&network);
+        ClientNetwork(bare.parse().ok())
+    }
+
+    pub fn ip(self) -> Option<IpAddr> {
+        self.0
+    }
+}
+
+impl std::fmt::Debug for ClientNetwork {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(crate::env::REDACTED)
+    }
 }
 
 /// The signed-in caller of a `user` or `active` route, or a bot token's (`via`) of a `Bot` route.
@@ -1205,6 +1231,20 @@ impl RateLimiter {
         true
     }
 
+    /// Takes back the hit `allow` counted for `key` at `at`, if the window still holds it (R1443).
+    pub fn give_back(&self, key: &str, at: i64) {
+        let mut state = lock(&self.state);
+        let Some(times) = state.hits.get_mut(key) else {
+            return;
+        };
+        if let Some(index) = times.iter().rposition(|hit| *hit == at) {
+            times.remove(index);
+        }
+        if times.is_empty() {
+            state.hits.swap_remove(key);
+        }
+    }
+
     /// R192: how long until this key has room again: 0 while it has room, else until the oldest
     /// counted hit leaves the window (`oldest_counted_hit + window_ms - now`).
     pub fn retry_after_ms(&self, key: &str, now: i64) -> i64 {
@@ -1399,13 +1439,14 @@ async fn run_route(
     trusted_proxy_hops: usize,
     path: &str,
 ) -> ApiResult {
-    // §9.4, §9.8: the client address is only ever seen hashed, read once as R190 says.
+    // §9.4, §9.8: the client address is kept hashed, read once as R190 says (R1443 sends its network).
     let hashes = crate::api::crypto::hashes_for_pepper(&app.env.code_pepper);
-    let address = hashes.ip(&rate_limit_address(&client_address(
+    let client = client_address(
         &parts.headers,
         context.peer_address.as_deref(),
         trusted_proxy_hops,
-    )));
+    );
+    let address = hashes.ip(&rate_limit_address(&client));
 
     // An address whose own budget is spent is refused BEFORE its token is resolved: resolving a bad
     // token can cost a round trip to the auth provider, and a flood of bad tokens fills this bucket.
@@ -1458,16 +1499,11 @@ async fn run_route(
         Some(resolved) => account_key(&resolved.profile.id),
     };
     let now = now_ms();
-    // R7858005: a token's own allowance, counted with its account's; neither is spent on a refusal.
-    if let Some(bot_key) = caller.as_ref().and_then(Caller::bot_key) {
-        for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
-            let wait = limiter.retry_after_ms(key, now);
-            if wait > 0 {
-                note_bot_refusal(app, caller.as_ref(), now);
-                return Err(refuse_rate_limited(app, path, key, now, wait));
-            }
-        }
-        app.bot_limiter.allow(&bot_key, now);
+    // R7858005: a token's own allowance, counted with its account's.
+    if let Some(resolved) = &caller
+        && let Some(bot_key) = resolved.bot_key()
+    {
+        count_bot_budgets(app, path, resolved, &bot_key, &key, now)?;
     }
     if !app.limiter.allow(&key, now) {
         // R192: the refusal says how long until the oldest counted request leaves the window.
@@ -1520,6 +1556,7 @@ async fn run_route(
         query: parse_query(parts.uri.query().unwrap_or(""))?,
         body: read_body(&parts.method, &parts.headers, body).await?,
         address,
+        network: ClientNetwork::of(&client),
         headers: parts.headers.clone(),
     };
     match req.caller.as_ref().map(|caller| caller.via.clone()) {
@@ -1535,7 +1572,34 @@ fn end_unheard(hold: Option<PresenceHold>) {
     }
 }
 
-/// R7860010: a token's refused request (its budget or a scope) counts in its hour.
+/// R7858005: a token's request or upgrade against its own budget, then its account's (`account`). The
+/// first spent refuses it with that one's wait, and a refusal spends neither. Otherwise the token's own is
+/// spent here and the account's by the caller. R9757000: the token's asks are recorded, refused ones too. A
+/// refusal by its own budget counts in its hour; one by its account's only when it asked past its own
+/// allowance.
+fn count_bot_budgets(
+    app: &App,
+    path: &str,
+    caller: &Caller,
+    bot_key: &str,
+    account: &str,
+    now: i64,
+) -> Result<(), ApiError> {
+    let past_allowance = !app.bot_asked.allow(bot_key, now);
+    for (limiter, key, own) in [(&app.bot_limiter, bot_key, true), (&app.limiter, account, false)] {
+        let wait = limiter.retry_after_ms(key, now);
+        if wait > 0 {
+            if own || past_allowance {
+                note_bot_refusal(app, Some(caller), now);
+            }
+            return Err(refuse_rate_limited(app, path, key, now, wait));
+        }
+    }
+    app.bot_limiter.allow(bot_key, now);
+    Ok(())
+}
+
+/// R7860010, R9757000: counts in a token's hour a refusal that is its own (a rate limit or a scope).
 fn note_bot_refusal(app: &App, caller: Option<&Caller>, now: i64) {
     if let Some(Caller {
         via: Via::Bot { token_id, .. },
@@ -1553,14 +1617,7 @@ pub(crate) fn count_bot_upgrade(app: &App, path: &str, caller: &Caller) -> Resul
     };
     let key = account_key(&caller.profile.id);
     let now = now_ms();
-    for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
-        let wait = limiter.retry_after_ms(key, now);
-        if wait > 0 {
-            note_bot_refusal(app, Some(caller), now);
-            return Err(refuse_rate_limited(app, path, key, now, wait));
-        }
-    }
-    app.bot_limiter.allow(&bot_key, now);
+    count_bot_budgets(app, path, caller, &bot_key, &key, now)?;
     app.limiter.allow(&key, now);
     Ok(())
 }
@@ -1648,6 +1705,7 @@ mod tests {
                 .collect(),
             body: json!({}),
             address: String::new(),
+            network: ClientNetwork::default(),
             headers: HeaderMap::new(),
         }
     }
@@ -1835,6 +1893,7 @@ mod tests {
             query: IndexMap::new(),
             body: json!({}),
             address: String::new(),
+            network: ClientNetwork::default(),
             headers: HeaderMap::new(),
         };
         let Err(refused) = caller_of(&req) else {

@@ -56,6 +56,13 @@ const NOTHING_TO_INDEX = [
   paths.assault,
   paths.puzzlesRush,
   paths.puzzlesBattle,
+  // robots.txt names none of these: anyone may read it, and the mode may be closed (R9262000).
+  paths.battlegrounds,
+  paths.battlegroundsHowTo,
+  paths.battlegroundsLeaderboard,
+  paths.battlegroundsStats,
+  paths.battlegroundsLobby(":id"),
+  paths.battlegroundsGame(":id"),
 ];
 
 /** Robots prefix rules: a `Disallow` value blocks every path that starts with it. */

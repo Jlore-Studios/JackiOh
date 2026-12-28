@@ -30,7 +30,7 @@ export const gameBannerTestid = {
   practice: "practice-resume-banner",
   /** In the practice banner: back into that game. */
   practiceResume: "practice-resume",
-  /** The live online game (`data-kind="match|series|duos"`), on the main and practice menus. */
+  /** The live online game (`data-kind="match|series|duos|battlegrounds"`), on the main and practice menus. */
   live: "live-game-banner",
   /** In the live banner: a link back to the board, or to the series screen between games. */
   rejoin: "live-game-rejoin",
@@ -54,7 +54,14 @@ export const gameBannerTestid = {
   queueFoundFormat: "queue-found-format",
 } as const;
 
-type BannerAction = { label: string; testId: string } & ({ href: string } | { onPress: () => void });
+type BannerAction = { label: string; testId: string } & (
+  | { href: string }
+  | {
+      onPress: () => void;
+      /** As `BannerSecondary`'s. */
+      busy?: boolean;
+    }
+);
 
 /** R5381000: a quieter answer before the way back (Abandon). */
 type BannerSecondary = {
@@ -109,7 +116,14 @@ export function GameBanner({ testId, title, children, action, secondary, data = 
           {t(action.label)}
         </a>
       ) : (
-        <button type="button" className="game-banner__action button-primary" data-testid={action.testId} onClick={action.onPress}>
+        <button
+          type="button"
+          className="game-banner__action button-primary"
+          data-testid={action.testId}
+          disabled={action.busy === true}
+          aria-busy={action.busy === true ? true : undefined}
+          onClick={action.onPress}
+        >
           {t(action.label)}
         </button>
       )}
@@ -130,6 +144,10 @@ const LIVE_WORDS: Readonly<Record<LiveGame["kind"], { title: string; body: strin
   duos: {
     title: "You're in a co-op game",
     body: "Your co-op game is still on. If you stay away from it for {seconds} seconds, the AI plays your seat until you come back.",
+  },
+  battlegrounds: {
+    title: "You're in a Battlegrounds game",
+    body: "Your game is still on. If you stay away from it for {seconds} seconds, a bot plays your seat until you come back.",
   },
 };
 

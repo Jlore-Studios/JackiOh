@@ -26,7 +26,8 @@
 // THE ENGINE LOADS ALONGSIDE (#778): the landing, sign-in, reset, code and legal screens never call its module, the
 // largest file the site serves, so EngineGate holds only the other screens. The Puzzles menus do not call it either:
 // they draw at once, the module loads beside them, and only a puzzle waits for it (R9337000, `LazyPuzzleBoard`). The boot starts its download on every route
-// at a low Fetch Priority (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` and
+// at a low Fetch Priority (#4714, `startWasmLoad`), so the route's own chunks come first, but on `/` only once the page has painted and gone idle or the
+// visitor shows intent (R9647000, `wasm/engineStart.ts`); `<Gated engine>` and
 // EngineGate ask for it and the screen's code as they mount (R2630001, R6058000), so a screen open to anyone never
 // waits behind the module; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
 //
@@ -52,7 +53,6 @@ import { startFirstRead } from "./daily/firstRead.ts";
 import { LoadFailed } from "./failed/LoadFailed.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
-import ConsentPrompt from "./auth/ConsentPrompt.tsx";
 import { shellTestid } from "./auth/testids.ts";
 import UsernamePrompt from "./auth/UsernamePrompt.tsx";
 import { botApiLive } from "./bots/api.ts";
@@ -66,7 +66,8 @@ import { t, useLocale } from "./i18n/i18n.ts";
 import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
-import { useQueued, useQueueFollow } from "./net/liveGame.ts";
+import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
+import { battlegroundsGameOf, useQueueFollow, useWaiting } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
@@ -84,6 +85,7 @@ import {
   screenOf,
   usePathname,
   watchIdOf,
+  isBattlegroundsPath,
   isPuzzlesPath,
   isLivePath,
 } from "./net/navigate.ts";
@@ -107,10 +109,8 @@ import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { NoTranslate } from "./shell/NoTranslate.tsx";
 import { HomeLink, Loading, ShellPanel, SignOutButton } from "./shell/Loading.tsx";
-import { loadSceneData } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
-import { loadFlavourAfter } from "./cards/flavour.ts";
-import { startWasmLoad, whenWasmLoaded } from "./wasm/index.ts";
+import { startEngineAtBoot } from "./wasm/engineStart.ts";
 import { engineLoaded, startEngineLoad } from "./wasm/loadGate.ts";
 
 import "./index.css";
@@ -123,6 +123,7 @@ const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;
 const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
 const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
+const BattlegroundsRoutes = routeChunks.battlegrounds.Screen;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -170,6 +171,8 @@ export type { LoadingProps } from "./shell/Loading.tsx";
 const importNotFound = () => import("./notfound/NotFoundPlay.tsx");
 const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.GlitchPath }))).Screen;
 const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
+// #9647: few accounts owe the terms (R757000), so the screen that asks rides its own chunk, as the 404's game does.
+const ConsentPrompt = routeChunk(() => import("./auth/ConsentPrompt.tsx")).Screen;
 
 /** A path the client serves nothing at: shown, never followed. #3119, R3119000: the path glitches and settles, a lost card says its line, three cards turn into ways out. */
 function NotFound({ path }: { path: string }): ReactElement {
@@ -426,9 +429,10 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
     );
   }
   // R1435: an active account owes the username prompt until it picks or skips, and meets it before any gated screen; a server that sends no
-  // `username` owes none. Never while in a match or a Conquest series: a reload mid-game opens the board on a new page, and the prompt waits.
+  // `username` owes none. Never while in a match, a Conquest series or a Battlegrounds game: a reload mid-game opens the board on a new page, and the prompt waits.
   const profileId = account.me.profile.id;
-  const playing = account.me.currentMatchId !== null || (account.me.currentSeriesId ?? null) !== null;
+  const playing =
+    account.me.currentMatchId !== null || (account.me.currentSeriesId ?? null) !== null || battlegroundsGameOf(account.me) !== null;
   // R757000, R757001: an account owing the age check or agreement to the terms meets the consent screen first, a pending one before the code
   // screen, whose redemption the server refuses until it is answered.
   const consentOwed = account.me.ageCheckOwed === true || account.me.termsOwed === true;
@@ -484,14 +488,14 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
-/** `writeHead` on every move and language switch. */
+/** `writeHead` on every move and language switch, and once the server says whether Battlegrounds is open (R9262000). */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
+  const open = useBattlegroundsOpen();
   useEffect(() => {
     writeHead(path);
-  }, [path, locale]);
+  }, [path, locale, open]);
 }
-
 
 export function App(): ReactElement {
   // The tree redraws in the new language on a switch (#711) without remounting, so a match keeps its socket.
@@ -513,7 +517,7 @@ export function App(): ReactElement {
   usePresenceHeartbeat(signedIn);
   // R9562000: the phone stays lit while this tab waits in a queue, on whatever screen. Here and not in the
   // shell, which no board path mounts; signed out, a queue still remembered is nobody's.
-  const queued = useQueued();
+  const queued = useWaiting();
   useScreenAwake(signedIn && queued !== null);
   // R2116000: see SCREEN CODE ON INTENT above.
   useEffect(() => watchRouteIntent(document), []);
@@ -802,6 +806,10 @@ export function App(): ReactElement {
       );
     }
 
+    if (isBattlegroundsPath(path)) {
+      return <BattlegroundsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
+    }
+
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;
       return (
@@ -874,7 +882,7 @@ export function App(): ReactElement {
 }
 
 /**
- * `index.html` loads this module as its only script, so the mount is a module side effect. The engine is WebAssembly (docs/v0.3.0/SURFACE.md §10.3).
+ * `index.html` loads this module as its only module script, so the mount is a module side effect. The engine is WebAssembly (docs/v0.3.0/SURFACE.md §10.3).
  * `MODE` is `"test"` only under vitest, which imports the module to reach `App`: a second React root would duplicate every `/api/auth/me` round trip.
  */
 if (import.meta.env.MODE !== "test") {
@@ -900,10 +908,8 @@ if (import.meta.env.MODE !== "test") {
   // #778: see THE ENGINE LOADS ALONGSIDE above. #4222: the scene tables start beside it, so the first cards wait on both in `EngineGate` and
   // `useEngineReady`, never on the entry chunk's bytes. #4435: the flavour sidecar starts once it is in (#6128), best-effort, as the Chinese card
   // tables do (#4180): no screen waits on it, and a failed load shows no flavour. #4714: the module's download asks for a low priority, and the
-  // cosmetic offers start with the scene tables (`loadSceneData`).
-  startWasmLoad();
-  void loadSceneData().catch(() => undefined);
-  loadFlavourAfter(whenWasmLoaded);
+  // cosmetic offers start with the scene tables (`loadSceneData`). R9647000: on `/` they wait for paint and idle, or intent.
+  startEngineAtBoot(localeReady);
   void localeReady.then(() => {
     createRoot(host).render(
       <StrictMode>

@@ -1128,13 +1128,17 @@ fn patch_line(version: &str) -> &str {
 /// every patch of the newest's line then the `PUBLIC_STATS_PATCHES_LINE_BEFORE` newest of the line before,
 /// or the `PUBLIC_STATS_PATCHES_NEWEST` newest.
 pub fn public_patch_count(patches: &[PatchWindow]) -> usize {
-    fn line(window: &PatchWindow) -> Option<&str> {
-        window.versions.first().map(|version| patch_line(version))
-    }
+    let newest = |window: &PatchWindow| window.versions.first().cloned().unwrap_or_default();
+    let versions: Vec<String> = patches.iter().map(newest).collect();
+    public_count(&versions.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+/// `public_patch_count` of patches by version.
+pub(crate) fn public_count(patches: &[&str]) -> usize {
     let run = |from: usize| match patches.get(from) {
         Some(first) => patches[from..]
             .iter()
-            .take_while(|window| line(window) == line(first))
+            .take_while(|patch| patch_line(patch) == patch_line(first))
             .count(),
         None => 0,
     };
@@ -3817,7 +3821,7 @@ pub async fn get_loading(app: &Arc<App>, _req: Req) -> ApiResult {
 
 /// POST /api/dev/stats-refresh (R5274000): `/stats`' Fetch live, for a dev account (anyone else gets 403).
 /// Drops the answers kept in the database (R5364000) and lets go of the card statistics the server keeps
-/// (`KeptReports::let_go`), so the next reads wait for figures loaded now, and answers what the load is
+/// (`KeptReports::let_go`), and Battlegrounds' (R9259003), so the next reads wait for figures loaded now, and answers what the load is
 /// doing, as `GET /api/stats/loading` does.
 pub async fn post_refresh(app: &Arc<App>, req: Req) -> ApiResult {
     dev_caller(app, &req)?;
@@ -3826,6 +3830,7 @@ pub async fn post_refresh(app: &Arc<App>, req: Req) -> ApiResult {
     tx.stats_answers_clear().await?;
     tx.commit().await?;
     app.card_stats.let_go();
+    crate::battlegrounds::registry::registry(app).stats.let_go().await;
     tracing::info!(event = "stats.let_go");
     ok_of(&app.card_stats.loading(now_ms()))
 }
@@ -4265,6 +4270,7 @@ mod tests {
                 .collect(),
             body: Value::Null,
             address: String::new(),
+            network: Default::default(),
             headers: axum::http::HeaderMap::new(),
         }
     }

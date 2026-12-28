@@ -2,23 +2,23 @@
 //! catalog, the tier checks on hand-built candidates, its seeds, and the solver's end states and long lines.
 
 use super::generate::{
-    Card, Profile, Spent, card_of, check, deal, deal_win, deals_on, past, profile, set_goal, slack,
-    submit_alone,
+    Card, EASY, MEDIUM, Profile, Spent, card_of, check, deal, deals_on, past, set_goal, slack, submit_alone,
 };
-use super::solve::solve_chain;
+use super::lab::answer_of;
+use super::plain::acts_where_it_stands;
+use super::rate::rate_lab;
 use super::*;
 use crate::config::{
-    EASY_GOAL_SLACK, EASY_SOLUTION_CARDS, EXTREME_CHAIN_LINKS, EXTREME_NEAR_MISSES, EXTREME_SEARCH_NODES,
-    EXTREME_SOLUTION_ACTIONS, GENERATOR_MAX_CANDIDATES, GENERATOR_MAX_NODES, GENERATOR_MIN_ACCEPT_RATE,
-    GENERATOR_SEARCH_NODES, HARD_MAX_NODES, HARD_NEAR_MISSES, HARD_SEARCH_NODES, PUZZLE_BAND_HARD,
-    PUZZLE_CHAIN_TRIES, PUZZLE_CHAIN_UNITS, PUZZLE_GENERATOR_VERSION, PUZZLE_LOG_MAX_ACTIONS,
-    PUZZLE_MANA_MAX, SOLVER_NODES_EASY, SOLVER_NODES_MEDIUM, SOLVER_SOLUTION_CAP,
+    EASY_GOAL_SLACK, EASY_LAB, EASY_SOLUTION_CARDS, EXTREME_LAB, GENERATOR_MAX_CANDIDATES,
+    GENERATOR_MAX_NODES, GENERATOR_MIN_ACCEPT_RATE, GENERATOR_SEARCH_NODES, HARD_LAB, LabProfile, MEDIUM_LAB,
+    PUZZLE_BAND_HARD, PUZZLE_GENERATOR_VERSION, PUZZLE_LAB_CARDS, PUZZLE_LOG_MAX_ACTIONS, PUZZLE_MANA_MAX,
+    SOLVER_NODES_EASY, SOLVER_NODES_MEDIUM, SOLVER_SOLUTION_CAP,
 };
-use jackioh_engine::catalog::{RULE_MADE_DEF_IDS, catalog_version, registered_catalog};
+use jackioh_engine::catalog::{RULE_MADE_DEF_IDS, catalog_version, find_def, registered_catalog};
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::position::FieldSetup;
 use jackioh_engine::rng::Rng;
-use jackioh_engine::wire::{ActionBody, SetName};
+use jackioh_engine::wire::{ActionBody, CardType, SetName};
 use serde_json::json;
 
 /// Core #8, Mr. Vanilla: a 1-cost 4/4 with no text.
@@ -32,8 +32,6 @@ const CRACKLE: &str = "vainglorious-206";
 /// Core #89, Corpse Eater: Rush, and "After this attacks a Unit, it may attack again".
 const CORPSE_EATER: &str = "core-089";
 
-/// Stinkyscape++ #39, Coda Aeterna: a 10/10 that wins on its death once its side holds nothing else.
-const CODA_AETERNA: &str = "stinkyscapeplusplus-039";
 /// Classic #73, Nurse Cleaver: Rush, Cleave, Lifesteal.
 const NURSE_CLEAVER: &str = "classic-073";
 
@@ -41,39 +39,43 @@ const NURSE_CLEAVER: &str = "classic-073";
 /// keep the log of plays and deaths (R4589000).
 const ASSAULTER: &str = "infiniteassault-003";
 
-/// R8354000: each goal family's fixed Easy seed, each kept within a few candidates.
-const EASY_SEEDS: [(GoalFamily, &str); 6] = [
-    (GoalFamily::Lethal, "p5"),
-    (GoalFamily::Mirror, "p3"),
-    (GoalFamily::ClearBoard, "p4"),
-    (GoalFamily::Survive, "p4"),
-    (GoalFamily::ReachHealth, "p6"),
+/// R8354000: each goal family's fixed Easy seed, each kept soon.
+const EASY_SEEDS: [(GoalFamily, &str); 7] = [
+    (GoalFamily::Lethal, "p0"),
+    (GoalFamily::Mirror, "q2"),
+    (GoalFamily::ClearBoard, "p0"),
+    (GoalFamily::ClearAll, "p0"),
+    (GoalFamily::Survive, "q1"),
+    (GoalFamily::ReachHealth, "q1"),
     (GoalFamily::Win, "p2"),
 ];
 
-const MEDIUM_SEEDS: [(GoalFamily, &str); 5] = [
-    (GoalFamily::Lethal, "s3"),
-    (GoalFamily::Mirror, "s2"),
-    (GoalFamily::ClearBoard, "s0"),
-    (GoalFamily::Survive, "s8"),
+const MEDIUM_SEEDS: [(GoalFamily, &str); 6] = [
+    (GoalFamily::Lethal, "s5"),
+    (GoalFamily::Mirror, "s3"),
+    (GoalFamily::ClearBoard, "s4"),
+    (GoalFamily::ClearAll, "s2"),
+    (GoalFamily::Survive, "s0"),
     (GoalFamily::ReachHealth, "s4"),
 ];
 
-const HARD_SEEDS: [(GoalFamily, &str); 2] = [(GoalFamily::Lethal, "c3"), (GoalFamily::ClearBoard, "c1000")];
+const HARD_SEEDS: [(GoalFamily, &str); 3] = [
+    (GoalFamily::Lethal, "h1"),
+    (GoalFamily::ClearBoard, "h4"),
+    (GoalFamily::ClearAll, "h3"),
+];
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x6b00_854a_f652_fcd2;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0x6598_3cac_7c72_978d;
-/// R9269000, R9269001: Hard's.
-const HARD_SWEEP_GOLDEN: u64 = 0x5da1_7520_17f0_f7aa;
+const EASY_SWEEP_GOLDEN: u64 = 0x705e_b998_fb02_2a91;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0x6504_5759_e5c5_e05a;
+const HARD_SWEEP_GOLDEN: u64 = 0x8781_1d59_8342_b0ce;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
 /// and re-record the golden.
 const PINNED: &str = "v0.8.9e";
-/// R8365000: an Extreme seed whose first candidate is kept, on the carried version it is, as few are.
-const EXTREME_SEED: (&str, &str) = ("b4", "v0.9.5");
+const EXTREME_SEED: &str = "x0";
 
 /// R8354000: the daily sweep's seeds, each tried for every tier's goal families: about five minutes of the leg.
 const DAILY_SWEEP_SEEDS: [&str; 2] = ["d0", "d1"];
@@ -84,20 +86,13 @@ fn generated(tier: Tier, family: GoalFamily, seed: &str) -> Generated {
         .unwrap_or_else(|refused| panic!("{seed} {tier:?} {}: {refused:?}", family.name()))
 }
 
-fn families(tier: Tier) -> impl Iterator<Item = GoalFamily> {
-    let all: &[GoalFamily] = if tier == Tier::Hard {
-        &GoalFamily::CHAIN
-    } else {
-        &GoalFamily::ALL
-    };
-    all.iter().copied()
-}
-
-fn search_nodes(tier: Tier) -> u64 {
+/// The lab's profile of `tier`.
+fn lab_of(tier: Tier) -> &'static LabProfile {
     match tier {
-        Tier::Easy | Tier::Medium => GENERATOR_SEARCH_NODES,
-        Tier::Hard => HARD_SEARCH_NODES,
-        Tier::HallOfFame => EXTREME_SEARCH_NODES,
+        Tier::Easy => &EASY_LAB,
+        Tier::Medium => &MEDIUM_LAB,
+        Tier::Hard => &HARD_LAB,
+        Tier::HallOfFame => &EXTREME_LAB,
     }
 }
 
@@ -113,8 +108,7 @@ fn fold(mut hash: u64, text: &str) -> u64 {
     hash
 }
 
-/// R8354000: a kept puzzle's every promise: its inputs, its rating, its stored line judged, and its tier's
-/// checks passed on its own report, generated on `version`.
+/// R8354000: a kept puzzle's every promise: its inputs, its stored line judged and its proof, generated on `version`.
 fn assert_judged(generated: &Generated, family: GoalFamily, version: &str) {
     let puzzle = &generated.puzzle;
     assert_eq!(GoalFamily::of(puzzle.goal), family);
@@ -122,49 +116,96 @@ fn assert_judged(generated: &Generated, family: GoalFamily, version: &str) {
     assert_eq!(puzzle.catalog_version, version);
     let (low, high) = band(puzzle.tier);
     assert!(low <= puzzle.rating && puzzle.rating <= high, "{}", puzzle.rating);
-    assert_eq!(puzzle.rating, rate(&generated.features, puzzle.tier));
     let solution = puzzle.solution.as_ref().expect("a stored solution");
     let verdict = judge(puzzle, &solution.log);
     assert!(verdict.solved, "{verdict:?}");
     assert_eq!(verdict.final_hash.as_deref(), Some(solution.final_hash.as_str()));
-    assert!(generated.report.finished, "{:?}", generated.report);
-    let goal = generated.report.goal.as_ref().expect("a goal report");
-    assert!(!goal.solutions.is_empty() && !goal.drew_rng, "{goal:?}");
-    let checked = on(version, || {
-        check(puzzle.tier, &puzzle.position, puzzle.goal, &generated.report)
-    })
-    .unwrap_or_else(|failed| panic!("{failed:?}"));
-    assert_eq!(checked.line, solution.log);
-    assert_eq!(
-        checked.features.solution_actions,
-        generated.features.solution_actions
-    );
-    assert!(
-        generated.report.nodes_used <= search_nodes(puzzle.tier),
-        "{:?}",
-        generated.report
-    );
+    on(version, || assert_no_idle_text(puzzle));
+    match &generated.proof {
+        Proof::Solver { report, features } => {
+            assert_eq!(puzzle.rating, rate(features, puzzle.tier));
+            assert!(report.finished, "{report:?}");
+            let goal = report.goal.as_ref().expect("a goal report");
+            assert!(!goal.solutions.is_empty() && !goal.drew_rng, "{goal:?}");
+            let profile = if puzzle.tier == Tier::Easy { &EASY } else { &MEDIUM };
+            let checked = on(version, || check(profile, &puzzle.position, puzzle.goal, report))
+                .unwrap_or_else(|failed| panic!("{failed:?}"));
+            assert_eq!(checked.line, solution.log);
+            assert_eq!(checked.features.solution_actions, features.solution_actions);
+            assert!(report.nodes_used <= GENERATOR_SEARCH_NODES, "{report:?}");
+        }
+        Proof::Lab { answer } => {
+            let lab = lab_of(puzzle.tier);
+            let again = on(version, || {
+                answer_of(&puzzle.position, puzzle.goal, lab.size.proof)
+            });
+            assert_eq!(again, Some(*answer), "{}", puzzle.id);
+            let target = if family == GoalFamily::ClearAll {
+                &lab.clear_all
+            } else {
+                &lab.target
+            };
+            assert_eq!(puzzle.rating, rate_lab(answer, target, puzzle.tier));
+            assert!(answer.moves as usize >= target.moves, "{answer:?}");
+            assert!(answer.quiet as usize >= target.quiet, "{answer:?}");
+            assert!(answer.rarity >= target.rarity, "{answer:?}");
+            assert!(answer.links as usize >= target.links, "{answer:?}");
+            let made = solution
+                .log
+                .iter()
+                .filter(|action| action.body != ActionBody::EndTurn);
+            assert_eq!(
+                made.count(),
+                answer.moves as usize,
+                "the stored line is a shortest one"
+            );
+        }
+    }
+}
+
+/// R9689004: no Unit on the board has text that never does anything there, and no Trap is dealt.
+fn assert_no_idle_text(puzzle: &Puzzle) {
+    // Mirror's enemy row is the solver's own, cards played from the hand among it.
+    let sides = [
+        Some(&puzzle.position.p1),
+        (puzzle.goal != Goal::Mirror).then_some(&puzzle.position.p2),
+    ];
+    for entry in sides
+        .into_iter()
+        .flatten()
+        .flat_map(|side| side.field.iter().flatten())
+    {
+        let id = match entry {
+            FieldSetup::Name(id) => id.as_str(),
+            FieldSetup::Entry(entry) => entry.card.def.as_deref().expect("a card"),
+        };
+        let def = find_def(None, id).expect("a catalog card");
+        assert!(
+            acts_where_it_stands(def),
+            "{}: {} reads {:?}",
+            puzzle.id,
+            def.name,
+            def.base.text
+        );
+    }
 }
 
 /// R8445003: a seed's last candidate may run its searches past the cap, no more: its goal's number measured, or
-/// the plan's bettered, then its goal's; a chain board's whole turn, then each line made a puzzle.
-fn most_nodes(tier: Tier) -> u64 {
-    match tier {
-        Tier::Easy | Tier::Medium => GENERATOR_MAX_NODES + 2 * GENERATOR_SEARCH_NODES,
-        Tier::Hard | Tier::HallOfFame => HARD_MAX_NODES + (1 + PUZZLE_CHAIN_TRIES as u64) * HARD_SEARCH_NODES,
+/// the plan's bettered, then its goal's; or a lab board's changes.
+fn most_nodes(tier: Tier, family: GoalFamily) -> u64 {
+    if GoalFamily::LAB.contains(&family) {
+        2 * lab_of(tier).positions as u64
+    } else {
+        GENERATOR_MAX_NODES + 2 * GENERATOR_SEARCH_NODES
     }
 }
 
 #[test]
 fn r8445003_a_seed_stops_at_either_cap() {
-    assert!(deals_on(0, 0, GENERATOR_MAX_NODES));
-    assert!(deals_on(
-        GENERATOR_MAX_CANDIDATES - 1,
-        GENERATOR_MAX_NODES - 1,
-        GENERATOR_MAX_NODES
-    ));
-    assert!(!deals_on(GENERATOR_MAX_CANDIDATES, 0, GENERATOR_MAX_NODES));
-    assert!(!deals_on(0, GENERATOR_MAX_NODES, GENERATOR_MAX_NODES));
+    assert!(deals_on(0, 0));
+    assert!(deals_on(GENERATOR_MAX_CANDIDATES - 1, GENERATOR_MAX_NODES - 1));
+    assert!(!deals_on(GENERATOR_MAX_CANDIDATES, 0));
+    assert!(!deals_on(0, GENERATOR_MAX_NODES));
 }
 
 #[test]
@@ -178,53 +219,33 @@ fn r8354000_r8354001_r8354003_each_easy_goal_generates_a_judged_puzzle_and_the_s
             hash,
             &serde_json::to_string(&generated.puzzle).expect("serializes"),
         );
-        if family != GoalFamily::Lethal {
-            continue;
+        // R8354001: the health asked for is the most any line reaches less Easy's slack at most, so past the slack
+        // no line reaches it.
+        if let Goal::ReachHealth { n } = generated.puzzle.goal {
+            let mut out_of_reach = generated.puzzle.clone();
+            out_of_reach.goal = Goal::ReachHealth {
+                n: n + EASY_GOAL_SLACK + 1,
+            };
+            let report = solve_puzzle(&out_of_reach, SOLVER_NODES_EASY).expect("the position builds");
+            assert!(report.finished, "{report:?}");
+            assert!(
+                report.goal.as_ref().is_some_and(|goal| goal.solutions.is_empty()),
+                "a line heals past the optimum: {report:?}"
+            );
         }
-        // R8354001: the enemy's health is the most any line deals less Easy's slack at most, so past the
-        // slack no line is lethal.
-        let puzzle = &generated.puzzle;
-        let health = puzzle
-            .position
-            .p2
-            .health
-            .expect("the goal set the enemy's health");
-        let mut out_of_reach = puzzle.clone();
-        out_of_reach.position.p2.health = Some(health + EASY_GOAL_SLACK + 1);
-        let report = solve_puzzle(&out_of_reach, SOLVER_NODES_EASY).expect("the position builds");
-        assert!(report.finished, "{report:?}");
-        assert!(
-            report.goal.as_ref().is_some_and(|goal| goal.solutions.is_empty()),
-            "a line deals more than the optimum: {report:?}"
-        );
     }
     assert_eq!(hash, EASY_SWEEP_GOLDEN, "re-record: {hash:#x}");
 }
 
-/// R8354000, R8354003, R8445002: a Medium or Hard goal's fixed seed makes a puzzle `judge` solves with its stored
-/// line, with one winning end state from a finished search, whose number no line betters.
-fn assert_tight_sweep(tier: Tier, seeds: &[(GoalFamily, &str)], golden: u64) {
+/// R8354000, R8354003: each goal's fixed seed makes a puzzle that keeps its promises, and together they are pinned.
+fn assert_sweep(tier: Tier, seeds: &[(GoalFamily, &str)], golden: u64) {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for &(family, seed) in seeds {
         let generated = generated(tier, family, seed);
         assert_eq!(generated.puzzle.tier, tier);
         assert_judged(&generated, family, PINNED);
-        if tier == Tier::Hard {
-            assert_deadly(&generated);
-        }
-        let goal = generated.report.goal.as_ref().expect("a goal report");
-        assert_eq!((goal.solutions.len(), goal.more), (1, false), "{goal:?}");
-        // R9269000: a chain's number is its answer's own.
-        let tight = tier == Tier::Medium;
-        if let Some((goal, position)) =
-            past(generated.puzzle.goal, &generated.puzzle.position).filter(|_| tight)
-        {
-            let report = on(PINNED, || {
-                solve_bounded(&position, goal, PuzzlePolicy::V1, 0, search_nodes(tier))
-            })
-            .expect("the position builds");
-            assert!(report.finished && !report.outnumbered, "{report:?}");
-            assert!(report.goal.is_some_and(|goal| goal.solutions.is_empty()));
+        if let Proof::Solver { report, .. } = &generated.proof {
+            assert_tight(&generated.puzzle, report);
         }
         hash = fold(
             hash,
@@ -234,21 +255,35 @@ fn assert_tight_sweep(tier: Tier, seeds: &[(GoalFamily, &str)], golden: u64) {
     assert_eq!(hash, golden, "re-record {tier:?}: {hash:#x}");
 }
 
-#[test]
-fn r8354000_r8445002_each_medium_goal_generates_a_judged_puzzle_and_the_sweep_is_pinned() {
-    assert_tight_sweep(Tier::Medium, &MEDIUM_SEEDS, MEDIUM_SWEEP_GOLDEN);
+/// R8445002: one winning end state from a finished search, whose number no line betters.
+fn assert_tight(puzzle: &Puzzle, report: &SolveReport) {
+    let goal = report.goal.as_ref().expect("a goal report");
+    assert_eq!((goal.solutions.len(), goal.more), (1, false), "{goal:?}");
+    if let Some((goal, position)) = past(puzzle.goal, &puzzle.position) {
+        let report = on(PINNED, || {
+            solve_bounded(&position, goal, PuzzlePolicy::V1, 0, GENERATOR_SEARCH_NODES)
+        })
+        .expect("the position builds");
+        assert!(report.finished && !report.outnumbered, "{report:?}");
+        assert!(report.goal.is_some_and(|goal| goal.solutions.is_empty()));
+    }
 }
 
 #[test]
-fn r8354000_r9269000_each_hard_goal_generates_a_deadly_puzzle_and_the_sweep_is_pinned() {
-    assert_tight_sweep(Tier::Hard, &HARD_SEEDS, HARD_SWEEP_GOLDEN);
+fn r8354000_r8445002_r9689000_each_medium_goal_generates_a_judged_puzzle_and_the_sweep_is_pinned() {
+    assert_sweep(Tier::Medium, &MEDIUM_SEEDS, MEDIUM_SWEEP_GOLDEN);
+}
+
+#[test]
+fn r8354000_r9689000_r9689001_each_hard_goal_generates_a_long_puzzle_and_the_sweep_is_pinned() {
+    assert_sweep(Tier::Hard, &HARD_SEEDS, HARD_SWEEP_GOLDEN);
 }
 
 #[test]
 fn r8354000_generation_is_deterministic_and_round_trips() {
-    let first = generated(Tier::Easy, GoalFamily::Mirror, "p3");
+    let first = generated(Tier::Easy, GoalFamily::Win, "p2");
     assert_eq!(
-        generated(Tier::Easy, GoalFamily::Mirror, "p3"),
+        generated(Tier::Easy, GoalFamily::Win, "p2"),
         first,
         "the same inputs generate the same puzzle"
     );
@@ -286,10 +321,10 @@ fn lethal(seed: &str, p1: serde_json::Value, health: i32) -> Puzzle {
     }
 }
 
-/// The checks `tier` fails on `puzzle` solved at `budget`, none when it passes.
-fn failed(tier: Tier, puzzle: &Puzzle, budget: u64) -> Vec<&'static str> {
+/// The checks of `profile` that `puzzle` solved at `budget` fails, none when it passes.
+fn failed(profile: &Profile, puzzle: &Puzzle, budget: u64) -> Vec<&'static str> {
     let report = solve_puzzle(puzzle, budget).expect("the position builds");
-    check(tier, &puzzle.position, puzzle.goal, &report)
+    check(profile, &puzzle.position, puzzle.goal, &report)
         .err()
         .unwrap_or_default()
 }
@@ -299,9 +334,6 @@ const RNG: &str = "a winning line draws from the Rng";
 const ORDER: &str = "the line's order share is over its tier's cap";
 const FEW_CARDS: &str = "the line uses too few of the solution's cards";
 const SUBMIT: &str = "Submit alone reaches the goal";
-const FEW_ACTIONS: &str = "the line takes too few actions";
-const FEW_LINKS: &str = "the line sets off too few links";
-const FEW_MISSES: &str = "too few lines miss by a little";
 const UNFINISHED: &str = "the search did not finish";
 
 /// R8354000: Medium's checks, each failing and passing on a candidate small enough to solve per pull request.
@@ -314,24 +346,23 @@ fn r8354000_the_medium_checks_on_hand_built_candidates() {
         20,
     );
     assert_eq!(
-        failed(Tier::Medium, &five, SOLVER_NODES_MEDIUM),
+        failed(&MEDIUM, &five, SOLVER_NODES_MEDIUM),
         vec![ORDER, FEW_CARDS]
     );
-    assert_eq!(failed(Tier::Easy, &five, SOLVER_NODES_EASY), Vec::<&str>::new());
-    assert!(failed(Tier::Easy, &five, 1).contains(&UNFINISHED));
+    assert_eq!(failed(&EASY, &five, SOLVER_NODES_EASY), Vec::<&str>::new());
+    assert!(failed(&EASY, &five, 1).contains(&UNFINISHED));
     // Either spell is lethal alone: two winning end states, each leaving the other spell in hand.
     let either = lethal(
         "medium-either",
         json!({ "hand": [FIREBALL, PYRO_BLAST], "mana": 3 }),
         4,
     );
-    assert!(failed(Tier::Medium, &either, SOLVER_NODES_MEDIUM).contains(&MORE));
-    assert!(!failed(Tier::Easy, &either, SOLVER_NODES_EASY).contains(&MORE));
+    assert!(failed(&MEDIUM, &either, SOLVER_NODES_MEDIUM).contains(&MORE));
+    assert!(!failed(&EASY, &either, SOLVER_NODES_EASY).contains(&MORE));
     // Every roll of Crackle kills a 2-health hero, so the winning line draws from the Rng.
     let rolled = lethal("medium-rolled", json!({ "hand": [CRACKLE], "mana": 1 }), 2);
-    let medium = failed(Tier::Medium, &rolled, SOLVER_NODES_MEDIUM);
+    let medium = failed(&MEDIUM, &rolled, SOLVER_NODES_MEDIUM);
     assert!(medium.contains(&RNG) && !medium.contains(&MORE), "{medium:?}");
-    assert!(failed(Tier::Hard, &rolled, SOLVER_NODES_MEDIUM).contains(&RNG));
 }
 
 /// R8367002: a goal the position already meets is no puzzle, though a line of moves meets it as well.
@@ -342,11 +373,11 @@ fn r8367002_a_goal_submit_alone_reaches_is_dropped() {
         json!({ "field": [VANILLA, VANILLA, VANILLA], "health": 20 }),
         12,
     );
-    assert!(!failed(Tier::Easy, &puzzle, SOLVER_NODES_EASY).contains(&SUBMIT));
+    assert!(!failed(&EASY, &puzzle, SOLVER_NODES_EASY).contains(&SUBMIT));
     puzzle.goal = Goal::ReachHealth { n: 20 };
-    for tier in [Tier::Easy, Tier::Medium, Tier::Hard] {
-        let failed = failed(tier, &puzzle, SOLVER_NODES_EASY);
-        assert!(failed.contains(&SUBMIT), "{tier:?}: {failed:?}");
+    for profile in [&EASY, &MEDIUM] {
+        let failed = failed(profile, &puzzle, SOLVER_NODES_EASY);
+        assert!(failed.contains(&SUBMIT), "{failed:?}");
     }
     puzzle.goal = Goal::ReachHealth { n: 21 };
     assert_eq!(
@@ -354,27 +385,6 @@ fn r8367002_a_goal_submit_alone_reaches_is_dropped() {
         Ok(false),
         "one more is out of its reach"
     );
-}
-
-#[test]
-fn r9269000_the_hard_checks_on_hand_built_candidates() {
-    let plain = lethal("hard-plain", json!({ "field": [VANILLA, VANILLA] }), 8);
-    let hard = failed(Tier::Hard, &plain, SOLVER_NODES_MEDIUM);
-    for missing in [FEW_ACTIONS, FEW_LINKS, FEW_MISSES] {
-        assert!(hard.contains(&missing), "{hard:?}");
-    }
-}
-
-/// R9269000: a tier asks for its number of near misses, no more: one fewer fails and that many pass.
-#[test]
-fn r9269000_exactly_the_tiers_near_misses_pass() {
-    let plain = lethal("near-misses", json!({ "field": [VANILLA, VANILLA] }), 8);
-    let mut report = solve_puzzle(&plain, SOLVER_NODES_MEDIUM).expect("the position builds");
-    for (near_misses, fails) in [(HARD_NEAR_MISSES - 1, true), (HARD_NEAR_MISSES, false)] {
-        report.goal.as_mut().expect("a goal report").near_misses = near_misses;
-        let failed = check(Tier::Hard, &plain.position, plain.goal, &report).expect_err("no chain");
-        assert_eq!(failed.contains(&FEW_MISSES), fails, "{near_misses}: {failed:?}");
-    }
 }
 
 /// `id` as the dealer reads it, at `cost`.
@@ -397,13 +407,7 @@ fn r8354000_an_easy_deal_never_costs_more_than_the_mana_cap() {
     let mut most = 0;
     for at in 0..DEAL_TRIES {
         let mut rng = Rng::new(&format!("easy-mana-{at}"), 0);
-        let Ok(dealt) = deal(
-            &pool,
-            profile(Tier::Easy),
-            GoalFamily::Lethal,
-            &mut rng,
-            "easy-mana",
-        ) else {
+        let Ok(dealt) = deal(&pool, &EASY, GoalFamily::Mirror, &mut rng, "easy-mana") else {
             continue;
         };
         let side = &dealt.position.p1;
@@ -430,11 +434,11 @@ fn r8354000_the_field_percent_places_the_units_the_mana_pays_for() {
     for (field_percent, fields) in [(0, false), (PERCENT, true)] {
         let tier = Profile {
             field_percent,
-            ..profile(Tier::Easy)
+            ..EASY
         };
         for at in 0..DEAL_TRIES {
             let mut rng = Rng::new(&format!("field-percent-{at}"), 0);
-            let dealt = deal(&pool, tier, GoalFamily::Lethal, &mut rng, "field-percent").expect("a deal");
+            let dealt = deal(&pool, &tier, GoalFamily::Mirror, &mut rng, "field-percent").expect("a deal");
             let side = &dealt.position.p1;
             let hand = side.hand.as_ref().map_or(0, Vec::len) - dealt.distractors as usize;
             let field = side.field.as_ref().map_or(0, Vec::len);
@@ -447,36 +451,9 @@ fn r8354000_the_field_percent_places_the_units_the_mana_pays_for() {
     }
 }
 
-/// R8354000: Win's spells are all cast, so together they cost at most the mana cap: two at 4 are dealt, and one at 8
-/// never beside another.
-#[test]
-fn r8354000_a_win_deals_spells_share_the_mana_cap() {
-    let cards = [
-        priced(CODA_AETERNA, 5),
-        priced(FIREBALL, 4),
-        priced(PYRO_BLAST, 8),
-    ];
-    let fair: Vec<&Card> = cards.iter().collect();
-    let (mut dealt, mut dropped) = (0, 0);
-    for at in 0..DEAL_TRIES {
-        let mut rng = Rng::new(&format!("win-mana-{at}"), 0);
-        match deal_win(&fair, profile(Tier::Easy), &mut rng, "win-mana") {
-            Ok(made) => {
-                assert_eq!(made.position.p1.mana, Some(8));
-                dealt += 1;
-            }
-            Err(why) => {
-                assert_eq!(why, "no spell fits the solution");
-                dropped += 1;
-            }
-        }
-    }
-    assert!(dealt > 0 && dropped > 0, "{dealt} dealt, {dropped} dropped");
-}
-
-/// R8354001: over seeds that roll each slack, the goal's number is the optimum less the slack: `most` the enemy
-/// loses, `most` more the solver's hero is healed, and one more than the `least` the enemy's turn takes from it. A
-/// best line one point over nothing is a goal, and one of nothing is none.
+/// R8354001: over seeds that roll each slack, the goal's number is the optimum less the slack: `most` more the
+/// solver's hero is healed, and one more than the `most` the enemy's turn takes from it. A best line one point over
+/// nothing is a goal, and one of nothing is none.
 #[test]
 fn r8354001_each_goals_number_is_the_optimum_less_its_slack() {
     jackioh_cards::register_all();
@@ -497,10 +474,7 @@ fn r8354001_each_goals_number_is_the_optimum_less_its_slack() {
         let slack = slack(&mut Rng::new(&stream, 0));
         slacks.insert(slack);
         let goal = |family: GoalFamily, own: serde_json::Value, enemy: serde_json::Value| {
-            let mut spent = Spent {
-                nodes: 0,
-                search_nodes: GENERATOR_SEARCH_NODES,
-            };
+            let mut spent = Spent { nodes: 0 };
             set_goal(
                 position(own, enemy),
                 family,
@@ -509,12 +483,6 @@ fn r8354001_each_goals_number_is_the_optimum_less_its_slack() {
             )
         };
         for most in [1, 4] {
-            let (_, set) = goal(GoalFamily::Lethal, unit(VANILLA, most), json!([])).expect("a goal");
-            assert_eq!(
-                set.p2.health,
-                Some((most - slack).max(1)),
-                "{most} damage, slack {slack}"
-            );
             let (healed, _) =
                 goal(GoalFamily::ReachHealth, unit(NURSE_CLEAVER, most), json!([])).expect("a goal");
             let n = (start + most - slack).max(start + 1);
@@ -527,7 +495,6 @@ fn r8354001_each_goals_number_is_the_optimum_less_its_slack() {
             );
         }
         for (family, own, enemy) in [
-            (GoalFamily::Lethal, unit(VANILLA, 0), json!([])),
             (GoalFamily::ReachHealth, unit(NURSE_CLEAVER, 0), json!([])),
             (GoalFamily::Survive, json!([]), unit(VANILLA, 0)),
         ] {
@@ -668,11 +635,11 @@ fn r8354000_the_pool_leaves_out_rule_made_craft_and_market_cards() {
 }
 
 #[test]
-fn r9269000_hard_deals_only_chain_goals_and_an_unknown_version_is_refused() {
+fn r9269000_r9689000_a_tier_deals_only_its_goals_and_an_unknown_version_is_refused() {
     jackioh_cards::register_all();
     for tier in [Tier::Hard, Tier::HallOfFame] {
         for family in GoalFamily::ALL {
-            if GoalFamily::CHAIN.contains(&family) {
+            if GoalFamily::LAB.contains(&family) {
                 continue;
             }
             let refused = generate("s0", tier, family, catalog_version()).expect_err("refused");
@@ -683,6 +650,9 @@ fn r9269000_hard_deals_only_chain_goals_and_an_unknown_version_is_refused() {
             assert_eq!(refused.candidates, 0);
         }
     }
+    assert_eq!(GoalFamily::of_tier(Tier::Easy), GoalFamily::ALL);
+    assert_eq!(GoalFamily::of_tier(Tier::Medium), GoalFamily::ALL);
+    assert_eq!(GoalFamily::of_tier(Tier::Hard), GoalFamily::LAB);
     let refused =
         generate("s0", Tier::Easy, GoalFamily::Lethal, "v0.0.0-never-shipped").expect_err("refused");
     assert!(refused.reason.contains("v0.0.0-never-shipped"), "{refused:?}");
@@ -696,6 +666,7 @@ fn r8354000_goal_families_name_their_goals() {
             GoalFamily::Lethal => Goal::Lethal,
             GoalFamily::Mirror => Goal::Mirror,
             GoalFamily::ClearBoard => Goal::ClearBoard,
+            GoalFamily::ClearAll => Goal::ClearAll,
             GoalFamily::Survive => Goal::Survive,
             GoalFamily::ReachHealth => Goal::ReachHealth { n: 1 },
             GoalFamily::Win => Goal::Win,
@@ -792,7 +763,7 @@ fn daily_generator_acceptance_rates() {
     for tier in [Tier::Easy, Tier::Medium, Tier::Hard] {
         let (mut kept, mut tried, mut candidates, mut nodes) = (0u32, 0u32, 0u32, 0u64);
         for seed in DAILY_SWEEP_SEEDS {
-            for family in families(tier) {
+            for &family in GoalFamily::of_tier(tier) {
                 tried += 1;
                 match generate(seed, tier, family, catalog_version()) {
                     Ok(generated) => {
@@ -800,7 +771,11 @@ fn daily_generator_acceptance_rates() {
                         kept += 1;
                         candidates += generated.candidates;
                         nodes += generated.nodes;
-                        assert!(generated.nodes <= most_nodes(tier), "{seed}: {}", generated.nodes);
+                        assert!(
+                            generated.nodes <= most_nodes(tier, family),
+                            "{seed}: {}",
+                            generated.nodes
+                        );
                     }
                     Err(refused) => {
                         println!(
@@ -810,7 +785,11 @@ fn daily_generator_acceptance_rates() {
                         );
                         candidates += refused.candidates;
                         nodes += refused.nodes;
-                        assert!(refused.nodes <= most_nodes(tier), "{seed}: {}", refused.nodes);
+                        assert!(
+                            refused.nodes <= most_nodes(tier, family),
+                            "{seed}: {}",
+                            refused.nodes
+                        );
                     }
                 }
             }
@@ -861,8 +840,11 @@ fn wins_without_the_key(made: &Generated) -> bool {
 }
 
 #[test]
-fn r8363005_an_easy_deal_holds_no_puzzle_box_card() {
+fn r8363005_an_easy_deal_from_the_pool_holds_no_puzzle_box_card() {
     for (family, seed) in EASY_SEEDS {
+        if GoalFamily::LAB.contains(&family) || family == GoalFamily::Win {
+            continue;
+        }
         assert_eq!(boxed(&generated(Tier::Easy, family, seed)), Vec::<String>::new());
     }
 }
@@ -870,52 +852,37 @@ fn r8363005_an_easy_deal_holds_no_puzzle_box_card() {
 #[test]
 fn r8364006_a_medium_win_puzzle_breaks_the_puzzle_box() {
     jackioh_cards::register_all();
-    let made = generate("w3", Tier::Medium, GoalFamily::Win, PINNED).expect("a Medium puzzle");
+    let made = generate("s7", Tier::Medium, GoalFamily::Win, PINNED).expect("a Medium puzzle");
     assert_judged(&made, GoalFamily::Win, PINNED);
     assert_eq!(boxed(&made), [MANA_KEY, THE_PUZZLE_BOX]);
     assert!(!wins_without_the_key(&made));
 }
 
-/// R9269000: a kept chain puzzle has a volatile Unit on each side, a line that costs the solver its hero, and an
-/// answer that dies with one health less.
-fn assert_deadly(made: &Generated) {
-    let puzzle = &made.puzzle;
-    for side in [&puzzle.position.p1, &puzzle.position.p2] {
-        let field = serde_json::to_string(&side.field).expect("serializes");
-        assert!(PUZZLE_CHAIN_UNITS.iter().any(|id| field.contains(id)), "{field}");
-    }
-    let found = on(&puzzle.catalog_version, || {
-        solve_chain(&puzzle.position, puzzle.goal, false, HARD_SEARCH_NODES)
-    })
-    .expect("the position builds");
-    assert_eq!(found.report, made.report);
-    assert!(
-        found.outcomes.keys().any(|values| values.hero_dead),
-        "{}",
-        puzzle.id
-    );
-    let mut frail = puzzle.clone();
-    frail.position.p1.health = puzzle.position.p1.health.map(|health| health - 1);
-    let solution = puzzle.solution.as_ref().expect("a stored solution");
-    assert!(
-        frail.position.p1.health == Some(0) || !judge(&frail, &solution.log).solved,
-        "{}: the answer leaves the hero more than one health",
-        puzzle.id
-    );
+#[test]
+#[ignore = "daily: an Extreme board takes a minute to deal; the Hard sweep beside it holds the lab's promises per pull request"]
+fn r8365000_an_extreme_deal_is_longer_than_hard() {
+    jackioh_cards::register_all();
+    let made = generate(
+        EXTREME_SEED,
+        Tier::HallOfFame,
+        GoalFamily::Lethal,
+        catalog_version(),
+    )
+    .expect("a puzzle");
+    assert_judged(&made, GoalFamily::Lethal, catalog_version());
+    const { assert!(EXTREME_LAB.target.moves > HARD_LAB.target.moves) };
+    assert!(made.puzzle.rating >= PUZZLE_BAND_HARD.1, "{}", made.puzzle.rating);
 }
 
+/// R9689004: the lab's own Units, the only ones of its boards.
 #[test]
-fn r8365000_r9269001_an_extreme_deal_is_longer_than_hard_and_misses_by_a_little_more_often() {
-    let (seed, version) = EXTREME_SEED;
-    let made = generate(seed, Tier::HallOfFame, GoalFamily::Lethal, version).expect("an Extreme puzzle");
-    assert_judged(&made, GoalFamily::Lethal, version);
-    assert!(made.features.solution_actions as usize >= EXTREME_SOLUTION_ACTIONS);
-    assert!(
-        made.features.chain_links >= EXTREME_CHAIN_LINKS,
-        "{:?}",
-        made.features
-    );
-    let goal = made.report.goal.as_ref().expect("a goal report");
-    assert!(goal.near_misses >= EXTREME_NEAR_MISSES, "{goal:?}");
-    assert!(made.puzzle.rating > PUZZLE_BAND_HARD.1, "{}", made.puzzle.rating);
+fn r9689004_no_unit_of_the_lab_has_idle_text() {
+    jackioh_cards::register_all();
+    let idle: Vec<&str> = PUZZLE_LAB_CARDS
+        .iter()
+        .filter_map(|id| find_def(None, id))
+        .filter(|def| def.type_ == CardType::Unit && !acts_where_it_stands(def))
+        .map(|def| def.name.as_str())
+        .collect();
+    assert_eq!(idle, Vec::<&str>::new());
 }

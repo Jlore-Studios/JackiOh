@@ -1,7 +1,6 @@
 //! The dev dashboard's routes (SPEC §14.10, §14.13; issue #3074). Its app is gone
 //! and the site's Worker answers these paths 404, so nothing public reaches them (R9312000); every route here
-//! checks for itself that the caller is a dev account (`api::dev::dev_caller`, R1300000) and, on a strict
-//! server (`DEV_STRICT`, R3074000), that the session proved the two-step code (`aal2`), and answers anyone
+//! checks for itself that the caller is a dev account (`api::dev::dev_caller`, R1300000), and answers anyone
 //! else 403 `forbidden` before it reads the request's body. Routes: `/api/admin/me`, `/api/admin/rating`
 //! and `/reset` (R3074001), `/api/admin/leaderboard` (R3074002), `/api/admin/news` and
 //! `/api/admin/news/:postId` (R3074003), `/api/admin/audit` (R3074000), `/api/admin/live` (R6023000),
@@ -59,21 +58,14 @@ use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::Ladder;
 use crate::username::{parse_username, username_key};
 
-const TWO_STEP_MESSAGE: &str =
-    "The dev dashboard needs your two-step code on this server: sign in with your authenticator app.";
-
 /// Hex digits of a fresh UUID a post's id carries after its prefix (48 bits); the table's key refuses a
 /// clash.
 const POST_ID_HEX_DIGITS: usize = 12;
 
-/// R3074000: the caller, when a dev account and, on a strict server, its session proved the two-step code;
-/// 403 `forbidden` otherwise. Every route here asks first.
+/// R3074000: the caller, when a dev account; 403 `forbidden` otherwise. Every route here asks first. The two-step
+/// code is each account's own choice (R9324009): one that has an authenticator app proved it at sign-in (R665).
 pub(crate) fn admin_caller(app: &App, req: &Req) -> Result<Profile, ApiError> {
-    let profile = dev_caller(app, req)?;
-    if app.env.dev_strict && !caller_of(req)?.user.second_factor {
-        return Err(ApiError::new(ApiErrorCode::Forbidden, TWO_STEP_MESSAGE));
-    }
-    Ok(profile)
+    dev_caller(app, req)
 }
 
 /// R3074000: the audit row of one dev or admin action, in its transaction: who, which route (`<METHOD>

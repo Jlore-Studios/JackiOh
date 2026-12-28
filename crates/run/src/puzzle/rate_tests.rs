@@ -1,13 +1,14 @@
 //! §17.5, R8354002: the rating model, monotone in each feature and clamped into its tier's band.
 
+use super::rate::rate_lab;
 use super::*;
+use crate::config::{HARD_LAB, LabProfile, LabTarget, MEDIUM_LAB};
 
 fn middling() -> RatingFeatures {
     RatingFeatures {
         solution_actions: 6,
         tree_states: 2_000,
         distractors: 2,
-        chain_links: 0,
         order_share_percent: 50,
         solutions: 1,
     }
@@ -22,7 +23,6 @@ fn steps() -> Vec<Step> {
         ("solution actions", |f| f.solution_actions += 1, true),
         ("tree states", |f| f.tree_states *= 2, true),
         ("distractors", |f| f.distractors += 1, true),
-        ("chain links", |f| f.chain_links += 1, true),
         ("order share", |f| f.order_share_percent += 10, false),
         ("solutions", |f| f.solutions += 1, false),
     ]
@@ -71,7 +71,6 @@ fn r8354002_rating_is_clamped_to_its_band() {
         solution_actions: 0,
         tree_states: 0,
         distractors: 0,
-        chain_links: 0,
         order_share_percent: 100,
         solutions: 5,
     };
@@ -79,7 +78,6 @@ fn r8354002_rating_is_clamped_to_its_band() {
         solution_actions: 200,
         tree_states: u64::MAX,
         distractors: 50,
-        chain_links: 10,
         order_share_percent: 0,
         solutions: 1,
     };
@@ -94,4 +92,51 @@ fn r8354002_rating_is_clamped_to_its_band() {
     assert_eq!(band(Tier::Medium), crate::config::PUZZLE_BAND_MEDIUM);
     assert_eq!(band(Tier::Hard), crate::config::PUZZLE_BAND_HARD);
     assert_eq!(band(Tier::HallOfFame), crate::config::PUZZLE_BAND_EXTREME);
+}
+
+fn least(target: &LabTarget) -> LabAnswer {
+    LabAnswer {
+        moves: target.moves as u32,
+        quiet: target.quiet as u32,
+        rarity: target.rarity,
+        links: target.links as u32,
+        drawn: 0,
+        positions: 1,
+    }
+}
+
+/// A part of a lab answer, and how to step it up.
+type LabStep = (&'static str, fn(&mut LabAnswer));
+
+#[test]
+fn r9689000_a_lab_puzzle_rates_by_what_its_answer_has_past_the_least() {
+    let steps: [LabStep; 4] = [
+        ("moves", |a| a.moves += 1),
+        ("quiet moves", |a| a.quiet += 1),
+        ("rarity", |a| a.rarity += 1),
+        ("Deaths", |a| a.links += 1),
+    ];
+    for (
+        tier,
+        LabProfile {
+            target, clear_all, ..
+        },
+    ) in [(Tier::Medium, &MEDIUM_LAB), (Tier::Hard, &HARD_LAB)]
+    {
+        for target in [target, clear_all] {
+            let (low, high) = band(tier);
+            assert_eq!(rate_lab(&least(target), target, tier), low);
+            for (name, step) in steps {
+                let mut answer = least(target);
+                step(&mut answer);
+                assert!(
+                    rate_lab(&answer, target, tier) > low,
+                    "{tier:?}: {name} does not raise the rating"
+                );
+            }
+            let mut longest = least(target);
+            longest.moves += 100;
+            assert_eq!(rate_lab(&longest, target, tier), high);
+        }
+    }
 }

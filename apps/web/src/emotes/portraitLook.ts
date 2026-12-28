@@ -45,7 +45,8 @@ export function portraitPhaseDelayMs(phase: number): number {
 /** The oval's width and height are each this many percent of themselves. */
 const OVAL_PCT = 100;
 
-export function portraitMotes(portrait: PortraitId): readonly PortraitMote[] {
+/** The motes of any portrait's id, one of the roster's or a Battlegrounds hero's. */
+export function portraitMotes(portrait: string): readonly PortraitMote[] {
   const next = seededRandom(hashId(`portrait-motes:${portrait}`));
   const span = OVAL_PCT - PORTRAIT_MOTE_EDGE_PCT - PORTRAIT_MOTE_EDGE_PCT;
   return Array.from({ length: PORTRAIT_MOTE_COUNT }, (_unused, index) => {

@@ -2,6 +2,7 @@
 //! used" price rules take off each side's next plays: the seat's hand card by card, the opponent's by its size.
 
 use jackioh_ai::*;
+use jackioh_engine::config::GLITCH_DEF_ID;
 use jackioh_engine::numbers::log2_utility;
 use jackioh_engine::testkit::*;
 
@@ -23,6 +24,7 @@ const LOG_2: &str = "felinorsvshumans-092";
 const HIT_JOB: &str = "core-016";
 const FIENDER: &str = "core-092";
 const VANILLA: &str = "core-008";
+const COIN: &str = "core-t-coin";
 const TESLA: &str = "classic-005"; // a (2) Field Trap
 const TWO_TRAP: &str = "classic-052";
 const THREE_TRAP: &str = "core-085";
@@ -441,4 +443,27 @@ fn r9125000_boards_without_a_price_rule_and_greedy_eval_score_as_before() {
             score(&blank, seat, &GREEDY_EVAL)
         );
     }
+}
+
+/// R675, R9157000: a Glitch costs (0) whatever a rule adds, and with a card fused in it is still a Glitch.
+#[test]
+fn r9157000_a_glitch_with_a_card_fused_in_saves_nothing() {
+    register_cards();
+    let with = |def_id: &str| {
+        let mut s = scenario(json!({
+            "seed": "r9157000", "active": AI, "turn": 9,
+            "p1": { "hand": [def_id], "mana": 5, "library": LIBRARY, "field": [CORE_IA] },
+            "p2": { "hand": [], "mana": 5, "library": LIBRARY },
+        }));
+        let mut fused = s.fuse_in(def_id, SPELL_1);
+        assert_ne!(fused.def_id, def_id);
+        // Made dearer, to a cost the Aura would cut, were it any other card.
+        fused.cost_mod = 3;
+        s.state_mut().players[AI].hand[0] = fused.clone();
+        (term(s.state(), AI), play_cost(s.state(), &fused))
+    };
+    assert_eq!(with(GLITCH_DEF_ID), (0.0, 0));
+    let (saved, cost) = with(COIN);
+    close(saved, aura(1.0));
+    assert!(cost > 0, "{cost}");
 }

@@ -1,58 +1,26 @@
 // The `/ws/duos` client (#936 SPEC S6), one socket per co-op match. Rule 7: it sends intent and keeps the
-// server's `DuosView` and `legal`, never computed here. Handshake as `/ws/match`'s: the match id in the query
-// string, the token as a subprotocol (R1379000), never in the address. A 4401 is final only for the token it
-// refused (R1115000). Drops and wakes as in `game/net.ts` (R1441); a refusal, a voided match or one past its
-// window (R3694000) never reconnects. `online` cuts a waiting retry short (R8942000). Pings past the server's
-// limit are not sent (B39), and the seat's own is kept so the board marks it for the sender.
+// server's `DuosView` and `legal`, never computed here. The connection is `game/gameSocket.ts`'s: its token, `hello`,
+// backoff, close codes and pending action. Handshake as `/ws/match`'s: the match id in the query string. Pings past
+// the server's limit are not sent (B39), and the seat's own is kept so the board marks it for the sender.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import type { CombatForecast, EmojiEmoteId } from "@jackioh/shared";
-import { MATCH_OVER_CLOSE_CODE, PING_RATE_LIMIT, PING_RATE_WINDOW_MS, PING_SHOW_MS, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
+import { PING_RATE_LIMIT, PING_RATE_WINDOW_MS, PING_SHOW_MS } from "@jackioh/server-config";
 
 import { economyField, type GameEconomy } from "../economy/xp.ts";
 import { forecastField } from "../game/forecastField.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
-import {
-  ACTION_UNCONFIRMED_ERROR,
-  NOT_CONNECTED_ERROR,
-  OPEN,
-  REFUSAL_CLOSE_CODES,
-  UNAUTHORIZED_CLOSE_CODE,
-  VOIDED_CLOSE_CODE,
-  browserSocket,
-  clearPendingSendOnAck,
-  clearPendingSendOnError,
-  createBackoff,
-  createPendingSend,
-  createWakeProbe,
-  defaultMonotonic,
-  defaultTimers,
-  isNumberOrNull,
-  letGo,
-  nextNonce,
-  pageWake,
-  parseAckErrorFrame,
-  parseLegalList,
-  socketUrlFor,
-  socketsFull,
-  unconfirmedPatch,
-  type SocketFactory,
-  type SocketLike,
-  type SocketsFull,
-  type Timers,
-} from "../game/net.ts";
+import { INITIAL_SOCKET_STATE, createGameSocket, type GameConnection, type SocketSeams, type SocketState } from "../game/gameSocket.ts";
+import { defaultMonotonic, isNumberOrNull, parseAckErrorFrame, parseLegalList, socketUrlFor } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { PingKind, PingTarget, ReceivedPing } from "../net/duos.ts";
-import { readSession } from "../net/session.ts";
-import { socketProtocols } from "../net/socketProtocols.ts";
 import { isSpectatorHand, spectatorEmoteOf } from "../sideline/wire.ts";
 import { isRecord } from "../wire/json.ts";
 import { DUOS_PINGS_KEPT } from "./config.ts";
 import { isDuosSeat, isPingKind, parsePingTarget } from "./pings.ts";
-import { messageOf } from "../net/errors.ts";
 
 const DUOS_PATH = "/ws/duos";
 
@@ -159,13 +127,9 @@ export function parseDuosFrame(text: string): DuosServerFrame | null {
   }
 }
 
-/** `elsewhere` (R3767000): another tab or device took this seat; no reconnect until `connect()` (Play here). */
-export type DuosConnection = "connecting" | "open" | "reconnecting" | "refused" | "closed" | "elsewhere";
+export type DuosConnection = GameConnection;
 
-export type DuosSnapshot = {
-  connection: DuosConnection;
-  /** R9577001: as `MatchSnapshot`'s. */
-  full: SocketsFull | null;
+export type DuosSnapshot = SocketState & {
   view: DuosView | null;
   /** The seat's legal actions as the server last listed them; never computed here (rule 7). */
   legal: readonly DuosActionBody[];
@@ -175,8 +139,6 @@ export type DuosSnapshot = {
   economy: GameEconomy | null;
   /** R3477000: the engine's forecast of the offered attacks, or null; never computed here (rule 7). */
   forecast: CombatForecast | null;
-  error: string | null;
-  errorCode: string | null;
   clock: DuosClockReading | null;
   /** B37: whether the teammate's socket is up, and whether the AI is playing their seat meanwhile. */
   teammate: { connected: boolean; aiPlaying: boolean } | null;
@@ -200,33 +162,18 @@ export type DuosClient = {
   setToken: (token: string) => void;
 };
 
-export type DuosClientOptions = {
+export type DuosClientOptions = SocketSeams & {
   matchId: string;
-  /** The bearer for the next open until `setToken` gives one; defaults to the tab's session. */
-  token?: () => string | null;
   baseUrl?: string;
-  socketFactory?: SocketFactory;
-  /** Test seam: clock frames' monotonic reading. */
-  monotonic?: () => number;
-  /** Test seam: a ping's landing time (epoch ms). */
-  now?: () => number;
-  timers?: Timers;
-  /** Test seam for page wakes (R1441); visibility and `online` by default. */
-  wake?: (handler: () => void) => () => void;
-  /** Test seam for the reconnect jitter (R1441), a draw in [0, 1). */
-  random?: () => number;
 };
 
 const INITIAL: DuosSnapshot = {
-  connection: "connecting",
-  full: null,
+  ...INITIAL_SOCKET_STATE,
   view: null,
   legal: [],
   jloreCapped: false,
   economy: null,
   forecast: null,
-  error: null,
-  errorCode: null,
   clock: null,
   teammate: null,
   pings: [],
@@ -234,53 +181,27 @@ const INITIAL: DuosSnapshot = {
   spectatorEmote: null,
 };
 
-function sessionToken(): string | null {
-  return readSession()?.accessToken ?? null;
-}
-
 export function createDuosClient(options: DuosClientOptions): DuosClient {
-  const factory = options.socketFactory ?? browserSocket;
   const monotonic = options.monotonic ?? defaultMonotonic;
   const now = options.now ?? Date.now;
-  const timers = options.timers ?? defaultTimers;
-  const wake = options.wake ?? pageWake;
-  const random = options.random ?? Math.random;
-  const tokenOf = options.token ?? sessionToken;
-  const base = options.baseUrl ?? duosSocketUrl();
+  const url = socketUrlFor(options.baseUrl ?? duosSocketUrl(), options.matchId);
 
   const listeners = new Set<() => void>();
   let snapshot: DuosSnapshot = INITIAL;
-  let socket: SocketLike | null = null;
-  let stopped = false;
-  const backoff = createBackoff(open, () => stopped, timers, random);
-  /**
-   * R1441: the page woke. A socket may die unreported (network change, sleep) while the browser answers the
-   * server's pings unseen, so one not heard from lately is asked for `hello` (§9.5) and replaced if nothing
-   * comes within `WAKE_PROBE_MS`; a healthy one answers, so a tab switch never flashes the teammate's grace.
-   * R9561000: an action that hears nothing for `WAKE_PROBE_MS` is checked the same way, the page awake or not.
-   */
-  const wakeProbe = createWakeProbe({
-    socket: () => socket,
-    sendProbe: (current) => current.send(JSON.stringify({ type: "hello", matchId: options.matchId })),
-    replace: (current) => replace(current),
-    disabled: () => stopped,
-    timers,
-    monotonic,
-    now,
-    wake,
-    // R8942000: cuts a waiting step short; no settled state leaves one waiting.
-    networkBack: backoff.retryNow,
+  const socket = createGameSocket({
+    ...options,
+    url,
+    hello: { matchId: options.matchId },
+    onText: (text) => {
+      const frame = parseDuosFrame(text);
+      if (frame !== null) handle(frame);
+    },
+    state: () => snapshot,
+    patch,
+    words: { signedOut: "Sign in again to play together.", refused: "the server refused this co-op socket" },
   });
-  /** Set on a new socket; its first `view` proves the server answered (§9.5, §13), so an earlier error is stale. */
-  let awaitingFirstView = false;
-  /** R6914000: the nonce of the last action sent that no ack or error frame has answered; null when none. */
-  const pending = createPendingSend();
   /** When this seat's last pings went out, for the server's own limit (B39). */
   let pingTimes: number[] = [];
-  /** R1115000: the token `setToken` last gave; every open carries it. */
-  let given: string | null = null;
-  /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
-  let refusedToken: string | null = null;
   /** R2990000: repeated watcher emotes still notify. */
   let spectatorSeq = 0;
 
@@ -297,34 +218,22 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
   function handle(frame: DuosServerFrame): void {
     switch (frame.type) {
       case "view": {
-        // A new socket's first view clears an earlier error.
-        const fresh = awaitingFirstView;
-        awaitingFirstView = false;
-        // R4250000: only a delivered view resets the backoff; a socket refused after the upgrade climbs the steps.
-        // The device's `online` alone also starts it over (R8942000).
-        if (fresh) backoff.reset();
         patch({
+          ...socket.viewed(),
           view: frame.view,
-          full: null,
           // A view without `legal` does not blank an earlier legal-action list.
           ...(frame.legal === null ? {} : { legal: frame.legal }),
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
-          // R6914000: but not the may-not-have-gone-through error while it is still the line, which only an answer or a send clears.
-          ...(fresh && snapshot.error !== ACTION_UNCONFIRMED_ERROR ? { error: null, errorCode: null } : {}),
         });
         return;
       }
       case "ack":
-        // The patch stays unconditional: an ack clears the refusal on screen even with nothing pending.
-        clearPendingSendOnAck(pending, frame.nonce);
-        patch({ error: null, errorCode: null });
+        socket.acked(frame.nonce);
         return;
       case "error":
-        // The message shows either way.
-        clearPendingSendOnError(pending, frame.nonce);
-        patch({ error: frame.message, errorCode: frame.code });
+        socket.refused(frame);
         return;
       case "clock":
         patch({
@@ -355,106 +264,6 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
     }
   }
 
-  function open(): void {
-    if (stopped || socket !== null) return;
-    const token = given ?? tokenOf();
-    if (token === null) {
-      patch({ connection: "refused", error: "Sign in again to play together.", errorCode: "forbidden" });
-      return;
-    }
-    let created: SocketLike;
-    try {
-      created = factory(socketUrlFor(base, options.matchId), socketProtocols(token));
-    } catch (cause) {
-      patch({
-        connection: "reconnecting",
-        error: messageOf(cause),
-        errorCode: "transport",
-      });
-      backoff.schedule();
-      return;
-    }
-    socket = created;
-    // R1115000: a refusal is its handshake's; a socket opened since (Reconnect) is answered afresh.
-    refusedToken = null;
-    awaitingFirstView = true;
-    wakeProbe.hear();
-    if (snapshot.connection !== "reconnecting") patch({ connection: "connecting" });
-
-    created.onopen = () => {
-      if (socket !== created) return;
-      wakeProbe.hear();
-      patch({ connection: "open" });
-      try {
-        created.send(JSON.stringify({ type: "hello", matchId: options.matchId }));
-      } catch {
-        // Gone between `onopen` and here; `onclose` is about to run.
-      }
-    };
-    created.onmessage = (event) => {
-      if (socket !== created) return;
-      wakeProbe.hear();
-      wakeProbe.cancel();
-      if (typeof event.data !== "string") return;
-      const frame = parseDuosFrame(event.data);
-      if (frame !== null) handle(frame);
-    };
-    created.onerror = () => {};
-    created.onclose = (event) => {
-      if (socket !== created) return;
-      socket = null;
-      wakeProbe.cancel();
-      const full = socketsFull(event.code);
-      if (full !== snapshot.full) patch({ full });
-      // R3694000: a finished game past its window is closed for good, as a voided one is (R679).
-      if (stopped || event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
-        pending.unanswered = null;
-        patch({ connection: "closed" });
-        return;
-      }
-      // R3767000: another tab or device holds the seat: no backoff.
-      if (event.code === SEAT_TAKEN_CLOSE_CODE) {
-        pending.unanswered = null;
-        patch({ connection: "elsewhere" });
-        return;
-      }
-      if (REFUSAL_CLOSE_CODES.includes(event.code)) {
-        // R1115000: a 4401 refuses the token, not the match; a renewed token opens one more socket (now or at `setToken`).
-        // R6914000: a refused handshake forgets the pending action, whichever token opens next.
-        pending.unanswered = null;
-        if (event.code === UNAUTHORIZED_CLOSE_CODE && given !== null && given !== token) {
-          open();
-          return;
-        }
-        refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? token : null;
-        patch({
-          connection: "refused",
-          error: event.reason.length > 0 ? event.reason : "the server refused this co-op socket",
-          errorCode: "forbidden",
-        });
-        return;
-      }
-      // R6914000: a drop with an action unanswered says it may not have gone through.
-      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
-      backoff.schedule();
-    };
-  }
-
-  /** R1441: lets go of `stale` and opens its successor, which sends `hello` as any new socket does. */
-  function replace(stale: SocketLike): void {
-    socket = null;
-    letGo(stale, "replaced", () => {
-      wakeProbe.cancel();
-      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
-      open();
-    });
-  }
-
-  function live(): SocketLike | null {
-    const current = socket;
-    return current !== null && current.readyState === OPEN ? current : null;
-  }
-
   return {
     subscribe: (listener) => {
       listeners.add(listener);
@@ -463,36 +272,12 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       };
     },
     snapshot: () => snapshot,
-    connect: () => {
-      stopped = false;
-      backoff.cancel();
-      wakeProbe.listen();
-      open();
-    },
+    connect: socket.connect,
     send: (body) => {
-      const current = live();
-      if (current === null) {
-        // R6914000: a move still unanswered, or the warning a drop made of one, outlives a tap made while
-        // down: the first move may have landed, and the warning stays until an answer or a live send.
-        if (pending.unanswered !== null || snapshot.error === ACTION_UNCONFIRMED_ERROR) return;
-        // An intent formed against an older view is not replayed later.
-        patch({ error: NOT_CONNECTED_ERROR, errorCode: "offline" });
-        return;
-      }
-      const nonce = nextNonce();
-      pending.unanswered = null;
-      patch({ error: null, errorCode: null });
-      try {
-        current.send(JSON.stringify({ type: "action", nonce, body }));
-        // R6914000: remembered until an ack or an error frame answers it.
-        pending.unanswered = nonce;
-        wakeProbe.expectAnswer();
-      } catch {
-        patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
-      }
+      socket.sendAction({ body });
     },
     sendPing: (ping, target) => {
-      const current = live();
+      const current = socket.live();
       const seat = snapshot.view?.seat;
       if (current === null || seat === undefined) return;
       const at = now();
@@ -507,26 +292,9 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       }
       patch({ pings: withPing({ from: seat, ping, target, at }) });
     },
-    close: () => {
-      stopped = true;
-      // R6914000: a deliberate close leaves no action pending to report on a later connection.
-      pending.unanswered = null;
-      backoff.cancel();
-      wakeProbe.dispose();
-      const current = socket;
-      socket = null;
-      if (current !== null) letGo(current, "leaving the match");
-      patch({ connection: "closed" });
-    },
-    url: () => socketUrlFor(base, options.matchId),
-    setToken: (next) => {
-      given = next;
-      if (refusedToken === null || next === refusedToken) return;
-      refusedToken = null;
-      // A view does not clear an error here, so the refusal's reason goes now.
-      patch({ error: null, errorCode: null });
-      open();
-    },
+    close: socket.close,
+    url: () => url,
+    setToken: socket.setToken,
   };
 }
 

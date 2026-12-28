@@ -657,7 +657,8 @@ pub const USERNAME_DEFAULT_BASE: &str = "Player";
 
 // ---- Username sign-in (SPEC §9.4, R1443); route `username_sign_in` in `src/api/auth.rs` ----
 
-/// R1443: how many username sign-ins one address may try in a window, and, counted apart, at one username.
+/// R1443: in a window, how many refused username sign-ins one address may make, and, counted apart, how
+/// many sign-ins, right or wrong, one username may be tried with.
 pub const USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW: usize = 10;
 /// R1443: the window `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` counts in (5 minutes).
 pub const USERNAME_SIGN_IN_WINDOW_SECONDS: i64 = 300;
@@ -1041,8 +1042,9 @@ pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 /// before, 134 after.
 pub const STATS_FILES_MEMORY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
 
-/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
-pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
+/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set. 24 MiB until
+/// #9689, when the catalog's growth alone took the peak past `CARD_STATS_MEMORY_BUDGET_BYTES`.
+pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 16 * 1024 * 1024;
 
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
@@ -1363,6 +1365,12 @@ pub const BG_LIVE_GAMES_MAX: i64 = 50;
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.
 pub const BG_BOARD_PAGE: usize = 50;
+/// R9259004: the games a page of a person's own history holds.
+pub const BG_HISTORY_PAGE: usize = 20;
+/// R9259003: how many more ranked games a patch counts before its public statistics move at all.
+pub const BG_STATS_PUBLISH_GAMES: i64 = 25;
+/// R9259003: how many more people's seats a row of them needs to move with the others.
+pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is
@@ -1493,8 +1501,8 @@ pub const STARTER_CARDS: &[&str] = &[
 /// client learns only whether its own caller is one (`isDev`).
 pub const DEV_PROFILE_IDS: &str = "DEV_PROFILE_IDS";
 /// §14.10, R3074000: the environment variable for the dev dashboard's strict mode, `on` or `off`, unset
-/// meaning `on`. Strict, every `/api/admin/*` route needs the two-step code (`aal2`) and a hand-set rating
-/// is off the public ladder until reset (R3074001). Production leaves it unset; staging and E2E set `off`.
+/// meaning `on`. Strict, a hand-set rating is off the public ladder until reset (R3074001); neither asks for a
+/// two-step code (R9324009). Production leaves it unset; staging and E2E set `off`.
 pub const DEV_STRICT: &str = "DEV_STRICT";
 /// §14.10, R3074000: the most Jlore one `POST /api/dev/jlore` gives. Exported.
 pub const DEV_JLORE_PER_REQUEST_MAX: i64 = 1_000_000;
@@ -1589,9 +1597,6 @@ pub const DAILY_NEXT_PATH: &str = "/daily-next";
 /// §9.13: how many times a request ends a game on time when another request moved first and its log row
 /// clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;
-/// §9.13, R5440000: how many times a pairing seek tries to claim the oldest waiting seek with its game,
-/// when another request took it first, before it opens its own.
-pub const DAILY_SEEK_PAIR_ATTEMPTS: usize = 3;
 /// §9.13: Resend's send endpoint for the "your move" emails (`daily::notify`), under the player mail's own
 /// key (`PLAYER_RESEND_API_KEY`), never the operators' alert key.
 pub const PLAYER_EMAIL_API_URL: &str = "https://api.resend.com/emails";

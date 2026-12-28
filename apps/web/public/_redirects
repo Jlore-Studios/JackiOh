@@ -1,7 +1,7 @@
 # The app's screens: only these paths serve the app (status 200); every other path that is no file
 # gets the 404.html the build writes (static-pages.ts, the client with a script-free fallback) with a
-# 404 status (wrangler.jsonc `not_found_handling`), but /api/* and /ws/*, which reach the Worker first
-# (`run_worker_first`) and so have no rule here. A target is a folder, never its `index.html`:
+# 404 status (wrangler.jsonc `not_found_handling`). /api/*, /ws/*, /assets/*, /fonts/* and /audio/*
+# reach the Worker first (`run_worker_first`) and have no rule here. A target is a folder, never its `index.html`:
 # Cloudflare answers /index.html with a 307 to the folder, which would drop the path.
 # apps/web/src/net/deploy-routes.test.ts holds this list to the route table (net/navigate.ts
 # `paths`), and cloudflare-serve.test.ts to the pages the build writes.
@@ -23,6 +23,9 @@
 #
 # #9506, R9506000: a screen robots.txt blocks is rewritten to the build's `signed-in` page
 # (`SIGNED_IN_FILE`): the home page's head with nothing to see, so no rule answers with `/`'s HTML.
+#
+# #9262, R9262000: only the server says whether Battlegrounds is open, so its screens are always served, as the
+# `noindex` page, and the app draws its 404 while the mode is closed.
 
 /login /login/ 200
 /reset-password /noindex/ 200
@@ -87,6 +90,18 @@
 /daily/ /signed-in/ 200
 /daily/:id /signed-in/ 200
 /daily/:id/ /signed-in/ 200
+/battlegrounds /noindex/ 200
+/battlegrounds/ /noindex/ 200
+/battlegrounds/how-to-play /noindex/ 200
+/battlegrounds/how-to-play/ /noindex/ 200
+/battlegrounds/leaderboard /noindex/ 200
+/battlegrounds/leaderboard/ /noindex/ 200
+/battlegrounds/stats /noindex/ 200
+/battlegrounds/stats/ /noindex/ 200
+/battlegrounds/lobby/:id /noindex/ 200
+/battlegrounds/lobby/:id/ /noindex/ 200
+/battlegrounds/game/:id /noindex/ 200
+/battlegrounds/game/:id/ /noindex/ 200
 /zh-cn /zh-cn/ 200
 /zh-cn/practice /zh-cn/practice/ 200
 /zh-cn/almanac /zh-cn/almanac/ 200

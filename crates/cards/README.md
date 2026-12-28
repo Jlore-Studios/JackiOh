@@ -331,7 +331,9 @@ file name that is not a Rust identifier, a file outside its `ID`'s set's folder 
 card's number, or a catalog id with no file. It also compiles in `CATALOG_VERSION`, the newest entry
 of `patches/patches.json`.
 
-`register_all()` hands the catalog and every script to the engine, once per process, and where the
+`register_all()` hands the catalog and `REGISTRY` to the engine, once per process: it calls no `script()`,
+and the engine builds a card's scripts the first time anything reads them (R9647001), so a `script()` reads
+nothing the engine registers. `scripts_of()` builds them all, for tests and tools. It also says where the
 older shipped catalogs are found (`register_shipped`) and where a card's past versions are found
 (`register_past_versions`, R3538002); the WASM module, the server and the tools
 call it at start. A card test calls `crate::register_all()` first.
