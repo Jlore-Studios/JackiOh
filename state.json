@@ -32809,9 +32809,12 @@
         "behind": [
           9808,
           9805,
-          9747
+          9747,
+          9599
         ],
-        "building": [],
+        "building": [
+          9599
+        ],
         "ends": "2026-12-28T06:14:08Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
