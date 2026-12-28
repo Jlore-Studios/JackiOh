@@ -63119,41 +63119,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T12:44:57Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0aeb55834ce987bb9252a2306731a39de4f2ffad",
-        "issue": 8231,
-        "merged_at": "2026-12-18T12:27:39Z",
-        "n": 1220,
-        "pr": 8250,
-        "queued_at": "2026-12-18T12:27:39Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50297063742",
-        "sha": "1e3ad0da936083d994fa77e0b7f9af84dd2e5218",
-        "started_at": "2026-12-18T12:39:11Z",
-        "status": "done",
-        "title": "Patch: the binary-driving integration tests share their fixture paths and handicap input",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "sonnet",
           "provider": "claude-1",
           "tier": "medium"
@@ -66636,7 +66601,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T08:38:45Z",
         "every": 5,
+        "findings": 0,
         "head": "0afc79f5f74cad5f654139c6f07c273d23f4298d",
         "issue": 9600,
         "merged_at": "2026-12-28T08:30:30Z",
@@ -66649,12 +66616,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:fcace9ce-1798446698",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52257476232",
         "sha": "b55c44ddbd90cb312eea2623b8733f295ebce78f",
         "started_at": "2026-12-28T08:32:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a first-time visitor gets the game in their own language, or is offered it",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1721
