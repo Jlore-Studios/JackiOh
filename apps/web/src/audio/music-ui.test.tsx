@@ -41,6 +41,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[]; intros: st
     intro: () => intros.at(-1) ?? null,
     resetResume: () => undefined,
     preload: () => undefined,
+    prepare: () => undefined,
     setBusy: () => undefined,
     current: () => null,
     wanted: () => requests.at(-1)?.track ?? null,
