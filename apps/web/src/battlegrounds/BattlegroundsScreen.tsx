@@ -49,3 +49,13 @@ export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement
     </>
   );
 }
+
+export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
+  return (
+    <>
+      {/* First, so it holds the music before a fight's board asks for its own. */}
+      <BattlegroundsMusic />
+      <Phase {...end} />
+    </>
+  );
+}
