@@ -7,8 +7,8 @@ use sqlx::{AssertSqlSafe, PgPool, Row};
 
 use jackioh_server::db::pg::{
     MATCHES_OF_PROFILE_BEFORE_SQL, MATCHES_OF_PROFILE_SQL, PROFILES_SEARCH_USERNAME_SQL,
-    REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL, RESULTS_RECENT_OPPONENTS_SQL,
-    RESULTS_RECORD_SQL,
+    REPLAYS_RECENT_PEOPLE_BEFORE_SQL, REPLAYS_RECENT_PEOPLE_SQL, RESULTS_RECENT_OPPONENTS_MANY_SQL,
+    RESULTS_RECENT_OPPONENTS_SQL, RESULTS_RECORD_SQL,
 };
 
 use jackioh_server::db::kind::query_text;
@@ -140,6 +140,16 @@ const OWN_GAMES_READS: &[Read] = &[
     Read {
         name: "an account's recent opponents",
         sql: RESULTS_RECENT_OPPONENTS_SQL,
+        indexes: &[
+            "bot_arena_matches_p1_owner_idx",
+            "bot_arena_matches_p2_owner_idx",
+            "bot_people_seats_profile_idx",
+        ],
+        unsorted: false,
+    },
+    Read {
+        name: "several accounts' recent opponents",
+        sql: RESULTS_RECENT_OPPONENTS_MANY_SQL,
         indexes: &[
             "bot_arena_matches_p1_owner_idx",
             "bot_arena_matches_p2_owner_idx",
