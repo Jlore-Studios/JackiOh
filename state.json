@@ -38205,6 +38205,7 @@
     "9805": {
       "action": "review",
       "asks": [],
+      "audit_waits": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -38236,6 +38237,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-28T05:25:17Z",
+      "review_floor": "strong",
       "run_id": "52231593228",
       "runs_on": "ubuntu-latest",
       "session": {
