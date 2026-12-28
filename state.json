@@ -36325,9 +36325,11 @@
     "9759": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T00:03:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T00:45:37Z",
         "family": "muse",
@@ -36337,6 +36339,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: CI stops playing simulated games for a change no simulated game can read\"} -->\n- What changed: `scripts/ci-scope.sh` leaves `rust_sims` off for `crates/shared/*`, `crates/scans/*`, `crates/wasm/*` outside `core/`, the six crate READMEs, `crates/tools/perf-corpus/*`, the engine/cards/AI/tools `tests/*.rs` files, and the nineteen tools modules no simulation reaches \u2014 while keepin\u2026\n- How I proved it: `cargo test -p jackioh-scans ci_scope` passes 13/13 (both new scans green, the two crate-graph scans unchanged), full `cargo test -p jackioh-scans` passes 187/187, `pnpm --dir apps/web test src/net/ci-scope.test.ts` passes 516/516, and `cargo fmt --check`, `cargo clippy -p jackioh-\u2026\n- Decisions the task left open: I implemented the narrowing with ordered rows in the single crate-map case (first match wins) plus the later manifest case re-adding sims for the three manifests, rejecting a nested-case guard as needless complexity. `tested_by` ignores only the `rust_sims` line and `c\u2026\n- Worth a second look: narrowing covers only `tests/*.rs`, so `crates/ai/tests/fixtures/*.json` and `crates/tools/tests/fixtures/*.json` stay sims-on as required; `crates/tools/src/replay.rs` stays on (reached via `carried.rs`) while only `crates/tools/tests/replay.rs` goes off; and the replay's `add\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9719 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9719/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9719,
       "kind": "review",
       "live": "reviewing",
