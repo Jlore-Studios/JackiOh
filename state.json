@@ -39413,6 +39413,13 @@
         "sha": "2f2dc7ca37d30fa9b25a47c800e5fdfd433b9e60",
         "tiers": {}
       }
+    },
+    "9819": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T05:19:21Z",
+      "issue": 9803,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
