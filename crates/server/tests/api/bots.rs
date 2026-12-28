@@ -395,18 +395,20 @@ async fn r9573000_no_recent_opponents_are_read_when_no_bot_is_free() {
         row.in_match_id = game.map(str::to_string);
     };
     let calls = record_calls(&app).await;
-    let reads = || {
+    let reads = |method: &str| {
         let calls = calls.lock().expect("the call log");
-        calls.iter().filter(|call| *call == "results.recentOpponents").count()
+        calls.iter().filter(|call| *call == method).count()
     };
 
     hold(Some("another-game")).await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
-    assert_eq!(reads(), 0);
+    assert_eq!(reads("results.recentOpponents"), 0);
+    assert_eq!(reads("results.recentOpponentsMany"), 0);
 
     hold(None).await;
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
-    assert_eq!(reads(), 1);
+    assert_eq!(reads("results.recentOpponents"), 0);
+    assert_eq!(reads("results.recentOpponentsMany"), 1);
     assert_eq!(seated(&app, &[&bot]).await, vec![bot.clone()]);
 }
 

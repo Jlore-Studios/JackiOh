@@ -2554,6 +2554,67 @@ mod a_failed_start_does_not_end_the_sweep {
             assert_eq!(in_match_of(&app, id).await, Value::Null);
         }
     }
+
+    #[tokio::test(start_paused = true)]
+    async fn bot_fallback_batches_recent_opponents_into_one_read() {
+        let app = test_app_with(TestAppOptions {
+            env: vec![("LADDER_BOTS".to_string(), "on".to_string())],
+            skip_fixtures: true,
+            ..TestAppOptions::default()
+        })
+        .await;
+        // Three bots, each the closest free bot for one waiting ticket. Ratings sit
+        // further than the fair gap apart so no two waiting tickets pair with each other
+        // and every ticket reaches the bot fallback.
+        for (n, rating) in [1000.0, 2000.0, 3000.0].iter().enumerate() {
+            let bot: NewBot = from(json!({
+                "profileId": format!("bot-batch-{n}"),
+                "strength": 2,
+                "speed": 1.0,
+                "persona": "balanced",
+                "activeFromHour": 0,
+                "activeHours": 24,
+                "decks": [],
+                "decksCatalogVersion": null,
+                "createdAt": now_ms() - 30 * 86_400_000_i64,
+                "seedRating": rating,
+            }));
+            q!(app, bots_create(&bot));
+            let [lone, ..] = decks_from();
+            q!(
+                app,
+                bots_set_decks(
+                    &format!("bot-batch-{n}"),
+                    &[BotDeck {
+                        cards: lone,
+                        portrait: pick_portrait_from_seed("bot-deck").to_string(),
+                        slots: None,
+                    }],
+                    &app.catalog.version
+                )
+            );
+        }
+
+        let past = past_any_fallback();
+        let t =
+            |id, profile_id, rating, waited_ms| SeedTicket { id, profile_id, rating, waited_ms, mode: "bo1" };
+        seed_ticket(&app, t("t-batch-1", "lone-batch-1", 1000, past)).await;
+        seed_ticket(&app, t("t-batch-2", "lone-batch-2", 2000, past)).await;
+        seed_ticket(&app, t("t-batch-3", "lone-batch-3", 3000, past)).await;
+
+        let calls = record_calls(&mut *fake_lock(&app).await, |_, _| false);
+        let report = try_pair(&app).await.expect("a sweep pairs every waiting ticket");
+        let seen = calls.lock().expect("calls").clone();
+        fake_lock(&app).await.on_call = None;
+
+        assert_eq!(report.made, 3, "{seen:?}");
+        assert!(report.failed.is_empty(), "{} failed", report.failed.len());
+        for id in ["lone-batch-1", "lone-batch-2", "lone-batch-3"] {
+            assert_ne!(in_match_of(&app, id).await, Value::Null, "{id} met its bot");
+        }
+        assert_eq!(seen.iter().filter(|call| *call == "results.recentOpponents").count(), 0, "{seen:?}");
+        assert_eq!(seen.iter().filter(|call| *call == "results.recentOpponentsMany").count(), 1, "{seen:?}");
+    }
 }
 
 /// R642, queue half: a Bo1 ticket freezes its deck's portrait (§9.4, §9.8), All Random deals from the seed
