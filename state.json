@@ -38862,14 +38862,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-28T06:22:50Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52239955703",
+      "run_id": "pending:04cacbb2-1798441191",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1715,
-      "started_at": "2026-12-28T06:30:32Z",
+      "started_at": "2026-12-28T07:00:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -39409,9 +39410,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T06:59:38Z",
+    "at": "2026-12-28T07:00:27Z",
     "url": "",
-    "what": "revise #9813 on claude-3"
+    "what": "spot-check #9814 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T06:52:28Z",
@@ -65812,7 +65813,15 @@
         "n": 1715,
         "pr": 9814,
         "queued_at": "2026-12-28T06:56:35Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:04cacbb2-1798441191",
         "sha": "5d7c7f321f3892a845f382f6450f3d97953bb789",
+        "started_at": "2026-12-28T07:00:27Z",
         "status": "queued",
         "title": "Patch: a component spec whose page hangs fails by name instead of taking its shard's 40 minutes",
         "tries": 0
