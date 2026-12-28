@@ -7916,10 +7916,10 @@ cards:
     base: "Activar: Invoca una Estrella caída en una zona vacía. Si ya hay una ahí, sacrifícala e inflige {damage} de daño a las zonas que tiene al lado."
     radiant: "Activar 2: Invoca una Estrella caída en una zona vacía. Si ya hay una ahí, sacrifícala e inflige {damage} de daño a las zonas que tiene al lado."
   vainglorious-018-1:
-    from: "8dda5a2d-90c76aa5"
+    from: "8dda5a2d-df7467ab"
     name: "Estrella caída"
-    base: "Flexible, No puede defender"
-    radiant: "Flexible, No puede defender"
+    base: "Flexible"
+    radiant: "Flexible, Inmutable"
   vainglorious-019:
     from: "925ec2ef-31d28999"
     name: "Pie de esbirro"
@@ -8749,10 +8749,10 @@ cards:
     base: "Volar\nGrito de batalla: Invoca un Charco de baba en una zona enemiga vacía que elijas."
     radiant: "Volar\nGrito de batalla: Invoca un Charco de baba Radiante en una zona enemiga vacía que elijas."
   vainglorious-151-1:
-    from: "189bc1f0-67737493"
+    from: "189bc1f0-907230ef"
     name: "Charco de baba"
-    base: "Flexible, Inmutable, No puede atacar, No puede defender\nSe puede Apilar sobre esta carta.\nCuando una Unidad Apilada sobre esta carta es atacada, aplícale Quemadura {burn}."
-    radiant: "Flexible, Inmutable, No puede atacar, No puede defender\nSe puede Apilar sobre esta carta.\nCuando una Unidad Apilada sobre esta carta es atacada, aplícale Quemadura {burn}."
+    base: "Flexible, Inmutable\nSe puede Apilar sobre esta carta.\nCuando una Unidad Apilada sobre esta carta es atacada, aplícale Quemadura {burn}."
+    radiant: "Flexible, Inmutable\nSe puede Apilar sobre esta carta.\nCuando una Unidad Apilada sobre esta carta es atacada, aplícale Quemadura {burn}."
   vainglorious-152:
     from: "d515b18d-dd9dc273"
     name: "Lorelai"
@@ -8764,10 +8764,10 @@ cards:
     base: "Desenfreno, Daña primero\nDespués de que esta carta destruya una Unidad, invoca un Suelo quebrado donde estaba."
     radiant: "Embestir, Desenfreno, Daña primero\nDespués de que esta carta destruya una Unidad, invoca un Suelo quebrado Radiante donde estaba."
   vainglorious-153-1:
-    from: "d2d4b9d1-8b2baf68"
+    from: "d2d4b9d1-6006a404"
     name: "Suelo quebrado"
-    base: "Inmutable, Evasión, No puede atacar, No puede defender, Quebradizo 2\nCualquier Unidad se puede Apilar sobre esta carta, y recibe {damage} de daño."
-    radiant: "Inmutable, Evasión, No puede atacar, No puede defender, Quebradizo 3\nCualquier Unidad se puede Apilar sobre esta carta, y recibe {damage} de daño."
+    base: "Flexible, Inmutable, Evasión, Quebradizo 2\nCualquier Unidad se puede Apilar sobre esta carta, y recibe {damage} de daño."
+    radiant: "Flexible, Inmutable, Evasión, Quebradizo 3\nCualquier Unidad se puede Apilar sobre esta carta, y recibe {damage} de daño."
   vainglorious-154:
     from: "86811313-0118af74"
     name: "Petal"
@@ -10689,10 +10689,10 @@ cards:
     base: "Provocar\nEstertor: Inflige {damage} de daño a una Unidad enemiga al azar."
     radiant: "Provocar\nEstertor: Inflige {damage} de daño a una Unidad enemiga al azar."
   battlegrounds-002:
-    from: "f1539729-43d9b1ad"
+    from: "f1539729-315ccc65"
     name: "Devastador"
-    base: "Embestir\nDespués de que esta carta destruya una Unidad, gana +{buff}/+{buff}."
-    radiant: "Embestir\nDespués de que esta carta destruya una Unidad, gana +{buff}/+{buff}."
+    base: "Cargar\nDespués de que esta carta destruya una Unidad, gana +{buff}/+{buff}."
+    radiant: "Cargar\nDespués de que esta carta destruya una Unidad, gana +{buff}/+{buff}."
   battlegrounds-003:
     from: "8c1f11dc-6a4c26a2"
     name: "Heraldo Humano"
@@ -10754,10 +10754,10 @@ cards:
     base: "Después de que muera cada 9.ª Unidad aliada, otorga +2/+2 a tus Felinores para siempre."
     radiant: "Después de que muera cada 9.ª Unidad aliada, otorga +4/+4 a tus Felinores para siempre."
   battlegrounds-015:
-    from: "5daafa1c-4af7c494"
+    from: "5daafa1c-4ffe4c3c"
     name: "Plagio: Bujía"
-    base: "Embestir\nAl inicio del turno: Si esta carta atacó en el último combate, gana 1 de oro."
-    radiant: "Embestir\nAl inicio del turno: Si esta carta atacó en el último combate, gana 2 de oro."
+    base: "Al inicio del turno: Si esta carta atacó en el último combate, gana 1 de oro."
+    radiant: "Al inicio del turno: Si esta carta atacó en el último combate, gana 2 de oro."
   battlegrounds-016:
     from: "ef239354-b068aed6"
     name: "Plagio: Dron imitador"
@@ -10769,10 +10769,10 @@ cards:
     base: "Al inicio del combate: Otorga −{debuff}/−{debuff} a las Unidades enemigas, hasta un mínimo de 1 de salud."
     radiant: "Al inicio del combate: Otorga −{debuff}/−{debuff} a las Unidades enemigas, hasta un mínimo de 1 de salud."
   battlegrounds-018:
-    from: "05605cbd-0814f4c6"
+    from: "05605cbd-c561c796"
     name: "SOY SERÉ TU PERDICIÓN"
-    base: "Embestir\nAl inicio del combate: Invoca un Listo… soy para tu oponente."
-    radiant: "Embestir\nAl inicio del combate: Invoca un Listo… soy para tu oponente y un Listo… soy Radiante para ti."
+    base: "Al inicio del combate: Invoca un Listo… soy para tu oponente."
+    radiant: "Al inicio del combate: Invoca un Listo… soy para tu oponente y un Listo… soy Radiante para ti."
   battlegrounds-019:
     from: "f91737b5-fbe14b3d"
     name: "Amenaza de media partida"
@@ -11169,10 +11169,10 @@ cards:
     base: "Cuando esta carta ataca, arrebata {steals|permanente al azar|permanentes al azar}.\nMientras esta carta está en tu mano: Cuando termina tu turno, cuesta ({step}) menos."
     radiant: "Embestir\nCuando esta carta ataca, arrebata {steals|permanente al azar|permanentes al azar}.\nMientras esta carta está en tu mano: Cuando termina tu turno, cuesta ({step}) menos."
   vaingloriousplus-t-smoke:
-    from: "05c1a2a6-7ea34a3f"
+    from: "05c1a2a6-d7695cc3"
     name: "Humo"
-    base: "Apilar, Quebradizo 3\nActivar: Mueve esta carta al fondo de su pila, o de vuelta arriba."
-    radiant: "Apilar, Quebradizo 3\nActivar 2: Mueve esta carta al fondo de su pila, o de vuelta arriba."
+    base: "Apilar, Flexible, Quebradizo 3\nActivar: Mueve esta carta al fondo de su pila, o de vuelta arriba."
+    radiant: "Apilar, Flexible, Quebradizo 3\nActivar 2: Mueve esta carta al fondo de su pila, o de vuelta arriba."
   vaingloriousplus-t-false-vacuum:
     from: "04ee475b-44fd4078"
     name: "Falso vacío"
