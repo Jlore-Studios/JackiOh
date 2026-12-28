@@ -15,6 +15,7 @@ use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
+use super::fixtures::generation::{field_trap, register_generation};
 use super::fixtures::harness::{
     back_slot, live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot,
 };
@@ -450,6 +451,32 @@ fn r9255000_a_spent_trap_is_set_again_face_down() {
     assert!(state.players[P1].graveyard.is_empty());
     let seen = serde_json::to_string(&view_for(&state, P2)).expect("a view");
     assert!(!seen.contains(&crater_trap().id), "face down");
+}
+
+#[test]
+fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
+    let mut state = perk_board("r9255000-field-trap");
+    register_generation();
+    let trap = put_at(&mut state, &field_trap.id, back_slot(P1, 2));
+    let plain = put_at(&mut state, &crater_trap().id, back_slot(P1, 3));
+    let card = live_mut(&mut state, &trap.id);
+    card.face_up = Some(true);
+    card.memory.insert("sprung".into(), json!(true));
+    let named = |state: &GameState| {
+        let seen = serde_json::to_string(&view_for(state, P2)).expect("a view");
+        seen.contains(&format!("\"{}\"", field_trap.id))
+    };
+    assert!(named(&state));
+    set_down(&mut state, &trap.id).expect("a step");
+    let card = live(&state, &trap.id);
+    assert_eq!((card.face_up, card.memory.len()), (Some(false), 0));
+    assert_eq!(card.zone, trap.zone);
+    let before = hash_state(&state);
+    assert!(
+        set_down(&mut state, &plain.id).is_err(),
+        "a Trap is spent as it springs"
+    );
+    assert_eq!(hash_state(&state), before);
 }
 
 #[test]
