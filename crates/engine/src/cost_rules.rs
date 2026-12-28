@@ -60,6 +60,11 @@ pub fn rule_reaches(state: &GameState, rule: &CostRule, card: &CardInstance) -> 
     if rule.from_opponents_deck == Some(true) && !crate::origin::started_in_opponents_deck(card) {
         return false;
     }
+    if let Some(def_id) = &rule.def_id
+        && crate::catalog::identity_of(&card.def_id) != def_id
+    {
+        return false;
+    }
     match &rule.types {
         None => true,
         Some(types) if types.is_empty() => true,
@@ -263,6 +268,11 @@ pub fn why_play_banned(
             "this card can't be played as itself".to_string(),
         ));
     }
+    if crate::bind::bound_turns(card).is_some() {
+        return Err(crate::state::EngineError::new(
+            crate::bind::BOUND_REASON.to_string(),
+        ));
+    }
     for aura in cost_auras_for(state, player, card) {
         if aura.ban != Some(true) {
             continue;
@@ -326,6 +336,12 @@ pub fn cost_rule_text(rule: &CostRule, next: bool) -> String {
     } else {
         ""
     };
+    let named = rule
+        .def_id
+        .as_deref()
+        .and_then(|def_id| crate::catalog::find_def(None, def_id))
+        .map(|def| def.name.clone());
+    let plural = plural && named.is_none();
     let subject = format!(
         "{}{}{}{}{}",
         if next { "Your next " } else { "Your " },
@@ -335,7 +351,7 @@ pub fn cost_rule_text(rule: &CostRule, next: bool) -> String {
         } else {
             ""
         },
-        types_text(rule.types.as_deref(), plural),
+        named.unwrap_or_else(|| types_text(rule.types.as_deref(), plural)),
         from_opp
     );
     let verb = if plural { "cost" } else { "costs" };
@@ -374,5 +390,6 @@ pub fn enchant_next_spell_label(enchantment: &Enchantment) -> String {
             format!("Your next Spell has \"Disenchant: The others cost ({amount}) less\"")
         }
         Enchantment::Overload { amount } => format!("Your next Spell has Overload ({amount})"),
+        Enchantment::Bind { turns } => format!("Your next Spell is Bound ({turns})"),
     }
 }

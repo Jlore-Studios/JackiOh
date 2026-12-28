@@ -1,0 +1,207 @@
+// The Battlegrounds socket client: the frames it fills the store with, and what a dropped socket, another tab and each
+// close code do in every phase. The connection's own rules are `duos/socket.test.ts`'s, on the same core.
+
+import { describe, expect, it } from "vitest";
+
+import { MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
+import type { BgPhase, BgView } from "@jackioh/run";
+
+import { ACTION_UNCONFIRMED_ERROR, NOT_CONNECTED_ERROR, RECONNECT_DELAYS_MS, type Timers } from "../game/net.ts";
+import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
+import { must } from "../test/stubServer.ts";
+import { battlegroundsSocketUrl, createOnlineGame, parseBattlegroundsFrame, type OnlineGame } from "./online.ts";
+import { fightWhere, shopView } from "./test/fixtures.ts";
+
+const GAME = "0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10";
+/** What the server closes a game nobody holds with (`crates/server/src/battlegrounds/ws.rs`). */
+const NO_SUCH_GAME = 4404;
+const NOW = 1_000_000;
+
+type Harness = { game: OnlineGame; sockets: FakeSocket[]; socket: () => FakeSocket; runTimers: () => void };
+
+function harness(): Harness {
+  const { factory, sockets } = fakeSockets();
+  let waiting: { id: number; run: () => void }[] = [];
+  let ids = 0;
+  const timers: Timers = {
+    setTimeout: (run) => {
+      ids += 1;
+      waiting.push({ id: ids, run });
+      return ids;
+    },
+    clearTimeout: (id) => {
+      waiting = waiting.filter((timer) => timer.id !== id);
+    },
+  };
+  const game = createOnlineGame({
+    gameId: GAME,
+    baseUrl: "ws://server/ws/battlegrounds",
+    token: () => "tok",
+    socketFactory: factory,
+    timers,
+    wake: () => () => undefined,
+    random: () => 0,
+    now: () => NOW,
+  });
+  return {
+    game,
+    sockets,
+    socket: () => must(sockets.at(-1), "a socket"),
+    runTimers: () => {
+      const due = waiting;
+      waiting = [];
+      for (const timer of due) timer.run();
+    },
+  };
+}
+
+/** A game whose socket is up and has sent `view`. */
+function inGame(view: BgView): Harness {
+  const h = harness();
+  h.game.connect();
+  h.socket().open();
+  h.socket().deliver({ type: "view", view });
+  return h;
+}
+
+const actions = (socket: FakeSocket): unknown[] => socket.frames().flatMap((frame) => (frame["type"] === "action" ? [frame["action"]] : []));
+
+const phased = (phase: BgPhase, round = 1): BgView => ({ ...shopView(), phase, round });
+
+describe("the frames", () => {
+  it("says the game's id first and nothing in the address", () => {
+    const h = harness();
+    h.game.connect();
+    expect(h.socket().url).toBe("ws://server/ws/battlegrounds");
+    expect(battlegroundsSocketUrl("ws://server/ws/match")).toBe("ws://server/ws/battlegrounds");
+    h.socket().open();
+    expect(h.socket().frames()).toEqual([{ type: "hello", gameId: GAME }]);
+    expect(h.game.snapshot()).toMatchObject({ connection: "open", table: null });
+  });
+
+  it("knows the server's five and drops any other", () => {
+    for (const frame of [{ type: "view", view: {} }, { type: "fight", fight: {} }, { type: "clock", now: 1, deadline: null }, { type: "ack", nonce: "n" }, { type: "error", code: "illegal_action", message: "no" }]) {
+      expect(parseBattlegroundsFrame(JSON.stringify(frame)), frame.type).toEqual(frame);
+    }
+    for (const text of ["", "[]", "{", '{"type":"view"}', '{"type":"clock","now":"1","deadline":2}', '{"type":"new"}']) {
+      expect(parseBattlegroundsFrame(text), text).toBeNull();
+    }
+  });
+
+  it("fills the store: the view, the fight, and a deadline on this device's clock", () => {
+    const { view, fight } = fightWhere(() => true);
+    const h = inGame(view);
+    h.socket().deliver({ type: "fight", fight });
+    h.socket().deliver({ type: "clock", now: 500, deadline: 20_500 });
+    expect(h.game.snapshot().table).toEqual({ view, fight, deadline: NOW + 20_000, refusal: null });
+
+    // Another round's fight is not this one's, and a new phase starts with neither.
+    h.socket().deliver({ type: "fight", fight: { ...fight, round: fight.round + 1 } });
+    expect(h.game.snapshot().table?.fight).toEqual(fight);
+    h.socket().deliver({ type: "view", view: { ...view, phase: "shop", round: view.round + 1 } });
+    expect(h.game.snapshot().table).toMatchObject({ fight: null, deadline: null });
+  });
+
+  it("sends each action with a nonce of its own, and tells a refusal once each time", () => {
+    const h = inGame(phased("shop"));
+    h.game.act({ type: "refresh", round: 1 });
+    h.game.act({ type: "refresh", round: 1 });
+    const sent = h.socket().frames().filter((frame) => frame["type"] === "action");
+    expect(sent.map((frame) => frame["action"])).toEqual([{ type: "refresh", round: 1 }, { type: "refresh", round: 1 }]);
+    expect(new Set(sent.map((frame) => frame["nonce"])).size).toBe(2);
+
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "Not enough gold.", nonce: sent[0]?.["nonce"] });
+    const first = h.game.snapshot().table?.refusal;
+    expect(first?.text).toBe("Not enough gold.");
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "Not enough gold.", nonce: sent[1]?.["nonce"] });
+    expect(h.game.snapshot().table?.refusal?.count).toBe((first?.count ?? 0) + 1);
+    h.socket().deliver({ type: "ack", nonce: "later" });
+    expect(h.game.snapshot().table?.refusal).toBeNull();
+  });
+});
+
+describe("a dropped socket", () => {
+  it.each(["hero", "shop", "combat", "over"] as const)("comes back to the %s phase with the server's view", (phase) => {
+    const view = phased(phase);
+    const h = inGame(view);
+    h.socket().drop();
+    expect(h.game.snapshot()).toMatchObject({ connection: "reconnecting", table: { view } });
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+    h.socket().open();
+    expect(h.socket().frames()).toEqual([{ type: "hello", gameId: GAME }]);
+    const next = phased(phase === "over" ? "over" : "shop", 4);
+    h.socket().deliver({ type: "view", view: next });
+    expect(h.game.snapshot()).toMatchObject({ connection: "open", table: { view: next } });
+  });
+
+  it("keeps the fight on screen when it comes back in the same combat, and says it was seen on the new socket", () => {
+    const { view, fight } = fightWhere(() => true);
+    const waiting: BgView = { ...view, own: { ...view.own, ready: false } };
+    const seen = { type: "ready", round: view.round, phase: "combat" };
+    const h = inGame(waiting);
+    h.socket().deliver({ type: "fight", fight });
+    h.game.next();
+    expect(actions(h.socket())).toEqual([seen]);
+    h.socket().deliver({ type: "view", view: waiting });
+    expect(actions(h.socket()), "once a socket").toEqual([seen]);
+
+    h.socket().drop();
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: waiting });
+    expect(h.game.snapshot().table?.fight).toEqual(fight);
+    expect(actions(h.socket())).toEqual([seen]);
+  });
+
+  it("says a fight seen while down on the next socket", () => {
+    const { view } = fightWhere(() => true);
+    const waiting: BgView = { ...view, own: { ...view.own, ready: false } };
+    const h = inGame(waiting);
+    h.socket().drop();
+    h.game.next();
+    expect(h.game.snapshot().table?.refusal, "nothing was asked of a player").toBeNull();
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: waiting });
+    expect(actions(h.socket())).toEqual([{ type: "ready", round: view.round, phase: "combat" }]);
+  });
+
+  it("says that an unanswered action may be lost, and that one pressed while down was not sent", () => {
+    const h = inGame(phased("shop"));
+    h.game.act({ type: "refresh", round: 1 });
+    h.socket().drop();
+    expect(h.game.snapshot().table?.refusal?.text).toBe(ACTION_UNCONFIRMED_ERROR);
+
+    const other = inGame(phased("shop"));
+    other.socket().drop();
+    other.game.act({ type: "refresh", round: 1 });
+    expect(other.game.snapshot().table?.refusal?.text).toBe(NOT_CONNECTED_ERROR);
+    expect(RECONNECT_DELAYS_MS.length).toBeGreaterThan(1);
+  });
+});
+
+describe("a socket the server closes for good", () => {
+  it("another tab takes the seat, and Play here takes it back", () => {
+    const h = inGame(phased("shop"));
+    h.socket().drop(SEAT_TAKEN_CLOSE_CODE);
+    h.runTimers();
+    expect(h.sockets, "it does not fight for the seat").toHaveLength(1);
+    expect(h.game.snapshot().connection).toBe("elsewhere");
+    h.game.connect();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: phased("shop", 2) });
+    expect(h.game.snapshot()).toMatchObject({ connection: "open", table: { view: { round: 2 } } });
+  });
+
+  it.each([
+    [NO_SUCH_GAME, "refused"],
+    [MATCH_OVER_CLOSE_CODE, "closed"],
+  ] as const)("%s is final", (code, connection) => {
+    const h = inGame(phased("over"));
+    h.socket().drop(code);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
+    expect(h.game.snapshot().connection).toBe(connection);
+  });
+});

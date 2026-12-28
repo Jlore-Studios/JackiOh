@@ -13,7 +13,8 @@ use jackioh_engine::numbers::{log2_utility, log2_utility_reaches_cost};
 use jackioh_engine::state::ModifierExpiry;
 use jackioh_engine::{
     CardInstance, CostAura, CostRule, CostRuleModifier, GameState, PlayerId, PriceRules, climb_price_rules,
-    cost_auras_over, cost_floor_of, find_def, is_temporary_card, never_played, own_cost, rule_reaches,
+    cost_auras_over, cost_floor_of, find_def, identity_of, is_temporary_card, never_played, own_cost,
+    rule_reaches,
 };
 
 use crate::config::{AI_AURA_PLAYS, AI_LIMITED_PRICE_SHARE, EvalWeights};
@@ -79,7 +80,7 @@ impl<'a> Held<'a> {
     /// `None` for a card no rule makes a cheaper or dearer play next turn: an X cost (R65), Glitch (R675), a
     /// Temporary card, gone by then (R637), a Trace (R7767000) and a card the seat cannot read.
     fn of(state: &GameState, card: &'a CardInstance, auras: &[CostAura]) -> Option<Held<'a>> {
-        if card.def_id == GLITCH_DEF_ID
+        if identity_of(&card.def_id) == GLITCH_DEF_ID
             || find_def(Some(state), &card.def_id).is_none()
             || is_temporary_card(state, card)
             || never_played(state, card)
@@ -221,7 +222,8 @@ fn unseen_shift(rule: &CostRule, ban: bool, unseen: f64) -> f64 {
     let limited = rule.types.as_ref().is_some_and(|types| !types.is_empty())
         || rule.min_cost.is_some()
         || rule.created == Some(true)
-        || rule.from_opponents_deck == Some(true);
+        || rule.from_opponents_deck == Some(true)
+        || rule.def_id.is_some();
     let share = if limited { AI_LIMITED_PRICE_SHARE } else { 1.0 };
     let saved = if ban {
         -rule.min_cost.map_or(unseen, f64::from)

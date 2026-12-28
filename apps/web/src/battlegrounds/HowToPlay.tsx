@@ -1,0 +1,94 @@
+// `/battlegrounds/how-to-play` (#9262): the rules on one page, linked from the door. Rule 9: every number is the pure
+// crate's (`bgConstants()`).
+
+import type { ReactElement, ReactNode } from "react";
+
+import { formatList, formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { paths } from "../net/navigate.ts";
+import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
+import { BackLink } from "../routes/nav.tsx";
+import { bgConstants } from "./content.ts";
+import { bgTestid } from "./testids.ts";
+import "../auth/tavern.css";
+import "../routes/lobby.css";
+import "../routes/play-hub.css";
+import "./door.css";
+
+function Part({ id, title, children }: { id: string; title: string; children: ReactNode }): ReactElement {
+  return (
+    <section className="lobby-card" aria-labelledby={`bg-rules-${id}`}>
+      <h2 id={`bg-rules-${id}`}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function HowToPlay(): ReactElement {
+  useLocale();
+  const rules = bgConstants();
+  const [firstSlots] = rules.backrowSlots;
+  const number = (value: number | undefined): string => formatNumber(value ?? 0);
+  return (
+    <div className="app-shell tavern lobby play-screen play-hub bg-rules one-screen" data-testid={bgTestid.rules}>
+      <BackLink to={paths.battlegrounds} title={t("How to play Battlegrounds")} />
+      <div className="play-body one-screen__body" tabIndex={0} role="region" aria-labelledby={PAGE_TITLE_ID}>
+        <Part id="round" title={t("A round")}>
+          <p>
+            {t("Up to {players} players each pick 1 of {heroes} heroes. Every round you shop, then your warband fights another player's by itself. The last player left wins.", {
+              players: number(rules.seatsMax),
+              heroes: number(rules.heroOptions),
+            })}
+          </p>
+        </Part>
+        <Part id="shop" title={t("The shop")}>
+          <p>
+            {t("You get more gold each round, from {start} up to {most}. Gold you don't spend is lost.", {
+              start: number(rules.goldStart),
+              most: number(rules.goldMax),
+            })}
+          </p>
+          <p>
+            {t("Most Units cost {price} gold and sell for {sale}. A refresh costs {refresh} and shows you new cards. Freeze keeps the shop for the next round.", {
+              price: formatNumber(rules.unitPrice),
+              sale: formatNumber(rules.sellPrice),
+              refresh: formatNumber(rules.refreshPrice),
+            })}
+          </p>
+          <p>{t("Raise your tavern's tier to see stronger cards. It gets cheaper each round you wait.")}</p>
+        </Part>
+        <Part id="triples" title={t("Triples")}>
+          <p>
+            {t("{copies} copies of a Unit become one Radiant copy with {factor} times its Attack and Health. It keeps what the copies gained.", {
+              copies: number(rules.fuseCopies),
+              factor: number(rules.radiantFactor),
+            })}
+          </p>
+          <p>{t("Play the Radiant copy to pick 1 of {options} Units from the tier above yours.", { options: number(rules.findOptions) })}</p>
+        </Part>
+        <Part id="backrow" title={t("The backrow")}>
+          <p>
+            {t("Traps and Field Spells go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
+          </p>
+          <p>{t("A Trap lasts for one fight, even if nothing sets it off. A Field Spell stays until you replace it.")}</p>
+        </Part>
+        <Part id="augments" title={t("Augments")}>
+          <p>
+            {t("At the start of rounds {rounds} you pick 1 of {options} augments. It lasts for the rest of the game. You can swap each one offered once, for free.", {
+              rounds: formatList(rules.augmentRounds.map(number)),
+              options: number(rules.augmentOptions),
+            })}
+          </p>
+        </Part>
+        <Part id="damage" title={t("Damage")}>
+          <p>{t("The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.")}</p>
+          <p>
+            {t("There is a limit on the damage of one fight until {alive} players are left. At 0 Health you're out, and the later you go out, the better your place.", {
+              alive: number(rules.damageUncappedAlive),
+            })}
+          </p>
+          <p>{t("Your Units are back for the next round, whatever happened in the fight.")}</p>
+        </Part>
+      </div>
+    </div>
+  );
+}

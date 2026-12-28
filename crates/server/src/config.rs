@@ -311,6 +311,8 @@ pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
 /// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
 /// never get mail (RFC 2606).
 pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
+/// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
+pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
 
 /// RFC 6238's usual numbers, which every authenticator app assumes.
@@ -655,7 +657,8 @@ pub const USERNAME_DEFAULT_BASE: &str = "Player";
 
 // ---- Username sign-in (SPEC §9.4, R1443); route `username_sign_in` in `src/api/auth.rs` ----
 
-/// R1443: how many username sign-ins one address may try in a window, and, counted apart, at one username.
+/// R1443: in a window, how many refused username sign-ins one address may make, and, counted apart, how
+/// many sign-ins, right or wrong, one username may be tried with.
 pub const USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW: usize = 10;
 /// R1443: the window `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` counts in (5 minutes).
 pub const USERNAME_SIGN_IN_WINDOW_SECONDS: i64 = 300;
@@ -1491,8 +1494,8 @@ pub const STARTER_CARDS: &[&str] = &[
 /// client learns only whether its own caller is one (`isDev`).
 pub const DEV_PROFILE_IDS: &str = "DEV_PROFILE_IDS";
 /// §14.10, R3074000: the environment variable for the dev dashboard's strict mode, `on` or `off`, unset
-/// meaning `on`. Strict, every `/api/admin/*` route needs the two-step code (`aal2`) and a hand-set rating
-/// is off the public ladder until reset (R3074001). Production leaves it unset; staging and E2E set `off`.
+/// meaning `on`. Strict, a hand-set rating is off the public ladder until reset (R3074001); neither asks for a
+/// two-step code (R9324009). Production leaves it unset; staging and E2E set `off`.
 pub const DEV_STRICT: &str = "DEV_STRICT";
 /// §14.10, R3074000: the most Jlore one `POST /api/dev/jlore` gives. Exported.
 pub const DEV_JLORE_PER_REQUEST_MAX: i64 = 1_000_000;

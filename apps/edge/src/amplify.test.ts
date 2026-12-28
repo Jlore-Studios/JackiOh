@@ -18,7 +18,7 @@ interface Auth {
   emailAndPassword: Record<string, unknown>;
   emailVerification: Record<string, unknown>;
   account: { accountLinking: Record<string, unknown> };
-  plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth: { providers: Record<string, unknown>[] } };
+  plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth?: { providers: Record<string, unknown>[] } };
   socialProviders: { google: { clientId: string } };
 }
 
@@ -34,10 +34,14 @@ const PAGES: Record<string, string> = {
   staging: "https://staging.jackioh.com",
 };
 
+/** The sites whose backend holds a Roblox client secret. Amplify refuses a deploy that names a missing one. */
+const WITH_ROBLOX = ["staging"];
+
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
     expect(config.backend).toEqual({});
     expect(config.env.staging?.backend).toBeDefined();
+    expect(config.env.production?.backend).toBeDefined();
   });
 
   it("#9324 deploys a placeholder page, without which Amplify refuses the backend", () => {
@@ -74,8 +78,10 @@ describe("infra/amplify/amplify.jsonc", () => {
 
     it(`R9324004 ${name} asks our Worker who a Roblox player is, and never mails one at sign-up`, () => {
       expect(auth.emailVerification).toEqual({ sendOnSignUp: false, sendOnSignIn: true });
-      expect(auth.plugins.genericOAuth.providers).toHaveLength(1);
-      expect(auth.plugins.genericOAuth.providers[0]).toMatchObject({
+      const providers = auth.plugins.genericOAuth?.providers ?? [];
+      expect(providers).toHaveLength(WITH_ROBLOX.includes(name) ? 1 : 0);
+      if (providers.length === 0) return;
+      expect(providers[0]).toMatchObject({
         providerId: "roblox",
         userInfoUrl: `${PAGES[name]}${ROBLOX_PROFILE_PATH}`,
         scopes: ["openid", "profile"],

@@ -27,7 +27,7 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 | core-023 | Reoccurring Dream | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | core-042 | Selective Breeding | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | felinorsvshumans-025 | Book of Jade | A printed chance or range that no event told of, so Outcomes stayed empty. |
-| felinorsvshumans-154 | Plagiarized: Patch Tuesday Exploit | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| felinorsvshumans-154 | Plagiarized: Patch Tuesday Exploit | A printed chance or range that no event told of, so Outcomes stayed empty. A fixed count since #9686, so it declares no chance now. |
 | infiniteassault-025-1 | Figment | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | infiniteassault-047 | Unreal Estate | Its die was recorded, but no Outcomes section was declared. |
 | meditative-021 | API Key Fishing | A printed chance or range that no event told of, so Outcomes stayed empty. |

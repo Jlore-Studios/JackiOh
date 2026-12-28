@@ -26,7 +26,7 @@ use crate::support::common::{
     start_live_match,
 };
 use crate::support::deps::{call, empty_test_app};
-use crate::support::puzzles::{line_of, seed};
+use crate::support::puzzles::{line_of, seed, seed_puzzle, solved_puzzle};
 use crate::support::store::{Account, account, advance, befriend, fake_lock, q};
 
 const BATTLES: &str = "/api/puzzles/battles";
@@ -349,6 +349,30 @@ async fn r8359001_a_retired_puzzle_is_skipped_for_both() {
     }
     assert_eq!(run(&app, &ada, &id).await["puzzle"], Value::Null);
     assert_eq!(read(&app, &ada, &id).await["state"], "playing");
+}
+
+#[tokio::test]
+async fn r8359001_a_puzzle_the_serve_check_refuses_is_skipped_for_both() {
+    let (app, ada, bea) = arena(0).await;
+    // Each in a rating bucket of its own, so the list is dealt in this order.
+    seed(&app, "puzzle-first", Tier::Easy, 400.0).await;
+    // Its stored solution no longer reaches the goal, so the serve check retires it when its turn comes.
+    let mut tampered = solved_puzzle("puzzle-tampered", Tier::Easy);
+    if let Some(solution) = tampered.solution.as_mut() {
+        solution.log.clear();
+    }
+    seed_puzzle(&app, tampered, 510.0).await;
+    seed(&app, "puzzle-good", Tier::Easy, 900.0).await;
+    let id = friends_battle(&app, &ada, &bea).await;
+    begin(&app, &id).await;
+    assert_eq!(stored(&app, &id).await.puzzles, ["puzzle-first", "puzzle-tampered", "puzzle-good"]);
+    for who in [&ada, &bea] {
+        assert_eq!(puzzle_of(&run(&app, who, &id).await), "puzzle-first");
+        assert_eq!(puzzle_of(&answer(&app, who, &id, true).await), "puzzle-good");
+    }
+    assert!(runs(&app, &id).await.iter().all(|run| (run.score, run.strikes) == (1, 0)));
+    let retired = q!(app, puzzles_get("puzzle-tampered")).expect("stored");
+    assert_eq!(retired.retired_reason.as_deref(), Some("rules_changed"));
 }
 
 #[test]

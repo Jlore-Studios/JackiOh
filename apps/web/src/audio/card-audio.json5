@@ -1251,7 +1251,7 @@
     },
     "classic-084": { // Lockdown
       cast: { voice: "sapi-bureaucrat", effect: ["snapWind", "metalClank", "ringTail"] },
-      activate: { voice: "sapi-bureaucrat", effect: "crumble" },
+      whenever: { effect: "lockRelease" },
     },
     "classic-085": { // King Wagtoggle
       play: { voice: "sapi-critter" },

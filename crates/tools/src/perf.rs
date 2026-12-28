@@ -914,7 +914,7 @@ struct PlayStreams {
     endings: Option<Rng>,
 }
 
-/// `golden::record_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), seats answering
+/// `golden::play_game`'s loop from a begun game (stopped at the game's end or STEP_CAP), seats answering
 /// in the order `order` draws and acting as `policy` draws, with no hashing: `label` names the game in a
 /// refusal, and each action's nonce is `<nonce>-<n>`. When `endings` is set the channel may send a
 /// step's action in the policy's place (#1572).
@@ -2041,8 +2041,7 @@ mod tests {
     fn endings_records_play_the_channel() {
         register_all();
         let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
-        // The records themselves: a fresh deal moves with every set. Twins share all but the steps stream, so
-        // a new hash proves the channel acted.
+        // Twins share all but the steps stream.
         let twins = |kind: PerfKind| {
             let mut records = pinned.games.iter().map(|(_, record)| record);
             let on = records

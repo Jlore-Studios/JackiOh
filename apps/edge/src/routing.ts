@@ -494,11 +494,15 @@ export const SERVER_VARS = [
   // #9324: where Amplify checks a sign-in, and the public key each call carries.
   "AMPLIFY_BACKEND_URL",
   "AMPLIFY_BACKEND_PUBLISHABLE_KEY",
+  // R9324007: names the copy of Supabase's data the server makes at its boot; empty makes none.
+  "COPY_SUPABASE_DATA",
 ] as const;
 
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */
 export const SERVER_SECRETS = [
   "SUPABASE_SECRET_KEY",
+  // R9324008: the accounts the copy of Supabase's data keeps, by their secret IDs.
+  "COPY_KEEP_ACCOUNTS",
   // #5724: the HS256 secret Supabase signs sign-in tokens with, the key that holds if every curve is broken.
   "SUPABASE_JWT_SECRET",
   "DATABASE_URL",

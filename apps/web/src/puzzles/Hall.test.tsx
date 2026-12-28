@@ -53,6 +53,12 @@ function hallOf(solved: number, granted: string[] = []): PuzzleHall {
   };
 }
 
+/** `hall` with the puzzles of these numbers marked as `solved` says. */
+function marked(hall: PuzzleHall, numbers: number[], solved: boolean): PuzzleHall {
+  const puzzles = hall.puzzles.map((each, index) => (numbers.includes(index + 1) ? { ...each, solved } : each));
+  return { ...hall, puzzles, solved: puzzles.filter((each) => each.solved).length };
+}
+
 function solve(over: Partial<AttemptAnswer> = {}): AttemptAnswer {
   return {
     verdict: { solved: true, reason: "judged" },
@@ -71,8 +77,9 @@ function solve(over: Partial<AttemptAnswer> = {}): AttemptAnswer {
  * The Hall of Fame as each read in turn finds it, the last one staying. The account owns no card back until
  * an answer here has granted one, when `keeps` is set.
  */
-function serve(reads: (PuzzleHall | Promise<Reply> | Reply)[], answer: AttemptAnswer = solve(), keeps = false): StubServer {
+function serve(reads: (PuzzleHall | Promise<Reply> | Reply)[], answer: AttemptAnswer = solve(), keeps = false, later: AttemptAnswer[] = []): StubServer {
   let read = 0;
+  let tries = 0;
   const owned: string[] = [];
   const grant = (ids: readonly string[]): void => {
     if (keeps) owned.push(...ids);
@@ -90,9 +97,13 @@ function serve(reads: (PuzzleHall | Promise<Reply> | Reply)[], answer: AttemptAn
         grant(found.granted);
         return { status: 200, body: found };
       }
-      case "POST /api/puzzles/attempts":
-        grant(answer.granted);
-        return { status: 200, body: answer };
+      case "POST /api/puzzles/attempts": {
+        // `later` answers the tries after the first, in turn.
+        const body = later[tries - 1] ?? answer;
+        tries += 1;
+        grant(body.granted);
+        return { status: 200, body };
+      }
       default:
         return undefined;
     }
@@ -225,7 +236,7 @@ describe("the Puzzle Hall of Fame", () => {
     expect(within(result).queryByTestId(puzzlesTestid.resultNote)).toBeNull();
     await getOwnedCosmetics("e2e-token");
     expect(server.to("GET", "/api/cosmetics")).toHaveLength(2);
-    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-10"))).toHaveAttribute("data-state", "solved");
     });
@@ -406,5 +417,84 @@ describe("the Puzzle Hall of Fame", () => {
     await submit();
     await settle();
     expect(server.to("GET", "/api/puzzles/hall")).toHaveLength(1);
+  });
+
+  it("R9713000 the Hall's button opens the next unsolved puzzle on the same engine, with nothing of the last one left", async () => {
+    const before = marked(hallOf(8), [11], true);
+    const after = marked(before, [10], true);
+    const missed = solve({ verdict: { solved: false, reason: "judged" }, counted: false });
+    serve([before, after], solve({ granted: [PROOF] }), false, [missed]);
+    const host = open("/puzzles/hall-of-fame?puzzle=hof-10", puzzleHost([true, false]));
+    const first = await submit();
+    expect(within(first).getByTestId(puzzlesTestid.hallEarned)).toHaveTextContent("Proof by Construction");
+    expect(within(first).getByTestId(puzzlesTestid.solution)).toBeInTheDocument();
+    expect(screen.getByTestId(puzzlesTestid.next)).toHaveTextContent("Next puzzle");
+    const board = screen.getByTestId(puzzlesTestid.board);
+
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(board).toHaveAttribute("data-puzzle", "hof-12");
+    });
+    await settle();
+    expect(window.location.search).toBe("?puzzle=hof-12");
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(host.started()).toEqual(["hof-10", "hof-12"]);
+    expect(screen.getByRole("heading", { name: "Stand-in 12" })).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(screen.queryByTestId(puzzlesTestid.hallEarned)).toBeNull();
+
+    await waitFor(() => {
+      expect(screen.getByTestId(testid.endTurn)).toBeEnabled();
+    });
+    const second = await submit();
+    expect(second).toHaveAttribute("data-solved", "false");
+    expect(within(second).queryByTestId(puzzlesTestid.hallEarned)).toBeNull();
+    expect(within(second).queryByTestId(puzzlesTestid.solution)).toBeNull();
+  });
+
+  it("R9713000 the last unsolved puzzle leads back to the hall of fame", async () => {
+    serve([marked(hallOf(20), [5, 10], false), marked(hallOf(20), [5], false)]);
+    open("/puzzles/hall-of-fame?puzzle=hof-10");
+    await submit();
+    const next = screen.getByTestId(puzzlesTestid.next);
+    expect(next).toHaveTextContent("Back to the hall of fame");
+    fireEvent.click(next);
+    expect(await screen.findByTestId(puzzlesTestid.hallScreen)).toBeInTheDocument();
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/hall-of-fame");
+  });
+
+  it("R9713000 after going on, Leave and Back both return the list to where it was, with its new marks", async () => {
+    serve([hallOf(4), hallOf(5), hallOf(5), hallOf(6)]);
+    open();
+    const box = (): HTMLElement => {
+      const found = screen.getByTestId(puzzlesTestid.hallScreen).querySelector<HTMLElement>(".one-screen__body");
+      if (found === null) throw new Error("the list has no scrolling box");
+      return found;
+    };
+    const goOn = async (from: string, to: string, scrollTop: number): Promise<void> => {
+      const tile = await screen.findByTestId(puzzlesTestid.hallPuzzle(from));
+      box().scrollTop = scrollTop;
+      fireEvent.click(tile);
+      await submit();
+      fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+      await waitFor(() => {
+        expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", to);
+      });
+      await settle();
+    };
+
+    await goOn("hof-05", "hof-06", 400);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-05"))).toHaveAttribute("data-state", "solved");
+    });
+    expect(box().scrollTop).toBe(400);
+
+    await goOn("hof-06", "hof-07", 250);
+    await pressBack();
+    expect(window.location.pathname + window.location.search).toBe("/puzzles/hall-of-fame");
+    expect(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-06"))).toHaveAttribute("data-state", "solved");
+    expect(box().scrollTop).toBe(250);
   });
 });

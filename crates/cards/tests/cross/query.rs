@@ -1141,7 +1141,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "felinorsvshumans-113",
     ];
     /// Vainglorious's printed 1/1 Units, taken since its release (R8144000): the five Mobile Losers (#4.1 to
-    /// #4.5), #13.1 and #83. #154 left them in issue #9280. Then Vainglorious+'s two.
+    /// #4.5), #13.1, #79 (issue #9686) and #83. #154 left them in issue #9280. Then Vainglorious+'s two.
     const VAINGLORIOUS_ONE_ONES: &[&str] = &[
         "vainglorious-004-1",
         "vainglorious-004-2",
@@ -1149,6 +1149,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "vainglorious-004-4",
         "vainglorious-004-5",
         "vainglorious-013-1",
+        "vainglorious-079",
         "vainglorious-083",
         // Vainglorious+ (R9663000).
         "vaingloriousplus-004-2",

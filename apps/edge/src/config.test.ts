@@ -167,8 +167,12 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     for (const secret of SERVER_SECRETS) expect(worker.vars).not.toHaveProperty(secret);
   });
 
-  it("#9323 keeps the server on Supabase until a person moves it, and production knows no Amplify address", () => {
-    expect(worker.vars.DATABASE_KIND).toBe("");
+  it("R9324007 copies Supabase's data only as a site moves, so no later start can copy over what was played", () => {
+    if (worker.vars.DATABASE_KIND !== "amplify") expect(worker.vars.COPY_SUPABASE_DATA).toBe("");
+  });
+
+  it("#9323 runs staging on Amplify, and production on Supabase until a person promotes it, knowing no Amplify address", () => {
+    expect(worker.vars.DATABASE_KIND).toBe(label === "production" ? "" : "amplify");
     const { AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION } = worker.vars;
     if (label === "production") {
       expect([AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION]).toEqual(

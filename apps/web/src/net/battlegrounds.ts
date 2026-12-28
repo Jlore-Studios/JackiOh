@@ -1,0 +1,129 @@
+// The client's door onto Battlegrounds' routes (`crates/server/README.md`, SPEC §18.12, §18.13), one wrapper a route.
+// Every refusal is the server's (CLAUDE.md rule 7), an `ApiRequestError` whose `details.reason` tells a lobby's apart.
+// The socket is `battlegrounds/online.ts`'s, and leaving the queue `api.ts`'s `dequeue`: the shell's banner does it, and
+// nothing the first load holds imports this module (first-load.test.ts).
+
+import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
+import type { BgPace } from "../wire/generated/BgPace.ts";
+import { ApiRequestError, apiRequest } from "./api.ts";
+import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
+import { sessionRequest } from "./gate.ts";
+
+export type { BgLobbySeatView } from "../wire/generated/BgLobbySeatView.ts";
+export type { BgLobbyView, BgPace };
+
+const NOT_FOUND = 404;
+
+/** R9249051: asks the server, with no session, whether the mode is open. Any answer but a 404 rejects. */
+export async function askBattlegroundsOpen(signal?: AbortSignal): Promise<void> {
+  try {
+    await apiRequest<{ open: true }>("/api/battlegrounds/constants", signal === undefined ? {} : { signal });
+    noteBattlegroundsOpen(true);
+  } catch (cause) {
+    if (!(cause instanceof ApiRequestError) || cause.status !== NOT_FOUND) throw cause;
+    noteBattlegroundsOpen(false);
+  }
+}
+
+// Ranked (R9257000, R9257003)
+
+export type BgQueued = { matched: boolean; gameId: string | null };
+
+export function joinBattlegroundsQueue(): Promise<BgQueued> {
+  return sessionRequest<BgQueued>("/api/battlegrounds/queue", { method: "POST" });
+}
+
+/** The caller's own row of the leaderboard: `rank` is null, and `needed` the games to go, until it lists them. */
+export type BgOwnRating = {
+  rank: number | null;
+  username: string;
+  rating: number;
+  games: number;
+  top4Rate: number | null;
+  needed: number;
+};
+
+export async function getBattlegroundsRating(): Promise<BgOwnRating> {
+  return (await sessionRequest<{ you: BgOwnRating }>("/api/battlegrounds/leaderboard")).you;
+}
+
+/** R9262001: the caller's own part in a game. `rating` is there once a ranked one is over. */
+export type BgOwnGame = {
+  ranked: boolean;
+  over: boolean;
+  place: number | null;
+  seats: number;
+  rating: { before: number; after: number } | null;
+};
+
+export function getBattlegroundsGame(gameId: string): Promise<BgOwnGame> {
+  return sessionRequest<BgOwnGame>(`/api/battlegrounds/games/${encodeURIComponent(gameId)}`);
+}
+
+// Custom lobbies (R9258000)
+
+export type BgLobbySettings = { seats?: number; pace?: BgPace };
+
+const LOBBIES = "/api/battlegrounds/lobbies";
+
+function lobbyPath(code: string, verb?: string): string {
+  const base = `${LOBBIES}/${encodeURIComponent(code)}`;
+  return verb === undefined ? base : `${base}/${verb}`;
+}
+
+function change<T = unknown>(path: string, body: unknown = {}): Promise<T> {
+  return sessionRequest<T>(path, { method: "POST", body });
+}
+
+export function createBattlegroundsLobby(settings: BgLobbySettings = {}): Promise<{ code: string; link: string }> {
+  return change<{ code: string; link: string }>(LOBBIES, settings);
+}
+
+/** The code of the lobby the caller sits in, or null. */
+export async function getMyBattlegroundsLobby(): Promise<string | null> {
+  return (await sessionRequest<{ lobby: string | null }>(LOBBIES)).lobby;
+}
+
+/** 404 for a code nothing holds, an expired lobby's and a blocked player's. */
+export function getBattlegroundsLobby(code: string): Promise<BgLobbyView> {
+  return sessionRequest<BgLobbyView>(lobbyPath(code));
+}
+
+export async function joinBattlegroundsLobby(code: string): Promise<void> {
+  await change(lobbyPath(code, "join"));
+}
+
+export async function leaveBattlegroundsLobby(code: string): Promise<void> {
+  await change(lobbyPath(code, "leave"));
+}
+
+export async function readyBattlegroundsLobby(code: string, ready: boolean): Promise<void> {
+  await change(lobbyPath(code, "ready"), { ready });
+}
+
+export async function inviteToBattlegroundsLobby(code: string, profileId: string): Promise<void> {
+  await change(lobbyPath(code, "invite"), { profileId });
+}
+
+/** The host's, as every call below. */
+export async function removeFromBattlegroundsLobby(code: string, profileId: string): Promise<void> {
+  await change(lobbyPath(code, "remove"), { profileId });
+}
+
+/** To `seat`, swapping with whoever sits there. */
+export async function moveInBattlegroundsLobby(code: string, profileId: string, seat: number): Promise<void> {
+  await change(lobbyPath(code, "move"), { profileId, seat });
+}
+
+export async function setBattlegroundsLobby(code: string, settings: BgLobbySettings): Promise<void> {
+  await change(lobbyPath(code, "settings"), settings);
+}
+
+/** A bot in an empty seat or another strength for one there; null takes it out. */
+export async function setBattlegroundsBot(code: string, seat: number, strength: number | null): Promise<void> {
+  await change(lobbyPath(code, "bot"), { seat, strength });
+}
+
+export function startBattlegroundsLobby(code: string): Promise<{ gameId: string }> {
+  return change<{ gameId: string }>(lobbyPath(code, "start"));
+}

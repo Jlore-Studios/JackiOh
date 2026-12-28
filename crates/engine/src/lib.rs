@@ -14,6 +14,7 @@ pub mod alt_play;
 pub mod animated;
 pub mod announce;
 pub mod attack_summon;
+pub mod bind;
 pub mod book_swap;
 pub mod brittle;
 pub mod brittle_count;
@@ -155,6 +156,7 @@ pub use wire::*;
 
 pub use animated::*;
 pub use announce::*;
+pub use bind::*;
 pub use book_swap::*;
 pub use brittle::*;
 pub use brittle_count::*;

@@ -221,7 +221,9 @@ tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/j
 `DATABASE_KIND`, `AMPLIFY_DATABASE_URL`, `AWS_REGION`, `AMPLIFY_BACKEND_URL` and
 `AMPLIFY_BACKEND_PUBLISHABLE_KEY` (`vars`), with the secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`,
 put the server on Amplify's database (#9323) and sign-in (#9324): an empty `DATABASE_KIND` is Supabase, and
-`DATABASE_URL` stays as it is either way.
+`DATABASE_URL` stays as it is either way. `COPY_SUPABASE_DATA` (`vars`), a label such as the day's date, copies
+Supabase's data into Amplify's database at the server's next boot, once for each label (R9324007); it is empty
+except while a site moves. `COPY_KEEP_ACCOUNTS`, a secret, lists the accounts that copy keeps (R9324008).
 `DATABASE_POOL_MAX` is optional too (#9580): the most Postgres connections the server holds, 5 to 100,
 default 10. It is no secret, but is put as one so changing it needs no commit
 (`docs/deploy-cloudflare.md` section 5, A busy day).

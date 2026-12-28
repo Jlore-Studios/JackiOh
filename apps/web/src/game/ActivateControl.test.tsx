@@ -311,8 +311,8 @@ describe("R510 the Activate control on the card", () => {
     expect(reads(miner, { defId: "vainglorious-172" }, { params: { resources: 3 } })).toContain("Add 3 random Resources to your hand");
 
     // A Radiant ingredient in a base card reads its Radiant number, whatever an earlier ingredient declared.
-    const tornado = "It attacks {attacks|time|times}, at random targets";
-    expect(reads(tornado, { defId: "vainglorious-025", radiant: true }, { params: { attacks: 3 } })).toContain("It attacks 4 times,");
+    const tornado = "It attacks {attacks|time|times}, at random enemy Units";
+    expect(reads(tornado, { defId: "vainglorious-025", radiant: true }, { params: { attacks: 2 } })).toContain("It attacks 3 times,");
 
     // An untuned key an earlier ingredient also declares: the ingredient's own printed number.
     const aftershock = "Deal {damage} damage to a random enemy";

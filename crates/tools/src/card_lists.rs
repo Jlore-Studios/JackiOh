@@ -532,7 +532,7 @@ pub(crate) mod tests {
         let catalog: Catalog = serde_json::from_str(jackioh_cards::catalog_json()).expect("the catalog");
         let scripts = working(&root, &catalog).expect("the working scripts");
         // R5558000: FvH #114 Kethspiracy reads the simple cards. R5560000: the eight random fuses that
-        // draw the simplest cards read the levels too (M+ #2 NA Tech). VG+ #15 Jel Japo smuggles BUSTED cards.
+        // draw the simplest cards read the levels too (M+ #2 NA Tech).
         assert_eq!(
             scripts.readers,
             BTreeSet::from(

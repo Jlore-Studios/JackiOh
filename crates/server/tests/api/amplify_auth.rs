@@ -235,7 +235,7 @@ async fn r9324000_a_refused_publishable_key_is_our_fault_and_signs_nobody_out() 
     let (amplify, clock) = (Amplify::start().await, Clock::new());
     let auth = amplify.auth_with_key(&clock, "wrong");
     assert!(silence(&auth.verify(TOKEN).await));
-    assert_eq!(auth.password_grant("alice@example.test", "x").await, PasswordGrantOutcome::Unavailable);
+    assert_eq!(auth.password_grant("alice@example.test", "x", None).await, PasswordGrantOutcome::Unavailable);
 }
 
 #[tokio::test]
@@ -393,7 +393,7 @@ async fn r1443_a_password_sign_in_hands_back_the_session_cookie_and_tells_refusa
     let (amplify, clock) = (Amplify::start().await, Clock::new());
     let auth = amplify.auth(&clock);
     let path = "/auth/sign-in/email";
-    let grant = async || auth.password_grant("alice@example.test", "a password").await;
+    let grant = async || auth.password_grant("alice@example.test", "a password", None).await;
     let cookie = format!("{COOKIE}={TOKEN}; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax");
     amplify.reply(path, 200, json!({ "user": { "emailVerified": true } }), &["other=1; Path=/", &cookie]);
     assert_eq!(
