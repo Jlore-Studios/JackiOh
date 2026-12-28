@@ -73846,24 +73846,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10063": {
-        "at": "2026-12-28T21:00:03Z",
-        "why": "Confirmed Prompt.tsx:2014-2021 renders adjacent preview and highlight lines pinned by separate tests, so merging them into one status line is small presentation-only polish."
-      },
-      "10064": {
-        "at": "2026-12-28T21:00:09Z",
-        "why": "Confirmed three empty-list wordings differ at Hand.tsx:66, TheirHand.tsx:109 and Marketplace.tsx:236, so one standard applied to all three at once is cheap text-only consistency."
-      },
-      "10065": {
-        "at": "2026-12-28T21:00:14Z",
-        "why": "Confirmed Prompt.tsx:1543 silently ignores over-budget taps with only a hover title at Prompt.tsx:1138-1143, while Marketplace.tsx:151-166 shows its reason, so this is the last remaining case."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-27T20:49:58Z",
-      "2026-12-27T20:49:58Z",
-      "2026-12-27T20:49:58Z",
       "2026-12-27T21:12:13Z",
       "2026-12-27T21:12:13Z",
       "2026-12-27T21:22:00Z",
@@ -73928,7 +73912,10 @@
       "2026-12-28T15:14:34Z",
       "2026-12-28T15:14:34Z",
       "2026-12-28T17:13:19Z",
-      "2026-12-28T20:34:37Z"
+      "2026-12-28T20:34:37Z",
+      "2026-12-28T21:00:17Z",
+      "2026-12-28T21:00:17Z",
+      "2026-12-28T21:00:17Z"
     ],
     "decided": [
       {
