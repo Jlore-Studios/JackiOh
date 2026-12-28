@@ -21,6 +21,8 @@ import HowToPlay from "./HowToPlay.tsx";
 
 /** The board's code comes with a game alone. */
 const game = routeChunk(() => import("./BattlegroundsRoute.tsx"));
+const leaderboard = routeChunk(() => import("./Leaderboard.tsx"));
+const statistics = routeChunk(() => import("./Statistics.tsx"));
 
 export type BattlegroundsRoutesProps = {
   path: string;
@@ -81,6 +83,14 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
       </EngineGate>
     );
   }
+  if (path === paths.battlegroundsStats) {
+    return (
+      <EngineGate>
+        <statistics.Screen signedIn={signedIn} />
+      </EngineGate>
+    );
+  }
+  if (path === paths.battlegroundsLeaderboard) return <Gated>{() => <leaderboard.Screen />}</Gated>;
   if (path === paths.battlegrounds && !signedIn) return <Door signedIn={false} />;
   return (
     <Gated engine>

@@ -1042,8 +1042,9 @@ pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 /// before, 134 after.
 pub const STATS_FILES_MEMORY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
 
-/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
-pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
+/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set. 24 MiB until
+/// #9689, when the catalog's growth alone took the peak past `CARD_STATS_MEMORY_BUDGET_BYTES`.
+pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 16 * 1024 * 1024;
 
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
@@ -1364,6 +1365,12 @@ pub const BG_LIVE_GAMES_MAX: i64 = 50;
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.
 pub const BG_BOARD_PAGE: usize = 50;
+/// R9259004: the games a page of a person's own history holds.
+pub const BG_HISTORY_PAGE: usize = 20;
+/// R9259003: how many more ranked games a patch counts before its public statistics move at all.
+pub const BG_STATS_PUBLISH_GAMES: i64 = 25;
+/// R9259003: how many more people's seats a row of them needs to move with the others.
+pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is
@@ -1590,9 +1597,6 @@ pub const DAILY_NEXT_PATH: &str = "/daily-next";
 /// §9.13: how many times a request ends a game on time when another request moved first and its log row
 /// clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;
-/// §9.13, R5440000: how many times a pairing seek tries to claim the oldest waiting seek with its game,
-/// when another request took it first, before it opens its own.
-pub const DAILY_SEEK_PAIR_ATTEMPTS: usize = 3;
 /// §9.13: Resend's send endpoint for the "your move" emails (`daily::notify`), under the player mail's own
 /// key (`PLAYER_RESEND_API_KEY`), never the operators' alert key.
 pub const PLAYER_EMAIL_API_URL: &str = "https://api.resend.com/emails";

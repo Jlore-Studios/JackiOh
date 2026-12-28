@@ -11,4 +11,8 @@ refreshes: number, freeRefreshes: number,
 /**
  * Its accepted actions.
  */
-actions: number, };
+actions: number, 
+/**
+ * Whether its own person did anything, a Ready too, with no bot in the seat (R9259002).
+ */
+byPerson: boolean, };

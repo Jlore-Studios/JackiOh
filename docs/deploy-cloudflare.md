@@ -13,14 +13,16 @@ something goes wrong. The database and sign-in are on Supabase.
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
 | Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
-| Database and sign-in | AWS Amplify's `staging` environment (`infra/amplify/amplify.jsonc`, #8149); it was Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq`, kept until a person deletes it | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
+| Database and sign-in | AWS Amplify's `staging` environment (`infra/amplify/amplify.jsonc`, #8149); it was Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq`, kept until a person deletes it | AWS Amplify's `production` environment, the same way; it was Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8), kept until a person deletes it |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
 
-Each site is one Worker at one origin (`apps/edge/README.md`). Every path but `/api/*` and `/ws/*` is
-a static file from the web build, served without running any Worker code, but one: the engine's
-WebAssembly module, stored brotli-compressed (`/assets/*.wasm-*.br`, #3183), which the Worker serves
-from the `ASSETS` binding with its `Content-Encoding`, so the browser decodes it as it downloads. Those
-two prefixes go to the Worker, which hands them to one container running `crates/server/Dockerfile`'s image. The
+Each site is one Worker at one origin (`apps/edge/README.md`). `/api/*` and `/ws/*` go to the Worker,
+which hands them to one container running `crates/server/Dockerfile`'s image. So do `/assets/*`,
+`/fonts/*` and `/audio/*`, the folders a browser keeps a year: the Worker serves their files from the
+`ASSETS` binding and answers a missing one `no-store`, so nobody keeps a "not found" (#9590), and labels
+the engine's WebAssembly module, stored brotli-compressed (`/assets/*.wasm-*.br`, #3183), with its
+`Content-Encoding`, so the browser decodes it as it downloads. Every other path is a static file from the
+web build, a rewrite or the 404 page, served without running any Worker code. The
 container sleeps after two minutes (`SLEEP_AFTER`) with no request and no open socket, and the next request starts
 it again. A daily cron wakes it, and an hourly one wakes it for the daily games' sweep (#3727) once a sweep has
 something due (R4691000); a wake only the sweep caused stops once the sweep answers (#7765).
@@ -445,8 +447,9 @@ JackiOh-Production.
 
 ## 6. Cost
 
-The Workers Paid plan is $5 a month. Static files cost nothing; the engine's module is one Worker
-request per download of it, which a browser then keeps a year. A container is billed for memory
+The Workers Paid plan is $5 a month. Static files cost nothing, but those under `/assets/`, `/fonts/`
+and `/audio/` are one Worker request per download (#9590), which a browser then keeps a year, out of the
+requests the plan includes. A container is billed for memory
 and disk while it is awake, and for CPU while it works: about $27 a month on top of the plan for one
 `standard-1` container (1/2 vCPU, 4 GiB) awake all month, far less when it sleeps, and the plan's
 included usage covers the first hours. Each site ran `basic` (1/4 vCPU, 1 GiB, about $7 a month awake)

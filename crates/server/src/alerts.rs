@@ -534,6 +534,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The puzzle log purge (R9094000), which empties the moves of puzzle attempts past `PUZZLE_LOG_RETENTION_DAYS`, is failing.",
             "Nothing players see yet: old attempts' moves stay past their retention and the database keeps growing."
         ),
+        "battlegrounds.purge.failing" => failing_step!(
+            "The Battlegrounds purge (R9259005), which deletes finished Battlegrounds games past `GAME_RECORD_RAW_RETENTION_DAYS`, is failing.",
+            "Nothing players see yet: finished games and who sat in them stay past their retention."
+        ),
         "idempotency.sweep.failing" => failing_step!(
             "The idempotency sweep (R2124000), which deletes spend keys past `IDEMPOTENCY_KEY_TTL_HOURS`, is failing.",
             "Nothing players see yet: expired keys pile up."
@@ -894,7 +898,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 26] = [
+    const FAILING_STEPS: [&str; 27] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -909,6 +913,7 @@ mod tests {
         "chat.purge",
         "duos.logs.purge",
         "puzzles.logs.purge",
+        "battlegrounds.purge",
         "idempotency.sweep",
         "lobbies.sweep",
         "practice.sweep",

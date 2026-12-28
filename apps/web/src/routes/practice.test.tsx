@@ -74,6 +74,8 @@ import { MenuShellContext } from "../shell/context.ts";
 import { MenuShell } from "../shell/MenuShell.tsx";
 import { menuShellTestid } from "../shell/testids.ts";
 import { must } from "../test/stubServer.ts";
+import { reloadPage } from "../net/update.ts";
+import { practiceWorkers, requestsOf, stubDeployedBuild } from "../test/practiceWorker.ts";
 import { navTestid } from "./nav.tsx";
 import { useBoardAnimating } from "../practice/aiTable.ts";
 import PracticeRoute, { readPracticeParams } from "./practice.tsx";
@@ -84,6 +86,11 @@ vi.mock("../replay/gif/export.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../replay/gif/export.ts")>();
   return { ...actual, exportGif: vi.fn(() => new Promise(() => undefined)), canShareFile: vi.fn(() => false), shareGif: vi.fn() };
 });
+
+vi.mock("../net/update.ts", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  reloadPage: vi.fn(),
+}));
 
 /** e2e/support/testids.ts mirrors these exact Surface testids. */
 const T = {
@@ -4532,5 +4539,61 @@ describe("R2102000 the lethal hint", () => {
       expect(shown(), name).toBe(true);
       cleanup();
     }
+  });
+});
+
+describe("R9589000 a practice worker that never loaded", () => {
+  const LEFT: PracticeStartConfig = { seed: "gone1", difficulty: "medium", humanSeat: "p1", deck: { kind: "random" } };
+
+  beforeEach(() => {
+    vi.mocked(reloadPage).mockClear();
+  });
+
+  /** The route on its own host, whose practice worker the test drives. */
+  function renderOnWorkers(): ReturnType<typeof practiceWorkers> {
+    const workers = practiceWorkers();
+    renderRoute(routeHost(), { hostFactory: createPracticeHost });
+    return workers;
+  }
+
+  it("R9589000 the failure screen offers Reload, and Try again builds a new worker", async () => {
+    visit("?seed=gone1&difficulty=easy&deck=random&seat=p1");
+    stubDeployedBuild("current");
+    const workers = renderOnWorkers();
+    await settle({ ticks: 10 });
+    act(() => {
+      must(workers()[0], "the first worker").fail();
+    });
+    expect(await screen.findByTestId(T.error)).toHaveTextContent("reload the page");
+    expect(reloadPage).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(practiceTestid.reload));
+    expect(reloadPage).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTestId(practiceTestid.retry));
+    await settle({ ticks: 10 });
+    expect(workers()).toHaveLength(2);
+    expect(requestsOf(must(workers()[1], "the second worker")).map((request) => request.type)).toEqual(["start"]);
+  });
+
+  it("R9589000 a pickup whose worker is gone after an update reloads, and the game is not marked saved", async () => {
+    window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify(LEFT));
+    stubDeployedBuild("stale");
+    const workers = renderOnWorkers();
+    await settle({ ticks: 10 });
+    const worker = must(workers()[0], "the first worker");
+    expect(requestsOf(worker).map((request) => request.type)).toEqual(["resume"]);
+    act(() => {
+      worker.fail();
+    });
+    await waitFor(() => {
+      expect(reloadPage).toHaveBeenCalledTimes(1);
+    });
+    await settle({ ticks: 10 });
+
+    expect(screen.getByTestId(T.loading)).toBeInTheDocument();
+    expect(screen.queryByTestId(T.setup)).toBeNull();
+    expect(screen.queryByTestId(T.error)).toBeNull();
+    expect(readPracticeResumeState()).toEqual({ config: LEFT, saved: false });
   });
 });

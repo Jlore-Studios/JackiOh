@@ -59,6 +59,8 @@ const NOTHING_TO_INDEX = [
   // robots.txt names none of these: anyone may read it, and the mode may be closed (R9262000).
   paths.battlegrounds,
   paths.battlegroundsHowTo,
+  paths.battlegroundsLeaderboard,
+  paths.battlegroundsStats,
   paths.battlegroundsLobby(":id"),
   paths.battlegroundsGame(":id"),
 ];

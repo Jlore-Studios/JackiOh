@@ -89,6 +89,10 @@
         <div class="menu-shell__nav" aria-hidden="true"></div>
       </div>
     </div>
+    <!-- #9591, R9591000: says so when this browser is too old to run the client. A classic script, neither async nor
+         deferred, so it listens before the entry module can fail: a module runs only after the page is parsed, so the
+         order holds in the build too, where Vite moves the module's tag into <head>. -->
+    <script src="/old-browser.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

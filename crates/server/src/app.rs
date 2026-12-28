@@ -106,6 +106,9 @@ pub struct App {
     pub bot_api_live: bool,
     /// R7858005: each bot token's own allowance, beside its account's in `limiter`.
     pub bot_limiter: api::http::RateLimiter,
+    /// R9757000: what each bot token asked, refused requests too, up to its own allowance: whether a
+    /// refusal by its account's limit is the token's own.
+    pub bot_asked: api::http::RateLimiter,
     /// R7860010: each bot token's refused requests and queue churn, flushed with its touch.
     pub bot_tally: crate::bot_api::conduct::HourTally,
     /// R7862007: `BOT_REPORTS_PER_HOUR` Report bot requests an hour per account.
@@ -1012,6 +1015,19 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::board::get_leaderboard),
     ),
+    // R9259003, R9259004
+    (
+        "GET",
+        "/api/battlegrounds/stats",
+        AuthLevel::None,
+        h!(crate::battlegrounds::stats::get_stats),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/me/stats",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::stats::get_my_stats),
+    ),
     // R9262001
     (
         "GET",
@@ -1843,6 +1859,10 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         peaks: crate::admin::peaks::Peaks::default(),
         bot_api_live: crate::config::BOT_API_LIVE,
         bot_limiter: api::http::create_rate_limiter(
+            crate::config::BOT_REQUESTS_PER_MINUTE,
+            API_RATE_WINDOW_MS as _,
+        ),
+        bot_asked: api::http::create_rate_limiter(
             crate::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),

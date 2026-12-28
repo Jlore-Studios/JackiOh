@@ -8,16 +8,19 @@ use serde::{Deserialize, Serialize};
 use crate::catalog::PoolHold;
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
 use crate::config::{SKIRMISH_HISTORY, SKIRMISH_TURN};
+use crate::effects::summon::{SummonCopyArgs, summon_copy_of};
+use crate::effects::targets::TargetSpec;
 use crate::loop_cap;
 use crate::position::{BuildExtras, GamePosition, build_with, check_bounds};
+use crate::resolve::{HookOptions, apply_effects, make_context};
 use crate::rng::Rng;
-use crate::script::EngineSink;
+use crate::script::{Effect, EngineSink};
 use crate::state::{
     AppliedAction, CardInstance, EngineError, Exertion, GameState, StarshipPieceRecord, find_instance,
     find_instance_mut,
 };
 use crate::triggers::{SettleOptions, settle};
-use crate::wire::{ActionType, AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row};
+use crate::wire::{ActionType, AttackHealth, GameEvent, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId, Row};
 use crate::zones::{active_units_of, is_carried, slot_of};
 
 /// R9251000: what a card's faces print in a skirmish.
@@ -67,6 +70,10 @@ pub struct Skirmish {
     #[serde(default, skip_serializing_if = "none_waits")]
     #[cfg_attr(feature = "ts", ts(as = "Option<PerPlayer<WaitingStarship>>", optional))]
     pub starships: PerPlayer<WaitingStarship>,
+    /// R9255003: by instance id, what a Unit counts as beside what its card is. Only scripts read the names.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, Vec<String>>>", optional))]
+    pub kin: BTreeMap<String, Vec<String>>,
 }
 
 fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
@@ -75,6 +82,15 @@ fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
 
 pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
+}
+
+/// Whether the skirmish counts `instance_id` as a `name` (`Skirmish::kin`).
+pub fn is_kin(state: &GameState, instance_id: &str, name: &str) -> bool {
+    state
+        .skirmish
+        .as_ref()
+        .and_then(|skirmish| skirmish.kin.get(instance_id))
+        .is_some_and(|names| names.iter().any(|known| known == name))
 }
 
 /// R9251000: `def_id`'s Attack and Health on a face, where the skirmish names them.
@@ -242,7 +258,8 @@ fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
             })
     };
     (waiting.asked || fighters.is_empty() || fighters.iter().any(enough))
-        && crate::starship::open_starship_zone(state, player).is_some()
+        && (crate::starship::open_starship_zone(state, player).is_some()
+            || (fighters.is_empty() && crate::starship::may_top_a_full_board(state, player)))
 }
 
 /// The declared number of `StaticFlags.launches_starship_at`.
@@ -268,4 +285,51 @@ pub fn burn_side(state: &mut GameState, player: PlayerId) -> bool {
             Ok(())
         })
         .is_ok()
+}
+
+/// R9255000: `effects` for `player`, with no card as their source.
+pub fn act(state: &mut GameState, player: PlayerId, effects: &[Effect]) -> Result<(), EngineError> {
+    step(state, player, ActionType::Activate, |sink| {
+        apply_effects(effects, &mut make_context(sink, None, by(player)));
+        Ok(())
+    })
+}
+
+fn by(player: PlayerId) -> HookOptions {
+    HookOptions {
+        controller: Some(player),
+        ..HookOptions::default()
+    }
+}
+
+/// The Death of `card`, as it stood, so many times more.
+pub fn death_again(state: &mut GameState, card: &CardInstance, times: usize) -> Result<(), EngineError> {
+    step(state, card.controller, ActionType::Activate, |sink| {
+        crate::state_check::run_death_hooks(sink, &vec![card.clone(); times]);
+        Ok(())
+    })
+}
+
+/// A copy of `card`, as it stood, for its controller, on the leftmost empty zone.
+pub fn summon_again(state: &mut GameState, card: &CardInstance) -> Result<(), EngineError> {
+    step(state, card.controller, ActionType::Activate, |sink| {
+        let mut ctx = make_context(sink, None, by(card.controller));
+        let args = SummonCopyArgs {
+            of: TargetSpec::SelfCard,
+            player: None,
+            lane: None,
+            stack: None,
+            vanilla: None,
+            granted_keywords: None,
+        };
+        summon_copy_of(&mut ctx, card, &args);
+        Ok(())
+    })
+}
+
+/// Takes back a keyword `act` granted.
+pub fn take_back(state: &mut GameState, unit_id: &str, kind: KeywordKind) {
+    if let Some(unit) = find_instance_mut(state, unit_id) {
+        unit.granted_keywords.retain(|keyword| keyword.kind() != kind);
+    }
 }

@@ -31,6 +31,8 @@ function battlegroundsName(path: string): string | null {
   const open = battlegroundsOpenNow();
   if (open !== true) return open === null ? "" : null;
   if (path === paths.battlegroundsHowTo) return "How to play Battlegrounds";
+  if (path === paths.battlegroundsLeaderboard) return "Battlegrounds leaderboard";
+  if (path === paths.battlegroundsStats) return "Battlegrounds statistics";
   return battlegroundsLobbyCodeOf(path) === null ? "Battlegrounds" : "Battlegrounds lobby";
 }
 

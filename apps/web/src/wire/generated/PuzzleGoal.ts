@@ -3,4 +3,4 @@
 /**
  * R8352004: what a puzzle asks of its solver (§17.2), read on the state its log reaches.
  */
-export type PuzzleGoal = { "kind": "lethal" } | { "kind": "mirror" } | { "kind": "clearBoard" } | { "kind": "survive" } | { "kind": "reachHealth", n: number, } | { "kind": "win" };
+export type PuzzleGoal = { "kind": "lethal" } | { "kind": "mirror" } | { "kind": "clearBoard" } | { "kind": "clearAll" } | { "kind": "survive" } | { "kind": "reachHealth", n: number, } | { "kind": "win" };

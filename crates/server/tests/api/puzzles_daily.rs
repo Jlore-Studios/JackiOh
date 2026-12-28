@@ -244,17 +244,17 @@ async fn r8357000_a_refused_candidate_is_followed_by_the_next() {
         .map(|(seed, _, family)| (seed.clone(), *family))
         .collect();
     assert_eq!(hard.len(), beyond as usize + 1, "each candidate once: {hard:?}");
-    // R9269000: Hard's chain families in turn, and no other.
+    // R9689000: the lab's families in turn, and no other.
     let families: Vec<GoalFamily> = hard.iter().map(|(_, family)| *family).collect();
-    let turn = GoalFamily::CHAIN.len();
+    let turn = GoalFamily::LAB.len();
     for (k, family) in families.iter().enumerate() {
         assert_eq!(*family, families[k % turn], "{families:?}");
     }
     let mut first = families[..turn].to_vec();
     first.sort();
-    let mut chain = GoalFamily::CHAIN.to_vec();
-    chain.sort();
-    assert_eq!(first, chain, "{families:?}");
+    let mut lab = GoalFamily::LAB.to_vec();
+    lab.sort();
+    assert_eq!(first, lab, "{families:?}");
 }
 
 #[tokio::test]

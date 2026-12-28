@@ -4,13 +4,17 @@
 // nothing the first load holds imports this module (first-load.test.ts).
 
 import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
+import type { BgMyStatsView } from "../wire/generated/BgMyStatsView.ts";
 import type { BgPace } from "../wire/generated/BgPace.ts";
-import { ApiRequestError, apiRequest } from "./api.ts";
+import type { BgStatsView } from "../wire/generated/BgStatsView.ts";
+import { ApiRequestError, apiRequest, keptGet } from "./api.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
-import { sessionRequest } from "./gate.ts";
+import { sessionRequest, withSession } from "./gate.ts";
 
 export type { BgLobbySeatView } from "../wire/generated/BgLobbySeatView.ts";
-export type { BgLobbyView, BgPace };
+export type { BgHistoryGame } from "../wire/generated/BgHistoryGame.ts";
+export type { BgStatsRow } from "../wire/generated/BgStatsRow.ts";
+export type { BgLobbyView, BgMyStatsView, BgPace, BgStatsView };
 
 const NOT_FOUND = 404;
 
@@ -43,8 +47,45 @@ export type BgOwnRating = {
   needed: number;
 };
 
+export type BgBoardRow = {
+  rank: number;
+  profileId: string;
+  username: string;
+  rating: number;
+  games: number;
+  top4Rate: number | null;
+  you: boolean;
+};
+
+/** A page of the leaderboard; `nextAfter` asks for the next, and is null on the last. */
+export type BgBoard = { rows: BgBoardRow[]; nextAfter: string | null; you: BgOwnRating };
+
+const LEADERBOARD = "/api/battlegrounds/leaderboard";
+
 export async function getBattlegroundsRating(): Promise<BgOwnRating> {
-  return (await sessionRequest<{ you: BgOwnRating }>("/api/battlegrounds/leaderboard")).you;
+  return (await sessionRequest<BgBoard>(LEADERBOARD)).you;
+}
+
+function asked(path: string, query: Record<string, string | null>): string {
+  const given = Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== null);
+  return given.length === 0 ? path : `${path}?${new URLSearchParams(given).toString()}`;
+}
+
+/** R2125000: this and the two under it keep their last answer, so a page read lately is drawn at once. */
+export function getBattlegroundsBoard(after: string | null): Promise<BgBoard> {
+  return withSession((token) => keptGet<BgBoard>(asked(LEADERBOARD, { after }), token));
+}
+
+// Statistics (R9259003, R9259004)
+
+/** One patch's, to anyone; `patch` null is the newest that shows anything. */
+export function getBattlegroundsStats(patch: string | null): Promise<BgStatsView> {
+  return keptGet<BgStatsView>(asked("/api/battlegrounds/stats", { patch }), null);
+}
+
+/** The caller's own, with a page of their games. */
+export function getMyBattlegroundsStats(after: string | null): Promise<BgMyStatsView> {
+  return withSession((token) => keptGet<BgMyStatsView>(asked("/api/battlegrounds/me/stats", { after }), token));
 }
 
 /** R9262001: the caller's own part in a game. `rating` is there once a ranked one is over. */

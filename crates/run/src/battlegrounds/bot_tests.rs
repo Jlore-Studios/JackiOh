@@ -4,7 +4,7 @@ use super::bot::chosen;
 use super::content::BgTrigger;
 use super::testing::{Lobby, STRONG, botted};
 use super::{BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_step, bg_view};
-use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET};
+use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX};
 
 const BEST: usize = BG_BOT_NOISE.len();
 
@@ -284,4 +284,29 @@ fn r9250001_a_shop_ends_within_its_budget() {
     assert!(lobby.seat(0).counts.actions <= BG_BOT_SHOP_BUDGET);
     lobby.seat_mut(1).bot = Some(1);
     assert!(bg_bot_step(&lobby.state, &lobby.content).is_some());
+}
+
+#[test]
+fn a_bot_trades_its_worst_unit_and_drinks_with_a_full_hand() {
+    let mut lobby = bare("silas", 5, 1);
+    lobby.seat_mut(0).hero = Some("bg-hero-silly-silas".into());
+    lobby.field(0, "bg-nurse-cleaver", 1);
+    let worst = lobby.field(0, "bg-miss-mrow", 2);
+    lobby.show(0, "bg-nurse-cleaver");
+    let done = plays(&mut lobby, BEST);
+    assert!(
+        matches!(done[..], [BgAction::HeroPower { target, .. }, BgAction::PickFind { .. }, ..] if target == Some(worst)),
+        "{done:?}"
+    );
+
+    let mut lobby = bare("jazakus", 1, 1);
+    lobby.seat_mut(0).hero = Some("bg-hero-jazakus".into());
+    lobby.field(0, "bg-spikey-steven", 1);
+    lobby.act(0, lobby.power(None));
+    // Full of cards it can neither play nor sell.
+    while lobby.seat(0).hand.len() < BG_HAND_MAX {
+        lobby.give(0, "bg-rewind");
+    }
+    let done = plays(&mut lobby, BEST);
+    assert!(matches!(done[0], BgAction::PickFind { .. }), "{done:?}");
 }

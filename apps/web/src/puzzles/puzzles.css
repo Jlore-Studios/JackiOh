@@ -56,6 +56,33 @@
   list-style: none;
 }
 
+/* #9714: the hub's first list holds the Difficulty switch under Infinite's card. Each card keeps its own
+   height instead of stretching, so the switch stays inside Infinite's list item. */
+.puzzles-cards--hub {
+  align-items: start;
+}
+
+.puzzles-tier-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* #9714: the visible Difficulty label over the tier switch, as `.daily-field` does. */
+.puzzles-tier {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.puzzles-tier__label {
+  font-weight: var(--weight-bold);
+}
+
+/* The three tiers are about 236 px wide, and a column can be as narrow as 14rem: the switch wraps, as `.puzzle-boards__switch` does. */
+.puzzles-tier__switch {
+  flex-wrap: wrap;
+}
+
 .app-shell .puzzles-card {
   display: flex;
   flex-direction: column;
@@ -85,8 +112,125 @@
   border-color: var(--selected);
 }
 
-.puzzle-banner__goal {
+.puzzle-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+/* R9689005: the goal over the mode's own line, in the board's status row, which draws no box of its own round them. */
+.board .control-bar > .board-status:has(> .puzzle-side) {
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: normal;
+}
+
+.puzzle-side {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.puzzle-side > .puzzle-status {
+  gap: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+
+/* A lit brass plate, opaque and bright-edged, so the goal stands off the wood and the cards. */
+.goal-placard {
+  --goal-tint: var(--pal-gold-400);
+
+  display: grid;
+  grid-template:
+    "seal head" auto
+    "rule rule" auto
+    "tally tally" auto / auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: 2px solid var(--goal-tint);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--goal-tint) 16%, var(--pal-brass-950));
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+}
+
+/* Reached: the ice blue a selected thing has. Submit is what is left. */
+.goal-placard[data-met="true"] {
+  --goal-tint: var(--selected);
+}
+
+.goal-placard p {
   margin: 0;
+}
+
+.goal-placard__seal {
+  display: grid;
+  grid-area: seal;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-round);
+  background: var(--goal-tint);
+  color: var(--pal-brass-950);
+}
+
+.goal-placard__head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.goal-placard__eyebrow {
+  display: block;
+  color: var(--goal-tint);
+  font-size: var(--type-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+
+.goal-placard .goal-placard__title {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+}
+
+.goal-placard__rule {
+  grid-area: rule;
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  line-height: 1.3;
+}
+
+.goal-placard__tally {
+  display: flex;
+  grid-area: tally;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: center;
+  padding-top: var(--space-2);
+  border-top: 1px solid color-mix(in srgb, var(--goal-tint) 50%, transparent);
+}
+
+.goal-placard__count {
+  color: var(--goal-tint);
+  font-size: var(--type-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.goal-placard__label {
+  font-size: var(--type-sm);
+  line-height: 1.15;
 }
 
 /* The board's name, read by a screen reader and never drawn, as board.css's `.game-heading` is. */
@@ -102,36 +246,98 @@
   white-space: nowrap;
 }
 
-/* Upright on a phone the puzzle's status shares End turn's row and is the wider of the two, so "Submit", one word that
-   can't wrap as "End turn" does, ran out of its button: the housing keeps the word's width and the status wraps. */
-@media (max-width: 600px) and (orientation: portrait) {
-  .practice--game:has(.puzzle-status) .board .control-bar .turn-mechanism {
-    flex-shrink: 0;
-    min-width: max-content;
+/* Small print where the room is short: a phone's either way up, and an upright tablet's column under the hand. */
+@media (max-width: 1024px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .goal-placard {
+    gap: 0 var(--space-2);
+    padding: var(--space-1) var(--space-2);
   }
 
-  .puzzle-status {
-    gap: 0 var(--space-3);
+  .goal-placard__seal {
+    width: 26px;
+    height: 26px;
+  }
+
+  .goal-placard__eyebrow {
+    display: none;
+  }
+
+  .goal-placard .goal-placard__title {
+    font-size: var(--type-md);
+  }
+
+  .goal-placard__rule,
+  .goal-placard__label {
+    font-size: var(--type-xs);
+    line-height: 1.2;
+  }
+
+  .goal-placard__tally {
+    padding-top: 0;
+  }
+
+  .goal-placard__count {
+    font-size: var(--type-lg);
   }
 }
 
-/* Upright on a phone a Rush's score, strikes and rival take a row of their own over the buttons, two lines tall so the
-   news of the last puzzle moves nothing, and the cards come down by it so the board still ends on the screen. */
-@media (max-width: 600px) and (orientation: portrait) {
-  .board:has(.puzzle-status--rush) {
-    --rush-status-h: 46px;
-    --card-h: clamp(44px, calc((100cqh - 330px - var(--rush-status-h) - var(--space-3)) / 5.24), 94px);
+/* Upright, the count stands at the plate's end rather than under it. */
+@media (max-width: 1024px) and (orientation: portrait) {
+  .goal-placard {
+    grid-template:
+      "seal head tally" auto
+      "seal rule tally" 1fr / auto minmax(0, 1fr) auto;
   }
 
-  .board .control-bar:has(.puzzle-status--rush) {
+  .goal-placard__tally {
+    flex-direction: column;
+    gap: 0;
+    align-items: center;
+    align-self: stretch;
+    max-width: 5.5em;
+    padding-inline-start: var(--space-2);
+    border-top: 0;
+    border-inline-start: 1px solid color-mix(in srgb, var(--goal-tint) 50%, transparent);
+    text-align: center;
+  }
+}
+
+/* An upright tablet's column is short too, so the turn is one line: it is always the player's. */
+@media (min-width: 601px) and (max-width: 1024px) and (orientation: portrait) {
+  .board:has(.puzzle-side) .turn-plate {
+    flex-direction: row;
+    justify-content: center;
+    column-gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+  }
+}
+
+/* Upright on a phone the goal and the mode's line take rows of their own over the buttons, tall enough for the longest
+   goal so nothing a move changes moves them, and the cards come down by it so the board still ends on the screen. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .board:has(.puzzle-side) {
+    --puzzle-side-h: 96px;
+    --card-h: clamp(44px, calc((100cqh - 330px - var(--puzzle-side-h) - var(--space-3)) / 5.24), 94px);
+  }
+
+  /* A Rush's line is two tall, so the news of the last puzzle moves nothing. */
+  .board:has(.puzzle-status--rush) {
+    --puzzle-side-h: 110px;
+  }
+
+  .board .control-bar:has(.puzzle-side) {
     flex-wrap: wrap;
   }
 
-  .board .control-bar > .board-status:has(> .puzzle-status--rush) {
+  .board .control-bar > .board-status:has(> .puzzle-side) {
     flex: 1 1 100%;
     order: -1;
-    min-height: var(--rush-status-h);
-    white-space: normal;
+    height: var(--puzzle-side-h);
+  }
+
+  .puzzle-side {
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
   }
 }
 

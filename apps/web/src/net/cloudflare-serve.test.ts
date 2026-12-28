@@ -1,6 +1,6 @@
 // How Cloudflare answers a path that is no file of the build: public/_redirects rewrites the app's
-// screens, wrangler.jsonc's `run_worker_first` hands the server's paths to the Worker, and everything
-// else gets the 404.html the build writes, with a 404 status (`not_found_handling`). A rewrite targets a folder, never its
+// screens, wrangler.jsonc's `run_worker_first` hands the server's paths and the folders kept a year
+// (#9590) to the Worker, and everything else gets the 404.html the build writes, with a 404 status (`not_found_handling`). A rewrite targets a folder, never its
 // `index.html`, which Cloudflare answers with a 307 that would drop the path, and a page the
 // build writes (static-pages.ts) is rewritten to its own folder: a rule wins over a file, and its
 // slashed path is the file itself. deploy-routes.test.ts holds the rules to the route table and to
@@ -60,6 +60,8 @@ const NOTHING_TO_INDEX = new Set(
     paths.puzzlesBattle,
     paths.battlegrounds,
     paths.battlegroundsHowTo,
+    paths.battlegroundsLeaderboard,
+    paths.battlegroundsStats,
     paths.battlegroundsLobby(":id"),
     paths.battlegroundsGame(":id"),
   ].flatMap((path) => [path, `${path}/`]),

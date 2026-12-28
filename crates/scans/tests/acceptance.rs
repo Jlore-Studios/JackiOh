@@ -1354,7 +1354,7 @@ fn v28_no_typescript_is_left_where_the_rust_replaced_it() {
 }
 
 /// ci.yml's `rust-test` groups (.github/ci/rust-test.toml) by their `scripts/ci-scope.sh` line, each
-/// with its packages. The empty list is the last group's: every other package.
+/// with its packages. The empty list is the last group's: every other package but `rust_sims` (#9719).
 const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_engine_rules", &["jackioh-engine"]),
     ("rust_engine", &["jackioh-engine"]),
@@ -1364,8 +1364,11 @@ const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_ai", &["jackioh-ai"]),
     ("rust_ai_slow", &["jackioh-ai"]),
     ("rust_tools_wasm", &[]),
-    ("rust_sims", &[]),
+    ("rust_sims", &["jackioh-tools"]),
 ];
+
+/// Crates no simulated game reaches, so `rust_sims` skips them (#9719).
+const SIMS_SKIPPED_CRATES: &[&str] = &["jackioh-shared", "jackioh-scans"];
 
 static SCRATCH: AtomicUsize = AtomicUsize::new(0);
 
@@ -1488,13 +1491,14 @@ fn tested_by(group: &[&str], packages: &[Package]) -> Vec<String> {
         .filter(|package| {
             !RUST_GROUPS
                 .iter()
+                .filter(|(line, _)| *line != "rust_sims")
                 .any(|(_, named)| named.contains(&package.name.as_str()))
         })
         .map(|package| package.name.clone())
         .collect()
 }
 
-fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
+fn closure_for(line: &str, group: &[&str], packages: &[Package]) -> Vec<String> {
     let mut reached = tested_by(group, packages);
     let mut next = 0;
     while next < reached.len() {
@@ -1502,6 +1506,9 @@ fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
         next += 1;
         for package in packages.iter().filter(|package| package.name == name) {
             for dep in &package.deps {
+                if line == "rust_sims" && SIMS_SKIPPED_CRATES.contains(&dep.as_str()) {
+                    continue;
+                }
                 if !reached.contains(dep) {
                     reached.push(dep.clone());
                 }
@@ -1514,7 +1521,7 @@ fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
 fn rust_group_mismatches(packages: &[Package]) -> Vec<String> {
     let closures: Vec<Vec<String>> = RUST_GROUPS
         .iter()
-        .map(|(_, group)| closure(group, packages))
+        .map(|(line, group)| closure_for(line, group, packages))
         .collect();
     let mut mismatches = Vec::new();
     for package in packages {
@@ -2508,6 +2515,272 @@ fn mutants_in_diff_skips_the_simulations_only_for_unreached_files() {
         "spec.rs with a deleted gate.rs skips the simulations: {run:?}"
     );
     drop(tmp);
+}
+
+/// Simulation roots (#9719): what `jackioh fuzz` and the other simulations run.
+const SIM_ROOTS: &[&str] = &["fuzz", "duos_fuzz", "selfplay", "assault_sim"];
+
+/// `jackioh_wasm_core` calls a simulation may make (#9719).
+const SIM_WASM_FNS: &[&str] = &["assault_content", "assault_day_deck"];
+
+/// Module names from `main.rs`'s `mod` lines.
+fn sim_module_names(main: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for line in without_line_comments(main).lines() {
+        let line = without_string_contents(line);
+        let Some(at) = line.find("mod ") else {
+            continue;
+        };
+        let after = line[at + 4..].trim_start();
+        let name: String = after.chars().take_while(|c| is_identifier(*c)).collect();
+        if !name.is_empty() && after[name.len()..].trim_start().starts_with(';') {
+            out.insert(name);
+        }
+    }
+    out
+}
+
+/// Code without comments or string contents, so neither names a module.
+fn sim_code(text: &str) -> String {
+    text.lines()
+        .map(|line| {
+            without_string_contents(line)
+                .split("//")
+                .next()
+                .unwrap_or("")
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Top-level modules `code` names through `crate::` or `super::` (the crate root here).
+fn sim_refs(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = code;
+    loop {
+        let next = match (rest.find("crate::"), rest.find("super::")) {
+            (Some(a), Some(b)) if b < a => (b, 7),
+            (Some(a), _) => (a, 7),
+            (None, Some(b)) => (b, 7),
+            (None, None) => break,
+        };
+        rest = &rest[next.0 + next.1..];
+        let trimmed = rest.trim_start();
+        if let Some(inner) = trimmed.strip_prefix('{') {
+            let Some(end) = inner.find('}') else {
+                break;
+            };
+            for part in inner[..end].split(',') {
+                let first = part.trim().split(':').next().unwrap_or("").trim();
+                if !first.is_empty()
+                    && first.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                    && !matches!(first, "self" | "super" | "crate")
+                {
+                    out.push(first.to_string());
+                }
+            }
+            rest = &inner[end + 1..];
+        } else {
+            let len = trimmed
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                .count();
+            if len == 0 {
+                continue;
+            }
+            out.push(trimmed[..len].to_string());
+            rest = &trimmed[len..];
+        }
+    }
+    out
+}
+
+/// `jackioh_wasm_core` functions `code` names, grouped uses included.
+fn sim_wasm_refs(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = code;
+    while let Some(at) = rest.find("jackioh_wasm_core::") {
+        rest = &rest[at + "jackioh_wasm_core::".len()..];
+        let trimmed = rest.trim_start();
+        if let Some(inner) = trimmed.strip_prefix('{') {
+            let Some(end) = inner.find('}') else {
+                break;
+            };
+            for part in inner[..end].split(',') {
+                let name = part.trim().split(':').next().unwrap_or("").trim();
+                if !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                    out.push(name.to_string());
+                }
+            }
+            rest = &inner[end + 1..];
+        } else {
+            let len = trimmed
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                .count();
+            if len == 0 {
+                continue;
+            }
+            out.push(trimmed[..len].to_string());
+            rest = &trimmed[len..];
+        }
+    }
+    out
+}
+
+/// Crate edges a reached simulation module must not name (#9719).
+fn sim_crate_edges(code: &str) -> Vec<String> {
+    let mut bad = Vec::new();
+    if code.contains("jackioh_shared") {
+        bad.push("jackioh_shared".to_string());
+    }
+    if code.contains("jackioh_scans") {
+        bad.push("jackioh_scans".to_string());
+    }
+    for name in sim_wasm_refs(code) {
+        if !SIM_WASM_FNS.contains(&name.as_str()) {
+            bad.push(format!("jackioh_wasm_core::{name}"));
+        }
+    }
+    bad
+}
+
+/// Modules the simulations reach, with who reached each, over `get` (name to text).
+fn sims_reachable(
+    get: &dyn Fn(&str) -> Option<String>,
+    valid: &BTreeSet<String>,
+) -> (BTreeSet<String>, BTreeMap<String, String>) {
+    let mut seen = BTreeSet::new();
+    let mut parent = BTreeMap::new();
+    let mut queue: Vec<String> = SIM_ROOTS
+        .iter()
+        .filter(|root| valid.contains(**root))
+        .map(|root| root.to_string())
+        .collect();
+    for root in queue.clone() {
+        seen.insert(root);
+    }
+    while let Some(name) = queue.pop() {
+        let Some(text) = get(&name) else {
+            continue;
+        };
+        for dep in sim_refs(&sim_code(&text)) {
+            if !valid.contains(&dep) || dep == name {
+                continue;
+            }
+            if seen.insert(dep.clone()) {
+                parent.insert(dep.clone(), name.clone());
+                queue.push(dep);
+            }
+        }
+    }
+    (seen, parent)
+}
+
+#[test]
+fn ci_scope_sims_reach_no_module_or_crate_the_map_leaves_off() {
+    let main = fs::read_to_string(repo().join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
+    let valid = sim_module_names(&main);
+    assert!(
+        SIM_ROOTS.iter().all(|root| valid.contains(*root)),
+        "main.rs names {SIM_ROOTS:?}: {valid:?}"
+    );
+    let get = |name: &str| fs::read_to_string(repo().join(format!("crates/tools/src/{name}.rs"))).ok();
+    let (reached, parent) = sims_reachable(&get, &valid);
+    for must in ["golden", "gate", "run_sim"] {
+        assert!(reached.contains(must), "the walk reached no {must}: {reached:?}");
+    }
+    let mut bad = Vec::new();
+    for name in &reached {
+        let Some(text) = get(name) else {
+            continue;
+        };
+        for edge in sim_crate_edges(&sim_code(&text)) {
+            bad.push(format!("crates/tools/src/{name}.rs names {edge}"));
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "a reached module names a crate the map leaves off (#9719): {bad:?}"
+    );
+    let mut off = Vec::new();
+    for name in &reached {
+        let path = format!("crates/tools/src/{name}.rs");
+        if !line_is(&scope_lines(&[(path.as_str(), "x\n")]), "rust_sims") {
+            let via = parent
+                .get(name)
+                .map(String::as_str)
+                .unwrap_or("a simulation root");
+            off.push(format!(
+                "{path} (reached via {via}): give it the simulations back in scripts/ci-scope.sh"
+            ));
+        }
+    }
+    assert!(
+        off.is_empty(),
+        "the map leaves off a module a simulation reaches (#9719): {off:?}"
+    );
+}
+
+#[test]
+fn ci_scope_sims_walk_finds_each_planted_edge() {
+    let valid: BTreeSet<String> = ["fuzz", "stats", "gate", "arena"]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    for text in [
+        "pub fn run() { crate::stats::report(); }\n",
+        "use crate::{gate, stats};\n",
+        "use crate::{\n    gate,\n    stats,\n};\n",
+        "#[cfg(test)]\nmod tests {\n    use crate::stats::report;\n}\n",
+        "pub fn run() { super::stats::report(); }\n",
+    ] {
+        assert!(sim_refs(&sim_code(text)).contains(&"stats".to_string()), "{text}");
+    }
+    for text in [
+        "// crate::stats\npub fn run() {}\n",
+        "pub fn run() { let s = \"crate::stats\"; }\n",
+    ] {
+        assert!(
+            !sim_refs(&sim_code(text)).contains(&"stats".to_string()),
+            "{text}"
+        );
+    }
+    for edge in [
+        "use jackioh_shared::config::X;\n",
+        "use jackioh_scans::code_lines;\n",
+    ] {
+        assert!(!sim_crate_edges(&sim_code(edge)).is_empty(), "{edge}");
+    }
+    for allowed in [
+        "let t = jackioh_wasm_core::assault_content()?;\n",
+        "let t = jackioh_wasm_core::assault_day_deck(&d)?;\n",
+        "use jackioh_wasm_core::{assault_content, assault_day_deck};\n",
+    ] {
+        assert!(sim_crate_edges(&sim_code(allowed)).is_empty(), "{allowed}");
+    }
+    for denied in [
+        "let t = jackioh_wasm_core::assault_day()?;\n",
+        "use jackioh_wasm_core::{assault_content, assault_day};\n",
+    ] {
+        assert!(!sim_crate_edges(&sim_code(denied)).is_empty(), "{denied}");
+    }
+    let base = "pub fn run() {}\n".to_string();
+    let planted = "pub fn run() { crate::stats::report(); }\n".to_string();
+    let get = |name: &str| {
+        if name == "fuzz" {
+            Some(planted.clone())
+        } else {
+            Some(base.clone())
+        }
+    };
+    let (reached, _) = sims_reachable(&get, &valid);
+    assert!(reached.contains("stats"), "{reached:?}");
+    let clean = "// crate::stats\npub fn run() {}\n".to_string();
+    let get = |_: &str| Some(clean.clone());
+    let (reached, _) = sims_reachable(&get, &valid);
+    assert!(!reached.contains("stats"), "{reached:?}");
 }
 
 /// True for a source that runs SQL through sqlx: a `sqlx::query*`, `sqlx::raw_sql` or

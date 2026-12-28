@@ -74,7 +74,8 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
-  { file: "puzzles/words.ts", text: "Defeat the enemy hero this turn.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/GoalPlacard.tsx", text: "Enemy Units left", why: "a count under a puzzle's goal, never picked on the board" },
+  { file: "puzzles/words.ts", text: "Defeat the enemy hero", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "If your hero dies, you lose.", why: "a puzzle's rule, said whole beside its goal and never picked on the board" },
@@ -115,6 +116,9 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap a backrow lane to set it.", why: "the shop hint's verb, with no lane number in it" },
   { file: "battlegrounds/ShopScreen.tsx", text: "Your hero", why: "the button that opens the hero's power and augments, not a place the player picks" },
   { file: "battlegrounds/ShopScreen.tsx", text: "Your hand is empty.", why: "the empty hand's words, not a place label" },
+  { file: "battlegrounds/Statistics.tsx", text: "Backrow", why: "the statistics' tab of backrow cards, a card's kind and not a place label" },
+  { file: "battlegrounds/Statistics.tsx", text: "Units", why: "the statistics' tab of Units, the card type and not the row" },
+  { file: "battlegrounds/YourStatistics.tsx", text: "No hero", why: "a finished game left before its hero was picked, not the board's hero" },
   { file: "game/Hand.tsx", text: "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", why: "the marked-count's words, not a place label" },
   { file: "game/MarketPrompt.tsx", text: "Barter from your hand", why: "the barter section's heading, not a place the player picks" },
   { file: "game/OverflowNotices.tsx", text: "Hand full", why: "the burn tag's words, not a place label" },

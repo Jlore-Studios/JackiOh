@@ -162,9 +162,9 @@ a match's does.
 - Keep it true. A new table that names a token either cascades from `bot_tokens` or joins the purge,
   and a change to what is kept changes the policy's words and `TERMS_VERSION` with them (section 4).
 
-## 10. What a Battlegrounds game keeps (R9256002, R9256005, R9257001)
+## 10. What a Battlegrounds game keeps (R9256002, R9256005, R9257001, R9259004)
 
-A game's row holds its whole lobby, sealed, only while it runs; the end drops it. What stays is one row per seat:
+A game's row holds its whole lobby, sealed, only while it runs; the end drops it. What stays, for `GAME_RECORD_RAW_RETENTION_DAYS` (R9259005), is one row per seat:
 the account, its hero, its place and whether the seat was dealt to a bot. It holds no name, card or time but the
 game's, which is a match result's content under the Privacy Policy, so this changed none of its words. An account's
 deletion waits for a live game and then empties its finished seats, the others' places staying. The mode is closed in
@@ -186,3 +186,11 @@ Ranked (issue #9257) keeps three more things. The Privacy Policy covers each wit
 | The rating before and after a ranked game | `battlegrounds_seats` | with the seat's row, naming nobody once the account is deleted |
 
 Which ladder bot held a seat (`battlegrounds_seats.bot_profile_id`) is on the server alone, and no answer to a player has it.
+
+Its statistics (issue #9259) keep three more, under the policy's same words:
+
+| What | Where | Kept |
+| --- | --- | --- |
+| A person's ranked games: when, the place, the hero, the last warband and augments, the rating before and after | `battlegrounds_histories` | until the account is deleted (`on delete cascade`); only its owner reads it |
+| The same games added up by hero | `battlegrounds_player_heroes` | as above |
+| Counts by patch for each hero, card, augment and tribe | `battlegrounds_card_totals`, and what is public of them in `battlegrounds_published_stats` | for good, an account's deletion included: they name nobody and cannot be traced to an account |

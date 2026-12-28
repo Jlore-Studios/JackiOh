@@ -148,6 +148,8 @@ const PINNED: &[(&str, &str)] = &[
     ("0135_practice_answers.sql", "59b16f5d"),
     ("0136_username_number_locks.sql", "78e4a933"),
     ("0137_battlegrounds_ranked.sql", "b7cca373"),
+    ("0138_retire_short_puzzles.sql", "89b6cbb9"),
+    ("0139_battlegrounds_stats.sql", "23773250"),
 ];
 
 /// `PINNED[name]`.
@@ -313,4 +315,23 @@ fn r9269005_migration_0131_retires_only_the_generated_hard_puzzles_before_versio
     ] {
         assert!(statements.contains(clause), "{clause}");
     }
+}
+
+/// `tests/sql/72_puzzles.sql` applies it over rows of each kind on a real Postgres.
+#[test]
+fn r9689006_migration_0138_retires_the_generated_puzzles_before_version_8() {
+    let name = "0138_retire_short_puzzles.sql";
+    let (_, sql) = MIGRATIONS.iter().find(|(held, _)| *held == name).expect("the runner carries it");
+    let statements: String =
+        sql.lines().filter(|line| !line.starts_with("--")).collect::<Vec<_>>().join("\n");
+    assert_eq!(statements.matches("update public.puzzles").count(), 1);
+    for clause in [
+        "retired_reason = 'rules_changed'",
+        "kind = 'generated'",
+        "generator_version < 8",
+        "retired_at is null",
+    ] {
+        assert!(statements.contains(clause), "{clause}");
+    }
+    assert!(!statements.contains("tier ="), "every tier's");
 }

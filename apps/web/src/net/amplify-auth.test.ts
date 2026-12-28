@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_PLACEHOLDER_EMAIL_DOMAIN } from "@jackioh/server-config";
+import { PKCE_STORAGE_KEY } from "../auth/pkce.ts";
 import { parseAuthRedirect, emailFromToken, subjectFromToken } from "../auth/redirect.ts";
 import { providerUsername } from "../auth/UsernamePrompt.tsx";
 import { FLOW_STORAGE_KEY, SESSION_HEADER, SET_SESSION_HEADER, isResetSession, resetSession } from "./amplifyAuth.ts";
@@ -289,6 +290,10 @@ describe("Google and Roblox", () => {
     const { idToken } = lastTo("/sign-in/social").body as { idToken: { token: string; nonce: string } };
     // SHA-256 of "raw", which GIS was given (R2983000).
     expect(idToken).toEqual({ token: "a.b.c", nonce: "d7439bee24773bcbfa2d0a97947ee36227b10d1022b1a55847e928965bb6bfde" });
+    // The backend refuses the token unread without these two (CODE_CHALLENGE_REQUIRED, TOKEN_MODE_CALLBACK_REQUIRED).
+    expect(lastTo("/sign-in/social").body).toMatchObject({ callbackURL: `${window.location.origin}/?amplifygen3_mode=token` });
+    expect(lastTo("/sign-in/social").headers.get("X-AmplifyGen3-Code-Challenge")).toMatch(/^[\w-]{43}$/u);
+    expect(window.localStorage.getItem(PKCE_STORAGE_KEY)).toBeNull();
     replies["/sign-in/social"] = { status: 401, body: { code: "INVALID_TOKEN" } };
     await expect(signInWithGoogleIdToken("a.b.c", "raw")).rejects.toMatchObject({ failure: "oauthFailed" });
   });

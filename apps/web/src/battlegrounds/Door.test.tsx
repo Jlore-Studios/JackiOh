@@ -4,18 +4,21 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
+
 import { shellTestid } from "../auth/testids.ts";
 import { formatList } from "../i18n/i18n.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
 import type { MeResponse } from "../net/api.ts";
 import { battlegroundsOpenNow, noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { documentTitleFor } from "../net/head.ts";
-import { forgetQueued, readWaiting } from "../net/liveGame.ts";
+import { forgetQueued, readWaiting, rememberQueued } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { commandActions } from "../routes/commandEntries.ts";
 import { playCards } from "../routes/playModes.ts";
 import { playTestid } from "../routes/playTestids.ts";
 import { menuShellTestid } from "../shell/testids.ts";
+import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { bgConstants } from "./content.ts";
 import { bgTestid } from "./testids.ts";
@@ -63,7 +66,7 @@ afterEach(() => {
 });
 
 describe("R9262000 the mode shows only where the server says it is on", () => {
-  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
+  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsLeaderboard, paths.battlegroundsStats, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
 
   it.each([true, false])("R9262000 every address is a 404 while it is off, signed in: %s", async (signedIn) => {
     for (const path of PAGES) {
@@ -231,6 +234,57 @@ describe("the door's custom lobby", () => {
     at(paths.battlegrounds);
     render(<App />);
     expect(await found(bgTestid.myLobby)).toHaveAttribute("href", paths.battlegroundsLobby("K7Q2XM"));
+  });
+});
+
+describe("R9565000 the ranked queue's Cancel that canceled nothing", () => {
+  const POLL_MS = SERIES_POLL_SECONDS * 1000;
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /**
+   * The door on a wait this tab remembers, on a faked poll clock. The account names the Battlegrounds ticket, never
+   * the card queue's, until Cancel is answered `cancelled: false`, then what `me.now` says.
+   */
+  async function cancelTooLate(): Promise<{ now: Partial<MeResponse> }> {
+    const me: { now: Partial<MeResponse> } = { now: { queued: false, battlegroundsQueued: true } };
+    serve(true, {}, ({ method, path }) => {
+      if (path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true, ...me.now }) };
+      return path === "/api/battlegrounds/queue" && method === "DELETE" ? { status: 200, body: { cancelled: false } } : undefined;
+    });
+    signIn();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    rememberQueued("battlegrounds");
+    at(paths.battlegrounds);
+    render(<App />);
+    await found(bgTestid.queue);
+    const cancel = await found(menuShellTestid.queueLeave);
+    await settle({ advance: 0 });
+    fireEvent.click(cancel);
+    await waitFor(() => {
+      expect(screen.getByTestId(menuShellTestid.queueLeave)).toBeDisabled();
+    }, SLOW);
+    return me;
+  }
+
+  it("R9565000 with no game, ends with the ticket left and the door not saying it expired", async () => {
+    const me = await cancelTooLate();
+    me.now = { queued: false, battlegroundsQueued: false };
+    for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await settle({ advance: POLL_MS });
+
+    expect(readWaiting()).toBeNull();
+    expect(screen.queryByTestId(menuShellTestid.queue)).toBeNull();
+    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("");
+  });
+
+  it("R9565000 a read that names the Battlegrounds ticket again gives Cancel back", async () => {
+    await cancelTooLate();
+    await settle({ advance: POLL_MS });
+
+    expect(screen.getByTestId(menuShellTestid.queueLeave)).toBeEnabled();
+    expect(readWaiting()).toBe("battlegrounds");
   });
 });
 

@@ -9,6 +9,18 @@ effects (`fx/`), audio (`audio/`), cards (`cards/`), drag (`game/drag/`) and set
 A Unit summoned and sent to attack in the same batch (issue #8515) is drawn from its `summoned` event
 through its attack, then its death when it dies there.
 
+## Supported browsers
+
+Chrome and Edge 111, Firefox 114, Safari and iOS 16.4, and newer: Vite's default build target, since
+`vite.config.ts` sets no `build.target`. Older browsers may run the client but are not supported.
+
+A browser too old to run it is told so (R9591000). `public/old-browser.js`, a plain ES5 script of the
+site's own (the CSP refuses inline ones) that every page runs before the entry script, shows one line,
+in English or Chinese, when something has failed in a way an old browser causes and the client still has
+not started a few seconds later. A slow connection, a failed download or an error of ours in a current
+browser shows nothing. It stays ES5 (`src/net/old-browser.test.ts`), and `eslint.config.js` bans regex
+lookbehind in the client and the Worker, which stops a whole file from parsing before Safari 16.4.
+
 ## The one rule
 
 CLAUDE.md rule 7 and SPEC §10.8: **the client sends intent and renders `viewFor`. It never
@@ -355,7 +367,7 @@ game's paid result, which `announceWallet()` with no balance calls; it also has 
 
 A move between two menus cross-fades (R2117000): `net/navigate.ts`'s `showMove` runs it inside `document.startViewTransition`, the render flushed with `flushSync`. A move into or out of a board's route (`isBoardPath`), off a board on screen, within one screen, under Reduce motion (`settings/motion.ts`) or without the API is drawn at once; a move the leave guard holds (R1754000) waits for it.
 
-A tab left open across a deploy loads the next build on its next menu move (R4605000): the build writes `dist/version.json` naming its entry script, the tab checks it when it wakes (at most once per `UPDATE_CHECK_MIN_MS`), and with an update waiting the move is a full page load to the target instead — the cross-fade above is skipped and the tab-memory read cache starts empty, one extra read per screen once. Never over a board: moves stay in place until it is gone. A screen that still fails on a stale chunk reloads once by itself, bounded by a `sessionStorage` key per entry, and so does a puzzle of a catalog version the build does not carry (R9308000): both ask `claimUpdateReload` (`net/update.ts`).
+A tab left open across a deploy loads the next build on its next menu move (R4605000): the build writes `dist/version.json` naming its entry script, the tab checks it when it wakes (at most once per `UPDATE_CHECK_MIN_MS`), and with an update waiting the move is a full page load to the target instead — the cross-fade above is skipped and the tab-memory read cache starts empty, one extra read per screen once. Never over a board: moves stay in place until it is gone. A screen that still fails on a stale chunk reloads once by itself, bounded by a `sessionStorage` key per entry, and so does a puzzle of a catalog version the build does not carry (R9308000): both ask `claimUpdateReload` (`net/update.ts`). So does the practice host when its worker never loads (R9589000): it holds its requests while the deployed version is read, and a stopped screen of practice or of a fight offers Reload beside Try again.
 
 An `<a>` to a screen of the app (`href={paths.…}` or an address starting with `/`) carries `onClick={followInApp(…)}` (`routes/nav.tsx`), which moves in place and leaves a modified or middle click to the browser, or opens a new tab (`target="_blank"`); a bare one reloads the site, emptying the read cache and reloading the engine. `src/in-app-links.test.ts` holds it, with the links that load the page on purpose (`FULL_LOADS`) and why.
 
@@ -909,8 +921,9 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         it joined is remembered for the tab, so the player may leave while they wait and it
                         picks the wait up again (R765); inside the shell the search is the shell's banner
                         (R3729001) and Cancel there ends the wait here, outside it the hub draws its own beacon
-                        and Leave the queue; a queue the server no longer holds ends the wait with a
-                        rejoin message (R897000); it takes the gate's account (`me`) and sends no
+                        and Leave the queue; a Leave the server answered `cancelled: false` keeps the wait,
+                        which finds the game or ends as left (R9565000); a queue the server no longer holds
+                        ends the wait with a rejoin message (R897000); it takes the gate's account (`me`) and sends no
                         /api/auth/me read at mount for a fresh one that names no game, reads the queue readout on
                         mount and then every QUEUE_POPULATION_POLL_SECONDS while it waits, its account
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
@@ -920,7 +933,8 @@ routes/playTestids.ts   /play's testids, with no imports, which e2e/support/test
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
 shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
-                        ticking clock, the expected wait (net/queueReadout.ts) and Cancel
+                        ticking clock, the expected wait (net/queueReadout.ts) and Cancel, disabled while a
+                        Cancel that canceled nothing waits to learn its ticket's fate (R9565000)
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
                         body, any field, its answers and a ✕ named Dismiss; an error an `alert`, the rest a
                         `status`) in one stack (`stack.ts`, made at boot by `main.tsx`): at the window's
@@ -969,7 +983,8 @@ net/liveGame.ts         R765: the player's online game, read off /api/auth/me: t
                         opponent, R3729001, then the game), and useLiveGame, the live match, series or co-op game the menus'
                         banner offers (R1566000), or the game the player's bot is in (R8982000), read every
                         LIVE_GAME_POLL_SECONDS (R3207001); an ended
-                        queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000)
+                        queue is forgotten after QUEUE_ENDED_AFTER_READS reads (R897000); it holds the
+                        pressed-Leave mark (R9565000)
 net/steadyInterval.ts   R8986000: the interval a long-hidden tab does not slow, its ticks from one shared worker
                         (steadyInterval.worker.ts), or the page's setInterval where there is none: the queue
                         wait, the series pick and the lobby's read while the social socket is down use it
@@ -1451,13 +1466,15 @@ src/practice/
                       caps, the public catalog, a preset's cards and a lesson's decks put into the config)
   practice.worker.ts  the worker entry: driver.handle per message
   host.ts             a module Worker in a browser, the in-thread driver in jsdom; one answer per
-                      request, strictly in order
+                      request, strictly in order; a worker that never loaded on an outdated build
+                      reloads the page (R9589000)
   controller.ts       one request in flight, and the pacing loop that plays the AI's turn one
                       visible action at a time (think indicator, gaps from config.ts)
   aiTable.ts          the hooks that pace the AI at a table (controller state, board busy, the voice and
                       showcase holds), shared by the route, a dungeon fight's screen and an Infinite Assault fight's screen
   FightStages.tsx     the screens around a dungeon fight's and an Infinite Assault fight's board: the shell, the
-                      no-setup, stopped and shuffling stages and the board's Menu, each screen passing its test ids
+                      no-setup, stopped (Try again, Reload) and shuffling stages and the board's Menu, each
+                      screen passing its test ids
   savedDecks.ts       `useSavedDecks`: the one loader of the saved decks the route's and the Assault's deck pickers
                       offer, each with its portrait and board cosmetics (R9486000)
                       (a puzzle config, R8355000, rides the same driver: built from its position, no save,
@@ -1578,9 +1595,9 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 ## Battlegrounds
 
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
-places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262). `/dev/battlegrounds`
-is a game against seven bots with no server, in the dev and e2e builds only: `?seed=` makes the game the same each time and `?skip=9`
-starts at round 9's shop.
+places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262), with
+its leaderboard and statistics (#9263). `/dev/battlegrounds` is a game against seven bots with no server, in the dev and e2e
+builds only: `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
   the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
@@ -1589,7 +1606,11 @@ starts at round 9's shop.
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
   `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
   (R9262004) and the rating at the end (R9262001).
-- No screen of a ranked game may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
+- `Leaderboard.tsx` is `/battlegrounds/leaderboard`, with the reader's own row above every page (R9263000). `Statistics.tsx` is
+  `/battlegrounds/stats`: one read holds a patch's figures for every tab (R9263002), `statsRows.ts` names, filters and sorts them and
+  leaves a row with too few games its count alone (R9263001), and `YourStatistics.tsx` is the player's own tab, by its own read. Each
+  page is a chunk of its own. They say where their numbers come from as "players' ranked games".
+- No screen of a ranked game, nor any page about ranked games, may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
   refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does on the dev page, and is the only
@@ -1886,4 +1907,4 @@ A language can also come with the address (R9232000): `/zh-cn/…` opens in Chin
 
 A browser's own page translation swaps text nodes for elements, and React then fails beside one that is gone, so the live screens refuse it (R9586000): `net/navigate.ts` `isLivePath` names them, their `main` carries `translate="no"`, `game/Game.tsx` puts it on every board, and `shell/NoTranslate.tsx` puts it on `body` for what is portalled out. A new screen that updates while it is read goes in `isLivePath`, and `shell/MenuShell.test.tsx` lists it. Every other screen stays translatable. Where text that changes sits beside a part that comes and goes, give it an element of its own holding one string (one template, separator included): React then writes it whole, past a translator's swap. `test/translatedPage.ts` imitates the swap for a test.
 
-A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter.
+A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter. A language that does not load as the page opens is tried again behind the English page (R9564000): `net/addressLanguage.ts` `bootLocale` owns the waits and the wake, `i18n.ts` what is still owed. The dictionary and the two card tables load through `src/i18n/importOrFetch.ts`, which fetches a file's own address once its `import()` has failed, since some browsers remember the failure.

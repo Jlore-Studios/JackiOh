@@ -21,12 +21,14 @@ use crate::config::{
     JLORE_CONQUEST_LOSS, JLORE_CONQUEST_WIN, JLORE_COOP_LOSS, JLORE_COOP_WIN, JLORE_GAMES_DAILY_CAP,
     JLORE_LADDER_LOSS, JLORE_LADDER_WIN, JLORE_PRACTICE_LOSS, JLORE_PRACTICE_WIN, JLORE_UNRANKED_LOSS,
     JLORE_UNRANKED_WIN, MS_PER_DAY, SET_TRACK_FIRST_LEVEL, SET_TRACK_LEVELS, SET_TRACK_UNLOCK_LEVEL,
-    XP_COOP_SCALE, XP_GAME_CAP, XP_PER_ACTION, XP_PRACTICE_SCALE, XP_WIN_BONUS,
+    XP_COOP_SCALE, XP_GAME_CAP, XP_PER_ACTION, XP_PER_BATTLEGROUNDS_ROUND, XP_PRACTICE_SCALE, XP_WIN_BONUS,
 };
 use crate::economy::fleet::{FleetPlay, FleetTrack, counts_fleet, pay_fleet};
 use crate::economy::ledger::{Cause, InventoryItem, LedgerGrant, QuestBook, QuestChange, SetTrack};
 use crate::economy::math::{level_for_xp, level_span_xp, xp_to_next_level};
-use crate::economy::quests::{GameTally, QuestDef, progress_of, quest_def, quest_xp, top_up_book};
+use crate::economy::quests::{
+    GameTally, QuestDef, QuestTopUp, progress_of, quest_def, quest_xp, top_up_book,
+};
 use crate::economy::track_rewards::{LevelReward, reward_for_level};
 
 /// Which kind of game finished (SPEC §14.8).
@@ -53,6 +55,8 @@ pub enum GameMode {
     Conquest,
     /// A Duos co-op game, each person paid for their own seat ([[R1502000]]).
     Coop,
+    /// A ranked Battlegrounds game, each person paid for their own seat, a top place as a win (R9259002).
+    Battlegrounds,
 }
 
 /// A finished game's summary, as the reward hook takes it (SPEC §14.8).
@@ -73,7 +77,8 @@ pub struct GameSummary {
     pub player: PlayerId,
     /// `Some(true)` for a win, `Some(false)` for a loss, `None` for a draw ([[R1302000]]).
     pub won: Option<bool>,
-    /// How many actions the player took: the log's rows of their seat that [`is_player_action`] counts.
+    /// How many actions the player took: the log's rows of their seat that [`is_player_action`] counts,
+    /// or of a Battlegrounds seat the rounds its person played (R9259002).
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub actions: i64,
     pub match_id: String,
@@ -240,7 +245,8 @@ pub fn track_level(total_xp: i64) -> i64 {
 
 /// A game's XP (SPEC §14.8): `XP_PER_ACTION` per action, `XP_WIN_BONUS` more for a win, never above
 /// `XP_GAME_CAP`, so a loop of empty actions cannot farm it; a practice game earns that times
-/// `XP_PRACTICE_SCALE`, a co-op game that times `XP_COOP_SCALE`, each rounded down ([[R1502000]]).
+/// `XP_PRACTICE_SCALE`, a co-op game that times `XP_COOP_SCALE`, each rounded down ([[R1502000]]). A Battlegrounds
+/// game earns `XP_PER_BATTLEGROUNDS_ROUND` for each round, whatever its place ([[R9259002]]).
 pub fn game_xp(mode: GameMode, actions: i64, won: bool) -> i64 {
     let bonus = if won { i64::from(XP_WIN_BONUS) } else { 0 };
     let ladder = i64::from(XP_PER_ACTION)
@@ -251,15 +257,23 @@ pub fn game_xp(mode: GameMode, actions: i64, won: bool) -> i64 {
         GameMode::Ladder | GameMode::Unranked | GameMode::Conquest => ladder,
         GameMode::Practice => (ladder as f64 * XP_PRACTICE_SCALE).floor() as i64,
         GameMode::Coop => (ladder as f64 * XP_COOP_SCALE).floor() as i64,
+        GameMode::Battlegrounds => i64::from(XP_PER_BATTLEGROUNDS_ROUND)
+            .saturating_mul(actions)
+            .min(i64::from(XP_GAME_CAP)),
     }
+}
+
+/// Whether a finished game moves its player's quests (SPEC §14.9): each asks for a play of the card game.
+fn counts_quests(mode: GameMode) -> bool {
+    !matches!(mode, GameMode::Battlegrounds)
 }
 
 /// A game's Jlore (SPEC §14.8): the mode's win rate for a win, its loss rate for a loss and a draw
 /// ([[R1302000]]).
 pub fn game_jlore(mode: GameMode, won: Option<bool>) -> i32 {
     match (mode, won == Some(true)) {
-        (GameMode::Ladder, true) => JLORE_LADDER_WIN,
-        (GameMode::Ladder, false) => JLORE_LADDER_LOSS,
+        (GameMode::Ladder | GameMode::Battlegrounds, true) => JLORE_LADDER_WIN,
+        (GameMode::Ladder | GameMode::Battlegrounds, false) => JLORE_LADDER_LOSS,
         (GameMode::Practice, true) => JLORE_PRACTICE_WIN,
         (GameMode::Practice, false) => JLORE_PRACTICE_LOSS,
         (GameMode::Unranked, true) => JLORE_UNRANKED_WIN,
@@ -584,7 +598,11 @@ pub fn pay_game(records: &GameRecords, summary: &GameSummary, seed: &str) -> Gam
         ));
     }
 
-    let topped = top_up_book(&records.quests, seed, summary.at);
+    let topped = if counts_quests(summary.mode) {
+        top_up_book(&records.quests, seed, summary.at)
+    } else {
+        QuestTopUp::default()
+    };
     grants.extend(topped.grants);
     let mut completed: Vec<&'static QuestDef> = Vec::new();
     for held in &topped.book.held {
@@ -736,6 +754,61 @@ mod tests {
             assert_eq!(
                 game_xp(GameMode::Coop, actions, won),
                 (ladder as f64 * XP_COOP_SCALE).floor() as i64
+            );
+        }
+    }
+
+    #[test]
+    fn r9259002_a_battlegrounds_game_pays_the_ladders_jlore_by_its_place_and_xp_by_the_round() {
+        let mode = GameMode::Battlegrounds;
+        assert_eq!(game_jlore(mode, Some(true)), JLORE_LADDER_WIN);
+        assert_eq!(game_jlore(mode, Some(false)), JLORE_LADDER_LOSS);
+        let round = i64::from(XP_PER_BATTLEGROUNDS_ROUND);
+        for (rounds, xp) in [
+            (0, 0),
+            (1, round),
+            (9, 9 * round),
+            (i64::MAX, i64::from(XP_GAME_CAP)),
+        ] {
+            assert_eq!(game_xp(mode, rounds, true), xp);
+            assert_eq!(game_xp(mode, rounds, false), xp, "the place moves no XP");
+        }
+    }
+
+    #[test]
+    fn r9259002_a_battlegrounds_game_shares_the_days_cap_and_moves_no_quest_or_fleet() {
+        let def = pool()
+            .iter()
+            .find(|quest| quest.goal == QuestGoal::PlayGames)
+            .expect("a play-games quest");
+        let book = QuestBook {
+            held: vec![HeldQuest {
+                quest_id: def.id.clone(),
+                progress: def.target - 1,
+                arrived_at: AT - 1,
+            }],
+            next_due_at: Some(AT - 1),
+        };
+        let mut win = summary(GameMode::Battlegrounds, Some(true), 9);
+        win.fleet = FleetPlay {
+            stinkyscape_played: 3,
+            ..FleetPlay::default()
+        };
+        let paid = pay_game(&records(JLORE_GAMES_DAILY_CAP - 5, Vec::new(), book), &win, "s");
+        assert_eq!(jlore_of(&paid.grants, Cause::Game), [5]);
+        assert_eq!((paid.economy.jlore, paid.economy.jlore_capped), (5, true));
+        assert_eq!(paid.economy.xp, game_xp(GameMode::Battlegrounds, 9, true));
+        assert!(paid.economy.quests.is_empty());
+        for grant in &paid.grants {
+            assert!(
+                !matches!(
+                    grant,
+                    LedgerGrant::Quest { .. }
+                        | LedgerGrant::QuestDue { .. }
+                        | LedgerGrant::Fleet { .. }
+                        | LedgerGrant::FleetReward { .. }
+                ),
+                "{grant:?}"
             );
         }
     }

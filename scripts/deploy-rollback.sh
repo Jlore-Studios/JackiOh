@@ -17,8 +17,8 @@
 # `decide` reads the outcomes of the workflow's checks and writes `action` and `why`:
 #   - LIVE failed: the server did not report NEW at /api/catalog within the deploy's wait (poll-live).
 #     That is the build's: a server that does not start, or does not answer, shows here, since the
-#     server's `/readyz` is the Worker's alone (apps/edge's `run_worker_first` sends only `/api/*` and
-#     `/ws/*` to it).
+#     server's `/readyz` is the Worker's alone (apps/edge hands the server only `/api/*` and `/ws/*`
+#     from outside).
 #   - STATS_AFTER failed (.github/actions/check-stats, once the server reported NEW): compared with
 #     STATS_BEFORE, the same check run before the deploy against the build it replaced. Passed before:
 #     the build's. Failed before too: the database's load, not the build's, and rolling back would

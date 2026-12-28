@@ -292,6 +292,9 @@ async fn r9324007_a_copy_that_cannot_be_whole_leaves_amplify_as_it_was() {
     let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
     let pair = Pair::new(&url).await;
     run(&pair.from, &players()).await;
+    // Staging's Supabase has it and no migration makes it: it is left behind, and stops nothing.
+    run(&pair.from, "create table public.keepalive (id int primary key, pinged_at timestamptz not null)")
+        .await;
     let everything = [rows_of("public.cards"), rows_of("app.settings"), LEFT_OPEN.to_string()];
     let mut before = Vec::new();
     for sql in &everything {
@@ -302,6 +305,11 @@ async fn r9324007_a_copy_that_cannot_be_whole_leaves_amplify_as_it_was() {
             "alter table public.profiles add column extra int",
             "alter table public.profiles drop column extra",
             "public.profiles is not the same table",
+        ),
+        (
+            "create table public.unheard_of (id int)",
+            "drop table public.unheard_of",
+            "public.unheard_of is not the same table",
         ),
         (
             "alter table auth.users add column banned_until timestamptz;
@@ -343,6 +351,10 @@ async fn r9324008_a_player_not_kept_leaves_what_a_deleted_one_does_and_a_kept_on
             "insert into public.matches (id, status, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
                                          catalog_version, ceiling_at, seed)
                values ('{finished}', 'over', '{ALICE}', '{BOB}', '[\"a\"]', '[\"b\"]', 'core-1', now(), '\\x00');
+             insert into public.match_actions (match_id, seq, player_id, player_seat, nonce, action, at)
+               values ('{MATCH}', 1, '{ALICE}', 'p1', 'n1', '{{}}', now()),
+                      ('{MATCH}', 2, '{BOB}', 'p2', 'n2', '{{}}', now()),
+                      ('{finished}', 1, '{BOB}', 'p2', 'n1', '{{}}', now());
              insert into public.admin_actions (profile_id, route, request, before_value, after_value, at)
                values ('{BOB}', 'GET /api/admin/audit', '{{}}', '{{}}', '{{}}', now());"
         ),
@@ -380,6 +392,8 @@ async fn r9324008_a_player_not_kept_leaves_what_a_deleted_one_does_and_a_kept_on
     let matches = "select string_agg(concat_ws(' ', id, status, p1_profile_id, p2_profile_id), '; ')
                      from public.matches";
     assert_eq!(text(&pair.to, matches).await, format!("{finished} over {ALICE}"));
+    let moves = "select string_agg(concat_ws(' ', match_id, seq, player_seat, player_id), '; ') from public.match_actions";
+    assert_eq!(text(&pair.to, moves).await, format!("{finished} 1 p2"), "the finished game keeps its moves");
     let playing = format!("select current_match_id::text from public.profiles where id = '{ALICE}'");
     assert_eq!(text(&pair.to, &playing).await, "", "her unfinished game left with its other player");
     assert_eq!(text(&pair.to, "select count(*)::text from public.admin_actions").await, "1");

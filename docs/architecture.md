@@ -161,6 +161,7 @@ the policy in the third column. `service_role` bypasses RLS and is the only writ
 | `battlegrounds_games`, `battlegrounds_seats` | **none** | no policy | none — a live lobby's whole state, every hand and the seed, sealed and gone with the game's end; whose each seat is and which were bots', which no player is told (R9256002, R9256004) |
 | `battlegrounds_lobbies`, `battlegrounds_lobby_seats` | **none** | no policy | none — a custom lobby's code, which lets its reader in, and who is in it (R9258000) |
 | `battlegrounds_ratings`, `battlegrounds_tickets` | **none** | no policy | none — a person's or ladder bot's Battlegrounds rating, and who waits for a ranked lobby; the client reads the leaderboard and its own row through `GET /api/battlegrounds/leaderboard`, which marks no bot (R9257000, R9257003) |
+| `battlegrounds_histories`, `battlegrounds_player_heroes`, `battlegrounds_card_totals`, `battlegrounds_published_stats` | **none** | no policy | none — a person's own ranked Battlegrounds games, read through `GET /api/battlegrounds/me/stats`, and everyone's added up by patch, which names nobody, whose published copy alone is read, through `GET /api/battlegrounds/stats` (R9259003, R9259004) |
 | `daily_games` | rows you play in | `app.current_profile_id() in (p1_profile_id, p2_profile_id)` | none — a daily game's clock and its public board (turn, both heroes' life, result); its seed, decks and log stay in `matches` and `match_actions` (SPEC §9.13, #3727) |
 | `daily_invites` | rows you sent or received, every column but `choice` | `app.current_profile_id() in (from_profile, to_profile)` | none — `choice` is the sender's frozen deck, hidden from the friend it challenges (§3.1), so the column grant leaves it out |
 | `daily_notify` | **none** | no policy | none — the email setting, its unsubscribe token and when each channel was last sent |
@@ -247,11 +248,13 @@ branch) and `jackioh-staging` at staging.jackioh.com (staging, from main, behind
 `docs/deploy-cloudflare.md` is the runbook and `apps/edge/README.md` the Worker's contract. Four
 things in it are not obvious:
 
-- **The site and the server share an origin.** Every path but `/api/*`, `/ws/*` and the engine's
-  module (`/assets/*.wasm-*.br`, #3183) is a static file from `apps/web/dist`, served without running
-  any Worker code (`assets.run_worker_first` lists those three routes). The Worker serves the module
-  from the `ASSETS` binding with its stored `Content-Encoding: br`. `/api/*` and `/ws/*` reach
-  `apps/edge`'s Worker, which hands them to one container running `crates/server/Dockerfile`'s image,
+- **The site and the server share an origin.** `assets.run_worker_first` sends `/api/*`, `/ws/*`,
+  `/assets/*`, `/fonts/*` and `/audio/*` to `apps/edge`'s Worker; every other path is a static file from
+  `apps/web/dist`, served without running any Worker code. The last three are the folders a browser
+  keeps a year: the Worker serves them from the `ASSETS` binding and answers a missing file `no-store`
+  (#9590), and the engine's module (`/assets/*.wasm-*.br`, #3183) with its stored
+  `Content-Encoding: br`. It hands `/api/*` and `/ws/*` to one container running
+  `crates/server/Dockerfile`'s image,
   except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
   and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
   when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`

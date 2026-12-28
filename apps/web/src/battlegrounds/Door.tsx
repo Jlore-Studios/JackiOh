@@ -55,12 +55,24 @@ function Panel({ title, testid, children }: { title: string; testid: string; chi
   );
 }
 
-function HowToLink(): ReactElement {
+/** The mode's other pages. The leaderboard needs an account, so a visitor is not sent there. */
+function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
+  const pages = [
+    { to: paths.battlegroundsHowTo, name: t("How to play"), testid: bgTestid.howTo },
+    ...(signedIn ? [{ to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard }] : []),
+    { to: paths.battlegroundsStats, name: t("Statistics"), testid: bgTestid.toStats },
+  ];
   return (
-    <a className="bg-door__how" href={paths.battlegroundsHowTo} data-testid={bgTestid.howTo} onClick={followInApp(paths.battlegroundsHowTo)}>
-      {t("How to play")}
-      <ArrowIcon direction="forward" />
-    </a>
+    <ul className="bg-door__pages">
+      {pages.map(({ to, name, testid }) => (
+        <li key={to}>
+          <a className="bg-door__how" href={to} data-testid={testid} onClick={followInApp(to)}>
+            {name}
+            <ArrowIcon direction="forward" />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -212,9 +224,10 @@ export default function Door({ signedIn }: { signedIn: boolean }): ReactElement 
     <div className="app-shell tavern lobby play-screen play-hub one-screen" data-testid={bgTestid.door}>
       <BackLink to={paths.play} title={t("Battlegrounds")} />
       <div className="play-body one-screen__body">
-        <p className="bg-door__lead">
-          {t("Build a warband in the shop, watch it fight, and be the last one left.")} <HowToLink />
-        </p>
+        <div className="bg-door__lead">
+          <p>{t("Build a warband in the shop, watch it fight, and be the last one left.")}</p>
+          <Pages signedIn={signedIn} />
+        </div>
         {signedIn ? (
           <div className="bg-door__ways">
             <Ranked />

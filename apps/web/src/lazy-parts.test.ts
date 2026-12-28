@@ -23,7 +23,7 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
   },
   {
     file: "battlegrounds/BattlegroundsRoutes.tsx",
-    draws: ["game.Screen"],
+    draws: ["game.Screen", "leaderboard.Screen", "statistics.Screen"],
     why: "drawn by the app's `/battlegrounds` routes alone, inside the route's boundary",
   },
   {
