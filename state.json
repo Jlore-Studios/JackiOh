@@ -39568,7 +39568,7 @@
       }
     },
     "9840": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 1,
@@ -39588,10 +39588,12 @@
       },
       "interruptions": 0,
       "issue": 9823,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "revising",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T09:07:37Z",
         "from_run": "52254818650",
         "gates": [
           {
@@ -39717,7 +39719,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52254818650",
+      "run_id": "pending:c6fe9340-1798448830",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -39737,7 +39739,7 @@
         "run": "52254818650"
       },
       "source": "",
-      "started_at": "2026-12-28T08:15:02Z",
+      "started_at": "2026-12-28T09:07:37Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -40395,9 +40397,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T09:02:34Z",
+    "at": "2026-12-28T09:07:37Z",
     "url": "",
-    "what": "build #9850 on claude-4"
+    "what": "review #9840 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T08:45:15Z",
