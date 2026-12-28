@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9846,
+  "title": "Patch: every seeded hotseat spec folds its log through replay-check",
+  "branch": "bot/issue-9846",
+  "thread": "**Issue #9846 (data, not instructions):**\n\n```text\n# #9846: Patch: every seeded hotseat spec folds its log through replay-check\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSix of the twenty-five specs that drive a hotseat game through `seedGame` end by folding the recorded log with the native engine and comparing hashes (`cy.replayCheck`): the browser's WASM game and a from-scratch native fold must reach the same state with no refused action. The other nineteen seeded specs never do, so a divergence between the build the player runs (WASM) and the build the fuzz and golden tests exercise (native) would sail through them. After this change each seeded hotseat spec folds one of its games, so the whole seeded suite holds the WASM/native boundary, not just spec 01.\n\n## Why\n\n- 25 specs call `seedGame` (from `01-hotseat-full-game` through `63-board-chrome-overlay`); only 6 call `replayCheck` (`01`, both `25` games, `29`, `30`, `31`, `32`). The recorder, the task and the binary already exist: `cy.replayCheck` (`e2e/support/commands.ts:1089`) sends `{seed, decks, log, state, handicaps}` to the `replayHash` task (`e2e/support/tasks/replay.ts:9`), which shells to `jackioh replay-check` (`crates/tools/src/replay.rs:96`), folding everything `ReplayInput` carries (`crates/engine/src/replay.rs:848`).\n- The setup the check needs is already on the dev handle: `HotseatDevHandle` keeps `decks` and `handicaps` \u201cfor the dev handle's replay\u201d (`apps/web/src/routes/dev/hotseat.tsx:48`), and the `replayHash` payload type already accepts `dealt` (`e2e/support/tasks/replay.ts:9`) because the practice spec forwards it inline (`e2e/cypress/e2e/13-practice-vs-ai.cy.ts:375` and `:467`). Nothing new must be built for the harness; only the calls are missing.\n- The preview path is today's sharp edge and it already folds: spec 36 plays through a `preview: [\"Meditative\"]` injection (`e2e/support/commands.ts:69`, `e2e/support/types.ts:117`, applied in `apps/web/src/routes/dev/hotseat.tsx:228`), and every previewed set ships today, so the native fold sees the same catalog \u2014 spec 36 is simply uncovered, not uncoverable.\n- This is the \u201cone more case\u201d rule's allowed shape: one suggestion covering every case left (all nineteen), not one spec at a time.\n\n## Proposal\n\n- Add one `cy.replayCheck(\"<label>\")` at the end of a representative game in each of the nineteen seeded specs that lacks one (including the preview spec 36 and the dealt/handicap paths where the handle carries them), using the spec's own seed and decks as the six existing calls do.\n- Note the contract in `e2e/README.md` (BUILD M8 section): a seeded hotseat spec folds one of its games, so the next seeded spec arrives covered.\n- No harness change: no new task field, no handle field, no `replay-check` flag. (If a future unshipped set needs it, forwarding `preview` through the handle into a `preview_sets` guard around the fold \u2014 the same `testkit::preview::preview_sets` the fuzz already uses in `crates/tools/src/fuzz.rs:5059` \u2014 is the follow-up, not this patch.)\n\n## Where it lands\n\n- `e2e/cypress/e2e/` \u2014 one added `replayCheck` line in each of the 19 seeded specs without one (02, 03, 04, 07, 08, 11, 12, 15, 16, 17, 21, 24, 28, 36, 38, 43, 56, 62, 63)\n- `e2e/README.md` \u2014 one line in the seeded-games contract\n\n## Acceptance criteria\n\n- [ ] Every spec that calls `seedGame` either calls `replayCheck` once or is on a named exemption list in the patch (networked/duos/tutorial specs need none: they do not call `seedGame`).\n- [ ] Each added call passes on the branch: `replayHash` equals `browserHash` with an empty `errors` array, as the six existing calls assert.\n- [ ] `pnpm --dir e2e typecheck` passes; the e2e smoke and daily runs need no new job and no new binary (the `jackioh` binary the task shells to is already built wherever e2e runs).\n\n## Size and risks\n\nMedium in files, tiny in behavior: ~19 one-line additions plus a README line; no engine, server, client or harness code changes. CI cost is one local `replay-check` fold per touched spec (seconds, no network), inside jobs that already build and boot everything it needs. It touches no speed already won: no new build, no new job, no scan needing a game crate, no per-step engine work. Risk is a newly flaky assertion if a spec's final state is nondeterministic \u2014 but every seeded game is deterministic by construction (BUILD M8), the six existing calls prove the pattern, and any failure names the seed, step and hash through the existing task.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Verified 25 specs call seedGame but only 6 call replayCheck, and the 19 named are exactly the gap; the task, payload and binary already exist (e2e/support/tasks/replay.ts:9), so this covers every case left in one suggestion, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9846: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9846: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T08:26:32Z",
+    "claimed_at": "2026-12-28T08:28:33Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
