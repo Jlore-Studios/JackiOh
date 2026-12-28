@@ -2549,6 +2549,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-068", LISTING_CANDIDATE),
     ("stinkyscapeplus-069-1", DISCOUNT_UNFOUND),
     ("stinkyscapeplus-075-1", DISCOUNT_OFF_PLAY),
+    ("stinkyscapeplus-081", DISCOUNT_OFF_PLAY),
     ("stinkyscapeplus-082", DISCOUNT_OFF_PLAY),
     ("stinkyscapeplus-096", DISCOUNT_UNFOUND),
     ("stinkyscapeplus-097", DISCOUNT_UNFOUND),

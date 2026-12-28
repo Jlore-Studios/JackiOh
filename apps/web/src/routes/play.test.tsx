@@ -398,8 +398,8 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     const cards = playCards({ signedIn: true, dailyWaiting: 0 });
     expect(cards.map((card) => card.id)).toEqual([
       "bo1",
-      "bo3",
       "random",
+      "bo3",
       "daily",
       "lobby",
       "challenge",
