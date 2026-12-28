@@ -559,12 +559,15 @@ function pickerForPending(
     if (arrow !== undefined) base.arrow = arrow;
     // #2646, R2646000: a card's Choose one reads each option's words off that card (modeText.ts) when
     // the view names the card asking. The label stays the engine's, which can carry a rolled number.
+    // R10005000: words the view itself carries win, their numbers already filled.
     if (pending.kind === "mode") {
       const selection = selectionForOption(option);
       const detail =
-        selection.pick === "mode"
-          ? filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true).detail
-          : undefined;
+        option.text !== undefined
+          ? t(option.text)
+          : selection.pick === "mode"
+            ? filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true).detail
+            : undefined;
       if (detail !== undefined) base.detail = detail;
       // R831004: an option that names a set (#82 KY's Trial's first Discover) wears the set's mark (R503).
       if (option.defId === undefined && setMarkOf(option.label).kind !== "unknown") base.set = option.label;

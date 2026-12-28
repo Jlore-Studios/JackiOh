@@ -6,9 +6,11 @@ use jackioh_engine::config::{FIELD_CRAFT_COSTS, FIELD_CRAFT_DURABILITY, FIELD_CR
 use jackioh_engine::subsystems::craft::{
     compile_crafted_def, compile_crafted_scripts, craft_id, validate_answer, validate_recipe,
 };
-use jackioh_engine::subsystems::field_craft::{field_cost_named, field_names, field_offers, field_recipe};
+use jackioh_engine::subsystems::field_craft::{
+    field_cost_named, field_names, field_offers, field_recipe, field_words,
+};
 use jackioh_engine::testkit::*;
-use jackioh_engine::wire::{CraftFieldOption, CraftRecipe};
+use jackioh_engine::wire::{CraftFieldOption, CraftRecipe, FaceKind, fill_params};
 
 use crate::rules::fixtures::harness::setup_catalog;
 
@@ -90,6 +92,36 @@ fn r9663071_every_pair_of_effects_at_every_cost_compiles_to_a_card_that_says_and
             );
         }
     }
+}
+
+#[test]
+fn r10005000_each_effect_reads_as_the_crafted_card_does_at_each_cost() {
+    setup_catalog();
+    for cost in FIELD_CRAFT_COSTS {
+        for option in CraftFieldOption::ALL.iter().copied() {
+            let other = if option == CraftFieldOption::LavaStream {
+                CraftFieldOption::BurstingGeyser
+            } else {
+                CraftFieldOption::LavaStream
+            };
+            let def = compile_crafted_def(&field_recipe(cost, [option, other]).expect("a known Cost"));
+            let filled = fill_params(&def, FaceKind::Base, None);
+            let printed = filled.lines().find_map(|line| line.strip_prefix("Activate: "));
+            let told = field_words(option, cost).expect("a known Cost");
+            assert_eq!(Some(told.as_str()), printed, "{option:?} at ({cost})");
+            assert!(!told.contains('{'), "{told}");
+            // "1/1" is a copy's stats; any other slash would list more than one Cost's words.
+            assert!(!told.replace("1/1", "").contains('/'), "{told}");
+        }
+    }
+    let geyser = |cost| field_words(CraftFieldOption::BurstingGeyser, cost);
+    for (cost, damage) in [(1, 2), (3, 4), (5, 6)] {
+        assert_eq!(
+            geyser(cost),
+            Some(format!("Deal {damage} damage to all enemies."))
+        );
+    }
+    assert_eq!(geyser(2), None, "no Field Spell is made at (2)");
 }
 
 #[test]
