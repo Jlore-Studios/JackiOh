@@ -39412,6 +39412,7 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "audit_waits": "59c1eb87c8717c4cefe05a84883472315ed74236",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -39449,7 +39450,7 @@
       "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-28T08:07:39Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52253892136",
