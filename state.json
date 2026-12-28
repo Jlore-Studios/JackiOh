@@ -40192,6 +40192,13 @@
     "9850": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:09:19Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No hard line holds: one new test file and its mod line in crates/cards/tests, with no change to engine rules, the AI, a migration or a cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
