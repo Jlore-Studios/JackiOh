@@ -41668,6 +41668,7 @@
       "queued_at": "2026-12-28T11:01:47Z",
       "run_id": "52281536314",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1740,
       "started_at": "2026-12-28T11:04:07Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68268,9 +68269,33 @@
         "title": "Patch: the prompt budget reads through the shared count words",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "957ff6965229a66e15ef3de2976c4985449649f8",
+        "issue": 9852,
+        "merged_at": "2026-12-28T11:44:13Z",
+        "n": 1740,
+        "pr": 9881,
+        "queued_at": "2026-12-28T11:44:13Z",
+        "sha": "e916330bfc8832432d234100341980b3e5eb1977",
+        "status": "queued",
+        "title": "Patch: No Turning Back's waiver from the AI's cast-time price is measured again, and it stands",
+        "tries": 0
       }
     ],
-    "count": 1739
+    "count": 1740
   },
   "statistics": {
     "at": "2026-12-28T11:36:15Z"
