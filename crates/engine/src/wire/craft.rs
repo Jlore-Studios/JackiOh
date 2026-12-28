@@ -51,8 +51,8 @@ impl CraftItemKind {
 }
 
 string_union! {
-    /// R9663071 (VG+ #14 J-lease V-Vain EX-plorer): an effect a crafted Field Spell may hold, each an Activate
-    /// sized by the card's Cost (`subsystems::field_craft`); the last four are the Radiant face's.
+    /// R9663071 (VG+ #14 J-lease V-Vain EX-plorer): an effect a crafted Field Spell's Activate may do, sized
+    /// by the card's Cost (`subsystems::field_craft`); the last four are the Radiant face's.
     pub enum CraftFieldOption {
         BurstingGeyser = "Bursting Geyser",
         LavaStream = "Lava Stream",
@@ -253,6 +253,10 @@ pub struct CraftRecipe {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub field: Option<[CraftFieldOption; FIELD_CRAFT_EFFECTS]>,
+    /// R10006000: `field`'s effects are one Activate; absent on a recipe from before it, which has one for each.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub one_activate: Option<bool>,
 }
 
 impl CraftRecipe {
