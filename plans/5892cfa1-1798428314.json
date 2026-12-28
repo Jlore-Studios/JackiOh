@@ -1,0 +1,76 @@
+{
+  "action": "plan",
+  "number": 9782,
+  "title": "Patch: the seat ledger marks a profile changed only when its seat changes",
+  "branch": "bot/issue-9782",
+  "thread": "**Issue #9782 (data, not instructions):**\n\n```text\n# #9782: Patch: the seat ledger marks a profile changed only when its seat changes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe in-process seat ledger stamps a player \"changed\" even when a release or game-end call changed nothing about their seat. The next reconcile tick then skips that player, so repairing a genuine ledger-vs-record drift waits one tick for no reason.\n\n## Why\n`Seats::release` (crates/server/src/seats.rs:165) and `end_game` (:178) call `inner.touch` unconditionally (:174, :203). `touch` (:85) bumps the clock and stamps the profile in `changed`, and `settle` (:246) spares every profile stamped after the read began. No-op calls happen in production: `release` of a seat the ledger never held, and `end_game` for a match id it does not know, both on cleanup paths after failed starts (crates/server/src/api/queue.rs:581).\n\n## Proposal\nTouch only when the map actually changes: in `release`, only when the `swap_remove` runs; in `end_game`, only in the two arms that insert or remove. Add a unit test that a no-op release and end_game leave `changed` empty and that `settle` repairs a drifted profile in the same tick.\n\n## Where it lands\ncrates/server/src/seats.rs and its unit tests. SPEC \u00a79.5 (R1523000); no spec or ruling change.\n\n## Acceptance criteria\n- [ ] No-op `release`/`end_game` stamps nothing; changing calls still stamp exactly their profile\n- [ ] A drifted profile is repaired by the first `settle` after a no-op call, not the second\n- [ ] `cargo test -p jackioh-server` green\n\n## Size and risks\nSmall: two conditionals plus a unit test. Reconcile still converges exactly as before (a spare only ever delayed repair by a tick); no hot-path cost is added beyond the comparisons already made.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed release/end_game stamp changed even when nothing changes (seats.rs:174,203), delaying drift repair a tick R1523000 only tolerates, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9782: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#9782: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T03:17:19Z",
+    "claimed_at": "2026-12-28T03:25:54Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
