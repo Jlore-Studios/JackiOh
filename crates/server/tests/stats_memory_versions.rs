@@ -19,7 +19,7 @@ use jackioh_server::db::store::Db;
 use tower::ServiceExt;
 
 use support::stats_fixture::{
-    FIXTURE_MIN_CARD_TOTALS, FIXTURE_VERSIONS, fixture, held, mib, peak, reset_peak, resident,
+    FIXTURE_MIN_CARD_TOTALS, FIXTURE_VERSIONS, fixture, held, mib, peak, recorded_cards, reset_peak, resident,
 };
 use support::test_app::{TEST_CATALOG_VERSION, test_app};
 
@@ -97,7 +97,7 @@ async fn r8340000_r8340002_the_play_versions_load_stays_under_its_budget_and_ans
         "patches.json lists {FIXTURE_VERSIONS} versions to the catalog's"
     );
     let kept: Vec<String> = versions[current + 1 - FIXTURE_VERSIONS..=current].to_vec();
-    let cards: Vec<String> = jackioh_cards::CATALOG_IDS.clone();
+    let cards: Vec<String> = recorded_cards();
     assert!(
         kept.len() * TOKENS_PER_VERSION >= FIXTURE_MIN_TOKEN_TOTALS,
         "the fixture holds {} created tokens' totals, production about 620k",

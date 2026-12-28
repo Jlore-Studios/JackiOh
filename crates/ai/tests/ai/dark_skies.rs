@@ -10,7 +10,8 @@ use super::support::{AI, register_cards};
 const SKIES: &str = "felinorsvshumans-104";
 const VANILLA: &str = "core-008";
 const STOCKPILE: &str = "core-005";
-const LIBRARY: &[&str] = &[VANILLA, STOCKPILE, VANILLA, STOCKPILE];
+/// Five cards: a line that draws one still leaves the four coming turn draws covered (R9738000).
+const LIBRARY: &[&str] = &[VANILLA, STOCKPILE, VANILLA, STOCKPILE, VANILLA];
 
 /// The AI's turn: `mana`, Dark Skies (Radiant when `radiant`), `hand`, its field `own` against `enemy`,
 /// the human's hero at `life`.

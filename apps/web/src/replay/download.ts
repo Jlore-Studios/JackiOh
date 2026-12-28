@@ -76,7 +76,9 @@ export function downloadFile(file: File): void {
   const link = document.createElement("a");
   link.href = url;
   link.download = file.name;
+  document.body.append(link);
   link.click();
+  link.remove();
   window.setTimeout(() => {
     URL.revokeObjectURL(url);
   }, REPLAY_GIF_REVOKE_MS);

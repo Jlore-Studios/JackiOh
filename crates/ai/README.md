@@ -289,7 +289,8 @@ own gaps leave the tick out (`LETHAL_WALK`), since it never ends the turn. A uni
 counts by what it leaves behind (R2424000): at the root `death_prices` prices, within `AI_DEATH_PROBE_NODES`, each live
 Death on the field and in the seat's hand (spawned first, R923001) as its controller's evaluation after
 the sandbox's destroy less after its remove (R923003), once for each controller, so each side's copy reads
-the price of its own board (R4024000); `unit_worth` adds `AI_EVAL.death` of it,
+the price of its own board (R4024000); a card fused since the root reads the sum of its ingredients' prices and one made
+Radiant its base face's (`changed_death`, R9740000); `unit_worth` adds `AI_EVAL.death` of it,
 `kill_worth` takes all of it off a kill. A Starship Piece is priced the same way, by the copy its death
 fuses into its owner's Starship, its probe after every Death's, so pieces never take a Death's nodes
 (R2566000). A card a castable Spell in the seat's hand would make a piece is priced the same
@@ -341,7 +342,11 @@ counts uses. A Field Spell's Activate that leaves it fused with another definiti
 R7405000) adds what the fused text brings on the state after the use: one firing of each of its turn hooks
 and one use of its own Activate; a use the reply leaves unplayed for its rise alone is played out for the
 price. Once used, the fused card reads an ingredient's entry in `priced_entry`, so the lines after the use keep
-the price (R7405001). A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+the price (R7405001). A card a line fuses into or makes Radiant after the root (`Prices::changed_from`, which
+finds its id and controller in `Prices::root_cards` with its former definition or face) reads in every table the
+entry it read there, then an ingredient's, nested or on the base face too; a fused one's Evolve then waits on an
+event, and its quests read the kept card's entries alone (R9740000). Every other card reads as before, so a line
+that changes none scores the same to the bit. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
 Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
@@ -550,8 +555,9 @@ point they will deal it, up to its health, and a Divine Shield they spend costs 
 worth; Armor meets Burn, Toxic pierces it, the unit's own cap holds both, and an Indestructible unit takes
 none. A unit the nth tick kills keeps `1 − unit_doomed / n` of itself, or its Brittle share if that is
 smaller; a Fragile unit's first tick that deals it anything kills it (R5236010), and takes no more of its health
-than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
-pools (R4064000), as `afflicted` reads a unit's, leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
+than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `HeroHitSteps` and its side's refilled
+pools (R4064000), as `afflicted` reads a unit's, and with them the fatigue of the turn draws its deck will not cover over the same turn starts (`coming_empty_draws`, R9738000: the seat's own
+draws a turn, draw limits and Armor wear included; nothing for an immune seat, under a face-up Infinite Reserves, or while the deck outlasts them), leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
 at `enemy_health`. The reply already plays one tick a side. `GREEDY_EVAL` keeps all three at 0, and the
 learned features leave both counters out until a refit (R3535002).
 While a Feng Shui acts on either side (Meditative #40, R984), the seat's next face-up play counts by the

@@ -2308,6 +2308,14 @@
         "en": "Armor 6.\nWhen this damages a Unit, that Unit also gains Burn equal to the damage dealt. Its Burn deals that much to it after its side's next turn to attack, then is gone."
       }
     },
+    "battlegrounds-056": {
+      "base": {
+        "en": "At the end of each of your shops, give 2 random Units on your board +1/+1 for the rest of the game."
+      },
+      "radiant": {
+        "en": "At the end of each of your shops, give 4 random Units on your board +2/+2 for the rest of the game."
+      }
+    },
     "vaingloriousplus-001": {
       "base": {
         "en": "Flexible, Durability 3.\nActivate 2: While this is in your Unit row, deal {damage} damage to an enemy Unit in its lane or one lane beside it.\nActivate, spending 2 Durability: Choose an enemy Unit with an open Unit zone of yours across from it or one lane beside that. This moves to that zone, then deals {damage} damage to each enemy Unit on its line to the target, the target included, and Freezes each."

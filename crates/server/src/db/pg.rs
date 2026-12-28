@@ -9619,17 +9619,19 @@ pub async fn challenges_accept_room(
     Ok(done.rows_affected() > 0)
 }
 
-pub async fn challenges_purge(t: &mut PgTx<'_>, now: i64) -> Result<i64, StoreError> {
+pub async fn challenges_purge(t: &mut PgTx<'_>, now: i64) -> Result<Vec<ChallengeRow>, StoreError> {
     run_as(t, None).await?;
-    let done = sqlx::query(concat!(
+    let rows = sqlx::query(concat!(
         "delete from public.challenges where expires_at <= ",
-        ts!("$1")
+        ts!("$1"),
+        " returning ",
+        challenge_columns!()
     ))
     .bind(now)
-    .execute(&mut **t)
+    .fetch_all(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(i64::try_from(done.rows_affected()).unwrap_or(i64::MAX))
+    challenges_of(&rows)
 }
 
 // rooms

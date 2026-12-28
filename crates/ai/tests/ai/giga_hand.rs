@@ -3,10 +3,11 @@
 //! fills four zones from its anchor (R3546000), so it is set at the leftmost lane it fits, else at the
 //! leftmost its Tribute can clear (R391), those Units removed first. A card without GIGA is set as before.
 //!
-//! The cards: Airblast Drill (S+ #52), a (4) GIGA Field Spell with Tribute 1; Pneumatic Drill (S+ #54), a
-//! (2) Field Spell without GIGA; Mr. Vanilla and a textless (2) Field Spell in the way; and two test-only
-//! GIGA tokens, "End of turn: Draw a card": a (4) Unit and a (4) Field Spell, in Laser Drill (S+ #53)'s
-//! place since R5888007.
+//! The cards: Airblast Drill (S+ #52), a (5) GIGA Field Spell that fills the hand at end of turn, with no
+//! Tribute since #9280; Laser Drill (S+ #53), a (5) GIGA Field Spell with an Activate; Pneumatic Drill
+//! (S+ #54), a (3) Field Spell without GIGA; Mr. Vanilla and a textless (2) Field Spell in the way; and three
+//! test-only (4) GIGA tokens, "End of turn: Draw a card": a Unit, a Field Spell in Laser Drill's place since
+//! R5888007, and a Field Spell with Tribute 1 in the place of Airblast Drill as it was before #9280.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -14,6 +15,7 @@ use jackioh_engine::testkit::*;
 use super::support::{AI, ai_options, budget_counter, close, is_legal, register_cards};
 
 const LASER_DRILL: &str = "stinkyscapeplus-053";
+const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 const PNEUMATIC_DRILL: &str = "stinkyscapeplus-054";
 const VANILLA: &str = "core-008";
 const FILLER: &str = "stand-in (2) Field Spell";
@@ -145,6 +147,28 @@ fn r5309000_a_hand_giga_field_spell_is_priced_with_a_card_in_its_way() {
             );
             assert_eq!(used, 4, "radiant {radiant}, field {field}, backrow {backrow}");
         }
+    }
+}
+
+/// #9771: End of turn fills the hand, so the card is worth less the fuller the hand is.
+#[test]
+fn r5309000_a_hand_airblast_drill_is_priced_by_the_room_its_fill_finds() {
+    let full = HAND_CAP as usize;
+    for radiant in [false, true] {
+        let prices: Vec<f64> = [1, 4, 7, full - 1, full]
+            .into_iter()
+            .map(|size| {
+                let mut hand = vec![json!({ "def": AIRBLAST_DRILL, "radiant": radiant })];
+                hand.resize(size, json!(VANILLA));
+                let state = board("r5309000-airblast", json!(hand), json!([]), json!([]));
+                price_of(&priced(&state).0, AIRBLAST_DRILL, radiant).expect("priced")
+            })
+            .collect();
+        assert!(
+            prices.windows(2).all(|pair| pair[0] > pair[1]),
+            "radiant {radiant}: {prices:?}"
+        );
+        close(prices[prices.len() - 1], 0.0);
     }
 }
 

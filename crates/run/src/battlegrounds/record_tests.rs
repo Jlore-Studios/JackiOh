@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use super::testing::{Lobby, QUIET_HERO, STRONG, botted};
 use super::{
-    BG_TRIBES, BgAction, BgCardCount, BgPhase, BgSeatRecord, BgSeen, BgStatKind, BgStep, BgTribe,
+    BG_TRIBES, BgAction, BgCard, BgCardCount, BgPhase, BgSeatRecord, BgSeen, BgStatKind, BgStep, BgTribe,
     bg_bot_action, bg_record,
 };
 use crate::config::BG_AUGMENT_ROUNDS;
@@ -467,4 +467,75 @@ fn r9259001_a_unit_the_bunk_bed_lends_is_the_last_warbands_sixth() {
     assert_eq!(left.finish.units.len(), 6);
     assert_eq!(left.finish.units.iter().filter(|unit| unit.id == LENT).count(), 1);
     assert_eq!(count(&left, BgStatKind::Unit, LENT), Some((true, 0, 0)));
+}
+
+/// What the backrow and the tavern spells do to a shop, a price or a hand (issue #9254): `(offers, picks)` of `id`.
+#[test]
+fn r9259001_a_kept_a_cheaper_and_a_copied_card_count_as_any_other() {
+    let seen = |lobby: &Lobby, id: &str| {
+        let seen = lobby.seat(0).seen.get(id).copied().unwrap_or_default();
+        (seen.offers, seen.picks)
+    };
+    let mut lobby = Lobby::new("rain check", 2);
+    lobby.seat_mut(0).health = 40;
+    lobby.seat_mut(0).gold = 90;
+    // Rain Check: shown once, though it is in this shop, the refreshed one and the next.
+    let kept = lobby.seat(0).shop.units[0].clone();
+    lobby.seat_mut(0).seen.clear();
+    lobby.cast(0, "bg-rain-check", Some(kept.uid));
+    assert_eq!(
+        seen(&lobby, "bg-rain-check"),
+        (0, 0),
+        "given and not bought, then cast"
+    );
+    assert!(lobby.seat(0).seen["bg-rain-check"].played);
+    lobby.seat_mut(0).seen.clear();
+    let mut others = BTreeSet::new();
+    let mut look = |lobby: &Lobby| {
+        let named = |card: &&BgCard| card.id == kept.id && card.uid != kept.uid;
+        others.extend(lobby.seat(0).shop.units.iter().filter(named).map(|card| card.uid));
+        assert_eq!(
+            seen(lobby, &kept.id),
+            (others.len() as i32, 0),
+            "only the others are new"
+        );
+    };
+    lobby.act(0, lobby.refresh());
+    look(&lobby);
+    lobby.next_shop();
+    look(&lobby);
+    lobby.seat_mut(0).gold = 90;
+    lobby.act(0, BgAction::Buy { uid: kept.uid });
+    assert_eq!(seen(&lobby, &kept.id).1, 1, "for less gold");
+
+    // A backrow card for less gold and a spell, each shown once and bought once.
+    lobby.seat_mut(0).seen.clear();
+    lobby.act(0, lobby.refresh());
+    lobby.seat_mut(0).backrow_less = 1;
+    let shop = &lobby.seat(0).shop;
+    for card in [&shop.backrow, &shop.spell].map(|card| card.clone().expect("it is dealt")) {
+        assert_eq!(seen(&lobby, &card.id), (1, 0), "{}", card.id);
+        lobby.act(0, BgAction::Buy { uid: card.uid });
+        assert_eq!(seen(&lobby, &card.id), (1, 1), "{}", card.id);
+    }
+
+    // What Shadowstep adds after the fight, and what a spell's find shows and gives, are neither.
+    let mut lobby = Lobby::new("copies", 2);
+    lobby.seat_mut(0).health = 40;
+    lobby.seat_mut(0).tier = 3;
+    lobby.field_strong(1);
+    let human = lobby.field(0, "bg-spikey-steven", 1);
+    let step = lobby.give(0, "bg-shadowstep");
+    lobby.play(0, step, 1, None);
+    lobby.seat_mut(0).seen.clear();
+    lobby.with(|table| table.seat_mut(0).shop.frozen = true);
+    lobby.next_shop();
+    assert_eq!(lobby.seat(0).hand[0].id, "bg-spikey-steven");
+    assert_eq!(seen(&lobby, "bg-spikey-steven"), (0, 0));
+    lobby.seat_mut(0).seen.clear();
+    lobby.cast(0, "bg-kys-private-tutor", Some(human));
+    let found = lobby.seat(0).finds[0].options[0].clone();
+    lobby.act(0, BgAction::PickFind { uid: found.uid });
+    let counted: Vec<&String> = lobby.seat(0).seen.keys().collect();
+    assert_eq!(counted, ["bg-kys-private-tutor"], "cast, and no more");
 }

@@ -34,10 +34,13 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
     let mut fell: [Vec<i32>; 2] = Default::default();
     let mut attacked: [Vec<i32>; 2] = Default::default();
     let mut deaths = [0; 2];
+    let mut lent: Vec<String> = Vec::new();
     let mut watch = |state: &GameState| {
         // The first look is the board before the combat: which Unit stood where.
         let Some(lanes) = &mut lanes else {
-            lanes = Some(PLAYER_IDS.map(|player| standing(state, player, input.side(player))));
+            let boards = PLAYER_IDS.map(|player| standing(state, player, input.side(player)));
+            lent = boards.iter().filter_map(|(_, lent)| lent.clone()).collect();
+            lanes = Some(boards.map(|(units, _)| units));
             return;
         };
         let Some(step) = state.applied.last() else {
@@ -50,7 +53,8 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
                     new_instance_id,
                     ..
                 } => {
-                    for (_, id) in lanes.iter_mut().flatten().filter(|(_, id)| id == instance_id) {
+                    let units = lanes.iter_mut().flatten().map(|(_, id)| id);
+                    for id in units.chain(&mut lent).filter(|id| *id == instance_id) {
                         id.clone_from(new_instance_id);
                     }
                     continue;
@@ -60,7 +64,7 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
                     instance_id,
                     controller,
                     ..
-                } if is_unit_death(state, event) => {
+                } if is_unit_death(state, event) && !lent.contains(instance_id) => {
                     deaths[usize::from(*controller == PlayerId::P2)] += 1;
                     (instance_id, &mut fell)
                 }
@@ -92,6 +96,7 @@ fn unplayed() -> Resolved {
             end: CombatEnd::Stuck,
             first: PlayerId::P1,
             attacks: 0,
+            others: 0,
             survivors: PerPlayer::new(Vec::new(), Vec::new()),
             hash: String::new(),
         },
@@ -101,16 +106,19 @@ fn unplayed() -> Resolved {
     }
 }
 
-/// By lane, the Units that are on a seat's board: not the one a hand lent (`BgPassive::Bunk`).
-fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<(i32, String)> {
+/// By lane, the Units that are on a seat's board, and the one its hand lent beneath them (`BgPassive::Bunk`), whose
+/// death is not the board's.
+fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> (Vec<(i32, String)>, Option<String>) {
     let units = &warband.units;
-    let beneath = |at: usize| units.get(at + 1).is_some_and(|above| above.stack);
-    ids_of(state, player, warband)
-        .into_iter()
-        .enumerate()
-        .filter(|(at, _)| !beneath(*at))
-        .filter_map(|(at, id)| Some((units[at].lane, id?)))
-        .collect()
+    let (mut board, mut lent) = (Vec::new(), None);
+    for (at, id) in ids_of(state, player, warband).into_iter().enumerate() {
+        if units.get(at + 1).is_some_and(|above| above.stack) {
+            lent = id;
+        } else if let Some(id) = id {
+            board.push((units[at].lane, id));
+        }
+    }
+    (board, lent)
 }
 
 /// Lanes are 1-based outside this crate's rows.
@@ -229,6 +237,7 @@ impl Table<'_> {
                 units,
                 backrow: backrow.collect(),
                 health: Some(own.health),
+                opening: own.opening,
                 starship,
                 perks,
             },

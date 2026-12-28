@@ -101,6 +101,49 @@ export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly Sce
     { part: "sparks", x: 66, y: 62, scale: 0.9 },
     { part: "ink-person", x: 24, y: 66, scale: 1.1 },
   ]],
+  // Surprise Audit: a lamp over one desk, a stamp's seal on the open ledger, the visitor behind it.
+  ["battlegrounds-061", [
+    { part: "ink-person", x: 50, y: 48, scale: 1.4 },
+    { part: "desk", x: 50, y: 74, scale: 1.5 },
+    { part: "tome", x: 40, y: 64, scale: 1 },
+    { part: "ink-seal", x: 62, y: 62, scale: 0.8 },
+    { part: "scales", x: 76, y: 60, scale: 0.9 },
+  ]],
+  // Insurance Fraud: a barn alight, its owner holding the papers.
+  ["battlegrounds-062", [
+    { part: "barn", x: 64, y: 54, scale: 1.3 },
+    { part: "flames", x: 64, y: 44, scale: 1.2 },
+    { part: "ink-person", x: 30, y: 64, scale: 1.3 },
+    { part: "pages", x: 40, y: 58, scale: 0.8 },
+    { part: "coin-stack", x: 20, y: 82, scale: 0.8 },
+  ]],
+  // Motion Sensor: one red eye over the door, a cone of light under it.
+  ["battlegrounds-063", [
+    { part: "arch", x: 50, y: 62, scale: 1.4 },
+    { part: "light-cone", x: 50, y: 56, scale: 1.2 },
+    { part: "eye-drone", x: 50, y: 32, scale: 1.1 },
+    { part: "alarm-light", x: 74, y: 38, scale: 0.8 },
+    { part: "house-cat", x: 56, y: 80, scale: 0.8 },
+  ]],
+  // Frequent Buyer Card: five cards on the counter, the last one shining.
+  ["battlegrounds-064", [
+    { part: "counter", x: 50, y: 80, scale: 1.3 },
+    { part: "card", x: 26, y: 58, scale: 0.8 },
+    { part: "card", x: 38, y: 56, scale: 0.8 },
+    { part: "card", x: 50, y: 55, scale: 0.8 },
+    { part: "card", x: 62, y: 56, scale: 0.8 },
+    { part: "card-frame", x: 76, y: 54, scale: 1.1 },
+    { part: "ink-seal", x: 76, y: 54, scale: 0.6 },
+  ]],
+  // Rain Check: rain past the awning, a ticket and a cup left on the bench.
+  ["battlegrounds-065", [
+    { part: "cloud", x: 50, y: 28, scale: 1.3 },
+    { part: "rain", x: 50, y: 44, scale: 1.3 },
+    { part: "awning", x: 50, y: 50, scale: 1.3 },
+    { part: "bench", x: 50, y: 80, scale: 1.2 },
+    { part: "cup", x: 34, y: 70, scale: 0.8 },
+    { part: "card", x: 62, y: 70, scale: 0.9 },
+  ]],
 ];
 
 /** Salts the stream that varies a tavern, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */

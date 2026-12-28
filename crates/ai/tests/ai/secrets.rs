@@ -200,11 +200,11 @@ fn within_attacks_reach() -> GameState {
     mind_games_board(30, 8, json!([]))
 }
 
-/// p1 stands at 7 against two units that swing 3 each and that Attack cannot kill (20 health), at a hero
+/// p1 stands at 9 against two units that swing 4 each and that Attack cannot kill (20 health), at a hero
 /// Attack cannot reach (30), so only Defend's heal and Armor pay.
 fn must_survive() -> GameState {
-    let wall = |def: &str| json!({ "def": def, "statsOverride": { "attack": 3, "health": 20 } });
-    mind_games_board(7, 30, json!([wall("core-008"), wall("core-011")]))
+    let wall = |def: &str| json!({ "def": def, "statsOverride": { "attack": 4, "health": 20 } });
+    mind_games_board(9, 30, json!([wall("core-008"), wall("core-011")]))
 }
 
 /// What `decide` makes of `state` on each of four seeds: the mode of the Mind Games it casts.

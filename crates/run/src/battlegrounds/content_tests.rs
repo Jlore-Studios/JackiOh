@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{
-    AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, Winner, fill_params, has_keyword,
+    AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, SetName, Winner, fill_params,
+    has_keyword,
 };
 
-use super::combat::{CombatInput, Warband, WarbandCard, WarbandPerk, WarbandUnit, run_combat, watch_combat};
+use super::combat::{CombatInput, Warband, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
     BgUnit, IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
@@ -311,6 +312,18 @@ fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
                     "{id}: {card}"
                 );
             }
+            if let BgEffect::Will { card, .. } = effect {
+                assert!(content.spells.contains_key(card), "{id}: {card}");
+            }
+            if let BgEffect::Keep { less } = effect {
+                assert!(rule.in_shop && *less > 0, "{id}: a card kept for nothing less");
+            }
+            if let BgEffect::Find { like_target, .. } = effect {
+                assert!(
+                    !like_target || rule.target.as_ref().is_some_and(|target| target.tribal),
+                    "{id}: like a Unit that may have no tribe"
+                );
+            }
             if let BgEffect::CastOne { cards } = effect {
                 for card in cards {
                     let spell = content.spells.get(card).unwrap_or_else(|| panic!("{id}: {card}"));
@@ -318,11 +331,33 @@ fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
                 }
             }
             if let BgEffect::NextCombat { effects } = effect {
-                changes_only_units(id, &effects.iter().collect::<Vec<_>>());
+                changes_only_warbands(id, effects);
             }
         }
+        assert!(rule.most.is_none_or(|most| most > 0), "{id}");
+        assert!(
+            !rule.in_shop || rule.target.is_some(),
+            "{id}: aims at no shop Unit"
+        );
         if rule.on == BgTrigger::Combat {
-            changes_only_units(id, &rule.effects.iter().collect::<Vec<_>>());
+            changes_only_warbands(id, &rule.effects);
+        } else {
+            let openings = effects_of(std::slice::from_ref(rule));
+            let openings = openings
+                .iter()
+                .filter(|effect| matches!(effect, BgEffect::Opening { .. }));
+            let built = rule.effects.iter().filter_map(|effect| match effect {
+                BgEffect::NextCombat { effects } => Some(effects.iter()),
+                _ => None,
+            });
+            let built = built
+                .flatten()
+                .filter(|effect| matches!(effect, BgEffect::Opening { .. }));
+            assert_eq!(
+                openings.count(),
+                built.count(),
+                "{id}: no warband is there to open"
+            );
         }
     }
 }
@@ -357,14 +392,97 @@ fn every_passive_names_cards_there_are() {
     assert_eq!(read, 2);
 }
 
-/// A warband is only a copy, so what is made for one combat may only change its Units.
-fn changes_only_units(id: &str, effects: &[&BgEffect]) {
+/// A warband is only a copy, so what is made for one combat may only change its Units or open it.
+fn changes_only_warbands(id: &str, effects: &[BgEffect]) {
     for effect in effects {
         assert!(
-            matches!(effect, BgEffect::Buff { .. } | BgEffect::RandomKeyword { .. }),
+            matches!(
+                effect,
+                BgEffect::Buff { .. } | BgEffect::RandomKeyword { .. } | BgEffect::Opening { .. }
+            ),
             "{id}: {effect:?} outlives its combat"
         );
     }
+}
+
+/// R9254005: what happens again is what a card does, on the four moments its texts name.
+#[test]
+fn r9254005_what_happens_again_is_what_a_card_does() {
+    let content = content();
+    let backrow = content.backrow.values();
+    let cards = backrow.flat_map(|card| card.passives.iter().chain(card.radiant_passives.iter().flatten()));
+    let heroes = content.heroes.values().flat_map(|hero| &hero.power.passives);
+    let augments = content.augments.values().flat_map(|augment| &augment.passives);
+    let mut again = 0;
+    for passive in cards.chain(heroes).chain(augments) {
+        if let BgPassive::Again { on, times } = passive {
+            assert!(
+                matches!(
+                    on,
+                    BgTrigger::Cry | BgTrigger::ShopEnd | BgTrigger::Combat | BgTrigger::Death
+                ),
+                "{on:?} does not happen again"
+            );
+            assert!(*times > 0);
+            again += 1;
+        }
+    }
+    assert!(again >= 8);
+}
+
+/// R9254002: neither hero is on the board, so no Trap of the mode says a word of one.
+#[test]
+fn r9254002_no_trap_touches_a_heros_health_or_armor() {
+    let content = content();
+    for card in content.backrow.values() {
+        for (text, radiant) in [(&card.text, false), (&card.radiant_text, true)] {
+            assert!(!text.to_lowercase().contains("hero"), "{}: {text}", card.id);
+            for effect in effects_of(card.rules_of(radiant)) {
+                assert!(
+                    !matches!(
+                        effect,
+                        BgEffect::Armor { .. } | BgEffect::LoseHealth { .. } | BgEffect::HalveHealth
+                    ),
+                    "{}: {effect:?}",
+                    card.id
+                );
+            }
+        }
+    }
+}
+
+/// BG5 and BG6: every backrow card and tavern spell of the Battlegrounds set has an entry, and the two of the brief
+/// that were left out have none.
+#[test]
+fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
+    let content = content();
+    let backrow = content.backrow.values().map(|card| (&card.def, &card.name));
+    let spells = content.spells.values().map(|card| (&card.def, &card.name));
+    let dealt: BTreeMap<&String, &String> = backrow.chain(spells).collect();
+    let kinds = [
+        CardType::Trap,
+        CardType::FieldTrap,
+        CardType::FieldSpell,
+        CardType::Spell,
+    ];
+    let mut shipped = 0;
+    for card in registered_catalog().values() {
+        if card.set == SetName::Battlegrounds && kinds.contains(&card.type_) {
+            assert_eq!(dealt.get(&card.id), Some(&&card.name), "{}", card.id);
+            shipped += 1;
+        }
+    }
+    assert_eq!(shipped, 22);
+    for left_out in ["Bread and Butter", "Craft a Card"] {
+        assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
+    }
+    let sold = content.spells.values().filter(|spell| !spell.token).count();
+    let traps = content
+        .backrow
+        .values()
+        .filter(|card| card.kind == BgBackrowKind::Trap)
+        .count();
+    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 15, 24));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
@@ -483,43 +601,6 @@ fn every_unit_fights_at_its_entrys_stats_on_both_faces() {
             } else {
                 assert_eq!(first, own, "{} radiant {radiant}", unit.id);
             }
-        }
-    }
-}
-
-/// The backrow cards still set after a fight in which both sides trade blows and lose Units.
-fn left_after(card: &str) -> usize {
-    let warband = |backrow: Vec<WarbandCard>| Warband {
-        units: (1..=3).map(|lane| dummy(lane, 2, 3)).collect(),
-        backrow,
-        ..Warband::default()
-    };
-    let set = WarbandCard {
-        card: card.into(),
-        lane: 1,
-        radiant: false,
-    };
-    let input = CombatInput {
-        seed: "trap".into(),
-        p1: warband(vec![set]),
-        p2: warband(Vec::new()),
-        ..CombatInput::default()
-    };
-    let mut left = 0;
-    watch_combat(&input, &mut |state: &GameState| {
-        left = state.players[PLAYER_IDS[0]].backrow.iter().flatten().count();
-    })
-    .expect("a fight");
-    left
-}
-
-/// BG5: combat plays no cards, so a Trap that waits for one would never spring.
-#[test]
-fn bg5_every_trap_springs_in_a_plain_fight() {
-    let content = content();
-    for card in content.backrow.values() {
-        if card.kind == BgBackrowKind::Trap {
-            assert_eq!(left_after(&card.def), 0, "{} never sprang", card.id);
         }
     }
 }

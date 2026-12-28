@@ -38,7 +38,7 @@ use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_
 use crate::evaluate::{
     CreatedSince, NextSwing, Prices, activation_prices, attack_hook_prices, awaken_prices, death_prices,
     evaluate_priced, evolve_prices, expected_turns_left, held_effect_prices, infinite_mana_freed,
-    play_trigger_prices, prompt_activation_prices, quest_prices, trap_prices, trigger_prices,
+    play_trigger_prices, prompt_activation_prices, quest_prices, root_cards_of, trap_prices, trigger_prices,
     turn_hook_prices,
 };
 use crate::lethal::{find_lethal_reaching, trim_lethal};
@@ -598,7 +598,8 @@ pub fn probe_world(public: &GameState, seat: PlayerId, ground: &DetGround) -> Ga
 /// (Heroic Power's Discover). R5413000: what an infinite-mana card frees each side. R7404000: what the seat's
 /// Field Spells answering a play give its first play of a turn, beside the trigger prices. R9126000: what each
 /// open quest's reward gives, and one use of an Activate it earns. R9127000: last, so no other probe loses a
-/// node to it, one firing of each rest-of-game effect.
+/// node to it, one firing of each rest-of-game effect. R9740000: the cards as the root holds them, for the prices
+/// of one a line fuses or makes Radiant.
 pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Prices {
     let deaths = death_prices(probe, seat, counter);
     let turn_hooks = turn_hook_prices(probe, seat, counter);
@@ -632,6 +633,7 @@ pub fn decision_prices(probe: &GameState, seat: PlayerId, counter: &dyn NodeCoun
         stay_turns: Some(expected_turns_left(probe)),
         created_since: Some(CreatedSince::root(probe, seat)),
         held_effects,
+        root_cards: root_cards_of(probe, seat),
     }
 }
 
@@ -2054,9 +2056,11 @@ mod tests {
         const COIN: &str = "core-t-coin";
         const DEATH_UNIT: &str = "core-081"; // Radiant Saintess, whose Death is priced
         jackioh_cards::register_all();
+        // Four cards, so neither side is about to fatigue (R9738000).
+        let library = [VANILLA; 4];
         let mut s = scenario(json!({
-            "p1": { "backrow": [IN_TOO_DEEP], "graveyard": [COIN], "hand": [], "library": [VANILLA], "mana": 3 },
-            "p2": { "field": [DEATH_UNIT], "library": [VANILLA] },
+            "p1": { "backrow": [IN_TOO_DEEP], "graveyard": [COIN], "hand": [], "library": library, "mana": 3 },
+            "p2": { "field": [DEATH_UNIT], "library": library },
         }));
         let quest = s.card(IN_TOO_DEEP).id.clone();
         jackioh_engine::testkit::find_instance_mut(s.state_mut(), &quest)

@@ -10063,6 +10063,21 @@
       "attack": "Rivets away!",
       "death": "She'll... still float."
     },
+    "battlegrounds-061": {
+      "cast": "Books open, please!"
+    },
+    "battlegrounds-062": {
+      "cast": "What a tragic accident."
+    },
+    "battlegrounds-063": {
+      "cast": "Movement detected."
+    },
+    "battlegrounds-064": {
+      "cast": "Punch my card, please."
+    },
+    "battlegrounds-065": {
+      "cast": "Hold that one for me."
+    },
     "vaingloriousplus-001": {
       "play": "Catch me? Cute.",
       "attack": "Ring around you!",

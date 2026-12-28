@@ -253,7 +253,7 @@ pub(crate) struct Side {
     pub(crate) converts: Option<Affliction>,
     /// R4064000: what its side's damage pools have left for a hit on it (§4.4 step 3b).
     pub(crate) pool: i32,
-    /// R9663010: another card of its side takes the damage it would take (§4.4 step 4).
+    /// R9663010: another card of its side takes its damage (§4.4 step 4).
     pub(crate) covered: bool,
     /// R5229000: the Burn and Toxic its hits add to a target they leave standing (§4.4 step 7).
     pub(crate) riders: Riders,
@@ -1232,6 +1232,7 @@ const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
     "give a random friendly unit ",
+    "random friendly units ",
     "give a non-cn permanent ",
     "give all units ",
     "give each that's a unit ",
@@ -2559,8 +2560,10 @@ mod tests {
     ) -> (Scenario, String, String) {
         jackioh_cards::register_all();
         converting();
-        let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker] });
-        let mut p2 = json!({ "field": [target] });
+        // Four cards, so no side is about to fatigue (R9738000).
+        let library = [VANILLA; 4];
+        let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker], "library": library });
+        let mut p2 = json!({ "field": [target], "library": library });
         for (side, pool) in [(&mut p1, pools.0), (&mut p2, pools.1)] {
             if pool {
                 side["backrow"] = json!([{ "def": PROJECTOR, "faceUp": true }]);

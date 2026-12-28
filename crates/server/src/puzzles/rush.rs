@@ -129,6 +129,25 @@ pub struct RushCandidate {
     pub attempted: bool,
 }
 
+/// R8358000: the rating bucket `rating` falls in, `PUZZLE_POOL_BUCKET_WIDTH` wide from Easy's floor.
+/// `store`'s narrowed read computes the same buckets in SQL; keep the two together.
+pub(super) fn rush_bucket(rating: f64) -> f64 {
+    let width = f64::from(PUZZLE_POOL_BUCKET_WIDTH);
+    let base = f64::from(band(Tier::Easy).0);
+    ((rating - base) / width).floor()
+}
+
+/// R8358000: how near `bucket` is to `aim`: the greatest of `low - aim`, `aim - (low + width)` and 0,
+/// where `low` is the bucket's lowest rating. An aim on a bucket's lowest rating is as near the bucket
+/// below, which does not hold it. `store`'s narrowed read computes the same distances in SQL.
+pub(super) fn rush_bucket_distance(bucket: f64, aim: i32) -> f64 {
+    let width = f64::from(PUZZLE_POOL_BUCKET_WIDTH);
+    let base = f64::from(band(Tier::Easy).0);
+    let aim = f64::from(aim);
+    let low = base + bucket * width;
+    (low - aim).max(aim - (low + width)).max(0.0)
+}
+
 /// R8358000: of `candidates` (by id) not `dealt` yet, one from the rating bucket nearest `aim` (the one holding
 /// it, else the lower of two as near), an unattempted one while that bucket holds any, drawn by `seed`.
 pub fn choose<'c>(
@@ -137,17 +156,10 @@ pub fn choose<'c>(
     aim: i32,
     seed: &str,
 ) -> Option<&'c RushCandidate> {
-    let width = f64::from(PUZZLE_POOL_BUCKET_WIDTH);
-    let base = f64::from(band(Tier::Easy).0);
-    let aim = f64::from(aim);
-    let bucket_of = |rating: f64| ((rating - base) / width).floor();
-    let bucket = |candidate: &RushCandidate| bucket_of(candidate.rating);
+    let bucket = |candidate: &RushCandidate| rush_bucket(candidate.rating);
     // An aim on a bucket's lowest rating is as near the bucket below, which does not hold it.
-    let home = bucket_of(aim);
-    let away = |bucket: f64| {
-        let low = base + bucket * width;
-        (low - aim).max(aim - (low + width)).max(0.0)
-    };
+    let home = rush_bucket(f64::from(aim));
+    let away = |bucket: f64| rush_bucket_distance(bucket, aim);
     let left: Vec<&RushCandidate> = candidates
         .iter()
         .filter(|candidate| !dealt.contains(&candidate.id))
@@ -241,11 +253,12 @@ async fn pick(
     dealt: &[String],
 ) -> Result<Option<PuzzleRow>, ApiError> {
     let k = dealt.len();
+    let aim = rush.aim(k);
     let draw = puzzle_rush_seed(seed, u32::try_from(k).unwrap_or(u32::MAX));
     for _ in 0..PUZZLE_SERVE_TRIES {
         let mut tx = app.db.begin(None).await?;
-        let candidates = tx.rush_candidates(profile).await?;
-        let row = match choose(&candidates, dealt, rush.aim(k), &draw) {
+        let candidates = tx.rush_candidates_near(profile, aim, dealt).await?;
+        let row = match choose(&candidates, dealt, aim, &draw) {
             Some(chosen) => tx.puzzles_get(&chosen.id).await?,
             None => None,
         };

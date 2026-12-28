@@ -2164,6 +2164,19 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
 | battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
 | battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
+| battlegrounds-045 | Prepare For Liftoff | Meets | It launches the Starship as the base does and deals 3 damage to every enemy Unit as well. |
+| battlegrounds-048 | Sheepish | Meets | Up to 3 Units become Sheep Tokens where the base takes 1. |
+| battlegrounds-049 | Final Gambit | Meets | Up to 3 Units die where the base destroys 1. |
+| battlegrounds-051 | Shadowstep | Meets | It adds 2 copies where the base adds 1. |
+| battlegrounds-052 | Unlicensed Experimentation | Meets | Every Unit left takes the fallen one where the base picks 1. |
+| battlegrounds-053 | Doom Shroom | Meets | It spares its own side, as the original's Radiant face does. |
+| battlegrounds-054 | My Pawn | Meets | It steals 2 Units where the base steals 1. |
+| battlegrounds-056 | Plagiarized: Compute Cluster | Meets | Each number doubles: 4 Units get +2/+2 where the base gives 2 of them +1/+1. |
+| battlegrounds-059 | Freeze Ray | Meets | It Freezes every enemy Unit where the base takes 3 at most, as the original's Radiant face does. |
+| battlegrounds-061 | Surprise Audit | Meets | It halves 2 Attacks where the base halves 1. |
+| battlegrounds-062 | Insurance Fraud | Meets | The gold for each fallen Unit doubles 1 → 2, and its cap 4 → 8. |
+| battlegrounds-064 | Frequent Buyer Card | Meets | Each fifth Unit bought adds 2 Units where the base adds 1. |
+| battlegrounds-065 | Rain Check | Meets | The Unit kept is 2 gold cheaper where the base takes 1 off. |
 | vaingloriousplus-001 | Ozo | Designer's word (effect half) | Stats 2/12 → 4/24; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-002 | Bo Knows Vainglorious | Designer's word (effect half) | Stats 7/7 → 14/14; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-003 | Skye | Designer's word (effect half) | Stats 7/2 → 14/4. |

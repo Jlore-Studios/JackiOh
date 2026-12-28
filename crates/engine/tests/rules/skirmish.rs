@@ -5,21 +5,24 @@ use jackioh_engine::effects::{
     damage_all, destroy, grant_keyword, launch_waiting_starship, set_stats, summon,
 };
 use jackioh_engine::position::{GamePosition, build_position};
+use jackioh_engine::replay::hash_state;
 use jackioh_engine::skirmish::{
-    FaceNumbers, Skirmish, act, attack, build_skirmish, burn_side, death_again, launch_waiting, summon_again,
-    take_back, unit_targets,
+    FaceNumbers, Skirmish, act, attack, build_skirmish, burn_side, cast, death_again, launch_waiting,
+    set_down, summon_again, take_back, unit_targets,
 };
 use jackioh_engine::starship::{dormant_starship_of, launched_starship_of};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
+use super::fixtures::generation::{field_trap, register_generation};
 use super::fixtures::harness::{
     back_slot, live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot,
 };
 use super::fixtures::keywords_783::{
     cloaked_mourner, crater_trap, flyer, flying_taunter, grunt, ranged, register_keywords_783,
 };
+use super::fixtures::spell_verbs::{ping, register_spell_verb_fixtures, riser};
 use super::fixtures::starship::register_starship_fixtures;
 
 /// What a grunt, a printed 3/3, is in these skirmishes.
@@ -327,6 +330,47 @@ fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
     assert!(!burn_side(&mut state, P1), "it is gone");
 }
 
+#[test]
+fn r9254000_a_skirmish_casts_a_spell_for_a_side() {
+    let mut state = board("r9254000");
+    // In place of the keywords' cards: the state is made first, the cards of the Spell after it.
+    register_spell_verb_fixtures();
+    let unit = put_at(&mut state, &riser.id, unit_slot(P1, 3));
+    let before = hash_state(&state);
+    assert!(cast(&mut state, P2, &ping.id, false).is_err(), "not a skirmish");
+    assert_eq!(hash_state(&state), before);
+
+    state.skirmish = Some(Skirmish::default());
+    let before = hash_state(&state);
+    for wrong in [&riser.id, "no-such-card"] {
+        assert!(cast(&mut state, P2, wrong, false).is_err(), "{wrong} is no Spell");
+    }
+    assert_eq!(hash_state(&state), before, "a refused cast changes nothing");
+
+    let mana = state.players.p2.mana.current;
+    cast(&mut state, P2, &ping.id, true).expect("a cast");
+    assert!(state.pending.is_none(), "it asks for no target");
+    assert_eq!(live(&state, &unit.id).damage, 1);
+    assert_eq!(state.players.p2.mana.current, mana, "it is free");
+    let step = &state.applied.last().expect("a step").events;
+    let played = step.iter().find_map(|event| match event {
+        GameEvent::CardPlayed {
+            player,
+            def_id,
+            cost_paid,
+            ..
+        } => Some((*player, def_id.as_str(), *cost_paid)),
+        _ => None,
+    });
+    assert_eq!(played, Some((P2, ping.id.as_str(), 0)));
+    let spent = &state.players.p2.graveyard;
+    assert!(
+        spent
+            .last()
+            .is_some_and(|card| card.def_id == ping.id && card.radiant)
+    );
+}
+
 /// `board` as a skirmish, whose steps the driver's perks are made of.
 fn perk_board(seed: &str) -> GameState {
     let mut state = board(seed);
@@ -407,6 +451,33 @@ fn r9255000_a_spent_trap_is_set_again_face_down() {
     assert!(state.players[P1].graveyard.is_empty());
     let seen = serde_json::to_string(&view_for(&state, P2)).expect("a view");
     assert!(!seen.contains(&crater_trap().id), "face down");
+}
+
+#[test]
+fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
+    let mut state = perk_board("r9255000-field-trap");
+    register_generation();
+    let trap = put_at(&mut state, &field_trap.id, back_slot(P1, 2));
+    let plain = put_at(&mut state, &crater_trap().id, back_slot(P1, 3));
+    let card = live_mut(&mut state, &trap.id);
+    card.face_up = Some(true);
+    card.memory.insert("sprung".into(), json!(true));
+    let named = |state: &GameState| {
+        let seen = serde_json::to_string(&view_for(state, P2)).expect("a view");
+        seen.contains(&format!("\"{}\"", field_trap.id))
+    };
+    assert!(named(&state));
+    set_down(&mut state, &trap.id).expect("a step");
+    let card = live(&state, &trap.id);
+    assert_eq!((card.face_up, card.memory.len()), (Some(false), 0));
+    assert_eq!(card.zone, trap.zone);
+    assert!(!named(&state), "face down");
+    let before = hash_state(&state);
+    assert!(
+        set_down(&mut state, &plain.id).is_err(),
+        "a Trap is spent as it springs"
+    );
+    assert_eq!(hash_state(&state), before);
 }
 
 #[test]

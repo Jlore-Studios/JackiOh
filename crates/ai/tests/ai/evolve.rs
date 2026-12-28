@@ -18,7 +18,10 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit, with_evolve_cards};
+use super::support::{
+    AI, HUMAN, budget_counter, card_by_id, close, decision_prices_at, edited, fused_into, register_cards,
+    unit, with_evolve_cards,
+};
 
 const DRIFTER: &str = "stinkyscapeplus-002";
 const FUNGUS: &str = "classicplus-049";
@@ -401,5 +404,44 @@ fn r4648000_an_enemy_hand_card_is_never_priced_and_hidden_cards_change_no_decisi
         );
         assert_ne!(hash_state(&one), hash_state(&other));
         assert_eq!(decide_on(&one), decide_on(&other));
+    })
+}
+
+/// R9740000: a card a line fuses into or makes Radiant keeps its evolution's price; a Fuse drops its "Evolves
+/// when", so a fused Drifter waits on an event.
+#[test]
+fn r9740000_an_evolve_keeps_its_price_fused_or_radiant() {
+    with_evolve_cards(|| {
+        for (def_id, before_share, fused_share) in [
+            (WHELP, AI_EVAL.evolve_event_share, AI_EVAL.evolve_event_share),
+            (DRIFTER, 0.4, AI_EVAL.evolve_event_share),
+        ] {
+            let state = board(
+                "ai-evolve-changed",
+                json!({ "field": [def_id, plain(1, 1)] }),
+                json!({}),
+            );
+            let id = unit(&state, AI, def_id).id.clone();
+            let other = unit(&state, AI, VANILLA).id.clone();
+            let prices = decision_prices_at(&state, AI);
+            let price = entry(&prices.evolutions, def_id, AI).price;
+            assert!(price > 0.0, "{def_id}: {price}");
+            let added = |state: &GameState| {
+                let bare = Prices {
+                    evolutions: Vec::new(),
+                    ..prices.clone()
+                };
+                eval_with(state, &prices) - eval_with(state, &bare)
+            };
+            close(added(&state), before_share * AI_EVAL.evolve * price);
+            let radiant = edited(&state, &id, |card| card.radiant = true);
+            close(added(&radiant), before_share * AI_EVAL.evolve * price);
+            let fused = fused_into(&state, &id, &other);
+            assert_ne!(card_by_id(&fused, &id).expect("the unit").def_id, def_id);
+            close(added(&fused), fused_share * AI_EVAL.evolve * price);
+            // An evolved card has no evolution left.
+            let evolved = edited(&fused, &id, |card| card.evolved = Some(true));
+            assert_eq!(added(&evolved), 0.0);
+        }
     })
 }
