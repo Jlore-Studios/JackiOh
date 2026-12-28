@@ -65938,6 +65938,10 @@
       "9820": {
         "at": "2026-12-28T06:28:21Z",
         "why": "Confirmed: apps/edge/src/roblox.ts:7 promises staging Access lets /api/auth/roblox-profile through, infra/amplify/amplify.jsonc:98 points the staging userInfoUrl there, and infra/cloudflare.json:118-128 holds only the stats-dev bypass, with the holding test pinning only staging userInfoUrl paths."
+      },
+      "9821": {
+        "at": "2026-12-28T06:28:25Z",
+        "why": "Confirmed: crates/server/src/actor/registry.rs:553/575/581 runs fold, telemetry replay and bot_moved_turns as three full-log passes for a live bot match with both loops reducing every row, keeping the off-runtime placement while measuring rebuild time before and after."
       }
     },
     "auto_approved": [
