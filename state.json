@@ -40348,6 +40348,8 @@
     "9851": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -40355,15 +40357,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9845,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "`watchForStalls(on, specWeight)` registers second `before:spec` and `after:spec` handlers in the e2e block, where `registerTasks(on, config)` has already registered both; Cypress keeps only the last handler per event (everything except `task`), so the new call silently drops the per-spec rate-limit reset (R7887000), `stopQueued()` and the wsPlayer socket reset.",
+          "evidence": "e2e/support/tasks/index.ts:59-67 registers `on(\"before:spec\")` (stopQueued, wsPlayer reset, `await resetRateLimits`) and `on(\"after:spec\")`; e2e/support/stallWatch.ts:126 and :135 register the same two events, and setupNodeEvents calls registerTasks first and watchForStalls last. The component block never calls registerTasks, so mirroring its call was not equivalent. No test catches the loss: crates/server/tests/api/e2e.rs r7887000_every_e2e_spec_file_starts_by_resetting_the_rate_limits_at_this_path only scans the text of index.ts, and e2e-stall-watch.test.ts uses a stub `on` that sees only the watch's own handlers. The last-handler-wins behavior is from my knowledge of Cypress's plugin registration; I could not confirm it for the pinned 16.6.0 (not installed here, fetching its source was denied). Fix: do not depend on multiple registration. Register each event once and run every handler in order, awaiting the async ones, for example through an `on` wrapper in setupNodeEvents that collects handlers per event and passes `task` through. Add a unit test with an `on` stub that keeps only the last handler per event, asserting that both the rate-limit reset and the stall timer run on `before:spec`.",
+          "severity": "blocking",
+          "where": "e2e/cypress.config.ts:79"
+        },
+        {
+          "claim": "The same collision on `before:browser:launch` makes the documented `E2E_WINDOW_SIZE` option do nothing in the e2e run: `launchAtWindowSize(on)` registers the handler and `watchForStalls` then replaces it with one that only reads the DevTools port.",
+          "evidence": "e2e/cypress.config.ts:27 and e2e/support/stallWatch.ts:122 both call `on(\"before:browser:launch\", ...)`, the watch second. e2e/README.md:216-217 documents `E2E_WINDOW_SIZE=1600,1200 ... --spec cypress/e2e/25-overflow-animations.cy.ts` and spec 51 for whole-screen shots. Same basis and same caveat on Cypress 16.6.0 as the first finding. The component block already has this pair on the base (from #9814), so one shared handler-combining wrapper used in both blocks fixes both; test that the window-size argument and the port capture both happen.",
+          "severity": "blocking",
+          "where": "e2e/cypress.config.ts:77"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-28T09:17:55Z",
+      "queued_at": "2026-12-28T09:26:35Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52264743014",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T09:19:10Z",
       "stop_requested": false,
       "taken_asks": [],
