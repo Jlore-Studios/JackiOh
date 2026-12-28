@@ -40155,6 +40155,13 @@
     "9849": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T09:10:42Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules: the change is entirely in crates/engine/src/draw.rs, inside crates/engine/src/"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
