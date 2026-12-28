@@ -73985,12 +73985,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10059": {
-        "at": "2026-12-28T20:34:35Z",
-        "why": "Confirmed on main: LostCard speak() calls engine.unlock() unguarded (NotFoundPlay.tsx:138) while unlock() can throw past the factory catch (engine.ts:489), proven by engine.test.ts:4326, skipping setSpeaking."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
@@ -74058,7 +74053,8 @@
       "2026-12-28T15:13:18Z",
       "2026-12-28T15:14:34Z",
       "2026-12-28T15:14:34Z",
-      "2026-12-28T17:13:19Z"
+      "2026-12-28T17:13:19Z",
+      "2026-12-28T20:34:37Z"
     ],
     "decided": [
       {
