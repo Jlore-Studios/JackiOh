@@ -2,6 +2,7 @@
 //! shop reads of it afterwards.
 
 use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::config::DORMANT_STARSHIP_DEF_ID;
 use jackioh_engine::query::is_unit_death;
 use jackioh_engine::skirmish::SkirmishNumbers;
 use jackioh_engine::state::{GameState, StarshipPieceRecord};
@@ -329,7 +330,8 @@ pub(super) fn numbers_of(content: &BgContent, warbands: [&Warband; 2]) -> Skirmi
         .collect()
 }
 
-/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round. `None` for a tie.
+/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round. A Starship is of its captain's
+/// tavern tier (R9264001). `None` for a tie.
 fn parts_of(
     content: &BgContent,
     result: &CombatResult,
@@ -344,10 +346,10 @@ fn parts_of(
     };
     let survivors: Vec<i32> = survivors
         .iter()
-        .map(|unit| {
-            content
-                .unit_of_def(&unit.card)
-                .map_or(BG_TOKEN_TIER, |unit| unit.tier)
+        .map(|unit| match content.unit_of_def(&unit.card) {
+            Some(entry) => entry.tier,
+            None if unit.card.contains(DORMANT_STARSHIP_DEF_ID) => tier,
+            None => BG_TOKEN_TIER,
         })
         .collect();
     let cap = BG_DAMAGE_CAPS

@@ -176,6 +176,18 @@ fn r9249007_the_loser_takes_the_tavern_and_the_survivors_up_to_the_rounds_cap() 
 }
 
 #[test]
+fn r9264001_a_starship_left_standing_counts_as_its_owners_tavern_tier() {
+    let mut lobby = Lobby::new("ship", 6);
+    let BgPair { a, .. } = lobby.state.pairs[0];
+    lobby.seat_mut(a).tier = 3;
+    // The hero who starts a combat with a Starship; nobody is there to stop it.
+    lobby.seat_mut(a).hero = Some("bg-hero-xxfreshjack".into());
+    lobby.end();
+    let parts = lobby.state.fights[0].parts.clone().expect("a won fight");
+    assert_eq!((parts.tier, parts.survivors), (3, vec![3]));
+}
+
+#[test]
 fn r9261001_the_damage_is_its_parts_up_to_the_cap() {
     // Capped, with Armor that takes some of it; the tie beside it has no parts.
     let mut lobby = Lobby::new("parts", 6);
