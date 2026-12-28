@@ -1,0 +1,37 @@
+{
+  "title": "Patch: one judge, the AI, behind every card that ranks, picks or plays for you",
+  "sources": "#9991",
+  "notes": "The cards that rank a pool, judge a play or play for a player ask the practice AI's own evaluation instead of four scores of their own, and a play within PARETO_CLOSE of the best is optimal (R9991000 to R9991002; R1125, R1183003, R1844002, R7780002, R9663091 and R9665000 amended). No printed text or number changes.",
+  "player": {
+    "title": "The AI on your cards is the AI you play against",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Zephrys, Zephrys Zealotism, Make-a-Wish Felinor and Bo Knows Vainglorious choose their perfect cards by the practice AI's own judgment.",
+      "Pareto Optimality lets a play pass when it is close to the best one, and the same goes for the hints of IN33DH3 and Wardrum Blob.",
+      "Scout Trap and Scout Mine reveal every card that is close to the best, by the same judgment.",
+      "Cognitive Offloading, Circadian Halfcycler and Circadian Fullcycler play your turn by the practice AI's judgment.",
+      "Jungle Mobile Loser and the help from Deal with the Devil's Wardrum Blob choose by it too."
+    ],
+    "text": [],
+    "fixes": [
+      "A perfect card is no longer chosen by what the game was about to draw."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-027",
+    "core-097",
+    "meditative-071",
+    "meditativeplus-018",
+    "stinkyscape-046",
+    "stinkyscape-047",
+    "stinkyscape-147",
+    "vainglorious-004",
+    "vainglorious-083",
+    "vainglorious-114",
+    "vainglorious-115",
+    "vainglorious-190",
+    "vaingloriousplus-002"
+  ]
+}
