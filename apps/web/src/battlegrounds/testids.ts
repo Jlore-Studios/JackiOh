@@ -18,6 +18,10 @@ export const bgTestid = {
   freeze: "bg-freeze",
   tierUp: "bg-tier-up",
   power: "bg-power",
+  /** Who keeps the tavern, the press that quiets them, and what they say. */
+  bartender: "bg-bartender",
+  bartenderQuiet: "bg-bartender-quiet",
+  bartenderSays: "bg-bartender-says",
   /** A mark's words, open on a hover, a hold or the focus. */
   note: "bg-note",
   heroInfo: "bg-hero-info",

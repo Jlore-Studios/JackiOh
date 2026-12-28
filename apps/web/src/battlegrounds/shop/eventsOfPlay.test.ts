@@ -1,4 +1,4 @@
-// What the shop sounds hear of, told off the views of a lobby the real module plays.
+// What the shop tells whoever listens (`onShopEvent`), told off the views of a lobby the real module plays.
 
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -7,7 +7,7 @@ import type { BgAction, BgCardView, BgState, BgView } from "@jackioh/run";
 import { battlegrounds } from "../../wasm/index.ts";
 import { bgContent } from "../content.ts";
 import { card, seenBy, shopView } from "../test/fixtures.ts";
-import { shopEvents, type ShopEvent } from "./shopEvents.ts";
+import { shopEvents, type ShopEvent } from "./events.ts";
 
 const types = (events: ShopEvent[]): string[] => events.map((event) => event.type);
 

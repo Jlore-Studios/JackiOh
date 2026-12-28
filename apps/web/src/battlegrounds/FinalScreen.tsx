@@ -11,6 +11,7 @@ import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
 import { WarbandRow } from "./Warband.tsx";
+import { Bartender } from "./bartender/Bartender.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { seatState } from "./heroState.ts";
@@ -96,6 +97,7 @@ function Places({ result, ...ways }: FinalScreenProps): ReactElement {
     <div className="bg-final" data-testid={bgTestid.place}>
       <header className="bg-final__head">
         <PageTitle>{placeWords(view)}</PageTitle>
+        <Bartender />
         {result}
         <Ways {...ways} />
       </header>
@@ -123,6 +125,7 @@ export function FinalScreen(props: FinalScreenProps): ReactElement {
         <PageTitle>{placeWords(view)}</PageTitle>
         <p>{t("You're out. Stay to watch the standings, or leave.")}</p>
         {props.result}
+        <Bartender />
         <Ways {...props} />
       </div>
     </div>

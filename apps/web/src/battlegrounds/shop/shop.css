@@ -161,13 +161,23 @@
 .bg-keeper {
   position: relative;
   display: grid;
-  width: clamp(9.5rem, 26dvh, 17rem);
+  width: clamp(11rem, 34dvh, 22rem);
   max-width: 100%;
   min-height: 0;
-  place-items: center;
+  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .bg-keeper__sign {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-area: 1 / 2 / 2 / 3;
+  place-items: center;
+}
+
+.bg-keeper__sign > svg:first-child {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -199,7 +209,7 @@
   fill: var(--pal-brass-300);
 }
 
-.bg-keeper > .bg-stars {
+.bg-keeper__sign > .bg-stars {
   position: relative;
   width: 76%;
   margin-block-start: 6%;
