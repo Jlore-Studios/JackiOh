@@ -41730,10 +41730,6 @@
       "refused_until": "2026-12-26T08:30:00Z",
       "spent": [
         {
-          "at": "2026-12-19T08:41:22Z",
-          "minutes": 17.8
-        },
-        {
           "at": "2026-12-19T09:05:59Z",
           "minutes": 20.5
         },
@@ -42528,16 +42524,13 @@
         {
           "at": "2026-12-28T04:25:56Z",
           "minutes": 4.3
+        },
+        {
+          "at": "2026-12-28T05:03:25Z",
+          "minutes": 0.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-19T02:55:18Z",
-          "cache": 2783448,
-          "cost": 1.7846,
-          "input": 58,
-          "output": 15509
-        },
         {
           "at": "2026-12-19T04:21:53Z",
           "cache": 456395,
@@ -43930,14 +43923,21 @@
           "cost": 0.9339,
           "input": 14,
           "output": 8651
+        },
+        {
+          "at": "2026-12-28T05:03:25Z",
+          "cache": 463385,
+          "cost": 1.0534,
+          "input": 10,
+          "output": 5760
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-28T06:00:00Z",
-          "utilization": 0.41
+          "utilization": 0.48
         },
-        "observed_at": "2026-12-28T04:25:56Z",
+        "observed_at": "2026-12-28T05:03:25Z",
         "status": "allowed"
       }
     },
@@ -67388,7 +67388,11 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-28T04:59:31Z,claude-1,ping,before,52227895078,46,2026-12-28T06:00:00Z,,,allowed,100,,",
+      "2026-12-28T04:59:48Z,claude-1,stream,call,52227895078,47,2026-12-28T06:00:00Z,,,allowed,100,,",
+      "2026-12-28T05:00:18Z,claude-1,stream,call,52227895078,48,2026-12-28T06:00:00Z,,,allowed,100,,"
+    ],
     "runs": [
       "2026-12-28T04:52:02Z,52225030839,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,12.5,0,0,0,,,,,,,,none,,2,2,2,4",
       "2026-12-28T04:54:56Z,52225620336,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,10.2,0,0,0,,,,,,,,none,,2,1,1,4"
