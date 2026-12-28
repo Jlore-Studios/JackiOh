@@ -139,6 +139,10 @@
   margin: 0;
 }
 
+p + .bg-words {
+  margin-block-start: var(--space-4);
+}
+
 .bg-words dt {
   color: var(--tavern-gold-pale);
   font-weight: var(--weight-bold);

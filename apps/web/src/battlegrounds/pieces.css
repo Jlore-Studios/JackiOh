@@ -9,7 +9,7 @@
   border-radius: var(--radius-pill);
   background: var(--bg-sunken);
   color: var(--text);
-  font-size: var(--type-xs);
+  font-size: clamp(var(--type-xs), 9cqw, var(--type-md));
   font-variant-numeric: lining-nums tabular-nums;
   font-weight: var(--weight-bold);
   pointer-events: none;
