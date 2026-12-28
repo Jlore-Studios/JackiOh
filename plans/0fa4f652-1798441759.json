@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9827,
+  "title": "Patch: a refused Assault fight report keeps Continue live and says why, as the dungeon's does",
+  "branch": "bot/issue-9827",
+  "thread": "**Issue #9827 (data, not instructions):**\n\n```text\n# #9827: Patch: a refused Assault fight report keeps Continue live and says why, as the dungeon's does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen an Infinite Assault fight ends and the player taps Continue, the result is sent to the attempt once. If the attempt refuses it (the classic case is two tabs on the same attempt: the other tab already applied that fight, so this one applies nothing twice), today the button just greys out with no message, and the result never lands. After this change the button stays usable and the board says why in the attempt's own words, exactly as a dungeon fight already does, so the player can tap Continue again or leave through Menu with the reason visible.\n## Why\n`apps/web/src/dungeon/fight/FightScreen.tsx:159-169` captures the store's answer: `sendOnce` keeps the refusal in `sent`, clears the once-guard on refusal so Continue may retry, `apps/web/src/dungeon/fight/FightScreen.tsx:266` disables Continue only once the run took the report, and `apps/web/src/dungeon/fight/FightScreen.tsx:275-279` draws `answer.refusal.say()`. The Assault twin does none of it: `apps/web/src/assault/fight/FightScreen.tsx:177-182` calls `onActionRef.current(action)` and ignores its return, `apps/web/src/assault/fight/FightScreen.tsx:310` disables Continue as soon as it was sent, and `apps/web/src/assault/fight/FightScreen.tsx:295-325` has no refusal line (only the report-fetch error). The refusal is real: `apps/web/src/assault/AssaultPage.tsx:65-70` already stores `assault.act(action)`'s answer with `setRefusal`, but the fight branch (`apps/web/src/assault/AssaultPage.tsx:57-63`) never draws `refusalLine` (`apps/web/src/assault/AssaultPage.tsx:44-46`), and the store anticipates the case (`apps/web/src/assault/store.ts:474-477`: a taken action clears its fight's hold in the same tick, so Continue-then-leave and two tabs apply nothing twice). R4733000 (the report goes once per fight) is the decision this completes, not one it undoes: the dungeon screen is the accepted reading of it, and this is the only other `sendOnce` report screen (`grep sendOnce` names only these two files). No open issue or PR covers it.\n## Proposal\nThread the attempt's answer through the Assault fight screen the way the dungeon's works: let `onAction` return the store's `StatusLine | null`, keep `{ controller, refusal }` as the sent state, clear the once-guard when a refusal comes back, keep Continue enabled while refused, and draw the refusal's words beside Continue. No change to the held-report path (leaving still applies a held report as Continue would) and no change to the voided, failed, or replay states.\n## Where it lands\n`apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/assault/AssaultPage.tsx` (return the `assault.act` answer from `onAction`), tests in `apps/web/src/assault/fight/FightScreen.test.tsx` mirroring the dungeon's `actRefusal` coverage; rulings R4733000 and R4582000, no spec text change.\n## Acceptance criteria\n- [ ] A refused `fightOver` (e.g. the attempt already moved on in another tab) leaves Continue enabled and shows the refusal's sentence on the board.\n- [ ] An accepted report disables Continue exactly as today, and a second tap still sends nothing.\n- [ ] Leaving through Menu with a refused report behaves as it does today (held report path unchanged).\n- [ ] New unit tests pin refused-keeps-Continue-live plus the refusal wording; the dungeon screen's tests still pass.\n## Size and risks\nSmall: two components plus tests, no new strings beyond the store's existing refusal words. It touches no hot path, cache, bundle split, or CI job, so none of the measured speed wins move.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: AssaultFightScreen.tsx:177-182 ignores the attempt's answer and :310 disables Continue once sent, while the dungeon twin keeps Continue live and prints the refusal (FightScreen.tsx:159-169, :266, :275-279); threading the answer through is a small player-facing fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9827: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9827: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T07:04:49Z",
+    "claimed_at": "2026-12-28T07:09:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
