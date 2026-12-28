@@ -905,10 +905,10 @@
     },
     "vainglorious-196": {
       "base": {
-        "en": "Brittle 3\nCry: Summon a Contraption on each side, +1 Durability.\nAura: Your Units and Field Spells play as Scout Traps with Stack and Flexible."
+        "en": "Brittle 2\nCry: Summon a Contraption on each side, +1 Durability.\nAura: Your Units and Field Spells play as Scout Traps with Stack and Flexible."
       },
       "radiant": {
-        "en": "Brittle 3\nCry: 2 Radiant Contraptions.\nAura: Your Units and Field Spells play as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this."
+        "en": "Brittle 2\nCry: 2 Radiant Contraptions.\nAura: Your Units and Field Spells play as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this."
       }
     },
     "vainglorious-199": {

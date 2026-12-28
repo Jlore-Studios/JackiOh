@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
+use jackioh_shared::config::TAG_SHORT_MAX_CHARS;
 use jackioh_shared::face::refs::{RADIANT_WORD, RefStyle, find_refs};
 use jackioh_shared::face::{FaceAnswer, FaceCall, FaceModel, Language, Locale, apply, apply_in};
 use serde_json::{Value, json};
@@ -213,6 +214,22 @@ fn term_problems(source: &Source, problems: &mut Vec<String>) {
             }
         }
     }
+    // R5375000: every chip of a crowded row fits, and no two read alike.
+    let mut seen = BTreeSet::new();
+    for (tag, own) in source
+        .terms
+        .get("tagsShort")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+    {
+        let short = own.as_str().unwrap_or_default();
+        if untidy(short) || short.chars().count() > TAG_SHORT_MAX_CHARS || !seen.insert(short) {
+            problems.push(format!(
+                "terms.tagsShort: {tag:?} is blank, longer than {TAG_SHORT_MAX_CHARS} characters or another tag's"
+            ));
+        }
+    }
     for (name, part, _) in TERM_TEMPLATES {
         if let Some(template) = source.terms.get(name)
             && template
@@ -341,6 +358,12 @@ fn r9596000_each_check_catches_a_bad_entry() {
         ("zh-CN", "cards: {}", "is compiled in"),
         ("es", "terms:\n  colour: x", "unknown field"),
         ("es", "terms:\n  tokenType: Ficha", "does not write {type} once"),
+        ("es", "terms:\n  tagsShort:\n    Human: Human", "longer than 4"),
+        (
+            "es",
+            "terms:\n  tagsShort:\n    Item: Obj\n    Trace: Obj",
+            "another tag's",
+        ),
         ("es", "sentences:\n  \"{who} won\": gana", "other {key}s"),
         ("es", "sentences:\n  Loss: \"\"", "is blank"),
         (
