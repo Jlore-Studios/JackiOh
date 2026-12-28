@@ -32809,13 +32809,11 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9783,
           9747
         ],
         "building": [],
         "ends": "2026-12-28T06:14:08Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/cards/chinese.test.tsx"
         ],
         "since": "2026-12-28T04:14:08Z"
