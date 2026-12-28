@@ -38858,6 +38858,7 @@
       "review_notes": "",
       "run_id": "52239955703",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1715,
       "started_at": "2026-12-28T06:30:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65592,9 +65593,33 @@
         "title": "Patch: replay and GIF downloads save on browsers that ignore detached-anchor clicks",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "715f04c24f731f34449e0048e826174d413fdacd",
+        "issue": 9791,
+        "merged_at": "2026-12-28T06:56:35Z",
+        "n": 1715,
+        "pr": 9814,
+        "queued_at": "2026-12-28T06:56:35Z",
+        "sha": "5d7c7f321f3892a845f382f6450f3d97953bb789",
+        "status": "queued",
+        "title": "Patch: a component spec whose page hangs fails by name instead of taking its shard's 40 minutes",
+        "tries": 0
       }
     ],
-    "count": 1714
+    "count": 1715
   },
   "statistics": {
     "at": "2026-12-28T06:53:17Z"
