@@ -38390,20 +38390,13 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
-        "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "52231593228",
-            "tier": "strong"
-          }
+        "rejections": [
+          "claude"
         ],
+        "reviews": [],
         "sha": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e",
         "tiers": {
           "claude": "strong"
