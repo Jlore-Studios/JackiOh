@@ -45017,6 +45017,13 @@
       "queued_at": "2026-12-28T15:54:49Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
+    },
+    "9989": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T15:33:31Z",
+      "issue": 9976,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
