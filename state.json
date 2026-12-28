@@ -38205,6 +38205,18 @@
     "9805": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "at": "2026-12-28T05:46:21Z",
+        "built_by": "claude-4",
+        "by": "`claude` (strong)",
+        "sha": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T03:51:33Z",
@@ -38220,6 +38232,7 @@
       "issue": 9600,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-28T05:25:17Z",
