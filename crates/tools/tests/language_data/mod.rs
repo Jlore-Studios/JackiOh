@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
+use jackioh_shared::face::refs::{RADIANT_WORD, RefStyle, find_refs};
 use jackioh_shared::face::{FaceAnswer, FaceCall, FaceModel, Language, Locale, apply, apply_in};
 use serde_json::{Value, json};
 
@@ -101,6 +102,48 @@ fn filled(card: &CardDef, template: &str, face: FaceKind) -> String {
     def.base.text = template.to_string();
     def.radiant.text = template.to_string();
     fill_params(&def, face, None)
+}
+
+/// R9602000: the cards a face's template links, and whether each link opens the Radiant face: read as the
+/// English, or as a language's file whose names it writes.
+fn linked(
+    card: &CardDef,
+    template: &str,
+    face: FaceKind,
+    source: Option<&Source>,
+) -> BTreeSet<(String, bool)> {
+    let named = card
+        .refs
+        .iter()
+        .flatten()
+        .filter_map(|id| CATALOG.get(id.as_str()));
+    let defs: Vec<CardDef> = named
+        .map(|def| {
+            let own = source.and_then(|source| source.cards.get(&def.id)?.name.clone());
+            let mut def = def.clone();
+            def.name = own.unwrap_or(def.name);
+            def
+        })
+        .collect();
+    let radiant = source.map(|source| source.terms.get("radiantName").and_then(Value::as_str));
+    let style = match radiant {
+        None => RefStyle::exact(RADIANT_WORD),
+        Some(template) => {
+            let (before, after) = template
+                .and_then(|template| template.split_once("{name}"))
+                .unwrap_or((RADIANT_WORD, ""));
+            RefStyle {
+                before,
+                after,
+                suffixed: true,
+            }
+        }
+    };
+    let text: Vec<char> = filled(card, template, face).chars().collect();
+    find_refs(&text, &defs, style)
+        .into_iter()
+        .map(|found| (found.id, found.radiant))
+        .collect()
 }
 
 /// What is wrong with a language's file, a line a problem.
@@ -208,20 +251,23 @@ fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, probl
         if own.split('\n').count() != english.split('\n').count() {
             problems.push(format!("{id} {face}: not one line for each English line"));
         }
-        for named in card
-            .refs
-            .iter()
-            .flatten()
-            .filter_map(|named| CATALOG.get(named.as_str()))
-        {
-            let translated = source
-                .cards
-                .get(&named.id)
-                .and_then(|entry| entry.name.as_deref());
-            let shown = bare(translated.unwrap_or(&named.name));
-            if english.contains(bare(&named.name)) && !own.contains(shown) {
-                problems.push(format!("{id} {face}: names {} but not as {shown:?}", named.name));
+        let (said, told) = (
+            linked(card, english, face, None),
+            linked(card, own, face, Some(source)),
+        );
+        for (named, radiant) in said.difference(&told) {
+            // The English link is to the plain face where a word stands between ("Radiant Cloaked Ayy").
+            let nearer = !radiant && english.contains(RADIANT_WORD) && told.contains(&(named.clone(), true));
+            if nearer {
+                continue;
             }
+            let shown = source.cards.get(named).and_then(|entry| entry.name.as_deref());
+            let shown = bare(shown.unwrap_or(&CATALOG[named.as_str()].name));
+            let as_radiant = if *radiant { ", as Radiant" } else { "" };
+            problems.push(format!(
+                "{id} {face}: names {} but not as {shown:?}{as_radiant}",
+                CATALOG[named.as_str()].name
+            ));
         }
     }
     // A label no preview of the card has is never read, and one missing leaves its value after the text: the card
@@ -326,6 +372,11 @@ fn r9596000_each_check_catches_a_bad_entry() {
         ),
         (
             "es",
+            "cards:\n  core-076:\n    base: Reminisce.\n    radiant: Reminisce.",
+            "names Reminisce but not as \"Reminisce\", as Radiant",
+        ),
+        (
+            "es",
             "cards:\n  core-076:\n    base: \"Reminisce.\"\n    previews:\n      as it holds: x",
             "is in no face",
         ),
@@ -349,7 +400,7 @@ fn r9596000_each_check_catches_a_bad_entry() {
 fn r9596000_a_new_preview_label_and_a_reworded_rule_owe_no_language_a_word() {
     let yaml = |previews: &str| {
         format!(
-            "terms:\n  glossary:\n    Taunt: Provocar\nsentences:\n  Its rule of old: Su regla\ncards:\n  core-076:\n    base: Reminisce nuevo.\n    radiant: Reminisce nuevo.\n{previews}"
+            "terms:\n  glossary:\n    Taunt: Provocar\nsentences:\n  Its rule of old: Su regla\ncards:\n  core-076:\n    base: Reminisce nuevo.\n    radiant: Radiant Reminisce nuevo.\n{previews}"
         )
     };
     for previews in ["", "    previews:\n      as it folds: nuevo\n"] {
@@ -382,8 +433,16 @@ fn r9596000_a_language_from_data_alone_reads_a_card_a_sentence_and_a_plural() {
             .text
             .full
     };
-    assert!(bones(1).starts_with("Miksu 1 Osta Ŝtormo en"), "{}", bones(1));
-    assert!(bones(3).starts_with("Miksu 3 Ostaj Ŝtormoj en"), "{}", bones(3));
+    assert!(
+        bones(1).starts_with("Miksu 1 karton Osta Ŝtormo en"),
+        "{}",
+        bones(1)
+    );
+    assert!(
+        bones(3).starts_with("Miksu 3 kartojn Osta Ŝtormo en"),
+        "{}",
+        bones(3)
+    );
 }
 
 #[test]
