@@ -34,7 +34,7 @@
 # holds the k-th of n runs of its mutants in the order cargo-mutants finds them, file after file
 # (its `slice` sharding, the default since 26.0), and of a web area the k-th run of its source lines,
 # file after file (SIZE_WEB_LINES, below); the weeks walk every shard in turn. The tools area's shards
-# are its first half's and then its second's (TOOLS_NO_SIM, below): shard k runs the k-th of their
+# are its first half's and then its second's (tools_no_sim, below): shard k runs the k-th of their
 # sum, the half's own shard of its mutants, the second half exactly as before.
 #
 # A run writes target/mutants/<area>/: cargo-mutants' mutants.out/ (caught.txt, missed.txt…) or
@@ -98,16 +98,23 @@ SIZE_TOOLS=8
 # after the baseline, leaving the step headroom for slower files and timeout mutants.
 SIZE_TOOLS_NOSIM=30
 # The tools modules no simulation test reaches (`fuzz::`, `duos_fuzz::`, `selfplay::` and
-# `assault_sim::`, with their tests), one per word: a broken line in one of these files is judged
-# by the tests that can notice it, with the simulations skipped (TOOLS_NO_SIM_SKIP), in a fraction
-# of the time. `crates/scans/tests/acceptance.rs` fails when a simulation reaches one of them; it
-# reads this list. `--skip fuzz::` also matches `duos_fuzz::` (.github/ci/rust-test.toml notes it),
-# as the test names hold the module path.
-TOOLS_NO_SIM="battlegrounds board bot_api bot_play duos_compare fx_census legibility names perf puzzle sample_size spec spec_cards stats sweep think trace win_probability winrates"
+# `assault_sim::`, with their tests), one per word in TOOLS_NO_SIM: a broken line in one of these files
+# is judged by the tests that can notice it, with the simulations skipped (TOOLS_NO_SIM_SKIP), in a
+# fraction of the time. The list is scripts/ci-scope.sh's, read from the arm under its comment `tools
+# modules no simulated game reaches`, which leaves rust_sims off for them (#9719);
+# `crates/scans/tests/acceptance.rs` fails when a simulation reaches one of them, or when this reads
+# another list than that arm holds. An empty list stops the run: with no `-f` the first half would be
+# the whole area, its simulations skipped.
+tools_no_sim() {
+  TOOLS_NO_SIM=$(sed -n '/# .*tools modules no simulated game reaches/,/) on /p' "$ROOT/scripts/ci-scope.sh" |
+    grep -o 'crates/tools/src/[a-z0-9_]*\.rs' | sed 's|.*/||; s|\.rs$||' || true)
+  [ -n "$TOOLS_NO_SIM" ] || die "scripts/ci-scope.sh lists no tools module that no simulated game reaches (tools_no_sim reads the arm under that comment)"
+}
 # The skips, as cargo-mutants' `--cargo-test-arg`, one per word, the first the `--` the test
 # command passes to the test binaries: `--skip` is libtest's, matching the test names that hold
 # the module path. The unmutated baseline takes the same arguments, so the test timeout shrinks
-# with it.
+# with it. `--skip fuzz::` also matches `duos_fuzz::` (.github/ci/rust-test.toml notes it), as the
+# test names hold the module path.
 TOOLS_NO_SIM_SKIP="--cargo-test-arg -- --cargo-test-arg --skip --cargo-test-arg fuzz:: --cargo-test-arg --skip --cargo-test-arg selfplay:: --cargo-test-arg --skip --cargo-test-arg assault_sim::"
 SIZE_WASM=200
 # Source lines per Stryker shard. Stryker runs each mutant against only the tests that cover it, but a
@@ -402,6 +409,7 @@ count_lines() {
 # the second every other file (`-e` each). In cargo-mutants 27.1.0 both add to
 # .cargo/mutants.toml's exclude_globs, and `main.rs` stays left out by it either way.
 tools_half_filters() {
+  tools_no_sim
   NOSIM=
   REST=
   for module in $TOOLS_NO_SIM; do
@@ -612,6 +620,7 @@ in_diff() {
   # (TOOLS_NO_SIM): a deleted file is in the diff's names but in no `+++ b/` line, so the names
   # come from git, not the patch. Any other `.rs` file in the diff, `main.rs` or
   # `crates/tools/tests/` among them, keeps the whole suite.
+  tools_no_sim
   skips=$TOOLS_NO_SIM_SKIP
   changed=$(git diff "$(git merge-base "$base" HEAD)" --name-only --no-renames -- '*.rs'; cat "$out/untracked.txt")
   for file in $changed; do

@@ -99,8 +99,8 @@
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
 //!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
 //!    Nor does the AI's ask one of a constant or a constant list.
-//!  - Mutants halves (#9720): no simulation module reaches a `TOOLS_NO_SIM` file, whose tools
-//!    shards skip the simulations; the shard split and the `--in-diff` skips behave.
+//!  - Mutants halves (#9720): no simulation module reaches a file whose tools shards skip the
+//!    simulations, and `scripts/mutants.sh` reads those files from `scripts/ci-scope.sh`; the shard split and the `--in-diff` skips behave.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -2115,202 +2115,85 @@ pub fn after() {
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
 }
 
-/// The `TOOLS_NO_SIM` modules of scripts/mutants.sh, read out of the script so the two never
-/// drift. Empty when the line is missing or holds no module.
-fn tools_no_sim_modules() -> Vec<String> {
-    let script = fs::read_to_string(repo().join("scripts/mutants.sh")).expect("scripts/mutants.sh reads");
-    let line = script
-        .lines()
-        .find(|line| line.starts_with("TOOLS_NO_SIM=\""))
-        .unwrap_or("");
-    let list = line
-        .strip_prefix("TOOLS_NO_SIM=\"")
-        .unwrap_or("")
-        .split('"')
-        .next()
-        .unwrap_or("");
-    list.split_whitespace().map(str::to_string).collect()
-}
-
-/// The `crates/tools/src` modules `text` reaches: the first segment after each
-/// `crate::`/`super::`, and each of a bare `use crate::{…}` list. A braced import off a module
-/// (`use crate::patches::{USAGE, main}`) reaches only that module, never the items it names.
-fn tools_reached_modules(text: &str) -> Vec<String> {
-    let mut reached: Vec<String> = Vec::new();
-    let mut push = |name: &str| {
-        if !name.is_empty() && !reached.iter().any(|known| known == name) {
-            reached.push(name.to_string());
-        }
-    };
-    let segment = |path: &str| {
-        path.chars()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-            .collect::<String>()
-    };
-    let code = without_line_comments(text);
-    for marker in ["use crate::", "use super::"] {
-        let mut rest = code.as_str();
-        while let Some(at) = rest.find(marker) {
-            let after = &rest[at + marker.len()..];
-            let statement = &after[..after.find(';').unwrap_or(after.len())];
-            if let Some(list) = statement.strip_prefix('{') {
-                let list = &list[..list.find('}').unwrap_or(list.len())];
-                for word in list.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
-                    push(word);
-                }
-            } else {
-                push(&segment(statement));
-            }
-            rest = after;
-        }
-    }
-    for marker in ["crate::", "super::"] {
-        for (at, _) in code.match_indices(marker) {
-            push(&segment(&code[at + marker.len()..]));
-        }
-    }
-    reached
-}
-
-/// Whether `code` names `stem::` bare, outside any `crate::`/`super::` path.
-fn has_bare_path(code: &str, stem: &str) -> bool {
-    let needle = format!("{stem}::");
-    let mut rest = code;
-    while let Some(at) = rest.find(&needle) {
-        let before = rest[..at].chars().next_back();
-        if !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':') {
-            return true;
-        }
-        rest = &rest[at + needle.len()..];
-    }
-    false
-}
-
-/// The modules `roots` reaches in `modules` (each name to its source); a reached name with no
-/// module is no file and is left out. `main` dispatches bare (`spec::run`), its `mod`s in scope,
-/// so its edges come from bare paths too.
-fn reachable_tools_modules(roots: &[&str], modules: &BTreeMap<String, String>) -> BTreeSet<String> {
-    let mut reached = BTreeSet::new();
-    let mut stack: Vec<String> = roots.iter().map(|name| name.to_string()).collect();
-    while let Some(name) = stack.pop() {
-        if !reached.insert(name.clone()) {
-            continue;
-        }
-        if let Some(text) = modules.get(&name) {
-            for next in tools_reached_modules(text) {
-                if modules.contains_key(&next) && !reached.contains(&next) {
-                    stack.push(next);
-                }
-            }
-            if name == "main" {
-                let code = without_line_comments(text);
-                for stem in modules.keys() {
-                    if !reached.contains(stem) && has_bare_path(&code, stem) {
-                        stack.push(stem.clone());
-                    }
-                }
-            }
-        }
-    }
-    reached
+/// The modules scripts/mutants.sh skips the simulations for: the files its first tools shard hands
+/// cargo-mutants with `-f`, so the list the script itself read.
+fn tools_no_sim_modules() -> BTreeSet<String> {
+    let (tmp, script, log) = mutants_script_harness();
+    let out = run_harness_script(&tmp, &script, &log, &["tools", "0"]);
+    assert!(
+        out.status.success(),
+        "tools 0: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let run = logged_calls(&log, "--output");
+    assert_eq!(run.len(), 1, "tools 0 ran no single shard: {run:?}");
+    run[0]
+        .windows(2)
+        .filter(|pair| pair[0] == "-f")
+        .map(|pair| {
+            pair[1]
+                .strip_prefix("crates/tools/src/")
+                .and_then(|file| file.strip_suffix(".rs"))
+                .unwrap_or_else(|| panic!("{} is no file of crates/tools/src", pair[1]))
+                .to_string()
+        })
+        .collect()
 }
 
 #[test]
 fn mutants_no_simulation_reaches_a_file_the_tools_shards_skip_them_for() {
     let list = tools_no_sim_modules();
-    assert!(
-        !list.is_empty(),
-        "scripts/mutants.sh names no TOOLS_NO_SIM module: the tools shards' first half is empty, or the line was reworded past the scan"
+    let source = |name: &str| fs::read_to_string(repo().join(format!("crates/tools/src/{name}.rs"))).ok();
+    let valid = sim_module_names(&source("main").expect("crates/tools/src/main.rs"));
+    let off: BTreeSet<String> = valid
+        .iter()
+        .filter(|name| {
+            let path = format!("crates/tools/src/{name}.rs");
+            !line_is(&scope_lines(&[(path.as_str(), "x\n")]), "rust_sims")
+        })
+        .cloned()
+        .collect();
+    assert_eq!(
+        list, off,
+        "scripts/mutants.sh's tools_no_sim (left) reads another list than the modules scripts/ci-scope.sh leaves rust_sims off for (right)"
     );
-    let mut modules = BTreeMap::new();
-    let dir = repo().join("crates/tools/src");
-    for entry in fs::read_dir(&dir).expect("crates/tools/src reads") {
-        let path = entry.expect("a directory entry").path();
-        if path.extension().is_some_and(|extension| extension == "rs") {
-            let name = path
-                .file_stem()
-                .expect("a file stem")
-                .to_string_lossy()
-                .to_string();
-            modules.insert(
-                name,
-                fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display())),
-            );
-        }
-    }
-    for name in &list {
-        assert!(
-            modules.contains_key(name),
-            "TOOLS_NO_SIM names {name}, which is no file under crates/tools/src: remove it from scripts/mutants.sh's list"
-        );
-    }
-    for root in ["fuzz", "duos_fuzz", "selfplay", "assault_sim"] {
-        assert!(
-            modules.contains_key(root),
-            "crates/tools/src/{root}.rs is gone: point the scan at the simulation modules that replace it"
-        );
-    }
-    let reached = reachable_tools_modules(&["fuzz", "duos_fuzz", "selfplay", "assault_sim"], &modules);
-    let bad: Vec<&String> = list.iter().filter(|name| reached.contains(*name)).collect();
+    let skipped_yet_reached = |get: &dyn Fn(&str) -> Option<String>| -> Vec<String> {
+        let (reached, _) = sims_reachable(get, &valid);
+        list.intersection(&reached).cloned().collect()
+    };
+    let bad = skipped_yet_reached(&source);
     assert!(
         bad.is_empty(),
-        "a simulation reaches {bad:?}, which the tools shards skip the simulations for: take them out of scripts/mutants.sh's TOOLS_NO_SIM, or stop the reach"
+        "a simulation reaches {bad:?}, which the tools shards skip the simulations for: take them out of scripts/ci-scope.sh's arm, or stop the reach"
     );
+    // The same scan fails on a path planted in a simulation, or in a module (`gate`) one reaches.
+    for host in ["fuzz", "gate"] {
+        let planted = |name: &str| {
+            let text = source(name)?;
+            Some(if name == host {
+                format!("{text}\nfn planted() {{\n    crate::spec::check();\n}}\n")
+            } else {
+                text
+            })
+        };
+        let bad = skipped_yet_reached(&planted);
+        assert!(
+            bad.contains(&"spec".to_string()),
+            "crate::spec:: planted in {host}.rs passes: {bad:?}"
+        );
+    }
 }
 
 #[test]
-fn mutants_the_reach_scan_finds_each_planted_path() {
-    let reached_from = |fuzz: &str, others: &[(&str, &str)]| {
-        let mut modules = BTreeMap::new();
-        modules.insert("fuzz".to_string(), fuzz.to_string());
-        modules.insert("spec".to_string(), String::new());
-        modules.insert("main".to_string(), String::new());
-        modules.insert("technical".to_string(), String::new());
-        modules.insert("patches".to_string(), String::new());
-        for (name, text) in others {
-            modules.insert(name.to_string(), text.to_string());
-        }
-        reachable_tools_modules(&["fuzz"], &modules)
-    };
-    let reaches = |fuzz: &str, others: &[(&str, &str)]| reached_from(fuzz, others).contains("spec");
-    // Each planted path reaches `spec` from `fuzz`; the comment names none.
-    assert!(reaches("pub fn run() {\n    crate::spec::check();\n}\n", &[]));
-    assert!(reaches(
-        "#[cfg(test)]\nmod tests {\n    #[test]\n    fn it() {\n        crate::spec::check();\n    }\n}\n",
-        &[]
-    ));
-    assert!(reaches(
-        "use crate::mid;\n",
-        &[(
-            "mid",
-            "pub fn run() {\n    crate::mid_helper::check();\n}\nuse crate::{spec};\n"
-        )]
-    ));
-    assert!(reaches("use crate::{other, spec};\n", &[]));
-    assert!(reaches("fn run() {\n    super::spec::check();\n}\n", &[]));
-    assert!(!reaches("// crate::spec::check();\n", &[]));
-    assert!(!reaches("pub fn run() {}\n", &[]));
-    // An item a braced import names (`main`) is no module, though its module is reached.
-    let got = reached_from("use crate::patches::{USAGE, main};\n", &[]);
-    assert!(got.contains("patches"));
-    assert!(!got.contains("main"));
-    // `crate::technical::main` reaches `technical`, never the `main` it calls.
-    let got = reached_from("pub fn run() {\n    crate::technical::main();\n}\n", &[]);
-    assert!(got.contains("technical"));
-    assert!(!got.contains("main"));
-    // The binary root dispatches bare, so through `main` a simulation reaches what it calls.
-    let mut modules = BTreeMap::new();
-    modules.insert(
-        "fuzz".to_string(),
-        "pub fn run() {\n    crate::main::run();\n}\n".to_string(),
+fn mutants_stops_when_ci_scope_lists_no_unreached_module() {
+    let (tmp, script, log) = mutants_script_harness();
+    tmp.write("scripts/ci-scope.sh", "#!/bin/sh\n");
+    let out = run_harness_script(&tmp, &script, &log, &["tools", "0"]);
+    assert!(!out.status.success(), "an empty list ran a shard");
+    assert!(
+        logged_calls(&log, "--output").is_empty(),
+        "an empty list ran cargo-mutants"
     );
-    modules.insert(
-        "main".to_string(),
-        "fn run() {\n    spec::run();\n}\n".to_string(),
-    );
-    modules.insert("spec".to_string(), String::new());
-    assert!(reachable_tools_modules(&["fuzz"], &modules).contains("spec"));
-    assert!(reachable_tools_modules(&["main"], &modules).contains("spec"));
 }
 
 /// scripts/mutants.sh in a scratch repository with a stub `cargo` first on `PATH`: canned
@@ -2320,6 +2203,10 @@ fn mutants_script_harness() -> (TempRepo, PathBuf, PathBuf) {
     tmp.write(
         "scripts/mutants.sh",
         &fs::read_to_string(repo().join("scripts/mutants.sh")).expect("scripts/mutants.sh reads"),
+    );
+    tmp.write(
+        "scripts/ci-scope.sh",
+        &fs::read_to_string(repo().join("scripts/ci-scope.sh")).expect("scripts/ci-scope.sh reads"),
     );
     tmp.write(
         ".cargo/mutants.toml",
