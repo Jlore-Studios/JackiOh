@@ -40048,7 +40048,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T06:32:17Z",
       "issue": 9821,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "99a4e66f59ae8d7c506b617f1fb2a0e90cf4015e",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
