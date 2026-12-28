@@ -216,7 +216,11 @@ describe("the end's read stops", () => {
 });
 
 /** Every element's text and attributes, for a reader who opens the page's source. */
-const source = (): string => document.documentElement.outerHTML.replace(/<style[\s\S]*?<\/style>/g, "");
+const source = (): string => {
+  const clone = document.documentElement.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll("style").forEach((element) => element.remove());
+  return clone.outerHTML;
+};
 
 describe("BG1 nothing in ranked says which seats are bots", () => {
   it("R9262003 no screen of a ranked game names a bot, in its words or its markup", async () => {
@@ -249,5 +253,17 @@ describe("BG1 nothing in ranked says which seats are bots", () => {
     deliver(marked(seenBy(playedLobby().over, 0)));
     expect(screen.getByTestId(bgTestid.placed(2))).toHaveTextContent("Bot");
     expect(screen.getByTestId(bgTestid.placed(3))).not.toHaveTextContent("Bot");
+  });
+
+  it("style text is stripped entirely", () => {
+    const element = document.createElement("style");
+    element.textContent = "x</style>zxqMarker<style>z";
+    document.head.appendChild(element);
+    try {
+      expect(source()).not.toContain("zxqMarker");
+      expect(source().toLowerCase()).not.toContain("<style");
+    } finally {
+      element.remove();
+    }
   });
 });
