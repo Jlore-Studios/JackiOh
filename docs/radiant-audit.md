@@ -999,7 +999,7 @@ R8853000 and R8853001 amend the standard above: a Radiant effect aims at **2.5 t
 
 ### Left to the owner's numbers
 
-An owner's balance issue set these Radiant numbers by name, so they stand, inside the standard or not. The first six are past the cap, and `OWNER_NUMBERS` in the same file holds them.
+An owner's balance issue set these Radiant numbers by name, so they stand, inside the standard or not. The first seven are past the cap, and `OWNER_NUMBERS` in the same file holds them.
 
 | Id | Card | Issue | Base → Radiant | Against the standard |
 | --- | --- | --- | --- | --- |
@@ -1009,6 +1009,7 @@ An owner's balance issue set these Radiant numbers by name, so they stand, insid
 | meditative-092 | Unan | #7203 | Armor 1 → 4 | 4× |
 | vainglorious-044 | Catherine | #9131 | Mighty at Tribute 5 → 1 | 5× |
 | vainglorious-120 | Rivershop | #9131 | 20% more Credits → 100% more | 5× |
+| core-049 | Snom Bunny Mind Control | #9994 | a stolen Unit at 2/2 → 8/8 | 4× |
 | stinkyscape-129 | Jlockeed's Missile Pod | #4285 | its Attack → twice its Attack | 4×, as its Attack doubles too |
 | classicplus-016 | Conjure Rush Token+ | #3128 | one Rush Token with 2 or 3 keywords → three with 5 | 6× the keywords in all |
 | meditative-094 | Shrinking Felinor | #1828 | shrinks −3/−3 on both faces | 3.5× the Attack over its chain |
