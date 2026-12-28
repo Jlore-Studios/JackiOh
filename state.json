@@ -2308,12 +2308,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "queued_at": "2026-12-28T18:03:54Z",
-      "run_id": "52354151713",
+      "run_id": "pending:b0de4a19-1798486155",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1770,
-      "started_at": "2026-12-28T18:05:13Z",
+      "started_at": "2026-12-28T19:29:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47504,9 +47505,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T19:28:58Z",
+    "at": "2026-12-28T19:29:53Z",
     "url": "",
-    "what": "build #10019 on claude-7"
+    "what": "spot-check #10028 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T19:16:46Z",
@@ -73914,7 +73915,15 @@
         "n": 1770,
         "pr": 10028,
         "queued_at": "2026-12-28T19:28:46Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:b0de4a19-1798486155",
         "sha": "19cc8e45ccde2f46658c96a62eb61b531ba3f0a7",
+        "started_at": "2026-12-28T19:29:53Z",
         "status": "queued",
         "title": "Patch: Show Battlegrounds units as buffed or nerfed against their Battlegrounds stats",
         "tries": 0
