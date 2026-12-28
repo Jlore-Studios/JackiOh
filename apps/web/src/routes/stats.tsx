@@ -38,7 +38,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type Re
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
 import Username from "../auth/Username.tsx";
 import { CardDefsProvider } from "../cards/index.ts";
-import { chineseName, drawnInChinese, readerName, readerTerms } from "../cards/chinese.ts";
+import { readerName, readerNameOf, readerTerms } from "../cards/chinese.ts";
 import { CardFace } from "../cards/CardFace.tsx";
 import { FullArtShown, OwnCopy, fullArtSource } from "../cards/fullArt.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
@@ -187,7 +187,7 @@ function playerSearchLongEnough(term: string): boolean {
 
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */
 function shownName(id: string, name: string): string {
-  return drawnInChinese(false) ? chineseName(id, name, catalog()[id]) : name;
+  return readerNameOf(id, name, catalog()[id]);
 }
 
 /** Whether a card answers the search box: the server's name, the name as the reader reads it, or the id holds the text. */

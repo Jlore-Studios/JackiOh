@@ -36,6 +36,7 @@ fn face(radiant: bool) -> Script {
                 } else {
                     "Discover a damaging Spell you can play"
                 },
+                "radiant": radiant,
             })))]
         }),
     };

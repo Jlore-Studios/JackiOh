@@ -99,7 +99,7 @@ pub fn bg_record(state: &BgState, content: &BgContent, seat: usize) -> Option<Bg
 fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCardCount> {
     let mut found: BTreeMap<(BgStatKind, &str), (bool, BgSeen)> = BTreeMap::new();
     for (id, seen) in &own.seen {
-        // An id this build has no more is of a game an older one began.
+        // A token's, or one this build has no more, of a game an older one began.
         if let Some(kind) = kind_of(content, id) {
             found.insert((kind, id), (seen.played, *seen));
         }
@@ -129,11 +129,18 @@ fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCard
         .collect()
 }
 
+/// None for a token, which no shop sells of its own.
 fn kind_of(content: &BgContent, id: &str) -> Option<BgStatKind> {
     let known = [
-        (BgStatKind::Unit, content.units.contains_key(id)),
+        (
+            BgStatKind::Unit,
+            content.units.get(id).is_some_and(|unit| !unit.token),
+        ),
         (BgStatKind::Backrow, content.backrow.contains_key(id)),
-        (BgStatKind::Spell, content.spells.contains_key(id)),
+        (
+            BgStatKind::Spell,
+            content.spells.get(id).is_some_and(|spell| !spell.token),
+        ),
         (BgStatKind::Hero, content.heroes.contains_key(id)),
         (BgStatKind::Augment, content.augments.contains_key(id)),
     ];

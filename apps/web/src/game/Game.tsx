@@ -1239,10 +1239,12 @@ export default function Game({
               </p>
             ) : null}
             {/* `view` is newest for this notice: it changes no board position, and its actions use
-                the same held-back legal list as every other board control. */}
+                the same held-back legal list as every other board control. `answerable` is that
+                same caught-up check, so the answers render only once the board shows their view. */}
             <DrawOfferNotice
               view={view}
               legal={legal}
+              answerable={shown === view}
               animating={animating.get(animTestid.drawToast)}
               onAction={dispatch}
             />

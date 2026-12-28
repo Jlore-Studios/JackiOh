@@ -1122,6 +1122,9 @@ pub struct DiscoverFromCatalogArgs {
     /// R5239008 (FvH #113): how many options are past versions, keyed by place (`OFFER_OPTION_PREFIX`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub past_options: Option<i32>,
+    /// R9722000: the pick is given Radiant, so each option that is a card shows its Radiant face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
 }
 
 impl std::fmt::Debug for DiscoverFromCatalogArgs {
@@ -1136,6 +1139,7 @@ impl std::fmt::Debug for DiscoverFromCatalogArgs {
             .field("offer", &self.offer)
             .field("order", &self.order)
             .field("past_options", &self.past_options)
+            .field("radiant", &self.radiant)
             .finish()
     }
 }
@@ -1239,6 +1243,8 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
             .as_ref()
             .map(|card| card.def_id.clone())
             .or_else(|| ctx.def_id.clone());
+        // R9722000: set or absent, never `Some(false)`.
+        let radiant = args.radiant.filter(|radiant| *radiant);
         // R5239008: past versions make a place-keyed offer.
         if let Some(past) = args.past_options.filter(|past| *past > 0) {
             let count = args.count.unwrap_or(DISCOVER_OPTIONS).max(0) as usize;
@@ -1261,7 +1267,8 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
                         label: def.name.clone(),
                         selection: Selection::Mode { option },
                         cost: None,
-                        radiant: None,
+                        // R9722000: every place alike, so the mark tells no past version apart.
+                        radiant,
                     }
                 })
                 .collect();
@@ -1352,7 +1359,8 @@ pub fn discover_from_catalog(args: DiscoverFromCatalogArgs) -> Effect {
                     },
                     selection: Selection::Mode { option },
                     cost: None,
-                    radiant: None,
+                    // R9722000: a number names no card, so it has no face to show.
+                    radiant: radiant.filter(|_| !by_index),
                 }
             })
             .collect();
@@ -1385,6 +1393,9 @@ pub struct DiscoverResourceArgs {
     pub prompt: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: StepData,
+    /// R9722000: the pick is gained Radiant, so each option shows its Radiant face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
 }
 
 /// R5681001: Discover `count` (`DISCOVER_OPTIONS`) different Resources, each rolled as R1840002's on the
@@ -1408,7 +1419,10 @@ pub fn discover_resource(args: DiscoverResourceArgs) -> Effect {
             .iter()
             .map(|id| {
                 let name = crate::catalog::find_def(Some(&*ctx.state), id).map(|def| def.name.clone());
-                mode_option(id, name.as_deref().unwrap_or(id))
+                PromptOption {
+                    radiant: args.radiant.filter(|radiant| *radiant),
+                    ..mode_option(id, name.as_deref().unwrap_or(id))
+                }
             })
             .collect();
         let player = ctx.controller;

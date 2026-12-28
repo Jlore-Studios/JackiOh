@@ -11,6 +11,7 @@ use jackioh_engine::wire::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::combat::WarbandPerk;
 use crate::config::{BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
 /// BG4: the five tribes, all in every game.
@@ -165,6 +166,22 @@ pub struct BgFilter {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub cry: bool,
+    /// Says something `BgEffect::Vanilla` would take from it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub text: bool,
+    /// Stands on that lane, from 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub lane: Option<i32>,
+    /// The Unit on the lane to its right is of this tribe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub right: Option<BgTribe>,
+    /// Your shop shows a Unit of its tier or lower.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub in_shop: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -191,6 +208,14 @@ pub enum BgWho {
     Others,
     /// Every Unit in hand.
     Hand,
+    /// The first Unit the filter takes that fell in the combat just fought, while its player has it.
+    FirstFallen,
+    /// The first Unit from the left that is not Dormant.
+    Leftmost,
+    /// On the lane to the right of the Unit the player chose.
+    TargetRight,
+    /// On the lanes beside `FirstFallen`.
+    BesideFallen,
 }
 
 /// The cards an effect touches: `who` of them, less what `filter` refuses, all or `random` of what is left.
@@ -377,7 +402,8 @@ pub enum BgEffect {
         to: BgSelect,
         up: i32,
     },
-    /// Into the Unit whose rule this is: its stats and keywords, and its place is empty.
+    /// Into the Unit whose rule this is, or else the one the player chose: its stats and keywords, and its place
+    /// is empty.
     Fuse {
         to: BgSelect,
     },
@@ -411,6 +437,19 @@ pub enum BgEffect {
     /// No shop for so many rounds from the next.
     CloseShop {
         rounds: i32,
+    },
+    /// R9255002: its text goes, with the keywords and rules it prints; what it gained stays.
+    Vanilla {
+        to: BgSelect,
+    },
+    /// R9255004: into your shop, for the pick of 1 of up to `BG_FIND_OPTIONS` Units of its tier or lower that were
+    /// there.
+    Trade {
+        to: BgSelect,
+    },
+    /// Pick 1 of these spells, which is cast at once (R9255004).
+    CastOne {
+        cards: Vec<String>,
     },
 }
 
@@ -493,7 +532,7 @@ pub struct BgRule {
 }
 
 /// What a hero power or an augment changes for as long as you have it, read where the rule it bends is played.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -547,6 +586,28 @@ pub enum BgPassive {
         attack: i32,
         health: i32,
     },
+    /// R9255000: your warband has it.
+    Perk {
+        perk: WarbandPerk,
+    },
+    /// The perk `WarbandPerk::StartDamage` of `n`, and of `later` from that round.
+    StartDamage {
+        n: i32,
+        from: i32,
+        later: i32,
+    },
+    /// Your Starship starts a combat holding this Unit, X/X for your tavern's tier.
+    Starship {
+        card: String,
+    },
+    /// The leftmost Unit in your hand fights beneath the one on your lane 1.
+    Bunk,
+    /// R9255003: every Unit on your board and in your hand is of every tribe, or your leftmost one alone.
+    EveryTribe {
+        leftmost: bool,
+    },
+    /// R9255003: a Unit of one of the two tribes you field most of is of both.
+    SharedTribes,
 }
 
 /// A Unit's price falls by `less` for each other Unit of `tribe` you field, to 0 at least.
@@ -785,6 +846,10 @@ impl BgUnit {
 
     pub fn rules_of(&self, radiant: bool) -> &[BgRule] {
         face_rules(&self.rules, self.radiant_rules.as_deref(), radiant)
+    }
+
+    pub fn text_of(&self, radiant: bool) -> &str {
+        if radiant { &self.radiant_text } else { &self.text }
     }
 
     pub fn price(&self) -> i32 {

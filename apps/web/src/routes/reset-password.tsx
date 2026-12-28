@@ -17,7 +17,7 @@ import {
 } from "../auth/redirect.ts";
 import { resetTestid } from "../auth/testids.ts";
 import { confirmProblem, newPasswordProblem } from "../auth/validation.ts";
-import { t } from "../i18n/i18n.ts";
+import { t, together } from "../i18n/i18n.ts";
 import {
   AuthError,
   AUTH_NOTICES,
@@ -260,7 +260,8 @@ export default function ResetPasswordRoute(): ReactElement {
   }
 
   // A sentence with an address inside is one entry, split around it.
-  const [forBefore = "", forAfter = ""] = t("For {account}").split("{account}");
+  const [forWords = "", noEmail = ""] = recovery.email === null ? together("For {account}", "your account") : [t("For {account}")];
+  const [forBefore = "", forAfter = ""] = forWords.split("{account}");
   const [replacesBefore = "", replacesAfter = ""] = t("Saving signs this browser out of {address}.").split("{address}");
 
   return (
@@ -302,7 +303,7 @@ export default function ResetPasswordRoute(): ReactElement {
           <p className="auth-hint">
             {forBefore}
             <strong data-testid={resetTestid.email}>
-              {recovery.email === null ? t("your account") : <Address value={recovery.email} />}
+              {recovery.email === null ? noEmail : <Address value={recovery.email} />}
             </strong>
             {forAfter}
           </p>

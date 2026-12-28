@@ -13,7 +13,9 @@ fn killer_def(ctx: &EffectContext<'_>, killer_id: &str) -> Option<String> {
     let standing = find_instance(ctx.state, killer_id).map(|killer| killer.def_id.clone());
     standing.or_else(|| {
         ctx.events.iter().rev().find_map(|event| match event {
-            GameEvent::Destroyed { instance_id, def_id, .. } if instance_id == killer_id => Some(def_id.clone()),
+            GameEvent::Destroyed {
+                instance_id, def_id, ..
+            } if instance_id == killer_id => Some(def_id.clone()),
             _ => None,
         })
     })
@@ -21,11 +23,15 @@ fn killer_def(ctx: &EffectContext<'_>, killer_id: &str) -> Option<String> {
 
 fn on_a_kill() -> TriggerDef {
     TriggerDef::new("apex-committee", &[GameEventType::Destroyed], |ctx, event| {
-        let GameEvent::Destroyed { killer_id: Some(killer_id), .. } = event else {
+        let GameEvent::Destroyed {
+            killer_id: Some(killer_id),
+            ..
+        } = event
+        else {
             return Vec::new();
         };
         let ours = destroyer_of(ctx.state, event) == Some(ctx.controller)
-            && killer_def(ctx, killer_id).is_some_and(|def_id| is_beast(&def_id));
+            && killer_def(ctx, killer_id).is_some_and(|def_id| is_beast(ctx.state, killer_id, &def_id));
         if !ours {
             return Vec::new();
         }
@@ -34,7 +40,9 @@ fn on_a_kill() -> TriggerDef {
             .into_iter()
             .map(|unit| {
                 let target = json!({ "of": "instance", "instanceId": unit.id });
-                buff(json_as(json!({ "target": target, "attack": attack, "health": health })))
+                buff(json_as(
+                    json!({ "target": target, "attack": attack, "health": health }),
+                ))
             })
             .collect()
     })
@@ -66,7 +74,10 @@ mod tests {
         let (killer, prey) = (s.unit_at(P1, lane).id, s.unit_at(P2, 1).id);
         s.attack(killer.as_str(), prey.as_str());
         s.expect_in_zone(prey.as_str(), "graveyard");
-        units_of(&s, P1).iter().map(|unit| (unit.buffs.attack, unit.buffs.health)).collect()
+        units_of(&s, P1)
+            .iter()
+            .map(|unit| (unit.buffs.attack, unit.buffs.health))
+            .collect()
     }
 
     #[test]

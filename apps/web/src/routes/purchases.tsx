@@ -9,7 +9,7 @@ import { COSMETIC_PACK_FLOOR_RARITY, COSMETIC_PACK_SLOTS, PACK_FLOOR_RARITY } fr
 import { useEffect, useState, type ReactElement } from "react";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import {
   getCosmeticPacks,
   getPacks,
@@ -314,7 +314,8 @@ export default function PurchasesRoute(): ReactElement {
   useLocale();
   const [signedIn] = useState(() => readSession() !== null);
   // One sentence, the link where the locale puts it.
-  const [signInBefore = "", signInAfter = ""] = t("{signIn} to see the odds and your pity counters.").split("{signIn}");
+  const [signInSentence = "", signIn = ""] = together("{signIn} to see the odds and your pity counters.", "Sign in");
+  const [signInBefore = "", signInAfter = ""] = signInSentence.split("{signIn}");
   return (
     <div className="app-shell tavern privacy-screen purchases-screen" data-testid={purchasesTestid.screen}>
       <BackLink title={t("Purchases")} />
@@ -330,7 +331,7 @@ export default function PurchasesRoute(): ReactElement {
           <p data-testid={purchasesTestid.signIn}>
             {signInBefore}
             <a href={paths.login} onClick={followInApp(paths.login)}>
-              {t("Sign in")}
+              {signIn}
             </a>
             {signInAfter}
           </p>

@@ -6,13 +6,13 @@ import { CATALOG } from "@jackioh/cards";
 import type { BgCardView, BgTribe } from "@jackioh/run";
 import type { CardDef } from "@jackioh/shared";
 
-import { CHINESE_COMMA, readerName, readerTerms } from "../cards/chinese.ts";
+import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
-import { formatNumber, getLocale, isZhCn, t, type Locale } from "../i18n/i18n.ts";
+import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
-export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "eaten" | "tribes" | "worn" | "grown">>;
+export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "vanilla" | "eaten" | "tribes" | "worn" | "grown">>;
 
 /** The words of the tribe on a card, in the reader's language. */
 export function tribeWord(tribe: BgTribe): string {
@@ -54,7 +54,7 @@ function shopLines(card: BgFaceCard, def: CardDef): string[] {
     ...(damage === undefined || grown === undefined
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
-    ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(isZhCn() ? CHINESE_COMMA : ", ") })]),
+    ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
 }
 
@@ -99,6 +99,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
   if (drawn === undefined) return null;
   const def = withMeal(defOf(found, drawn, locale, shopLines(card, drawn)), card.eaten);
   const printed = card.radiant ? def.radiant : def.base;
+  const vanilla = card.vanilla === true;
   const live =
     found.kind === "unit" && card.attack !== undefined && card.health !== undefined
       ? {
@@ -106,9 +107,9 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
             attack: card.attack,
             health: card.health,
             maxHealth: card.health,
-            keywords: [...printed.keywords, ...(card.keywords ?? [])],
+            keywords: [...(vanilla ? [] : printed.keywords), ...(card.keywords ?? [])],
           },
-          inPlay: (card.dormant ?? 0) > 0 ? { dormant: { turns: card.dormant ?? 0 } } : {},
+          inPlay: { ...((card.dormant ?? 0) > 0 && { dormant: { turns: card.dormant ?? 0 } }), ...(vanilla && { vanilla }) },
         }
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
@@ -118,6 +119,8 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     ...face,
     defId: drawn.id,
     tier: found.entry.tier,
+    // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
+    glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla"),
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
 }

@@ -193,9 +193,9 @@
     "name": "Closed for Renovation",
     "tier": "prismatic",
     "category": "quest",
-    "text": "You have no shop next round and the round after. Then add 2 random Tier 6 Units to your hand.",
+    "text": "You have no shop next round and the round after. Then add 3 random Tier 6 Units to your hand.",
     "rounds": [6],
-    "rules": [{"on": "picked", "effects": [{"type": "closeShop", "rounds": 2}, {"type": "later", "rounds": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 6}}, "n": 2}]}]}]
+    "rules": [{"on": "picked", "effects": [{"type": "closeShop", "rounds": 2}, {"type": "later", "rounds": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 6}}, "n": 3}]}]}]
   },
   {
     "id": "bg-aug-main-character",
@@ -205,5 +205,122 @@
     "text": "While you are on a winning streak of 2 or more, your first 3 refreshes each shop cost 1 less gold and every Unit you buy has +2/+2.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "winningStreak", "from": 2, "refreshLess": 1, "refreshes": 3, "attack": 2, "health": 2}]
+  },
+  {
+    "id": "bg-aug-opening-gambit",
+    "name": "Opening Gambit",
+    "tier": "silver",
+    "category": "combat",
+    "text": "Your leftmost and rightmost Units have First Strike on their first attack each combat.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "perk", "perk": {"type": "firstStrikes"}}]
+  },
+  {
+    "id": "bg-aug-handyman",
+    "name": "Handyman",
+    "tier": "silver",
+    "category": "combat",
+    "text": "Start of combat: Summon a Wall of Bricks (0/5, Taunt, can't attack) in your first empty lane.",
+    "rounds": [3],
+    "passives": [{"type": "perk", "perk": {"type": "startSummon", "card": "felinorsvshumans-019-1"}}]
+  },
+  {
+    "id": "bg-aug-honorary-member",
+    "name": "Honorary Member",
+    "tier": "silver",
+    "category": "tribe",
+    "text": "Your leftmost Unit counts as every tribe.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "everyTribe", "leftmost": true}]
+  },
+  {
+    "id": "bg-aug-last-words",
+    "name": "Last Words",
+    "tier": "silver",
+    "category": "onDeath",
+    "text": "The first Unit on your board to die each combat gives the Units beside it +1/+1 for good.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "roundStart", "effects": [{"type": "buff", "to": {"who": "besideFallen"}, "attack": 1, "health": 1}]}]
+  },
+  {
+    "id": "bg-aug-right-of-way",
+    "name": "Right of Way",
+    "tier": "gold",
+    "category": "combat",
+    "text": "The first friendly Unit to attack each combat attacks again right away.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "perk", "perk": {"type": "attackAgain"}}]
+  },
+  {
+    "id": "bg-aug-anti-oneshot-policy",
+    "name": "Anti-oneshot Policy",
+    "tier": "gold",
+    "category": "combat",
+    "text": "In combat, your leftmost Unit has Divine Shield and Armor 2.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Divine Shield"}, {"kind": "Armor", "n": 2}]}]}]
+  },
+  {
+    "id": "bg-aug-dual-citizenship",
+    "name": "Dual Citizenship",
+    "tier": "gold",
+    "category": "tribe",
+    "text": "Your Units of your two most fielded tribes count as both.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "sharedTribes"}]
+  },
+  {
+    "id": "bg-aug-reset-the-snare",
+    "name": "Reset the Snare",
+    "tier": "gold",
+    "category": "backrow",
+    "text": "The first Trap that reveals each combat sets itself again once, for that combat.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "perk", "perk": {"type": "resetTrap"}}]
+  },
+  {
+    "id": "bg-aug-midlane-menace",
+    "name": "Midlane Menace",
+    "tier": "gold",
+    "category": "board",
+    "text": "In combat, your Unit in lane 3 has Cleave and +2/+2.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"lane": 3}}, "attack": 2, "health": 2, "keywords": [{"kind": "Cleave"}]}]}]
+  },
+  {
+    "id": "bg-aug-one-more-chance",
+    "name": "One More Chance",
+    "tier": "prismatic",
+    "category": "combat",
+    "text": "Once each combat, when your last Unit dies, resummon your first Unit that died, with its stats.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "perk", "perk": {"type": "summonAgain"}}]
+  },
+  {
+    "id": "bg-aug-unification-mandate",
+    "name": "Unification Mandate",
+    "tier": "prismatic",
+    "category": "tribe",
+    "text": "Every Unit on your board and in your hand counts as every tribe.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "everyTribe", "leftmost": false}]
+  },
+  {
+    "id": "bg-aug-bunk-bed",
+    "name": "Bunk Bed",
+    "tier": "prismatic",
+    "category": "board",
+    "text": "In combat, the leftmost Unit in your hand lies beneath your Unit in lane 1 and fights on when that one dies.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "bunk"}]
+  },
+  {
+    "id": "bg-aug-double-funeral",
+    "name": "Double Funeral",
+    "tier": "prismatic",
+    "category": "onDeath",
+    "text": "The first Death you trigger each combat triggers 2 more times, right after that attack.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "perk", "perk": {"type": "deathAgain", "times": 2}}]
   }
 ]

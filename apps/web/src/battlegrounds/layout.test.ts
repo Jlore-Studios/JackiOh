@@ -33,6 +33,17 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(sheet.slice(start, sheet.indexOf("}", start))).toContain("position: absolute;");
   });
 
+  it("#9255 a survivor's art fills its circle, and a warband of six takes a second line", () => {
+    const rule = (selector: string): string => {
+      const start = sheet.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThanOrEqual(0);
+      return sheet.slice(start, sheet.indexOf("}", start));
+    };
+    expect(rule(".bg-portrait > :is(.portrait-art, .cf-art)")).toContain("height: 100%;");
+    expect(rule(".bg-sum .bg-portrait")).toContain("overflow: hidden;");
+    expect(rule(".bg-placed__row")).toContain("flex-wrap: wrap;");
+  });
+
   it("#9527 the sideways phone's block comes last", () => {
     const at = sheet.indexOf(SIDEWAYS);
     expect(at, SIDEWAYS).toBeGreaterThanOrEqual(0);

@@ -22,7 +22,7 @@ import { Tabs } from "../tabs/index.ts";
 import type { BgStatKind } from "../wire/generated/BgStatKind.ts";
 import { augmentTierWord } from "./AugmentPick.tsx";
 import { powerPrice } from "./HeroPick.tsx";
-import { HeroPortrait } from "./Standings.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import YourStatistics from "./YourStatistics.tsx";
 import { bgContent, bgEntry } from "./content.ts";
 import { bgFace, tribeWord } from "./face.ts";

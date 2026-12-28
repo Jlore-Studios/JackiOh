@@ -19,6 +19,7 @@ use super::data::{
 };
 use super::fused::{FUSED_LINE, is_fused};
 use super::glitch::glitch_words;
+use super::language::Tongue;
 use super::tuning::fill_params_text;
 use super::words::Words;
 
@@ -31,10 +32,6 @@ const CHINESE_FUSED_PREFIX: &str = "融合";
 /// Glitch (issue #170, SPEC §7) wears corrupted words wherever a lookup answers for it (`glitch.rs`).
 pub fn is_glitch(def_id: &str) -> bool {
     def_id == GLITCH_DEF_ID
-}
-
-pub fn reader_has_table(words: Words) -> bool {
-    words.is_zh_cn()
 }
 
 pub fn type_word(type_: CardType) -> &'static str {
@@ -81,21 +78,37 @@ fn ingredient_entries(def: &CardDef) -> Option<Vec<(&'static ChineseRow, bool)>>
         .collect()
 }
 
-/// The Chinese name of a definition with no entry of its own: a past version's is its card's (R9534000), a
-/// fused one's the card it still is (R9157000), else a Fused token's word (R9157001: "Fused Felinor" is 融合
-/// and the tag's or type's own word). `None` for any other card.
-fn borrowed_name_of(def: &CardDef) -> Option<String> {
-    if let Some(kept) = entry_of(past_card_of(identity_of(&def.id))) {
-        return Some(kept.name.to_string());
+/// What a definition with no entry of its own is named for: the card a past version is of (R9534000) or a
+/// fused one still is (R9157000), else the tag or type a Fused token's cards share (R9157001). `None` for any
+/// other definition.
+pub(crate) enum BorrowedNaming<'d> {
+    Card(&'d str),
+    Tag(Tag),
+    Type(CardType),
+}
+
+pub(crate) fn borrowed_naming(def: &CardDef) -> Option<BorrowedNaming<'_>> {
+    let kept = past_card_of(identity_of(&def.id));
+    if entry_of(kept).is_some() {
+        return Some(BorrowedNaming::Card(kept));
     }
     if !is_fused(&def.id) {
         return None;
     }
     let of = def.name.strip_prefix(FUSED_NAME_PREFIX)?;
-    let word = match (of.parse::<Tag>(), of.parse::<CardType>()) {
-        (Ok(tag), _) => tag_word(tag),
-        (_, Ok(type_)) => type_word(type_),
-        _ => return None,
+    match (of.parse::<Tag>(), of.parse::<CardType>()) {
+        (Ok(tag), _) => Some(BorrowedNaming::Tag(tag)),
+        (_, Ok(type_)) => Some(BorrowedNaming::Type(type_)),
+        _ => None,
+    }
+}
+
+/// Its Chinese name: its card's, else 融合 and the shared tag's or type's word.
+fn borrowed_name_of(def: &CardDef) -> Option<String> {
+    let word = match borrowed_naming(def)? {
+        BorrowedNaming::Card(id) => return entry_of(id).map(|kept| kept.name.to_string()),
+        BorrowedNaming::Tag(tag) => tag_word(tag),
+        BorrowedNaming::Type(type_) => type_word(type_),
     };
     Some(format!("{CHINESE_FUSED_PREFIX}{word}"))
 }
@@ -141,10 +154,15 @@ pub fn chinese_keyword(keyword: &Keyword) -> String {
     }
 }
 
-/// R280, R1301: a preview label in Chinese: of the card's templates (its own or its ingredients'), filled as
-/// its face is, the one whose English fill is `label` gives its Chinese template, filled the same way; a
+pub(crate) fn chinese_previews(def_id: &str) -> &'static [(&'static str, &'static str)] {
+    entry_of(def_id).map_or(&[], |entry| entry.previews)
+}
+
+/// R280, R1301: a preview label in the text's words: of the card's templates (its own or its ingredients'), filled as
+/// its face is, the one whose English fill is `label` gives its own template, filled the same way; a
 /// label no template fills comes back as it is.
-pub fn chinese_preview_label(
+pub fn preview_label(
+    tongue: Tongue<'_>,
     def: &CardDef,
     radiant: bool,
     label: &str,
@@ -158,9 +176,9 @@ pub fn chinese_preview_label(
             .map(|ingredient| ingredient.def_id.as_str()),
     );
     for id in ids {
-        for (english, chinese) in entry_of(id).map_or(&[][..], |entry| entry.previews) {
+        for (english, own) in tongue.previews(id) {
             if fill(english) == label {
-                return fill(chinese);
+                return fill(own);
             }
         }
     }
@@ -170,15 +188,26 @@ pub fn chinese_preview_label(
 /// R711000: a keyword or glossary term in a tuning change's English ("Armor 2") as the reader reads it
 /// ("护甲2"); as given when the reader's language has no table.
 pub fn reader_keyword(words: Words, text: &str) -> String {
-    if !reader_has_table(words) {
-        return text.to_string();
-    }
+    let candidates: Vec<(&str, &str)> = match words.tongue(false) {
+        Tongue::English => return text.to_string(),
+        Tongue::Chinese => CHINESE_GLOSSARY
+            .iter()
+            .map(|(id, (label, _))| (*id, *label))
+            .filter(|(id, _)| find(CHINESE_KEYWORDS, id).is_none())
+            .chain(CHINESE_KEYWORDS.iter().map(|(id, word)| (*id, *word)))
+            .collect(),
+        Tongue::Other(own) => own
+            .terms
+            .glossary
+            .iter()
+            .filter(|(id, _)| !own.terms.keywords.contains_key(*id))
+            .chain(&own.terms.keywords)
+            .filter(|(_, word)| !word.is_empty())
+            .map(|(id, word)| (id.as_str(), word.as_str()))
+            .collect(),
+    };
+    let space = if words.language.is_some() { " " } else { "" };
     let mut best: Option<(&str, &str)> = None;
-    let candidates = CHINESE_GLOSSARY
-        .iter()
-        .map(|(id, (label, _))| (*id, *label))
-        .filter(|(id, _)| find(CHINESE_KEYWORDS, id).is_none())
-        .chain(CHINESE_KEYWORDS.iter().map(|(id, word)| (*id, *word)));
     for (id, word) in candidates {
         let named = text == id || text.strip_prefix(id).is_some_and(|rest| rest.starts_with(' '));
         if named && best.is_none_or(|(known, _)| id.chars().count() > known.chars().count()) {
@@ -186,13 +215,20 @@ pub fn reader_keyword(words: Words, text: &str) -> String {
         }
     }
     match best {
-        Some((id, word)) => format!("{word}{}", text[id.len()..].trim()),
+        Some((id, word)) => match text[id.len()..].trim() {
+            "" => word.to_string(),
+            rest => format!("{word}{space}{rest}"),
+        },
         None => text.to_string(),
     }
 }
 
-pub fn list_separator(words: Words) -> &'static str {
-    if words.is_zh_cn() { "；" } else { "; " }
+pub fn list_separator(words: Words<'_>) -> &str {
+    match words.tongue(false) {
+        Tongue::Chinese => "；",
+        Tongue::Other(own) => own.terms.separator.as_deref().unwrap_or("; "),
+        Tongue::English => "; ",
+    }
 }
 
 /// R1301: the Chinese name of the card `def_id` names: its entry's, or a past or fused card's
@@ -216,14 +252,9 @@ pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
     def.map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
-/// `english_name`, in Chinese where `chinese` (R1301, R711000), a past version's with its version (R9534000).
-pub fn shown_name(def_id: &str, def: Option<&CardDef>, chinese: bool) -> String {
-    let english = english_name(def_id, def);
-    let name = if chinese {
-        chinese_name(def_id, &english, def)
-    } else {
-        english
-    };
+/// `english_name` in `tongue`'s words (R1301, R711000), a past version's with its version (R9534000).
+pub fn shown_name(def_id: &str, def: Option<&CardDef>, tongue: Tongue<'_>) -> String {
+    let name = tongue.name(def_id, &english_name(def_id, def), def);
     match past_version_of(def_id).filter(|_| def.is_some()) {
         Some(version) => versioned_name(&name, version),
         None => name,
@@ -270,9 +301,12 @@ mod tests {
     fn r1301_a_preview_label_reads_as_its_templates_chinese() {
         jackioh_cards::register_all();
         let def = jackioh_cards::CATALOG.get("core-022").expect("core-022");
-        assert_eq!(chinese_preview_label(def, false, "remember it", None), "记住它");
         assert_eq!(
-            chinese_preview_label(def, false, "no such label", None),
+            preview_label(Tongue::Chinese, def, false, "remember it", None),
+            "记住它"
+        );
+        assert_eq!(
+            preview_label(Tongue::Chinese, def, false, "no such label", None),
             "no such label"
         );
     }

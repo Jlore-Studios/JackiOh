@@ -144,6 +144,10 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),
+        bot_asked: jackioh_server::api::http::create_rate_limiter(
+            jackioh_server::config::BOT_REQUESTS_PER_MINUTE,
+            API_RATE_WINDOW_MS as _,
+        ),
         bot_tally: jackioh_server::bot_api::conduct::HourTally::default(),
         bot_reports: jackioh_server::api::http::create_rate_limiter(
             jackioh_server::config::BOT_REPORTS_PER_HOUR,

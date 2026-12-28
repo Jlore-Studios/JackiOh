@@ -3,6 +3,7 @@
 // after a failure the same file is fetched from its own address instead: the build ships it both as a chunk and as JSON.
 
 import { fetchWithTimeout, readArriving } from "../net/fetchWithTimeout.ts";
+import { loadersByStem, type Loader } from "../patches/loaders.ts";
 
 /** How long such a fetch may hear nothing before it is given up, so that the next ask sends a new one. */
 export const REFETCH_SILENCE_MS = 8000;
@@ -24,4 +25,11 @@ export function importOrFetch<T>(imported: () => Promise<T>, address: () => stri
     if (!response.ok) throw new Error(`${String(response.status)} for ${url}`);
     return JSON.parse(new TextDecoder().decode(body)) as T;
   };
+}
+
+/** The files of a lazy glob by stem, each `importOrFetch`ed: `addresses` is the same glob's `?url`s, eager, by the same paths. */
+export function importsOrFetches(imports: Readonly<Record<string, Loader>>, addresses: Readonly<Record<string, string>>): Record<string, Loader> {
+  return loadersByStem(
+    Object.fromEntries(Object.entries(imports).map(([path, load]) => [path, importOrFetch(load, () => addresses[path] ?? "")])),
+  );
 }

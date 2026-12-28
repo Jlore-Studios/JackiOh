@@ -41,6 +41,14 @@ pub const DEATH_WARDEN: &str = "giga-death-warden";
 pub const PLAIN_TRAP: &str = "giga-plain-trap";
 /// (0) 1/1 Unit token (R5359001, R11).
 pub const UNIT_TOKEN: &str = "giga-unit-token";
+/// (0) 2/6 wide Unit (R5865215).
+pub const WIDE_UNIT: &str = "giga-wide";
+/// (0) 1/1 wide Unit with Reborn.
+pub const REBORN_WIDE: &str = "giga-wide-reborn";
+/// (0) 2/6 wide Unit with GIGA (R9762000).
+pub const SIDE_UNIT: &str = "giga-side";
+/// (0) 1/1 wide Unit with GIGA and Reborn (R9762001).
+pub const REBORN_SIDE: &str = "giga-side-reborn";
 /// `DEATH_WARDEN`'s Death damage to the enemy hero, were it run.
 pub const WARDEN_DEATH_HIT: i32 = 1;
 
@@ -88,6 +96,17 @@ fn tribute_1() -> Script {
     }
 }
 
+/// R5865215: it stands in three unit zones.
+fn wide() -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            stands_wide: Some(true),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    }
+}
+
 pub fn scripts() -> IndexMap<String, CardScripts> {
     let entries: Vec<(&str, Script)> = vec![
         (
@@ -129,6 +148,10 @@ pub fn scripts() -> IndexMap<String, CardScripts> {
         (TRIBUTE_GIGA, tribute_1()),
         (TRIBUTE_PLAIN, tribute_1()),
         (TRIBUTE_STACKER, tribute_1()),
+        (WIDE_UNIT, wide()),
+        (REBORN_WIDE, wide()),
+        (SIDE_UNIT, wide()),
+        (REBORN_SIDE, wide()),
         (
             DEATH_WARDEN,
             Script {
@@ -262,6 +285,31 @@ pub fn defs() -> Vec<CardDef> {
             "Unit",
             Some((3, 3)),
             json!([{ "kind": "Stack" }]),
+            json!(0),
+        ),
+        card(35477, WIDE_UNIT, "Unit", Some((2, 6)), json!([]), json!(0)),
+        card(
+            35478,
+            REBORN_WIDE,
+            "Unit",
+            Some((1, 1)),
+            json!([{ "kind": "Reborn" }]),
+            json!(0),
+        ),
+        card(
+            35479,
+            SIDE_UNIT,
+            "Unit",
+            Some((2, 6)),
+            json!([{ "kind": "GIGA" }]),
+            json!(0),
+        ),
+        card(
+            35480,
+            REBORN_SIDE,
+            "Unit",
+            Some((1, 1)),
+            json!([{ "kind": "GIGA" }, { "kind": "Reborn" }]),
             json!(0),
         ),
         CardDef {
