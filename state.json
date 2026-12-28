@@ -46042,6 +46042,7 @@
       "queued_at": "2026-12-28T16:32:05Z",
       "run_id": "52338120593",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1765,
       "started_at": "2026-12-28T16:34:42Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72456,9 +72457,33 @@
         "title": "Patch: the Battlegrounds simulation says which comps are broken, not only which cards",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "b104741f71598432cf9f87361358ce1ed290bb8e",
+        "issue": 9942,
+        "merged_at": "2026-12-28T17:45:47Z",
+        "n": 1765,
+        "pr": 9998,
+        "queued_at": "2026-12-28T17:45:47Z",
+        "sha": "6e1f0f3292cf54a9290c5cd2075e02dc01d8a3af",
+        "status": "queued",
+        "title": "Patch: every Battlegrounds Unit of the same name fuses into a Radiant copy, and Duplicating Felinors is Tier 2",
+        "tries": 0
       }
     ],
-    "count": 1764
+    "count": 1765
   },
   "statistics": {
     "at": "2026-12-28T17:45:31Z"
