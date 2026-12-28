@@ -41741,6 +41741,8 @@
       }
     },
     "9872": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T09:13:28Z",
@@ -41754,8 +41756,11 @@
         "trail": "- Bash: {\"command\": \"cat > /tmp/edit9849.py <<'E'\\np='crates/engine/src/draw.rs'\\ns=open(p).read()\\na=s.index(\\\"/// R8190005: a Warhero Token reaching a hand undrawn\\\")\\nb=s.index(\\\"/// R3558000: `add_to_han\u2026\n- said: That's correct, but nine lines longer than the duplication it replaces. With the drawn-card guard in the caller, plain `if`s can replace the closures.\n- Bash: {\"command\": \"cat > /tmp/edit9849b.py <<'E'\\np='crates/engine/src/draw.rs'\\ns=open(p).read()\\na=s.index(\\\"/// R8190000: a card `is_common` names\\\")\\nb=s.index(\\\"/// R3558000: `add_to_hand` at a named \u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards --lib -- r8190005 r8566018 > /tmp/cards9849.log 2>&1; echo \\\"exit $?\\\" >> /tmp/cards9849.log; tail -20 /tmp/cards9849.log\", \"description\": \"Run the two ruling\u2026\n- Bash: {\"command\": \"export CARGO_TARGET_DIR=/tmp/t9849; (cargo clippy -p jackioh-engine --all-targets -- -D warnings; echo \\\"clippy exit $?\\\"; cargo test -p jackioh-engine --features testkit --test 'rules*'\u2026\n- said: The helper is in its final shape, and the card tests, engine rules tests and clippy are building in parallel. I'll report once they finish.\n- Bash: {\"command\": \"grep -E \\\"exit|test result|FAILED|^error|^warning\\\" /tmp/engine9849.log; tail -3 /tmp/cards9849.log\\nexport CARGO_TARGET_DIR=/tmp/t9849; (cargo run -p jackioh-tools -- comments check; ec\u2026\n- Bash: {\"command\": \"grep -E \\\"exit|test result|FAILED|^error|^warning\\\" /tmp/engine9849.log; tail -3 /tmp/cards9849.log; df -h /tmp | tail -1; echo '- engine clippy + rules tests finished (see /tmp/engine98\u2026\n- said: Rules tests pass (5,900), but clippy failed.\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/engine9849.log | grep -n -A25 \\\"^error\\\" | head -70\", \"description\": \"Show the clippy error\"}\n- said: The error is in `view_for.rs`, which I didn't touch. I'll check that against the base commit, and lint my change the way CI does.\n- Bash: {\"command\": \"grep -rn \\\"chooser_options\\\" crates --include=*.rs | head\\nmkdir -p /tmp/base9849 && git archive HEAD | tar -x -C /tmp/base9849\\n(cd /tmp/base9849 && CARGO_TARGET_DIR=/tmp/tb9849 timeout\u2026\n- Bash: {\"command\": \"CARGO_TARGET_DIR=/tmp/tc9849 cargo clippy --workspace --all-targets -- -D warnings > /tmp/clippyws9849.log 2>&1; echo \\\"clippy workspace exit $?\\\"; tail -5 /tmp/clippyws9849.log\", \"descr\u2026\n- said: The same failure shows on the untouched base, so this change didn't cause it: the function's only caller is in the testkit, which a bare `-p jackioh-engine` build leaves out. I'll leave it alone and report it. The workspace lint, card tests and tool checks are still running.\n- Bash: {\"command\": \"tail -14 /tmp/cards9849.log; tail -4 /tmp/tools9849.log; tail -3 /tmp/clippyws9849.log; echo '- card tests done; bare engine clippy fails on base too (chooser_options, view_for.rs), not \u2026\n- said: All 11 card tests pass. The workspace lint and the comment and ruling checks are still compiling.\n- Bash: {\"command\": \"tail -8 /tmp/tools9849.log; for i in $(seq 1 540); do pgrep -f \\\"tc9849|clippy-driver\\\" >/dev/null || break; sleep 1; done; tail -4 /tmp/clippyws9849.log\", \"description\": \"Show the check\u2026\n- Bash: {\"command\": \"rm -rf /tmp/t9849 /tmp/tb9849 /tmp/tc9849 /tmp/base9849 /tmp/edit9849*.py; cargo fmt --check && echo fmt ok; git status --porcelain; git diff --stat; echo '- all green; done, nothing lef\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hand's two rare swaps share one helper\"} --> `crates/engine/src/draw.rs` now has one helper, `swap_for_rare`, that does what both rare swaps repeated: it checks that the catalog has the rare card, builds the roll's key, rolls, swaps the id and calls\u2026"
       },
       "issue": 9849,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T10:36:41Z",
         "from_run": "52263797332",
         "gates": [
           {
@@ -41887,7 +41892,11 @@
         "source": "build",
         "until": "2026-12-28T11:05:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-28T10:35:26Z",
+      "run_id": "pending:47956232-1798454171",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18041583003,
@@ -41905,6 +41914,9 @@
         "provider": "claude-6",
         "run": "52263797332"
       },
+      "started_at": "2026-12-28T10:36:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41918,9 +41930,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T10:29:58Z",
+    "at": "2026-12-28T10:36:41Z",
     "url": "",
-    "what": "review #9871 on claude-4"
+    "what": "review #9872 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T10:14:09Z",
