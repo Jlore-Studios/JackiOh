@@ -40158,9 +40158,11 @@
     "9844": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T07:31:32Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T08:17:04Z",
         "family": "muse",
@@ -40170,6 +40172,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the whole-second readouts repaint once a second, not four times\"} -->\n- ## What changed\n- The four whole-second readouts now repaint at the 1s slow cadence, mirroring the match clock outside its fast window:\n- - `apps/web/src/battlegrounds/config.ts`: `CLOCK_TICK_MS` 250 \u2192 `1_000`\n- - `apps/web/src/together/config.ts`: `WATCH_CLOCK_TICK_MS` 250 \u2192 `1_000`\n- - `apps/web/src/puzzles/config.ts`: `RUSH_TICK_MS` 250 \u2192 `1_000` (also paces the `Countdown` in `BattleScreen.tsx`, a second whole-second reader of the same constant)\n- - `apps/web/src/emotes/config.ts`: `EMOTE_MENU_TICK_MS` 250 \u2192 `1_000`\n- No math changed anywhere: digits, thresholds, and cooldowns are untouched, so the text at any given moment is identical.\n- Tests: new [ShopClock.test.tsx](/home/runner/work/_temp/work/item-9824/apps/web/src/battlegrounds/ShopClock.test.tsx) (pace, digits, urgent flip, null deadline) and [RushClock.test.tsx](/home/runner/work/_temp/work/item-9824/apps/web/src/puzzles/RushClock.test.tsx) (pace, digits with non-zero skew,\u2026\n- ## How tested\n- - New/changed files: `ShopClock` 4 passed, `RushClock` 3 passed, `WatchClock` 7 passed, `emotes/ui` 39 passed.\n- - Regression: full `src/emotes`, `src/sideline`, `src/together` plus `Clock.tick`, `hidden-tab-ticks`, `MenuShell` \u2014 33 files, 607 tests passed; full `src/battlegrounds`, `src/puzzles` \u2014 26 files, 382 passed (includes `SidelineStrip`, which also reads `EMOTE_MENU_TICK_MS` and needed no change).\n- - `tsc` typecheck clean; `eslint` on all four directories clean.\n- - Before/after measurement (my own run): with the constants flipped back to 250, all four count tests fail with exactly 40 commits in 10s; at 1000 they pass with exactly 10. Digits and urgent/un-grey assertions hold at both cadences, and the worst observed lag of a flip past its threshold is one ti\u2026\n- ## Decisions the task left open\n- - Followed the plan throughout with no departures: literal `1_000` per file (no shared import, so these never track the match clock's pace); no fast tick in urgent windows (plain attributes, and 1s meets the acceptance bar); no split of `RUSH_TICK_MS` for `BattleScreen`'s `Countdown`; `SEQUENCE_TIC\u2026\n- - One of my own: `WatchClock.test.tsx` narrows `watchClockOf`'s nullable return with a `readingOf` helper that throws, instead of a non-null assertion, to stay lint-safe.\n- - No ruling, spec edit, or `spec/pending` file: R6516000 and R3205000 still govern, and the periods stay in named constants.\n- - Environment note, not a code decision: `pnpm --dir apps/web typecheck` runs out of heap with this box's default Node limit (fatal OOM at ~2GB despite free RAM); it passes clean with `NODE_OPTIONS=--max-old-space-size=8192`. Worth a look if CI's typecheck step is memory-tight, but not this change'\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9824 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9824/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9824,
       "kind": "review",
       "live": "reviewing",
