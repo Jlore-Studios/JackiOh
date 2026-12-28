@@ -129,17 +129,20 @@ mod tests {
         }
 
         #[test]
-        fn r1000_a_rock_costs_10_yuan_and_an_ai_card_prices_as_a_common() {
+        fn r1000_r9997000_a_rock_costs_10_yuan_and_an_ai_card_prices_by_its_printed_rarity() {
             let s = opened("market-prices", false, &[]);
             assert_eq!(cost_of(&s, &format!("mode:{ROCK}")), Some(10));
             let ai = stall(&s)[5].clone();
             let def = crate::card_def(&ai);
-            let price = 10 * query_cost(&def) + 5;
-            assert_eq!(
-                subsystems::yuan_price(&def, false),
-                price,
-                "{ai} prints no rarity: Common"
-            );
+            let rank = match def.printed_rarity.expect("R9997000: every token prints a rarity") {
+                PrintedRarity::Common => 1,
+                PrintedRarity::Rare => 2,
+                PrintedRarity::Epic => 3,
+                PrintedRarity::Legendary => 4,
+                PrintedRarity::Mythic => 5,
+            };
+            let price = 10 * query_cost(&def) + 5 * rank;
+            assert_eq!(subsystems::yuan_price(&def, false), price, "{ai}");
             if price <= YUAN {
                 assert_eq!(cost_of(&s, &format!("mode:{ai}")), Some(price));
             }
@@ -314,8 +317,9 @@ mod tests {
 
         #[test]
         fn r113_each_buy_adds_its_card_at_its_printed_cost_and_reopens_the_prompt() {
-            let mut s = opened("market-buys", false, &[]);
-            for budget in [YUAN - 10, YUAN - 20] {
+            // The Radiant face's 55 yuan, so two Rocks leave enough for another lot on any stall.
+            let mut s = opened("market-buys", true, &[]);
+            for budget in [RADIANT_YUAN - 10, RADIANT_YUAN - 20] {
                 s.answer(json!([format!("mode:{ROCK}")]));
                 assert_eq!(pending(&s).kind, PromptKind::Market, "the prompt reopens");
                 assert_eq!(pending(&s).budget, Some(budget));
