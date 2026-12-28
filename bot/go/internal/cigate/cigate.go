@@ -17,9 +17,9 @@
 // target, each rung may always start one run of more than `SmallJobs` when none of its own goes, so
 // the pull requests that feed the merge queue never stop. A run of `SmallJobs` or fewer never waits,
 // and a small run goes past a large one that does not fit. Last of all come the scans (`Scans`, #9282:
-// CodeQL, the mutants, the dependency audit, the shadow-ban sweep), which no pull request needs: one
-// starts, whatever its size, only when no run above it is left waiting and all of it fits, or once it has
-// waited `MaxWaitScan`.
+// CodeQL, the mutants, the dependency audit, the shadow-ban sweep, Battlegrounds' daily games), which no
+// pull request needs: one starts, whatever its size, only when no run above it is left waiting and all of
+// it fits, or once it has waited `MaxWaitScan`.
 //
 // A run that has waited `MaxWaitRelease` or `MaxWaitPull` goes first of its rung, and one that does
 // not fit then holds its rung's later runs back until it does, so a large run never starves behind
@@ -79,6 +79,7 @@ var Gated = map[string][]string{
 	Workflow: {"pull_request", "push"},
 	Super:    {"pull_request", "workflow_dispatch"},
 
+	"battlegrounds.yml":    {"schedule"},
 	"codeql.yml":           {"schedule"},
 	"dependency-audit.yml": {"schedule"},
 	"mutants.yml":          {"schedule", "pull_request"},
@@ -88,7 +89,7 @@ var Gated = map[string][]string{
 // Scans is the gated workflows whose runs go last (#9282): tests of `main` no pull request waits for.
 // Each has a `gate` job whose name carries how many runners the run takes at once. Once going they
 // are counted with the other workflows' (`Others`), by the jobs they hold.
-var Scans = []string{"codeql.yml", "dependency-audit.yml", "mutants.yml", "sweep.yml"}
+var Scans = []string{"battlegrounds.yml", "codeql.yml", "dependency-audit.yml", "mutants.yml", "sweep.yml"}
 
 // Runners is GitHub's hosted runners the organization may hold at once, every repository's jobs
 // together (the Team plan's 60 since 2026-11-11, #3740; `dashboard.HostedRunners` reads it).
