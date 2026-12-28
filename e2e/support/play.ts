@@ -5,16 +5,17 @@ import { timeouts } from "./config.ts";
 import { PLAY_DETAIL, PLAY_DETAIL_GO, PLAY_QUEUE_PANEL, playModeId, ts, type QueueMode } from "./testids.ts";
 
 /**
- * R9987000: does what the hub's card `testid` does. A window with room for the details picks the card and presses their
- * button; one without (its cards say they open a dialog) presses the card, whose own dialog opens. A card that is a link
- * opens its details there first, whose button the caller presses (`followPlayCard`).
+ * R9987000: does what the hub's card `testid` does. A window with room for the details picks the card, unless it is the
+ * one picked already, and presses their button; one without (its cards say they open a dialog) presses the card, whose
+ * own dialog opens.
  */
 export function openPlayCard(testid: string): void {
   cy.get(ts(testid), { timeout: timeouts.view })
     .should("not.be.disabled")
-    .click()
     .then(($card) => {
-      if ($card.attr("aria-haspopup") === undefined) cy.get(ts(PLAY_DETAIL_GO)).click();
+      const opensAtOnce = $card.attr("aria-haspopup") !== undefined || $card.attr("aria-current") === "true";
+      cy.get(ts(testid)).click();
+      if (!opensAtOnce) cy.get(ts(PLAY_DETAIL_GO)).click();
     });
 }
 

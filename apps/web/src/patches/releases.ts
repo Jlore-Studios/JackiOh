@@ -160,7 +160,10 @@ export const RELEASES: readonly Release[] = [
     named: true,
     summary:
       "The Mana and Value Rebalance, shipped in v0.10.0: turns go up to 5 mana crystals, from 4, and about 200 cards of every set are repriced around it. Then the Vainglorious+ set, 22 cards and 8 tokens, joined the line.",
-    technical: ["An X of up to five values is picked from cards; the stepper is for six or more."],
+    technical: [
+      "An X of up to five values is picked from cards; the stepper is for six or more.",
+      "The menus are easier to read: larger words on light buttons, a Play screen that shows each mode when you pick it, and the time left on what resets.",
+    ],
   },
 ];
 
