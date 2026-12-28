@@ -99,19 +99,20 @@ function writeJson(path: string, value: unknown): void {
 
 // expectations
 
-const CATALOG = readJson(CATALOG_PATH) as Record<string, { type?: unknown; set?: unknown }>;
+const CATALOG = readJson(CATALOG_PATH) as Record<string, { type?: unknown; set?: unknown; lookOf?: unknown }>;
 
-/** R1420: a card of a set that has not shipped renders no file until its set ships. */
+/** R1420: a card of a set that has not shipped renders no file until its set ships. R9967002: but for the mode's own. */
 function voicedNow(key: string): boolean {
   const set = CATALOG[splitKey(key).defId]?.set;
-  return typeof set !== "string" || setShips(set as SetName);
+  return typeof set !== "string" || set === "Battlegrounds" || setShips(set as SetName);
 }
 
 /**
  * SPEC §10.11's lines: a play, an attack (R1448) and a death line per Unit (tokens included), one cast
- * line per everything else, of the sets that have shipped (R1420).
+ * line per everything else, of the sets that have shipped (R1420). A rewrite speaks its original's (R9249053).
  */
 const REQUIRED_KEYS: readonly string[] = Object.entries(CATALOG)
+  .filter(([, card]) => card.lookOf === undefined)
   .flatMap(([id, card]) =>
     card.type === "Unit" ? [`${id}-play`, `${id}-attack`, `${id}-death`] : [`${id}-cast`],
   )

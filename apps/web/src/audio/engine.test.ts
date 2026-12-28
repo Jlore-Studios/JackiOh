@@ -2251,6 +2251,20 @@ describe("R9521000 the background sweep fetches what the game may need, not the 
     ]);
   });
 
+  it("R9967003 while a mode says no unseen card may come, only the shown cards' lines are fetched", async () => {
+    const r = rig({ engine: { manifest: UNSEEN_MANIFEST } });
+    unlocked(r);
+    r.engine.showCards({ shown: ["core-001"], next: [], sets: ["Meditative"], unseen: false });
+    await sweep(r);
+    await drain(r);
+    expect(requested(r)).toEqual(linesOf("core-001").filter((key) => Object.hasOwn(UNSEEN_MANIFEST.files, key)));
+
+    r.engine.showCards({ shown: [], next: [], sets: [] });
+    await sweep(r);
+    await drain(r);
+    expect(requested(r)).toContain("meditative-001-cast");
+  });
+
   it("R9521000 an unseen card's line is not held: playing it asks fetchBytes again and voices the file", async () => {
     const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
     unlocked(r);

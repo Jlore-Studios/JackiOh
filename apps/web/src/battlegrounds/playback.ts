@@ -63,12 +63,30 @@ export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "
   return steps;
 }
 
+/** The blows that ended a fight played here, told by the event itself: one looks like any other. */
+const endings = new WeakSet<GameEvent>();
+
+/** Whether `event` is the last attack of its fight. */
+export const endsFight = (event: GameEvent): boolean => endings.has(event);
+
+function markEnding(views: readonly PlayerView[]): void {
+  for (let at = views.length - 1; at > 0; at -= 1) {
+    const fresh = newEventsSince(views[at - 1]?.events ?? [], views[at]?.events ?? []);
+    const blow = fresh.findLast((event) => event.type === "attackDeclared");
+    if (blow === undefined) continue;
+    endings.add(blow);
+    return;
+  }
+}
+
 export function playbackOf({ input, side, result, unplayed }: BgFightView): Playback {
   if (unplayed === true) return { kind: "unplayed" };
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
-    return { kind: "steps", views: stepsOf(answer.replay) };
+    const views = stepsOf(answer.replay);
+    markEnding(views);
+    return { kind: "steps", views };
   } catch {
     return { kind: "mismatch" };
   }
