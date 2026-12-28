@@ -3243,13 +3243,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "93bfe71578c2a4d4d26e673f3703491a62140b50",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "52372365642",
+            "tier": "medium"
+          }
+        ],
+        "sha": "49222e961891df08bf86e95b50a603f46cf18c61",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10055": {
