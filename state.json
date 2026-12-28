@@ -42257,11 +42257,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T11:55:56Z",
+        "at": "2026-12-28T12:35:30Z",
         "difficulty": "hard",
         "provider": "claude-8",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #9881, a hard change"
+        "why": "Line 2, the AI: the change is a test and a ruling sentence about Hard's whole-turn decisions, checked on a temporary crates/ai/src/config.rs listing; already rated hard, which may not be lowered"
       },
       "failures": 0,
       "forced": false,
