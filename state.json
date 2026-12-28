@@ -41850,20 +41850,18 @@
     "what": "build #9889 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-28T11:14:01Z",
+    "at": "2026-12-28T11:32:04Z",
     "notes": [
-      "#9861: approved and green, so its strikes are cleared",
-      "delivered review #9869 on claude-1 (run 52281657445): reviewed",
-      "delivered review #9879 on muse-2 (run 52279775224): approved",
-      "delivered revise #9843 on claude-7 (run 52270664357): built",
-      "started review #9843 on claude-7 (run 52284262734)",
-      "started revise #9869 on claude-1 (run 52284397551)",
-      "started review #9879 on claude-6 (run 52284555502)",
-      "started review #9873 on claude-3 (run 52284683081)",
-      "started suggest on muse-2 (run 52284815803)",
+      "delivered review #9873 on claude-3 (run 52284683081): reviewed",
+      "delivered review #9879 on claude-6 (run 52284555502): reviewed",
+      "delivered suggest on muse-1 (run 52281878561): suggested",
+      "started revise #9879 on claude-6 (run 52286648605)",
+      "started build #9889 on muse-1 (run 52286760264)",
       "nothing more to start: nothing is queued",
-      "pruned 3 plan file(s) older than 7 days",
-      "runner gate: started 1 of 1 waiting run(s) (run 52282728483 on bot/issue-9864, 23 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "pruned 1 plan file(s) older than 7 days",
+      "#9889: typed it Task",
+      "#9887: typed it Task",
+      "#9886: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42579,7 +42577,7 @@
     "52286648605": "2026-12-28T11:35:45Z",
     "52286760264": "2026-12-28T11:36:27Z"
   },
-  "loop_tick": "2026-12-28T11:14:01Z",
+  "loop_tick": "2026-12-28T11:32:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
