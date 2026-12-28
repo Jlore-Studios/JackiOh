@@ -68356,6 +68356,10 @@
       "9893": {
         "at": "2026-12-28T11:47:22Z",
         "why": "Confirmed both rematch routes hand-roll 409 with code daily (rematch.rs:436-444,562-570) while no ApiErrorCode variant spells it (http.rs:42-79) and siblings use typed codes, and the shared envelope serializes the identical shape (http.rs:193-201)."
+      },
+      "9894": {
+        "at": "2026-12-28T11:47:27Z",
+        "why": "Confirmed joining with ranked:false while the bot API is off answers 400 (queue.rs:1831-1832) though the codebase answers state-based refusals with 503 Unavailable (auth.rs:127,191); the plan must also update R7862003's (400 while it is not) parenthetical."
       }
     },
     "auto_approved": [
