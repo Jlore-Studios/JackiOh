@@ -43506,6 +43506,8 @@
       }
     },
     "9923": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T13:21:40Z",
@@ -43519,8 +43521,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cat apps/edge/src/activity.ts; cat apps/edge/src/index.ts; cat apps/edge/src/container.fake.ts\"}\n- Bash: {\"command\": \"cat apps/edge/src/activity.test.ts; cat apps/edge/README.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9919/.bot-notes.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9919/apps/edge/src/activity.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9919/apps/edge/src/index.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9919/apps/edge/src/container.fake.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9919/apps/edge/src/activity.test.ts\"}\n- Grep: {\"pattern\": \"activity|renew|refresh|idle|R6005000\", \"path\": \"/home/runner/work/_temp/work/item-9919/apps/edge/README.md\", \"output_mode\": \"content\", \"-i\": true}\n- Bash: {\"command\": \"f=$(ls -d node_modules/.pnpm/@cloudflare+containers*/node_modules/@cloudflare/containers | head -1); echo $f; grep -n \\\"renewActivityTimeout\\\\|sleepAfterMs\\\\|blockConcurrencyWhile\\\\|isAc\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, 'w').write(s.replace(old, new))\\n\\na =\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/edge/src/activity.test.ts'\\ns=open(p).read()\\ns=s.replace(''' containerEnd: FakeSocket;\\n refresh''',''' /** The container's own side: what it sends is a frame\u2026\n- said: The change is in and the edge tests, typecheck and lint pass. Now I'll check that the new tests fail on the old code.\n- Bash: {\"command\": \"d=$(mktemp -d); cp apps/edge/src/index.ts apps/edge/src/activity.ts $d/\\ngit show HEAD:apps/edge/src/index.ts > apps/edge/src/index.ts\\npnpm exec vitest run --project edge 2>&1 | grep -E\u2026\n- Bash: {\"command\": \"cargo run -q --release -p jackioh-tools -- comments check 2>&1 | tail -15\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #9909 from the after-merge spot-check\"} --> The finding holds. A background stale-stats `refresh` still reset the container's idle timer, so each one kept an idle server up for another `SLEEP_AFTER`. A refresh now leaves the deadline where \u2026"
       },
       "issue": 9919,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T13:45:23Z",
         "from_run": "52303802674",
         "gates": [
           {
@@ -43639,7 +43644,14 @@
         "source": "build",
         "until": "2026-12-28T14:14:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T13:44:18Z",
+      "run_id": "pending:ab113961-1798465495",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T13:45:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43653,9 +43665,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T13:40:37Z",
+    "at": "2026-12-28T13:45:23Z",
     "url": "",
-    "what": "review #9922 on claude-4"
+    "what": "review #9923 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T13:34:22Z",
