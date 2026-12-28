@@ -2,13 +2,16 @@
 //! than `reduce` does. A Hard deal is searched here to the end, move by move, and only the line it settles on is
 //! played on the engine, which judges it as it does a player's. `lab/tests.rs` holds the two to each other.
 
+mod board;
 mod deal;
 mod kit;
+mod moves;
 #[cfg(test)]
 mod read;
 mod search;
 mod step;
 mod table;
+mod theme;
 
 pub(super) use deal::Dealer;
 pub use deal::LabAnswer;
@@ -29,3 +32,6 @@ pub(super) fn answer_of(
     let state = build_puzzle_game(position, goal.stop(PuzzlePolicy::V1)).ok()?;
     deal::answer(&kit, read::read(&kit, &state, position.active)?, goal, most)
 }
+
+#[cfg(test)]
+mod measure;

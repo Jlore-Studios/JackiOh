@@ -504,7 +504,7 @@ pub const MEDIUM_HAND_CARDS: usize = 3;
 /// R8365000: the Extreme profile's name, in a seed and on the command line.
 pub const EXTREME_TIER_WORD: &str = "extreme";
 /// R9689000: the lab's cards, whose texts it plays; a card here needs its text in `puzzle/lab/kit.rs`.
-pub const PUZZLE_LAB_CARDS: [&str; 36] = [
+pub const PUZZLE_LAB_CARDS: [&str; 57] = [
     // Vanilla Units.
     "puzzlebox-001",
     "puzzlebox-002",
@@ -513,6 +513,15 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "traininggrounds-006",
     "traininggrounds-007",
     "traininggrounds-043",
+    // Vanilla GIGA Units, then ones that fly.
+    "felinorsvshumans-089",
+    "infiniteassault-210",
+    "stinkyscape-068",
+    "stinkyscapeplus-115",
+    "stinkyscapeplus-116",
+    // Units with a Cry, held alone.
+    "classic-071",
+    "puzzlebox-012",
     // Units with a Death.
     "puzzlebox-005",
     "puzzlebox-006",
@@ -528,6 +537,9 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "felinorsvshumans-120",
     "felinorsvshumans-140",
     "traininggrounds-032",
+    "puzzlebox-035",
+    // Coda Aeterna, which the Win goal alone deals.
+    "stinkyscapeplusplus-039",
     // Fuse Box.
     "puzzlebox-009",
     // Field Spells.
@@ -537,6 +549,11 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "core-014",
     "traininggrounds-031",
     "traininggrounds-035",
+    "puzzlebox-027",
+    "puzzlebox-030",
+    "puzzlebox-031",
+    "puzzlebox-032",
+    "puzzlebox-033",
     // Spells.
     "puzzlebox-004",
     "puzzlebox-020",
@@ -546,6 +563,14 @@ pub const PUZZLE_LAB_CARDS: [&str; 36] = [
     "core-016",
     "core-036",
     "core-044",
+    "puzzlebox-028",
+    "puzzlebox-029",
+    "puzzlebox-034",
+    "puzzlebox-036",
+    // Terminus Spells.
+    "puzzlebox-037",
+    "puzzlebox-038",
+    "stinkyscape-004-1",
 ];
 /// R9689000: the Armor of a Unit in Defense Position (§4.1), as the lab counts it.
 pub const PUZZLE_LAB_DEFENSE_ARMOR: i32 = 1;
@@ -717,6 +742,29 @@ pub const PUZZLE_LAB_DEATH_PERCENT: i32 = 65;
 pub const PUZZLE_LAB_RADIANT_PERCENT: i32 = 20;
 pub const PUZZLE_LAB_DAMAGED_PERCENT: i32 = 30;
 pub const PUZZLE_LAB_DRAW_PERCENT: i32 = 35;
+/// R9983013, a strawman: how often a deal is about each theme, in `Theme::ALL`'s order: Deaths, Lanes, Locks, Space,
+/// Terminus, Sky, Luck.
+pub const PUZZLE_LAB_THEMES: [i32; 7] = [2, 3, 3, 3, 3, 2, 2];
+/// R9983013, a strawman: the fewest and the most zones Locked at the start of a deal about Locks.
+pub const PUZZLE_LAB_LOCKS: (usize, usize) = (2, 6);
+/// R9983013, a strawman: the most mana of a deal about GIGA Units or a Terminus card, whose cards cost up to 5.
+pub const PUZZLE_LAB_THEME_MANA: usize = 5;
+/// R9983013, a strawman: the percent of a theme's cards that could stand on the field that start in the hand.
+pub const PUZZLE_LAB_HELD_PERCENT: i32 = 50;
+/// R9983013, a strawman: how many of the kit's cards one deal draws from, by the part they play: about a third of
+/// each, so that none is in more than a third of the puzzles.
+pub struct LabShelf {
+    pub deaths: usize,
+    pub plain: usize,
+    pub fields: usize,
+    pub spells: usize,
+}
+pub const PUZZLE_LAB_SHELF: LabShelf = LabShelf {
+    deaths: 6,
+    plain: 4,
+    fields: 4,
+    spells: 4,
+};
 /// R9689000, a strawman: the changes in a row that better nothing before a board is as good as it gets.
 pub const PUZZLE_LAB_STALE: u32 = 40;
 /// R9689000, a strawman: the fewest moves the answer of a board drawn at random takes for it to be bettered.
