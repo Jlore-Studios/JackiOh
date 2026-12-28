@@ -39440,7 +39440,8 @@
     "9828": {
       "owner": "muse-3",
       "owner_since": "2026-12-28T07:04:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -65897,13 +65898,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -67293,6 +67287,13 @@
         "at": "2026-12-28T07:04:46Z",
         "number": 9827,
         "title": "Patch: a refused Assault fight report keeps Continue live and says why, as the dungeon's does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T07:04:54Z",
+        "number": 9828,
+        "title": "Patch: unchecking Mute all sound in settings plays the same confirmation click as the HUD toggle",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
