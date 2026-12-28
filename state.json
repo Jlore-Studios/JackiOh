@@ -38653,11 +38653,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T05:58:09Z",
+        "at": "2026-12-28T06:57:05Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Engine rules: the fix changes attribution lookups in crates/engine/src/game_summary.rs"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Rule line 1, engine rules: the fix changes how crates/engine/src/game_summary.rs resolves fused and crafted scripts from the state"
       },
       "failures": 0,
       "forced": false,
