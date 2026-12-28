@@ -19,7 +19,12 @@ const SCRIPT = join(WEB, "scripts/check-production-bundle.mjs");
 const PRODUCTION = parseEnv(readFileSync(join(WEB, ".env.production"), "utf8"));
 /** Every value apps/web/.env.production sets, as a build from it alone puts them in the bundle. */
 const VALUES = Object.values(PRODUCTION).filter((value): value is string => value !== undefined);
-const KEY = PRODUCTION.VITE_SUPABASE_PUBLISHABLE_KEY ?? "";
+/** R9324005: the settings of the sign-in service production's build uses: Amplify's once the file names it. */
+const [URL_NAME, KEY_NAME] =
+  (PRODUCTION.VITE_AMPLIFY_BACKEND_URL ?? "") === ""
+    ? ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"]
+    : ["VITE_AMPLIFY_BACKEND_URL", "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY"];
+const KEY = PRODUCTION[KEY_NAME] ?? "";
 
 let dist = "";
 
@@ -45,7 +50,7 @@ function builtWith(values: readonly string[], notFound: string = `${ENTRY_TAG}${
   }
   writeFileSync(join(dist, "index.html"), ENTRY_TAG);
   writeFileSync(join(dist, "404.html"), notFound);
-  const connect = [PRODUCTION.VITE_SUPABASE_URL, PRODUCTION.VITE_SERVER_WS_URL].map((url) => new URL(url ?? "").origin);
+  const connect = [PRODUCTION[URL_NAME], PRODUCTION.VITE_SERVER_WS_URL].map((url) => new URL(url ?? "").origin);
   writeFileSync(join(dist, "_headers"), `/*\n  Content-Security-Policy: connect-src 'self' ${connect.join(" ")}; img-src 'self'\n`);
   writeFileSync(join(dist, "assets", "index.js"), values.map((value) => JSON.stringify(value)).join(";"));
   return dist;
@@ -68,15 +73,15 @@ describe("check-production-bundle.mjs", () => {
 
   it("refuses a bundle whose build environment overrode the file's publishable key with another project's", () => {
     const stale = "sb_publishable_another_projects_key";
-    const result = check(builtWith([...VALUES, stale]), { VITE_SUPABASE_PUBLISHABLE_KEY: stale });
+    const result = check(builtWith([...VALUES, stale]), { [KEY_NAME]: stale });
     expect(result.status).toBe(1);
     expect(result.output).toContain(
-      "VITE_SUPABASE_PUBLISHABLE_KEY in the build's environment differs from apps/web/.env.production's",
+      `${KEY_NAME} in the build's environment differs from apps/web/.env.production's`,
     );
   });
 
   it("takes an override that agrees with the file", () => {
-    const result = check(builtWith(VALUES), { VITE_SUPABASE_PUBLISHABLE_KEY: KEY });
+    const result = check(builtWith(VALUES), { [KEY_NAME]: KEY });
     expect(result.status).toBe(0);
   });
 
