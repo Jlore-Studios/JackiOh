@@ -40814,6 +40814,13 @@
     "9863": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:48:55Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only retry loop and its constants in apps/web, five files with tests, no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
