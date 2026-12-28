@@ -1458,8 +1458,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-28T17:04:28Z",
-      "owner_why": "it took it up",
+      "owner_since": "2026-12-28T21:32:27Z",
+      "owner_why": "its turn came (it waited 120 minutes for #10034, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-28T19:02:35Z",
       "planned_by": "`claude-8` (claude, `opus`, strong)",
@@ -2833,17 +2833,25 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10005,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-28T19:03:00Z",
+      "queued_at": "2026-12-28T21:32:27Z",
       "run_id": "52364566105",
       "runs_on": "ubuntu-latest",
+      "source": "conflict",
       "started_at": "2026-12-28T19:04:26Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-28T21:32:27Z",
+        "until": "2026-12-28T22:02:27Z",
+        "why": "it waited 120 minutes for #10034, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -2863,17 +2871,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10034
-        ],
-        "ends": "2026-12-28T21:31:46Z",
-        "from_run": "52364566105",
-        "head": "272fa6b1097b77f3b7b8e8e412c16f6193a602d7",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-28T19:31:46Z"
       }
     },
     "10050": {
