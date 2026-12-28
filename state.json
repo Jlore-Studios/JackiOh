@@ -65732,6 +65732,10 @@
       "9815": {
         "at": "2026-12-28T06:08:37Z",
         "why": "Confirmed on main: shadow_ban.rs:84-89 bans both cards neverPlayed at 0 plays over dozens of playable turns, ai/src prices no hand swap, and neither screen-8631 nor screen-9771 names either card."
+      },
+      "9816": {
+        "at": "2026-12-28T06:08:44Z",
+        "why": "Confirmed: screen-9771's replay ran from an uncommitted scratch crate (screen-9771-giga-drills.md:16), screen-8631 ran no real-position analysis, and stats --force deals no handicap with no Radiant-face option."
       }
     },
     "auto_approved": [
