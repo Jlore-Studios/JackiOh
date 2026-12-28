@@ -38587,7 +38587,7 @@
       "waiting_comment": 8124522215
     },
     "9592": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -38622,32 +38622,24 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"wc -l crates/server/src/daily/*.rs crates/server/src/daily/*/*.rs; cat crates/server/src/daily/invites.rs; ls spec/rulings | grep -E 'R(3727|9592)'; ls .bot-plan.md\"}\n- tool error: Exit code 2 1317 crates/server/src/daily/games.rs 492 crates/server/src/daily/invites.rs 150 crates/server/src/daily/mod.rs 971 crates/server/src/daily/notify.rs 114 crates/server/src/daily/told.rs 4\u2026\n- Bash: {\"command\": \"grep -rnE \\\"seek|daily_invite|open_seek\\\" crates/server/src crates/server/tests crates/server/migrations --include=* | grep -v \\\"src/daily/invites.rs\\\" | cut -c1-220 | head -150\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9592/crates/server/src/daily/invites.rs\", \"offset\": 82, \"limit\": 240}\n- Bash: {\"command\": \"cd crates/server; sed -n 9870,9945p src/db/pg.rs; sed -n 10145,10250p src/db/pg.rs; sed -n 10299,10420p src/db/pg.rs; sed -n 5546,5570p src/db/fake.rs; sed -n 5700,5955p src/db/fake.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; cat spec/rulings/R3727004.md spec/rulings/R5440000.md; ls spec/rulings | grep -E 'R(3842|5440|6370|4019)'; grep -rln \\\"daily/seeks\\\\|daily_seek\u2026\n- Bash: {\"command\": \"cd crates/server; grep -nE \\\"^(async )?fn |^ (async )?fn \\\" tests/api/daily.rs | head -150; grep -nE \\\"5440000|3727004|seek\\\" tests/api/daily.rs tests/store/*.rs tests/support -r | cut -\u2026\n- Bash: {\"command\": \"grep -nE \\\"seek\\\" spec/09-architecture/9.13-daily-games.md; cat spec/rulings/R6370000.md spec/pending/9561.md | head -40; ls crates/cards/patches* patches 2>/dev/null | head; git show --\u2026\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"3842\\\\|join!\\\\|spawn\\\\|pause\\\\|gate\\\\|before_call\\\\|on_call\\\\|hook\\\" tests/api/daily.rs tests/api/social*.rs src/db/fake.rs tests/store/postgres.rs | cut -c1-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; sed -n 4095,4330p crates/server/tests/api/daily.rs; sed -n 1110,1260p crates/server/tests/api/daily.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; grep -nE \\\"5440000|3727004|seek|daily_lock|daily\\\\.lock\\\" -r crates/server/tests crates/server/src/config.rs crates/server/src/db/*.rs | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; grep -nE \\\"seek\\\" spec/09-architecture/9.13-daily-games.md; cat spec/rulings/R6370000.md spec/pending/9561.md spec/pending/9576.md spec/rulings\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; T=$(ls -t /home/runner/work/_temp/work/.logins/claude-3/claude/projects/*/61ea2dec*/tool-results/b4t1btsup.txt); grep -v \\\"tests/api/daily.rs\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; grep -n \\\"daily_seek_\\\\|r5440000\\\\|fn r3727004\\\" crates/server/tests/store/*.rs; grep -n \\\"sync\\\\|yield\\\\|Mutex\\\" crates/server/src/db/fake.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; grep -rn \\\"DAILY_SEEK_PAIR_ATTEMPTS\\\" --include=* . --exclude-dir=target --exclude-dir=node_modules -I | cut -c1-200; sed -n 13920,14000p crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9592; sed -n 450p crates/server/README.md; grep -n \\\"advisory\\\\|daily_lock\\\" crates/server/README.md docs/*.md crates/server/tests/README* 2>/dev/nul\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9592/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's first suggested fix (insert, look again, claim only an older one) is replaced. A seek now opens\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-27T18:04:04Z",
-        "lifted": "2026-12-27T16:31:34Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:04:04Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T13:13:14Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-28T00:00:20Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T13:26:17Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "muse-1",
       "queued_at": "2026-12-27T10:18:21Z",
       "requested_by": "jgoetzmann",
-      "run_id": "52113838802",
+      "run_id": "pending:82e29e0f-1798415979",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T13:13:14Z",
+      "started_at": "2026-12-28T00:00:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8124524152
@@ -43094,9 +43086,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T23:56:58Z",
+    "at": "2026-12-28T00:00:20Z",
     "url": "",
-    "what": "build #9591 on claude-3"
+    "what": "build #9592 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-27T23:44:32Z",
