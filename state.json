@@ -36544,6 +36544,8 @@
       "taken_asks": []
     },
     "9763": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T00:00:20Z",
@@ -36557,8 +36559,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: two players looking for a daily game at the same moment are matched with each other\"} -->\n- Two simultaneous fitting seeks now become one game. A seek opens only inside a transaction that first takes the account's lock and then the mode-and-time's seeks lock (`Tx::daily_lock_seeks`, a transaction-scoped advisory lock in Postgres, a charged no-op on the fake) across its cap recount and its\u2026\n- Changed: `crates/server/src/daily/invites.rs` (seek flow, docs), `crates/server/src/db/store.rs` (`Tx::daily_lock_seeks`), `crates/server/src/db/pg.rs` (advisory lock), `crates/server/src/db/fake.rs` (charged `daily.lockSeeks` no-op), `crates/server/src/config.rs` (`DAILY_SEEK_PAIR_ATTEMPTS` remove\u2026\n- How I tested it, all observed:\n- - New `r9592000` api tests: 3 pass. The race test holds the fake's lock until both requests queue so their transactions alternate; I restored the old `seek` temporarily and confirmed it fails there with both answers `seekId` (0 paired, 2 opened), then restored the fix.\n- - Existing suites stay green: `r3727004` (3), `r5440000` (5), the full daily api module (151), daily contract on memory (23).\n- - Real Postgres via Docker (`sh crates/server/tests/db/run.sh r9592000`): 366 pass, including `postgres::r9592000_two_seekers_at_once_the_second_sees_the_firsts_seek`, so the advisory lock serializes on Postgres too.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check` (4470 rulings, 9973 proofs), `catalog check`, `patches check`, `comments check`: all pass. No wire files changed.\n- Decisions the issue left open, with rejected alternatives:\n- - Lock-then-open rather than insert-then-look-again: a `created_at` stamped at request start lets an older request commit last and decline a younger one, the caller's own open seek would count toward their cap, and closing two rows in one transaction can deadlock.\n- - Lock key is mode plus days only, since different format picks can pair (R6370000); lock order is account then seeks, and the seeks lock is never held across `prepare_between` (it can take a minute and would deadlock the fake).\n- - No pairing in the sweep: it would leave both players waiting up to an hour.\n- - The new ruling note stays on the five-label template, so the rejected options live in code comments and here rather than in the note; seeks that only start to fit later (unban/unblock) are left alone.\n- One thing a reviewer should look at twice: the unbounded retry loop terminates because every lost claim means the peeked row stopped fitting, so each iteration moves on to a strictly later seek or to opening \u2014 it cannot spin on the same row.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9592 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9592/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9592,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T01:24:27Z",
         "from_run": "52191724343",
         "gates": [
           {
@@ -36677,7 +36682,14 @@
         "source": "build",
         "until": "2026-12-28T01:51:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-28T01:21:42Z",
+      "run_id": "pending:3eb96f09-1798421019",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T01:24:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -36691,9 +36703,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T01:23:25Z",
+    "at": "2026-12-28T01:24:27Z",
     "url": "",
-    "what": "review #9747 on claude-7"
+    "what": "review #9763 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-28T01:05:45Z",
