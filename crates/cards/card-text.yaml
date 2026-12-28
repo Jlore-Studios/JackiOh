@@ -13576,7 +13576,7 @@ vainglorious-018-1: # Fallen Star
   zh:
     name: "陨落之星"
     base: "灵活"
-    radiant: "灵活"
+    radiant: "灵活，不可变"
 vainglorious-019: # Minion's Foot
   flavour: A lucky charm that smells exactly like you'd expect.
   voice:

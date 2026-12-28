@@ -6,7 +6,7 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-018-1";
 
 pub fn script() -> CardScripts {
-    // Flexible on both faces: catalog data only.
+    // Flexible on both faces, and Immutable on the Radiant one: catalog data only.
     CardScripts {
         base: Script::default(),
         radiant: Script::default(),
@@ -27,6 +27,8 @@ mod tests {
         assert_eq!(card_type_of(s.state(), &star), CardType::FieldSpell);
         assert!(unit_has(s.state(), &star, KeywordKind::Flexible));
         assert!(zones::lies_on_unit_zone(s.state(), &star));
+        // R276: the Radiant face is Immutable, the base one not.
+        assert_eq!(unit_has(s.state(), &star, KeywordKind::Immutable), radiant);
     }
 
     #[test]

@@ -9,7 +9,7 @@
     "changes": [
       "A Field Spell can now have Flexible: it goes in any zone on its side. In a Unit zone it is no Unit, so nothing attacks it.",
       "Smoke has Flexible: Clove and Brim Stoner may place one in a Unit zone, on top of the Unit there.",
-      "Goo Puddle, Ruptured Ground and Fallen Star are Field Spells with Flexible, not Units. They have no Attack or Health.",
+      "Goo Puddle, Ruptured Ground and Fallen Star are Field Spells with Flexible, not Units. They have no Attack or Health. A Radiant Fallen Star is also Immutable.",
       "When Rona destroys a Unit, her Ruptured Ground takes that Unit's zone in either row."
     ],
     "text": [],

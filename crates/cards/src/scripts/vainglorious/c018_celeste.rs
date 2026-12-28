@@ -165,6 +165,20 @@ mod tests {
     }
 
     #[test]
+    fn r10014001_a_radiant_star_is_immutable_and_tributed_all_the_same() {
+        let mut s = board(
+            false,
+            json!({ "field": [WALL, { "def": STAR, "radiant": true, "row": "units", "lane": 2 }] }),
+        );
+        let wall = s.unit_at(P2, 1);
+        let star = s.unit_at(P2, 2);
+        assert!(unit_has(s.state(), &star, KeywordKind::Immutable));
+        s.activate(ID, pick::targets(pick::instance(&star)));
+        assert!(stars(&s).is_empty());
+        s.expect_stats(&wall, json!({ "health": WALL_HEALTH - DAMAGE }));
+    }
+
+    #[test]
     fn r5865707_an_enemy_unit_that_is_no_star_is_refused() {
         let mut s = board(false, json!({ "field": [WALL] }));
         let wall = s.unit_at(P2, 1);
