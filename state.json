@@ -47401,14 +47401,16 @@
     "what": "revise #10027 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-28T19:25:38Z",
+    "at": "2026-12-28T19:42:47Z",
     "notes": [
-      "delivered review #10048 on claude-8 (run 52364566105): approved",
-      "delivered review #9843 on claude-6 (run 52351240036): approved",
-      "started review #9843 on claude-8 (run 52369846495)",
+      "delivered review #10025 on claude-6 (run 52370834834): reviewed",
+      "delivered build #10016 on muse-4 (run 52345256211): built",
+      "started review #10053 on muse-4 (run 52372365642)",
+      "started revise #10025 on claude-6 (run 52372502563)",
+      "started revise #10027 on claude-8 (run 52372671781)",
       "nothing more to start: nothing is queued",
       "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (94 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (67 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48130,7 +48132,7 @@
     "52372502563": "2026-12-28T19:50:10Z",
     "52372671781": "2026-12-28T19:51:07Z"
   },
-  "loop_tick": "2026-12-28T19:25:38Z",
+  "loop_tick": "2026-12-28T19:42:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
