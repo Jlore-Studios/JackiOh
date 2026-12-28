@@ -38666,6 +38666,13 @@
     "9809": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T05:58:09Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules: the fix changes attribution lookups in crates/engine/src/game_summary.rs"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
