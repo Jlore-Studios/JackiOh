@@ -69617,7 +69617,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9918": {
+        "at": "2026-12-28T13:09:20Z",
+        "why": "Confirmed card-faces.cy.tsx (793s) and card-diorama.cy.tsx (629s) are the heaviest component specs and shardSpecs deals whole files longest-first (e2e/scripts/shard-specs.mjs:83-115), so splitting them evens the daily shards."
+      }
+    },
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
