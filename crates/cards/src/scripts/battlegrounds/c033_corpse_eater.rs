@@ -9,15 +9,23 @@ pub const ID: &str = "battlegrounds-033";
 
 fn feed() -> TriggerDef {
     TriggerDef::new("corpse-eater", &[GameEventType::Destroyed], |ctx, event| {
-        let GameEvent::Destroyed { instance_id, def_id, controller, .. } = event else {
+        let GameEvent::Destroyed {
+            instance_id,
+            def_id,
+            controller,
+            ..
+        } = event
+        else {
             return Vec::new();
         };
         let me = ctx.self_.as_ref().is_some_and(|me| me.id == *instance_id);
-        if me || *controller != ctx.controller || !is_beast(def_id) {
+        if me || *controller != ctx.controller || !is_beast(ctx.state, instance_id, def_id) {
             return Vec::new();
         }
         let gain = param(&*ctx, "buff");
-        vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain })))]
+        vec![buff(json_as(
+            json!({ "target": { "of": "self" }, "attack": gain, "health": gain }),
+        ))]
     })
 }
 

@@ -170,5 +170,35 @@
     "price": 7,
     "text": "Make a friendly Tier 4 or lower Unit Radiant.",
     "rules": [{"on": "cast", "target": {"tierMax": 4, "plain": true}, "effects": [{"type": "makeRadiant", "to": {"who": "target"}}]}]
+  },
+  {
+    "id": "bg-volcanic-potion",
+    "name": "Volcanic Potion",
+    "def": "vainglorious-078-2",
+    "tier": 1,
+    "price": 0,
+    "text": "Next combat, your Units have +2 Attack.",
+    "token": true,
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 2}]}]}]
+  },
+  {
+    "id": "bg-greater-healing-potion",
+    "name": "Greater Healing Potion",
+    "def": "vainglorious-078-3",
+    "tier": 1,
+    "price": 0,
+    "text": "Next combat, your Units have +3 Health.",
+    "token": true,
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "board"}, "health": 3}]}]}]
+  },
+  {
+    "id": "bg-blastcrystal-potion",
+    "name": "Blastcrystal Potion",
+    "def": "vainglorious-078-1",
+    "tier": 1,
+    "price": 0,
+    "text": "Next combat, your Units have Pierce.",
+    "token": true,
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "board"}, "keywords": [{"kind": "Pierce"}]}]}]}]
   }
 ]

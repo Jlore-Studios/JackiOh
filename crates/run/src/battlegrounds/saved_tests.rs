@@ -3,7 +3,9 @@
 use jackioh_engine::state::StarshipPieceRecord;
 
 use super::testing::{Lobby, botted};
-use super::{BgCard, BgHeld, BgLater, BgPace, BgState, bg_content_version, bg_knows, bg_resumes};
+use super::{
+    BgCard, BgFind, BgFindTo, BgHeld, BgLater, BgPace, BgState, bg_content_version, bg_knows, bg_resumes,
+};
 
 /// A lobby some rounds in, its bots' boards, hands and augments in it.
 fn grown() -> Lobby {
@@ -75,6 +77,32 @@ fn a_fight_saved_without_its_parts_still_loads() {
         fight.parts = None;
     }
     assert_eq!(serde_json::from_value::<BgState>(older).expect("a state"), wanted);
+}
+
+#[test]
+fn r9255004_an_older_save_reads_a_find_as_one_for_the_hand() {
+    let mut lobby = Lobby::new("older-find", 2);
+    lobby.give(0, "bg-runt");
+    lobby.with(|table| {
+        let options = vec![table.take(0, "bg-runt")];
+        let to = BgFindTo::Shop;
+        table.seat_mut(0).finds = vec![BgFind { options, to }];
+    });
+    let mut older = serde_json::to_value(&lobby.state).expect("json");
+    let seat = &mut older["seats"][0];
+    assert!(
+        seat["finds"][0]
+            .as_object_mut()
+            .expect("a find")
+            .remove("to")
+            .is_some()
+    );
+    assert!(
+        seat["hand"][0].get("vanilla").is_none(),
+        "nothing is written of what is not so"
+    );
+    let read = serde_json::from_value::<BgState>(older).expect("a state");
+    assert_eq!(read.seats[0].finds[0].to, BgFindTo::Hand);
 }
 
 #[test]

@@ -62,4 +62,8 @@ memory?: { [key in string]: number },
 /**
  * The cards it was Equipped with (R9252000).
  */
-worn?: Array<BgWorn>, eaten?: BgMeal, };
+worn?: Array<BgWorn>, eaten?: BgMeal, 
+/**
+ * Its text is gone (R9255002).
+ */
+vanilla?: boolean, };

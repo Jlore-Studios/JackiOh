@@ -4,16 +4,18 @@
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::query::is_unit_death;
 use jackioh_engine::skirmish::SkirmishNumbers;
-use jackioh_engine::state::GameState;
-use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, Winner};
-use jackioh_engine::zones::{ZoneSlot, card_at};
+use jackioh_engine::state::{GameState, StarshipPieceRecord};
+use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Winner};
 use serde_json::json;
 
-use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandUnit, watch_combat};
-use super::content::{BgContent, BgTribe, BgTrigger};
+use super::combat::{
+    CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandPerk, WarbandUnit, ids_of,
+    watch_combat,
+};
+use super::content::{BgContent, BgPassive, BgTrigger};
 use super::rules::{Stream, Table, backrow_radiant, tribes_of};
-use super::shop::gained_of;
-use super::{BgDamageParts, BgFielded, BgFight, BgPair};
+use super::shop::{gained_of, passives};
+use super::{BgCard, BgDamageParts, BgFielded, BgFight, BgPair};
 use crate::config::{
     BG_COMBAT_SEEDS, BG_DAMAGE_CAP_LATE, BG_DAMAGE_CAPS, BG_DAMAGE_UNCAPPED_ALIVE, BG_TOKEN_TIER,
 };
@@ -99,18 +101,15 @@ fn unplayed() -> Resolved {
     }
 }
 
+/// By lane, the Units that are on a seat's board: not the one a hand lent (`BgPassive::Bunk`).
 fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<(i32, String)> {
-    warband
-        .units
-        .iter()
-        .filter_map(|unit| {
-            let zone = ZoneSlot {
-                player,
-                row: Row::Units,
-                lane: unit.lane,
-            };
-            card_at(state, zone).map(|card| (unit.lane, card.id.clone()))
-        })
+    let units = &warband.units;
+    let beneath = |at: usize| units.get(at + 1).is_some_and(|above| above.stack);
+    ids_of(state, player, warband)
+        .into_iter()
+        .enumerate()
+        .filter(|(at, _)| !beneath(*at))
+        .filter_map(|(at, id)| Some((units[at].lane, id?)))
         .collect()
 }
 
@@ -130,13 +129,15 @@ impl Table<'_> {
         self.run_kept(seat, &effects);
         let own = std::mem::replace(self.seat_mut(seat), kept);
         self.state.pool = pool;
-        let units = own.board.iter().enumerate().filter_map(|(at, card)| {
-            let card = card.as_ref().filter(|card| card.dormant == 0)?;
+        let held = passives(self.content, &own);
+        let body = |card: &BgCard, lane: i32| {
             let unit = self.content.units.get(&card.id)?;
             let (more, longer) = gained_of(self.content, &own, card);
+            let printed = registered_catalog().get(&unit.def);
+            let tribes = tribes_of(self.content, &own, card);
             Some(WarbandUnit {
                 card: unit.def.clone(),
-                lane: lane_at(at),
+                lane,
                 radiant: card.radiant,
                 created: card.created,
                 buffs: (more != 0 || longer != 0).then_some(AttackHealth {
@@ -146,17 +147,21 @@ impl Table<'_> {
                 keywords: unit
                     .extra_keywords
                     .iter()
+                    .filter(|_| !card.vanilla)
                     .chain(&card.keywords)
                     .cloned()
                     .collect(),
-                tags: tribes_of(self.content, &own, card)
-                    .into_iter()
-                    .filter_map(BgTribe::tag)
-                    .filter(|tag| {
-                        let printed = registered_catalog().get(&unit.def);
-                        printed.is_none_or(|card| !card.tags.contains(tag))
-                    })
+                tags: tribes
+                    .iter()
+                    .filter_map(|tribe| tribe.tag())
+                    .filter(|tag| printed.is_none_or(|card| !card.tags.contains(tag)))
                     .collect(),
+                kin: tribes
+                    .iter()
+                    .copied()
+                    .filter(|tribe| tribe.tag().is_none() && !unit.tribes.contains(tribe))
+                    .collect(),
+                vanilla: card.vanilla,
                 memory: card
                     .memory
                     .iter()
@@ -171,7 +176,46 @@ impl Table<'_> {
                     .collect(),
                 ..WarbandUnit::default()
             })
+        };
+        let awake = own.board.iter().enumerate().filter_map(|(at, card)| {
+            let card = card.as_ref().filter(|card| card.dormant == 0)?;
+            body(card, lane_at(at))
         });
+        let mut units: Vec<WarbandUnit> = awake.collect();
+        if held.contains(&BgPassive::Bunk)
+            && let Some(above) = units.first_mut().filter(|unit| unit.lane == lane_at(0))
+        {
+            let sleeps = |card: &&BgCard| {
+                let unit = self.content.units.get(&card.id);
+                !card.vanilla && unit.is_some_and(|unit| unit.dormant > 0)
+            };
+            let awake = own.hand.iter().filter(|card| !sleeps(card));
+            let beneath = awake.filter_map(|card| body(card, lane_at(0))).next();
+            above.stack = beneath.is_some();
+            units.splice(0..0, beneath);
+        }
+        let round = self.state.round;
+        let mut perks: Vec<WarbandPerk> = Vec::new();
+        let mut starship: Vec<StarshipPieceRecord> = Vec::new();
+        for passive in &held {
+            match passive {
+                BgPassive::Perk { perk } => perks.push(perk.clone()),
+                BgPassive::StartDamage { n, from, later } => perks.push(WarbandPerk::StartDamage {
+                    n: if round < *from { *n } else { *later },
+                }),
+                BgPassive::Starship { card } => {
+                    starship.extend(self.content.units.get(card).map(|unit| StarshipPieceRecord {
+                        def_id: unit.def.clone(),
+                        radiant: None,
+                        stats: Some(AttackHealth {
+                            attack: own.tier,
+                            health: own.tier,
+                        }),
+                    }));
+                }
+                _ => {}
+            }
+        }
         let backrow = own.backrow.iter().enumerate().filter_map(|(at, card)| {
             let card = card.as_ref()?;
             Some(WarbandCard {
@@ -182,10 +226,11 @@ impl Table<'_> {
         });
         BgFielded {
             warband: Warband {
-                units: units.collect(),
+                units,
                 backrow: backrow.collect(),
                 health: Some(own.health),
-                ..Warband::default()
+                starship,
+                perks,
             },
             tier: own.tier,
         }

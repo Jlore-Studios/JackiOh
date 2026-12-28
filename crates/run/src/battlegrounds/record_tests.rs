@@ -326,3 +326,145 @@ fn r9259001_every_count_names_an_entry_and_the_kinds_name_themselves() {
         assert_eq!(serde_json::to_value(kind).expect("json"), kind.as_str());
     }
 }
+
+/// Seat 0 of a lobby of two with `hero`, rich, and nothing counted yet.
+fn with_hero(hero: &str) -> Lobby {
+    let mut lobby = Lobby::new("hero", 2);
+    assert!(lobby.content.heroes.contains_key(hero), "{hero}");
+    let own = lobby.seat_mut(0);
+    own.hero = Some(hero.into());
+    own.gold = 100;
+    own.seen.clear();
+    lobby
+}
+
+/// What seat 0's person was offered of `id`, and took.
+fn counted(lobby: &Lobby, id: &str) -> Option<(i32, i32)> {
+    let seen = lobby.seat(0).seen.get(id)?;
+    Some((seen.offers, seen.picks))
+}
+
+#[test]
+fn r9259001_a_unit_traded_with_the_shop_counts_once_each_way() {
+    const GIVEN: &str = "bg-group-leader";
+    for clock in [false, true] {
+        let mut lobby = with_hero("bg-hero-silly-silas");
+        let token = lobby.field(0, "bg-runt", 1);
+        let given = lobby.field(0, GIVEN, 2);
+        lobby.with(|table| {
+            for card in std::mem::take(&mut table.seat_mut(0).shop.units) {
+                table.give_back(&card);
+            }
+        });
+        let shown = ["bg-direwolf", "bg-lone-drifter"];
+        for id in shown {
+            lobby.show(0, id);
+        }
+        lobby.seat_mut(0).seen = shown
+            .map(|id| {
+                let seen = BgSeen {
+                    offers: 1,
+                    ..BgSeen::default()
+                };
+                (id.to_string(), seen)
+            })
+            .into();
+        lobby.act(0, lobby.power(Some(given)));
+        let taken = lobby.seat(0).finds[0].options[0].clone();
+        let other = shown.into_iter().find(|id| *id != taken.id).expect("the other");
+        if clock {
+            lobby.end();
+            assert_eq!(counted(&lobby, &taken.id), Some((1, 0)), "the clock's pick");
+            continue;
+        }
+        lobby.act(0, BgAction::PickFind { uid: taken.uid });
+        assert_eq!(counted(&lobby, &taken.id), Some((1, 1)));
+        assert_eq!(
+            counted(&lobby, other),
+            Some((1, 0)),
+            "back in the shop, no new offer"
+        );
+        assert_eq!(counted(&lobby, GIVEN), Some((1, 0)));
+        lobby.act(0, BgAction::Buy { uid: given });
+        assert_eq!(counted(&lobby, GIVEN), Some((1, 1)));
+
+        // A token stands in a shop only this way.
+        let own = lobby.seat_mut(0);
+        (own.power_uses, own.power_round) = (0, 0);
+        lobby.show(0, "bg-spikey-steven");
+        lobby.act(0, lobby.power(Some(token)));
+        let uid = lobby.seat(0).finds[0].options[0].uid;
+        lobby.act(0, BgAction::PickFind { uid });
+        lobby.act(0, BgAction::Buy { uid: token });
+        assert_eq!(counted(&lobby, "bg-runt"), Some((1, 1)));
+        lobby.act(0, BgAction::Concede);
+        assert_eq!(count(&record(&lobby, 0), BgStatKind::Unit, "bg-runt"), None);
+    }
+}
+
+#[test]
+fn r9259001_a_potion_cast_as_it_is_picked_counts_for_nothing() {
+    let mut lobby = with_hero("bg-hero-jazakus");
+    lobby.act(0, lobby.power(None));
+    let uid = lobby.seat(0).finds[0].options[0].uid;
+    lobby.act(0, BgAction::PickFind { uid });
+    // Nor does a token spell cast from the hand.
+    let unit = lobby.field(0, STRONG[0], 1);
+    lobby.cast(0, "bg-normal-grape", Some(unit));
+    lobby.end();
+    lobby.act(0, BgAction::Concede);
+    let left = record(&lobby, 0);
+    assert_eq!(left.rounds, 1);
+    assert!(
+        left.counts.iter().all(|count| count.kind != BgStatKind::Spell),
+        "{:?}",
+        left.counts
+    );
+}
+
+#[test]
+fn r9259002_a_hero_power_is_an_action_and_what_the_lobby_does_is_none() {
+    let mut lobby = with_hero("bg-hero-jazakus");
+    lobby.act(0, lobby.power(None));
+    // Its find is left for the clock.
+    lobby.end();
+    assert_eq!([0, 1].map(|seat| lobby.seat(seat).rounds), [1, 0]);
+
+    // Rules that work on their own, and picks the clock settles: an augment's and a find's.
+    let mut lobby = with_hero("bg-hero-gary");
+    lobby.reach(BG_AUGMENT_ROUNDS[0]);
+    lobby.seat_mut(0).seen.clear();
+    let pick = super::content::BgPick {
+        kind: super::content::BgKind::Unit,
+        tiers: super::content::BgTiers::Tavern,
+        filter: super::content::BgFilter::default(),
+        perfect: false,
+    };
+    lobby.with(|table| table.find(0, &pick));
+    lobby.end();
+    assert!(lobby.seat(0).offer.is_none() && lobby.seat(0).finds.is_empty());
+    assert_eq!(lobby.seat(0).rounds, 0);
+    assert!(lobby.seat(0).seen.is_empty(), "{:?}", lobby.seat(0).seen);
+}
+
+#[test]
+fn r9259001_a_unit_the_bunk_bed_lends_is_the_last_warbands_sixth() {
+    const LENT: &str = "bg-spikey-steven";
+    let mut lobby = with_hero(QUIET_HERO);
+    lobby.seat_mut(0).augments = vec![super::BgHeld {
+        id: "bg-aug-bunk-bed".into(),
+        ..super::BgHeld::default()
+    }];
+    lobby.field_strong(0);
+    let board = lobby.seat(0).board.iter().flatten().count();
+    assert_eq!(board, 5);
+    lobby.give(0, LENT);
+    lobby.act(0, lobby.ready());
+    lobby.end();
+    lobby.end();
+    lobby.act(0, BgAction::Concede);
+    let left = record(&lobby, 0);
+    assert_eq!(left.finish.units.len(), 6);
+    assert_eq!(left.finish.units.iter().filter(|unit| unit.id == LENT).count(), 1);
+    assert_eq!(count(&left, BgStatKind::Unit, LENT), Some((true, 0, 0)));
+}

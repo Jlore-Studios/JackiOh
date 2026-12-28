@@ -514,6 +514,16 @@ describe("the picks over the shop", () => {
     ]);
   });
 
+  it("R9255004 a find says when its pick is cast, and when the others go back to the shop", () => {
+    const options = [card(STEVEN)];
+    show(shopView({ finds: [{ options, to: "cast" }] }));
+    expect(at(bgTestid.find).textContent).toContain("Pick a card to cast now");
+    cleanup();
+    show(shopView({ finds: [{ options, to: "shop" }] }));
+    expect(at(bgTestid.find).textContent).toContain("Pick a card for your hand");
+    expect(at(bgTestid.find).textContent).toContain("The others go back to your shop.");
+  });
+
   it("R9260001 a find can wait while a card is played or sold, and comes back", () => {
     const found = [card(STEVEN), card(TRAINER), card("bg-tubbs")];
     const store = show(shopView({ finds: [{ options: found }, { options: [card(STEVEN)] }] }));

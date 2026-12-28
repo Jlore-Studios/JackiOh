@@ -8,9 +8,9 @@ use super::combat::{CombatInput, Warband, WarbandUnit};
 use super::rules::{Stream, Table};
 use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
-    BgAction, BgDamageParts, BgEntry, BgFightView, BgFile, BgFoe, BgHeroLeft, BgOutcome, BgPace, BgPair,
-    BgPhase, BgSetup, BgStep, bg_all_ready, bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step,
-    bg_view,
+    BgAction, BgDamageParts, BgEffect, BgEntry, BgFightView, BgFile, BgFilter, BgFoe, BgHeld, BgHeroLeft,
+    BgOutcome, BgPace, BgPair, BgPhase, BgRule, BgSelect, BgSetup, BgStep, BgTrigger, BgWho, bg_all_ready,
+    bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_RIVAL_RESULTS,
@@ -604,7 +604,10 @@ fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
     lobby.show(1, planted[3]);
     lobby.with(|table| {
         let options = vec![table.take(1, planted[4])];
-        table.seat_mut(1).finds = vec![super::BgFind { options }];
+        table.seat_mut(1).finds = vec![super::BgFind {
+            options,
+            ..super::BgFind::default()
+        }];
     });
     lobby.seat_mut(1).gold = 77;
     let seen =
@@ -797,6 +800,7 @@ fn an_action_that_comes_late_or_twice_is_refused() {
         table.seat_mut(0).finds = (0..2)
             .map(|_| super::BgFind {
                 options: vec![table.take(0, STRONG[0]), table.take(0, STRONG[1])],
+                ..super::BgFind::default()
             })
             .collect();
     });
@@ -925,4 +929,52 @@ fn r9250000_a_view_says_what_its_player_may_work_out() {
     lobby.act(0, BgAction::Buy { uid: spell });
     assert_eq!(own(&lobby).actions, 1);
     assert_eq!(own(&lobby).hand[0].targets, Some(vec![unit]));
+}
+
+#[test]
+fn a_seat_knows_the_first_of_its_units_that_fell_until_it_leaves() {
+    let mut lobby = Lobby::new("first fallen", 2);
+    let BgPair { a, b, .. } = lobby.state.pairs[0];
+    let copies = BgRule {
+        on: BgTrigger::Lost,
+        when: Vec::new(),
+        target: None,
+        every: None,
+        once: None,
+        effects: vec![BgEffect::AddCopy {
+            to: BgSelect {
+                who: BgWho::FirstFallen,
+                filter: BgFilter::default(),
+                random: None,
+            },
+        }],
+    };
+    let sore = lobby.content.augments.get_mut("bg-aug-sore-loser").expect("it");
+    sore.rules = vec![copies];
+    lobby.seat_mut(a).augments.push(BgHeld {
+        id: "bg-aug-sore-loser".into(),
+        ..BgHeld::default()
+    });
+    let units = ["bg-spikey-steven", "bg-felinorsvshumans-084"];
+    let fielded = [1, 3].map(|lane| lobby.field(a, units[lane as usize / 2], lane));
+    lobby.field_strong(b);
+    lobby.seat_mut(a).health = STURDY;
+    lobby.end();
+    let fell = lobby.state.fights[0].fell[0].clone();
+    assert_eq!(fell.len(), 2);
+    let first = fell[0] as usize / 2;
+    lobby.end();
+    assert_eq!(lobby.seat(a).fallen, [fielded[first], fielded[1 - first]]);
+    assert!(lobby.seat(b).fallen.is_empty());
+    let hand = |lobby: &Lobby| -> Vec<String> {
+        let hand = &lobby.seat(a).hand;
+        hand.iter().map(|card| card.id.clone()).collect()
+    };
+    assert_eq!(hand(&lobby), [units[first]]);
+    for uid in fielded {
+        lobby.act(a, BgAction::Sell { uid });
+    }
+    lobby.next_shop();
+    assert!(lobby.seat(a).fallen.is_empty(), "nobody fell");
+    assert_eq!(hand(&lobby).len(), 1);
 }

@@ -71,6 +71,10 @@ fielded: BgFielded | null,
  */
 place: number | null, 
 /**
+ * The uids of the Units it fielded that died in its last combat, the first to fall first.
+ */
+fallen: Array<number>, 
+/**
  * The rounds whose shop its own person took an action in (R9259002).
  */
 rounds: number, 

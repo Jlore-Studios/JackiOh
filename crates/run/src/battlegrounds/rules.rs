@@ -8,11 +8,12 @@ use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
 use super::content::{
-    BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPick, BgRule, BgSelect,
-    BgTiers, BgTribe, BgTrigger, BgWho,
+    BG_TRIBES, BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick,
+    BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
-use super::{BgCard, BgFind, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
-use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX};
+use super::shop::held_passives;
+use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
+use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_SHARED_TRIBES, BG_TIER_MAX};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
 pub(super) struct Table<'a> {
@@ -166,7 +167,7 @@ impl<'a> Table<'a> {
             event: None,
             lane: None,
         };
-        let _refused = self.run_rules(&scene, unit.rules_of(card.radiant), BgTrigger::Cry);
+        let _refused = self.run_rules(&scene, text_of(unit, card), BgTrigger::Cry);
     }
 
     /// The Sold rules of a Unit that has left the hand or `lane`.
@@ -182,7 +183,7 @@ impl<'a> Table<'a> {
             lane,
         };
         // Nothing a sale sets off can take it back.
-        let _refused = self.run_rules(&scene, unit.rules_of(card.radiant), BgTrigger::Sold);
+        let _refused = self.run_rules(&scene, text_of(unit, card), BgTrigger::Sold);
     }
 
     fn run_rules(&mut self, scene: &Scene, rules: &[BgRule], on: BgTrigger) -> Result<(), String> {
@@ -308,6 +309,25 @@ impl<'a> Table<'a> {
                 .filter(|card| scene.source != Source::Unit(card.uid))
                 .collect(),
             BgWho::Hand => own.hand.iter().collect(),
+            // One that is gone leaves no other in its place.
+            BgWho::FirstFallen => own
+                .fallen
+                .iter()
+                .map_while(|uid| card_of(own, *uid))
+                .filter(|card| fits(self.content, own, card, &select.filter))
+                .take(1)
+                .collect(),
+            BgWho::Leftmost => leftmost(own).into_iter().collect(),
+            BgWho::BesideFallen => {
+                let fallen = own.fallen.first().and_then(|uid| lane_of(&own.board, *uid));
+                let lane = |step: isize| own.board.get(fallen?.checked_add_signed(step)?)?.as_ref();
+                lane(-1).into_iter().chain(lane(1)).collect()
+            }
+            BgWho::TargetRight => scene
+                .target
+                .and_then(|uid| right_of(own, uid))
+                .into_iter()
+                .collect(),
         };
         named
             .into_iter()
@@ -515,7 +535,11 @@ impl<'a> Table<'a> {
                 }
             }
             BgEffect::Fuse { to } => {
-                let Source::Unit(into) = scene.source else {
+                let into = match scene.source {
+                    Source::Unit(uid) => Some(uid),
+                    _ => scene.target,
+                };
+                let Some(into) = into else {
                     return Ok(());
                 };
                 for uid in self.drawn(scene, to) {
@@ -612,6 +636,25 @@ impl<'a> Table<'a> {
                 }
                 own.closed_until = own.closed_until.max(round + rounds);
             }
+            BgEffect::Vanilla { to } => {
+                for uid in self.drawn(scene, to) {
+                    if let Some(card) = card_mut(self.seat_mut(seat), uid) {
+                        card.vanilla = true;
+                        card.dormant = 0;
+                        card.counts.clear();
+                    }
+                }
+            }
+            BgEffect::Trade { to } => {
+                for uid in self.drawn(scene, to) {
+                    self.trade(seat, uid);
+                }
+            }
+            BgEffect::CastOne { cards } => {
+                let options = cards.iter().map(|id| self.take(seat, id)).collect();
+                let to = BgFindTo::Cast;
+                self.seat_mut(seat).finds.push(BgFind { options, to });
+            }
         }
         Ok(())
     }
@@ -630,7 +673,8 @@ impl<'a> Table<'a> {
             return;
         }
         let options = ids.iter().map(|id| self.take(seat, id)).collect();
-        self.seat_mut(seat).finds.push(BgFind { options });
+        let to = BgFindTo::Hand;
+        self.seat_mut(seat).finds.push(BgFind { options, to });
     }
 
     /// One entry id `pick` allows, none of `skip`: a Unit by the copies left of it, a tavern spell or a backrow
@@ -748,8 +792,57 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
     })
 }
 
-/// The tribes of a card `own` has: every rule reads them here, so what gives a card one is written once.
-pub(super) fn tribes_of(content: &BgContent, _own: &BgSeat, card: &BgCard) -> Vec<BgTribe> {
+/// The tribes of a card `own` has: every rule reads them here, so what gives a card one is written once. A card of
+/// its shop, or of a find, is not its Unit yet (R9255003).
+pub(super) fn tribes_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Vec<BgTribe> {
+    let mut tribes = printed_tribes(content, card);
+    for passive in held_passives(content, own) {
+        match passive {
+            BgPassive::EveryTribe { leftmost: true }
+                if leftmost(own).is_some_and(|first| first.uid == card.uid) =>
+            {
+                return BG_TRIBES.to_vec();
+            }
+            BgPassive::EveryTribe { leftmost: false } if card_of(own, card.uid).is_some() => {
+                return BG_TRIBES.to_vec();
+            }
+            BgPassive::SharedTribes if card_of(own, card.uid).is_some() => {
+                let shared = most_fielded(content, own);
+                if shared.iter().any(|tribe| tribes.contains(tribe)) {
+                    for tribe in shared {
+                        if !tribes.contains(&tribe) {
+                            tribes.push(tribe);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    tribes
+}
+
+/// The `BG_SHARED_TRIBES` tribes `own` fields most of, the most first, by the tribes its Units bring; of as many, by
+/// `BG_TRIBES`.
+pub(super) fn most_fielded(content: &BgContent, own: &BgSeat) -> Vec<BgTribe> {
+    let mut fielded: Vec<(usize, BgTribe)> = BG_TRIBES
+        .into_iter()
+        .map(|tribe| {
+            let units = own.board.iter().flatten();
+            let of = units.filter(|card| printed_tribes(content, card).contains(&tribe));
+            (of.count(), tribe)
+        })
+        .filter(|(count, _)| *count > 0)
+        .collect();
+    fielded.sort_by_key(|(count, _)| std::cmp::Reverse(*count));
+    fielded
+        .into_iter()
+        .take(BG_SHARED_TRIBES)
+        .map(|(_, tribe)| tribe)
+        .collect()
+}
+
+fn printed_tribes(content: &BgContent, card: &BgCard) -> Vec<BgTribe> {
     let worn = card.worn.iter().map(|worn| &worn.id);
     let mut tribes: Vec<BgTribe> = Vec::new();
     for unit in std::iter::once(&card.id)
@@ -783,7 +876,8 @@ pub(super) fn fielded_of(content: &BgContent, own: &BgSeat, tribe: BgTribe) -> u
 
 /// A card's keywords: its face's and those it gained.
 pub(super) fn keywords_of(content: &BgContent, card: &BgCard) -> Vec<Keyword> {
-    let face = content.units.get(&card.id).map(|unit| {
+    let unit = content.units.get(&card.id).filter(|_| !card.vanilla);
+    let face = unit.map(|unit| {
         if card.radiant {
             &unit.radiant_keywords
         } else {
@@ -806,7 +900,45 @@ pub(super) fn fits(content: &BgContent, own: &BgSeat, card: &BgCard, filter: &Bg
         return false;
     };
     let keywords = keywords_of(content, card);
-    entry_fits(unit, &tribes_of(content, own, card), &keywords, filter) && !(filter.plain && card.radiant)
+    entry_fits(unit, &tribes_of(content, own, card), &keywords, filter)
+        && !(filter.plain && card.radiant)
+        && !(filter.cry && card.vanilla)
+        && !(filter.text && (card.vanilla || unit.text_of(card.radiant).is_empty()))
+        && filter
+            .lane
+            .is_none_or(|lane| lane_of(&own.board, card.uid).is_some_and(|at| at as i32 + 1 == lane))
+        && filter.right.is_none_or(|tribe| {
+            right_of(own, card.uid).is_some_and(|right| tribes_of(content, own, right).contains(&tribe))
+        })
+        && !(filter.in_shop && traded_for(content, own, unit.tier).next().is_none())
+}
+
+/// The Units of `own`'s shop that one of `tier` may be traded for.
+pub(super) fn traded_for<'s>(
+    content: &'s BgContent,
+    own: &'s BgSeat,
+    tier: i32,
+) -> impl Iterator<Item = &'s BgCard> {
+    let up_to = move |card: &&BgCard| content.units.get(&card.id).is_some_and(|unit| unit.tier <= tier);
+    own.shop.units.iter().filter(up_to)
+}
+
+/// The leftmost Unit that would fight.
+pub(super) fn leftmost(own: &BgSeat) -> Option<&BgCard> {
+    own.board.iter().flatten().find(|card| card.dormant == 0)
+}
+
+fn right_of(own: &BgSeat, uid: u32) -> Option<&BgCard> {
+    own.board.get(lane_of(&own.board, uid)? + 1)?.as_ref()
+}
+
+/// The rules on the face `card` shows.
+fn text_of<'c>(unit: &'c super::BgUnit, card: &BgCard) -> &'c [BgRule] {
+    if card.vanilla {
+        &[]
+    } else {
+        unit.rules_of(card.radiant)
+    }
 }
 
 pub(super) fn entry_fits(
@@ -834,7 +966,7 @@ pub(super) fn name_of<'a>(content: &'a BgContent, id: &str) -> &'a str {
 /// BG8's Gifted Program apart, a card's own face.
 pub(super) fn backrow_radiant(content: &BgContent, own: &BgSeat, card: &BgCard) -> bool {
     card.radiant
-        || (super::shop::passives(content, own).contains(&super::BgPassive::RadiantFields)
+        || (held_passives(content, own).any(|passive| *passive == BgPassive::RadiantFields)
             && content
                 .backrow
                 .get(&card.id)
@@ -843,12 +975,9 @@ pub(super) fn backrow_radiant(content: &BgContent, own: &BgSeat, card: &BgCard) 
 
 pub(super) fn rules_of<'a>(content: &'a BgContent, own: &BgSeat, source: &Source) -> &'a [BgRule] {
     match source {
-        Source::Unit(uid) => card_of(own, *uid).and_then(|card| {
-            content
-                .units
-                .get(&card.id)
-                .map(|unit| unit.rules_of(card.radiant))
-        }),
+        Source::Unit(uid) => {
+            card_of(own, *uid).and_then(|card| content.units.get(&card.id).map(|unit| text_of(unit, card)))
+        }
         Source::Backrow(uid) => card_of(own, *uid).and_then(|card| {
             content
                 .backrow

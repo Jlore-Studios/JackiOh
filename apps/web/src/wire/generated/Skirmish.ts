@@ -3,4 +3,8 @@ import type { FaceNumbers } from "./FaceNumbers";
 import type { PerPlayer } from "./PerPlayer";
 import type { WaitingStarship } from "./WaitingStarship";
 
-export type Skirmish = { steps: number, numbers?: { [key in string]: FaceNumbers }, starships?: PerPlayer<WaitingStarship>, };
+export type Skirmish = { steps: number, numbers?: { [key in string]: FaceNumbers }, starships?: PerPlayer<WaitingStarship>, 
+/**
+ * R9255003: by instance id, what a Unit counts as beside what its card is. Only scripts read the names.
+ */
+kin?: { [key in string]: Array<string> }, };

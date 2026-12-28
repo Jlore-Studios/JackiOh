@@ -1,18 +1,25 @@
 //! Whom a skirmish's attacker may name (R9249022), and what its cards print (R9251000); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
 
 use jackioh_engine::combat::why_cannot_attack;
-use jackioh_engine::effects::{destroy, grant_keyword, launch_waiting_starship, set_stats, summon};
+use jackioh_engine::effects::{
+    damage_all, destroy, grant_keyword, launch_waiting_starship, set_stats, summon,
+};
 use jackioh_engine::position::{GamePosition, build_position};
 use jackioh_engine::skirmish::{
-    FaceNumbers, Skirmish, attack, build_skirmish, burn_side, launch_waiting, unit_targets,
+    FaceNumbers, Skirmish, act, attack, build_skirmish, burn_side, death_again, launch_waiting, summon_again,
+    take_back, unit_targets,
 };
 use jackioh_engine::starship::{dormant_starship_of, launched_starship_of};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot};
-use super::fixtures::keywords_783::{flyer, flying_taunter, grunt, ranged, register_keywords_783};
+use super::fixtures::harness::{
+    back_slot, live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot,
+};
+use super::fixtures::keywords_783::{
+    cloaked_mourner, crater_trap, flyer, flying_taunter, grunt, ranged, register_keywords_783,
+};
 use super::fixtures::starship::register_starship_fixtures;
 
 /// What a grunt, a printed 3/3, is in these skirmishes.
@@ -257,6 +264,38 @@ fn r9253000_a_card_that_asks_with_no_piece_waiting_asks_for_nothing() {
 }
 
 #[test]
+fn r9255005_with_every_zone_taken_and_nobody_to_fight_a_starship_lands_on_a_dormant_unit() {
+    let mut state = fleet_board("r9255005");
+    state.skirmish = Some(Skirmish::default());
+    piece_dies(&mut state);
+    let sleepers: Vec<String> = (1..=UNIT_ZONES)
+        .map(|lane| put_at(&mut state, &grunt().id, unit_slot(P1, lane)).id)
+        .collect();
+    for lane in 1..=BACKROW_ZONES {
+        put_at(&mut state, &crater_trap().id, back_slot(P1, lane));
+    }
+    run_as_p1(&mut state, launch_waiting_starship());
+    assert!(
+        !launch_waiting(&mut state, P1),
+        "one asked for waits for a zone while a Unit fights"
+    );
+    for id in &sleepers {
+        live_mut(&mut state, id).slumber = Some(Slumber { turns: None });
+    }
+    assert!(launch_waiting(&mut state, P1));
+    let ship = launched_starship_of(&state, P1).expect("launched").id.clone();
+    let fighting: Vec<String> = active_units_of(&state, P1)
+        .iter()
+        .map(|unit| unit.id.clone())
+        .collect();
+    assert_eq!(fighting, [ship]);
+    assert!(
+        sleepers.iter().all(|id| find_instance(&state, id).is_some()),
+        "it lies on one"
+    );
+}
+
+#[test]
 fn r9253002_a_reborn_unit_outside_a_skirmish_resets_as_ever() {
     let mut state = board("r9253002");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
@@ -286,4 +325,102 @@ fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
     let damage = |state: &GameState, id: &str| live(state, id).damage;
     assert_eq!((damage(&state, &ours), damage(&state, &theirs)), (2, 0));
     assert!(!burn_side(&mut state, P1), "it is gone");
+}
+
+/// `board` as a skirmish, whose steps the driver's perks are made of.
+fn perk_board(seed: &str) -> GameState {
+    let mut state = board(seed);
+    state.skirmish = Some(Skirmish::default());
+    state
+}
+
+#[test]
+fn r9255000_effects_run_for_the_side_named_as_one_step() {
+    let mut state = perk_board("r9255000-act");
+    put_at(&mut state, &grunt().id, unit_slot(P1, 1));
+    let theirs = put_at(&mut state, &grunt().id, unit_slot(P2, 1));
+    let hit = damage_all(json_as(json!({ "amount": 3, "side": "enemy" })));
+    let call = summon(json_as(json!({ "defId": grunt().id })));
+    act(&mut state, P1, &[hit, call]).expect("a step");
+    assert_eq!(state.skirmish.as_ref().map(|skirmish| skirmish.steps), Some(1));
+    assert!(find_instance(&state, &theirs.id).is_none_or(|unit| unit.zone.z() == ZoneName::Graveyard));
+    assert_eq!(active_units_of(&state, P1).len(), 2);
+    assert_eq!(active_units_of(&state, P2).len(), 0);
+}
+
+#[test]
+fn r9255000_a_death_runs_again_off_the_card_as_it_stood() {
+    let mut state = perk_board("r9255000-death");
+    let unit = put_at(&mut state, &cloaked_mourner().id, unit_slot(P1, 1));
+    let stood = live(&state, &unit.id);
+    let target = json!({ "of": "instance", "instanceId": unit.id });
+    act(&mut state, P1, &[destroy(json_as(json!({ "target": target })))]).expect("a step");
+    let deaths = |state: &GameState| {
+        let events = &state.applied.last().expect("a step").events;
+        let hook = |event: &&GameEvent| matches!(event, GameEvent::HookResolving { source_id, hook: HookKind::Death, .. } if *source_id == unit.id);
+        events.iter().filter(hook).count()
+    };
+    assert_eq!(deaths(&state), 1);
+    death_again(&mut state, &stood, 2).expect("a step");
+    assert_eq!(deaths(&state), 2);
+    death_again(&mut state, &stood, 0).expect("a step");
+    assert_eq!(deaths(&state), 0);
+}
+
+#[test]
+fn r9255000_a_unit_gone_is_summoned_again_as_it_stood() {
+    let mut state = perk_board("r9255000-again");
+    let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 4));
+    let card = live_mut(&mut state, &unit.id);
+    card.radiant = true;
+    card.buffs = AttackHealth { attack: 2, health: 1 };
+    card.granted_keywords = vec![Keyword::Taunt];
+    card.damage = 1;
+    let (stood, was) = (live(&state, &unit.id), stats(&state, &unit.id));
+    let target = json!({ "of": "instance", "instanceId": unit.id });
+    act(&mut state, P1, &[destroy(json_as(json!({ "target": target })))]).expect("a step");
+    summon_again(&mut state, &stood).expect("a step");
+    let back = active_units_of(&state, P1)[0].clone();
+    assert_eq!((stats(&state, &back.id), back.damage), (was, 0));
+    assert!(back.radiant && has_keyword(&unit_view(&state, &back).keywords, KeywordKind::Taunt));
+    assert_eq!(
+        back.zone,
+        Zone::Field {
+            player: P1,
+            row: Row::Units,
+            lane: 1
+        }
+    );
+}
+
+#[test]
+fn r9255000_a_spent_trap_is_set_again_face_down() {
+    let mut state = perk_board("r9255000-trap");
+    let mut spent = new_instance(&mut state, &crater_trap().id, P1, Zone::Graveyard { player: P1 });
+    spent.radiant = true;
+    state.players[P1].graveyard.push(spent.clone());
+    let target = json!({ "of": "instance", "instanceId": spent.id });
+    let set = json_as(json!({ "instance": target, "lane": 2, "radiant": true }));
+    act(&mut state, P1, &[summon(set)]).expect("a step");
+    let set = card_at(&state, back_slot(P1, 2)).expect("the Trap").clone();
+    assert_eq!((set.def_id.as_str(), set.radiant), (spent.def_id.as_str(), true));
+    assert!(state.players[P1].graveyard.is_empty());
+    let seen = serde_json::to_string(&view_for(&state, P2)).expect("a view");
+    assert!(!seen.contains(&crater_trap().id), "face down");
+}
+
+#[test]
+fn r9255000_a_keyword_lent_is_taken_back() {
+    let mut state = perk_board("r9255000-lend");
+    let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
+    let strikes_first = |state: &GameState| {
+        let keywords = unit_view(state, &live(state, &unit.id)).keywords;
+        has_keyword(&keywords, KeywordKind::FirstStrike)
+    };
+    let target = json!({ "of": "instance", "instanceId": unit.id });
+    let lend = json_as(json!({ "target": target, "keyword": { "kind": "First Strike" } }));
+    act(&mut state, P1, &[grant_keyword(lend)]).expect("a step");
+    assert!(strikes_first(&state));
+    take_back(&mut state, &unit.id, KeywordKind::FirstStrike);
+    assert!(!strikes_first(&state));
 }

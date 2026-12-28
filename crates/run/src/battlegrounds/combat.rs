@@ -9,19 +9,23 @@ use jackioh_engine::replay::hash_state;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::{
     SkirmishNumbers, attack, build_skirmish, burn_side, fighters_of, launch_waiting, refresh_attacks,
-    start_side, thaw, unit_targets,
+    start_side, take_back, thaw, unit_targets,
 };
-use jackioh_engine::state::{GameState, StarshipPieceRecord, find_instance};
+use jackioh_engine::state::{GameState, StarshipPieceRecord, find_instance, find_instance_mut};
 use jackioh_engine::view_for::{view_for, viewed_of_newest};
 use jackioh_engine::wire::{
-    AttackHealth, Counters, GameEvent, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag,
-    Winner, Zone, opponent_of,
+    AttackHealth, Counters, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep,
+    Row, Tag, Winner, Zone, opponent_of,
 };
-use jackioh_engine::zones::{ZoneSlot, card_at, slot_of};
+use jackioh_engine::zones::{ZoneSlot, pile_at, slot_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::content::BgTribe;
 use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH};
+
+mod perks;
+use perks::Perks;
 
 /// One Unit as it goes into a combat, its growth from earlier rounds included.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -66,6 +70,45 @@ pub struct WarbandUnit {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
     pub memory: BTreeMap<String, Value>,
+    /// It lies on the Unit listed before it, on the same lane.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub stack: bool,
+    /// Without its card's text (R9255002).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub vanilla: bool,
+    /// Its tribes that are no tag of the engine's and not its card's (R9255003).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgTribe>>", optional))]
+    pub kin: Vec<BgTribe>,
+}
+
+/// R9255000: what a hero power or an augment does in a combat, each once.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum WarbandPerk {
+    /// Its side attacks first; with one on both sides, neither does by it.
+    AttackFirst,
+    /// Damage to each enemy Unit, after its side's start of combat.
+    StartDamage { n: i32 },
+    /// A catalog card on its first empty lane, after its side's start of combat.
+    StartSummon { card: String },
+    /// Its leftmost and its rightmost Unit have First Strike on their first attack.
+    FirstStrikes,
+    /// Its first Unit to attack attacks once more right away.
+    AttackAgain,
+    /// Its first Trap to reveal is set again.
+    ResetTrap,
+    /// With its last Unit gone, and no Starship to launch, the first of its Units that died is back as it was.
+    SummonAgain,
+    /// Its first Death to trigger triggers so many times more, right after that step.
+    DeathAgain { times: usize },
 }
 
 /// One Trap, Field Trap or Field Spell behind the Units.
@@ -105,6 +148,9 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<WarbandPerk>>", optional))]
+    pub perks: Vec<WarbandPerk>,
 }
 
 /// Everything a combat is a function of, with the build and its catalog.
@@ -249,6 +295,7 @@ fn setup_of(warband: &Warband) -> SideSetup {
             granted_keywords: unit.keywords.clone(),
             granted_tags: unit.tags.clone(),
             counters: unit.counters,
+            stack: unit.stack.then_some(true),
             memory: (!unit.memory.is_empty()).then(|| Box::new(unit.memory.clone().into_iter().collect())),
             ..FieldEntry::default()
         })
@@ -271,19 +318,43 @@ fn setup_of(warband: &Warband) -> SideSetup {
 }
 
 /// Each warband Unit's instance id, by its index.
-fn ids_of(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<Option<String>> {
-    warband
-        .units
+pub(super) fn ids_of(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<Option<String>> {
+    let units = &warband.units;
+    units
         .iter()
-        .map(|unit| {
+        .enumerate()
+        .map(|(at, unit)| {
             let zone = ZoneSlot {
                 player,
                 row: Row::Units,
                 lane: unit.lane,
             };
-            card_at(state, zone).map(|card| card.id.clone())
+            // A pile reads from its top, the list from its bottom.
+            let above = units[at + 1..].iter().filter(|other| other.lane == unit.lane);
+            let depth = above.count();
+            pile_at(state, zone)?.get(depth).map(|card| card.id.clone())
         })
         .collect()
+}
+
+/// What a warband says of its Units that a `GamePosition` has no word for.
+fn mark(state: &mut GameState, warband: &Warband, ids: &[Option<String>]) {
+    for (unit, id) in warband.units.iter().zip(ids) {
+        let Some(id) = id else {
+            continue;
+        };
+        if unit.vanilla
+            && let Some(card) = find_instance_mut(state, id)
+        {
+            card.vanilla = true;
+        }
+        if !unit.kin.is_empty()
+            && let Some(skirmish) = state.skirmish.as_mut()
+        {
+            let names = unit.kin.iter().map(|tribe| format!("{tribe:?}"));
+            skirmish.kin.insert(id.clone(), names.collect());
+        }
+    }
 }
 
 /// A Unit's place in its side's order: its lane, the unit row before the backrow.
@@ -330,6 +401,7 @@ struct Fight<'a> {
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
+    perks: PerPlayer<Perks>,
 }
 
 impl Fight<'_> {
@@ -360,42 +432,58 @@ impl Fight<'_> {
             if thaw(&mut self.state, &id) {
                 thawed = true;
                 self.thaws += 1;
-                (self.watch)(&mut self.state);
+                self.stepped();
                 self.launch_due();
                 continue;
             }
             refresh_attacks(&mut self.state, &id);
             let mut attacked = false;
-            while self.end().is_none()
-                && find_instance(&self.state, &id).is_some_and(|unit| unit.controller == player)
-            {
-                let targets = unit_targets(&self.state, &id);
-                let Some(target) = drawn(&mut self.state, |rng| rng.pick(&targets).cloned()) else {
-                    break;
-                };
-                if attack(&mut self.state, &id, &target).is_err() {
-                    break;
-                }
+            while self.strike(player, &id) {
                 attacked = true;
-                self.attacks += 1;
-                (self.watch)(&mut self.state);
-                self.launch_due();
             }
             if attacked {
+                self.strike_again(player, &id);
                 return (Some(place), true);
             }
         }
         (None, thawed)
     }
 
-    /// Launches each Starship that is due (R9253000). Whether any was.
+    /// One attack of `id`, if `player` has it and it can.
+    fn strike(&mut self, player: PlayerId, id: &str) -> bool {
+        if self.end().is_some() || find_instance(&self.state, id).is_none_or(|unit| unit.controller != player)
+        {
+            return false;
+        }
+        let targets = unit_targets(&self.state, id);
+        let Some(target) = drawn(&mut self.state, |rng| rng.pick(&targets).cloned()) else {
+            return false;
+        };
+        let lent = self.lend(player, id);
+        let struck = attack(&mut self.state, id, &target).is_ok();
+        if struck {
+            self.attacks += 1;
+            self.stepped();
+        }
+        if lent {
+            take_back(&mut self.state, id, KeywordKind::FirstStrike);
+        }
+        if struck {
+            self.launch_due();
+        }
+        struck
+    }
+
+    /// Launches each Starship that is due (R9253000), then has each side with nobody left try its perk for that
+    /// (R9255001). Whether anything came of it.
     fn launch_due(&mut self) -> bool {
         let mut launched = false;
         for side in [self.first, opponent_of(self.first)] {
             if launch_waiting(&mut self.state, side) {
                 launched = true;
-                (self.watch)(&mut self.state);
+                self.stepped();
             }
+            launched |= self.stand_again(side);
         }
         launched
     }
@@ -404,8 +492,9 @@ impl Fight<'_> {
         let first = self.first;
         for player in [first, opponent_of(first)] {
             if start_side(&mut self.state, player).is_ok() {
-                (self.watch)(&mut self.state);
+                self.stepped();
             }
+            self.open(player);
         }
         let mut last: PerPlayer<Option<Place>> = PerPlayer::default();
         let mut player = first;
@@ -424,7 +513,7 @@ impl Fight<'_> {
                 .is_some_and(|side| burn_side(&mut self.state, side))
             {
                 idle_sides = 0;
-                (self.watch)(&mut self.state);
+                self.stepped();
                 continue;
             }
             if idle_sides == PLAYER_IDS.len() {
@@ -469,13 +558,22 @@ pub(super) fn fight_out(
         }
     }
     let mut ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));
+    for player in PLAYER_IDS {
+        mark(
+            &mut state,
+            input.side(player),
+            &ids[usize::from(player == PlayerId::P2)],
+        );
+    }
     watch(&mut state);
     let mut watch = |state: &mut GameState| {
         follow_transforms(state, &mut ids);
         watch(state);
     };
-    let first = first_side(&mut state);
+    let first = perks::first_by_perk(input).unwrap_or_else(|| first_side(&mut state));
+    let [ours, theirs] = PLAYER_IDS.map(|player| Perks::of(&state, player, input.side(player)));
     let mut fight = Fight {
+        perks: PerPlayer::new(ours, theirs),
         state,
         first,
         watch: &mut watch,

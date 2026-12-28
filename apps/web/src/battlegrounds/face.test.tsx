@@ -54,6 +54,15 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made.gained).toContainEqual({ kind: "Taunt" });
   });
 
+  it("R9255002 a Vanilla Unit prints that its text is gone, and keeps its tribes and what it gained", () => {
+    const made = face("bg-ravager", { attack: 7, health: 8, vanilla: true, tribes: ["Human"], keywords: [{ kind: "Taunt" }] });
+    expect(made.vanilla).toBe(true);
+    expect(made.text.full).not.toContain("destroys");
+    expect(made.keywords.map((keyword) => keyword.kind)).toEqual(["Taunt"]);
+    expect(made.glossary.map((entry) => entry.id)).toEqual(["Taunt"]);
+    expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
+  });
+
   it("R9252000 a Unit prints what it was Equipped with, and the tribes that gave it", async () => {
     const host = { tribes: ["Human", "Felinor"] as const, worn: ["bg-sentient-cat-ears", "bg-keymaster-keenus"] };
     const made = face(PLAIN, { ...host, tribes: [...host.tribes] });
