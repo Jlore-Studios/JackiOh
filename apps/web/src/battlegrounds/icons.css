@@ -146,7 +146,7 @@
 .bg-iconpreview__words {
   min-width: 0;
   font-size: var(--type-sm);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
 }
 
 .bg-iconpreview p,

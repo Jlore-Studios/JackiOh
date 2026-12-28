@@ -8,7 +8,7 @@ import LockIcon from "../../game/LockIcon.tsx";
 import { ZoneFrame } from "../../game/ZoneFrame.tsx";
 import { zonePlace } from "../../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
-import { STAR_PATH } from "../TierGem.tsx";
+import { STAR_PATH } from "../star.ts";
 import { BgCard } from "../BgCard.tsx";
 import { bgConstants } from "../content.ts";
 import { isOpenTo, planMove, type BgRow } from "../moves.ts";

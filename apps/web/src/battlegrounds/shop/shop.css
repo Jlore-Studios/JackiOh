@@ -75,7 +75,7 @@
   color: var(--text-dim);
   font-size: var(--type-sm);
   font-weight: var(--weight-regular);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .bg-ready {
@@ -271,7 +271,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 /* What the card can do stands apart from the one press that ends the shop: the words are between them. */

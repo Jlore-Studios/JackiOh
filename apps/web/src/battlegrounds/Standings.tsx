@@ -6,7 +6,7 @@ import type { CSSProperties, ReactElement } from "react";
 import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
 import { readerComma } from "../cards/chinese.ts";
-import { STAR_PATH } from "./TierGem.tsx";
+import { STAR_PATH } from "./star.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { PowerBadge, powerWords } from "./bgIcons.tsx";
