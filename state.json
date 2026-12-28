@@ -36942,6 +36942,7 @@
       "queued_at": "2026-12-28T02:15:43Z",
       "run_id": "52208357285",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1695,
       "started_at": "2026-12-28T02:17:17Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63988,9 +63989,33 @@
         "title": "Patch: the Puzzles hub's difficulty switch sits with Infinite and says what it sets",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "3590c38fac3f36bc53707ea831009748936b885e",
+        "issue": 9757,
+        "merged_at": "2026-12-28T02:51:39Z",
+        "n": 1695,
+        "pr": 9769,
+        "queued_at": "2026-12-28T02:51:39Z",
+        "sha": "ae7b3e1007036618b32e88975a75b178897d0f21",
+        "status": "queued",
+        "title": "Patch: a bot is no longer suspended for its account's shared request limit while inside its own",
+        "tries": 0
       }
     ],
-    "count": 1694
+    "count": 1695
   },
   "statistics": {
     "at": "2026-12-28T02:51:26Z"
