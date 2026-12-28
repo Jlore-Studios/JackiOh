@@ -21,7 +21,7 @@ describe("R10041002 the collected emotes are the registry's", () => {
     expect(emoteOfCosmetic("emote-sob")).toBeNull();
     expect(emoteOfCosmetic("portrait-gary")).toBeNull();
     expect(emoteOfCosmetic("emote-from-the-future")).toBeNull();
-    expect(collectedName("yilegpt-think")).toBe("YileGPT's Thought");
+    expect(collectedName("yilegpt-think")).toBe("YileGPT's thought");
   });
 
   it("R10041002 the first twenty-four are everybody's; a collected one is its owner's", () => {

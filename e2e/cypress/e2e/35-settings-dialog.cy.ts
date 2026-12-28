@@ -17,7 +17,7 @@ import {
 import { WORKSHOP } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 
 /** In the dialog's order (SECTIONS in apps/web/src/settings/SettingsPanel.tsx). */
-const TABS: readonly SettingsSection[] = ["gameplay", "visuals", "audio"];
+const TABS: readonly SettingsSection[] = ["gameplay", "visuals", "audio", "emotes"];
 
 /** From MUSIC_FLAGS in apps/web/src/audio/AudioControls.tsx. */
 const MUSIC_BACKGROUND = "audio-music-background";
@@ -130,7 +130,7 @@ describe("35 — the settings dialog (#128, #129, R633, R634)", () => {
       cy.visit("/");
     });
 
-    it("has three tabs; a click or an arrow key opens one, alone, and it opens again on the last one used", () => {
+    it("has four tabs; a click or an arrow key opens one, alone, and it opens again on the last one used", () => {
       openSettings();
       cy.get(ts(SETTINGS_TABLIST))
         .find('[role="tab"]')
@@ -149,14 +149,16 @@ describe("35 — the settings dialog (#128, #129, R633, R634)", () => {
       cy.get(ts(settingsSectionId("audio"))).find(ts(MUSIC_BACKGROUND)).should("exist");
 
       cy.get(ts(settingsTabId("audio"))).focus().type("{rightarrow}");
+      expectOpenTab("emotes");
+      cy.focused().type("{rightarrow}");
       expectOpenTab("gameplay");
       cy.focused().should("have.attr", "data-testid", settingsTabId("gameplay"));
       cy.focused().type("{leftarrow}");
-      expectOpenTab("audio");
+      expectOpenTab("emotes");
 
       closeSettings();
       openSettings();
-      expectOpenTab("audio");
+      expectOpenTab("emotes");
     });
 
     it("applies Reduce motion at once; Reset this tab puts back only the open tab, and Reset all every tab", () => {

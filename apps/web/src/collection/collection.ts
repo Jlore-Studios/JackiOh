@@ -98,6 +98,7 @@ export const collectionTestid = {
   emoteOption: (emote: string) => `collection-emote-option-${emote}`,
   emoteClear: "collection-emote-clear",
   emotePlay: "collection-emote-play",
+  emoteEarn: "collection-emote-earn",
   tileEarn: (id: string) => `collection-tile-earn-${id}`,
   body: "collection-body",
   // R3734000: the tabs, the Cards tab's grid, its owned count, its filters (a sidebar, or the button that opens the sheet),

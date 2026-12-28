@@ -1,5 +1,5 @@
 // 69: the hand of emotes an account picks (issue #10041; SPEC §9.9, R10041000, R10041001), networked: seat one picks
-// one on the Collection's Emotes tab, the server saves it, a room's game offers exactly that hand, and an emote of it
+// one on the Settings panel's Emotes tab, the server saves it, a room's game offers exactly that hand, and an emote of it
 // sent from the board reaches the other player. The other way, an emote outside the sender's hand reaches nobody.
 //
 // The picks are free emotes: the fixture accounts own no collected one. The account's pick is taken back at both ends,
@@ -9,7 +9,6 @@ import { DEALT_EMOJI_EMOTE_IDS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, VOICE_EMOTE_I
 import { accounts, apiUrl, bearerHeaders, routes, seedFor, server, timeouts, type E2EAccount } from "../../support/config.ts";
 import { SEAT_TWO } from "../../support/online.ts";
 import {
-  COLLECTION_EMOTES_TAB,
   COLLECTION_EMOTE_HAND,
   EMOTE_BUBBLE,
   EMOTE_MENU,
@@ -20,10 +19,10 @@ import {
   ts,
 } from "../../support/testids.ts";
 import type { PlayerId } from "../../support/types.ts";
+import { SETTINGS_CLOSE, SETTINGS_OPEN_NAV, settingsTabId } from "../../support/ux.ts";
 
 type Frame = { type: string; [key: string]: unknown };
 
-const COSMETICS_TAB = "/collection?section=cosmetics";
 const ONE_SEAT: PlayerId = "p1";
 const SEED = seedFor("69-emote-hand");
 
@@ -80,7 +79,7 @@ function menuEmotes(menu: JQuery): (string | null)[] {
 }
 
 describe("69 the hand of emotes an account brings", () => {
-  it("R10041000, R10041001: a hand picked in the Collection is the one a game offers, and its emote reaches the other player", () => {
+  it("R10041000, R10041001: a hand picked in Settings is the one a game offers, and its emote reaches the other player", () => {
     const one = accounts.p1();
     const two = accounts.p2();
     let matchId = "";
@@ -96,15 +95,17 @@ describe("69 the hand of emotes an account brings", () => {
 
     // R10041001: seat one picks two emotes over the default hand's, and each change is saved.
     cy.intercept("PUT", "**/api/settings").as("save");
-    cy.visitAs(one, COSMETICS_TAB);
-    cy.get(ts(COLLECTION_EMOTES_TAB), { timeout: timeouts.view }).click();
-    cy.get(ts(COLLECTION_EMOTE_HAND)).should("have.attr", "data-picked", "false");
+    cy.visitAs(one, routes.collection());
+    cy.get(ts(SETTINGS_OPEN_NAV), { timeout: timeouts.view }).click();
+    cy.get(ts(settingsTabId("emotes"))).click();
+    cy.get(ts(COLLECTION_EMOTE_HAND), { timeout: timeouts.view }).should("have.attr", "data-picked", "false");
     cy.get(ts(collectionEmoteSlotId("voice1"))).click();
     cy.get(ts(collectionEmoteOptionId(VOICE_PICK))).click();
     cy.get(ts(collectionEmoteSlotId("emoji5"))).click();
     cy.get(`${ts(collectionEmoteOptionId(EMOJI_PICK))} button`).click();
     cy.get(ts(COLLECTION_EMOTE_HAND)).should("have.attr", "data-picked", "true");
     cy.get(ts(collectionEmoteSlotId("emoji5"))).should("have.attr", "data-emote", EMOJI_PICK);
+    cy.get(ts(SETTINGS_CLOSE)).click();
 
     // The account holds both picks: the save is debounced, so the server is asked until it has them.
     const saved = (deadline: number): void => {

@@ -2,7 +2,9 @@
 // the chosen one, each voice line and free emoji and each collected emote (R10041002), locked until the account owns it. A
 // press on an owned emote puts it in the slot, trading places with the slot it was in; the pick is kept by
 // `emotes/picked.ts` and synced (R633). A locked emote's press, or a hold on any emoji, opens the fullscreen preview, which
-// plays it and offers a held token (R2730000). This decides nothing (CLAUDE.md rule 7): the server judges the hand.
+// plays it, says how a collected one is earned and offers a held token (R2730000) or, for a chase, a full Chase Shard bar.
+// The Settings panel's Emotes tab (settings/EmotesPanel.tsx) and the Collection's draw it. This decides nothing (CLAUDE.md
+// rule 7): the server judges the hand and every spend.
 
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
@@ -34,7 +36,7 @@ import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { collectionTestid as T } from "./collection.ts";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
-import TokenOffer, { offerTier, useHeldTokens } from "./TokenOffer.tsx";
+import TokenOffer, { offerTier, useHeldTokens, useShardBar } from "./TokenOffer.tsx";
 
 import "../settings/settings.css";
 import "./collection.css";
@@ -44,6 +46,14 @@ const COLLECTED: readonly Cosmetic[] = COSMETICS.filter((cosmetic) => cosmetic.k
 
 function labelOf(emote: EmoteId): string {
   return t(isVoiceEmote(emote) ? VOICE_LABEL[emote] : EMOJI_LABEL[emote]);
+}
+
+/** Every way a collected emote is earned (R10041002); no token covers a Mythic (R2728000), and the bar buys only a chase. */
+function earnWords({ rarity, chase }: Cosmetic): string {
+  if (!chase) return t("How to get it: a cosmetic pack, a duplicate card, or an Epic or Legendary token.");
+  return rarity === "Mythic"
+    ? t("How to get it: a cosmetic pack, a duplicate card or a full Chase Shard bar.")
+    : t("How to get it: a cosmetic pack, a duplicate card, a Legendary token or a full Chase Shard bar.");
 }
 
 function cosmeticOf(emote: EmojiEmoteId): Cosmetic | null {
@@ -157,6 +167,7 @@ export default function EmoteHandPicker({
   const [previewing, setPreviewing] = useState<EmojiEmoteId | null>(null);
   const [grant, setGrant] = useState<GrantItem | null>(null);
   const [held, setHeld] = useHeldTokens(COLLECTED.some((cosmetic) => !owns(cosmetic.id)) ? token : null);
+  const [shard, setShard] = useShardBar(COLLECTED.some((cosmetic) => cosmetic.chase && !owns(cosmetic.id)) ? token : null);
   const played = usePlayedEmote(previewing);
 
   const chosen = hand[at];
@@ -165,6 +176,7 @@ export default function EmoteHandPicker({
   const shown = previewing === null ? null : cosmeticOf(previewing);
   const shownOwned = previewing !== null && ownsEmote(previewing, owns);
   const tier = shown === null || shownOwned ? null : offerTier(shown, held);
+  const barBuys = shown !== null && !shownOwned && shown.chase && shard !== null && shard.points >= shard.size;
 
   const pick = (emote: EmoteId): void => {
     writeEmoteSlots(slotsOf(withEmoteAt(hand, at, emote)));
@@ -174,7 +186,7 @@ export default function EmoteHandPicker({
     <div className="emote-hand" data-testid={T.emoteHand} data-picked={String(picked !== null)}>
       <p>
         {picked === null
-          ? t("You are dealt a hand of eight emotes each game. Change one below to bring your own instead.")
+          ? t("You get eight random emotes each game. Change one below to bring your own instead.")
           : t("You bring these eight emotes into every game. A change counts from your next game.")}
       </p>
       <div className="emote-hand__slots" role="group" aria-label={t("Your emotes")}>
@@ -184,7 +196,7 @@ export default function EmoteHandPicker({
             <button
               key={name}
               type="button"
-              className="emote-hand__slot"
+              className="button-secondary button-toggle emote-hand__slot"
               data-testid={T.emoteSlot(name)}
               data-emote={emote}
               data-kind={isVoiceEmote(emote) ? "voice" : "emoji"}
@@ -201,14 +213,14 @@ export default function EmoteHandPicker({
       </div>
       <button
         type="button"
-        className="emote-hand__clear"
+        className="button-secondary emote-hand__clear"
         data-testid={T.emoteClear}
         disabled={picked === null}
         onClick={() => {
           writeEmoteSlots({});
         }}
       >
-        {t("Deal me a hand each game")}
+        {t("Random emotes each game")}
       </button>
 
       <section className="collection-tiles" aria-label={voice ? t("Voice lines") : t("Emoji")}>
@@ -216,7 +228,7 @@ export default function EmoteHandPicker({
         <p className="settings-hint">
           {voice
             ? t("Your deck's portrait speaks the line.")
-            : t("Everyone has the first ones. The rest come from packs, cosmetic packs and tokens. Hold one to see and hear it.")}
+            : t("Everyone has the first ones. The rest come from packs, cosmetic packs, tokens and the Chase Shard. Press a locked one, or hold any, to see and hear it.")}
         </p>
         {voice ? (
           <div className="emote-hand__voices">
@@ -224,7 +236,7 @@ export default function EmoteHandPicker({
               <button
                 key={emote}
                 type="button"
-                className="emote-hand__voice"
+                className="button-secondary button-toggle emote-hand__voice"
                 data-testid={T.emoteOption(emote)}
                 data-equipped={String(hand.includes(emote))}
                 aria-pressed={chosen === emote}
@@ -269,21 +281,43 @@ export default function EmoteHandPicker({
             </span>
           }
           controls={
-            <button type="button" className="emote-hand__play" data-testid={T.emotePlay} onClick={played.play}>
-              {t("Play the emote")}
-            </button>
+            <>
+              <button type="button" className="button-secondary emote-hand__play" data-testid={T.emotePlay} onClick={played.play}>
+                {t("Play the emote")}
+              </button>
+              {shown === null ? null : (
+                <p className="collection-preview__meta" data-testid={T.emoteEarn}>
+                  {earnWords(shown)}
+                </p>
+              )}
+            </>
           }
           offer={
-            shown === null || token === null || held === null || tier === null ? null : (
-              <TokenOffer
-                key={shown.id}
-                token={token}
-                spend={{ kind: "cosmetic", tier, cosmeticId: shown.id }}
-                held={held}
-                name={t(shown.name)}
-                onRedeemed={setHeld}
-                onReveal={setGrant}
-              />
+            shown === null || token === null || held === null || (tier === null && !barBuys) ? null : (
+              <>
+                {tier === null ? null : (
+                  <TokenOffer
+                    key={shown.id}
+                    token={token}
+                    spend={{ kind: "cosmetic", tier, cosmeticId: shown.id }}
+                    held={held}
+                    name={t(shown.name)}
+                    onRedeemed={setHeld}
+                    onReveal={setGrant}
+                  />
+                )}
+                {barBuys ? (
+                  <TokenOffer
+                    key={`${shown.id}-shard`}
+                    token={token}
+                    spend={{ kind: "chase", cosmeticId: shown.id }}
+                    held={held}
+                    name={t(shown.name)}
+                    onBar={setShard}
+                    onReveal={setGrant}
+                  />
+                ) : null}
+              </>
             )
           }
           onClose={() => {

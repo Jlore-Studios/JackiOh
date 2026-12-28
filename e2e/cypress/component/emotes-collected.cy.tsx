@@ -1,6 +1,6 @@
 // Issue #10041: the collected emotes and their picker in a real browser (R10041001, R10041003). The sheet draws every one
 // as the collection does and as a game shows it, a Legendary's and a Mythic's bigger; the picker, on the Collection's own
-// route, fits a desktop and a phone with every target a finger's size. `--expose shots=1` takes both for a person to see.
+// route and in the Settings panel, fits a desktop and a phone with every target a finger's size. `--expose shots=1` takes both for a person to see.
 
 import type { ReactElement } from "react";
 
@@ -10,12 +10,14 @@ import { chaseRarityOf, collectedName, emoteCosmeticId } from "../../../apps/web
 import { EmojiArt } from "../../../apps/web/src/emotes/EmojiArt.tsx";
 import { EMOTE_SLOTS, resetPickedEmotesForTests } from "../../../apps/web/src/emotes/picked.ts";
 import { EmoteShow } from "../../../apps/web/src/emotes/ui.tsx";
+import SettingsPanel from "../../../apps/web/src/settings/SettingsPanel.tsx";
 import CollectionRoute from "../../../apps/web/src/routes/collection.tsx";
 import { ownedCosmeticsOf, walletInfo } from "../../../apps/web/src/shop/fixtures.ts";
 import { COLLECTED_EMOTE_IDS, type CollectedEmoteId } from "../../../apps/web/src/wire/emotes.ts";
 import { evidenceShot } from "../../support/evidence.ts";
 import { expectNoHorizontalOverflow, expectNoPageScroll, one } from "../../support/layout.ts";
 import { EMOTE_BUBBLE, ts } from "../../support/testids.ts";
+import { settingsTabId } from "../../support/ux.ts";
 
 const VIEWPORTS = [
   { name: "desktop", width: 1280, height: 720 },
@@ -173,6 +175,36 @@ describe("R10041001 the emote hand picker", () => {
       cy.get(ts(collectionTestid.emotePlay)).click();
       cy.get(ts(EMOTE_BUBBLE)).should("have.attr", "data-rarity", "Mythic");
       evidenceShot(`emote-picker-preview-${viewport.name}`);
+    });
+
+    it(`R10041001 the Settings panel's tab fits a ${viewport.name}, and its preview opens over the panel`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      cy.mount(<SettingsPanel onClose={() => undefined} initialTab="gameplay" />);
+      cy.get(ts(settingsTabId("emotes"))).click();
+      cy.get(ts(collectionTestid.emoteHand)).should("be.visible");
+      cy.get(ts(collectionTestid.emoteSlot("emoji1"))).click();
+      for (const slot of EMOTE_SLOTS) expectTouchSized(ts(collectionTestid.emoteSlot(slot)));
+      expectTouchSized(`${ts(collectionTestid.emoteHand)} .emote-option button`);
+      expectNoHorizontalOverflow(viewport);
+      // The body scrolls down, never sideways.
+      cy.get(".settings-body").should((body) => {
+        const box = one(body[0]?.ownerDocument ?? document, ".settings-body");
+        expect(box.scrollWidth, "the panel's own width").to.be.at.most(box.clientWidth);
+      });
+      evidenceShot(`emote-settings-${viewport.name}`);
+      cy.get(`${ts(collectionTestid.emoteOption(COLLECTED_EMOTE_IDS[23]))} button`).scrollIntoView();
+      evidenceShot(`emote-settings-collected-${viewport.name}`);
+
+      cy.get(`${ts(collectionTestid.emoteOption(COLLECTED_EMOTE_IDS[23]))} button`).trigger("keydown", { key: "i" });
+      cy.get(ts(collectionTestid.preview)).should("be.visible").and((preview) => {
+        const box = preview[0]?.getBoundingClientRect();
+        const middle = box === undefined ? null : preview[0]?.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top + 12);
+        expect(preview[0]?.contains(middle ?? null), "the preview is drawn over the panel").to.eq(true);
+      });
+      expectTouchSized(ts(collectionTestid.emotePlay));
+      cy.get(ts(collectionTestid.emotePlay)).click();
+      cy.get(ts(EMOTE_BUBBLE)).should("have.attr", "data-rarity", "Mythic");
+      evidenceShot(`emote-settings-preview-${viewport.name}`);
     });
   }
 });

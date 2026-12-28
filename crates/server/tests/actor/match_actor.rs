@@ -386,7 +386,7 @@ fn hand_values(hand: &[&str]) -> Value {
 /// R10041002: grants `profile_id` every collected emote of `ids`.
 async fn own_emotes(app: &Arc<App>, profile_id: &str, ids: &[&str]) {
     let mut tx = app.db.begin(None).await.expect("a store transaction");
-    for emote in COLLECTED_EMOTE_IDS.into_iter().filter(|emote| ids.contains(&emote.as_str())) {
+    for emote in COLLECTED_EMOTE_IDS.iter().filter(|emote| ids.contains(&emote.as_str())) {
         tx.economy_cosmetics_grant(&CosmeticGrant {
             profile_id: profile_id.to_string(),
             card_id: None,

@@ -74,7 +74,7 @@ export const SETTINGS_RESET_TAB = "settings-reset-tab";
 export const SETTINGS_TABLIST = "settings-tablist";
 
 export type SettingKey = "dragToPlay" | "confirmEndTurn" | "hoverPreviews" | "reduceMotion";
-export type SettingsSection = "gameplay" | "visuals" | "audio" | "account";
+export type SettingsSection = "gameplay" | "visuals" | "audio" | "emotes" | "account";
 
 export function settingId(key: SettingKey): string {
   return `setting-${key}`;

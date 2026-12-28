@@ -49,7 +49,7 @@ describe("SETTINGS_SLOTS", () => {
 
   it("files every slot under a known section", () => {
     for (const slot of SETTINGS_SLOTS) {
-      expect(["gameplay", "visuals", "audio"]).toContain(slot.section);
+      expect(["gameplay", "visuals", "audio", "emotes"]).toContain(slot.section);
       expect(typeof slot.render).toBe("function");
     }
   });
@@ -60,7 +60,7 @@ describe("SETTINGS_SLOTS", () => {
 
   it("R669 as a page load builds them: every section filled, every id its own, every slot mounting a control no other slot mounts", async () => {
     const { SETTINGS_SLOTS: slots } = await freshSlots();
-    const sections = ["gameplay", "visuals", "audio"];
+    const sections = ["gameplay", "visuals", "audio", "emotes"];
     for (const section of sections) {
       expect(slots.some((entry) => entry.section === section), section).toBe(true);
     }
@@ -68,7 +68,7 @@ describe("SETTINGS_SLOTS", () => {
     for (const entry of slots) {
       expect(sections, entry.id).toContain(entry.section);
       expect(entry.id.length, entry.section).toBeGreaterThan(0);
-      const { container } = render(createElement(Fragment, null, entry.render()));
+      const { container } = render(createElement(Fragment, null, entry.render(false)));
       const control = container.querySelector("[data-testid]")?.getAttribute("data-testid");
       expect(control, entry.id).toBeTruthy();
       controls.push(control ?? "");
@@ -79,7 +79,7 @@ describe("SETTINGS_SLOTS", () => {
   });
 
   it("R669 mounts the audio controls with the panel's own class", () => {
-    render(createElement(Fragment, null, slotById("audio").render()));
+    render(createElement(Fragment, null, slotById("audio").render(true)));
     expect(screen.getByTestId("audio-controls")).toHaveClass("settings-audio");
   });
 
