@@ -75,6 +75,10 @@ fn as_their_main_phase(state: &GameState, player: PlayerId) -> Option<Cow<'_, Ga
 
 /// R7774010, R5865300, R8566011: after each action, a Scout's optimal picks are revealed, one at a time.
 pub fn reveal_scouted(state: &mut GameState) {
+    // R9991000: a try's answer that judged the hand again would try every card of it, each asking in turn.
+    if crate::subsystems::scorer::dry_running(state) {
+        return;
+    }
     for player in crate::wire::PLAYER_IDS {
         if !scouting(state, crate::wire::opponent_of(player)) {
             continue;
@@ -97,9 +101,6 @@ pub fn reveal_scouted(state: &mut GameState) {
 /// `scouted_ids` of `player`'s hand, or none, unjudged, when no card there is both playable and unseen:
 /// `note_seen` skips a marked one. With one unseen, all are judged: its verdict depends on their scores.
 fn unseen_scouted_ids(state: &GameState, player: PlayerId) -> Vec<String> {
-    if !scouting(state, opponent_of(player)) {
-        return Vec::new();
-    }
     let unseen: Vec<&CardInstance> = state.players[player]
         .hand
         .iter()

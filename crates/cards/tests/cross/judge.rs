@@ -2,6 +2,7 @@
 //! with the action (R9991001), and Pareto's bar is close to the best (R9991002).
 
 use jackioh_engine::duos::*;
+use jackioh_engine::subsystems::scorer::concealed_copy;
 use jackioh_engine::subsystems::{judge_play, optimal_play_ids, recorded, recorded_duos};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -12,6 +13,7 @@ const ZEPHRYS: &str = "core-097";
 const PARETO: &str = "meditative-071";
 const OFFLOADING: &str = "meditativeplus-018";
 const TRUE_STRIKE: &str = "core-044";
+const SCOUT_MINE: &str = "vainglorious-115";
 const HIT_JOB: &str = "core-016";
 const VANILLA: &str = "core-008";
 const FILLER: &str = "core-005";
@@ -186,4 +188,18 @@ fn r9991002_a_play_close_to_the_best_is_optimal() {
     let state = board(json!({ "hand": [VANILLA, VANILLA, TRUE_STRIKE], "mana": 1 }), json!({}));
     let ids: Vec<String> = state.players[P1].hand.iter().map(|card| card.id.clone()).collect();
     assert!(judge_play(&state, P1, &ids[0]) && judge_play(&state, P1, &ids[1]));
+}
+
+/// A try's step once judged the scouted hand again, and each card there its own, so one play took minutes.
+#[test]
+fn r9991000_a_scout_judges_after_an_action_and_never_inside_a_try() {
+    let start = board(
+        json!({ "hand": [VANILLA], "mana": 5, "backrow": [{ "def": SCOUT_MINE, "faceUp": false }] }),
+        json!({ "hand": [VANILLA, TRUE_STRIKE], "mana": 5 }),
+    );
+    let (_, kept) = taken(&start, play_of(&start, P1, VANILLA));
+    assert!(matches!(kept.judged.as_slice(), [JudgeVerdict::Scouted { .. }]), "{:?}", kept.judged);
+    let within = concealed_copy(&start, P1);
+    let (_, kept) = taken(&within, play_of(&within, P1, VANILLA));
+    assert!(kept.judged.is_empty(), "{:?}", kept.judged);
 }
