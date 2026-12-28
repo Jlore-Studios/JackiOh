@@ -7,7 +7,7 @@ import { useState, type ReactElement } from "react";
 import { CardBack } from "../cards/CardBack.tsx";
 import FillBar from "../economy/FillBar.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getPuzzleHall, type AttemptAnswer, type PuzzleHall, type Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
@@ -121,7 +121,7 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
           ) : (
             <>
               {who === "guest" ? (
-                <SignInFirst why={t("Your solves are kept, and earn card backs, once you have an account.")} />
+                <SignInFirst why={together("Your solves are kept, and earn card backs, once you have an account.", "Sign in")} />
               ) : (
                 <p className="puzzle-boards__own" data-testid={puzzlesTestid.hallSolved}>
                   {t("Solved: {solved} of {total}", { solved: formatNumber(read.value.solved), total: formatNumber(read.value.puzzles.length) })}

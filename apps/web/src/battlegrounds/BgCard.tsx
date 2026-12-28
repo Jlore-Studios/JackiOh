@@ -6,10 +6,10 @@ import type { ReactElement } from "react";
 import type { BgCardView } from "@jackioh/run";
 
 import { CardBack } from "../cards/CardBack.tsx";
-import { CHINESE_COMMA } from "../cards/chinese.ts";
+import { readerComma } from "../cards/chinese.ts";
 import { CardFace, type FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
-import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { bgFace } from "./face.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -27,7 +27,7 @@ export function faceWords(face: FaceModel): string {
         }),
     face.text.full,
   ];
-  return words.filter((word) => word !== "").join(isZhCn() ? CHINESE_COMMA : ", ");
+  return words.filter((word) => word !== "").join(readerComma());
 }
 
 type BgCardProps = {
@@ -51,10 +51,12 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
   const key = `bg-${testId ?? bgTestid.card(card.uid)}`;
   const inspect = useInspectTrigger(face === null ? null : { key, face }, { touchSheet: true });
   const completes = card.completes === true;
+  const kept = sold && card.kept === true;
   const words = [
     face === null ? t("A Trap hidden from you") : faceWords(face),
     sold ? t("{amount} gold", { amount: formatNumber(card.gold) }) : "",
     completes ? t("Makes a Radiant copy") : "",
+    kept ? t("In your next shop too") : "",
   ].filter((word) => word !== "");
   return (
     <>
@@ -88,13 +90,18 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
             {formatNumber(card.gold)}
           </span>
         )}
+        {kept && (
+          <span className="bg-kept" aria-hidden="true">
+            {t("Kept")}
+          </span>
+        )}
         {/* Over the face, not around it: a name that differs from the text a button holds fails WCAG 2.5.3. */}
         <span
           className="bg-card__press"
           role="button"
           tabIndex={0}
           aria-pressed={selected}
-          aria-label={words.join(isZhCn() ? CHINESE_COMMA : ", ")}
+          aria-label={words.join(readerComma())}
         />
       </div>
       {inspect.overlay}

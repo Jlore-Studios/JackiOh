@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::config::{LANE_RESTRICTED_ATTACKS, WINDFURY_ATTACKS};
 use crate::damage::{DamageArgs, DamageFlags, DamageTarget, StrikeAim, deal_damage};
 use crate::effects::dead_copy::DeadCopy;
+use crate::hand_attack::stands_to_attack;
 use crate::layers::AuraTable;
 use crate::script::{AttackMod, AttackModArgs, EngineSink, Hook, TargetedWhat};
 use crate::state::{
@@ -495,6 +496,10 @@ pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> 
     // R1839000: a Dormant card is on the field and attacks nothing until it awakens.
     if crate::slumber::is_slumbering(attacker) {
         return Err(EngineError::new(crate::restrictions::SLUMBER_REFUSAL));
+    }
+    // R9663030: a Unit attacking from its hand.
+    if crate::hand_attack::in_own_hand(attacker) {
+        return crate::hand_attack::why_cannot_declare_from_hand(auras, attacker);
     }
     if !is_active_on_field(state, attacker) {
         return Err(EngineError::new("that unit is not on the field"));
@@ -999,6 +1004,10 @@ fn strike_back(
 
 /// R783000: always, unless `attacker` is Ranged and the defender is not; read once per combat, beside R94's.
 pub fn takes_strike_back(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> bool {
+    // R9663030: nothing strikes back at a card in a hand.
+    if crate::hand_attack::in_own_hand(attacker) {
+        return false;
+    }
     let keywords = |card| crate::layers::unit_view(state, card).keywords;
     let mine = keywords(attacker);
     // The defender is read only for a Ranged attacker: no other asks what it has.
@@ -1016,7 +1025,7 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
     let Some(attacker) = live_card(sink.state, attacker) else {
         return;
     };
-    if !is_active_on_field(sink.state, &attacker) {
+    if !stands_to_attack(sink.state, &attacker) {
         return;
     }
     let defender = match target {
@@ -1180,7 +1189,7 @@ pub fn declared_attack_stands(state: &GameState, open: &DeclaredAttack) -> bool 
     let Some(attacker) = find_instance(state, &open.attacker_id) else {
         return false;
     };
-    if !is_active_on_field(state, attacker) {
+    if !stands_to_attack(state, attacker) {
         return false;
     }
     if crate::stays::left_field_after(state, mark, &attacker.id) {
@@ -1225,6 +1234,7 @@ fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
         .exits_from
         .unwrap_or_else(|| crate::stays::exit_mark(sink.state));
     if open.cancelled {
+        attacker_becomes(sink, &open);
         if bounce {
             crate::attack_summon::bounce_after(sink, &open.attacker_id, since);
         }
@@ -1247,6 +1257,7 @@ fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
             declared: Some(open),
             since,
             stage: None,
+            on_ally: None,
         };
         match answer_when_attacks(sink, &owed, None).and_then(|owed| owed.declared) {
             Some(open) => open,
@@ -1284,6 +1295,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
     }
     if !declared_attack_stands(sink.state, &open) {
         crate::items::drop_attack_rider(sink.state, &open.attacker_id);
+        crate::hand_attack::stay_in_hand(sink.state, &open.attacker_id);
         // R1203, MD-E15: a Prime whose target left in the window is canceled before any joiner musters.
         if let Some(prime) = find_instance(sink.state, &open.attacker_id)
             && is_active_on_field(sink.state, prime)
@@ -1295,6 +1307,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
                 by_instance_id: open.attacker_id.clone(),
             });
         }
+        attacker_becomes(sink, &open);
         if bounce {
             crate::attack_summon::bounce_after(sink, &open.attacker_id, since);
         }
@@ -1311,9 +1324,11 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
     // R1203: the Prime's joiners attack first; anything else fights at once, a substitute's bounce after.
     if crate::scripts::flags_of(sink.state, &attacker).attack_joiners != Some(true) {
         fight(sink, &attacker, &target, false, open.copies_for);
+        attacker_becomes(sink, &open);
         if bounce {
             crate::attack_summon::bounce_after(sink, &attacker.id, since);
         }
+        crate::attack_summon::resummon_after(sink, &attacker.id);
         return;
     }
     match crate::attack_summon::joiners_first(sink, &attacker, &target, since) {
@@ -1357,15 +1372,18 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
             let target = attack_target_of(sink.state, &open.target_id);
             if let (Some(attacker), Some(target)) = (attacker, target) {
                 fight(sink, &attacker, &target, false, open.copies_for);
+                crate::attack_summon::resummon_after(sink, &attacker.id);
             }
         } else {
             crate::items::drop_attack_rider(sink.state, &open.attacker_id);
+            crate::hand_attack::stay_in_hand(sink.state, &open.attacker_id);
             sink.events.push(GameEvent::AttackCancelled {
                 attacker_id: open.attacker_id.clone(),
                 target_id: open.target_id.clone(),
                 by_instance_id: open.attacker_id.clone(),
             });
         }
+        attacker_becomes(sink, open);
     } else {
         let attacker = find_instance(sink.state, &owed.attacker_id).cloned();
         let target = attack_target_of(sink.state, &owed.target_id);
@@ -1383,6 +1401,52 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
     }
     if owed.bounce {
         crate::attack_summon::bounce_after(sink, &owed.attacker_id, owed.since);
+    }
+}
+
+/// R113: the `resume.hook` of an attacker's Transform (R9254007) that a question in its attack stopped.
+pub const ATTACKER_BECOMES_WORK: &str = "@attackerBecomes";
+
+const ATTACKER_BECOMES_KEY: &str = "declared";
+
+/// R9254007: `open.becomes`, for an attacker on its declaring stay (R174); behind an open question, owed.
+fn attacker_becomes(sink: &mut EngineSink<'_>, open: &DeclaredAttack) {
+    let Some(def_id) = open.becomes.as_ref().filter(|_| sink.state.result.is_none()) else {
+        return;
+    };
+    if is_paused(sink) {
+        let data = IndexMap::from([(ATTACKER_BECOMES_KEY.to_string(), to_json(open))]);
+        owe(sink, engine_resume(ATTACKER_BECOMES_WORK, "becomes", data));
+        return;
+    }
+    let since = open
+        .exits_from
+        .unwrap_or_else(|| crate::stays::exit_mark(sink.state));
+    let stands = find_instance(sink.state, &open.attacker_id)
+        .is_some_and(|attacker| is_active_on_field(sink.state, attacker))
+        && !crate::stays::left_field_after(sink.state, since, &open.attacker_id);
+    if !stands {
+        return;
+    }
+    let mut ctx = crate::resolve::make_context(sink, None, crate::resolve::HookOptions::default());
+    let effect = crate::effects::transform(crate::effects::TransformArgs {
+        target: crate::effects::TransformTarget {
+            instance_id: Some(open.attacker_id.clone()),
+            target: None,
+        },
+        def_id: def_id.clone(),
+        radiant: None,
+        cost_override: None,
+        chinese: None,
+    });
+    (effect.apply)(&mut ctx);
+}
+
+/// `work.rs`'s handler for an owed `attacker_becomes`.
+pub fn run_owed_attacker_becomes(sink: &mut EngineSink<'_>, item: &WorkItem) {
+    let raw = item.resume.data.get(ATTACKER_BECOMES_KEY);
+    if let Some(Ok(open)) = raw.map(|raw| serde_json::from_value::<DeclaredAttack>(raw.clone())) {
+        attacker_becomes(sink, &open);
     }
 }
 
@@ -1474,12 +1538,21 @@ pub fn declare_attack(
     };
 
     // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
-    spend_attack(sink.state, &attacker, false);
+    let from_hand = crate::hand_attack::in_own_hand(&attacker);
+    if from_hand {
+        crate::hand_attack::spend_hand_attack(sink.state, &attacker);
+    } else {
+        spend_attack(sink.state, &attacker, false);
+    }
     if matches!(target, DamageTarget::Hero { .. }) {
         spend_every_attack_on_hero(sink.state, &attacker);
     }
     // R5865217: the first attack its side declares this turn takes its riders.
     crate::items::ride_first_attack(sink, &attacker);
+    // R9663030: a Windfast attacking from a hand makes its own attack.
+    if from_hand {
+        return declare_instead(sink, &attacker, &target, None, false);
+    }
 
     // R1202, R831006: a random Unit summoned from its controller's hand makes Windfast's attack instead.
     match crate::attack_summon::replace_attacker(sink, &attacker) {
@@ -1555,6 +1628,7 @@ pub(crate) fn declare_instead(
         bounce_after: if bounce { Some(true) } else { None },
         redirected: None,
         copies_for: None,
+        becomes: None,
     };
     sink.state.next_seq += 1;
     let declared_id = declared.id.clone();
@@ -1785,6 +1859,7 @@ fn forced_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target: &At
         declared: None,
         since: crate::stays::exit_mark(sink.state),
         stage: None,
+        on_ally: (!is_enemy_of(attacker, target)).then_some(true),
     };
     if let Some(owed) = answer_when_attacks(sink, &owed, None) {
         fight_forced_after(sink, &owed);
@@ -1801,6 +1876,8 @@ fn fight_forced_after(sink: &mut EngineSink<'_>, owed: &OwedWhenAttacks) {
     if !is_active_on_field(sink.state, &attacker)
         || crate::stays::left_field_after(sink.state, owed.since, &attacker.id)
         || !target_acts_since(sink.state, &target, owed.since)
+        // R9663011: a target the hook stole is no enemy to attack (R173).
+        || (owed.on_ally != Some(true) && !is_enemy_of(&attacker, &target))
     {
         return;
     }
@@ -2213,6 +2290,9 @@ struct OwedWhenAttacks {
     /// attack's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     stage: Option<String>,
+    /// R9663011: a forced attack aimed at an ally from the start (R5238012). Only `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    on_ally: Option<bool>,
 }
 
 const WHEN_ATTACKS_KEY: &str = "whenAttacks";
@@ -2245,7 +2325,7 @@ fn answer_when_attacks(
         _ => {}
     }
     let card = find_instance(sink.state, &owed.attacker_id)
-        .filter(|card| paused.is_some() || is_active_on_field(sink.state, card))
+        .filter(|card| paused.is_some() || stands_to_attack(sink.state, card))
         .cloned();
     let hook = card
         .as_ref()
@@ -2595,6 +2675,8 @@ fn close_combat(
         holders: ally_attack_holders(sink.state, snapshot.controller),
         survived: None,
         destroyed_enemy: destroyed_an_enemy(sink, &snapshot, from).then_some(true),
+        following: snapshot.memory.contains_key(FOLLOWING_KEY).then_some(true),
+        target_gone: None,
         check_only: None,
     };
     combatant_hooks(
@@ -2717,7 +2799,7 @@ fn run_after_attack(sink: &mut EngineSink<'_>, owed: &OwedAfterAttack, paused: O
     let live = find_instance(sink.state, &owed.attacker_id).cloned();
     let survived = owed.survived.unwrap_or_else(|| {
         live.as_ref().is_some_and(|live| {
-            is_active_on_field(sink.state, live)
+            stands_to_attack(sink.state, live)
                 && !crate::stays::left_field_after(sink.state, owed.since, &live.id)
         })
     });
@@ -3008,8 +3090,7 @@ fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &st
     .collect();
     for holder in holders {
         if sink.state.result.is_some()
-            || !find_instance(sink.state, attacker_id)
-                .is_some_and(|card| is_active_on_field(sink.state, card))
+            || !find_instance(sink.state, attacker_id).is_some_and(|card| stands_to_attack(sink.state, card))
         {
             return;
         }
@@ -3157,7 +3238,14 @@ pub struct AllyAttackFacts {
     pub survived: bool,
     /// R3951000: the check destroyed an opposing Unit, the attacker its killer (R42), by hit or Cleave.
     pub destroyed_enemy: bool,
+    /// R9663052: the attack is one a "this attacks its target" line made (`effects::follow_attacks`).
+    pub following: bool,
+    /// R9663052, R174: the attacked Unit no longer stands where it was attacked; never a hero.
+    pub target_gone: bool,
 }
+
+/// R9663052: the memory key of a Unit while the attacks of its "this attacks its target" line are made.
+pub(crate) const FOLLOWING_KEY: &str = "@following";
 
 /// The facts an `allyAttack` hook was handed.
 pub fn ally_attack_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAttackFacts> {
@@ -3168,11 +3256,17 @@ pub fn ally_attack_of(ctx: &crate::script::EffectContext<'_>) -> Option<AllyAtta
         forced: data.get("forced")?.as_bool()?,
         survived: data.get("survived")?.as_bool()?,
         destroyed_enemy: data.get(DESTROYED_ENEMY_KEY).and_then(Value::as_bool) == Some(true),
+        following: data.get(FOLLOWING_FACT).and_then(Value::as_bool) == Some(true),
+        target_gone: data.get(TARGET_GONE_FACT).and_then(Value::as_bool) == Some(true),
     })
 }
 
 /// R3951000: the key of `AllyAttackFacts::destroyed_enemy`, written only when true.
 const DESTROYED_ENEMY_KEY: &str = "destroyedEnemy";
+
+/// R9663052: the keys of `AllyAttackFacts::following` and `target_gone`, written only when true.
+const FOLLOWING_FACT: &str = "following";
+const TARGET_GONE_FACT: &str = "targetGone";
 
 /// R3951000: an opposing Unit died since `from` with `attacker` its R42 killer.
 fn destroyed_an_enemy(sink: &EngineSink<'_>, attacker: &CardInstance, from: usize) -> bool {
@@ -3202,6 +3296,12 @@ struct OwedAllyAttack {
     /// R3951000: read as the check ends. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     destroyed_enemy: Option<bool>,
+    /// R9663052: read as the combat ends, for an attacker the check destroys. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    following: Option<bool>,
+    /// R9663052: read as the first holder's hook starts, so a resumed one reads the same. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    target_gone: Option<bool>,
     /// The first holder's hook is done; only its check is owed. Only ever `Some(true)`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     check_only: Option<bool>,
@@ -3255,7 +3355,7 @@ fn answer_ally_attack(sink: &mut EngineSink<'_>, mut owed: OwedAllyAttack, mut p
         };
         let survived = *owed.survived.get_or_insert_with(|| {
             find_instance(sink.state, &owed.attacker_id).is_some_and(|live| {
-                is_active_on_field(sink.state, live)
+                stands_to_attack(sink.state, live)
                     && !crate::stays::left_field_after(sink.state, owed.since, &live.id)
             })
         });
@@ -3266,6 +3366,17 @@ fn answer_ally_attack(sink: &mut EngineSink<'_>, mut owed: OwedAllyAttack, mut p
         data.insert("survived".to_string(), json!(survived));
         if owed.destroyed_enemy == Some(true) {
             data.insert(DESTROYED_ENEMY_KEY.to_string(), json!(true));
+        }
+        if owed.following == Some(true) {
+            data.insert(FOLLOWING_FACT.to_string(), json!(true));
+        }
+        if resumed.is_none() {
+            let gone = hero_seat_of(&owed.target_id).is_none()
+                && !fought_on(sink.state, owed.since, &owed.target_id);
+            owed.target_gone = gone.then_some(true);
+        }
+        if owed.target_gone == Some(true) {
+            data.insert(TARGET_GONE_FACT.to_string(), json!(true));
         }
         let status = run_engine_hook(sink, hook, &card, card.controller, &owed, data, resumed);
         match status {

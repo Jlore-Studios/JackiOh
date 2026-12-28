@@ -358,6 +358,8 @@ mod r279_the_reference_map_spec_5_7_10_10 {
                 "stinkyscapeplus-142",
                 // S+ #156's "random Terminus Card" reads "random Terminus card".
                 "stinkyscapeplus-156",
+                // VG+ #21's prizes at 6, 7 and 8 heads (R9663094).
+                "vaingloriousplus-021",
             ])
         );
         // A Resource is dealt by R1840002's roll, as The Coin by §2.1's setup: no card need name it.

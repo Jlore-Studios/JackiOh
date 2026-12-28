@@ -17,6 +17,7 @@ use crate::config::{
     CRAFTED_CARD_COST, FUSE_COST_CAP, FUSE_MIN_INGREDIENTS, FUSED_CARDS_CAP, FUSED_ID_CAP, FUSED_NAME_PREFIX,
     TRIGGER_EXTRA_NONE,
 };
+use crate::giga::Size;
 use crate::script::{
     ActivationDecl, AttackMod, AttackModArgs, AttackModHook, AuraEntry, AuraHook, CardScripts,
     ConditionContext, ConditionHook, EchoXHook, Effect, EffectApply, EffectContext, EffectPart, EngineSink,
@@ -1102,6 +1103,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 tribute_worth: numbers(|f| f.tribute_worth),
                 tributed_like_a_unit: flags(|f| f.tributed_like_a_unit),
                 tribute_enemies: flags(|f| f.tribute_enemies),
+                tribute_backrow: flags(|f| f.tribute_backrow),
                 enemy_tribute_hands_over: flags(|f| f.enemy_tribute_hands_over),
                 summon_for_opponent: flags(|f| f.summon_for_opponent),
                 // R5238002.
@@ -1110,6 +1112,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 hero_armor: summed_count(defined.iter().map(|f| f.hero_armor)),
                 counts_plays: flags(|f| f.counts_plays),
                 reads_play_discounts: flags(|f| f.reads_play_discounts),
+                reads_played_costs: flags(|f| f.reads_played_costs),
                 reads_play_before: flags(|f| f.reads_play_before),
                 return_keeps_price: flags(|f| f.return_keeps_price),
                 carrier: flags(|f| f.carrier),
@@ -1231,6 +1234,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R7759003.
                 counts_subdued: flags(|f| f.counts_subdued),
                 counts_launches: flags(|f| f.counts_launches),
+                // R9663050.
+                counts_hits: flags(|f| f.counts_hits),
                 counts_summons: flags(|f| f.counts_summons),
                 damage_pool: sum_defined(defined.iter().map(|f| f.damage_pool)),
                 counters_ranged: numbers(|f| f.counters_ranged),
@@ -1280,6 +1285,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 lane_ward: flags(|f| f.lane_ward),
                 indestructible_is_immutable: flags(|f| f.indestructible_is_immutable),
                 near_attack_armor: sum_defined(defined.iter().map(|f| f.near_attack_armor)),
+                // R9663010.
+                takes_friendly_damage: numbers(|f| f.takes_friendly_damage),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),
             })
@@ -2405,6 +2412,14 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
     }
 }
 
+/// R9762000: the size a kept card grows to as it becomes GIGA: its whole side if it is or enters wide.
+fn grown_size(state: &GameState, card: &CardInstance) -> Size {
+    Size::of(
+        true,
+        crate::giga::is_wide(card) || crate::giga::enters_wide(state, card),
+    )
+}
+
 /// R5359000, R5359001: where `id` would grow as GIGA (`grow_kept_giga`) and the cards it would then cover,
 /// itself aside, in R3546000's order; `None` when it would not grow: off the field, GIGA already, without
 /// GIGA or without room. R5700061 reads it before a Spell grows one.
@@ -2419,9 +2434,10 @@ pub(crate) fn kept_giga_growth(
     {
         return None;
     }
-    let anchor = crate::giga::grown_anchor(state, card)?;
+    let size = grown_size(state, card);
+    let anchor = crate::giga::grown_anchor(state, card, size)?;
     let mut covers = Vec::new();
-    for slot in crate::giga::spanned_slots(anchor)? {
+    for slot in size.slots(anchor)? {
         let mut here = crate::zones::zone_contents(state, slot);
         if here.is_empty()
             && let Some(cover) = crate::giga::covering(state, slot)
@@ -2434,7 +2450,7 @@ pub(crate) fn kept_giga_growth(
 }
 
 /// R5359000, R5359001: a kept field card that leaves with GIGA (R3546002) grows in place, anchored in its
-/// lane or the left one (`giga::grown_anchor`); the other cards in its four zones are Bounced (§6.3) in
+/// lane or one to its left (`giga::grown_anchor`); the other cards in its zones are Bounced (§6.3) in
 /// R3546000's order, top first (R3546003), then it steps to a left anchor (no arrival, R638), all else as R77
 /// kept it. No change if already GIGA, without room or topping no zone.
 pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
@@ -2453,6 +2469,7 @@ pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
         }
     }
     let mut moving = crate::zones::live_or(sink.state, &card);
+    let size = grown_size(sink.state, &moving);
     if let Some(from) = crate::zones::slot_of(sink.state, &moving)
         && from != anchor
     {
@@ -2464,7 +2481,8 @@ pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
         }
     }
     if let Some(live) = find_instance_mut(sink.state, id) {
-        live.giga = Some(true);
+        live.giga = size.is_giga().then_some(true);
+        live.wide = size.is_wide().then_some(true);
     }
 }
 

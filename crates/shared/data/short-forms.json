@@ -360,10 +360,10 @@
     },
     "stinkyscape-154": {
       "base": {
-        "en": "Roll a d100. On 67, add every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good."
+        "en": "Roll a d100. On 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good."
       },
       "radiant": {
-        "en": "Roll a d80 twice. On a 67, add every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good."
+        "en": "Roll a d80 twice. On a 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good."
       }
     },
     "stinkyscape-157": {
@@ -991,6 +991,65 @@
         "en": "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten."
       }
     },
+    "vaingloriousplus-001": {
+      "base": {
+        "en": "Flexible, Durability 3\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way."
+      },
+      "radiant": {
+        "en": "Flexible, Durability 5\nActivate 2: {damage} damage to an adjacent enemy Unit.\nActivate (2 Durability): Dash; {damage} damage and Freeze to enemy Units in the way."
+      }
+    },
+    "vaingloriousplus-004": {
+      "radiant": {
+        "en": "Summon Radiant River Loser and River Mobile Loser, triggering their Cries. Add Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner."
+      }
+    },
+    "vaingloriousplus-004-2": {
+      "radiant": {
+        "en": "Lucky 1\nCry: Flip {coins|coin|coins}. Summon a Radiant Minion on 0 heads, Crystal Miner on 1, Gold Miner on 2 or Minion Miner on 3."
+      }
+    },
+    "vaingloriousplus-006": {
+      "radiant": {
+        "en": "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned."
+      }
+    },
+    "vaingloriousplus-008": {
+      "base": {
+        "en": "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero."
+      },
+      "radiant": {
+        "en": "Cry: Place {smokes|Smoke|Smokes} on either side.\nAura: Yours give your Units Frenzy.\nEnd of turn: Each of theirs Burns {burn} its lane, else hero."
+      }
+    },
+    "vaingloriousplus-011": {
+      "base": {
+        "en": "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt."
+      },
+      "radiant": {
+        "en": "Ranged; hits apply Toxic.\nHeroic: Mercy Is Not Forgiveness, Caressing Moonlight, Twilight Trill or Gentle but Cruel.\nMighty at {instances} hits dealt."
+      }
+    },
+    "vaingloriousplus-012": {
+      "base": {
+        "en": "Pierce\nDisciple of Jafka.\nDamage applies Toxic.\nCry: Spend 0 to {most} mana: 1, 2, 4, 7, 11 or 16 damage, split among enemy Units."
+      },
+      "radiant": {
+        "en": "Pierce\nDisciple of Jafka.\nDamage applies Toxic.\nCry: Spend 0 to {most} mana: 2, 4, 8, 14, 22 or 32 damage, split among enemy Units."
+      }
+    },
+    "vaingloriousplus-021": {
+      "base": {
+        "en": "Flip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand."
+      },
+      "radiant": {
+        "en": "Lucky 1\nFlip a coin. Heads: Cash out, or flip for a better prize. Tails: Lose it all.\n6+ heads: Exile this. Else, end of turn: Return to hand."
+      }
+    },
+    "vaingloriousplus-022-3": {
+      "base": "clamp",
+      "radiant": "clamp"
+    },
     "infiniteassault-235": {
       "base": {
         "en": "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
@@ -1062,6 +1121,8 @@
     "vainglorious-212 base",
     "vainglorious-212 radiant",
     "vainglorious-215 base",
-    "vainglorious-215 radiant"
+    "vainglorious-215 radiant",
+    "vaingloriousplus-021 base",
+    "vaingloriousplus-021 radiant"
   ]
 }

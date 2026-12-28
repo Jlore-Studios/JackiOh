@@ -77,8 +77,7 @@ pub fn stack_onto(args: StackOntoArgs) -> Effect {
             return;
         };
         let fixed = |card: &CardInstance| {
-            crate::giga::is_giga(card)
-                || crate::giga::is_wide(card)
+            crate::giga::size_of(card) != crate::giga::Size::One
                 || crate::zones::is_carried(ctx.state, card)
                 || crate::slumber::is_slumbering(card)
         };

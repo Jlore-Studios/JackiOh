@@ -990,6 +990,7 @@ mod tests {
                     && quest.id != "felinors-vs-humans-8"
                     && quest.id != "stinkyscape-plus-plus-8"
                     && quest.id != "vainglorious-8"
+                    && quest.id != "vainglorious-plus-8"
             })
             .collect();
         assert_eq!(
@@ -1000,7 +1001,8 @@ mod tests {
                 SetName::StinkyscapePlus,
                 SetName::FelinorsVsHumans,
                 SetName::StinkyscapePlusPlus,
-                SetName::Vainglorious
+                SetName::Vainglorious,
+                SetName::VaingloriousPlus
             ]
         );
     }

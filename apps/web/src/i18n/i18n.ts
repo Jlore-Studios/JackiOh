@@ -2,10 +2,12 @@
 // user-visible sentence goes through. Presentation only (rule 7): no rule reads it, and nothing about it reaches the engine, the wire or the server.
 // The English stays inline in `t()` and reads as itself where the language has no entry. The engine's and the server's English arrives complete
 // from Rust, so a key holding `{name}` tokens also matches a filled-in sentence. A language is one `<tag>.json`, its card tables and one line of
-// LOCALES, loaded on demand. Only the language button writes the choice down, never the browser's pick. The button stays until the device settles (R1916000).
+// LOCALES, loaded on demand; apps/web/README.md (Internationalisation) lists the steps, R9596000 the rules. Only a reader's press writes the choice down
+// (the language button, settings, or Yes to the offer of R9600000), never the browser's pick. The button stays until the device settles (R1916000).
 // Never call `t()` at module scope: it would freeze the language the module loaded in.
 
 import { useSyncExternalStore } from "react";
+import type { Locale as FaceLocale } from "../wire/generated/Locale.ts";
 import { getStored, getStoredRaw, removeStored, setStored } from "../net/storage.ts";
 import { importOrFetch } from "./importOrFetch.ts";
 
@@ -22,7 +24,16 @@ type LocaleSpec = {
   short: string;
   load: () => Promise<Dictionary>;
   day: Intl.DateTimeFormatOptions;
+  /** The starts of the browser's tags that mean this language; the longest one that fits a tag wins (R9596000). */
+  matches: readonly string[];
+  /** R9596000: not finished, so nothing offers, matches, switches to or stores it. */
+  hidden?: true;
 };
+
+/** R9596000: a language read from its data alone (languages.ts); an `import()`, so an English bundle carries none. */
+function fromData(tag: Locale): () => Promise<Dictionary> {
+  return () => import("./languages.ts").then((mod) => mod.loadLanguage(tag));
+}
 
 /** R9564000: asked for again by its address once its `import()` has failed; the glob keeps `?url` from the scripts run under `tsx`. */
 const chineseDictionary = importOrFetch<Dictionary>(
@@ -30,9 +41,9 @@ const chineseDictionary = importOrFetch<Dictionary>(
   () => import.meta.glob<string>("./zh-CN.json", { query: "?url", import: "default", eager: true })["./zh-CN.json"] ?? "",
 );
 
-/** Every language the client reads, in the order the button cycles them. */
+/** Every language there is, in the order the button cycles those that are not hidden. */
 export const LOCALES = {
-  en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" } },
+  en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" }, matches: ["en"] },
   "zh-CN": {
     name: "简体中文",
     short: "中文",
@@ -46,10 +57,27 @@ export const LOCALES = {
       return dictionary;
     },
     day: { year: "numeric", month: "long", day: "numeric" },
+    matches: ["zh"],
   },
-} as const satisfies Record<string, LocaleSpec>;
+  es: { name: "Español", short: "ES", load: fromData("es"), day: { dateStyle: "medium" }, matches: ["es"], hidden: true },
+  "pt-BR": { name: "Português (Brasil)", short: "PT", load: fromData("pt-BR"), day: { dateStyle: "medium" }, matches: ["pt"], hidden: true },
+  id: { name: "Bahasa Indonesia", short: "ID", load: fromData("id"), day: { dateStyle: "medium" }, matches: ["id", "in"], hidden: true },
+  "zh-TW": {
+    name: "繁體中文",
+    short: "繁中",
+    load: fromData("zh-TW"),
+    day: { year: "numeric", month: "long", day: "numeric" },
+    matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
+    hidden: true,
+  },
+  ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"], hidden: true },
+  th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
+  vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
+  tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"], hidden: true },
+} as const satisfies Record<Locale, LocaleSpec>;
 
-export type Locale = keyof typeof LOCALES;
+/** The tags `crates/shared`'s faces and game log are drawn in. */
+export type Locale = FaceLocale;
 
 export const DEFAULT_LOCALE: Locale = "en";
 
@@ -60,20 +88,33 @@ export const LOCALE_VISITS_STORAGE_KEY = "jackioh.locale.settledVisits";
 /** Boots with no language change after which the device has settled and the language button leaves (R1916000). */
 export const LANGUAGE_SETTLED_VISITS = 3;
 
-const LOCALE_TAGS = Object.keys(LOCALES) as Locale[];
-
-export function parseLocale(raw: unknown): Locale | null {
-  return LOCALE_TAGS.find((tag) => tag === raw) ?? null;
+function specOf(tag: Locale): LocaleSpec {
+  return LOCALES[tag];
 }
 
-export function bestLocale(languages: readonly string[]): Locale {
+/** Every language a reader may pick, in the button's order (R9596000). */
+export const SHOWN_LOCALES: readonly Locale[] = (Object.keys(LOCALES) as Locale[]).filter((tag) => specOf(tag).hidden !== true);
+
+/** The shown language `raw` names; a hidden one, stored by an older build or by hand, is none. */
+export function parseLocale(raw: unknown): Locale | null {
+  return SHOWN_LOCALES.find((tag) => tag === raw) ?? null;
+}
+
+/** The first of the browser's `languages` that one of `offered` reads. */
+export function bestLocale(languages: readonly string[], offered: readonly Locale[] = SHOWN_LOCALES): Locale {
   for (const language of languages) {
     const lower = language.toLowerCase();
-    const exact = LOCALE_TAGS.find((tag) => tag.toLowerCase() === lower);
-    if (exact !== undefined) return exact;
-    const primary = lower.split("-")[0];
-    const near = LOCALE_TAGS.find((tag) => tag.toLowerCase().split("-")[0] === primary);
-    if (near !== undefined) return near;
+    let best: Locale | null = null;
+    let longest = 0;
+    for (const tag of offered) {
+      for (const start of specOf(tag).matches) {
+        if (start.length > longest && (lower === start || lower.startsWith(`${start}-`))) {
+          best = tag;
+          longest = start.length;
+        }
+      }
+    }
+    if (best !== null) return best;
   }
   return DEFAULT_LOCALE;
 }
@@ -84,17 +125,24 @@ type State = {
   locale: Locale;
   dictionary: Dictionary;
   patterns: readonly Pattern[] | null;
-  seen: Map<string, string>;
+  /** The words found for an English sentence, null where the language has none. */
+  seen: Map<string, string | null>;
+  said: Map<string, Said>;
 };
 
+/** R9596000: what a text `t()` gave says in English, and whether it is a sentence the language has no words for. */
+type Said = { english: string; missing: boolean };
+
 function stateFor(locale: Locale, dictionary: Dictionary): State {
-  return { locale, dictionary, patterns: null, seen: new Map() };
+  return { locale, dictionary, patterns: null, seen: new Map(), said: new Map() };
 }
 
 let state: State = stateFor(DEFAULT_LOCALE, {});
 let latest = 0;
 /** R9564000: the language a start asked for, until it is in force or anything is chosen, here or in another tab. */
 let owed: Locale | null = null;
+/** R9600000: a language was chosen since the page opened: a switch that happened, settings' reset, or another tab's. */
+let chosenHere = false;
 const listeners = new Set<() => void>();
 /** Whether this boot found the device settled (R1916000); a language change clears it. */
 let settled = false;
@@ -128,7 +176,7 @@ function patternsOf(dictionary: Dictionary): Pattern[] {
     }
     // A key with fewer than two words of its own ("{n} cards") would half-translate any sentence that
     // ends the same way, so it answers only its own calls, unless each of its tokens is in parentheses.
-    const own = (key.replace(TOKEN, " ").match(/\p{L}+/gu) ?? []).length;
+    const own = wordCount(key.replace(TOKEN, " "));
     if (names.length > 0 && (own >= MIN_PATTERN_WORDS || (enclosed && own > 0))) {
       const regex = new RegExp(`^${source}${escapeRegex(key.slice(last))}$`, "s");
       patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length });
@@ -199,22 +247,105 @@ function numberFormat(options: Intl.NumberFormatOptions | undefined): Intl.Numbe
   return numberFormats.get(formatKey(tag, options), () => new Intl.NumberFormat(tag, options));
 }
 
+/** A number that separates every group and its decimals, to learn a language's separators from. */
+const SEPARATED_NUMBER = 12345.6;
+
+/** The number a sentence's value is: as given, or as `formatNumber` wrote it ("1.000" is a thousand in Spanish); NaN when none. */
+function numberIn(value: string | number | undefined, locale: Locale): number {
+  if (typeof value !== "string") return value ?? Number.NaN;
+  let digits = value.trim();
+  const tag = locale === DEFAULT_LOCALE ? undefined : locale;
+  for (const part of numberFormats.get(formatKey(tag, undefined), () => new Intl.NumberFormat(tag)).formatToParts(SEPARATED_NUMBER)) {
+    if (part.type === "group") digits = digits.replaceAll(part.value, "");
+    if (part.type === "decimal") digits = digits.replace(part.value, ".");
+  }
+  return digits === "" ? Number.NaN : Number(digits);
+}
+
+/** What a plural entry counts: `count`, or the only number the sentence holds when it names it otherwise (R9596000). */
+function countIn(params: Params | undefined, locale: Locale): number {
+  if (params === undefined) return Number.NaN;
+  if (Object.hasOwn(params, "count")) return numberIn(params["count"], locale);
+  const numbers = Object.values(params)
+    .map((value) => numberIn(value, locale))
+    .filter((value) => !Number.isNaN(value));
+  return numbers.length === 1 ? (numbers[0] ?? Number.NaN) : Number.NaN;
+}
+
 export function words(entry: Entry, locale: Locale, params: Params | undefined): string {
   if (typeof entry === "string") return entry;
   const rules = pluralRules.get(locale, () => new Intl.PluralRules(locale));
-  return entry[rules.select(Number(params?.["count"]))] ?? entry.other;
+  return entry[rules.select(countIn(params, locale))] ?? entry.other;
 }
 
-/** When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is shorter than its sentence, so the lookup ends. */
+const WORD = /\p{L}+/gu;
+
+/** The fewest words a value holds to be a sentence of its own, as `crates/shared/src/face/words.rs` has it. */
+const SENTENCE_WORDS = 2;
+
+function wordCount(text: string): number {
+  return (text.match(WORD) ?? []).length;
+}
+
+/** Whether a sentence with a part in English is English whole (R9596000). Chinese keeps the reading it always had. */
+function keepsWhole(): boolean {
+  return state.locale !== DEFAULT_LOCALE && state.locale !== "zh-CN";
+}
+
+function keep<T>(memo: Map<string, T>, key: string, value: T): void {
+  memo.delete(key);
+  if (memo.size >= SEEN_TRANSLATIONS_MAX) {
+    // `Map` iterates in insertion order, so this drops the oldest entry.
+    const oldest = memo.keys().next();
+    if (!oldest.done) memo.delete(oldest.value);
+  }
+  memo.set(key, value);
+}
+
+/**
+ * R9596000: remembers what `text` says, so that the sentence it is put into can tell a part with no words from a name the client was
+ * given: a username, a deck's or a card's name never came from `t()`, so it is in no `said`.
+ */
+function noted(text: string, english: string, missing: boolean): string {
+  if (missing || text !== english) keep(state.said, text, { english, missing });
+  else state.said.delete(text);
+  return text;
+}
+
+function inEnglish(text: string): string {
+  return state.said.get(text)?.english ?? text;
+}
+
+function isMissing(text: string): boolean {
+  return state.said.get(text)?.missing === true;
+}
+
+/** R9596000: `english` filled from `params`, English whole where it or a value `t()` gave has no words. */
+function composed(english: string, entry: Entry | undefined, params: Params): string {
+  const values = Object.values(params).filter((value) => typeof value === "string");
+  const whole = fill(english, Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? inEnglish(value) : value])));
+  // A key of tokens and signs alone ("{count} × {pack}") reads the same in every language.
+  const unworded = entry === undefined && wordCount(english.replace(TOKEN, " ")) > 0;
+  if (unworded || values.some(isMissing)) return noted(whole, whole, values.some(isMissing) || wordCount(whole) >= SENTENCE_WORDS);
+  return noted(fill(entry === undefined ? english : words(entry, state.locale, params), params), whole, false);
+}
+
+/**
+ * When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is
+ * shorter than its sentence, so the lookup ends. R9596000: a value that is a sentence with no words of its own leaves the whole in English.
+ */
 function matched(english: string): string | null {
   state.patterns ??= patternsOf(state.dictionary);
   for (const pattern of state.patterns) {
     const found = pattern.regex.exec(english);
     if (found === null) continue;
     const values: Record<string, string> = {};
-    pattern.names.forEach((name, index) => {
-      values[name] = t(found[index + 1] ?? "");
-    });
+    for (const [index, name] of pattern.names.entries()) {
+      const value = found[index + 1] ?? "";
+      const own = lookup(value);
+      if (own === null && keepsWhole() && wordCount(value) >= SENTENCE_WORDS) return null;
+      values[name] = own ?? value;
+    }
     const entry = state.dictionary[pattern.key];
     return entry === undefined ? null : fill(words(entry, state.locale, values), values);
   }
@@ -235,28 +366,60 @@ export function inLanguage<T>(locale: Locale, dictionary: Dictionary, run: () =>
   }
 }
 
-/** The chosen language's words for this exact English sentence, `{name}`s filled from `params`; English when the language has none. */
-export function t(english: string, params?: Params): string {
-  const { dictionary } = state;
-  if (Object.hasOwn(dictionary, english)) {
-    const entry = dictionary[english];
-    if (entry !== undefined) {
-      const text = words(entry, state.locale, params);
-      return params === undefined ? text : fill(text, params);
-    }
-  }
-  if (params !== undefined) return fill(english, params);
-  if (state.locale === DEFAULT_LOCALE) return english;
+/** The language's words for a complete English sentence, null when it has none. */
+function lookup(english: string): string | null {
+  const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
+  if (entry !== undefined) return words(entry, state.locale, undefined);
+  if (state.locale === DEFAULT_LOCALE) return null;
   const seen = state.seen.get(english);
   if (seen !== undefined) return seen;
-  const found = matched(english) ?? english;
-  if (state.seen.size >= SEEN_TRANSLATIONS_MAX) {
-    // `Map` iterates in insertion order, so this drops the oldest entry.
-    const oldest = state.seen.keys().next();
-    if (!oldest.done) state.seen.delete(oldest.value);
-  }
-  state.seen.set(english, found);
+  const found = matched(english);
+  keep(state.seen, english, found);
   return found;
+}
+
+/**
+ * The chosen language's words for this exact English sentence, `{name}`s filled from `params`; English when the language has none.
+ * A list of `t()`'s texts handed on as a value goes through `joined`, and a changed one through `reworded`, so that it stays known.
+ */
+export function t(english: string, params?: Params): string {
+  if (params !== undefined) {
+    const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
+    if (keepsWhole()) return composed(english, entry, params);
+    return fill(entry === undefined ? english : words(entry, state.locale, params), params);
+  }
+  const found = lookup(english);
+  if (!keepsWhole()) return found ?? english;
+  // Words `t()` already gave, looked up again: they stay what they were.
+  if (found === null && state.said.has(english)) return english;
+  return noted(found ?? english, english, found === null && wordCount(english) >= SENTENCE_WORDS);
+}
+
+/** `parts` as one text for a sentence to hold: English whole where one of them has no words (R9596000). */
+export function joined(parts: readonly string[], separator: string): string {
+  if (!keepsWhole()) return parts.join(separator);
+  const whole = parts.map(inEnglish).join(inEnglish(separator));
+  const missing = parts.some(isMissing);
+  return noted(missing ? whole : parts.join(separator), whole, missing);
+}
+
+/** `text` after `change`, still known for what it says (R9596000). `change` is handed the language it writes. */
+export function reworded(text: string, change: (text: string, locale: Locale) => string): string {
+  const said = state.said.get(text);
+  if (said === undefined) return change(text, state.locale);
+  const whole = change(said.english, DEFAULT_LOCALE);
+  return noted(said.missing ? whole : change(text, state.locale), whole, said.missing);
+}
+
+/** Sentences that read as one, such as a sentence and the link inside it: all in English where one of them has no words (R9596000). */
+export function together(...sentences: readonly string[]): string[] {
+  const own = sentences.map((english) => t(english));
+  return own.some(isMissing) ? [...sentences] : own;
+}
+
+/** Texts `t()` already gave that read as one: all in English where one of them has no words (R9596000). */
+export function alike(...texts: readonly string[]): string[] {
+  return texts.some(isMissing) ? texts.map(inEnglish) : [...texts];
 }
 
 export function getLocale(): Locale {
@@ -292,6 +455,7 @@ function onLocaleStorage(event: StorageEvent): void {
   if (stored === null) return;
   // R9564000: a choice ends a failed start's tries, one that names the language already shown too.
   endStartTries();
+  chosenHere = true;
   // Already in force, or already loading it: no second load. Storage now holding the language in
   // force means storage and memory agree again (R6984000), so a refused persist is owed no more.
   if (stored === (localeSwitch.switching ?? state.locale)) {
@@ -442,7 +606,7 @@ function loadWithin(locale: Locale): Promise<Dictionary> {
     const timer = setTimeout(() => {
       reject(new LocaleLoadTimeout());
     }, LOCALE_LOAD_TIMEOUT_MS);
-    LOCALES[locale]
+    specOf(locale)
       .load()
       .then(resolve, reject)
       .finally(() => {
@@ -459,11 +623,12 @@ type Wait = "start" | "switch" | "try";
 
 /** Loads `locale` and makes it the language. */
 async function apply(locale: Locale, remember: boolean, wait: Wait): Promise<Locale> {
+  if (!SHOWN_LOCALES.includes(locale)) return state.locale;
   const mine = ++latest;
   setSwitch(wait === "switch" ? { switching: locale, failed: null } : IDLE_SWITCH);
   let dictionary: Dictionary;
   try {
-    dictionary = await (wait === "start" ? LOCALES[locale].load() : loadWithin(locale));
+    dictionary = await (wait === "start" ? specOf(locale).load() : loadWithin(locale));
   } catch {
     // The dictionary's chunk did not arrive (offline, or too late): the language stays as it was, and a switch says so.
     if (wait === "switch" && mine === latest) setSwitch({ switching: null, failed: locale });
@@ -476,6 +641,7 @@ async function apply(locale: Locale, remember: boolean, wait: Wait): Promise<Loc
   if (remember) {
     persist(locale);
     restartLocaleVisits();
+    chosenHere = true;
   }
   try {
     document.documentElement.lang = locale;
@@ -492,6 +658,11 @@ function endStartTries(): void {
   if (owed === null) return;
   owed = null;
   notify();
+}
+
+/** R9600000: whether a language has been chosen since the page opened, which takes the offer away. */
+export function isLocaleChosenHere(): boolean {
+  return chosenHere;
 }
 
 /** R9564000: whether the start's language has still not arrived and nothing has been chosen since. */
@@ -513,15 +684,33 @@ export function setLocale(locale: Locale): Promise<Locale> {
   return apply(locale, true, "switch");
 }
 
-/** The device's choice, else the best match of `navigator.languages`, else English. */
-function deviceLocale(): Locale {
-  let languages: readonly string[] = [];
+function browserLanguages(): readonly string[] {
   try {
-    languages = navigator.languages.length > 0 ? navigator.languages : [navigator.language];
+    return navigator.languages.length > 0 ? navigator.languages : [navigator.language];
   } catch {
     // No navigator: English.
+    return [];
   }
-  return readStored() ?? bestLocale(languages);
+}
+
+/** The device's choice, else the best match of `navigator.languages`, else English. */
+function deviceLocale(): Locale {
+  return readStored() ?? bestLocale(browserLanguages());
+}
+
+/**
+ * R9600000: whether the country may suggest a language: nothing chosen on this device or this page, the browser's list
+ * reading English or none of `offered`, and English what the page asked for and shows, with no other language still owed
+ * (an address's or a device's that did not load shows English too, R9564000).
+ */
+export function isLocaleOfferDue(offered: readonly Locale[] = SHOWN_LOCALES): boolean {
+  return (
+    !chosenHere &&
+    readStored() === null &&
+    bestLocale(browserLanguages(), offered) === DEFAULT_LOCALE &&
+    state.locale === DEFAULT_LOCALE &&
+    owed === null
+  );
 }
 
 /**
@@ -544,11 +733,28 @@ export function resetLocale(): Promise<Locale> {
   localeUnsaved = false;
   restartLocaleVisits();
   endStartTries();
+  chosenHere = true;
   return apply(deviceLocale(), false, "start");
 }
 
 export function nextLocale(locale: Locale): Locale {
-  return LOCALE_TAGS[(LOCALE_TAGS.indexOf(locale) + 1) % LOCALE_TAGS.length] ?? DEFAULT_LOCALE;
+  return SHOWN_LOCALES[(SHOWN_LOCALES.indexOf(locale) + 1) % SHOWN_LOCALES.length] ?? DEFAULT_LOCALE;
+}
+
+/** `text` opening with a capital, by the reader's own letters (a Turkish "i" opens as "İ"). */
+export function openingCapital(text: string): string {
+  return reworded(text, (own, locale) => {
+    const first = [...own][0] ?? "";
+    return first.toLocaleUpperCase(locale) + own.slice(first.length);
+  });
+}
+
+/** `text` opening with a small letter, by the reader's own letters. */
+export function openingSmall(text: string): string {
+  return reworded(text, (own, locale) => {
+    const first = [...own][0] ?? "";
+    return first.toLocaleLowerCase(locale) + own.slice(first.length);
+  });
 }
 
 /** The language tag numbers and moments are written in: the reader's, or for English the browser's own. */
@@ -617,9 +823,13 @@ export function formatDateTime(at: Date | number, options?: Intl.DateTimeFormatO
 
 /** `items` as one phrase in the reader's language ("a, b and c"). */
 export function formatList(items: readonly string[]): string {
-  const { locale } = state;
   const options: Intl.ListFormatOptions = { type: "conjunction" };
-  return listFormats.get(formatKey(locale, options), () => new Intl.ListFormat(locale, options)).format(items);
+  const listed = (locale: Locale, parts: readonly string[]): string =>
+    listFormats.get(formatKey(locale, options), () => new Intl.ListFormat(locale, options)).format(parts);
+  if (!keepsWhole()) return listed(state.locale, items);
+  const whole = listed(DEFAULT_LOCALE, items.map(inEnglish));
+  const missing = items.some(isMissing);
+  return noted(missing ? whole : listed(state.locale, items), whole, missing);
 }
 
 /** Any day in a month gives its name; the 1st, at noon UTC, is in that month everywhere it is read as UTC. */
@@ -639,7 +849,7 @@ export function formatMonthName(month: number, locale: string): string {
 export function formatDay(iso: string): string {
   const at = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(at.getTime())) return iso;
-  const options: Intl.DateTimeFormatOptions = { ...LOCALES[state.locale].day, timeZone: "UTC" };
+  const options: Intl.DateTimeFormatOptions = { ...specOf(state.locale).day, timeZone: "UTC" };
   const tag = formatTag();
   return dayFormats.get(formatKey(tag, options), () => new Intl.DateTimeFormat(tag, options)).format(at);
 }
@@ -659,6 +869,7 @@ export function resetLocaleForTests(): void {
   if (hasWindow()) window.removeEventListener("storage", onLocaleStorage);
   localeUnsaved = false;
   settled = false;
+  chosenHere = false;
   try {
     window.localStorage.removeItem(LOCALE_STORAGE_KEY);
     window.localStorage.removeItem(LOCALE_VISITS_STORAGE_KEY);

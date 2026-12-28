@@ -704,7 +704,7 @@ export default function LandingRoute({
               volume and reduced motion are reachable from the first screen too. A signed-in
               account's Jlore pill leads the language button and the gear, as in every top bar. */}
           <div className="landing-corner">
-            {/* R3156000, R7327000: a dev account's door to the Dev tools, on a computer alone: the shell's one. */}
+            {/* R3156000, R7327000: a dev account's door to the Dev tools: the shell's one. */}
             {shell?.dev}
             <Corner account={account} />
             <JlorePill />

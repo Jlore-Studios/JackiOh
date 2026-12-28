@@ -84,8 +84,8 @@ import type { LogCall } from "../wire/generated/LogCall.ts";
  * (Vite's dev and preview servers) is given the type. A body still compressed (the request missed the Worker)
  * cannot be compiled, and says why.
  */
-async function moduleResponse(url: URL, priority: RequestPriority, signal?: AbortSignal): Promise<Response> {
-  const fetched = await fetchWithTimeout(url, signal === undefined ? { priority } : { priority, signal }, ENGINE_DOWNLOAD_TIMEOUT_MS);
+async function moduleResponse(url: URL, priority: RequestPriority, signal: AbortSignal): Promise<Response> {
+  const fetched = await fetchWithTimeout(url, { priority, signal }, ENGINE_DOWNLOAD_TIMEOUT_MS);
   if (!fetched.ok || fetched.body === null) {
     throw new Error(`failed to fetch the engine: ${String(fetched.status)} ${fetched.statusText} fetching '${url.href}'`);
   }
@@ -996,6 +996,20 @@ export function battlegrounds(request: BgCall): BgAnswer {
 }
 
 // what a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
+
+/**
+ * R9596000: gives the module a language that is not compiled in, now or as it arrives, before its first face. One the
+ * module refuses (its data is from another build) leaves that language's cards in English.
+ */
+export function loadLanguage(language: string): void {
+  whenWasmLoaded(() => {
+    try {
+      normal.load_language(language);
+    } catch (cause) {
+      console.error("the engine refused a language's card words", cause);
+    }
+  });
+}
 
 /**
  * One call of the face model (`crates/shared/src/face`): the locale is an argument, so the answer is final text

@@ -172,6 +172,60 @@
     "rules": [{"on": "cast", "target": {"tierMax": 4, "plain": true}, "effects": [{"type": "makeRadiant", "to": {"who": "target"}}]}]
   },
   {
+    "id": "bg-rain-check",
+    "name": "Rain Check",
+    "def": "battlegrounds-065",
+    "tier": 1,
+    "price": 1,
+    "text": "Choose a Unit in the shop. It is in your next shop too, for 1 less gold.",
+    "rules": [{"on": "cast", "target": {}, "inShop": true, "effects": [{"type": "keep", "less": 1}]}]
+  },
+  {
+    "id": "bg-freeze-ray",
+    "name": "Freeze Ray",
+    "def": "battlegrounds-059",
+    "tier": 2,
+    "price": 1,
+    "text": "Next combat: Freeze the enemy's highest-Attack Unit and the Units adjacent to it.",
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-059"}]}]}]
+  },
+  {
+    "id": "bg-friend-of-felinors",
+    "name": "Friend of Felinors",
+    "def": "core-062",
+    "tier": 2,
+    "price": 1,
+    "text": "Next combat: Fill your empty lanes with Felinor Tokens.",
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "core-062"}]}]}]
+  },
+  {
+    "id": "bg-scandalous-top-hat",
+    "name": "Scandalous Top Hat",
+    "def": "felinorsvshumans-021",
+    "tier": 2,
+    "price": 1,
+    "text": "Give a Unit +1/+1 and “Death: Add a Scandalous Top Hat to your hand.” A Unit wears only one.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}, {"type": "will", "to": {"who": "target"}, "card": "bg-scandalous-top-hat"}]}]
+  },
+  {
+    "id": "bg-kys-private-tutor",
+    "name": "KY's Private Tutor",
+    "def": "core-051",
+    "tier": 3,
+    "price": 4,
+    "text": "Choose a friendly Unit. Discover a Unit of its tribe, of your tavern tier or lower.",
+    "rules": [{"on": "cast", "target": {"tribal": true}, "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}, "likeTarget": true}]}]
+  },
+  {
+    "id": "bg-hit-job",
+    "name": "Hit Job",
+    "def": "battlegrounds-060",
+    "tier": 5,
+    "price": 4,
+    "text": "Next combat: Destroy a random enemy Unit at the start.",
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "opening", "card": "battlegrounds-060"}]}]}]
+  },
+  {
     "id": "bg-volcanic-potion",
     "name": "Volcanic Potion",
     "def": "vainglorious-078-2",

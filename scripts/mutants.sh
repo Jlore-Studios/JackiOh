@@ -33,7 +33,9 @@
 # settings) and the client's two adapters (wire, wasm); edge for the Worker. Shard k of a Rust area
 # holds the k-th of n runs of its mutants in the order cargo-mutants finds them, file after file
 # (its `slice` sharding, the default since 26.0), and of a web area the k-th run of its source lines,
-# file after file (SIZE_WEB_LINES, below); the weeks walk every shard in turn.
+# file after file (SIZE_WEB_LINES, below); the weeks walk every shard in turn. The tools area's shards
+# are its first half's and then its second's (tools_no_sim, below): shard k runs the k-th of their
+# sum, the half's own shard of its mutants, the second half exactly as before.
 #
 # A run writes target/mutants/<area>/: cargo-mutants' mutants.out/ (caught.txt, missed.txt…) or
 # Stryker's mutation.json and mutation.html. The Rust areas need cargo-mutants
@@ -52,7 +54,9 @@ ROOT=$(pwd)
 # run crate it was 3 s (259 mutants in 13 minutes on #3512's branch), so one shard held the whole
 # crate, until the puzzle generator (#8378, #8407, #8446) grew its mutants past a shard and its tests:
 # shard 1/2 reached 347 of its 716 before the five hours ended (mutants.yml run 50606596864, week
-# 2972), about 52 s a mutant two at a time, so a run shard holds 250, about 3.6 hours; in shared about
+# 2972), about 52 s a mutant two at a time, so a run shard held 250, until shard 14/20 (generate.rs)
+# reached 172 of its 240, 30 of them timeouts (mutants.yml run 52093100335, week 2973), about 1.7 minutes
+# a mutant two at a time: it holds 120, about 3.5 hours; in shared about
 # a minute (243 mutants in 1 h 46 min, shard 16/21 on #3813's branch) and in
 # the AI 3 minutes (118 in 2 h 52 min, shard 1/30 on main, 2026-11-12), but twice that in policy.rs
 # and observe.rs (shard 24/32 reached 98 of its 118 before the five hours ended, main, 2026-11-15),
@@ -77,18 +81,44 @@ ROOT=$(pwd)
 # baseline: a tools shard holds 8, about 200. Stinkyscape's shard 10/14 reached 109 of its 150 in the
 # five hours (mutants.yml run 49141101407, week 2971), 2.75 minutes a mutant two at a time, since the
 # crate's tests have grown: its 13,322 unit tests take 26 s and tests/cards.rs's 1,393 take 66 s, and one
-# mutant's rebuild of the crate and its tests 98 s alone (#7162, 4 cores). So a card shard holds 80,
-# about 220 minutes and the baseline's build (one at a time came to 3.2 minutes a mutant, slower per
-# shard).
+# mutant's rebuild of the crate and its tests 98 s alone (#7162, 4 cores). So a card shard held 80, two at
+# a time, until the crate outgrew two builds at once (JOBS_CARDS, below). One at a time, a rebuild took 178 s,
+# the unit tests 48 s and tests/cards.rs 108 s more (#9684, 2026-12-27, 4 cores): 3.8 minutes for a mutant
+# the unit tests kill and 5.6 for one that runs both. So a card shard holds 45, 2.9 to 4.2 hours after the
+# baseline, and so does cards-lib's.
 SIZE_ENGINE=40
-SIZE_CARDS=80
-# cards-lib's mutants one at a time (JOBS_CARDS_LIB, below), at about 3 minutes each.
-SIZE_CARDS_LIB=80
+SIZE_CARDS=45
+SIZE_CARDS_LIB=45
 SIZE_AI=30
-SIZE_RUN=250
+SIZE_RUN=120
 SIZE_SHARED=250
 SIZE_SERVER=14
 SIZE_TOOLS=8
+# The tools' first half holds 30: four `sample_size.rs` mutants with the skips took 29 minutes
+# all told (176 s build + 274 s test baseline, then about 4.6 wall-minutes a mutant two at a
+# time), against 57 minutes whole (197 s + 571 s baseline, about 10.3 wall-minutes a mutant),
+# the same four killed both times (#9720, 2026-12-28, four cores). Thirty hold about 140 minutes
+# after the baseline, leaving the step headroom for slower files and timeout mutants.
+SIZE_TOOLS_NOSIM=30
+# The tools modules no simulation test reaches (`fuzz::`, `duos_fuzz::`, `selfplay::` and
+# `assault_sim::`, with their tests), one per word in TOOLS_NO_SIM: a broken line in one of these files
+# is judged by the tests that can notice it, with the simulations skipped (TOOLS_NO_SIM_SKIP), in a
+# fraction of the time. The list is scripts/ci-scope.sh's, read from the arm under its comment `tools
+# modules no simulated game reaches`, which leaves rust_sims off for them (#9719);
+# `crates/scans/tests/acceptance.rs` fails when a simulation reaches one of them, or when this reads
+# another list than that arm holds. An empty list stops the run: with no `-f` the first half would be
+# the whole area, its simulations skipped.
+tools_no_sim() {
+  TOOLS_NO_SIM=$(sed -n '/# .*tools modules no simulated game reaches/,/) on /p' "$ROOT/scripts/ci-scope.sh" |
+    grep -o 'crates/tools/src/[a-z0-9_]*\.rs' | sed 's|.*/||; s|\.rs$||' || true)
+  [ -n "$TOOLS_NO_SIM" ] || die "scripts/ci-scope.sh lists no tools module that no simulated game reaches (tools_no_sim reads the arm under that comment)"
+}
+# The skips, as cargo-mutants' `--cargo-test-arg`, one per word, the first the `--` the test
+# command passes to the test binaries: `--skip` is libtest's, matching the test names that hold
+# the module path. The unmutated baseline takes the same arguments, so the test timeout shrinks
+# with it. `--skip fuzz::` also matches `duos_fuzz::` (.github/ci/rust-test.toml notes it), as the
+# test names hold the module path.
+TOOLS_NO_SIM_SKIP="--cargo-test-arg -- --cargo-test-arg --skip --cargo-test-arg fuzz:: --cargo-test-arg --skip --cargo-test-arg selfplay:: --cargo-test-arg --skip --cargo-test-arg assault_sim::"
 SIZE_WASM=200
 # Source lines per Stryker shard. Stryker runs each mutant against only the tests that cover it, but a
 # layer the board imports relates most of the web's tests, so a mutant takes about 10 s whatever its
@@ -111,6 +141,10 @@ SIZE_WEB_LINES_CARDS=200
 # time, as its shards were sized (SIZE_SERVER), its test binary then taking 10 GB of a runner's 16.
 JOBS=${MUTANTS_JOBS:-2}
 JOBS_SERVER=${MUTANTS_JOBS:-1}
+# Every area that tests a card file, one at a time: compiling the cards crate's tests, one rustc reached 9.4
+# GiB resident and all of a build's 11.1 GiB (#9684, 2026-12-27), so two builds pass a runner's 16 GB. It also
+# leaves cards-lib's runaway build script the runner to itself (BUILD_MEMORY, below).
+JOBS_CARDS=${MUTANTS_JOBS:-1}
 # The memory, in bytes, one test binary may take: 4 GiB of data (its heap and its other private
 # writable mappings, its threads' stacks among them), set by prlimit as cargo's runner for the host,
 # so only the tests and never rustc or the linker. A mutant that takes a loop's step away (`at += 1`
@@ -142,9 +176,12 @@ TEST_MEMORY_ENGINE=${MUTANTS_TEST_MEMORY:-4831838208}
 # The cards' `cards` test binary (tests/cards.rs) grew past the 4 GiB cap too: every baseline of week
 # 2972's cards-stinkyscape_plus shard aborted on an allocation past it, and the shard tested none of its
 # 79 (mutants.yml run 50606596864). With mutants.toml's flags its 1,416 tests passed with their data at
-# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes 6 GiB: two
-# binaries at that, two mutants at a time, beside a build stay under the runner's 16 GB. Every area that
-# tests a card file takes it: each cards-<set>, cards-lib and a branch's changed card lines.
+# 4.22 GiB at most, 2.85 GB resident (sampled every 2 s; #8510, 2026-12-20), so it takes 6 GiB. Every area
+# that tests a card file takes it: each cards-<set>, cards-lib and a branch's changed card lines. The crate's
+# unit test binary then grew past it too, to 7.54 GiB, and every baseline of week 2973's
+# cards-training_grounds shard aborted (mutants.yml run 52093100335): each test of a kept script leaked a
+# copy of the catalog. Borrowing the one catalog instead (`under_kept`, #9684), its 15,654 tests passed with
+# their data at 2.86 GiB at most, 2.61 GiB resident (sampled every 0.2 s, 2026-12-27).
 TEST_MEMORY_CARDS=${MUTANTS_TEST_MEMORY:-6442450944}
 host=
 if command -v prlimit >/dev/null 2>&1; then
@@ -165,15 +202,15 @@ cap_tests "$TEST_MEMORY"
 # reaches: one that loops while it allocates took the whole runner three times (cards-lib's shard 0,
 # 2026-11-13). So cards-lib runs under prlimit as a whole, every process it starts (cargo, rustc, the
 # linker, the build script, and the test binaries inside their own lower cap) at BUILD_MEMORY bytes of
-# data, and one mutant at a time (JOBS_CARDS_LIB), so a runaway build script at the cap has the runner
+# data, and one mutant at a time (JOBS_CARDS), so a runaway build script at the cap has the runner
 # to itself and the allocation past the cap fails the build: the mutant counts as unviable. The cap
-# sits well above rustc's own need: rustc on the cards crate's tests reached 8 GiB of data for one
-# code_lines.rs mutant (it aborted under an 8 GiB cap, 2026-11-15, though sampling each fifth of a
-# second saw 7.1 GiB), and a cap rustc meets turns a mutant unviable that is not. No other area runs a
+# sits above rustc's own need, since a cap rustc meets turns a mutant unviable that is not: rustc on the
+# cards crate's tests reached 8 GiB of data on 2026-11-15 and 13.5 GiB on 2026-12-27 (sampled every 0.3 s,
+# #9684), past the 12 GiB the cap then was, and the tests build under 14.5 GiB. Higher, a runaway build
+# script would take the runner's 16 GB before it met the cap. No other area runs a
 # mutant at build time, so none takes this cap. It must be no lower than a test binary's cap, which
 # prlimit can lower but never raise.
-BUILD_MEMORY=${MUTANTS_BUILD_MEMORY:-12884901888}
-JOBS_CARDS_LIB=${MUTANTS_JOBS:-1}
+BUILD_MEMORY=${MUTANTS_BUILD_MEMORY:-15569256448}
 # A Rust area's build is never incremental, as CI's is not (Swatinem/rust-cache, which
 # .github/actions/setup runs, sets CARGO_INCREMENTAL=0): an incremental one from cargo-mutants' fresh
 # copy of the tree takes more memory and is no faster there.
@@ -326,7 +363,7 @@ rust_area() {
     wasm) FILTER="-p jackioh-wasm -p jackioh-wasm-core" SIZE=$SIZE_WASM ;;
     cards-lib)
       FILTER="-p jackioh-cards -e crates/cards/src/scripts/**" SIZE=$SIZE_CARDS_LIB
-      AREA_JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$BUILD_MEMORY
+      AREA_JOBS=$JOBS_CARDS AREA_MEMORY=$BUILD_MEMORY
       cap_tests "$TEST_MEMORY_CARDS"
       ;;
     cards-?*)
@@ -334,6 +371,7 @@ rust_area() {
       cap_tests "$TEST_MEMORY_CARDS"
       cards_tree
       FILTER="--dir $TREE -p jackioh-cards -f crates/cards/src/scripts/${1#cards-}/**" SIZE=$SIZE_CARDS
+      AREA_JOBS=$JOBS_CARDS
       ;;
     *) return 1 ;;
   esac
@@ -378,12 +416,70 @@ count_lines() {
   wc -l | tr -d ' '
 }
 
+# The two halves' cargo-mutants file arguments: the first half the listed files (`-f` each),
+# the second every other file (`-e` each). In cargo-mutants 27.1.0 both add to
+# .cargo/mutants.toml's exclude_globs, and `main.rs` stays left out by it either way.
+tools_half_filters() {
+  tools_no_sim
+  NOSIM=
+  REST=
+  for module in $TOOLS_NO_SIM; do
+    NOSIM="$NOSIM -f crates/tools/src/$module.rs"
+    REST="$REST -e crates/tools/src/$module.rs"
+  done
+}
+
+# One shard of the tools area's two halves: shard k mod the first half's shards and then the
+# second's. The first half holds the files no simulation reaches (TOOLS_NO_SIM), tested with the
+# simulations skipped (TOOLS_NO_SIM_SKIP); the second holds the rest, tested whole as before. The
+# label, the left-out count and the printed total stay the whole area's. `areas` (below) prints
+# the one `tools` row both halves add up to. Without a k (run_rust's other arm) the area runs
+# whole with the whole suite: two runs would share one mutants.out, and several `-f` add up, so a
+# caller's own `-- -f <file>` would stop narrowing.
+run_tools_shard() {
+  k=$1
+  shift
+  tools_half_filters
+  total_nosim=$(cargo mutants --list $FILTER $NOSIM | count_lines)
+  total_rest=$(cargo mutants --list $FILTER $REST | count_lines)
+  total=$((total_nosim + total_rest))
+  all=$(cargo mutants --list --no-config $FILTER | count_lines)
+  size_nosim=${MUTANTS_SHARD_SIZE:-$SIZE_TOOLS_NOSIM}
+  n_nosim=$(shards "$total_nosim" "$size_nosim")
+  n_rest=$(shards "$total_rest" "$SIZE")
+  n=$((n_nosim + n_rest))
+  k=$((k % n))
+  if [ "$k" -lt "$n_nosim" ]; then
+    half=$NOSIM half_shard="--shard $k/$n_nosim" extra=$TOOLS_NO_SIM_SKIP
+  else
+    half=$REST half_shard="--shard $((k - n_nosim))/$n_rest" extra=
+  fi
+  label="$((k + 1))/$n"
+  mkdir -p "$out"
+  # The shard's mutants by name, as the outcome files name them, so `score` can name any it never
+  # finished.
+  cargo mutants --list $FILTER $half $half_shard >"$out/list.txt"
+  mine=$(count_lines <"$out/list.txt")
+  printf 'shard=%s\nmutants=%s\nexcluded=%s\n' "$label" "$mine" "$((all - total))" >"$out/area.env"
+  echo "mutants: tools shard $label, $mine of the area's $total mutants ($((all - total)) left out)"
+  code=0
+  capped cargo mutants $FILTER $half $half_shard $COPY_VCS --jobs "$AREA_JOBS" $extra --output "$out" "$@" || code=$?
+  case $code in
+    0 | 2 | 3) return 0 ;;
+    *) return "$code" ;;
+  esac
+}
+
 # cargo-mutants exits 2 when a mutant survived and 3 when one timed out: a report, not a failure.
 run_rust() {
   config_check
   area=$1 k=$2
   shift 2
   out=$ROOT/target/mutants/$area
+  if [ "$area" = tools ] && [ -n "$k" ]; then
+    run_tools_shard "$k" "$@"
+    return $?
+  fi
   total=$(cargo mutants --list $FILTER | count_lines)
   all=$(cargo mutants --list --no-config $FILTER | count_lines)
   n=$(shards "$total" "$SIZE")
@@ -513,6 +609,7 @@ in_diff() {
     cap=$(larger "$cap" "$TEST_MEMORY_ENGINE")
   fi
   if grep -q '^+++ b/crates/cards/' "$out/diff.patch"; then
+    JOBS=$JOBS_CARDS
     cap=$(larger "$cap" "$TEST_MEMORY_CARDS")
   fi
   if grep -q '^+++ b/crates/server/' "$out/diff.patch"; then
@@ -525,13 +622,27 @@ in_diff() {
   if grep -q '^+++ b/crates/cards/src/code_lines.rs' "$out/diff.patch"; then
     # Never under the tests' cap (MUTANTS_TEST_MEMORY can set it higher), which the runner's prlimit
     # cannot raise.
-    JOBS=$JOBS_CARDS_LIB AREA_MEMORY=$(larger "$BUILD_MEMORY" "$cap")
+    AREA_MEMORY=$(larger "$BUILD_MEMORY" "$cap")
   fi
   if grep -q '^+++ b/crates/cards/src/scripts/' "$out/diff.patch"; then
     cards_tree
     dir="--dir $TREE"
   fi
-  capped cargo mutants $dir --in-diff "$out/diff.patch" $COPY_VCS --jobs "$JOBS" --output "$out" "$@"
+  # The simulations' skips when every changed Rust file is one the tools' first half holds
+  # (TOOLS_NO_SIM): a deleted file is in the diff's names but in no `+++ b/` line, so the names
+  # come from git, not the patch. Any other `.rs` file in the diff, `main.rs` or
+  # `crates/tools/tests/` among them, keeps the whole suite.
+  tools_no_sim
+  skips=$TOOLS_NO_SIM_SKIP
+  changed=$(git diff "$(git merge-base "$base" HEAD)" --name-only --no-renames -- '*.rs'; cat "$out/untracked.txt")
+  for file in $changed; do
+    listed=
+    for module in $TOOLS_NO_SIM; do
+      if [ "$file" = "crates/tools/src/$module.rs" ]; then listed=1; break; fi
+    done
+    if [ -z "$listed" ]; then skips=; break; fi
+  done
+  capped cargo mutants $dir --in-diff "$out/diff.patch" $COPY_VCS --jobs "$JOBS" $skips --output "$out" "$@"
 }
 
 # Every area, one per line, as a run's summary table names it (`cards` reports as its week's set).
@@ -558,10 +669,23 @@ list_areas() {
       web-*) files=$(web_files "${area#web-}") ;;
       *)
         rust_area "$area"
-        total=$(cargo mutants --list $FILTER | count_lines)
+        if [ "$area" = tools ]; then
+          # One `tools` row: the whole area's mutants, in the first half's shards and then the
+          # second's (run_tools_shard's), which together hold every mutant exactly once.
+          tools_half_filters
+          total_nosim=$(cargo mutants --list $FILTER $NOSIM | count_lines)
+          total_rest=$(cargo mutants --list $FILTER $REST | count_lines)
+          total=$((total_nosim + total_rest))
+          n_nosim=$(shards "$total_nosim" "${MUTANTS_SHARD_SIZE:-$SIZE_TOOLS_NOSIM}")
+          n_rest=$(shards "$total_rest" "$SIZE")
+          n=$((n_nosim + n_rest))
+        else
+          total=$(cargo mutants --list $FILTER | count_lines)
+          n=$(shards "$total" "$SIZE")
+        fi
         # CARGO_TERM_COLOR=always (mutants.yml's) would colour the names `stale` matches against.
         all=$(CARGO_TERM_COLOR=never cargo mutants --list --no-config $FILTER | tee -a "$LIST" | count_lines)
-        echo "| $area | $total | $((all - total)) | $(shards "$total" "$SIZE") |"
+        echo "| $area | $total | $((all - total)) | $n |"
         continue
         ;;
     esac

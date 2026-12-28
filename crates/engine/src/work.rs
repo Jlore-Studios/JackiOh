@@ -542,6 +542,10 @@ pub fn script_step_for(script: &Script, resume: &Resume) -> Option<Hook> {
     if resume.hook == crate::script::activation_hook(crate::effects::ROTATE_PILE_ABILITY) {
         return Some(crate::effects::rotate_pile_step());
     }
+    // R9663035: the way back of a card that moved under another, likewise.
+    if resume.hook == crate::script::activation_hook(crate::effects::RAISE_FROM_PILE_ABILITY) {
+        return Some(crate::effects::raise_from_pile_step());
+    }
     // R2200002: Training Grounds #39's every-second-turn add, likewise.
     if resume.hook == crate::subsystems::CHAOS_TG_ALTERNATE_HOOK {
         return Some(crate::subsystems::alternate_step());
@@ -618,6 +622,7 @@ const ENGINE_WORK_HOOKS: &[&str] = &[
     "@setResolved",
     "@extraCry",
     "@melee",
+    "@attackerBecomes",
 ];
 
 /// Whether anything knows how to resume this item (R113).
@@ -655,7 +660,7 @@ fn step_frame_of(hook: &str) -> Option<crate::causes::Step> {
         "@deaths" | "@startOfTurn" | "@endOfTurn" | "@aiTurn" => Some(Step::Root),
         "@attackWindow" | "@attackSummon" | "@forcedRun" | "@forcedRandom" | "@whenAttacks"
         | "@afterAttack" | "@combatCopies" | "@afterAttacked" | "@allyAttacked" | "@allyAttack"
-        | "@melee" => Some(Step::Combat),
+        | "@melee" | "@attackerBecomes" => Some(Step::Combat),
         _ => None,
     }
 }
@@ -668,7 +673,7 @@ fn game_step_of(hook: &str) -> Option<crate::testkit::seams::GameStep> {
         "@deaths" => Some(GameStep::StateCheck),
         "@attackWindow" | "@attackSummon" | "@forcedRun" | "@forcedRandom" | "@whenAttacks"
         | "@afterAttack" | "@combatCopies" | "@afterAttacked" | "@allyAttacked" | "@allyAttack"
-        | "@melee" => Some(GameStep::Combat),
+        | "@melee" | "@attackerBecomes" => Some(GameStep::Combat),
         "@startOfTurn" | "@endOfTurn" => Some(GameStep::Turn),
         "@aiTurn" => Some(GameStep::Playout),
         _ => None,
@@ -691,6 +696,7 @@ fn run_owed_item(sink: &mut EngineSink<'_>, item: &WorkItem) {
         "@whenAttacks" => crate::combat::run_owed_when_attacks(sink, item),
         "@afterAttack" => crate::combat::run_owed_after_attack(sink, item),
         "@combatCopies" => crate::combat::run_owed_combat_copies(sink, item),
+        "@attackerBecomes" => crate::combat::run_owed_attacker_becomes(sink, item),
         "@afterAttacked" => crate::combat::run_owed_after_attacked(sink, item),
         "@allyAttacked" => crate::combat::run_owed_ally_attacked(sink, item),
         "@allyAttack" => crate::combat::run_owed_ally_attack(sink, item),

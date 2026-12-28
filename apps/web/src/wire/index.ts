@@ -41,6 +41,7 @@ export type { CardType } from "./generated/CardType.ts";
 export type { CardView } from "./generated/CardView.ts";
 export type { CombatForecast } from "./generated/CombatForecast.ts";
 export type { CraftEffect } from "./generated/CraftEffect.ts";
+export type { CraftFieldOption } from "./generated/CraftFieldOption.ts";
 export type { CraftFrame } from "./generated/CraftFrame.ts";
 export type { CraftHat } from "./generated/CraftHat.ts";
 export type { CraftHatKind } from "./generated/CraftHatKind.ts";

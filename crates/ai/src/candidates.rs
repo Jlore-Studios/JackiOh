@@ -7,6 +7,7 @@ use jackioh_engine::Feature;
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::damage::strike_raise;
+use jackioh_engine::damage_rules::friendly_damage_taker;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::{
@@ -252,6 +253,8 @@ pub(crate) struct Side {
     pub(crate) converts: Option<Affliction>,
     /// R4064000: what its side's damage pools have left for a hit on it (§4.4 step 3b).
     pub(crate) pool: i32,
+    /// R9663010: another card of its side takes its damage (§4.4 step 4).
+    pub(crate) covered: bool,
     /// R5229000: the Burn and Toxic its hits add to a target they leave standing (§4.4 step 7).
     pub(crate) riders: Riders,
 }
@@ -279,6 +282,7 @@ pub(crate) fn side_of_view(state: &GameState, unit: &CardInstance, view: UnitVie
         } else {
             0
         },
+        covered: friendly_damage_taker(state, unit).is_some(),
         riders: if read && AI_EVAL.damage_rider_read {
             riders_of(state, unit)
         } else {
@@ -335,6 +339,12 @@ pub(crate) fn blow(from: &Side, amount: i32, poisonous: bool, to: &Side) -> Blow
         };
     }
     let soaked = dealt.min(to.pool).max(0);
+    if to.covered {
+        return Blow {
+            soaked,
+            ..Blow::default()
+        };
+    }
     let dealt = dealt - soaked;
     let kills = dealt >= to.view.health || ((poisonous || from.exiles || to.fragile) && dealt > 0);
     let (rider_burn, rider_toxic) = if kills { (0, 0) } else { from.riders.after(dealt) };
@@ -1222,6 +1232,7 @@ const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
     "give a random friendly unit ",
+    "random friendly units ",
     "give a non-cn permanent ",
     "give all units ",
     "give each that's a unit ",
@@ -2549,8 +2560,10 @@ mod tests {
     ) -> (Scenario, String, String) {
         jackioh_cards::register_all();
         converting();
-        let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker] });
-        let mut p2 = json!({ "field": [target] });
+        // Four cards, so no side is about to fatigue (R9738000).
+        let library = [VANILLA; 4];
+        let mut p1 = json!({ "health": ARMED_LIFE, "field": [attacker], "library": library });
+        let mut p2 = json!({ "field": [target], "library": library });
         for (side, pool) in [(&mut p1, pools.0), (&mut p2, pools.1)] {
             if pool {
                 side["backrow"] = json!([{ "def": PROJECTOR, "faceUp": true }]);
@@ -3645,7 +3658,12 @@ mod text_hold_pins {
                     let stat = at > 0
                         && (words[at - 1].contains(['+', '−', '}'])
                             || matches!(bare(words[at - 1]), "the" | "of" | "more" | "less"));
-                    if stat || words.get(at + 1).is_some_and(|next| bare(next) == "position") {
+                    // VG+ #4.1 River Loser: "Your other Units attack this" spends them on their own side.
+                    if stat
+                        || words
+                            .get(at + 1)
+                            .is_some_and(|next| matches!(bare(next), "position" | "this"))
+                    {
                         return false;
                     }
                     let mut subject = clause_before(words, at);

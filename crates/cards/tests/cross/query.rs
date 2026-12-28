@@ -411,6 +411,9 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
         "vainglorious-114",
         "vainglorious-115",
         "vainglorious-195",
+        // Vainglorious+ (R9663000).
+        "vaingloriousplus-006",
+        "vaingloriousplus-020",
     ];
 
     fn trap_query() -> Vec<&'static CardDef> {
@@ -701,6 +704,13 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "vainglorious-211",
         "vainglorious-212",
         "vainglorious-215",
+        // Vainglorious+ (R9663000).
+        "vaingloriousplus-001",
+        "vaingloriousplus-005",
+        "vaingloriousplus-011",
+        "vaingloriousplus-014",
+        "vaingloriousplus-016",
+        "vaingloriousplus-022",
     ];
 
     #[test]
@@ -843,7 +853,8 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
                 SetName::StinkyscapePlus => 7.0,
                 SetName::FelinorsVsHumans => 8.0,
                 SetName::StinkyscapePlusPlus => 9.0,
-                _ => 10.0,
+                SetName::Vainglorious => 10.0,
+                _ => 11.0,
             }
         };
         let keys: Vec<(f64, f64)> =
@@ -1038,6 +1049,8 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         pool.extend(landed(&["stinkyscapeplusplus-018", "stinkyscapeplusplus-038"]));
         // Vainglorious (R8144000): #51 GIGA Drake, #197 Tempo Discard and #206 Crackle.
         pool.extend(landed(&["vainglorious-051", "vainglorious-197", "vainglorious-206"]));
+        // Vainglorious+ (R9663000): #21 Go Big or Go Home.
+        pool.extend(landed(&["vaingloriousplus-021"]));
         assert_eq!(ids_of_defs(query(&luck_based())), pool);
         let expected: Vec<String> =
             ids_of_defs(CATALOG.values().filter(|def| set_is_open(def.set) && reads_as_luck_based(def)));
@@ -1128,7 +1141,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "felinorsvshumans-113",
     ];
     /// Vainglorious's printed 1/1 Units, taken since its release (R8144000): the five Mobile Losers (#4.1 to
-    /// #4.5), #13.1, #79 (issue #9686) and #83. #154 left them in issue #9280.
+    /// #4.5), #13.1, #79 (issue #9686) and #83. #154 left them in issue #9280. Then Vainglorious+'s two.
     const VAINGLORIOUS_ONE_ONES: &[&str] = &[
         "vainglorious-004-1",
         "vainglorious-004-2",
@@ -1138,6 +1151,9 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "vainglorious-013-1",
         "vainglorious-079",
         "vainglorious-083",
+        // Vainglorious+ (R9663000).
+        "vaingloriousplus-004-2",
+        "vaingloriousplus-019",
     ];
 
     #[test]

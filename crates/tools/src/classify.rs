@@ -96,7 +96,10 @@ const SELFPLAY_SEED: &str = "classify";
 /// R2204000: the sets the owner wraps into an earlier set's release line, each with the set whose
 /// line it joins. Such a set's arrival is no major: it earns the tier its cards do, so `patches ship`
 /// names it within the line (issue #2204).
-pub(crate) const WRAPPED_SETS: &[(SetName, SetName)] = &[(SetName::TrainingGrounds, SetName::Stinkyscape)];
+pub(crate) const WRAPPED_SETS: &[(SetName, SetName)] = &[
+    (SetName::TrainingGrounds, SetName::Stinkyscape),
+    (SetName::VaingloriousPlus, SetName::Vainglorious),
+];
 
 pub(crate) fn wrapped(set: &str) -> bool {
     WRAPPED_SETS.iter().any(|(wrapped, _)| wrapped.as_str() == set)
@@ -1313,10 +1316,14 @@ const PARENT_REFUSED_PAIR: &str = "a deck holds one of the two (§2.6 L3, R21950
 /// R1884002: the text of the parent's refusal of a card of a set it does not ship (§2.6 L3, R1420).
 const PARENT_REFUSED_HELD: &str = "which has not shipped yet (§2.6 L3";
 
+/// R1884002: the text of the parent's refusal of a card its catalog lacks (§9.4 L6).
+const PARENT_REFUSED_UNKNOWN: &str = "is not in the catalog (§9.4 L6)";
+
 /// R1884002: whether the parent's `golden check` failed because the head's games deal cards of a set
-/// the parent holds back: the change ships that set, a major already.
+/// the parent holds back, or, when one change adds the set and ships it (#9663), has no entry for.
 fn refuses_held_cards(error: &anyhow::Error) -> bool {
-    format!("{error:#}").contains(PARENT_REFUSED_HELD)
+    let text = format!("{error:#}");
+    text.contains(PARENT_REFUSED_HELD) || text.contains(PARENT_REFUSED_UNKNOWN)
 }
 
 /// What the parent's failure to replay the head's unforced games says: a rule when it refuses the
@@ -2931,6 +2938,10 @@ mod tests {
         let decks = || anyhow::anyhow!("p1: deck must hold exactly 20 cards (§2.6 L2), got 25");
         assert!(read_refusal(decks(), false).expect("a rule"));
         assert!(read_refusal(decks(), true).expect("a rule"));
+        // #9663: Vainglorious+ was added and shipped in one change.
+        let unknown = || anyhow::anyhow!("p2: \"vaingloriousplus-022\" is not in the catalog (§9.4 L6)");
+        assert!(!read_refusal(unknown(), true).expect("the release"));
+        assert!(read_refusal(unknown(), false).is_err());
     }
 
     #[derive(clap::Parser, Debug)]

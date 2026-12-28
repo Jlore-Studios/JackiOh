@@ -16,4 +16,12 @@ target?: BgFilter,
 /**
  * Only every so many times.
  */
-every?: number, once?: BgOnce, effects: Array<BgEffect>, };
+every?: number, once?: BgOnce, effects: Array<BgEffect>, 
+/**
+ * `target` is a Unit of the shop, not of your board.
+ */
+inShop?: boolean, 
+/**
+ * Only the first so many times.
+ */
+most?: number, };

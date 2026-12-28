@@ -133,6 +133,8 @@ mod tests {
         "vainglorious-033",
         "vainglorious-052",
         "vainglorious-083",
+        "vaingloriousplus-009",
+        "vaingloriousplus-018",
     ];
     /// FvH #89 stands in two zones (R3546001).
     const GIGA_FELINOR: &str = "felinorsvshumans-089";

@@ -63,6 +63,7 @@ pub mod ky_last_exam_bank;
 
 /// R9253003: the Beasts of the Battlegrounds mode, by card.
 pub mod battlegrounds_beasts;
+pub(crate) mod battlegrounds_traps;
 
 pub mod census;
 
@@ -77,6 +78,9 @@ pub(crate) mod disciples;
 
 /// R767000: the Disciple scripts before issue #9652.
 mod before_9652;
+
+/// The hidden swaps for Roll Lock: River's cards (R9663014).
+pub(crate) mod river;
 
 mod history;
 
@@ -343,9 +347,9 @@ pub(crate) fn expect_costs(
 pub(crate) fn under_kept<T>(id: &str, scripts: CardScripts, run: impl FnOnce() -> T) -> T {
     register_all();
     let shipped: &'static jackioh_engine::ShippedCatalog =
-        Box::leak(Box::new(jackioh_engine::ShippedCatalog::new(
+        Box::leak(Box::new(jackioh_engine::ShippedCatalog::borrowing(
             "kept",
-            CATALOG.clone(),
+            &CATALOG,
             IndexMap::from([(id.to_string(), scripts)]),
         )));
     jackioh_engine::with_shipped(Some(shipped), run)
@@ -359,7 +363,7 @@ pub(crate) fn under_kept_all<T>(kept: Vec<(&str, CardScripts)>, run: impl FnOnce
         .map(|(id, scripts)| (id.to_string(), scripts))
         .collect();
     let shipped: &'static jackioh_engine::ShippedCatalog = Box::leak(Box::new(
-        jackioh_engine::ShippedCatalog::new("kept", CATALOG.clone(), scripts),
+        jackioh_engine::ShippedCatalog::borrowing("kept", &CATALOG, scripts),
     ));
     jackioh_engine::with_shipped(Some(shipped), run)
 }

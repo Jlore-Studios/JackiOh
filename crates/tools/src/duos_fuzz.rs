@@ -6,14 +6,14 @@
 //!      bounded number of actions. The policy never concedes (R84); the endings channel does.
 //!   3. REPLAY EQUALITY: `duos_fold` of `(options, log)` refuses nothing and reaches the live hash. A game's end is
 //!      played once, from the restored checkpoint (#9389).
-//!   4. PROBES (#1386): every `probe_stride()`-th state, unlogged forged actions, each owed a refusal
+//!   4. PROBES (#1386): every `PROBE_GATE_STRIDE`-th state, unlogged forged actions, each owed a refusal
 //!      with no events and the state as it was: a round nonce a duel applied (§13.3), a wrong seat, a
 //!      malformed answer (#1574), a blocked action on an open prompt (#2829), an impossible choice
 //!      (#1694) and a wrapper-refused body (#1695). A seat's own nonces dedupe (§9.3, §13.9).
-//!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
+//!   5. LISTED (I14, R7358000): at setup and every `I14_GATE_STRIDE`-th state, each seat's listed actions (up
 //!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
 //!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
-//!   6. UNLISTED (I8, §10.7): at setup and every `unlisted_stride()`-th state, each seat's forged `Duel`
+//!   6. UNLISTED (I8, §10.7): at setup and every `I8_GATE_STRIDE`-th state, each seat's forged `Duel`
 //!      bodies reduced on a copy, each owed a refusal unless listed (`DuosInvariantMonitor::unlisted`).
 //!
 //! A seed fixes the game: its setup rotates as a co-op match is made (§13.7, #1573), some seats on a dealt
@@ -35,9 +35,11 @@ use anyhow::bail;
 use indexmap::{IndexMap, IndexSet};
 use jackioh_cards::register_all;
 use jackioh_engine::subsystems::AI_SKIPPED_ACTIONS;
+#[cfg(test)]
+use jackioh_engine::testkit::I14_GATE_STRIDE;
 use jackioh_engine::testkit::{
-    DuosInvariantMonitor, I6_GATE_STRIDE, create_duos_invariant_monitor, malformed_actions,
-    malformed_answers, preview_every_set, prompt_blocked_action,
+    DuosInvariantMonitor, create_duos_invariant_monitor, malformed_actions, malformed_answers,
+    preview_every_set, prompt_blocked_action,
 };
 use jackioh_engine::{
     AI_DIFFICULTY, AI_END_TURN_PROBABILITY, AI_PLAYOUT_STEP_CAP, ActionBody, DECK_SIZE, DUOS_DUELS,
@@ -55,9 +57,9 @@ use crate::fuzz::{
     CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, CheckpointStart, DUOS_GROWTH_EVENTS_BOUND,
     DUOS_GROWTH_INSTANCES_BOUND, DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE,
     ENDINGS_SHARE, FUZZ_POOL, Forcing, Heaviest, Heavy, MALFORMED_ACTION_PROBE, MALFORMED_ANSWER_PROBE,
-    MEASURES, PROMPT_OPEN_PROBE, REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message, checkpoint_step,
-    duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride,
-    round_trip, state_paused, unlisted_stride, verify_round_trip, weigh_duos,
+    MEASURES, PROMPT_OPEN_PROBE, REUSED_NONCE_PROBE, Strides, WRONG_SEAT_PROBE, blank_message,
+    checkpoint_step, duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff, round_trip,
+    state_paused, verify_round_trip, weigh_duos,
 };
 
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
@@ -634,10 +636,11 @@ fn wrapper_refused_bodies(seat: DuosSeat) -> Vec<ActionBody> {
     ]
 }
 
-/// The wrapper-refused body the probe after step `step` sends: `wrapper_refused_bodies` in turn.
-fn wrapper_refused_body(seat: DuosSeat, step: usize) -> ActionBody {
+/// The wrapper-refused body the probe after step `step` sends, at one probe every `stride` steps:
+/// `wrapper_refused_bodies` in turn.
+fn wrapper_refused_body(seat: DuosSeat, step: usize, stride: usize) -> ActionBody {
     let bodies = wrapper_refused_bodies(seat);
-    bodies[(step / probe_stride()) % bodies.len()].clone()
+    bodies[(step / stride) % bodies.len()].clone()
 }
 
 /// The probes on one Duos state (#1386), never logged, each owed a refusal: a reused round nonce
@@ -648,6 +651,7 @@ fn probe_duos_state(
     action: &DuosAction,
     seats: &[DuosSeat],
     step: usize,
+    stride: usize,
     probe: DuosReducer,
 ) -> Option<String> {
     let used = state
@@ -673,7 +677,7 @@ fn probe_duos_state(
         .into_iter()
         .filter(|seat| !seats.contains(seat))
         .collect();
-    if let Some(&other) = idle.get((step / probe_stride()) % idle.len().max(1)) {
+    if let Some(&other) = idle.get((step / stride) % idle.len().max(1)) {
         let forged = DuosAction {
             seat: other,
             nonce: format!("duos-fuzz-probe-{step}"),
@@ -738,7 +742,7 @@ fn probe_duos_state(
         }
     }
     // #1695: a wrapper-refused duel body, from the seat that acted.
-    let body = wrapper_refused_body(action.seat, step);
+    let body = wrapper_refused_body(action.seat, step, stride);
     let forged = DuosAction {
         seat: action.seat,
         nonce: format!("duos-fuzz-probe-{step}"),
@@ -781,6 +785,27 @@ fn play_duos_game_from<F>(
     seed: u32,
     options: DuosCreateOptions,
     probe: DuosReducer,
+    tamper: F,
+) -> Result<DuosRun, DuosFailure>
+where
+    F: FnMut(usize, &mut DuosState, &mut DuosAction, &mut DuosInvariantMonitor),
+{
+    play_duos_game_at(Strides::FUZZ, seed, options, probe, tamper)
+}
+
+/// A Duos test's every state: `Strides::EVERY_STATE`, but I8 keeps I14's stride, as stride 1 took seed 7
+/// from 22 s to 117 s.
+#[cfg(test)]
+const DUOS_EVERY_STATE: Strides = Strides {
+    unlisted: I14_GATE_STRIDE,
+    ..Strides::EVERY_STATE
+};
+
+fn play_duos_game_at<F>(
+    strides: Strides,
+    seed: u32,
+    options: DuosCreateOptions,
+    probe: DuosReducer,
     mut tamper: F,
 ) -> Result<DuosRun, DuosFailure>
 where
@@ -794,15 +819,12 @@ where
     note_duos_played(&mut played, &begun.events);
     let mut last_events: Vec<DuosEvent> = begun.events.clone();
     let mut monitor = create_duos_invariant_monitor(&state);
-    let stride = if cfg!(test) { 1 } else { I6_GATE_STRIDE };
-    let probe_stride = probe_stride();
-    let listed_stride = listed_stride();
-    // Under `cargo test` I8 takes the listed stride: stride 1 took seed 7 from 22 s to 117 s.
-    let unlisted_stride = if cfg!(test) {
-        listed_stride
-    } else {
-        unlisted_stride()
-    };
+    let Strides {
+        hidden: stride,
+        unlisted: unlisted_stride,
+        listed: listed_stride,
+        probes: probe_stride,
+    } = strides;
     let mut setup = monitor.after(&begun.events, &state);
     setup.extend(monitor.hidden(&state));
     setup.extend(monitor.unlisted(&state, probe));
@@ -892,7 +914,7 @@ where
         // game is not waiting on may send a concede or the ceiling too).
         if !from_channel
             && log.len().is_multiple_of(probe_stride)
-            && let Some(message) = probe_duos_state(&state, &action, &seats, log.len(), probe)
+            && let Some(message) = probe_duos_state(&state, &action, &seats, log.len(), probe_stride, probe)
         {
             return Err(DuosFailure::new(
                 message,
@@ -1328,6 +1350,18 @@ fn outcome_of_game(seed: u32, play: impl FnOnce() -> Result<DuosRun, DuosFailure
             })
         })),
     )
+}
+
+/// For a test of a sampled check: the fuzz's strides may miss its fault.
+#[cfg(test)]
+fn fuzz_duos_seed_every_state<F>(seed: u32, probe: DuosReducer, tamper: F) -> DuosSeedOutcome
+where
+    F: FnMut(usize, &mut DuosState, &mut DuosAction, &mut DuosInvariantMonitor),
+{
+    outcome_of_game(seed, || {
+        let options = duos_options_for_seed_forced(seed, &Forcing::default());
+        play_duos_game_at(DUOS_EVERY_STATE, seed, options, probe, tamper)
+    })
 }
 
 #[cfg(test)]
@@ -2061,7 +2095,7 @@ mod tests {
     /// #7331: an after-step failure names the step it just applied and that step's events.
     #[test]
     fn a_duos_after_step_failure_traces_the_applied_step_and_its_events() {
-        let outcome = fuzz_duos_seed_with(7, duos_reduce, |step, _state, _action, monitor| {
+        let outcome = fuzz_duos_seed_every_state(7, duos_reduce, |step, _state, _action, monitor| {
             if step == 1 {
                 monitor.view_tamper = Some(std::sync::Arc::new(|view| {
                     if view.seat == DuosSeat::A1 {
@@ -3022,7 +3056,7 @@ mod tests {
 
     #[test]
     fn a_planted_view_leak_fails_duos_fuzz_naming_seed_duel_and_step() {
-        let outcome = fuzz_duos_seed_with(7, duos_reduce, |step, _state, _action, monitor| {
+        let outcome = fuzz_duos_seed_every_state(7, duos_reduce, |step, _state, _action, monitor| {
             if step == 1 {
                 monitor.view_tamper = Some(std::sync::Arc::new(|view| {
                     if view.seat == DuosSeat::A1 {
@@ -3167,7 +3201,11 @@ mod tests {
                 && state.duels[action.seat.duel()]
                     .pending
                     .as_ref()
-                    .is_some_and(|pending| pending.kind != jackioh_engine::PromptKind::Mulligan)
+                    .is_some_and(|pending| {
+                        pending.kind != jackioh_engine::PromptKind::Mulligan
+                            // So the wrong-seat probe is still refused.
+                            && pending.player_id == action.seat.player()
+                    })
             {
                 return DuosReduceResult {
                     state: state.clone(),
@@ -3303,7 +3341,10 @@ mod tests {
         fn the_wrapper_refused_probe_sends_every_body_in_turn() {
             let bodies = wrapper_refused_bodies(DuosSeat::B2);
             let sent: Vec<ActionBody> = (0..bodies.len())
-                .map(|probe| wrapper_refused_body(DuosSeat::B2, probe * probe_stride()))
+                .map(|probe| {
+                    let stride = Strides::FUZZ.probes;
+                    wrapper_refused_body(DuosSeat::B2, probe * stride, stride)
+                })
                 .collect();
             assert_eq!(sent, bodies);
         }
@@ -3384,7 +3425,8 @@ mod tests {
 
         #[test]
         fn i8_a_duos_seed_whose_unlisted_duel_attack_is_accepted_fails_naming_duel_seat_and_action() {
-            let outcome = fuzz_duos_seed_with(7, accepts_forged_attack, |_, _, _, _| {});
+            // At the fuzz's I8 stride, seed 7's cards may leave no sampled attack to forge.
+            let outcome = fuzz_duos_seed_every_state(7, accepts_forged_attack, |_, _, _, _| {});
             let error = outcome.error.clone().expect("seed 7 fails");
             assert!(duos_signature(&error).starts_with("[invariant] "), "{error}");
             let lines = failure_lines(&[outcome], &Forcing::default());
@@ -3407,7 +3449,7 @@ mod tests {
 
         #[test]
         fn i8_a_duos_seed_played_through_duos_reduce_passes_the_unlisted_check() {
-            let outcome = honest_game(7).outcome;
+            let outcome = fuzz_duos_seed_every_state(7, duos_reduce, |_, _, _, _| {});
             assert_eq!(
                 failure_lines(&[outcome], &Forcing::default()),
                 Vec::<String>::new()
@@ -3429,8 +3471,7 @@ mod tests {
         fn a_planted_listener_s_opponent_emotes_through_the_duos_channel_and_all_four_views_hold() {
             install_listener();
             let _preview = preview_every_set();
-            // The overrides are this thread's, so the seeds run here, not under rayon. Under `cargo test` the
-            // monitor's stride is 1: I6 already held on every state.
+            // The overrides are this thread's, so the seeds run here, not under rayon.
             let emoted = (1..=EMOTE_SEEDS)
                 .filter(|seed| duos_takes_endings(*seed))
                 .find(|&seed| {

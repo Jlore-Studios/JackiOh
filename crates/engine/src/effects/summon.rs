@@ -16,6 +16,7 @@ use crate::effects::targets::{
     PlayerSpec, ScopeSide, TargetSpec, instance_of, player_of, resolve_target, sides_of,
 };
 use crate::faces::card_type_of;
+use crate::giga::{Size, enters_wide, entry_size};
 use crate::mana::{effective_cost, is_x_cost};
 use crate::prelude::json_as;
 use crate::prompts::run_start_of_game;
@@ -254,7 +255,7 @@ fn can_place(ctx: &EffectContext<'_>, slot: &ZoneSlot, stack: bool) -> bool {
 
 /// R64 with no lane named, the named lane otherwise; `None` when the summon fizzles (§3.2).
 fn zone_for(ctx: &EffectContext<'_>, player: PlayerId, row: Row, at: &SummonPlacement) -> Option<ZoneSlot> {
-    zone_and_stance_for(ctx, player, row, at, false, false).map(|(slot, _)| slot)
+    zone_and_stance_for(ctx, player, row, at, false, Size::One).map(|(slot, _)| slot)
 }
 
 /// R3554003: the slashed half a running card's summon lands on (`None`: any), a Spell's its cast's choice
@@ -265,6 +266,15 @@ pub(crate) fn summoner_half(ctx: &EffectContext<'_>) -> Option<crate::geometry::
         .and_then(|source| crate::geometry::half_of_card(ctx.state, source))
 }
 
+/// The size a fresh `probe` lands in `row` at: as it enters (R3546002), or made GIGA by its summon (R3570002).
+fn fresh_size(state: &GameState, probe: &CardInstance, row: Row, at: &SummonPlacement) -> Size {
+    if at.giga == Some(true) {
+        Size::of(true, enters_wide(state, probe))
+    } else {
+        entry_size(state, probe, row)
+    }
+}
+
 /// `zone_for`, and whether the card stands in a backrow zone (`entry_zone`, R1081000, R2248000).
 fn zone_and_stance_for(
     ctx: &EffectContext<'_>,
@@ -272,7 +282,7 @@ fn zone_and_stance_for(
     row: Row,
     at: &SummonPlacement,
     flies: bool,
-    giga: bool,
+    size: Size,
 ) -> Option<(ZoneSlot, bool)> {
     // R3554003: on its summoner's half.
     let half = summoner_half(ctx);
@@ -281,12 +291,12 @@ fn zone_and_stance_for(
         // R3557003: backrow first, standing (R1081000); else R64's row.
         if at.backrow_first == Some(true)
             && row == Row::Units
-            && !giga
+            && size == Size::One
             && let Some(slot) = first_entry_zone(ctx.state, player, Row::Backrow)
         {
             return Some((slot, true));
         }
-        return entry_zone(ctx.state, player, row, flies, giga, &allow);
+        return entry_zone(ctx.state, player, row, flies, size, &allow);
     };
     if !allow(lane) {
         return None;
@@ -295,18 +305,13 @@ fn zone_and_stance_for(
         return None;
     }
     let slot = ZoneSlot { player, row, lane };
-    // R3546000: a named lane takes a GIGA only whole (R688).
-    if giga {
-        if crate::giga::fits(slot, |s| takes_move(ctx.state, s)) {
-            Some((slot, false))
-        } else {
-            None
-        }
-    } else if can_place(ctx, &slot, at.stack == Some(true)) {
-        Some((slot, false))
+    // R3546000, R5865215: a named lane takes a GIGA or a wide Unit only whole (R688).
+    let lands = if size == Size::One {
+        can_place(ctx, &slot, at.stack == Some(true))
     } else {
-        None
-    }
+        size.fits(slot, |s| takes_move(ctx.state, s))
+    };
+    lands.then_some((slot, false))
 }
 
 /// R4327000: a `set_cloaked` Unit's backrow zone: the leftmost entry zone (R64, R688) on its summoner's half
@@ -339,17 +344,14 @@ fn entry_zone(
     player: PlayerId,
     row: Row,
     flies: bool,
-    giga: bool,
+    size: Size,
     allow: &dyn Fn(i32) -> bool,
 ) -> Option<(ZoneSlot, bool)> {
-    // R3546000: a GIGA takes the leftmost fit (R64, R688), never standing.
-    if giga {
-        return crate::giga::entry_anchor_where(state, player, row, allow).map(|slot| (slot, false));
-    }
-    if let Some(slot) = first_entry_zone_where(state, player, row, allow) {
+    if let Some(slot) = crate::giga::entry_anchor_where(state, player, size, row, allow) {
         return Some((slot, false));
     }
-    if row == Row::Units && flies {
+    // R3546000: a GIGA or a wide Unit never stands in the backrow.
+    if row == Row::Units && flies && size == Size::One {
         return first_entry_zone_where(state, player, Row::Backrow, allow).map(|slot| (slot, true));
     }
     None
@@ -369,7 +371,7 @@ pub(crate) fn summon_lands(state: &GameState, player: PlayerId, card: &CardInsta
             player,
             row,
             summon_flies(state, card),
-            crate::giga::enters_giga(state, card),
+            entry_size(state, card, row),
             &|_| true,
         )
         .is_some()
@@ -391,7 +393,7 @@ pub(crate) fn fresh_lands(
             player,
             row,
             summon_flies(state, &probe),
-            crate::giga::enters_giga(state, &probe),
+            entry_size(state, &probe, row),
             &|lane| crate::geometry::lane_in_half(state, lane, half),
         )
         .is_some()
@@ -510,15 +512,15 @@ pub(crate) fn summon_fresh(
     }
     let flies = summon_flies(ctx.state, &probe);
     // R3546000, R3570002: printed or granted GIGA takes the leftmost fit, else nothing.
-    let giga = at.giga == Some(true) || crate::giga::enters_giga(ctx.state, &probe);
-    let found = zone_and_stance_for(ctx, player, row, at, flies, giga);
+    let size = fresh_size(ctx.state, &probe, row, at);
+    let found = zone_and_stance_for(ctx, player, row, at, flies, size);
     // R8190003: a fresh Rush Token rolls to be GIGA only while a four-zone fit is open (none drawn without
     // one); a hit takes that fit.
-    if !giga
+    if size == Size::One
         && found.is_some()
         && def_id == RUSH_TOKEN_DEF_ID
         && crate::catalog::rare_rolls_open(ctx.state)
-        && let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, at, flies, true)
+        && let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, at, flies, Size::Giga)
         && crate::rng::rare_side_roll(
             &ctx.state.seed,
             GIGA_RUSH_STREAM,
@@ -532,7 +534,7 @@ pub(crate) fn summon_fresh(
         };
         return summon_fresh_into(ctx, def_id, player, &slot, &giant, stands, false);
     }
-    let (slot, stands) = wide_zone(ctx, player, &probe, at, found)?;
+    let (slot, stands) = found?;
     summon_fresh_into(ctx, def_id, player, &slot, at, stands, false)
 }
 
@@ -550,11 +552,8 @@ pub(crate) fn fresh_fits_at(
         return false;
     };
     let flies = summon_flies(ctx.state, &probe);
-    let giga = at.giga == Some(true) || crate::giga::enters_giga(ctx.state, &probe);
-    zone_and_stance_for(ctx, player, row, at, flies, giga).is_some_and(|(slot, _)| {
-        !crate::giga::enters_wide(ctx.state, &probe)
-            || crate::giga::wide_fits(slot, |s| takes_move(ctx.state, s))
-    })
+    let size = fresh_size(ctx.state, &probe, row, at);
+    zone_and_stance_for(ctx, player, row, at, flies, size).is_some()
 }
 
 /// R1879001: a fresh Unit standing in backrow zone `at.lane` (R1081000), open and unreserved, else nothing;
@@ -599,7 +598,7 @@ fn summon_fresh_in_backrow(
 }
 
 /// A fresh card in `slot`, standing if `stands` (R1081000), set by its Cloaked if `set` (R4327000).
-fn summon_fresh_into(
+pub(super) fn summon_fresh_into(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
     player: PlayerId,
@@ -704,38 +703,19 @@ fn existing_zone(
     // R2248000: its Flying where it is.
     let flies = summon_flies(ctx.state, card);
     // R3546002: size read with the summon's riders, as `place_with` does.
-    let mut giga_probe = card.clone();
+    let mut probe = card.clone();
     if at.radiant == Some(true) {
-        giga_probe.radiant = true;
+        probe.radiant = true;
     }
     if let Some(x) = at.x {
-        giga_probe.x = Some(x);
+        probe.x = Some(x);
     }
     if at.giga == Some(true) {
-        crate::effects::buff::grant_onto(&mut giga_probe, &Keyword::Giga);
+        crate::effects::buff::grant_onto(&mut probe, &Keyword::Giga);
     }
-    grant_before_landing(&mut giga_probe, at);
-    let giga = crate::giga::enters_giga(ctx.state, &giga_probe);
-    let found = zone_and_stance_for(ctx, player, row, at, flies, giga);
-    wide_zone(ctx, player, &giga_probe, at, found)
-}
-
-/// R5865215: a laneless wide summon's leftmost fit.
-fn wide_zone(
-    ctx: &EffectContext<'_>,
-    player: PlayerId,
-    probe: &CardInstance,
-    at: &SummonPlacement,
-    found: Option<(ZoneSlot, bool)>,
-) -> Option<(ZoneSlot, bool)> {
-    if at.lane.is_some() || !crate::giga::enters_wide(ctx.state, probe) {
-        return found;
-    }
-    let half = summoner_half(ctx);
-    crate::giga::first_wide_anchor(player, |slot| {
-        crate::zones::is_open(ctx.state, slot) && crate::geometry::lane_in_half(ctx.state, slot.lane, half)
-    })
-    .map(|slot| (slot, false))
+    grant_before_landing(&mut probe, at);
+    let size = entry_size(ctx.state, &probe, row);
+    zone_and_stance_for(ctx, player, row, at, flies, size)
 }
 
 /// R4238000: whether `summon_existing` would place `card` now (R2248000, R3546002, R3554003), bar
@@ -1053,21 +1033,98 @@ pub fn clone_of(
 /// §6.3 Summon with §10.7's copy semantics (#12, #61), via `summon`'s path (R64), no Cry (§6.2, R1), so #12
 /// does not fill the board for 2 mana.
 pub fn summon_copy(args: SummonCopyArgs) -> Effect {
+    summon_copy_with(SummonCopyWithArgs {
+        copy: args,
+        radiant: None,
+        stats: None,
+    })
+}
+
+/// `SummonCopyArgs` plus riders, apart so cards spelling `SummonCopyArgs` out compile (CLAUDE.md rule 6).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonCopyWithArgs {
+    #[serde(flatten)]
+    pub copy: SummonCopyArgs,
+    /// R9663073 (VG+ #14 Radiant Crystals): "a Radiant copy", whichever face the original wears.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
+    /// R9663073: "a 1/1 copy": the copy's stats set (R1185002) as it is made, so it arrives at them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<AttackHealth>,
+}
+
+/// `summon_copy` with riders (R9663073).
+pub fn summon_copy_with(with: SummonCopyWithArgs) -> Effect {
     Effect::new("summonCopy", move |ctx| {
         // R57: "a unit on the field": one gone earlier in the list (#22's sacrifice) is not copied (R174),
         // nor a graveyard card.
-        let Some(source) = instance_of(ctx, &args.of) else {
+        let Some(source) = instance_of(ctx, &with.copy.of) else {
             return;
         };
         if source.zone.z() != ZoneName::Field {
             return;
         }
-        summon_copy_of(ctx, &source, &args);
+        summon_copy_ridden(ctx, &source, &with, false);
+    })
+}
+
+/// `summon_mirror`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonMirrorArgs {
+    pub of: TargetSpec,
+    /// The copy lands Radiant; else on its original's face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
+}
+
+/// R9663142: the memory key naming the Unit a `summon_mirror` copied.
+pub const MIRROR_OF_KEY: &str = "mirrorOf";
+
+/// R9663142 (VG+ #13 Soul Mirror): `summon_copy` for the controller, the copy remembering its original, so the
+/// list can send each at its own.
+pub fn summon_mirror(args: SummonMirrorArgs) -> Effect {
+    Effect::new("summonMirror", move |ctx| {
+        let Some(source) = instance_of(ctx, &args.of).filter(|card| card.zone.z() == ZoneName::Field) else {
+            return;
+        };
+        let with = SummonCopyWithArgs {
+            copy: SummonCopyArgs {
+                of: args.of.clone(),
+                player: None,
+                lane: None,
+                stack: None,
+                vanilla: None,
+                granted_keywords: None,
+            },
+            radiant: args.radiant,
+            stats: None,
+        };
+        summon_copy_ridden(ctx, &source, &with, true);
     })
 }
 
 /// `summon_copy` of `source` as handed over, wherever it is by now.
 pub(crate) fn summon_copy_of(ctx: &mut EffectContext<'_>, source: &CardInstance, args: &SummonCopyArgs) {
+    let with = SummonCopyWithArgs {
+        copy: args.clone(),
+        radiant: None,
+        stats: None,
+    };
+    summon_copy_ridden(ctx, source, &with, false);
+}
+
+/// `mirrored`: the copy remembers its original (R9663142).
+fn summon_copy_ridden(
+    ctx: &mut EffectContext<'_>,
+    source: &CardInstance,
+    with: &SummonCopyWithArgs,
+    mirrored: bool,
+) {
+    let args = &with.copy;
     let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
     let Some(row) = row_of(card_type_of(ctx.state, source)) else {
         return;
@@ -1077,12 +1134,20 @@ pub(crate) fn summon_copy_of(ctx: &mut EffectContext<'_>, source: &CardInstance,
     // backrow.
     let at = args.placement();
     let flies = summon_flies(ctx.state, source);
-    // R3546000: a copy of a GIGA lands whole or not at all.
-    let giga = crate::giga::enters_giga(ctx.state, source);
-    let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, giga) else {
+    // R3546000: a copy of a GIGA or a wide Unit lands whole or not at all.
+    let size = entry_size(ctx.state, source, row);
+    let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, size) else {
         return;
     };
     let mut copy = clone_of(ctx, source, player, args);
+    copy.radiant |= with.radiant == Some(true);
+    if let Some(stats) = with.stats {
+        super::health::write_set_stats(ctx.state, &mut copy, stats);
+    }
+    if mirrored {
+        copy.memory
+            .insert(MIRROR_OF_KEY.to_string(), Value::String(source.id.clone()));
+    }
     summon_onto(ctx, &mut copy, &slot, &at, None, stands);
 }
 
@@ -1175,6 +1240,7 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
         let rows: IndexSet<Row> = pool.iter().filter_map(|def| row_of(def.type_)).collect();
         // R2248000: a Flexible pool Unit (R3543000) may stand in the backrow.
         let giga = at.giga == Some(true);
+        let size = Size::of(giga, false);
         let a_flier_lands = || {
             // R3570002: a GIGA never stands, so a flier saves no draw.
             !giga
@@ -1192,7 +1258,7 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
         // R3570002: a GIGA draw needs its four-zone fit (R129).
         if !rows
             .iter()
-            .any(|row| zone_and_stance_for(ctx, player, *row, &at, false, giga).is_some())
+            .any(|row| zone_and_stance_for(ctx, player, *row, &at, false, size).is_some())
             && !a_flier_lands()
         {
             return;
@@ -1380,6 +1446,10 @@ pub struct RecruitArgs {
     pub whose: Option<PlayerSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
+    /// R9663074 (VG+ #14 Unending Stampede): "your most expensive": each scan takes the match of the highest cost
+    /// (R65), the first of a tie in scan order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dearest: Option<bool>,
 }
 
 /// §6.3 Recruit: the pile's first matching permanent that lands, top down, per R64 (R4238000). B5 E25: `from:
@@ -1410,6 +1480,7 @@ struct RecruitScan {
     from: RecruitSource,
     filter: RecruitFilter,
     at: SummonPlacement,
+    dearest: bool,
 }
 
 impl RecruitScan {
@@ -1429,13 +1500,19 @@ impl RecruitScan {
                 radiant: args.radiant,
                 ..SummonPlacement::default()
             },
+            dearest: args.dearest == Some(true),
         }
     }
 
-    /// The first valid target (R4238000) in R690's order.
+    /// The first valid target (R4238000) in R690's order; R9663074: the dearest of them, first of a tie.
     fn target(&self, ctx: &EffectContext<'_>) -> Option<CardInstance> {
         let valid = valid_in_pile(ctx, self.from, self.whose, &self.filter, self.player, &self.at);
-        skip_x_cost(ctx, valid).into_iter().next()
+        let valid = skip_x_cost(ctx, valid);
+        if !self.dearest {
+            return valid.into_iter().next();
+        }
+        let cost = |card: &CardInstance| effective_cost(ctx.state, card, Default::default());
+        valid.into_iter().rev().max_by_key(|card| cost(card))
     }
 }
 

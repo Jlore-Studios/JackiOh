@@ -30,13 +30,15 @@ const PICKED: &str = "picked";
 
 fn blueprints(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let name = &def_of(Some(&*ctx.state), ID).name;
+            let building = if radiant { "a Radiant building" } else { "a building" };
             vec![discover_from_catalog(json_as(json!({
                 "step": PICKED,
                 "count": OPTIONS,
                 "query": { "defId": BUILDINGS, "withTokens": true },
-                "prompt": format!("{name}: Discover a building"),
+                "prompt": format!("{name}: Discover {building}"),
+                "radiant": radiant,
             })))]
         })),
         resume: IndexMap::from([(

@@ -28,11 +28,19 @@
 //! priced at the root, as pieces, by playing it once on the sandbox, last, on a budget of its own. The cards:
 //! Kethspiracy, which gives every simple Human and Felinor card on your field, hand and deck Starship Piece
 //! (Mr. Vanilla is a simple Human); Stockpile, a (1) Spell that grants nothing.
+//!
+//! R9740000: a card a line fuses into or makes Radiant after the root keeps its Death's price, a fusion the sum
+//! of its ingredients'. The cards: Brother Lar, a (1) 1/1 whose Death summons a Brother Ping; Assault Carrier,
+//! a (4) 7/8 whose Death summons Drone Escorts; Radiant Saintess, whose Death makes your other Units Radiant;
+//! Ban Hammer, a (1) 1/1 Equip; Merge Conflict, "Fuse two friendly Units".
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, register_cards, trace, unit};
+use super::support::{
+    AI, HUMAN, act, budget_counter, card_by_id, decision_prices_at, edited, equipped, fused_into,
+    register_cards, trace, unit,
+};
 
 const TRIGOR: &str = "traininggrounds-025";
 const FLOODGATES: &str = "traininggrounds-030";
@@ -1101,4 +1109,182 @@ mod r5678001 {
             "the copy holds the AP Rounds too: {shipped} beside the Starship against {alone} alone"
         );
     }
+}
+
+const LAR: &str = "classicplus-076";
+const CARRIER: &str = "infiniteassault-010";
+const SAINTESS: &str = "core-081";
+const BAN_HAMMER: &str = "felinorsvshumans-011";
+const MERGE_CONFLICT: &str = "infiniteassault-085";
+
+/// The AI's turn with `mana`, `hand` and `field`, facing `enemy`.
+fn turn_board(mana: i32, hand: Value, field: Value, enemy: Value) -> GameState {
+    sides(
+        "ai-death-changed",
+        json!({ "mana": mana, "hand": hand, "field": field }),
+        json!({ "hand": [VANILLA], "field": enemy }),
+    )
+}
+
+fn worth(state: &GameState, id: &str, prices: &Prices) -> f64 {
+    unit_worth(state, card_by_id(state, id).expect("the unit"), &AI_EVAL, prices)
+}
+
+/// What `prices`' Deaths add to unit `id` on `state`, before `AI_EVAL.death`.
+fn death_read(state: &GameState, id: &str, prices: &Prices) -> f64 {
+    let bare = Prices {
+        deaths: Vec::new(),
+        ..prices.clone()
+    };
+    (worth(state, id, prices) - worth(state, id, &bare)) / AI_EVAL.death
+}
+
+/// `state` after the AI casts its Merge Conflict on its first two Units, and the Unit they became.
+fn merged(state: &GameState) -> (GameState, String) {
+    let play = legal_actions(state, AI)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { targets: Some(chosen), .. } if chosen.len() == 2))
+        .expect("Merge Conflict on two Units");
+    let after = act(state, AI, &play);
+    let units = active_units_of(&after, AI);
+    assert_eq!(units.len(), 1, "two Units became one");
+    let id = units[0].id.clone();
+    (after, id)
+}
+
+#[test]
+fn r9740000_an_equipped_unit_keeps_its_death_price() {
+    let state = turn_board(2, json!([BAN_HAMMER, BAN_HAMMER]), json!([LAR]), json!([]));
+    let lar = unit(&state, AI, LAR).id.clone();
+    let prices = decision_prices_at(&state, AI);
+    let price = price_for(&prices.deaths, LAR, AI);
+    assert!(price > 0.0, "{price}");
+    let once = equipped(&state, AI, BAN_HAMMER);
+    let twice = equipped(&once, AI, BAN_HAMMER);
+    for after in [&once, &twice] {
+        assert_ne!(card_by_id(after, &lar).expect("Lar").def_id, LAR);
+        close(death_read(after, &lar, &prices), price);
+        assert!(worth(after, &lar, &prices) > worth(&state, &lar, &prices));
+    }
+}
+
+#[test]
+fn r9740000_two_fused_deaths_count_both() {
+    for other in [CARRIER, LAR] {
+        let state = turn_board(2, json!([MERGE_CONFLICT]), json!([LAR, other]), json!([]));
+        let prices = decision_prices_at(&state, AI);
+        let (after, id) = merged(&state);
+        close(
+            death_read(&after, &id, &prices),
+            price_for(&prices.deaths, LAR, AI) + price_for(&prices.deaths, other, AI),
+        );
+    }
+}
+
+#[test]
+fn r9740000_a_unit_made_radiant_is_never_worth_less() {
+    let state = turn_board(3, json!([HIT_JOB]), json!([LAR, CARRIER, SAINTESS]), json!([]));
+    let id_of = |def_id: &str| unit(&state, AI, def_id).id.clone();
+    let prices = decision_prices_at(&state, AI);
+    // The Saintess's own Death makes the others Radiant.
+    let saintess = id_of(SAINTESS);
+    let kill = legal_actions(&state, AI)
+        .into_iter()
+        .find(|action| {
+            matches!(action, ActionBody::Play { targets: Some(chosen), .. }
+                if serde_json::to_string(chosen).expect("targets").contains(&format!("\"{saintess}\"")))
+        })
+        .expect("Hit Job on the Saintess");
+    let after = act(&state, AI, &kill);
+    for def_id in [LAR, CARRIER] {
+        let id = id_of(def_id);
+        assert!(card_by_id(&after, &id).expect("the unit").radiant, "{def_id}");
+        close(
+            death_read(&after, &id, &prices),
+            price_for(&prices.deaths, def_id, AI),
+        );
+        assert!(
+            worth(&after, &id, &prices) > worth(&state, &id, &prices),
+            "{def_id}"
+        );
+    }
+    let upgraded = edited(&state, &saintess, |card| card.radiant = true);
+    assert!(worth(&upgraded, &saintess, &prices) > worth(&state, &saintess, &prices));
+    // Fused and then made Radiant, a card reads the same sum.
+    let both = turn_board(2, json!([MERGE_CONFLICT]), json!([LAR, CARRIER]), json!([]));
+    let prices = decision_prices_at(&both, AI);
+    let (fused, id) = merged(&both);
+    let radiant = edited(&fused, &id, |card| card.radiant = true);
+    close(
+        death_read(&radiant, &id, &prices),
+        death_read(&fused, &id, &prices),
+    );
+    assert!(death_read(&radiant, &id, &prices) > 0.0);
+}
+
+#[test]
+fn r9740000_a_vanilla_or_stolen_changed_card_reads_nothing() {
+    // The enemy's own Lar puts a price under its controller, which a stolen changed card reads none of.
+    let state = turn_board(1, json!([BAN_HAMMER]), json!([LAR]), json!([LAR]));
+    let lar = unit(&state, AI, LAR).id.clone();
+    let prices = decision_prices_at(&state, AI);
+    assert!(price_for(&prices.deaths, LAR, HUMAN) > 0.0);
+    let fused = equipped(&state, AI, BAN_HAMMER);
+    let radiant = edited(&state, &lar, |card| card.radiant = true);
+    for changed in [fused, radiant] {
+        assert!(death_read(&changed, &lar, &prices) > 0.0);
+        let vanilla = edited(&changed, &lar, |card| card.vanilla = true);
+        assert_eq!(death_read(&vanilla, &lar, &prices), 0.0);
+        let stolen = edited(&changed, &lar, |card| card.controller = HUMAN);
+        assert_eq!(death_read(&stolen, &lar, &prices), 0.0);
+    }
+}
+
+#[test]
+fn r9740000_an_unchanged_radiant_card_without_an_entry_reads_nothing() {
+    let radiant_lar = json!({ "def": LAR, "radiant": true });
+    let state = turn_board(1, json!([]), json!([radiant_lar, LAR]), json!([]));
+    let id = active_units_of(&state, AI)
+        .into_iter()
+        .find(|card| card.radiant)
+        .expect("the Radiant Lar")
+        .id
+        .clone();
+    let mut prices = decision_prices_at(&state, AI);
+    assert!(death_read(&state, &id, &prices) > 0.0);
+    // As if its probe had ended in a prompt or found no node left; its base twin keeps an entry.
+    prices.deaths.retain(|entry| !entry.radiant);
+    assert!(price_for(&prices.deaths, LAR, AI) > 0.0);
+    assert_eq!(death_read(&state, &id, &prices), 0.0);
+}
+
+#[test]
+fn r9740000_a_piece_fused_into_a_non_piece_adds_no_piece_price() {
+    let state = turn_board(1, json!([]), json!([LAR, AFTER_BURNER]), json!([]));
+    let (lar, burner) = (
+        unit(&state, AI, LAR).id.clone(),
+        unit(&state, AI, AFTER_BURNER).id.clone(),
+    );
+    let prices = decision_prices_at(&state, AI);
+    let piece = price_for(&prices.deaths, AFTER_BURNER, AI);
+    let death = price_for(&prices.deaths, LAR, AI);
+    assert!(piece > 0.0, "{piece}");
+    let into_lar = fused_into(&state, &lar, &burner);
+    close(death_read(&into_lar, &lar, &prices), death);
+    // The piece itself, fused into, stays one: its copy and the Lar's Death both count.
+    let into_piece = fused_into(&state, &burner, &lar);
+    close(death_read(&into_piece, &burner, &prices), piece + death);
+}
+
+/// Trigor's stat override is matched as the root held it, since the Fuse folds it into the face.
+#[test]
+fn r9740000_a_fused_card_matches_the_stat_override_it_had() {
+    let grown = json!({ "def": TRIGOR, "statsOverride": { "attack": 6, "health": 6 } });
+    let state = turn_board(1, json!([BAN_HAMMER]), json!([grown]), json!([]));
+    let id = unit(&state, AI, TRIGOR).id.clone();
+    let prices = decision_prices_at(&state, AI);
+    let price = price_for(&prices.deaths, TRIGOR, AI);
+    let after = equipped(&state, AI, BAN_HAMMER);
+    assert_eq!(card_by_id(&after, &id).expect("Trigor").stats_override, None);
+    close(death_read(&after, &id, &prices), price);
 }

@@ -9,7 +9,7 @@ use super::combat::{CombatInput, WarbandUnit, watch_combat};
 use super::content::{BgBackrowKind, bg_content};
 use super::testing::Lobby;
 use super::{BgAction, BgFindTo, BgTribe, bg_view};
-use crate::config::BG_TIER_COST;
+use crate::config::{BG_SHOP_UNITS, BG_TIER_COST};
 
 /// A 4/2 with no text.
 const BODY: &str = "bg-spikey-steven";
@@ -382,6 +382,55 @@ fn bg7_silly_silas_trades_a_unit_for_one_of_the_shops() {
     left.sort_unstable();
     assert_eq!(in_shop(&lobby), left);
     assert!(lobby.seat(0).board[0].is_none());
+}
+
+/// The offers a trade shows keep what Rain Check gave them, in the find, in the shop and past a refresh.
+#[test]
+fn r9254004_a_kept_unit_stays_kept_through_a_trade() {
+    for (refreshed, picks_it) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut lobby = with_hero("kept", "bg-hero-silly-silas");
+        lobby.with(|table| {
+            for card in std::mem::take(&mut table.seat_mut(0).shop.units) {
+                table.give_back(&card);
+            }
+        });
+        let given = lobby.field(0, "bg-group-leader", 1);
+        let kept = lobby.show(0, "bg-direwolf");
+        let other = lobby.show(0, BODY);
+        lobby.with(|table| table.seat_mut(0).shop.units[0].less = 1);
+        lobby.cast(0, "bg-rain-check", Some(kept));
+        lobby.act(0, lobby.power(Some(given)));
+        let view = bg_view(&lobby.state, &lobby.content, 0);
+        let mut options = view.own.finds[0].options.iter();
+        assert!(options.any(|card| card.uid == kept && card.kept), "its tag");
+        let traded = |lobby: &Lobby| {
+            let units = &lobby.seat(0).shop.units;
+            units
+                .iter()
+                .find(|card| card.uid == given)
+                .map(|card| (card.less, card.kept))
+        };
+        assert_eq!(traded(&lobby), Some((0, None)), "the one given has neither");
+        if refreshed {
+            lobby.act(0, lobby.refresh());
+        }
+        let uid = if picks_it { kept } else { other };
+        lobby.act(0, BgAction::PickFind { uid });
+        let own = lobby.seat(0);
+        assert_eq!(
+            (own.hand[0].uid, own.hand[0].less, own.hand[0].kept),
+            (uid, 0, None)
+        );
+        assert!(
+            own.shop.units.len() as i32 <= BG_SHOP_UNITS[0],
+            "it takes a place of the shop"
+        );
+        lobby.next_shop();
+        let back = lobby.seat(0).shop.units.iter().find(|card| card.uid == kept);
+        let back = back.map(|card| (card.less, card.kept));
+        assert_eq!(back, (!picks_it).then_some((2, None)), "less by one more, once");
+        lobby.whole();
+    }
 }
 
 #[test]

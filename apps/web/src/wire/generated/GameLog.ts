@@ -23,6 +23,11 @@ lastElement?: CardElement,
  */
 manaDiscounted?: number, 
 /**
+ * R9663070: the different Costs (R213's) this player has paid for plays, as first paid; kept only in a game
+ * with a `reads_played_costs` card (R767000).
+ */
+playedCosts?: Array<number>, 
+/**
  * R7780006: kept by a `reads_play_before` play alone.
  */
 playBeforeLast?: FaceUpRecord, };

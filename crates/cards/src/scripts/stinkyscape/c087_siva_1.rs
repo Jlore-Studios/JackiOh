@@ -107,7 +107,7 @@ mod tests {
     const BIG_MAX: &str = "classic-080";
     const YILEGPT: &str = "meditative-049";
     /// The Acclaimed Units of the shipped sets, Siva 1 aside (R387).
-    const SHIPPED_ACCLAIMED: [&str; 21] = [
+    const SHIPPED_ACCLAIMED: [&str; 22] = [
         WARDRUM,
         BIG_MAX,
         YILEGPT,
@@ -130,6 +130,8 @@ mod tests {
         "vainglorious-069",
         "vainglorious-080",
         "vainglorious-179",
+        // VG+ #2 (R9663000).
+        "vaingloriousplus-002",
     ];
     const VANILLA: &str = "core-008";
 

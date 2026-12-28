@@ -52,6 +52,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | vainglorious-191 | Vain Crystal | 50, 4, 8, 6, 14, 20, twice, 16, 12, 28, 40 |
 | vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
+| vaingloriousplus-021 | Go Big or Go Home | 1, 2, 3, 4, 5, 6, 7, 8, 0 |
 
 ### An AI generated card
 
@@ -151,6 +152,7 @@ number.
 | felinorsvshumans-091 | KY's Log Exp of the FFT | 2 |
 | stinkyscapeplusplus-023 | Probe Swarm | 1 |
 | vainglorious-062-1 | Second Jolt | twice |
+| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 2, 4, 7, 11, 16, 8, 14, 22, 32 |
 
 ### Double, triple and half
 
@@ -199,6 +201,7 @@ around the number, and moving it would break the card.
 | classicplus-053 | Book of Tokens | 1 |
 | classicplus-062 | KY's Papaya | 4, 2, 3 |
 | meditative-022-1 | Fortify Mind | three |
+| meditative-097-7 | The Great Wall | 3 |
 | meditative-102 | Catboy Maid SSR+ | 1 |
 | meditativeplus-024 | Bob, Wisconsin's Strongest Soldier | 1 |
 | meditativeplus-025 | KY's Intuition | 3 |
@@ -239,6 +242,8 @@ around the number, and moving it would break the card.
 | vainglorious-211 | Unbalanced 5-Stack | 1 |
 | vainglorious-217 | KY's Archive | 3 |
 | infiniteassault-085 | Merge Conflict | two |
+| vaingloriousplus-001 | Ozo | 2 |
+| vaingloriousplus-004-2 | River Mobile Loser | 0, 1, 2, 3 |
 | infiniteassault-184 | Pattern Recognition | two |
 | infiniteassault-185 | Deep Crawler | twice |
 
@@ -270,6 +275,7 @@ place in the turn.
 | stinkyscape-007 | The Greatest Heist | 1, 2, 3, 5 |
 | stinkyscape-112 | Job Application | 1, 2, three, 8, 0, 3 |
 | felinorsvshumans-129 | Plagiarized: Overflow Error | third |
+| battlegrounds-046 | Plagiarized: Overflow Error | third |
 | vainglorious-200 | In Pursuit of Arcane Dust | 5, 12, 8 |
 | vainglorious-215 | Frozen Through Time | third |
 | infiniteassault-014 | Overflow Error | third |
@@ -352,6 +358,11 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
 | battlegrounds-040 | Alpha's Understudy | 1, 2 |
 | battlegrounds-042 | Salvage Tug | 2 |
+| battlegrounds-051 | Shadowstep | 2 |
+| battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
+| battlegrounds-062 | Insurance Fraud | 1, 2, 4, 8 |
+| battlegrounds-064 | Frequent Buyer Card | 2, 5 |
+| battlegrounds-065 | Rain Check | 1, 2 |
 
 ### The number KY's Constant is named for
 
@@ -405,6 +416,7 @@ for the reason its row gives.
 | stinkyscape-022 | Gatinsir | `chance` | The designer named its step in the card's own balance issue. |
 | stinkyscape-165 | The Trade Union | `trades` | Every turn already has one Trade. |
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
+| battlegrounds-050 | Aerelret | `chance` | It keeps the step the designer named for the card it rewrites. |
 | traininggrounds-028 | Occidental | `lanes` | It summons into zones, or picks from the board, and there are five. |
 | stinkyscapeplus-035 | Scatter | `least` | 0 is the least a random hit can deal or a drawback can take. |
 | stinkyscapeplus-080 | No Turning Back | `steepCost` | Below its printed (5) it would be no surcharge. |
@@ -420,6 +432,7 @@ for the reason its row gives.
 | stinkyscapeplusplus-003 | Starpiece Assembler mk5 | `cost` | No card the pool can give costs more. |
 | stinkyscapeplusplus-025 | Jelly Bean Crumb | `costLimit` | 0 is a cost a card can have, so 0 is the least it can name. |
 | vainglorious-097-1 | MOUSE | `theirCost` | 0 is a cost a card can have, so 0 is the least it can name. |
+| vaingloriousplus-019 | F2Per | `cost` | 0 is a cost a card can have, so 0 is the least it can name. |
 | infiniteassault-021 | Endless Production Line | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-024 | Mass Deployment | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-197 | Long Context | `handSize` | It holds a hand size between the game's own limit and what the table can show, one card at a time. |

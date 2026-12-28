@@ -4511,6 +4511,32 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         DISCIPLE_REWORK_KEY,
         crate::before_9652::miho_main,
     ),
+    (
+        crate::scripts::classic_plus::c019_league_of_losers::ID,
+        VGP_KEY,
+        league_of_losers_before_9663,
+    ),
+    (
+        crate::scripts::vainglorious::c004_mobile_losers::ID,
+        VGP_KEY,
+        mobile_losers_before_9663,
+    ),
+    (
+        crate::scripts::vainglorious::c171_swear_roll::ID,
+        VGP_KEY,
+        swear_roll_before_9663,
+    ),
+    // R9663161, R9663162: issue #9663's two reworked cards, through the last version before it.
+    (
+        crate::scripts::meditative::c021_api_key_fishing::ID,
+        VGP_KEY,
+        api_key_fishing_before_9663,
+    ),
+    (
+        c154_dice_of_doom::ID,
+        VGP_KEY,
+        c154_dice_of_doom::script_before_9663,
+    ),
     // R9686000 to R9686010: #9686.
     (
         crate::scripts::vainglorious::c019_minions_foot::ID,
@@ -4677,7 +4703,44 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         BALANCE_CHANGES_V_KEY,
         crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_9686,
     ),
+    // R9762002: #9762.
+    (
+        crate::scripts::meditative::c097_7_the_great_wall::ID,
+        WIDE_WALL_KEY,
+        crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
+    ),
 ];
+
+/// R9663014, R9663160, R767000: the last version before Vainglorious+, for the five shipped cards it changes.
+const VGP_KEY: &str = "fragment:vainglorious-the-mini-set";
+
+/// R9663014, R767000: C+ #19 before Vainglorious+. This and the two below sit here so their cards' files keep
+/// their code lines (R5558000).
+fn league_of_losers_before_9663() -> CardScripts {
+    use crate::scripts::classic_plus::c019_league_of_losers::league;
+    CardScripts {
+        base: league(false, false),
+        radiant: league(true, false),
+    }
+}
+
+/// R9663014, R767000: VG #4 before Vainglorious+.
+fn mobile_losers_before_9663() -> CardScripts {
+    use crate::scripts::vainglorious::c004_mobile_losers::losers;
+    CardScripts {
+        base: losers(false, false),
+        radiant: losers(true, false),
+    }
+}
+
+/// R9663014, R767000: VG #171 before Vainglorious+.
+fn swear_roll_before_9663() -> CardScripts {
+    use crate::scripts::vainglorious::c171_swear_roll::swear_roll;
+    CardScripts {
+        base: swear_roll(false, false),
+        radiant: swear_roll(true, false),
+    }
+}
 
 /// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.
 const COST_READ_KEY: &str = "fragment:cards-that-read-a-permanent-s-cost-read-its-cost-not-the";
@@ -4868,6 +4931,9 @@ fn launches_cost_4_at(version: &str) -> bool {
 }
 
 const BEFORE_8854: &str = "v0.9.5k";
+
+/// R9762002, R767000: issue #9762's fragment, since which The Great Wall stands in three unit zones and Locks none.
+const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole-side-when-giga";
 
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
 /// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
@@ -5115,8 +5181,17 @@ pub(crate) fn bloodforged_crusader_before_9387() -> CardScripts {
 pub(crate) fn api_key_fishing_before_8905() -> CardScripts {
     use crate::scripts::meditative::c021_api_key_fishing::fishing;
     CardScripts {
-        base: fishing(false, false, false),
-        radiant: fishing(true, false, false),
+        base: fishing(Some(false), false, false),
+        radiant: fishing(Some(true), false, false),
+    }
+}
+
+/// R767000, R9663161: M #21 through v0.10.1c, adding a copy of its face and staying in the graveyard.
+pub(crate) fn api_key_fishing_before_9663() -> CardScripts {
+    use crate::scripts::meditative::c021_api_key_fishing::fishing;
+    CardScripts {
+        base: fishing(Some(false), false, true),
+        radiant: fishing(Some(true), false, true),
     }
 }
 
@@ -8604,6 +8679,34 @@ mod tests {
         }
     }
 
+    #[test]
+    fn r9762002_r767000_games_before_it_fold_the_great_wall_under_the_kept_script() {
+        let id = crate::scripts::meditative::c097_7_the_great_wall::ID;
+        let stem = WIDE_WALL_KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, WIDE_WALL_KEY));
+        let kept: fn() -> CardScripts = crate::scripts::meditative::c097_7_the_great_wall::script_before_9762;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
     /// R8974000, R8974001: the three #8974 keeps, as the test above reads its row.
     #[test]
     fn r8974000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
@@ -9450,5 +9553,79 @@ mod tests {
                 assert_eq!(read, then, "{id}: kept script {place}");
             }
         }
+    }
+
+    /// R9663014: in `TRIES` games of `id`, how many held its River card once played.
+    fn river_games(id: &str, modes: serde_json::Value, river: &str) -> usize {
+        use crate::testing::{FILLER, P1, card_spec, filler, idle, json, scenario};
+        const TRIES: usize = 100;
+        (0..TRIES)
+            .filter(|n| {
+                let mut s = scenario(json!({
+                    "seed": format!("river-swap-{n}"),
+                    "p1": { "hand": [card_spec(id, false), FILLER], "library": filler(4), "mana": 10 },
+                    "p2": idle(),
+                }));
+                s.play(id, modes.clone());
+                s.unit(P1, 4).is_some_and(|unit| unit.def_id == river)
+                    || s.hand(P1).iter().any(|card| card.def_id == river)
+            })
+            .count()
+    }
+
+    #[test]
+    fn r9663014_r767000_games_before_it_never_swap_a_support_option_for_rivers() {
+        use crate::query::RIVER;
+        use crate::scripts::classic_plus::c019_league_of_losers;
+        use crate::scripts::vainglorious::{c004_mobile_losers, c171_swear_roll, c173_one_trick};
+        use crate::testing::json;
+        type Kept = fn() -> CardScripts;
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(VGP_KEY, order, &HISTORY.fragments).expect("a version");
+        let rows: [(&str, Kept, &str, serde_json::Value); 3] = [
+            (
+                c019_league_of_losers::ID,
+                league_of_losers_before_9663,
+                RIVER.loser,
+                json!({}),
+            ),
+            (
+                c004_mobile_losers::ID,
+                mobile_losers_before_9663,
+                RIVER.mobile_loser,
+                json!({}),
+            ),
+            (
+                c171_swear_roll::ID,
+                swear_roll_before_9663,
+                RIVER.id,
+                json!({ "modes": ["Support"] }),
+            ),
+        ];
+        for (id, kept, river, modes) in rows {
+            let at = kept_row(&order[last], id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, VGP_KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[last + 1..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+            assert!(river_games(id, modes.clone(), river) > 0, "{id}: now");
+            let then = crate::under_kept(id, kept(), || river_games(id, modes, river));
+            assert_eq!(then, 0, "{id}: then");
+        }
+        // R9663013: One Trick's pool is read from the version's catalog, which had no River.
+        let before = catalog_at(&order[last]).expect("a carried version");
+        for unit in RIVER.units {
+            assert!(!before.defs().contains_key(unit), "{unit}");
+        }
+        jackioh_engine::with_shipped(Some(before), || {
+            for unit in RIVER.units {
+                assert_eq!(river_games(c173_one_trick::ID, json!({}), unit), 0);
+            }
+        });
     }
 }

@@ -23,6 +23,11 @@ fn scratch(tag: &str) -> PathBuf {
 /// `fuzz-*.log` the collector reads) and return `failures.json` and
 /// `findings.json` as parsed JSON.
 fn triage(logs: &[(&str, &str)], tag: &str) -> (serde_json::Value, serde_json::Value) {
+    triage_with(logs, tag, &[])
+}
+
+/// [`triage`] with more of the script's flags; `logs` may then be of any kind it reads.
+fn triage_with(logs: &[(&str, &str)], tag: &str, flags: &[&str]) -> (serde_json::Value, serde_json::Value) {
     let dir = scratch(tag);
     for (name, text) in logs {
         fs::write(dir.join(name), text).expect("write the canned log");
@@ -33,6 +38,7 @@ fn triage(logs: &[(&str, &str)], tag: &str) -> (serde_json::Value, serde_json::V
         .arg(&script)
         .arg("--job")
         .arg("t")
+        .args(flags)
         .arg("--out")
         .arg(&out)
         .arg(&dir)
@@ -291,6 +297,57 @@ fn rotation_findings_keys_are_the_same_as_before() {
             "fuzz plain seed 3311 (I7)",
             "fuzz plain seed 4100 (replay: the hash differs)",
             "fuzz handicap seed 2222 (I11)",
+        ]
+    );
+}
+
+/// `jackioh gate merge`'s lines (gate.rs `merge_report_line`): a short matchup
+/// carrying the live full-run suffix, a passing one in gate.rs's pinned shape,
+/// and the merge's shard-mismatch bail line, which files nothing.
+const GATE_MERGE: &str = "[gate ai-vs-greedy] 4 wins and 0 turn-cap draws of 10; 8 wins needed; 0 search panics (12.3s)\n\
+[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed\n\
+hard-vs-easy: shard 2 played a run of 8, not 10\n";
+
+#[test]
+fn a_short_gate_matchup_files_its_replay_and_key() {
+    let (failures, findings) = triage(&[("gate-merge.log", GATE_MERGE)], "short-gate");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(replays(text_of(&failures)), ["cargo jackioh gate --full"]);
+    assert_eq!(keys_of(&findings), ["gate ai-vs-greedy (needs 8 wins)"]);
+}
+
+/// The pool probe's report (pool_probe.rs `report`) as the daily log holds it:
+/// the probe test's stdout block names two leaning tests and the cards rerun,
+/// beside a passing probe test that files nothing.
+const PROBE_CARGO: &str = "     Running tests/pool_probe.rs (target/debug/deps/pool_probe-0123abcd)\n\
+\n\
+running 2 tests\n\
+test every_cards_test_passes_with_every_random_pool_rotated ... FAILED\n\
+test every_ai_test_passes_with_every_random_pool_rotated ... ok\n\
+\n\
+failures:\n\
+\n\
+---- every_cards_test_passes_with_every_random_pool_rotated stdout ----\n\
+\n\
+thread 'every_cards_test_passes_with_every_random_pool_rotated' panicked at crates/tools/tests/pool_probe.rs:89:5:\n\
+the pool probe (every random pool rotated one place, #3117) failed 2 of the cards' tests: each leans on where a roll lands, so the pull request that next adds a card to its pool would fail it (R380):\n  scripts::a::tests::pins_a_roll\n  scripts::c::tests::pins_an_order\nConvert each as crates/engine/src/testkit/pool_probe.rs's header says: a test of a pool's content or order reads it under `with_pool_shift(0, …)`; a test of a roll searches for it with `seed_where` or `cursor_where` (#848) or builds the position directly. One runs alone with `cargo test -p jackioh-cards --features jackioh-engine/pool-probe <name>`.\n\
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\
+\n\
+\n\
+failures:\n\
+    every_cards_test_passes_with_every_random_pool_rotated\n\
+\n\
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n";
+
+#[test]
+fn a_pool_probe_report_files_one_finding_per_leaning_test() {
+    let (failures, findings) = triage(&[("cargo-test.log", PROBE_CARGO)], "pool-probe");
+    assert_eq!(failures["count"], 1);
+    assert_eq!(
+        keys_of(&findings),
+        [
+            "pool probe, one place: jackioh-cards scripts::a::tests::pins_a_roll",
+            "pool probe, one place: jackioh-cards scripts::c::tests::pins_an_order",
         ]
     );
 }
@@ -586,4 +643,98 @@ fn a_lone_failed_jobs_findings_are_read_without_an_artifact_folder() {
     let section = after["section"].as_str().expect("a section");
     assert!(section.contains(KEY), "{section}");
     assert!(!section.contains("job t"), "{section}");
+}
+
+/// The end of `deckable.cy.tsx` and the start of `dungeon-tiles.cy.tsx`, as super run 52215491811's
+/// `e2e component (3/4)` printed them (#9791).
+fn stopped_in_dungeon_tiles() -> String {
+    let row = |text: &str| format!("  \u{2502} {text:<94} \u{2502}\n");
+    let rows: String = [
+        "Tests:        2",
+        "Passing:      2",
+        "Failing:      0",
+        "Pending:      0",
+        "Skipped:      0",
+        "Screenshots:  0",
+        "Video:        false",
+        "Duration:     0 seconds",
+        "Spec Ran:     deckable.cy.tsx",
+    ]
+    .map(row)
+    .concat();
+    format!(
+        "  Running:  deckable.cy.tsx    (12 of 31)\n\n  (Results)\n\n{rows}  \u{2514}{}\u{2518}\n\n\n{}\n\n  \
+         Running:  dungeon-tiles.cy.tsx    (13 of 31)\n\n\n  #9338 the dungeon's shop and campfire on a phone\n",
+        "\u{2500}".repeat(96),
+        "\u{2500}".repeat(100),
+    )
+}
+
+#[test]
+fn a_job_out_of_time_shows_the_newest_lines_of_its_log() {
+    let (failures, _) = triage_with(
+        &[("cypress-component.log", &stopped_in_dungeon_tiles())],
+        "out-of-time",
+        &["--component", "--status", "cancelled"],
+    );
+    let text = text_of(&failures);
+    assert!(
+        text.contains("Running:  dungeon-tiles.cy.tsx"),
+        "the spec it was in: {text}"
+    );
+    assert!(
+        text.ends_with("#9338 the dungeon's shop and campfire on a phone"),
+        "the last line it printed: {text}"
+    );
+}
+
+#[test]
+fn a_killed_page_is_a_finding_that_names_its_spec() {
+    let crash = "We detected that the Chrome for Testing Renderer process just crashed.\n\n\
+                 We have failed the current spec but will continue running the next spec.\n";
+    let stall = "[e2e] stalled: dungeon-tiles.cy.tsx did not end within 300 s; killing its page \
+                 (CPU over 1 s: renderer 4242 used 0.06 s)";
+    let next = "  Running:  friends-screen.cy.tsx    (14 of 31)\n\n  1 passing (1s)\n";
+    let stopped = stopped_in_dungeon_tiles();
+    for (tag, log, what) in [
+        (
+            "killed-page",
+            format!("{stopped}{stall}\n\n{crash}{next}"),
+            "the page never returned and was killed",
+        ),
+        (
+            "crashed-page",
+            format!("{stopped}\n{crash}{next}"),
+            "the page or the browser crashed",
+        ),
+    ] {
+        let (failures, findings) = triage_with(
+            &[("cypress-component.log", &log)],
+            tag,
+            &["--component", "--status", "failure"],
+        );
+        let text = text_of(&failures);
+        assert_eq!(failures["count"], 1, "one finding: {text}");
+        assert!(
+            text.starts_with(&format!("dungeon-tiles.cy.tsx: {what}")),
+            "{text}"
+        );
+        assert!(
+            text.contains("#9338 the dungeon's shop and campfire on a phone"),
+            "where it was: {text}"
+        );
+        assert_eq!(
+            text.contains("renderer 4242 used 0.06 s"),
+            tag == "killed-page",
+            "{text}"
+        );
+        assert!(
+            text.contains(
+                "replay: pnpm --dir e2e exec cypress run --component --browser chrome \
+                 --spec 'cypress/**/dungeon-tiles.cy.tsx'"
+            ),
+            "{text}"
+        );
+        assert_eq!(keys_of(&findings), [format!("spec dungeon-tiles.cy.tsx: {what}")]);
+    }
 }

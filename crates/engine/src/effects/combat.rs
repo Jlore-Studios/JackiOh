@@ -236,6 +236,7 @@ pub fn cancel_attack(args: CancelAttackArgs) -> Effect {
         let target_id = open.target_id.clone();
         // R5865217: here, as My Pawn's AI turn can take the window over before it closes.
         crate::items::drop_attack_rider(ctx.state, &attacker_id);
+        crate::hand_attack::stay_in_hand(ctx.state, &attacker_id);
         ctx.events.push(GameEvent::AttackCancelled {
             attacker_id: attacker_id.clone(),
             target_id,
@@ -297,6 +298,17 @@ pub(crate) fn redirect_open_attack(ctx: &mut EffectContext<'_>, to: &str, copy_d
         to_id: to.to_string(),
         by_instance_id: Some(by_instance_id),
     });
+}
+
+/// R9254007: in §4.2 step 4's window, the attacker Transforms into `def_id` once its attack is over, however
+/// it ends; the first to ask has it. Outside a window it fizzles.
+pub fn attacker_becomes(def_id: &str) -> Effect {
+    let def_id = def_id.to_string();
+    Effect::new("attackerBecomes", move |ctx| {
+        if let Some(open) = ctx.state.declared_attack.as_mut() {
+            open.becomes.get_or_insert_with(|| def_id.clone());
+        }
+    })
 }
 
 /// `ai_plays_out_turn`'s arguments.
@@ -501,6 +513,57 @@ pub fn forced_attack(args: ForcedAttackArgs) -> Effect {
             return;
         }
         force_attack(&mut ctx.sink, &attacker, &DamageTarget::Unit { instance: target });
+    })
+}
+
+/// `follow_attacks`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct FollowAttacksArgs {
+    /// The attack followed: its attacker's target (`AllyAttackFacts::target_id`).
+    pub target_id: String,
+    pub times: i32,
+}
+
+/// R9663052 (VG+ #11): "After another friendly Unit attacks, this attacks its target N times": forced attacks (R53)
+/// by the running card, each on the target while both are on the field. Until the last is over the card is
+/// marked, so `AllyAttackFacts::following` says each is this line's and no such line answers it.
+pub fn follow_attacks(args: FollowAttacksArgs) -> Vec<Effect> {
+    let target = match crate::combat::hero_seat_of(&args.target_id) {
+        Some(_) => TargetSpec::EnemyHero,
+        None => TargetSpec::Instance {
+            instance_id: args.target_id,
+        },
+    };
+    let attack = forced_attack(ForcedAttackArgs {
+        attacker: TargetSpec::SelfCard,
+        target,
+        allies: None,
+    });
+    let mut effects = vec![mark_following(true)];
+    effects.extend((0..args.times).map(|_| attack.clone()));
+    effects.push(mark_following(false));
+    effects
+}
+
+/// R9663052: put on, or take off, the running card's mark (`combat::FOLLOWING_KEY`).
+fn mark_following(on: bool) -> Effect {
+    Effect::new("markFollowing", move |ctx| {
+        let Some(id) = ctx.self_.as_ref().map(|this| this.id.clone()) else {
+            return;
+        };
+        let Some(card) = crate::state::find_instance_mut(ctx.sink.state, &id) else {
+            return;
+        };
+        if on {
+            card.memory.insert(
+                crate::combat::FOLLOWING_KEY.to_string(),
+                serde_json::Value::Bool(true),
+            );
+        } else {
+            card.memory.shift_remove(crate::combat::FOLLOWING_KEY);
+        }
     })
 }
 

@@ -7,7 +7,7 @@
 
 import type { ActionBody, ActivationView, PlayerView, Selection } from "@jackioh/shared";
 import { RANDOM_ATTACK_TARGET } from "@jackioh/engine/config";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { baseView, card, emptySide, faceUpBackrow, heroPower, unit } from "../../test/fixtures.ts";
 import { IDLE, onClickTarget, outstandingNeed, pickInPlay, type Interaction } from "../actions.ts";
@@ -125,6 +125,31 @@ describe("B34 a hand card's lift", () => {
 
     expect(plan?.arrow).toBe(false);
     expect(plan?.freeDrop).toBe(true);
+  });
+});
+
+describe("R9663030 a returned Unit's drag from the hand", () => {
+  const board = baseView({
+    you: emptySide("p1", { hand: [card({ instanceId: "h1", attacksFromHand: true })] }),
+    opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+  });
+  const attack: ActionBody = { type: "attack", attackerId: "h1", targetId: "e1" };
+  const enemy = {
+    at: "target",
+    target: { on: "unit", instanceId: "e1", side: "opponent", lane: 1 },
+    testid: testid.card("e1"),
+  } as const;
+
+  it("is an attack's arrow when it can't be played, and a card's ghost that may land on an enemy when it can", () => {
+    const alone = planDrag(board, [attack], IDLE, { on: "hand", instanceId: "h1" });
+    expect(alone).toMatchObject({ kind: "attack", sourceTestid: testid.handCard("h1"), arrow: true });
+    const legal: ActionBody[] = [{ type: "play", instanceId: "h1", zone: { row: "units", lane: 3 } }, attack];
+    const either = planDrag(board, legal, IDLE, { on: "hand", instanceId: "h1" });
+    expect(either).toMatchObject({ kind: "play", arrow: false });
+    for (const plan of [alone, either]) {
+      expect(plan).not.toBeNull();
+      if (plan !== null) expect(resolveDrop(board, legal, plan, enemy).action).toEqual(attack);
+    }
   });
 });
 
@@ -446,6 +471,26 @@ describe("R5705000 a hand card's Trade, dropped on the viewer's Deck", () => {
     expect(resolveDrop(view(), legal, plan, { at: "board" })).toEqual({ interaction: IDLE });
   });
 
+  // Imported afresh inside the test: a mutant of a module-level value is on only by then.
+  it("R5705000 R7760023 the Trade drops on the viewer's own Deck and the Disenchant on their Graveyard", async () => {
+    vi.resetModules();
+    const fresh = await import("./model.ts");
+    expect([fresh.TRADE_DROP_TESTID, fresh.DISENCHANT_DROP_TESTID]).toEqual(["library-you", "graveyard-you"]);
+  });
+
+  it("R5705000 R7760023 another card's Trade and Disenchant are not this one's, and its plan carries neither", () => {
+    const plan = planDrag(view(), [T1_E1, { type: "trade", instanceId: "h1" }, { type: "disenchant", instanceId: "h1" }], IDLE, hand("t1"));
+    expect(Object.keys(plan ?? {})).toContain("lifted");
+    expect(Object.keys(plan ?? {})).not.toContain("trade");
+    expect(Object.keys(plan ?? {})).not.toContain("disenchant");
+  });
+
+  it("R5705000 a hand the view only counts holds no card to trade or disenchant", () => {
+    const counted = baseView({ you: { ...emptySide("p1"), hand: { count: 3 } } });
+    expect(planDrag(counted, [], IDLE, hand("t1"))).toBeNull();
+    expect(planDrag(counted, [T1_E1], IDLE, hand("t1"))?.trade).toBeUndefined();
+  });
+
   it("R5705000 a refused Trade (a tradeReason, no listed trade) lifts the card; its drop on the Deck reports the reason and sends nothing", () => {
     const plan = planDrag(refusing(), [], IDLE, hand("s1"));
     if (plan === null) throw new Error("no plan");
@@ -609,6 +654,8 @@ describe("R8750000 an arrow drag that could Disenchant or Trade has no free drop
     const lit = withDisenchantGlow(withTradeGlow(NO_HIGHLIGHT, plan, plan.lifted), plan, plan.lifted);
     expect([...(lit.dropPiles ?? [])].sort()).toEqual([DISENCHANT_DROP_TESTID, TRADE_DROP_TESTID].sort());
     expect(lit.glow?.has(DISENCHANT_DROP_TESTID)).toBe(true);
+    const deck = withTradeGlow(NO_HIGHLIGHT, plan, plan.lifted);
+    expect([sorted(deck.dropPiles), sorted(deck.glow)]).toEqual([[TRADE_DROP_TESTID], [TRADE_DROP_TESTID]]);
     expect(withDisenchantGlow(NO_HIGHLIGHT, plan, IDLE).dropPiles).toBeUndefined();
   });
 });

@@ -44,6 +44,7 @@ fn sheep(radiant: bool) -> Script {
                 } else {
                     "Discover a card with Tribute"
                 },
+                "radiant": radiant,
             }));
             vec![discover_from_catalog(discover)]
         })),
@@ -122,7 +123,7 @@ mod tests {
             }
 
             #[test]
-            fn r1221_the_tribute_query_holds_the_38_shipped_tribute_cost_cards() {
+            fn r1221_the_tribute_query_holds_the_40_shipped_tribute_cost_cards() {
                 crate::register_all();
                 // A pool naming no set draws from the sets that ship (R1420), as SPEC §8.8 row 88 lists
                 // them. Turtinator's Tribute is an Activate's cost, M #97's buildings are tokens, and
@@ -179,6 +180,9 @@ mod tests {
                         // Vainglorious #149 and #189 since its release (R8144000).
                         "vainglorious-149",
                         "vainglorious-189",
+                        // Vainglorious+ #15 and #16 since its own (R9663000).
+                        "vaingloriousplus-015",
+                        "vaingloriousplus-016",
                     ]
                 );
                 // `false` forbids them.

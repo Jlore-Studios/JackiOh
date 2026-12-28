@@ -2,7 +2,7 @@
 
 import { useState, type ReactElement } from "react";
 
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type Puzzler } from "../net/puzzles.ts";
 import { BackLink } from "../routes/nav.tsx";
@@ -87,7 +87,7 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
         <div className="one-screen__body one-screen__stack">
           <p>{t("You get one turn. Meet the goal, then submit.")}</p>
           {who === "guest" ? (
-            <SignInFirst why={t("{signIn} to keep a puzzle rating.")} />
+            <SignInFirst why={together("{signIn} to keep a puzzle rating.", "Sign in")} />
           ) : (
             <p {...heldLine(ownHeld, "puzzles-own")}>
               <span data-testid={ownHeld ? undefined : puzzlesTestid.rating}>{t("Your puzzle rating: {rating}", { rating: formatNumber(numbers.rating) })}</span>

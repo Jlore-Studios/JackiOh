@@ -9,7 +9,7 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { minuteSecondText } from "../game/countWords.ts";
 import { useScreenAwake } from "../game/screenAwake.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind, type RushRun } from "../net/puzzles.ts";
@@ -248,7 +248,7 @@ export function RushScreen({ who, search, hostFactory }: { who: Puzzler; search:
   return (
     <Page>
       <section className="panel puzzles-panel">
-        {who === "guest" ? <SignInFirst why={t("Puzzle Rush keeps your score, so it needs an account.")} /> : <Picker onStarted={setFirst} />}
+        {who === "guest" ? <SignInFirst why={together("Puzzle Rush keeps your score, so it needs an account.", "Sign in")} /> : <Picker onStarted={setFirst} />}
       </section>
     </Page>
   );

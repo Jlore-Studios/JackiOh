@@ -5,7 +5,8 @@
 //! the cards a `PlayerView` lists, and a locale. The model sees only what `view_for` gives (CLAUDE.md rule
 //! 7), so it cannot reveal a hidden card. Output: text as spans (`types::Span`): plain words, keywords with
 //! their glossary entry, numbers with their direction from the printed one, card references, the words a
-//! Radiant face adds; no HTML, Markdown or CSS. Every locale's strings are compiled in (`build.rs`, `data/`).
+//! Radiant face adds; no HTML, Markdown or CSS. English and Chinese are compiled in (`build.rs`, `data/`); any
+//! other language is an argument (`language.rs`).
 
 pub mod chinese;
 pub mod data;
@@ -14,9 +15,11 @@ pub mod fused;
 pub mod glitch;
 pub mod glossary;
 pub mod heroic;
+pub mod language;
 pub mod live;
 pub mod long;
 pub mod model;
+mod pattern_keys;
 pub mod power;
 pub mod quest;
 pub mod refs;
@@ -33,8 +36,10 @@ use indexmap::IndexMap;
 use jackioh_engine::wire::{CardDef, MarketUpgradeView, PlayerView};
 use serde::{Deserialize, Serialize};
 
+pub use language::{Language, Tongue};
 pub use live::{LiveCard, LiveFacts, NamedCard};
 pub use model::{ALL_TRIBES, Lookup, face_model};
+pub use stamped::stamped_sentences;
 pub use types::{DefMap, FaceModel, FaceSource, Locale, RichText, Span};
 pub use words::Words;
 
@@ -153,14 +158,36 @@ fn utf16_ranges(chars: &[char], ranges: &[diff::TextRange]) -> Vec<Utf16Range> {
         .collect()
 }
 
-/// Answers one call. The one function behind the `face` body (`crates/wasm/core`).
+impl FaceCall {
+    /// The reader's language; `None` for a call that says nothing.
+    pub fn locale(&self) -> Option<Locale> {
+        match self {
+            FaceCall::Card { locale, .. }
+            | FaceCall::Live { locale, .. }
+            | FaceCall::View { locale, .. }
+            | FaceCall::Named { locale, .. }
+            | FaceCall::Text { locale, .. }
+            | FaceCall::Upgrades { locale, .. } => Some(*locale),
+            FaceCall::WordDiff { .. } => None,
+        }
+    }
+}
+
+/// `apply_in` with no `Language`: English and Chinese, which are compiled in.
 pub fn apply(call: &FaceCall) -> FaceAnswer {
+    apply_in(call, None)
+}
+
+/// Answers one call, in `language` where it is the call's locale's (R9596000). The one function behind the
+/// `face` body (`crates/wasm/core`).
+pub fn apply_in(call: &FaceCall, language: Option<&Language>) -> FaceAnswer {
+    let words = |locale: &Locale| Words::of(*locale, language);
     let no_defs = DefMap::new();
     match call {
         FaceCall::Card { source, locale, defs } => {
             let defs = defs.as_ref().unwrap_or(&no_defs);
             FaceAnswer::Face {
-                face: Box::new(face_model(Words::new(*locale), source, &Lookup { defs })),
+                face: Box::new(face_model(words(locale), source, &Lookup { defs })),
             }
         }
         FaceCall::Live {
@@ -174,7 +201,7 @@ pub fn apply(call: &FaceCall) -> FaceAnswer {
             let defs = defs.as_ref().unwrap_or(&no_defs);
             FaceAnswer::Face {
                 face: Box::new(live::live_face(
-                    Words::new(*locale),
+                    words(locale),
                     card,
                     def.clone(),
                     name.clone(),
@@ -184,17 +211,17 @@ pub fn apply(call: &FaceCall) -> FaceAnswer {
             }
         }
         FaceCall::View { view, locale } => FaceAnswer::Faces {
-            faces: live::view_faces(Words::new(*locale), view),
+            faces: live::view_faces(words(locale), view),
         },
-        FaceCall::Named { view, named, locale } => match live::named_face(Words::new(*locale), view, named) {
+        FaceCall::Named { view, named, locale } => match live::named_face(words(locale), view, named) {
             Some(face) => FaceAnswer::Face { face: Box::new(face) },
             None => FaceAnswer::NoFace,
         },
         FaceCall::Text { text, locale } => FaceAnswer::Rich {
-            text: spans::rich_words(text, Words::new(*locale)),
+            text: spans::rich_words(text, words(locale)),
         },
         FaceCall::Upgrades { upgrades, locale } => FaceAnswer::Lines {
-            lines: tuning::upgrade_lines(Words::new(*locale), upgrades),
+            lines: tuning::upgrade_lines(words(locale), upgrades),
         },
         FaceCall::WordDiff { before, after } => {
             let (before, after): (Vec<char>, Vec<char>) = (before.chars().collect(), after.chars().collect());

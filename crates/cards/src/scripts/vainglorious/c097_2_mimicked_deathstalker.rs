@@ -22,6 +22,7 @@ fn discover(ctx: &EffectContext<'_>, radiant: bool, picks: &[String]) -> Effect 
         "step": PICKED,
         "query": { "tags": ["Human"], "type": "Unit", "costRange": { "max": param(ctx, "humanCost") } },
         "prompt": if radiant { "Discover a Radiant Human Unit" } else { "Discover a Human Unit" },
+        "radiant": radiant,
         "data": { PICKS_KEY: picks },
     })))
 }
@@ -107,6 +108,8 @@ mod tests {
             "p1": { "backrow": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4) },
             "p2": { "library": filler(4) },
         }));
+        // A fused Unit with nothing to Tribute leaves no play, which would end the turn (R380).
+        s.state_mut().players.p1.auto_end_turn = Some(false);
         s.activate(ID, json!({ "ability": "buildACompanion" }));
         for _ in 0..2 {
             let offered = s.prompt_modes();

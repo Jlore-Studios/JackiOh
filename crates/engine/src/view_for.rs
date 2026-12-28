@@ -57,6 +57,7 @@ use crate::subsystems::copied_text::{copied_text_of, text_face_of};
 use crate::subsystems::feng_shui::Judging;
 use crate::subsystems::hero_power::{power_of, power_price, power_title_of, used_this_turn};
 use crate::subsystems::pareto::pareto_hint_ids;
+use crate::subsystems::perfect_target::perfect_target_of;
 use crate::subsystems::quests::quest_view_of;
 use crate::turn::standing_draw_offer;
 use crate::wire::{
@@ -486,6 +487,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         tags: None,
         embiggen_cost: None,
         tribute: None,
+        wide: None,
         attack: None,
         health: None,
         power: None,
@@ -493,9 +495,11 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         condition_active: None,
         countered_on_play: None,
         pareto_optimal: None,
+        perfect_target: None,
         play_reason: None,
         trade_reason: None,
         tradable: None,
+        attacks_from_hand: None,
         disenchant_reason: None,
         disenchantable: None,
         once_per_game_spent: None,
@@ -674,10 +678,13 @@ fn with_embiggen_cost(mut view: CardView, state: &GameState, card: &CardInstance
     view
 }
 
-/// R2268000: a play's Tributes, so no client works them out (CLAUDE.md rule 7); own hand.
+/// R2268000, R9762003: a play's Tributes and whether it fills its whole side, so no client works them out
+/// (CLAUDE.md rule 7); own hand.
 fn with_tribute(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     let tribute = tribute_cost_of(state, card);
     view.tribute = (tribute > 0).then_some(tribute);
+    let whole_side = crate::giga::enters_wide(state, card) && crate::giga::enters_giga(state, card);
+    view.wide = whole_side.then_some(true);
     view
 }
 
@@ -815,6 +822,26 @@ fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTa
 fn with_tradable(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     if state.result.is_none() && crate::trade::is_tradable(state, card) {
         view.tradable = Some(true);
+    }
+    view
+}
+
+/// R9663030: an own hand card may attack from the hand now; `true` or absent.
+fn with_hand_attack(
+    mut view: CardView,
+    state: &GameState,
+    card: &CardInstance,
+    viewer: PlayerId,
+) -> CardView {
+    let may_act = state.result.is_none()
+        && state.phase == crate::wire::Phase::Main
+        && state.pending.is_none()
+        && state.active == viewer;
+    if may_act
+        && crate::hand_attack::holds_hand_attack(state, card)
+        && !crate::combat::attack_targets(state, card).is_empty()
+    {
+        view.attacks_from_hand = Some(true);
     }
     view
 }
@@ -1178,6 +1205,7 @@ fn backrow_view(
             marks: with_backrow_marks(state, card),
             // R3546004: public face-down too.
             giga: card.giga,
+            wide: card.wide,
         }));
     }
     let grade = card.counters.grade;
@@ -1193,6 +1221,7 @@ fn backrow_view(
         evolved: view.evolved,
         // R3546004: its size, from the instance.
         giga: card.giga,
+        wide: card.wide,
         tags: view.tags,
         cost: view.cost,
         attack: view.attack,
@@ -1715,9 +1744,11 @@ fn side_view(
                     );
                     let view = CardView {
                         spell_damage: spell_damage_shown(state, card, viewer),
+                        perfect_target: perfect_target_of(state, card, viewer),
                         ..view
                     };
                     let view = with_mode_cards(view, state, card, viewer);
+                    let view = with_hand_attack(view, state, card, viewer);
                     with_mode_preview(
                         with_disenchant(
                             with_tradable(

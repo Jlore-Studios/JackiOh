@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
 
+import { inLanguage } from "../i18n/i18n.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -54,6 +55,20 @@ describe("#2115 the deck preview's card list", () => {
     } finally {
       restore();
     }
+  });
+
+  it("R9596000 cards of one cost stand in the reader's alphabet, where Spanish has ñ after n", () => {
+    const [first, second] = Object.values(registeredCatalog());
+    if (first === undefined || second === undefined) throw new Error("no cards");
+    const defs = { a: { ...first, id: "a", name: "Ñandú", cost: 1 }, b: { ...second, id: "b", name: "Nube", cost: 1 } };
+    const listed = (): (string | null)[] => {
+      render(<DeckPreview title="Test" identity="Test" cards={["a", "b"]} defs={defs} defsFailed={false} />);
+      const names = [...document.querySelectorAll(".deck-preview__name")].map((name) => name.textContent);
+      cleanup();
+      return names;
+    };
+    expect(listed()).toEqual(["Ñandú", "Nube"]);
+    expect(inLanguage("es", {}, listed)).toEqual(["Nube", "Ñandú"]);
   });
 
   it("#2115 a failed card list stays a sentence", () => {

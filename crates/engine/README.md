@@ -35,7 +35,7 @@ What the other crates call:
 | `duos::*` (`duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_seats_to_act`, `duos_view_for`, `duos_hash`, `duos_fold`, `duos_fold_from`) | a Duos game (§13): two 1v1 games side by side, below |
 | `position::build_position(&GamePosition) -> Result<GameState, String>` (R8352000) | a game built in its main phase from a position (each side's zones, health, Armor and mana, the turn, the active player, the seed and the cursor), or why the position is refused; the testkit's scenarios build through the same module without the puzzle's bounds |
 | `puzzle::build_puzzle_game(&GamePosition, PuzzleStop)` (R8352001) | that game as a puzzle (§17): it stops after the solver's end of turn (`AfterSubmit`) or after the enemy's turn played by a frozen policy (`AfterEnemyTurn`, `subsystems::puzzle_policy`, R8352002), and its views hide nothing (R8352003) |
-| `skirmish::build_skirmish(&GamePosition)` | that game as a skirmish: one automatic combat, all of it turn 1, in which no hero dies, nothing draws, fresh Units attack at once and every prompt is answered from the seed; `GameState.skirmish` marks it and no other game carries it. The caller drives it with `skirmish::{start_side, fighters_of, unit_targets, refresh_attacks, thaw, attack}`, and what a mode adds to a fight with `skirmish::{act, death_again, summon_again, take_back}` (R9255000), each step one `applied` entry but `take_back`; `jackioh_run::battlegrounds::combat` is the driver |
+| `skirmish::build_skirmish(&GamePosition)` | that game as a skirmish: one automatic combat, all of it turn 1, in which no hero dies, nothing draws, fresh Units attack at once and every prompt is answered from the seed; `GameState.skirmish` marks it and no other game carries it. The caller drives it with `skirmish::{start_side, fighters_of, unit_targets, refresh_attacks, thaw, attack, launch_waiting, burn_side, cast}`, and what a mode adds to a fight with `skirmish::{act, death_again, summon_again, set_down, take_back}` (R9255000), each step one `applied` entry but `take_back`; `jackioh_run::battlegrounds::combat` is the driver |
 
 `reduce` never panics on an illegal action. It takes no `rng`: the match rng is rebuilt from
 `(state.seed, state.rng_cursor)` and the cursor written back, so `(seed, decks, log)` folds to the
@@ -182,7 +182,8 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward
   (`laneWard`, read by `firewall::units_immune_now`, R7772001), near-attack Armor (`nearAttackArmor`, step 2;
   `damage::project_strike` projects an attacker's strike with it, R7772002) and `TrampleOnto::Right`
-  (R7772003), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
+  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010; `damage::covered`
+  forecasts it), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
   `conditional_keywords`. `play_rules.rs` is its play rules (E31, E32): `pit_first_two_units`, a Field Trap's
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
   an aura form of C #23's step-3 replacement (`PlayReplacement`, R7772005).
@@ -214,10 +215,12 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   `evolve_now` verb body, the settled state check's `evolve_standing`, the deck-marking
   `mark_library`, the `Evolved` event and the per-player `evolutions` count.
 - `afflictions.rs` is Burn and Toxic (§6.3, R3540000–R3540005); the verbs are `effects/burn_toxic.rs`.
-- `giga.rs` is GIGA (§3, §6.1, R3546000–R3546004): the four-zone geometry (`spanned_slots`,
-  `covering`, `fits`, `first_anchor`, `entry_anchor`), where a card a Fuse kept on the field anchors as
-  the fusion makes it GIGA (`grown_anchor`, R5359000), and the both-lanes reads (`lanes_of`,
-  `occupant_at`, `adjacent_slots`, `lanes_meet`), and the room reads a script asks (`summon_lands_for`,
+- `giga.rs` is a permanent's size (§3, §6.1): `Size` is one zone, a wide Unit's three (R5865215), a
+  GIGA's four (R3546000–R3546004) or a wide GIGA's whole side (R9762000), with the zones each fills
+  (`slots`, `fits`, `first_anchor`). `size_of` reads a card on the field, `entry_size` one about to
+  enter; `covering` and `entry_anchor` read them off the state. Then where a card a Fuse kept on the
+  field anchors as the fusion makes it GIGA (`grown_anchor`, R5359000), the every-lane reads
+  (`lanes_of`, `occupant_at`, `adjacent_slots`, `lanes_meet`), and the room reads a script asks (`summon_lands_for`,
   `card_summon_lands`, `pool_summon_lands`, R5966000).
 - `woozy.rs` is Woozy X (§6.1, R3548000–R3548001): the counter (`stamp_for`, `add_on_play`,
   `decay_at_turn_start`), the chance (`blur_chance`) and the owner's-view-only blur (`blur_for`,
@@ -280,6 +283,14 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   (`buffThisTurn`) writes `CardInstance.turn_buff`, which layer 4 reads only while its `turn` is now.
   It is absent until set, so old games hash the same. `grant_for_turns` (`grantForTurns`, R5237001)
   pushes a `CardInstance.timed_buffs` entry that holds until its caster has started `turns` more turns.
+  `grant_combat_keywords_next_turn` (R9663032) pushes one with `through` set, which holds through the
+  turn it names, not to its start.
+- `hand_attack.rs` is a Unit's attack from the hand (Vainglorious+ #6, R9663030): `return_to_attack`
+  (`effects/hand_attack.rs`) marks the card, `legal_actions` lists and the reducer takes its `attack`, and
+  `attack_summon.rs` summons it once the combat has closed; `view_for` marks it `attacksFromHand`.
+- `effects/stack_place.rs` asks for a backrow zone of either side for a Stack card (`ask_stack_zone`,
+  `place_on_chosen_zone`, R9663034), and `effects/pile_move.rs` is an Activate that moves a card in its pile
+  (`pile_move_decl`), whose way back the card above it holds (R9663035).
 - The Felinors vs Humans keywords (§6.1, R5236000–R5236021, R5236031) are three more kinds,
   `KeywordKind::{Durability, Fragile, Unlucky}` (`Durability { n }` and `Unlucky { n }` numbered). Durability X
   is `subsystems/activate.rs`: `durability_left` (its X less `CardInstance.durability_spent`, which R78's

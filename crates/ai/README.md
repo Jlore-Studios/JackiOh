@@ -265,7 +265,7 @@ caps and pools; one lethal only by the roll counts its points, never the win. Th
 hero reads them too (`trampled_excess`, R9321000, #9321).
 A hit on a Taunt, its Cleave splash and a First Strike Taunt's strike back are
 each capped after Armor by the struck unit's own guard (C+ #11 Anime Armor, R2179005), as `blow` caps the
-static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a and 3b
+static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a, 3b and 4's friendly taker (R9663010)
 (`pool_and_conversion_read`, R4064000, R4064001, #4064; off in `GREEDY_EVAL`). A hit from a source whose
 damage Burns or is Toxic (S+ #153 Noxious Rounds; #151 Volcanic Rounds through v0.6.13h, whose hits since
 issue #4783 land and also Burn, R4783001; `converts_to`) deals nothing, kills
@@ -289,7 +289,8 @@ own gaps leave the tick out (`LETHAL_WALK`), since it never ends the turn. A uni
 counts by what it leaves behind (R2424000): at the root `death_prices` prices, within `AI_DEATH_PROBE_NODES`, each live
 Death on the field and in the seat's hand (spawned first, R923001) as its controller's evaluation after
 the sandbox's destroy less after its remove (R923003), once for each controller, so each side's copy reads
-the price of its own board (R4024000); `unit_worth` adds `AI_EVAL.death` of it,
+the price of its own board (R4024000); a card fused since the root reads the sum of its ingredients' prices and one made
+Radiant its base face's (`changed_death`, R9740000); `unit_worth` adds `AI_EVAL.death` of it,
 `kill_worth` takes all of it off a kill. A Starship Piece is priced the same way, by the copy its death
 fuses into its owner's Starship, its probe after every Death's, so pieces never take a Death's nodes
 (R2566000). A card a castable Spell in the seat's hand would make a piece is priced the same
@@ -341,7 +342,11 @@ counts uses. A Field Spell's Activate that leaves it fused with another definiti
 R7405000) adds what the fused text brings on the state after the use: one firing of each of its turn hooks
 and one use of its own Activate; a use the reply leaves unplayed for its rise alone is played out for the
 price. Once used, the fused card reads an ingredient's entry in `priced_entry`, so the lines after the use keep
-the price (R7405001). A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
+the price (R7405001). A card a line fuses into or makes Radiant after the root (`Prices::changed_from`, which
+finds its id and controller in `Prices::root_cards` with its former definition or face) reads in every table the
+entry it read there, then an ingredient's, nested or on the base face too; a fused one's Evolve then waits on an
+event, and its quests read the kept card's entries alone (R9740000). Every other card reads as before, so a line
+that changes none scores the same to the bit. A backrow card that stays, a Field Spell or a Field Trap, counts its turn hooks' firing and its
 Activate's use once for each turn its decision's root expects the game to run on (R7319000): `decision_prices`
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
@@ -550,8 +555,9 @@ point they will deal it, up to its health, and a Divine Shield they spend costs 
 worth; Armor meets Burn, Toxic pierces it, the unit's own cap holds both, and an Indestructible unit takes
 none. A unit the nth tick kills keeps `1 − unit_doomed / n` of itself, or its Brittle share if that is
 smaller; a Fragile unit's first tick that deals it anything kills it (R5236010), and takes no more of its health
-than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `projected_hero_damage` and its side's refilled
-pools (R4064000), as `afflicted` reads a unit's, leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
+than the one point its worth counts (`counted_health`, R5223001). `coming_hero_ticks` reads a hero's ticks through `HeroHitSteps` and its side's refilled
+pools (R4064000), as `afflicted` reads a unit's, and with them the fatigue of the turn draws its deck will not cover over the same turn starts (`coming_empty_draws`, R9738000: the seat's own
+draws a turn, draw limits and Armor wear included; nothing for an immune seat, under a face-up Infinite Reserves, or while the deck outlasts them), leaving it at least 1 life, and `hero_side` loses `hero_affliction` of that life's cost on the hero curve; the enemy's also counts
 at `enemy_health`. The reply already plays one tick a side. `GREEDY_EVAL` keeps all three at 0, and the
 learned features leave both counters out until a refit (R3535002).
 While a Feng Shui acts on either side (Meditative #40, R984), the seat's next face-up play counts by the
@@ -627,7 +633,11 @@ evaluation reads no lane but through a unit's stats, which that signature keeps,
 neighbours (R6714000), so it takes no place in the beam, but when the beam keeps the earlier line, the first `AI_SEARCH.zone_variants` - 1 of them end their
 turn where they stand after it, below that line on a tie. So the placements the beam tries reach the reply,
 which prices a Cleave into a unit's neighbours; a lane the reply scores the same as a better one of that
-play is not a finalist of its own. The
+play is not a finalist of its own. The beam
+also drops an idle cast (`simulate::idle_cast`, R9739000): a play that paid mana and changed nothing but its card, the
+mana and the play's own records, read against the state it was cast from, or, when it ended the turn (R82), against the
+state that line's End turn reaches, so such a line is filed and taken out once End turn is simulated
+(`drop_idle_casts`). It spends no node. The
 lethal solver's visited set reads a position with its units' lanes, as the concession check's walk does
 (`simulate::position_key`, R4806000): a play tried in two lanes reaches two positions, so a lethal that
 stands only in the second (across a slash, outside The Gauntlet) is found. Position
@@ -859,7 +869,7 @@ or a random effect rolled otherwise), an answer to the seat's own prompt (#1636)
 `AI_SEARCH.replay_fill_steps` above 0, a cut replay drops the rest of its line and plays that world's
 turn on greedily (`fill_turn`: up to that many steps, each the best by `static_score` of the first
 `branching` candidates that are not endTurn, taken only when it beats standing still, never one that
-leaves the seat's own prompt open), on a slice of `steps × (branching + 1)` nodes, which `decide` keeps
+leaves the seat's own prompt open or an idle cast, R9739000), on a slice of `steps × (branching + 1)` nodes, which `decide` keeps
 back beside each other world's reserve. It ships at 3 (R4697000), so `decide` keeps up to 126 more of
 `AI_BUDGET`'s 1,200 nodes back from the beam (21 for each of three finalists on two other worlds); at 0 a
 cut replay ends its turn where it stands and a decision is node for node what it was before R4447000.
@@ -894,7 +904,8 @@ Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's s
 AI on it (issue #5223, R5223002), and the Stinkyscape++ set from its release (issue #5677, R5677000) until
 wave 2's sweep of record measured the AI on it (issue #5678, R5678002), and the Vainglorious set from its
 release (issue #8144, R8144000) until wave 2's sweep of record measured the AI on it (issue #8000,
-R8000000); the list is empty. `format`
+R8000000). It holds the Vainglorious+ set from its release (issue #9663, R9663000) until issue #9664 reads its
+sweep of record. `format`
 (R6368000) names a format of the engine's `FORMAT_TABLE`: only its sets' cards are dealt, on top of the
 gate, exactly the deck and rng cursor that gating every shipped set outside it would deal, and absent it
 deals from every set as before. A `lean_set` or an `include` outside the format is refused (a panic), and
@@ -921,7 +932,7 @@ oldest first), and `cargo jackioh sweep --check` and a `jackioh-tools` test fail
 A card takes the row of the latest report that lists it, in either table (R1186000), and none when the
 latest report to sweep it cleared it (R1675000); `SHADOW_BAN` keeps the rows of the sets with a shadow-ban share in the set table
 (`crates/engine/src/wire/catalog_types.rs`): Meditative, Meditative+, Stinkyscape, Training Grounds,
-Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious,
+Stinkyscape+, Felinors vs Humans, Stinkyscape++, Vainglorious and Vainglorious+,
 less `SHADOW_UNBANNED`, the unban lane's removals (`--write` takes none out but those and the cleared).
 The ban governs AI deck
 building and nothing else: a banned card stays legal for every player. Since #732 the ban holds
@@ -1239,7 +1250,7 @@ weighs each with no list; a premium paid as the Mighty version resolves is the s
 **Its release.** No pool or deck deals a held set's card (`query` leaves it out, R380), so the AI deals itself
 none before the set ships and its determinizations sample none. The release that turns the row `Shipped` adds
 the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ and R8144000 for Vainglorious
-(`tests/ai/deck.rs`'s gate test pins the list, empty since R8000000, and changes with it): players' decks hold the set and the AI answers every card,
+(`tests/ai/deck.rs`'s gate test pins the list, Vainglorious+ alone since R9663000, and changes with it): players' decks hold the set and the AI answers every card,
 while the AI's own randomized decks deal none of it until the sweep of record the release sets off
 (`.github/workflows/sweep.yml`, R1678000) measures the AI on it; the issue that reads that sweep empties the
 list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002 and

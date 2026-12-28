@@ -2014,3 +2014,332 @@ mod r9531000_who_a_daily_move_tells {
         clear_overrides();
     }
 }
+
+mod r9756000_the_sweep_tells {
+    //! R9756000: the purges that survive a restart tell the players. Every row here goes straight into the
+    //! store, so no timer holds it: the sweeps alone leave each socket.
+    use super::*;
+    use jackioh_server::config::RUSH_SWEEP_AFTER_MS;
+    use jackioh_server::db::store::{ChallengeRow, ChallengeState, QueueMode};
+    use jackioh_server::puzzles::battles::{Battle, BattleChallenge, BattleKind, Ghost, Rival};
+    use jackioh_server::puzzles::rush::{RushRun, sweep as rush_sweep};
+    use jackioh_server::social::challenges::sweep as challenges_sweep;
+
+    fn challenge_row(id: String, from: &str, to: &str, at: i64, expires_at: i64) -> ChallengeRow {
+        ChallengeRow {
+            id,
+            from_profile: from.to_string(),
+            to_profile: to.to_string(),
+            room_code: "ROOM01".to_string(),
+            mode: QueueMode::Random,
+            created_at: at,
+            expires_at,
+            state: ChallengeState::Open,
+        }
+    }
+
+    fn rush_challenge(id: String, from: &str, to: &str, at: i64, expires_at: i64) -> BattleChallenge {
+        BattleChallenge {
+            id,
+            from_profile: from.to_string(),
+            to_profile: to.to_string(),
+            created_at: at,
+            expires_at,
+        }
+    }
+
+    /// A friend battle of `a` and `b` with an open run each, and no timer behind it. Run ids count
+    /// from `run_base`, which each battle in a test moves past.
+    fn friend_battle(id: &str, a: &str, b: &str, at: i64, ttl: i64, run_base: u32) -> (Battle, Vec<RushRun>) {
+        let battle = Battle {
+            id: id.to_string(),
+            kind: BattleKind::Friend,
+            seed: "battle-seed".to_string(),
+            puzzles: vec!["p-1".to_string()],
+            starts_at: at,
+            deadline: at + ttl,
+            a: Some(a.to_string()),
+            b: Rival::Player(Some(b.to_string())),
+            settled_at: None,
+            winner: None,
+            a_move: None,
+            b_move: None,
+        };
+        let run = |profile: &str, n: u32| RushRun {
+            id: uuid(n),
+            profile_id: profile.to_string(),
+            rush: RushKind::Mixed,
+            battle: Some(battle.id.clone()),
+            seed: battle.seed.clone(),
+            started_at: battle.starts_at,
+            deadline: battle.deadline,
+            puzzles: Vec::new(),
+            served_at: battle.starts_at,
+            score: 0,
+            strikes: 0,
+            last_solve_at: None,
+            finished_at: None,
+        };
+        let runs = vec![run(a, run_base), run(b, run_base + 1)];
+        (battle, runs)
+    }
+
+    async fn insert_battle(app: &Arc<App>, battle: &Battle, runs: &[RushRun]) {
+        q!(app, battles_insert(battle));
+        for run in runs {
+            q!(app, rush_insert(run));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9756000_a_challenge_no_timer_holds_leaves_both_sockets_at_the_sweep() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let now = now_ms();
+        q!(
+            app,
+            challenges_create(&challenge_row(uuid(11), &ana.id, &bob.id, now, now + CHALLENGE_TTL_MS), now)
+        );
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        assert_eq!(len(&ana_ws.of_type("social")[0]["outgoing"]), 1, "Ana keeps it");
+        assert_eq!(len(&bob_ws.of_type("social")[0]["incoming"]), 1, "Bob keeps it");
+        frames_sent(&app).await;
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        // Before the lapse the sweep deletes nothing and tells nobody.
+        assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 0);
+        frames_sent(&app).await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+
+        tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
+        assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 1);
+        frames_sent(&app).await;
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
+            let read = next_social(client, from).await;
+            assert_eq!((len(&read["incoming"]), len(&read["outgoing"])), (0, 0), "{who}: {read}");
+        }
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+
+        // A second sweep finds nothing and tells nobody.
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 0);
+        frames_sent(&app).await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9756000_an_answered_challenge_is_purged_in_silence() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let now = now_ms();
+        // An expired row: lapsed, then replaced by a live one of the same pair.
+        q!(
+            app,
+            challenges_create(&challenge_row(uuid(21), &ana.id, &cy.id, now - 10_000, now - 1), now - 10_000)
+        );
+        q!(
+            app,
+            challenges_create(&challenge_row(uuid(22), &ana.id, &cy.id, now, now + CHALLENGE_TTL_MS), now)
+        );
+        let declined = challenge_row(uuid(23), &bob.id, &ana.id, now - 10_000, now);
+        q!(app, challenges_create(&declined, now - 10_000));
+        q!(app, challenges_close(&declined.id, ChallengeState::Declined));
+        let canceled = challenge_row(uuid(24), &ana.id, &bob.id, now - 10_000, now);
+        q!(app, challenges_create(&canceled, now - 10_000));
+        q!(app, challenges_close(&canceled.id, ChallengeState::Canceled));
+        let accepted = challenge_row(uuid(25), &bob.id, &cy.id, now - 10_000, now);
+        q!(app, challenges_create(&accepted, now - 10_000));
+        q!(app, challenges_close(&accepted.id, ChallengeState::Accepted));
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        frames_sent(&app).await;
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        // Four lapsed rows go; the live replacement stays; nobody is told.
+        assert_eq!(challenges_sweep(&app).await.expect("a sweep"), 4);
+        frames_sent(&app).await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9756000_a_rush_challenge_no_timer_holds_leaves_both_sockets_at_the_sweep() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let now = now_ms();
+        q!(
+            app,
+            battle_challenges_insert(&rush_challenge(
+                uuid(31),
+                &ana.id,
+                &bob.id,
+                now,
+                now + CHALLENGE_TTL_MS
+            ))
+        );
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        let (ana_first, bob_first) = (&ana_ws.of_type("social")[0], &bob_ws.of_type("social")[0]);
+        assert_eq!(len(&ana_first["rush"]["outgoing"]), 1, "{ana_first}");
+        assert_eq!(len(&bob_first["rush"]["incoming"]), 1, "{bob_first}");
+        frames_sent(&app).await;
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        rush_sweep(&app).await.expect("a sweep");
+        frames_sent(&app).await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+
+        tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
+        rush_sweep(&app).await.expect("a sweep");
+        frames_sent(&app).await;
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
+            let read = next_social(client, from).await;
+            assert_eq!(
+                (len(&read["rush"]["incoming"]), len(&read["rush"]["outgoing"])),
+                (0, 0),
+                "{who}: {read}"
+            );
+            assert_eq!(read["rush"]["battle"], Value::Null, "{who}: {read}");
+        }
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9756000_a_friend_battle_no_timer_holds_leaves_both_sockets_once_settled() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let now = now_ms();
+        let (battle, runs) = friend_battle(&uuid(41), &ana.id, &bob.id, now, 60_000, 101);
+        insert_battle(&app, &battle, &runs).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        assert_eq!(ana_ws.of_type("social")[0]["rush"]["battle"], json!(battle.id), "Ana keeps it");
+        assert_eq!(bob_ws.of_type("social")[0]["rush"]["battle"], json!(battle.id), "Bob keeps it");
+        frames_sent(&app).await;
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        // Settled by the sweep, past the grace and the sweep's wait: both are told.
+        tokio::time::sleep(ms(60_000 + RUSH_GRACE_MS + RUSH_SWEEP_AFTER_MS + 1)).await;
+        rush_sweep(&app).await.expect("a sweep");
+        frames_sent(&app).await;
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
+            let read = next_social(client, from).await;
+            assert_eq!(read["rush"]["battle"], Value::Null, "{who}: {read}");
+        }
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+        assert!(q!(app, battles_get(&battle.id, false)).expect("the battle").settled_at.is_some());
+
+        // Settled by one player's read, just past the grace: both are told again.
+        let now = now_ms();
+        let (second, second_runs) = friend_battle(&uuid(42), &ana.id, &bob.id, now, 60_000, 103);
+        insert_battle(&app, &second, &second_runs).await;
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        tokio::time::sleep(ms(60_000 + RUSH_GRACE_MS + 1)).await;
+        api_expect(200, &app, "GET", &format!("/api/puzzles/battles/{}", second.id), &ana.token, Value::Null)
+            .await;
+        frames_sent(&app).await;
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
+            let read = next_social(client, from).await;
+            assert_eq!(read["rush"]["battle"], Value::Null, "{who}: {read}");
+        }
+        assert!(q!(app, battles_get(&second.id, false)).expect("the battle").settled_at.is_some());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9756000_a_rated_battle_settles_in_silence_whoever_the_opponent() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let now = now_ms();
+        let rated = |id: &str, b: Rival| Battle {
+            kind: BattleKind::Rated,
+            a: Some(ana.id.clone()),
+            b,
+            ..friend_battle(id, &ana.id, &bob.id, now, 60_000, 111).0
+        };
+        let people = rated(&uuid(51), Rival::Player(Some(bob.id.clone())));
+        let haunted = Battle {
+            a: Some(cy.id.clone()),
+            ..rated(
+                &uuid(52),
+                Rival::Ghost(Ghost { name: "Ghosty#1".to_string(), rating: 1_000.0, timeline: Vec::new() }),
+            )
+        };
+        // Cy's battle is the haunted one, so every account plays at most one.
+        let mut run_id: u32 = 111;
+        for battle in [&people, &haunted] {
+            let mut runs = Vec::new();
+            for player in battle.players() {
+                let id = run_id;
+                run_id += 1;
+                runs.push(RushRun {
+                    id: uuid(id),
+                    profile_id: (*player).clone(),
+                    rush: RushKind::Mixed,
+                    battle: Some(battle.id.clone()),
+                    seed: battle.seed.clone(),
+                    started_at: battle.starts_at,
+                    deadline: battle.deadline,
+                    puzzles: Vec::new(),
+                    served_at: battle.starts_at,
+                    score: 0,
+                    strikes: 0,
+                    last_solve_at: None,
+                    finished_at: None,
+                });
+            }
+            insert_battle(&app, battle, &runs).await;
+        }
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        frames_sent(&app).await;
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        tokio::time::sleep(ms(60_000 + RUSH_GRACE_MS + RUSH_SWEEP_AFTER_MS + 1)).await;
+        rush_sweep(&app).await.expect("a sweep");
+        frames_sent(&app).await;
+        for battle in [&people, &haunted] {
+            assert!(q!(app, battles_get(&battle.id, false)).expect("the battle").settled_at.is_some());
+        }
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9756000_a_friend_battle_both_have_ended_tells_nobody_again() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let now = now_ms();
+        let (battle, mut runs) = friend_battle(&uuid(61), &ana.id, &bob.id, now, 60_000, 105);
+        // Both sides struck out before the deadline, as an ended run reads.
+        for run in &mut runs {
+            run.strikes = RUSH_STRIKES;
+            run.finished_at = Some(now + 10_000);
+        }
+        insert_battle(&app, &battle, &runs).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        frames_sent(&app).await;
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+
+        // The read settles it, in time: nobody hears a second frame.
+        api_expect(200, &app, "GET", &format!("/api/puzzles/battles/{}", battle.id), &ana.token, Value::Null)
+            .await;
+        frames_sent(&app).await;
+        assert!(q!(app, battles_get(&battle.id, false)).expect("the battle").settled_at.is_some());
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+    }
+}

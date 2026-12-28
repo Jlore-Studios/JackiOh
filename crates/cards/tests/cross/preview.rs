@@ -38,6 +38,9 @@ const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 /// Vainglorious: #212 Boosting Session shows both last ranks (R9131004).
 const VAINGLORIOUS_PREVIEWED: [&str; 1] = ["vainglorious-212"];
 
+/// Vainglorious+: #14 J-lease shows the different Costs played (R9663070), proved in its own file.
+const VAINGLORIOUS_PLUS_PREVIEWED: [&str; 1] = ["vaingloriousplus-014"];
+
 /// Classic+ #1–#39 that declare one (R280), proved in their test files.
 const SNAKE: &str = "classicplus-003";
 const FROZEN_WASTES: &str = "classicplus-012-6";
@@ -51,16 +54,17 @@ const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
-/// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, and of S+ #3, which acts
-/// once a stay.
-const BATTLEGROUNDS_PREVIEWED: [&str; 3] = ["battlegrounds-029", "battlegrounds-032", "battlegrounds-037"];
+/// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, of S+ #3, which acts
+/// once a stay, and of C #88.
+const BATTLEGROUNDS_PREVIEWED: [&str; 4] =
+    ["battlegrounds-029", "battlegrounds-032", "battlegrounds-037", "battlegrounds-058"];
 
 /// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 100] = [
+const REMEMBERED: [&str; 101] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -168,9 +172,10 @@ const REMEMBERED: [&str; 100] = [
     "vainglorious-200",
     "vainglorious-213",
     "stinkyscapeplus-084",
+    "vaingloriousplus-011",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 72] = [
+const LIVE_COUNTS: [&str; 74] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -243,6 +248,8 @@ const LIVE_COUNTS: [&str; 72] = [
     "vainglorious-191",
     "vainglorious-195",
     "battlegrounds-019",
+    "battlegrounds-046",
+    "battlegrounds-057",
 ];
 /// R8855000: of `LIVE_COUNTS`, those whose Radiant face has nothing to count.
 const LIVE_ON_BASE_ONLY: [&str; 4] =
@@ -419,6 +426,7 @@ mod r280_the_core_cards_that_declare_preview {
             .chain(CLASSIC_PLUS_C_PREVIEWED.iter())
             .chain(NEW_SET_PREVIEWED.iter())
             .chain(VAINGLORIOUS_PREVIEWED.iter())
+            .chain(VAINGLORIOUS_PLUS_PREVIEWED.iter())
             .chain(MEDITATIVE_PREVIEWED.iter())
             .chain(AUDITS.iter())
             .chain(REMEMBERED.iter())

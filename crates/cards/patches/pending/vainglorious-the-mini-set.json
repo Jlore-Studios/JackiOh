@@ -1,0 +1,81 @@
+{
+  "title": "Vainglorious+, the mini-set",
+  "sources": "#9662, #9663, #9677",
+  "notes": "The Vainglorious+ set, wrapped into Vainglorious: 22 cards and 8 tokens (R9663000). API Key Fishing returns to hand from the graveyard as Dice of Doom does (R9663161), Dice of Doom's 67 replaces the hand (R9663162), Radiant Mid Mobile Loser has Lucky 1 (R9663160), and Swear Roll, League of Losers and Mobile Losers may swap to their River cards (R9663014).",
+  "player": {
+    "title": "Vainglorious+, the mini-set",
+    "new": [
+      "The Vainglorious+ set: 22 cards and 8 tokens, part of the Vainglorious line.",
+      "The Roll Lock heroes come from the River: Ozo, Skye, Mr. Vamos, Clove and Brim Stoner, with Roll Lock: River to bring them all.",
+      "Vamos Machine saves a Unit that would die and lets it attack once straight from your hand.",
+      "Smoke: a Stack Field Spell that moves to the bottom of its Stack and back to the top.",
+      "Jafka, a Heroic Unit who works through Toxic, and Midnight Tumulation, a Disciple of Jafka.",
+      "J-lease V-Vain EX-plorer crafts a Field Spell: pick its Cost, then two effects.",
+      "Go Big or Go Home: flip coins for better and better prizes, and stop before tails takes it all.",
+      "The Otherworld's Champions: Worldspine Wurm, Vigor and It That Betrays, each cheaper every turn you hold it.",
+      "Also new: Bo Knows Vainglorious, DC Kitten, Fufuka, Soul Mirror, Jel Japo, Wastes Titan, Itembin Oomen, Jufufu, F2Per and Counter Spell+."
+    ],
+    "balance": [
+      "Radiant Mid Mobile Loser has Lucky 1."
+    ],
+    "changes": [
+      "Dice of Doom replaces your hand with every Terminus card on a 67, instead of adding them to it.",
+      "API Key Fishing returns to your hand at the end of your turn, instead of adding a new copy.",
+      "Swear Roll, League of Losers and Mobile Losers sometimes turn up a River card."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "plays": [
+    "classicplus-019",
+    "classicplus-031",
+    "classicplus-043",
+    "classicplus-047",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "felinorsvshumans-114",
+    "stinkyscapeplusplus-042",
+    "vainglorious-171"
+  ],
+  "cards": [
+    "meditative-021",
+    "stinkyscape-154",
+    "vainglorious-004-3",
+    "vaingloriousplus-001",
+    "vaingloriousplus-002",
+    "vaingloriousplus-003",
+    "vaingloriousplus-004",
+    "vaingloriousplus-004-1",
+    "vaingloriousplus-004-2",
+    "vaingloriousplus-005",
+    "vaingloriousplus-006",
+    "vaingloriousplus-007",
+    "vaingloriousplus-008",
+    "vaingloriousplus-009",
+    "vaingloriousplus-010",
+    "vaingloriousplus-011",
+    "vaingloriousplus-012",
+    "vaingloriousplus-013",
+    "vaingloriousplus-014",
+    "vaingloriousplus-015",
+    "vaingloriousplus-016",
+    "vaingloriousplus-017",
+    "vaingloriousplus-018",
+    "vaingloriousplus-019",
+    "vaingloriousplus-020",
+    "vaingloriousplus-021",
+    "vaingloriousplus-022",
+    "vaingloriousplus-022-1",
+    "vaingloriousplus-022-2",
+    "vaingloriousplus-022-3",
+    "vaingloriousplus-022-4",
+    "vaingloriousplus-t-smoke",
+    "vaingloriousplus-t-false-vacuum"
+  ],
+  "visual": true
+}

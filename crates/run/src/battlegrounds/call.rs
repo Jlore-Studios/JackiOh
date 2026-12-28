@@ -50,7 +50,7 @@ pub enum BgCall {
         seat: usize,
     },
     ReplayCombat {
-        input: CombatInput,
+        input: Box<CombatInput>,
         seat: PlayerId,
     },
 }

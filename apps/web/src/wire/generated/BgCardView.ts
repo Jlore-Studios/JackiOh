@@ -24,7 +24,8 @@ keywords: Array<Keyword>, dormant: number,
  */
 gold: number, 
 /**
- * The Units it may be aimed at as it is played, absent when it is not aimed, and for a Unit in the shop.
+ * The Units it may be aimed at as it is played, of the board or of the shop, absent when it is not aimed, and for
+ * a Unit in the shop.
  */
 targets?: Array<number>, 
 /**
@@ -51,6 +52,14 @@ completes?: boolean,
  * The Unit it ate and brings back (R9253004).
  */
 eaten?: BgMeal, 
+/**
+ * The entry id of the tavern spell it brings when it dies (R9254006).
+ */
+will?: string, 
+/**
+ * A shop's Unit that is in the next shop too (R9254004).
+ */
+kept?: boolean, 
 /**
  * Without its entry's text, keywords among it (R9255002).
  */

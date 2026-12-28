@@ -9,13 +9,13 @@ use std::rc::Rc;
 use jackioh_engine::effects::is_contained;
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
-    ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, AuraTable, CardInstance, GameEvent,
-    GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase,
-    PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot,
-    active_units_of, attack_target_of, card_at, enters_giga, find_instance, home_of, identity_of, is_open,
-    is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost,
-    reduce_searching, row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook,
-    units_on_field_of, zone_cards,
+    ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, AuraTable, CardInstance, ConditionZone,
+    GameEvent, GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS,
+    Phase, PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, Size, TurnLog,
+    ZoneSlot, active_units_of, attack_target_of, card_at, condition_active, entry_size, find_instance,
+    home_of, identity_of, is_open, is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of,
+    play_cost, preview_of, printed_cost, reduce_searching, room_in, row_size, self_def_ids, slot_of,
+    stop_answer, subsystems, trigger_holders_with_hook, unit_view, units_on_field_of, zone_cards,
 };
 use serde_json::Value;
 
@@ -327,6 +327,170 @@ fn same_but_nonces(a: &GameState, b: &GameState) -> bool {
     let mut other = b.clone();
     other.applied.clone_from(&a.applied);
     *a == other
+}
+
+/// R9739000: whether `action`, `seat`'s play that reached `next`, spent a card and its mana on nothing.
+/// `reference` is where not casting it leads: the state it was cast from while the turn is open, and the one
+/// End turn reaches from there when the cast ended the turn (R82).
+pub fn idle_cast(reference: &GameState, next: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
+    let ActionBody::Play { instance_id, .. } = action else {
+        return false;
+    };
+    next.pending.is_none()
+        && next.result.is_none()
+        && next
+            .applied
+            .last()
+            .is_some_and(|step| only_play_events(reference, next, seat, instance_id, &step.events))
+        && same_but_cast(reference, next, seat, instance_id)
+        && !count_read(reference, next, seat, instance_id)
+}
+
+/// R9739000: whether a step's `events` up to its automatic End turn are a paid play's own, and the mana fell
+/// by its cost alone.
+fn only_play_events(
+    reference: &GameState,
+    next: &GameState,
+    seat: PlayerId,
+    id: &str,
+    events: &[GameEvent],
+) -> bool {
+    let ended = events
+        .iter()
+        .position(|event| matches!(event, GameEvent::TurnAutoEnded { .. }));
+    let mut cost = None;
+    for event in &events[..ended.unwrap_or(events.len())] {
+        let own = match event {
+            GameEvent::ManaChanged { player, .. } => *player == seat,
+            GameEvent::CardPlayed {
+                instance_id,
+                cost_paid,
+                ..
+            } => {
+                cost = Some(*cost_paid);
+                instance_id == id
+            }
+            GameEvent::HookResolving { source_id, .. } => source_id == id,
+            GameEvent::CardAnnounced { instance_id, .. }
+            | GameEvent::EnteredGraveyard { instance_id, .. }
+            | GameEvent::CardResolved { instance_id, .. } => instance_id == id,
+            _ => false,
+        };
+        if !own {
+            return false;
+        }
+    }
+    let mana = |state: &GameState| {
+        let side = &state.players[seat];
+        if ended.is_some() {
+            side.turn_log.unspent_at_end
+        } else {
+            Some(side.mana.current)
+        }
+    };
+    cost.is_some_and(|cost| {
+        cost > 0
+            && mana(reference)
+                .zip(mana(next))
+                .is_some_and(|(before, after)| before - after == cost)
+    })
+}
+
+/// R9739000: whether `next` is `reference` with the card `id` moved from a hand with room to the graveyard
+/// for good, but for the play's own records. A field not named here counts as a change.
+fn same_but_cast(reference: &GameState, next: &GameState, seat: PlayerId, id: &str) -> bool {
+    let (before, after) = (&reference.players[seat], &next.players[seat]);
+    let (Some(held), Some(spent)) = (
+        before.hand.iter().position(|card| card.id == id),
+        after.graveyard.iter().position(|card| card.id == id),
+    ) else {
+        return false;
+    };
+    if after.graveyard[spent].return_to_hand_at_end_of_turn == Some(true)
+        || room_in(reference, seat, OffFieldZone::Hand) == 0
+        || spent > before.graveyard.len()
+    {
+        return false;
+    }
+    let mut cast = reference.clone();
+    cast.applied.clone_from(&next.applied);
+    cast.next_id = next.next_id;
+    cast.next_seq = next.next_seq;
+    cast.counters.played = next.counters.played;
+    cast.last_spell.clone_from(&next.last_spell);
+    // The first play logged opens both sides' logs.
+    for player in PLAYER_IDS {
+        cast.players[player]
+            .recursion
+            .clone_from(&next.players[player].recursion);
+    }
+    let side = &mut cast.players[seat];
+    side.hand.remove(held);
+    side.graveyard.insert(spent, after.graveyard[spent].clone());
+    side.mana.current = after.mana.current;
+    side.turn_log.clone_from(&after.turn_log);
+    side.game_log.clone_from(&after.game_log);
+    side.last_float = after.last_float;
+    if let Some(shown) = &mut side.revealed_hand_cards {
+        shown.retain(|shown| shown != id);
+        if shown.is_empty() {
+            side.revealed_hand_cards = None;
+        }
+    }
+    cast == *next
+}
+
+/// R9739000: whether another card reads a count the cast of `id` raised: a card of the seat's hand or of
+/// either field whose cost, glow, preview or stats moved, a copier of the last Spell (C #57 Echo), or a
+/// reader of the Recursion log (R4589000) on either field or anywhere of the seat's. One in the enemy's hand or
+/// library is a guess (R185), so it reads nothing here.
+fn count_read(reference: &GameState, next: &GameState, seat: PlayerId, id: &str) -> bool {
+    let side = &reference.players[seat];
+    let field = || {
+        PLAYER_IDS.into_iter().flat_map(|player| {
+            units_on_field_of(reference, player)
+                .into_iter()
+                .chain(reference.players[player].backrow.iter().flatten())
+        })
+    };
+    if side.recursion != next.players[seat].recursion
+        && [&side.hand, &side.graveyard, &side.library]
+            .into_iter()
+            .flatten()
+            .chain(field())
+            .any(|card| card.id != id && jackioh_engine::recursion_log::keeps_log(reference, card))
+    {
+        return true;
+    }
+    if reference.last_spell != next.last_spell
+        && side
+            .hand
+            .iter()
+            .chain(&side.graveyard)
+            .any(|card| card.id != id && subsystems::copies_text(card))
+    {
+        return true;
+    }
+    let reads = |state: &GameState, card: &CardInstance, zone: ConditionZone| {
+        (
+            condition_active(state, card, card.controller, zone),
+            preview_of(state, card, card.controller, zone),
+        )
+    };
+    let hand_moved = side.hand.iter().filter(|card| card.id != id).any(|card| {
+        find_instance(next, &card.id).is_none_or(|after| {
+            play_cost(reference, card) != play_cost(next, after)
+                || reads(reference, card, ConditionZone::Hand) != reads(next, after, ConditionZone::Hand)
+        })
+    });
+    hand_moved
+        || field().any(|card| {
+            find_instance(next, &card.id).is_none_or(|after| {
+                unit_view(reference, card) != unit_view(next, after)
+                    || reads(reference, card, ConditionZone::Field)
+                        != reads(next, after, ConditionZone::Field)
+            })
+        })
 }
 
 impl SimMemo {
@@ -1898,12 +2062,12 @@ fn tail_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
     held.push('H');
     sign_cards(&mut held, hand);
     parts.push(held);
-    // R5344001: holding a card that enters GIGA (four zones, two lanes wide, R3546000), the seat's zones
-    // decide where it fits.
+    // R5344001, R9762001: holding a card that enters GIGA or wide (R3546000, R5865215), the seat's zones decide
+    // where it fits.
     if state.players[seat]
         .hand
         .iter()
-        .any(|card| enters_giga(state, card))
+        .any(|card| entry_size(state, card, Row::Units) != Size::One)
     {
         parts.push(format!("g{}", side_zones(state, seat)));
     }
@@ -2243,6 +2407,7 @@ mod tests {
             unlucky: LeftOut(PROBED),
             subdued: LeftOut(PROBED),
             launches: LeftOut(PROBED),
+            hits_dealt: LeftOut(PROBED),
         );
         for (field, mark) in card.iter().chain(&side) {
             if let LeftOut(reason) = mark {

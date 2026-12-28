@@ -231,7 +231,7 @@ function cleaveBeat(event: HitEvent, ctx: Ctx): Beat[] {
           };
           cues.push(arc);
         }
-        cues.push(...hit(spec, event, to, D, t.L, MOTIF_TUNING.small));
+        cues.push(...hit(spec, event, to, D, t.L, MOTIF_TUNING.small, holder));
         if (event.type === "damageAbsorbed") cues.push(...shieldCues("full", to, D, t.L, ctx.env.intensity));
         cues.push(...shakeCues(spec.scale, FX_BEAT_TRAUMA, t.L));
         return cues;
@@ -256,7 +256,7 @@ function trampleBeat(event: HitEvent, ctx: Ctx): Beat[] {
       plan(D) {
         const t = timesOf(D);
         const cues: FxCue[] = flies(from, to) ? [motifShot(spec, "bolt", from, to, t.T, t.L - t.T)] : [];
-        cues.push(...hit(spec, event, to, D, t.L), ...shakeCues(spec.scale, FX_BEAT_TRAUMA, t.L));
+        cues.push(...hit(spec, event, to, D, t.L, MOTIF_TUNING.land, holder), ...shakeCues(spec.scale, FX_BEAT_TRAUMA, t.L));
         return cues;
       },
     },
@@ -324,7 +324,7 @@ function counterBeat(event: HitEvent, ctx: Ctx): Beat[] {
       replaces: true,
       plan(D) {
         const t = timesOf(D);
-        return [...hit(spec, event, to, D, t.L), ...shakeCues(spec.scale, FX_BEAT_TRAUMA, t.L)];
+        return [...hit(spec, event, to, D, t.L, MOTIF_TUNING.land, anchorOf(ctx.view, event.sourceId)), ...shakeCues(spec.scale, FX_BEAT_TRAUMA, t.L)];
       },
     },
   ];

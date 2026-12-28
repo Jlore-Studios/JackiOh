@@ -48,7 +48,9 @@ Every Part B issue follows it, and review holds each one to it.
    the powers, the short forms, the long descriptions, the Call to Chaos effects' names, the translations and the Chinese card
    tables) are turned into immutable sorted tables by `build.rs` from `data/*.json` and
    `crates/cards/chinese*.json`, so a call parses no JSON and the crate keeps no static of its own state or
-   cache.
+   cache. A reader's language other than those is an argument (R9596000): the host parses its file once with
+   `Language::parse`, keeps it and passes it to `face::apply_in` and `log::apply_in`; without it the answer is in
+   English.
 7. **Its numbers** are named constants in `src/config.rs` (rule 9) and join the `constants` export of
    `jackioh-wasm-core` under their own names, so no host restates them; that module's test holds its
    list to `config.rs`.
@@ -196,7 +198,8 @@ never state, so a hidden card cannot be named by it.
   tag chips (each in its tag's short form on a row of two or more, its whole word in `full`, R5375000), keyword words, state badges and their sentences, the tuning chips and tooltips, the glossary
   entries (none for a term whose `tip` is false), a Heroic Power's rolled power and a Quest's stage. The translations of those strings are
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
-  as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`.
+  as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`. Any other language's are its `Language`'s (`face/language.rs`,
+  R9596000), whose missing words read in English, a face's text or a sentence at a time.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
   #814 and #1017: `data/short-forms.json`, whose `names` say which card each shortened name links, R9650000), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
@@ -420,7 +423,7 @@ first, which one email lists. Only the server calls either today (a client reads
 
 The live lobby's host (`crates/server/src/battlegrounds/actor.rs`, R9256000, R9256001): `BgHost::step(event, now)
 -> outputs`. It holds no `BgState`: the server steps the lobby and feeds it `BgFacts` (round, phase, pace, each seat's
-alive, bot and ready, the longest fight's attacks) in `stepped`, and it decides when a phase ends, when the bots
+alive, bot and ready, the longest fight's steps) in `stepped`, and it decides when a phase ends, when the bots
 act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrace` and `bgBots`, and its numbers
 `BG_PLAYBACK_LEAD_MS`, `BG_PLAYBACK_ATTACK_MS`, `BG_BOT_INTERVAL_MS` and `BG_TAKEOVER_STRENGTH`; the phases'
 lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds

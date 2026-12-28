@@ -1,6 +1,6 @@
 // R631 (SPEC §10.11 "Music"): the music director follows the viewer's view, switches station at R204's
 // moment, opens on a sting. R822000: no themes. R1350, R1351: intros and their cuts; R2722002: a hidden
-// card's at its reveal. R3332002: where the intro will not play, its opening stings.
+// card's at its reveal. R3332002: where the intro will not play, its opening stings. R9799000: its cuts.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,6 +40,8 @@ type Rig = {
   intros: string[];
   stops: number;
   introPreloads: string[][];
+  /** R9799000: how many times a sting was cut. */
+  stingStops: number;
   /** R3332002: the stings asked for (an intro cut to its opening), in order. */
   stings: string[];
   /** Every intro, sting and request, in the order the director made them. */
@@ -64,6 +66,7 @@ function rig(options: { settings?: Partial<AudioSettings>; rotation?: number; mu
     intros: [],
     stops: 0,
     introPreloads: [],
+    stingStops: 0,
     stings: [],
     order: [],
     settings: { ...DEFAULT_AUDIO_SETTINGS, ...options.settings },
@@ -93,7 +96,9 @@ function rig(options: { settings?: Partial<AudioSettings>; rotation?: number; mu
       stopIntro: () => {
         r.stops += 1;
       },
-      stopSting: () => undefined,
+      stopSting: () => {
+        r.stingStops += 1;
+      },
       preloadIntros: (ids) => r.introPreloads.push([...ids]),
     },
     settings: () => r.settings,
@@ -673,6 +678,71 @@ describe("R3332002 a Legendary's or a Mythic's sting is its own intro", () => {
     r.director.onView(view);
     r.director.settle();
     expect(r.introPreloads).toEqual([["intro-core-097", "intro-core-052"]]);
+  });
+});
+
+describe("R9799000 what cuts a card's sting short", () => {
+  /** Both settings under which a card stings instead of opening its intro (R3332002). */
+  const STINGING = [{ dynamicMusic: false }, { music: 0 }] as const;
+
+  it("R9799000 the game's end cuts a sounding sting", () => {
+    for (const settings of STINGING) {
+      const where = JSON.stringify(settings);
+      const r = rig({ settings });
+      const view = midGame();
+      r.director.onView(view);
+      r.director.onEvent(played(ZEPHYRS), view);
+      expect(r.stings, where).toEqual(["intro-core-097"]);
+      const before = r.stingStops;
+      r.director.onView(midGame({ phase: "over", result: { winner: "p1", reason: "hero-death" } }));
+      r.director.settle();
+      expect(r.stingStops, where).toBeGreaterThan(before);
+      // Only dynamic music plays a result track; at zero it is asked for, silent.
+      expect(r.last().track, where).toBe("dynamicMusic" in settings ? "tavern-1" : "victory");
+    }
+  });
+
+  it("R9799000 a hotseat hand-over cuts a sounding sting, and the arriving seat's own plays sting", () => {
+    for (const settings of STINGING) {
+      const where = JSON.stringify(settings);
+      const r = rig({ settings });
+      const p1 = midGame();
+      r.director.onView(p1);
+      r.director.onEvent(played(SILLY_SILAS, "p1"), p1);
+      expect(r.stings, where).toEqual(["intro-core-052"]);
+      const before = r.stingStops;
+      const p2 = midGame({ viewer: "p2", active: "p2", you: emptySide("p2"), opponent: emptySide("p1") });
+      r.director.onView(p2);
+      expect(r.stingStops, where).toBeGreaterThan(before);
+      r.director.onEvent(summonedOf(SILLY_SILAS, `i-${SILLY_SILAS}`), p2);
+      expect(r.stings, where).toEqual(["intro-core-052", "intro-core-052"]);
+    }
+  });
+
+  it("R9799000 with dynamic music off, the board settling or a sound setting changing leaves the sting playing", () => {
+    const r = rig({ settings: { dynamicMusic: false } });
+    const view = midGame();
+    r.director.onView(view);
+    r.director.onEvent(played(ZEPHYRS), view);
+    expect(r.stings).toEqual(["intro-core-097"]);
+    const before = r.stingStops;
+    r.director.settle();
+    r.setSettings({ sfx: 0.3 });
+    r.director.onView(midGame({ active: "p2" }));
+    r.director.settle();
+    expect(r.stingStops).toBe(before);
+  });
+
+  it("R9799000 a submitted puzzle leaves the sting playing", () => {
+    const r = rig({ settings: { dynamicMusic: false } });
+    const view = midGame();
+    r.director.onView(view);
+    r.director.onEvent(played(ZEPHYRS), view);
+    expect(r.stings).toEqual(["intro-core-097"]);
+    const before = r.stingStops;
+    r.director.onView(midGame({ phase: "over", result: { winner: "draw", reason: "puzzle-submitted" } }));
+    r.director.settle();
+    expect(r.stingStops).toBe(before);
   });
 });
 

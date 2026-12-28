@@ -5,7 +5,7 @@
 export const LOCAL_BOT_STRENGTHS = [2, 3, 4] as const;
 
 /** How often the shop's clock is drawn again. */
-export const CLOCK_TICK_MS = 250;
+export const CLOCK_TICK_MS = 1_000;
 
 /** From this many seconds left the clock is drawn urgent. */
 export const CLOCK_URGENT_SECONDS = 10;
@@ -25,6 +25,9 @@ export const COMBAT_STILL_MS = 1100;
 
 /** How long the damage is held after Skip, before the fight counts as seen. */
 export const COMBAT_SEEN_MS = 3000;
+
+/** How long after the server refused a seen fight for its rate it is told again: the second the rate is counted over. */
+export const SEEN_AGAIN_MS = 1000;
 
 /** How often the local game plays a round of the bots on once the person is out. */
 export const WATCH_ROUND_MS = 2500;

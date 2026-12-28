@@ -9404,6 +9404,179 @@
       death: { voice: "sapi-rasp" },
       hurt: { effect: "rattle" },
     },
+    "battlegrounds-061": { // Surprise Audit
+      cast: { voice: "sapi-bureaucrat", effect: "gong" },
+    },
+    "battlegrounds-062": { // Insurance Fraud
+      cast: { voice: "hustler", effect: "crumble" },
+    },
+    "battlegrounds-063": { // Motion Sensor
+      cast: { voice: "robot", effect: "alarm" },
+    },
+    "battlegrounds-064": { // Frequent Buyer Card
+      cast: { voice: "sapi-diner", effect: "bell" },
+    },
+    "battlegrounds-065": { // Rain Check
+      cast: { voice: "sapi-heroine", effect: "ping" },
+    },
+    "vaingloriousplus-001": { // Ozo
+      play: { voice: "sapi-trickster", effect: "jetZoom" },
+      attack: { voice: "sapi-trickster" },
+      death: { voice: "sapi-trickster" },
+      activate: { effect: ["snapWind", "frostRelease"] },
+      hurt: { effect: "sharpCrack" },
+    },
+    "vaingloriousplus-002": { // Bo Knows Vainglorious
+      play: { voice: "announcer", effect: ["calmWind", "revealRelease", "sparkleTail"] },
+      attack: { voice: "announcer", effect: "ping" },
+      death: { voice: "announcer" },
+      hurt: { effect: "refusal" },
+    },
+    "vaingloriousplus-003": { // Skye
+      play: { voice: "sapi-heroine", effect: "jetZoom" },
+      attack: { voice: "sapi-heroine" },
+      death: { voice: "sapi-heroine" },
+      activate: { effect: "jetZoom" },
+      hurt: { effect: "metalClank" },
+    },
+    "vaingloriousplus-004": { // Roll Lock: River
+      cast: { voice: "diva", effect: ["wave", "summonRelease"] },
+    },
+    "vaingloriousplus-004-1": { // River Loser
+      play: { voice: "goof", effect: "wave" },
+      attack: { voice: "goof" },
+      death: { voice: "goof" },
+      hurt: { effect: "squelch" },
+    },
+    "vaingloriousplus-004-2": { // River Mobile Loser
+      play: { voice: "zoomer", effect: "coinClink" },
+      attack: { voice: "zoomer" },
+      death: { voice: "zoomer" },
+      hurt: { effect: "squelch" },
+    },
+    "vaingloriousplus-005": { // Mr. Vamos
+      play: { voice: "posh", effect: ["snapWind", "servoWhirr"] },
+      attack: { voice: "posh", effect: "bladeSwish" },
+      death: { voice: "posh" },
+      hurt: { effect: "refusal" },
+    },
+    "vaingloriousplus-006": { // Vamos Machine
+      cast: { voice: "robot", effect: ["snapWind", "bounceRelease", "ringTail"] },
+    },
+    "vaingloriousplus-007": { // Clove
+      play: { voice: "sapi-mystic", effect: ["calmWind", "sporePuff"] },
+      attack: { voice: "sapi-mystic" },
+      death: { voice: "sapi-mystic" },
+      hurt: { effect: "pop" },
+    },
+    "vaingloriousplus-008": { // Brim Stoner
+      play: { voice: "sapi-rasp", effect: ["fireWind", "sporePuff"] },
+      attack: { voice: "sapi-rasp", effect: "fireWhoosh" },
+      death: { voice: "sapi-rasp" },
+      hurt: { effect: "sizzle" },
+    },
+    "vaingloriousplus-009": { // DC Kitten
+      play: { voice: "sapi-cat", effect: "ping" },
+      attack: { voice: "sapi-cat" },
+      death: { voice: "sapi-cat" },
+      hurt: { effect: "catChirp" },
+    },
+    "vaingloriousplus-010": { // Fufuka
+      cast: { voice: "sapi-ghost", effect: ["calmWind", "healRelease", "sparkleTail"] },
+    },
+    "vaingloriousplus-011": { // Jafka
+      play: { voice: "whisper", effect: ["dreadWind", "poisonRelease", "hushTail"] },
+      attack: { voice: "whisper", effect: "bladeSwish" },
+      death: { voice: "whisper" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "vaingloriousplus-012": { // Midnight Tumulation
+      play: { voice: "whisper", effect: ["poisonWind", "crumble"] },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+      hurt: { effect: "sharpCrack" },
+    },
+    "vaingloriousplus-013": { // Soul Mirror
+      cast: { voice: "sapi-ghost", effect: ["twistWind", "morphRelease", "ringTail"] },
+    },
+    "vaingloriousplus-014": { // J-lease V-Vain EX-plorer
+      play: { voice: "sapi-hero", effect: ["gust", "revealRelease", "sparkleTail"] },
+      attack: { voice: "sapi-hero" },
+      death: { voice: "sapi-hero" },
+      hurt: { effect: "refusal" },
+    },
+    "vaingloriousplus-015": { // Jel Japo
+      play: { voice: "hustler", effect: "shuffleRelease" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+      hurt: { effect: "refusal" },
+    },
+    "vaingloriousplus-016": { // Wastes Titan
+      play: { voice: "brute", effect: ["rumble", "heavyStomp"] },
+      attack: { voice: "brute", effect: "heavySwing" },
+      death: { voice: "brute" },
+      hurt: { effect: "stoneThud" },
+      whenAttacks: { effect: "summonRelease" },
+    },
+    "vaingloriousplus-017": { // Itembin Oomen
+      play: { voice: "hustler", effect: "coinClink" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+      hurt: { effect: "refusal" },
+    },
+    "vaingloriousplus-018": { // Jufufu
+      play: { voice: "sapi-cat", effect: "bigCatPounce" },
+      attack: { voice: "sapi-cat" },
+      death: { voice: "sapi-cat" },
+      hurt: { effect: "catChirp" },
+    },
+    "vaingloriousplus-019": { // F2Per
+      play: { voice: "zoomer", effect: "slotSpin" },
+      attack: { voice: "zoomer" },
+      death: { voice: "zoomer", effect: "powerDown" },
+      hurt: { effect: "refusal" },
+    },
+    "vaingloriousplus-020": { // Counter Spell+
+      cast: { voice: "sapi-wizard", effect: ["snapWind", "counterRelease"] },
+    },
+    "vaingloriousplus-021": { // Go Big or Go Home
+      cast: { voice: "announcer", effect: ["slotSpin", "coinClink", "sparkleTail"] },
+    },
+    "vaingloriousplus-022": { // The Otherworld's Champions
+      cast: { voice: "storyteller", effect: ["surgeWind", "summonRelease", "hushTail"] },
+    },
+    "vaingloriousplus-022-1": { // Worldspine Wurm
+      play: { voice: "sapi-giant", effect: ["rumble", "heavyStomp"] },
+      attack: { voice: "sapi-giant", effect: "heavyStomp" },
+      death: { voice: "sapi-giant", effect: "crumble" },
+      hurt: { effect: "stoneThud" },
+    },
+    "vaingloriousplus-022-2": { // Green Wurm
+      play: { voice: "brute", effect: "rumble" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+      hurt: { effect: "squelch" },
+    },
+    "vaingloriousplus-022-3": { // Vigor
+      play: { voice: "brute-golem", effect: "heavyStomp" },
+      attack: { voice: "brute-golem", effect: "heavySwing" },
+      death: { voice: "brute-golem" },
+      hurt: { effect: "buffRelease" },
+    },
+    "vaingloriousplus-022-4": { // It That Betrays
+      play: { voice: "alien-void", effect: ["shadowWind", "dreadWind", "hushTail"] },
+      attack: { voice: "alien-void", effect: "shadowRelease" },
+      death: { voice: "alien-void", effect: "shadowTail" },
+      hurt: { effect: "rumble" },
+      whenAttacks: { effect: "stealRelease" },
+    },
+    "vaingloriousplus-t-smoke": { // Smoke
+      cast: { voice: "whisper", effect: "sporePuff" },
+      activate: { effect: "gust" },
+    },
+    "vaingloriousplus-t-false-vacuum": { // False Vacuum
+      cast: { voice: "sapi-synth-deep", effect: ["dreadWind", "shatterRelease", "hushTail"] },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

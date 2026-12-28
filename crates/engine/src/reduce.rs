@@ -118,8 +118,15 @@ fn attacker_of(state: &GameState, player: PlayerId, instance_id: &str) -> Option
         return carried;
     }
     // R1081000: and a Unit standing in a backrow zone.
-    standing_units_of(state, player)
+    let standing = standing_units_of(state, player)
         .into_iter()
+        .find(|card| card.id == instance_id)
+        .cloned();
+    if standing.is_some() {
+        return standing;
+    }
+    // R9663030: and a hand Unit that may attack from there.
+    crate::hand_attack::hand_attackers_of(state, player)
         .find(|card| card.id == instance_id)
         .cloned()
 }
@@ -1136,6 +1143,23 @@ pub(crate) fn each_legal_action(
             visit(ActionBody::SwitchPosition {
                 instance_id: unit.id.clone(),
             })?;
+        }
+    }
+
+    // R9663030: a hand Unit that may attack from there; it has no position to switch.
+    for unit in crate::hand_attack::hand_attackers_of(state, player) {
+        if random && !aims_of(&auras, unit).is_empty() {
+            visit(ActionBody::Attack {
+                attacker_id: unit.id.clone(),
+                target_id: crate::config::RANDOM_ATTACK_TARGET.to_string(),
+            })?;
+        } else if !random {
+            for aim in aims_of(&auras, unit) {
+                visit(ActionBody::Attack {
+                    attacker_id: unit.id.clone(),
+                    target_id: aim_id(aim),
+                })?;
+            }
         }
     }
 

@@ -40,19 +40,23 @@ function fieldEnd(view: PlayerView, instanceId: string): AimEnd | null {
   return zoneOf(view, "you", instanceId) ?? zoneOf(view, "opponent", instanceId);
 }
 
+/** Where a card stands in the viewer's hand, by its place (R9663030: a Unit there may attack). */
+function handEnd(view: PlayerView, instanceId: string): AimEnd | null {
+  const hand = view.you.hand;
+  if (!Array.isArray(hand)) return null;
+  const index = hand.findIndex((card) => card.instanceId === instanceId);
+  return index < 0 ? null : { at: "hand", player: view.viewer, index };
+}
+
 /** Gives the opponent a public source handle, or hides an unrepresentable source. */
 export function aimSource(view: PlayerView, interaction: Interaction): AimEnd | null {
   switch (interaction.stage) {
     case "idle":
       return null;
     case "attacking":
-      return fieldEnd(view, interaction.attackerId);
-    case "playing": {
-      const hand = view.you.hand;
-      if (!Array.isArray(hand)) return null;
-      const index = hand.findIndex((card) => card.instanceId === interaction.instanceId);
-      return index < 0 ? null : { at: "hand", player: view.viewer, index };
-    }
+      return fieldEnd(view, interaction.attackerId) ?? handEnd(view, interaction.attackerId);
+    case "playing":
+      return handEnd(view, interaction.instanceId);
     case "activating": {
       const onField = fieldEnd(view, interaction.instanceId);
       if (onField !== null) return onField;

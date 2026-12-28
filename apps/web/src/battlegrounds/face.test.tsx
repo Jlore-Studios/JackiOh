@@ -72,6 +72,13 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(face(PLAIN, { ...host, tribes: [...host.tribes] }).text.full).toBe("已装备通灵猫耳，钥匙大师。");
   });
 
+  it("R9254006 a Unit prints the Death a tavern spell gave it", async () => {
+    const hat = { will: "bg-scandalous-top-hat" };
+    expect(face(PLAIN, hat).text.full).toBe("Death: Add a Scandalous Top Hat to your hand.");
+    await setLocale("zh-CN");
+    expect(face(PLAIN, hat).text.full).toBe("亡语：将一张出格高礼帽置入你的手牌。");
+  });
+
   it("R9252001 a number the shop has raised is printed as it stands", () => {
     const words = (radiant: boolean, grown?: number): string =>
       face("bg-gatling-pea", { radiant, ...(grown === undefined ? {} : { grown: { damage: grown } }) }).text.full;

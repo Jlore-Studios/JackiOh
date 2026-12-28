@@ -25,6 +25,7 @@ use jackioh_run::{
     AssaultAction, AssaultContent, AssaultDay, AssaultFile, AssaultRecord, AssaultSetup, AssaultState,
     RunAction, RunContent, RunFile, RunSetup, RunState, RunUnlocks,
 };
+use jackioh_shared::face::{Language, Locale};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -68,6 +69,8 @@ thread_local! {
     /// WebAssembly runs one thread, so `thread_local!` avoids a `static mut`.
     static STATES: Kept<GameState> = const { RefCell::new(Vec::new()) };
     static CONTENTS: Kept<RunContent> = const { RefCell::new(Vec::new()) };
+    /// R9596000: the languages the page loaded, one of each tag.
+    static LANGUAGES: RefCell<Vec<Rc<Language>>> = const { RefCell::new(Vec::new()) };
 }
 
 fn cached<T>(list: &'static LocalKey<Kept<T>>, text: &str) -> Option<Rc<T>> {
@@ -896,13 +899,32 @@ pub fn validator(call: &str, input_json: &str) -> Result<String, String> {
     }
 }
 
+// A reader's language that is not compiled in (R9596000)
+
+/// Keeps a language's words (`crates/cards/languages/<tag>.json`) for every later `face` and `log` call in its
+/// locale, in place of any it kept for that locale.
+pub fn load_language(language_json: &str) -> Result<(), String> {
+    let language = Language::parse(language_json).map_err(|error| format!("load_language: {error}"))?;
+    LANGUAGES.with_borrow_mut(|kept| {
+        kept.retain(|one| one.locale != language.locale);
+        kept.push(Rc::new(language));
+    });
+    Ok(())
+}
+
+fn language_of(locale: Locale) -> Option<Rc<Language>> {
+    LANGUAGES.with_borrow(|kept| kept.iter().find(|one| one.locale == locale).cloned())
+}
+
 // What a card face prints
 
 /// One call of `jackioh_shared::face`: a `FaceCall` in, a `FaceAnswer` out. The catalog is the one `init`
-/// registered; the locale is an argument; the answer is final text as spans.
+/// registered; the locale is an argument, its words the compiled-in ones or those `load_language` kept; the
+/// answer is final text as spans.
 pub fn face(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::face::FaceCall = parse("face: the call", call_json)?;
-    to_json(&jackioh_shared::face::apply(&call))
+    let language = call.locale().and_then(language_of);
+    to_json(&jackioh_shared::face::apply_in(&call, language.as_deref()))
 }
 
 // The game log's lines
@@ -912,7 +934,8 @@ pub fn face(call_json: &str) -> Result<String, String> {
 /// its viewer read.
 pub fn log(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::log::LogCall = parse("log: the call", call_json)?;
-    to_json(&jackioh_shared::log::apply(&call))
+    let language = language_of(call.locale());
+    to_json(&jackioh_shared::log::apply_in(&call, language.as_deref()))
 }
 
 // The match host's machine (SPEC §9.2, §9.3, §9.5)
@@ -1156,6 +1179,19 @@ mod engine_body_tests {
         assert_eq!((a.len(), a == b), (b.len(), false));
         assert_eq!(state_of("test", &a).unwrap().seed, "cache-a");
         assert_eq!(state_of("test", &b).unwrap().seed, "cache-b");
+    }
+
+    /// docs/battlegrounds.md BG16: the content parsed once answers every call after it.
+    #[test]
+    fn battlegrounds_answers_the_named_call() {
+        jackioh_cards::register_all();
+        let content = to_json(&bg_call(BgCall::Content, &bg_content())).unwrap();
+        for _ in 0..2 {
+            assert_eq!(battlegrounds("\"content\"").unwrap(), content);
+        }
+        let constants: Value = serde_json::from_str(&battlegrounds("\"constants\"").unwrap()).unwrap();
+        assert_eq!(constants["answer"], "constants");
+        assert!(battlegrounds("\"nap\"").is_err());
     }
 
     /// SURFACE §11.3, R767000.
@@ -1864,6 +1900,25 @@ mod face_body_tests {
         assert_eq!(english["face"]["name"], "Pointmaster");
         assert_eq!(english["face"]["text"]["full"], "Rush, First Strike");
         assert_ne!(ask("zh-CN")["face"]["name"], "Pointmaster");
+    }
+
+    #[test]
+    fn r9596000_face_body_answers_in_a_language_once_it_is_loaded() {
+        jackioh_cards::register_all();
+        let name = || {
+            let call =
+                r#"{ "call": "card", "locale": "tr", "source": { "defId": "core-020", "radiant": false } }"#;
+            let answer: Value = serde_json::from_str(&face(call).unwrap()).unwrap();
+            answer["face"]["name"].as_str().unwrap().to_string()
+        };
+        assert_eq!(name(), "Pointmaster");
+        load_language(r#"{ "locale": "tr", "cards": { "core-020": { "name": "Puan" } } }"#).unwrap();
+        assert_eq!(name(), "Puan");
+        assert!(
+            load_language(r#"{ "locale": "tr", "crads": {} }"#)
+                .unwrap_err()
+                .starts_with("load_language: ")
+        );
     }
 
     #[test]

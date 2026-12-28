@@ -357,7 +357,8 @@ impl Bot<'_> {
                 .map(|rule| self.effects(&rule.effects, scene))
                 .sum()
         };
-        let Some(filter) = rules().find_map(|rule| rule.target.as_ref()) else {
+        let Some((filter, in_shop)) = rules().find_map(|rule| Some((rule.target.as_ref()?, rule.in_shop)))
+        else {
             return (run(scene), None);
         };
         let this = scene.this.map(|card| card.uid);
@@ -365,7 +366,9 @@ impl Bot<'_> {
             Some(targets) => targets.contains(&card.uid),
             None => Some(card.uid) != this && self.fits(card, filter),
         };
-        let scored = self.units().filter(|card| may(card)).map(|card| {
+        let shown = in_shop.then_some(&self.own.shop.units).into_iter().flatten();
+        let board = self.units().filter(|_| !in_shop);
+        let scored = board.chain(shown).filter(|card| may(card)).map(|card| {
             let target = Some(card);
             let worth = run(Scene { target, ..scene });
             // Among equals the one that will stay; a clumsy bot is as likely to miss it.
@@ -388,7 +391,9 @@ impl Bot<'_> {
                 } else {
                     0
                 };
-                kept + fight * self.units().count() as i32 / BG_LANES as i32
+                let passives: i32 = entry.passives.iter().map(|passive| self.passive(passive)).sum();
+                kept + passives * (self.rounds_left() - 1)
+                    + fight * self.units().count() as i32 / BG_LANES as i32
             }
         };
         worth + self.noise(&entry.id) / 2
@@ -466,6 +471,7 @@ impl Bot<'_> {
                 let near = if self.seat.streak + 1 >= *from { 1 } else { 2 };
                 (attack + health) * BG_BOT_STAT / near
             }
+            BgPassive::Again { on, times } => times * self.again(*on),
             BgPassive::Perk { perk } => self.perk(perk),
             BgPassive::StartDamage { n, from, later } => {
                 let n = if self.view.round < *from { n } else { later };
@@ -494,6 +500,40 @@ impl Bot<'_> {
             WarbandPerk::SummonAgain => typical(self.seat.tier) / 2,
             WarbandPerk::DeathAgain { times } => *times as i32 * self.seat.tier * BG_BOT_WORDS_WORTH,
         }
+    }
+
+    /// What its Units do for `on` in a round.
+    fn again(&self, on: BgTrigger) -> i32 {
+        let says = |unit: &BgUnit, start: &str| {
+            let lines = unit.text.lines().filter(|line| line.starts_with(start)).count();
+            lines as i32 * unit.tier * BG_BOT_WORDS_WORTH
+        };
+        let of = |card| {
+            let scene = Scene {
+                this: Some(card),
+                nested: BG_NESTED_MAX,
+                ..Scene::default()
+            };
+            let shop: i32 = self
+                .rules(card)
+                .iter()
+                .filter(|rule| rule.on == on)
+                .map(|rule| self.effects(&rule.effects, scene))
+                .sum();
+            let fight = self.unit(card).map_or(0, |unit| match on {
+                BgTrigger::Combat => says(unit, "Start of combat:"),
+                BgTrigger::Death => says(unit, "Death:"),
+                _ => 0,
+            });
+            // A Cry happens once, not each round.
+            fight
+                + if on == BgTrigger::Cry {
+                    shop / BG_BOT_STAY
+                } else {
+                    shop
+                }
+        };
+        self.units().map(of).sum()
     }
 
     // ---- Rules and effects ----
@@ -566,6 +606,7 @@ impl Bot<'_> {
                 };
                 let once = self.effects(&rule.effects, scene);
                 let times = often * rounds / rule.every.unwrap_or(1).max(1);
+                let times = rule.most.map_or(times, |most| times.min(10 * most));
                 let times = match rule.once {
                     Some(BgOnce::Game) => times.min(10),
                     Some(BgOnce::Shop) => times.min(10 * rounds),
@@ -679,7 +720,11 @@ impl Bot<'_> {
             BgEffect::LoseHealth { n } => -n * BG_BOT_HEALTH,
             BgEffect::HalveHealth => -self.seat.health / 2 * BG_BOT_HEALTH,
             BgEffect::TierUp { n } => n * typical(tier),
-            BgEffect::Find { pick, times } => times * self.pick_worth(pick),
+            BgEffect::Find {
+                pick,
+                times,
+                like_target,
+            } => times * (self.pick_worth(pick) + i32::from(*like_target) * BG_BOT_KIN_WORTH),
             BgEffect::Add { card, n } => {
                 let stats = |unit: &BgUnit| (unit.attack + unit.health) * BG_BOT_STAT;
                 n * (BG_BOT_GOLD + self.content.units.get(card).map_or(0, stats) / 2)
@@ -763,6 +808,23 @@ impl Bot<'_> {
             BgEffect::Letter { word, effects } => self.effects(effects, scene) / word.len().max(1) as i32 / 2,
             BgEffect::Later { effects, .. } => self.effects(effects, scene) * 2 / 3,
             BgEffect::CloseShop { rounds } => -rounds * (BG_UNIT_PRICE * 2) * BG_BOT_GOLD,
+            // One each time it dies; a second on the same Unit brings nothing more.
+            BgEffect::Will { to, .. } => {
+                let has = self.named(to, scene).is_some_and(|card| card.will.is_some());
+                i32::from(!has) * self.touched(to, scene) * BG_BOT_GOLD
+            }
+            // Worth most for a Unit it wants and cannot pay for now.
+            BgEffect::Keep { less } => {
+                let waits = scene.target.filter(|card| card.gold > self.own.gold);
+                let missed = waits.map_or(0, |card| (self.unit_gain(card) - card.gold * BG_BOT_GOLD).max(0));
+                less * BG_BOT_GOLD + missed / 2
+            }
+            // A Spell in one fight, as a Trap is: more than its price only where the fight could go either way.
+            BgEffect::Opening { card, .. } => {
+                let price = self.content.spells.values().find(|spell| spell.def == *card);
+                let worth = price.map_or(0, |spell| spell.price * BG_BOT_GOLD) + BG_BOT_TRAP;
+                BG_BOT_STAY * if self.is_close() { worth } else { worth / 3 }
+            }
             BgEffect::Vanilla { to } => match self.named(to, scene) {
                 Some(card) => {
                     let bare = BgCardView {

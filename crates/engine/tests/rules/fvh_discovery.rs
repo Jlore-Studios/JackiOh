@@ -9,6 +9,8 @@ use jackioh_engine::prelude::*;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
+use crate::rules::fixtures::harness::run_effect;
+
 /// The script-less (0) Spell in every library, so no turn ends itself or fatigues.
 const FILLER: &str = "fvhd-filler-0";
 /// A sturdy vanilla field Unit.
@@ -874,6 +876,41 @@ mod r5239008_past_options {
     fn r5239008_offers_that_many_past_version_options() {
         let read_back = reads("r5239008-past", DISCOVER_PAST);
         assert_eq!(past_reads(&read_back), PAST_COUNT as usize, "{read_back:?}");
+    }
+
+    /// R9722000: every place alike, so the mark never tells which place is the past one.
+    #[test]
+    fn r9722000_a_past_mixed_offer_marks_every_place_alike() {
+        let marks = |radiant: Value| {
+            install(cards());
+            register_past_defs(past_defs());
+            let mut s = board("r9722000-past", json!({}), json!({}));
+            run_effect(
+                s.state_mut(),
+                effects::discover_from_catalog(json_as(json!({
+                    "step": PICKED_STEP,
+                    "query": { "defId": [ALPHA, BETA, GAMMA] },
+                    "pastOptions": PAST_COUNT,
+                    "radiant": radiant,
+                }))),
+                P1,
+            );
+            let pending = must(s.state().pending.as_ref(), "the Discover's prompt");
+            let keys: Vec<String> = pending.options.iter().map(|option| option.key.clone()).collect();
+            (
+                keys,
+                pending
+                    .options
+                    .iter()
+                    .map(|option| option.radiant)
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let (normal_keys, normal) = marks(json!(false));
+        let (radiant_keys, radiant) = marks(json!(true));
+        assert_eq!(normal, vec![None; DISCOVER_OPTIONS as usize]);
+        assert_eq!(radiant, vec![Some(true); DISCOVER_OPTIONS as usize]);
+        assert_eq!(radiant_keys, normal_keys);
     }
 
     #[test]

@@ -41,11 +41,12 @@ fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     }
 }
 
-fn discover(ctx: &EffectContext<'_>, offer: Offer, picks: &[String]) -> Effect {
+fn discover(ctx: &EffectContext<'_>, radiant: bool, offer: Offer, picks: &[String]) -> Effect {
     let mut args = json!({
         "step": PICKED,
         "query": felinor_units(offer.max_cost.map(|max| param_or(ctx, "costLimit", max))),
         "prompt": offer.prompt,
+        "radiant": radiant,
         "data": {},
     });
     args["data"][PICKS_KEY] = json!(picks);
@@ -54,7 +55,7 @@ fn discover(ctx: &EffectContext<'_>, offer: Offer, picks: &[String]) -> Effect {
 
 fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
     Script {
-        cry: Some(hook(move |ctx| vec![discover(ctx, offer, &[])])),
+        cry: Some(hook(move |ctx| vec![discover(ctx, radiant, offer, &[])])),
         resume: IndexMap::from([(
             PICKED,
             hook(move |ctx| {
@@ -66,7 +67,7 @@ fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
                 let mut picks = picks_so_far(ctx);
                 picks.push(picked);
                 if picks.len() < PICKS {
-                    return vec![discover(ctx, offer, &picks)];
+                    return vec![discover(ctx, radiant, offer, &picks)];
                 }
                 // R9157001: fused together with this one, while it still stands on the field (R77).
                 let Some(self_) = ctx.self_.as_ref() else {
@@ -125,8 +126,8 @@ mod tests {
     const FUSER: &str = "classicplus-030";
     /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside (Meditative's, §8.8).
     /// Training Grounds' snapshots #44 and #51 are listed, though a Discover never offers them beside
-    /// their Core card (R2204001). Vainglorious' three join since it shipped (R8144000).
-    const FELINOR_UNITS: [&str; 39] = [
+    /// their Core card (R2204001). Vainglorious' three join since it shipped (R8144000), Vainglorious+'s two since it did (R9663000).
+    const FELINOR_UNITS: [&str; 41] = [
         "core-012",
         "core-043",
         "core-086",
@@ -166,6 +167,8 @@ mod tests {
         "vainglorious-033",
         "vainglorious-052",
         "vainglorious-083",
+        "vaingloriousplus-009",
+        "vaingloriousplus-018",
     ];
     /// The six of `FELINOR_UNITS` that cost (4), which the faces' cost limits leave out.
     const COSTING_4: [&str; 6] = [

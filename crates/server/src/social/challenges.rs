@@ -8,7 +8,8 @@
 //! - `POST /api/challenges/:id/decline` (its friend) and `DELETE /api/challenges/:id` (its challenger)
 //!   close it and free its room (`actor::rooms::release_room`).
 //! - A challenge lapses `CHALLENGE_TTL_MS` after it was made, its room with it; the sweeper
-//!   (`CHALLENGE_SWEEP_INTERVAL_SECONDS`) then deletes its row.
+//!   (`CHALLENGE_SWEEP_INTERVAL_SECONDS`) then deletes its row, telling the two accounts of each open
+//!   row it deleted (R9756000).
 //! - R3214000: each change, a lapse among them, is pushed to both accounts' `/ws/social` sockets.
 //! - R9208000: a bot token's challenge ends once its token can no longer play a person: it is left out of
 //!   its friend's list, and its friend's join closes it ([`admit_join`]).
@@ -367,11 +368,27 @@ pub async fn admit_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiEr
     Err(room_not_open())
 }
 
+/// R9756000: the sweep tells the two accounts of every open challenge it deleted, so a restart costs only
+/// the wait for the next sweep. Rows already declined, canceled, accepted or expired stay silent.
 pub async fn sweep(app: &App) -> Result<i64, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let purged = tx.challenges_purge(now_ms()).await?;
     tx.commit().await?;
-    Ok(purged)
+    let mut told: Vec<String> = Vec::new();
+    for row in &purged {
+        if row.state == ChallengeState::Open {
+            for id in [&row.from_profile, &row.to_profile] {
+                if !told.contains(id) {
+                    told.push(id.clone());
+                }
+            }
+        }
+    }
+    if !told.is_empty() {
+        let ids: Vec<&str> = told.iter().map(String::as_str).collect();
+        push_social(app, &ids);
+    }
+    Ok(purged.len() as i64)
 }
 
 /// The challenge sweeper: once now, then every `CHALLENGE_SWEEP_INTERVAL_SECONDS`; spawned by `app.rs`.

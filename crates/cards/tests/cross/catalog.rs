@@ -3948,6 +3948,72 @@ const BATTLEGROUNDS: &[SpecRow] = &[
     row("41", "Apex Committee", c(5), T::Unit, &[], R::Epic, st(5, 6), st(10, 12)),
     row("42", "Salvage Tug", c(3), T::Unit, &[], R::Rare, st(2, 3), st(4, 6)),
     row("43", "Keel Layer", c(5), T::Unit, &[], R::Epic, st(4, 6), st(8, 12)),
+    row("44", "Explosive Trap", c(1), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("45", "Prepare For Liftoff", c(1), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("46", "Plagiarized: Overflow Error", c(1), T::Trap, &[G::Plagiarized], R::Rare, NO_STATS, NO_STATS),
+    row("47", "Groom Shroom", c(3), T::Trap, &[G::Felinor], R::Epic, NO_STATS, NO_STATS),
+    row("48", "Sheepish", c(1), T::Trap, &[], R::Epic, NO_STATS, NO_STATS),
+    row("49", "Final Gambit", c(2), T::Trap, &[], R::Epic, NO_STATS, NO_STATS),
+    row("50", "Aerelret", c(4), T::Trap, &[], R::Epic, NO_STATS, NO_STATS),
+    row("51", "Shadowstep", c(1), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("52", "Unlicensed Experimentation", c(3), T::Trap, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("53", "Doom Shroom", c(4), T::Trap, &[], R::Epic, NO_STATS, NO_STATS),
+    row("54", "My Pawn", c(1), T::Trap, &[], R::Mythic, NO_STATS, NO_STATS),
+    row("55", "Tesla", c(2), T::FieldTrap, &[], R::Epic, NO_STATS, NO_STATS),
+    row(
+        "56",
+        "Plagiarized: Compute Cluster",
+        c(1),
+        T::FieldSpell,
+        &[G::Plagiarized],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("57", "Corpse Recycler", c(3), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("58", "Siphon Squad", c(3), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
+    row("59", "Freeze Ray", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("60", "Hit Job", c(3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("61", "Surprise Audit", c(4), T::Trap, &[], R::Rare, NO_STATS, NO_STATS),
+    row("62", "Insurance Fraud", c(3), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("63", "Motion Sensor", c(2), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
+    row("64", "Frequent Buyer Card", c(2), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
+    row("65", "Rain Check", c(1), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+];
+
+/// §8.19, `JackiOh_VaingloriousPlus_Cards.md` (R9663000).
+#[rustfmt::skip]
+const VAINGLORIOUS_PLUS: &[SpecRow] = &[
+    row("1", "Ozo", c(5), T::Unit, &[], R::Legendary, st(2, 12), st(4, 24)),
+    row("2", "Bo Knows Vainglorious", c(3), T::Unit, &[G::Human, G::Acclaimed], R::Mythic, st(7, 7), st(14, 14)),
+    row("3", "Skye", c(2), T::Unit, &[G::Human], R::Rare, st(7, 2), st(14, 4)),
+    row("4", "Roll Lock: River", c(4), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("4.1", "River Loser", c(2), T::Unit, &[G::Token], R::Token, st(3, 3), st(6, 6)),
+    row("4.2", "River Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("5", "Mr. Vamos", c(4), T::Unit, &[G::Human], R::Legendary, st(7, 4), st(14, 8)),
+    row("6", "Vamos Machine", c(2), T::Trap, &[], R::Epic, NO_STATS, NO_STATS),
+    row("7", "Clove", c(3), T::Unit, &[G::Human], R::Epic, st(6, 7), st(12, 14)),
+    row("8", "Brim Stoner", c(5), T::Unit, &[G::Human], R::Epic, st(5, 12), st(10, 24)),
+    row("9", "DC Kitten", c(0), T::Unit, &[G::Felinor], R::Common, st(0, 2), st(0, 4)),
+    row("10", "Fufuka", emb(3, 5), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("11", "Jafka", c(5), T::Unit, &[G::Human, G::Heroic], R::Legendary, st(2, 16), st(4, 16)),
+    row("12", "Midnight Tumulation", c(2), T::Unit, &[G::Human, G::Disciple], R::Epic, st(3, 2), st(6, 4)),
+    row("13", "Soul Mirror", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("14", "J-lease V-Vain EX-plorer", c(2), T::Unit, &[G::Human], R::Legendary, st(5, 5), st(10, 10)),
+    row("15", "Jel Japo", c(1), T::Unit, &[G::Human], R::Rare, st(2, 5), st(4, 10)),
+    row("16", "Wastes Titan", c(2), T::Unit, &[], R::Legendary, st(6, 6), st(12, 12)),
+    row("17", "Itembin Oomen", c(1), T::Unit, &[G::Human], R::Common, st(1, 2), st(2, 4)),
+    row("18", "Jufufu", c(2), T::Unit, &[G::Felinor], R::Common, st(4, 3), st(8, 6)),
+    row("19", "F2Per", c(1), T::Unit, &[G::Human], R::Common, st(1, 1), st(2, 2)),
+    row("20", "Counter Spell+", c(3), T::Trap, &[], R::Common, NO_STATS, NO_STATS),
+    row("21", "Go Big or Go Home", c(1), T::Spell, &[], R::Mythic, NO_STATS, NO_STATS),
+    row("22", "The Otherworld's Champions", c(5), T::Spell, &[G::Otherworldly], R::Legendary, NO_STATS, NO_STATS),
+    row("22.1", "Worldspine Wurm", c(6), T::Unit, &[G::OtherOrigins, G::Token], R::Token, st(15, 15), st(30, 30)),
+    row("22.2", "Green Wurm", c(3), T::Unit, &[G::Token], R::Token, st(5, 5), st(10, 10)),
+    row("22.3", "Vigor", c(6), T::Unit, &[G::OtherOrigins, G::Token], R::Token, st(6, 6), st(12, 12)),
+    row("22.4", "It That Betrays", c(8), T::Unit, &[G::OtherOrigins, G::Token], R::Token, st(11, 11), st(22, 22)),
+    row("T-smoke", "Smoke", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("T-false-vacuum", "False Vacuum", c(5), T::Spell, &[G::Terminus, G::Token], R::Token, NO_STATS, NO_STATS),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
@@ -3965,6 +4031,7 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Vainglorious, VAINGLORIOUS),
     (SetName::PuzzleBox, PUZZLE_BOX),
     (SetName::Battlegrounds, BATTLEGROUNDS),
+    (SetName::VaingloriousPlus, VAINGLORIOUS_PLUS),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
@@ -4472,6 +4539,17 @@ mod r5865100_every_vainglorious_entry_equals_its_fixture_row {
     }
 }
 
+mod r9663000_every_vainglorious_plus_entry_equals_its_fixture_row {
+    use super::*;
+
+    #[test]
+    fn r9663000_every_vainglorious_plus_entry_equals_its_fixture_row_and_the_release_ships_them() {
+        assert_eq!(fixture_report(SetName::VaingloriousPlus), "");
+        assert!(set_ships(SetName::VaingloriousPlus));
+        assert_eq!(VAINGLORIOUS_PLUS.len(), set_size("Vainglorious+"));
+    }
+}
+
 mod r1420_every_meditative_entry_equals_its_fixture_row_while_the_set_is_built {
     use super::*;
 
@@ -4939,7 +5017,7 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
         }
         assert_eq!(printed, expected);
         // §7 prints a designer rarity on tokens of Meditative (keyed apart: their indices repeat Classic+ ones),
-        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++, VG (R5865100): every printed rarity is a token's.
+        // S (R1857000), TG #39.1 (R2194000), S+ (R3535000), FvH (R5235000), S++, VG (R5865100), VG+ (R9663000): every printed rarity is a token's.
         assert!(entries().into_iter().filter(|entry| entry.printed_rarity.is_some()).all(
             |entry| entry.token
                 && (entry.set == SetName::ClassicPlus
@@ -4950,7 +5028,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
                     || entry.set == SetName::StinkyscapePlus
                     || entry.set == SetName::FelinorsVsHumans
                     || entry.set == SetName::StinkyscapePlusPlus
-                    || entry.set == SetName::Vainglorious)
+                    || entry.set == SetName::Vainglorious
+                    || entry.set == SetName::VaingloriousPlus)
         ));
     }
 
@@ -5178,10 +5257,10 @@ mod sections_one_and_seven_token_totals_match_the_census {
     #[test]
     fn section_1_gives_each_sets_card_count_and_the_token_total_of_the_census() {
         let first = OVERVIEW_NOTE.lines().nth(2).expect("§1 has a first paragraph");
-        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the eleven sets\"");
+        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the twelve sets\"");
         let (total, after) = after
-            .split_once(" cards of the eleven sets (")
-            .expect("§1 says \"N cards of the eleven sets (\"");
+            .split_once(" cards of the twelve sets (")
+            .expect("§1 says \"N cards of the twelve sets (\"");
         let (list, after) = after.split_once(')').expect("§1's set list closes");
         let named: Vec<(usize, &str)> = list
             .split(", ")
@@ -5609,6 +5688,8 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                 ]),
                 // VG's #179 Miho Main, as the complete list prints it (R7758000).
                 landed(&["vainglorious-179"]),
+                // VG+ #2 Bo Knows Vainglorious (R9663000).
+                landed(&["vaingloriousplus-002"]),
             ]
             .concat()
         );
@@ -5666,6 +5747,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                 landed(&["stinkyscapeplusplus-039"]),
                 // VG's #96.2 Heir of the Last Light, a Terminus token (R7758000).
                 landed(&["vainglorious-096-2"]),
+                // VG+'s False Vacuum, a Terminus token (R9663000).
+                landed(&["vaingloriousplus-t-false-vacuum"]),
             ]
             .concat()
         );
@@ -5693,7 +5776,9 @@ mod the_tags_issue_1837_moves_r1837000 {
                 landed(&["felinorsvshumans-057", "felinorsvshumans-072"]),
                 landed(&["stinkyscape-010", "stinkyscape-011", "stinkyscape-012"]),
                 // R5865100: VG #78 and #81.
-                landed(&["vainglorious-078", "vainglorious-081"])
+                landed(&["vainglorious-078", "vainglorious-081"]),
+                // R9663000: VG+ #22.
+                landed(&["vaingloriousplus-022"])
             ]
             .concat()
         );
@@ -5736,7 +5821,9 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "vainglorious-081-5",
                     // R9652008.
                     "vainglorious-097-2",
-                ])
+                ]),
+                // R9663000: VG+ #22's three.
+                landed(&["vaingloriousplus-022-1", "vaingloriousplus-022-3", "vaingloriousplus-022-4"])
             ]
             .concat()
         );

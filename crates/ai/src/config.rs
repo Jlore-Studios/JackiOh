@@ -49,11 +49,10 @@ pub const AI_SKILL_MIN: f64 = 0.0;
 pub const AI_SKILL_MAX: f64 = 1.0;
 
 /// R2214000: the softmax temperature, in `evaluate`'s points (GREEDY_EVAL), over a skill miss's one-ply
-/// scores (`skill::skill_miss_action`): a move 4 points below the best is drawn e⁻¹ times as often. 4 is
-/// the highest of #2214's plan that ends a turn with a card it can play under half as often as the random
-/// policy. 3.0's screen (R7673000): skill screen at 0.5 on improve-dev, 400 games, 202-198, edge
-/// +0.010 (-0.071 to +0.091), 68 decided (35–33), 192 diverged vs control eafea15c8 with #7673's
-/// tooling: reverted.
+/// scores: a move 4 points below the best is drawn e⁻¹ times as often. Its note says why 4. 3.0's skill
+/// screens at 0.5 on improve-dev (R7673000), 400 games each, both reverted: 202-198, edge +0.010 (-0.071
+/// to +0.091), 68 decided (35–33), 192 diverged vs control eafea15c8; after the mana-5 repricing (#9772),
+/// 210-189-1, edge +0.053 (-0.027 to +0.132), 67 decided (38–28), 192 diverged vs control a7aa5fb5f.
 pub const AI_SKILL_MISS_TEMPERATURE: f64 = 4.0;
 
 /// The practice AI's budget (SPEC §9.9), the same at every difficulty (R180). R2575000 (#2575): 1200 nodes
@@ -573,6 +572,8 @@ const CLEARED_2026_11_29: &str = "Hard plays it: no Hard flag in pass 1 of sweep
 /// Absent from `SHADOW_WATCH`: Hard played it in pass 1 of `training/history/sweep-2026-12-08.md`, unflagged.
 const CLEARED_2026_12_08: &str = "Hard plays it: no Hard flag in pass 1 of sweep-2026-12-08.md";
 
+const BATTLEGROUNDS_CARD: &str = "a Battlegrounds card: the AI plays no game that holds one (R9249052)";
+
 /// #6880: the reason each `TURN_SCORER_WAIVED` card is not listed.
 const NO_RANKING: &str = "its Start of turn resolves without ranking every shipped card";
 
@@ -597,6 +598,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-024", NO_RANKING),
     ("battlegrounds-035", NO_RANKING),
     ("battlegrounds-037", NO_RANKING),
+    ("battlegrounds-058", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -683,6 +685,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-150", NO_RANKING),
     ("vainglorious-197", NO_RANKING),
 ];
+
+const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), after the last sweep (sweep-2026-12-26.md), so no sweep has dealt it yet";
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
@@ -1254,6 +1258,12 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-216",
         "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
     ),
+    ("vaingloriousplus-001", UNJUDGED_VGP),
+    ("vaingloriousplus-003", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-t-smoke",
+        "token placed onto the backrow only (VG+ #7, #8), never played from a hand",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1261,10 +1271,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
-    (
-        "battlegrounds-029",
-        "a Battlegrounds card: the AI plays no game that holds one (R9249052)",
-    ),
+    ("battlegrounds-029", BATTLEGROUNDS_CARD),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (
@@ -1740,8 +1747,8 @@ pub struct EvalWeights {
     /// its worth. Brittle n crumbles at the same stage, so the smaller of this share and its Brittle share
     /// (`brittle_discount`) counts.
     pub unit_doomed: f64,
-    /// R3822000: the share of what the hero's coming Burn and Toxic ticks (`evaluate::coming_hero_ticks`)
-    /// cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
+    /// R3822000, R9738000: the share of what the hero's coming Burn and Toxic ticks and the fatigue of its
+    /// coming draws past its deck (`evaluate::coming_hero_ticks`) cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
     /// also counts at `enemy_health`.
     pub hero_affliction: f64,
     /// An unseen hand card is valued as if it cost this (a seen one too with `seen_hand_read` off).
@@ -1939,8 +1946,9 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-151", HELD_EFFECT_ONE_ROLL),
     (
         "stinkyscapeplus-080",
-        "it exiles its caster's own deck and the search counts the fatigue after at nothing, so its price made \
-         Hard cast it over a winning board (R9127000's scenes); priced once held",
+        "it exiles its caster's own deck, and when it was measured the search counted the fatigue after at \
+         nothing, so its price made Hard cast it over a winning board (R9127000's scenes); that fatigue counts \
+         since R9738000, and listing it needs its own measurement; priced once held",
     ),
     (
         "stinkyscapeplus-t-tears-of-the-kwzki-tree",
@@ -2353,7 +2361,8 @@ pub const AI_FRAGILE_KEPT_HEALTH: i32 = 1;
 
 /// R3822000: the ticks over which the evaluation reads Burn and Toxic (`evaluate::afflicted`,
 /// `evaluate::coming_hero_ticks`): Toxic, which never fades, over its controller's next four turn starts;
-/// a Burn, which hits once at the end of the turn and is gone (R4154000), on the first alone.
+/// a Burn, which hits once at the end of the turn and is gone (R4154000), on the first alone. A hero's
+/// fatigue (R9738000) is read over the same turn starts' draws.
 pub const AI_AFFLICTION_TICKS: i32 = 4;
 const _: () = assert!(AI_AFFLICTION_TICKS >= 1);
 const _: () = assert!(AI_EVAL.unit_affliction >= 0.0 && AI_EVAL.unit_affliction <= 1.0);
@@ -2592,6 +2601,9 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
     ("vainglorious-218", DISCOUNT_OFF_PLAY),
+    // Its reveal's copy; its cash-out's prize.
+    ("vaingloriousplus-020", DISCOUNT_OFF_PLAY),
+    ("vaingloriousplus-021", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -2626,6 +2638,8 @@ const VG_K_CLEAR: &str = "a sure clear, its board scored one step in: vg_k.rs's 
 /// every deck that holds the card.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such Spell is listed or here.
 pub const CLEAR_WAIVED: &[(&str, &str)] = &[
+    ("battlegrounds-059", BATTLEGROUNDS_CARD),
+    ("battlegrounds-060", BATTLEGROUNDS_CARD),
     ("classic-008", CLEAR_NO_REMOVAL),
     ("classic-011", CLEAR_NO_REMOVAL),
     ("classic-018", CLEAR_UNLISTED),
@@ -2782,6 +2796,7 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-168",
         "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
+    ("vaingloriousplus-002", UNJUDGED_VGP),
 ];
 
 /// #7155: an answer that plays out no turn.
@@ -2792,6 +2807,10 @@ const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and p
 /// The AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
 pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
+    ("battlegrounds-044", ANSWER_IN_STEP),
+    ("battlegrounds-048", ANSWER_IN_STEP),
+    ("battlegrounds-050", ANSWER_IN_STEP),
+    ("battlegrounds-063", ANSWER_IN_STEP),
     ("classicplus-001", ANSWER_IN_STEP),
     ("classicplus-002", ANSWER_IN_STEP),
     ("felinorsvshumans-124", ANSWER_IN_STEP),
@@ -2817,8 +2836,8 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
 /// whole deck, the hand cap burning the rest, and Stinkyscape+ #79 A Glimpse into the Endless Sea, which
-/// exiles its deck and every permanent for a countdown to a win. The search prices either far above its
-/// cost (a fatigue draw counts nothing, `AI_EVAL.fatigue_draw`; a countdown to a win, a share of the win,
+/// exiles its deck and every permanent for a countdown to a win. The search priced either far above its
+/// cost (a fatigue draw counted nothing until R9738000; a countdown to a win counts a share of the win,
 /// R3696000), so one is a candidate only while the seat's times are dire or it has no other play
 /// (`candidates::hold_last_resorts`).
 /// Test-pinned: Spells; every card of its shape is listed or waived (#7209).
@@ -2830,8 +2849,8 @@ pub const AI_LAST_RESORT: &[&str] = &["classic-037", "stinkyscapeplus-079"];
 pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
     (
         "classic-028",
-        "listing candidate: its Cry empties the deck, and the search counts the fatigue after at nothing \
-         (AI_EVAL.fatigue_draw), but it is played for an Aura that gives the cards in its graveyard \
+        "listing candidate: its Cry empties the deck, and the search counts only the next few turns' fatigue \
+         after (R9738000), but it is played for an Aura that gives the cards in its graveyard \
          Flashback and more mana each turn, so whether to hold it is a ruling of its own",
     ),
     (
@@ -2852,28 +2871,28 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
     (
         "stinkyscape-004-1",
         "a token of S #4 Olivian Expanse's Terminus Discover whose Radiant face exiles both hands and both \
-         decks alike: the fatigue after, which the search counts at nothing (AI_EVAL.fatigue_draw), falls on \
+         decks alike: the fatigue after, which the search counts for the next few turns (R9738000), falls on \
          both seats, and it starts no countdown to a win (R3696000), so R4783040's one-sided mispricing does \
          not reach it",
     ),
     (
         "stinkyscapeplus-080",
-        "listing candidate: it exiles its caster's hand, deck, graveyard and board, and the search counts the \
-         fatigue after at nothing (AI_EVAL.fatigue_draw), but it starts no countdown to a win (R3696000): it \
+        "listing candidate: it exiles its caster's hand, deck, graveyard and board, and the search counts only \
+         the next few turns' fatigue after (R9738000), but it starts no countdown to a win (R3696000): it \
          is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
          ruling of its own",
     ),
     (
         "vainglorious-054",
-        "listing candidate: only its Mighty play discards the deck, and the search counts the fatigue after at \
-         nothing (AI_EVAL.fatigue_draw), but it is played for all four Heroic options at once, a play \
+        "listing candidate: only its Mighty play discards the deck, and the search counts only the next few \
+         turns' fatigue after (R9738000), but it is played for all four Heroic options at once, a play \
          `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it is a ruling \
          of its own",
     ),
     (
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
-         the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
+         only the next few turns' fatigue after (R9738000), but it is played for the Heroic option it summons or \
          adds, a play `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it \
          is a ruling of its own",
     ),
@@ -3432,8 +3451,8 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
 /// R5223002, R5678002). R8144000: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
-/// lifted it (#8000, R8000000), so no set is gated.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[];
+/// lifted it (#8000, R8000000). R9663000: Vainglorious+ ships gated until its own.
+pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::VaingloriousPlus];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's

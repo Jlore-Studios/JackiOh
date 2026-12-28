@@ -472,7 +472,7 @@ attribution is required when they play in the game.
 | `intro-vainglorious-096-2` | `apps/web/public/audio/music/intro-vainglorious-096-2.m4a` | Intro of Vainglorious #96.2 Heir of the Last Light (token printed Mythic): church organ, choir pad, tubular bells, F phrygian, 4/4 at 114 | 10.8 s |
 | `intro-vainglorious-097` | `apps/web/public/audio/music/intro-vainglorious-097.m4a` | Intro of Vainglorious #97 Apex Predator Dario (Legendary): bassoon, trombone, contrabass, F minor, 4/4 at 108 | 7.9 s |
 | `intro-vainglorious-097-1` | `apps/web/public/audio/music/intro-vainglorious-097-1.m4a` | Intro of Vainglorious #97.1 MOUSE (token printed Legendary): muted trumpet, pizzicato, electric bass, D minor, 4/4 at 124 | 7.0 s |
-| `intro-vainglorious-097-2` | `apps/web/public/audio/music/intro-vainglorious-097-2.m4a` | Intro of Vainglorious #97.2 Mimicked Deathstalker (token printed Mythic): clarinet, accordion, tuba, C major, 4/4 at 132 | 6.7 s |
+| `intro-vainglorious-097-2` | `apps/web/public/audio/music/intro-vainglorious-097-2.m4a` | Intro of Vainglorious #97.2 Mimicked Deathstalker (token printed Mythic): clarinet, accordion, tuba, C major, 4/4 at 132 | 10.3 s |
 | `intro-vainglorious-098` | `apps/web/public/audio/music/intro-vainglorious-098.m4a` | Intro of Vainglorious #98 ICE (Legendary): clarinet, accordion, tuba, A mixolydian, 4/4 at 136 | 6.5 s |
 | `intro-vainglorious-101` | `apps/web/public/audio/music/intro-vainglorious-101.m4a` | Intro of Vainglorious #101 VG Item Shop (Legendary): clarinet, accordion, tuba, G dorian, 4/4 at 128 | 6.8 s |
 | `intro-vainglorious-102` | `apps/web/public/audio/music/intro-vainglorious-102.m4a` | Intro of Vainglorious #102 Jamazon Jrime (Legendary): music box, xylophone, acoustic bass, E lydian, 4/4 at 120 | 7.2 s |
@@ -507,6 +507,19 @@ attribution is required when they play in the game.
 | `intro-vainglorious-215-5` | `apps/web/public/audio/music/intro-vainglorious-215-5.m4a` | Intro of Vainglorious #215.5 Permafrost (token printed Legendary): shanai, tremolo, contrabass, D-flat harmonic minor, 4/4 at 112 | 7.6 s |
 | `intro-vainglorious-215-6` | `apps/web/public/audio/music/intro-vainglorious-215-6.m4a` | Intro of Vainglorious #215.6 Hrimthurr (token printed Legendary): bassoon, trombone, contrabass, A-flat minor, 4/4 at 97 | 8.6 s |
 | `intro-vainglorious-215-7` | `apps/web/public/audio/music/intro-vainglorious-215-7.m4a` | Intro of Vainglorious #215.7 Fimbulwinter (token printed Legendary): flute, harp, cello, E dorian, 4/4 at 100 | 8.4 s |
+| `intro-vaingloriousplus-001` | `apps/web/public/audio/music/intro-vaingloriousplus-001.m4a` | Intro of Vainglorious+ #1 Ozo (Legendary): bassoon, trombone, contrabass, bass lead, taiko, F minor, 4/4 at 124 | 7.0 s |
+| `intro-vaingloriousplus-002` | `apps/web/public/audio/music/intro-vaingloriousplus-002.m4a` | Intro of Vainglorious+ #2 Bo Knows Vainglorious (Mythic): trumpet, brass, contrabass, D major, 4/4 at 104 | 10.4 s |
+| `intro-vaingloriousplus-004-1` | `apps/web/public/audio/music/intro-vaingloriousplus-004-1.m4a` | Intro of Vainglorious+ #4.1 River Loser (token printed Legendary): trumpet, brass, tuba, A dorian, 4/4 at 110 | 7.7 s |
+| `intro-vaingloriousplus-004-2` | `apps/web/public/audio/music/intro-vaingloriousplus-004-2.m4a` | Intro of Vainglorious+ #4.2 River Mobile Loser (token printed Legendary): violin, flute, bells, E major, 4/4 at 111 | 7.7 s |
+| `intro-vaingloriousplus-005` | `apps/web/public/audio/music/intro-vaingloriousplus-005.m4a` | Intro of Vainglorious+ #5 Mr. Vamos (Legendary): accordion, pizzicato, contrabass, E mixolydian, 4/4 at 126 | 6.9 s |
+| `intro-vaingloriousplus-011` | `apps/web/public/audio/music/intro-vaingloriousplus-011.m4a` | Intro of Vainglorious+ #11 Jafka (Legendary): violin, viola, cello, harpsichord, warm pad, A-flat minor, 4/4 at 98 | 8.5 s |
+| `intro-vaingloriousplus-014` | `apps/web/public/audio/music/intro-vaingloriousplus-014.m4a` | Intro of Vainglorious+ #14 J-lease V-Vain EX-plorer (Legendary): violin, viola, cello, harpsichord, warm pad, F dorian, 4/4 at 108 | 7.9 s |
+| `intro-vaingloriousplus-016` | `apps/web/public/audio/music/intro-vaingloriousplus-016.m4a` | Intro of Vainglorious+ #16 Wastes Titan (Legendary): square lead, polysynth, synth bass, B phrygian, 4/4 at 97 | 8.6 s |
+| `intro-vaingloriousplus-021` | `apps/web/public/audio/music/intro-vaingloriousplus-021.m4a` | Intro of Vainglorious+ #21 Go Big or Go Home (Mythic): muted trumpet, vibraphone, pizzicato, finger bass, D-flat mixolydian, 4/4 at 126 | 10.7 s |
+| `intro-vaingloriousplus-022` | `apps/web/public/audio/music/intro-vaingloriousplus-022.m4a` | Intro of Vainglorious+ #22 The Otherworld's Champions (Legendary): synth voice, halo pad, synth bass, E lydian, 4/4 at 106 | 8.0 s |
+| `intro-vaingloriousplus-022-1` | `apps/web/public/audio/music/intro-vaingloriousplus-022-1.m4a` | Intro of Vainglorious+ #22.1 Worldspine Wurm (token printed Legendary): bassoon, trombone, contrabass, bass lead, taiko, D minor, 4/4 at 96 | 8.7 s |
+| `intro-vaingloriousplus-022-3` | `apps/web/public/audio/music/intro-vaingloriousplus-022-3.m4a` | Intro of Vainglorious+ #22.3 Vigor (token printed Legendary): choir, church organ, cello, harp, bells, oohs, G lydian, 4/4 at 98 | 8.5 s |
+| `intro-vaingloriousplus-022-4` | `apps/web/public/audio/music/intro-vaingloriousplus-022-4.m4a` | Intro of Vainglorious+ #22.4 It That Betrays (token printed Legendary): bassoon, trombone, contrabass, bass lead, taiko, G-flat phrygian, 4/4 at 102 | 8.3 s |
 
 ## Third-party material
 
