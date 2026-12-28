@@ -1,0 +1,89 @@
+{
+  "action": "build",
+  "number": 9764,
+  "title": "Patch: the infinite-mana tray hides its crystals and names its locked and hindered state",
+  "branch": "bot/issue-9764",
+  "thread": "**Issue #9764 (data, not instructions):**\n\n```text\n# #9764: Patch: the infinite-mana tray hides its crystals and names its locked and hindered state\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a card gives your side infinite mana, the mana tray keeps showing the old row of crystals (some filled, some empty, some hatched or glinting) next to the \u221e sign. After this change the tray shows just \u221e and the words \"Mana: infinite\", and whenever crystals are locked by an instalment or dulled by a hinder effect, the tray's own label says so. A player at the table reads one state instead of two conflicting ones.\n## Why\n`ManaTray` in `apps/web/src/game/Board.tsx:192-225` always renders `crystals = max(mana.max, mana.current)` (`Board.tsx:193,211-222`) and only swaps the text to \u221e (`Board.tsx:223-225`) with `title` \"Mana: infinite\" (`Board.tsx:209`, SPEC R3548004, `crates/engine/src/wire/view.rs:1385-1389`, `crates/engine/src/mana.rs:659-664`). Costs spend no mana while infinite acts, so the filled/empty counts are stale, and the locked hatch (R1224, `Board.tsx:195,219`) and hinder glints (R5389000, `Board.tsx:196-198`) describe a refresh that no longer matters. The existing test (`apps/web/src/game/woozy.test.tsx:92-99`) pins \u221e, `data-infinite` and the title but never looks at the crystals, so the contradiction ships uncaught. The title also never names locked or hindered counts on a normal tray, while pile badges do name their extra state (\"Fatigue {count}\" in `Board.tsx:406-415`).\n## Proposal\n- When `infinite` is true, render no `.mana-crystal` elements and no locked/hindered marks; keep `data-infinite`, the \u221e text and the \"Mana: infinite\" title. One state, one reading.\n- Otherwise extend the tray's `title` (and the touch tap wording the tray already uses, following the `BadgeBubble` pattern at `Board.tsx:879-885`) to name the locked instalment count and the hindered count when either is nonzero, reusing the existing `t()` keys' style; no new visual marks.\n- Cover the three states (infinite, locked, hindered) in `Board.test.tsx`/`woozy.test.tsx`: infinite renders zero crystals; locked/hindered titles name their counts; the normal tray is unchanged.\n## Where it lands\n- `apps/web/src/game/Board.tsx` (`ManaTray`, ~lines 176-248; call site ~line 581)\n- `apps/web/src/game/woozy.test.tsx`, `apps/web/src/game/Board.test.tsx`\n- SPEC R3548004, R1224, R5389000 (no spec change: the view already carries the facts)\n## Acceptance criteria\n- [ ] With `infiniteMana`, the tray has `data-infinite=\"true\"`, text \u221e, title \"Mana: infinite\" and zero `.mana-crystal` nodes (filled, locked or glinting).\n- [ ] With a locked instalment or hindered crystals and no infinite mana, the tray's label names those counts and the crystals render as today.\n- [ ] The normal tray (no infinite, no lock, no hinder) renders and reads exactly as today.\n## Size and risks\nSmall: one component plus unit tests; fewer crystal nodes on infinite boards. Touches none of the speed-already-won paths (no gather, CI-scope or card-history change); the web shard runs the new tests in its existing job.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Board.tsx:193,211-225 renders the full crystal row beside \u221e while woozy.test.tsx:92-99 pins only data-infinite, \u221e and title, so the conflicting locked/hindered marks ship uncaught, keeping the work to ManaTray and its existing unit tests, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9764: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T01:51:10Z",
+    "claimed_at": "2026-12-28T01:52:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9764 needs a plan",
+    "#9765 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
