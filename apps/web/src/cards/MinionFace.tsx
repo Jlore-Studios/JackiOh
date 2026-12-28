@@ -67,7 +67,7 @@ import { BoardMarks, DeathMark, boardMarksOf } from "./BoardMarks.tsx";
 import { KeywordFx } from "./KeywordFx.tsx";
 import { KEYWORD_VISUALS, keywordFxAttributes, keywordFxPlan, planWantsMotion, type KeywordFxPlan } from "./keywordVisuals.ts";
 import { foilFor, frameRarity } from "./frame.ts";
-import type { FaceModel, StateBadgeKind } from "./model.ts";
+import { flaggedLang, type FaceModel, type StateBadgeKind } from "./model.ts";
 import { ProficiencyStamp } from "./ProficiencyStamp.tsx";
 import { useCardSettings } from "./settings.ts";
 import { ShipyardIdle } from "./ShipyardIdle.tsx";
@@ -187,7 +187,7 @@ function fxAttributesOf(plan: readonly KeywordFxPlan[], kind: Keyword["kind"]): 
 }
 
 function MinionFace({ face, unit, className, worn = false, defaultLooks = false, keywordsOffFace = false, foldOpens = false, attacking = false, eagerArt = false, fetchPriority }: MinionFaceProps): ReactElement {
-  useLocale();
+  const locale = useLocale();
   const settings = useCardSettings();
   const stamp = useCardStamp(face, worn);
   // R3335000: a launched Starship wears the viewer's own Starship picks, or its seat's below a `TheirCopy`.
@@ -203,7 +203,7 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
   const dormant = dormantAttr(face.dormant);
   const nameRef = useRef<HTMLSpanElement>(null);
   // The hover plate is fitted as the static plate is: the name it shows is whole, or ends in an ellipsis at the floor.
-  useFitText(nameRef, staticName ? face.name : `hover ${face.name}`);
+  useFitText(nameRef, staticName ? face.name : `hover ${face.name}`, { lang: flaggedLang(face.chinese) ?? locale });
 
   const attackTone = face.stats?.attackTone ?? "base";
   const healthTone = face.stats?.healthTone ?? "base";
@@ -250,6 +250,7 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
     <span
       ref={faceRef}
       className={className === undefined ? "cf cf--minion" : `cf cf--minion ${className}`}
+      lang={flaggedLang(face.chinese)}
       data-layout="minion"
       data-card-type={face.type}
       data-rarity={frameRarity(face) ?? undefined}
