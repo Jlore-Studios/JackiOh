@@ -43,6 +43,7 @@ fn tree(radiant: bool) -> Script {
                 "count": TREE_OFFERS,
                 "query": { "type": "Field Spell" },
                 "prompt": prompt,
+                "radiant": radiant,
             })))]
         }),
     };

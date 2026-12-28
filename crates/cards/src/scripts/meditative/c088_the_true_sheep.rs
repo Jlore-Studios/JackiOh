@@ -44,6 +44,7 @@ fn sheep(radiant: bool) -> Script {
                 } else {
                     "Discover a card with Tribute"
                 },
+                "radiant": radiant,
             }));
             vec![discover_from_catalog(discover)]
         })),

@@ -44,6 +44,7 @@ fn face(radiant: bool, pool: &'static Pool) -> Script {
                 "step": PICKED,
                 "query": { "set": pool.sets },
                 "prompt": pool.prompts[usize::from(radiant)],
+                "radiant": radiant,
             }));
             vec![discover_from_catalog(discover)]
         })),

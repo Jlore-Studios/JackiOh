@@ -23,11 +23,13 @@ fn face(radiant: bool) -> Script {
         resume: IndexMap::from([
             (
                 CARD,
-                hook(|ctx| match discovered_card(ctx) {
+                hook(move |ctx| match discovered_card(ctx) {
                     Some(card) => vec![discover_from_catalog(json_as(json!({
                         "step": VERSION,
                         "count": OFFERS,
                         "query": past_versions_of(&card),
+                        "prompt": if radiant { "Discover a Radiant card" } else { "Discover a card" },
+                        "radiant": radiant,
                     })))],
                     None => vec![],
                 }),

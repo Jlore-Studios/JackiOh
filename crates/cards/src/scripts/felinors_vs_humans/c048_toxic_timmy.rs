@@ -20,6 +20,7 @@ fn toxic_timmy(radiant: bool) -> Script {
                 } else {
                     "Discover a Felinors vs Humans card"
                 },
+                "radiant": radiant,
             })))]
         })),
         resume: IndexMap::from([(

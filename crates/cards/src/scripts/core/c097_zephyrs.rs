@@ -21,6 +21,7 @@ fn zephyrs(radiant: bool) -> Script {
                 "step": PICKED,
                 "count": OFFERED,
                 "prompt": if radiant { "Discover a perfect Radiant card" } else { "Discover the perfect card" },
+                "radiant": radiant,
             }));
             // R29: the scorer's top three for the state as the Discover meets it. A function, so the
             // ranking is not redone when the hook is rebuilt to resume "exile this" (§10.7's dry run

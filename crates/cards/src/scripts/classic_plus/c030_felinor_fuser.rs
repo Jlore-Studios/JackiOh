@@ -41,11 +41,12 @@ fn picks_so_far(ctx: &EffectContext<'_>) -> Vec<String> {
     }
 }
 
-fn discover(ctx: &EffectContext<'_>, offer: Offer, picks: &[String]) -> Effect {
+fn discover(ctx: &EffectContext<'_>, radiant: bool, offer: Offer, picks: &[String]) -> Effect {
     let mut args = json!({
         "step": PICKED,
         "query": felinor_units(offer.max_cost.map(|max| param_or(ctx, "costLimit", max))),
         "prompt": offer.prompt,
+        "radiant": radiant,
         "data": {},
     });
     args["data"][PICKS_KEY] = json!(picks);
@@ -54,7 +55,7 @@ fn discover(ctx: &EffectContext<'_>, offer: Offer, picks: &[String]) -> Effect {
 
 fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
     Script {
-        cry: Some(hook(move |ctx| vec![discover(ctx, offer, &[])])),
+        cry: Some(hook(move |ctx| vec![discover(ctx, radiant, offer, &[])])),
         resume: IndexMap::from([(
             PICKED,
             hook(move |ctx| {
@@ -66,7 +67,7 @@ fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
                 let mut picks = picks_so_far(ctx);
                 picks.push(picked);
                 if picks.len() < PICKS {
-                    return vec![discover(ctx, offer, &picks)];
+                    return vec![discover(ctx, radiant, offer, &picks)];
                 }
                 // R9157001: fused together with this one, while it still stands on the field (R77).
                 let Some(self_) = ctx.self_.as_ref() else {

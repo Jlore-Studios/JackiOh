@@ -47,7 +47,7 @@ fn radiant() -> Script {
     Script {
         cry: Some(hook(|_ctx| {
             let mut discover: DiscoverFromCatalogArgs = json_as(json!({
-                "step": PICKED,
+                "step": PICKED, "radiant": true,
                 "prompt": "Discover a Radiant Unit with a Death",
             }));
             discover.query = Some(death_units());

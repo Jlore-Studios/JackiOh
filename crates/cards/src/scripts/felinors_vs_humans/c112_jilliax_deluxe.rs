@@ -96,6 +96,7 @@ fn discover(radiant: bool, x: i32, picks: &[String], fused: &[String]) -> Effect
         "count": OFFER,
         "order": "dearest",
         "prompt": if radiant { RADIANT_PROMPT } else { PROMPT },
+        "radiant": radiant,
         "data": {},
     });
     args["data"][PICKS_KEY] = json!(picks);

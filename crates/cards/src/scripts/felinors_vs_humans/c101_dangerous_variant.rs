@@ -22,7 +22,7 @@ fn variant(radiant: bool) -> Script {
         start_of_turn: Some(hook(move |ctx| {
             let cost = param_or(&*ctx, "cost", NEW_COST);
             vec![discover_from_catalog(json_as(json!({
-                "step": CHOSEN,
+                "step": CHOSEN, "radiant": radiant,
                 "query": { "type": "Unit", "cost": cost },
                 "prompt": format!("Discover a {face}({cost}) Cost Unit to Transform this into"),
             })))]

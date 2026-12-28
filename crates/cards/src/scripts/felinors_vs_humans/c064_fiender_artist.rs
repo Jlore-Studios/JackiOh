@@ -24,6 +24,7 @@ fn discover(radiant: bool) -> Effect {
         "step": CHOSEN,
         "query": { "type": "Unit", "costRange": { "min": MIN_COST } },
         "prompt": prompt,
+        "radiant": radiant,
     })))
 }
 

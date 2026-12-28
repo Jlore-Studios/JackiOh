@@ -43,6 +43,7 @@ fn knower(radiant: bool) -> Script {
                     "Discover a Unit, one of them from the past"
                 },
                 "pastOptions": PAST_OPTIONS,
+                "radiant": radiant,
             })))]
         })),
         resume,

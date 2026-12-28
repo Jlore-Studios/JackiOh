@@ -38,11 +38,16 @@ fn face(radiant: bool) -> Script {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(|ctx| {
+        run: hook(move |ctx| {
             vec![discover_from_catalog(json_as(json!({
                 "step": PICKED_TRAP,
                 "query": { "type": TRAP_TYPES, "cost": param(&*ctx, "trapCost") },
-                "prompt": "Contraption: Discover a Trap",
+                "prompt": if radiant {
+                    "Contraption: Discover a Radiant Trap"
+                } else {
+                    "Contraption: Discover a Trap"
+                },
+                "radiant": radiant,
                 "data": {},
             })))]
         }),

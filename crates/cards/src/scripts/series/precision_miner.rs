@@ -30,6 +30,7 @@ fn miner(radiant: bool, uses: i32) -> Script {
             vec![discover_resource(DiscoverResourceArgs {
                 step: PICKED.to_string(),
                 prompt: Some(prompt.to_string()),
+                radiant: Some(radiant),
                 ..DiscoverResourceArgs::default()
             })]
         }),

@@ -25,6 +25,7 @@ fn reintegration(radiant: bool) -> Script {
                 } else {
                     "Discover an Automa Unit"
                 },
+                "radiant": radiant,
             })))]
         })),
         resume: IndexMap::from([(

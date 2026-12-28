@@ -14,12 +14,14 @@ const DISCOUNT: i32 = -1;
 
 fn face(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(|_ctx| {
+        cry: Some(hook(move |_ctx| {
             vec![discover_from_catalog(DiscoverFromCatalogArgs {
-                step: PICKED.to_string(),
                 query: Some(crate::query::starship_pieces()),
-                prompt: Some("Discover a Starship Piece".to_string()),
-                ..json_as(json!({ "step": PICKED }))
+                ..json_as(json!({
+                    "step": PICKED,
+                    "prompt": if radiant { "Discover a Radiant Starship Piece" } else { "Discover a Starship Piece" },
+                    "radiant": radiant,
+                }))
             })]
         })),
         resume: IndexMap::from([(

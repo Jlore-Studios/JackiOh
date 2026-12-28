@@ -583,7 +583,7 @@ pub struct EquipPicksArgs {
     /// Every pick goes in on its Radiant face (R469).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
-    /// A Discover's prompt text, `EQUIP_PICK_PROMPT` by default.
+    /// A Discover's prompt text, `EQUIP_PICK_PROMPT` or its Radiant form by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prompt: Option<String>,
     /// R5239005 (FvH #112): a Discover's `DiscoverFromCatalogArgs.order`. Default `random`.
@@ -597,6 +597,8 @@ pub const EQUIP_PICK_STEP: &str = "@equipPick";
 const EQUIP_PICKS_KEY: &str = "equipPicks";
 /// The Discover's default prompt.
 const EQUIP_PICK_PROMPT: &str = "Discover a card to Equip";
+/// R9722000: the default when the picks go in Radiant.
+const RADIANT_EQUIP_PICK_PROMPT: &str = "Discover a Radiant card to Equip";
 
 /// R1841002 (SPEC §6.1 Equip): Equip into this Unit from a Discover or random pick, `times` times: a fresh
 /// copy fused as an Equip play fuses (R77, R1086) at R77's cost, but no play (no Cry). Each its own fusion
@@ -632,21 +634,24 @@ pub fn equip_picks(args: EquipPicksArgs) -> Effect {
                 let Some(query) = equip_pool(ctx, &args) else {
                     return;
                 };
+                let default_prompt = if args.radiant == Some(true) {
+                    RADIANT_EQUIP_PICK_PROMPT
+                } else {
+                    EQUIP_PICK_PROMPT
+                };
                 let ask = discover_from_catalog(DiscoverFromCatalogArgs {
                     step: EQUIP_PICK_STEP.to_string(),
                     query: Some(query),
                     count: args.options,
-                    prompt: Some(
-                        args.prompt
-                            .clone()
-                            .unwrap_or_else(|| EQUIP_PICK_PROMPT.to_string()),
-                    ),
+                    prompt: Some(args.prompt.clone().unwrap_or_else(|| default_prompt.to_string())),
                     data: Some(IndexMap::from([(
                         EQUIP_PICKS_KEY.to_string(),
                         serde_json::to_value(&args).unwrap_or_default(),
                     )])),
                     // R5239005: each offer in the card's order.
                     order: args.order,
+                    // R9722000: the picks go in Radiant (R469), so they are offered Radiant.
+                    radiant: args.radiant,
                     ..DiscoverFromCatalogArgs::default()
                 });
                 (ask.apply)(ctx);

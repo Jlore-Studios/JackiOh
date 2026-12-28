@@ -32,6 +32,7 @@ fn next_discover(picks: &[String], radiant: bool) -> Option<Effect> {
             "step": PICKED,
             "query": { "type": "Unit", "tags": [tag] },
             "prompt": prompt,
+            "radiant": radiant,
             "data": { PICKS_KEY: picks },
         }))))
     } else {
@@ -44,6 +45,7 @@ fn next_discover(picks: &[String], radiant: bool) -> Option<Effect> {
             "step": PICKED,
             "query": { "type": "Unit", "tags": [tag] },
             "prompt": prompt,
+            "radiant": radiant,
             "data": { PICKS_KEY: picks },
         }))))
     }
