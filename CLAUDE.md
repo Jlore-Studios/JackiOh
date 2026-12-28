@@ -1,9 +1,8 @@
 # JackiOh — project instructions for Claude Code
 
 JackiOh is a 1v1 card game: Hearthstone-style mana, combat and keywords on Yu-Gi-Oh-style lanes with a hidden
-trap backrow, with Battlegrounds, a mode of up to eight players, as a main mode beside the duel. Battlegrounds, All
-random and Best of 1 have equal priority (SPEC §1, `spec/01-overview.md`, which also holds the owner's prediction of
-where players will be). This file binds every agent, not only Claude.
+trap backrow, with Battlegrounds, a mode of up to eight players, as a main mode beside the duel. For now Battlegrounds and the
+1v1 card game have equal priority (SPEC §1, `spec/01-overview.md`). This file binds every agent, not only Claude.
 
 ## How to work here
 

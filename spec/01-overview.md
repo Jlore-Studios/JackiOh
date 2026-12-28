@@ -4,9 +4,7 @@ JackiOh is a 1v1 collectible card game: a Hearthstone-style mana curve, combat m
 
 Battlegrounds ([[§18]]), a mode for up to eight players built on the same cards, is a main mode of the game beside the 1v1 duel.
 
-**Priority.** Battlegrounds, All random and Best of 1 have equal priority. A bug, a rough edge or a missing feature in one of them weighs the same as in another, and the single-player modes lose no priority by this.
-
-**Prediction** (the owner's guess of where the players will be, most first; not a measurement): Battlegrounds, then the single-player modes, then All random, then Constructed. It helps judge how many players a change reaches. It ranks nobody's bugs and does not change the rule above.
+**Priority.** For now, Battlegrounds and the 1v1 card game have equal priority. A bug, a rough edge or a missing feature in one weighs the same as in the other, and the single-player modes lose no priority by this.
 
 Design pillars:
 

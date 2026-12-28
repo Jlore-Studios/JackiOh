@@ -193,7 +193,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false }: Pla
     },
   ];
   if (!signedIn) return solo;
-  // R9959000: the three modes of equal priority (§1) come first in Online, Conquest after them.
+  // R9959000: Best of 1, All random and Battlegrounds come first in Online, Conquest after them.
   const queue = (id: "bo1" | "bo3" | "random", line: string, needs: string): PlayCard => ({
     id,
     group: "online",

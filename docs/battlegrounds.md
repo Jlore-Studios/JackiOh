@@ -295,7 +295,7 @@ Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests th
 
 ## BG20. Parity with All random and Best of 1
 
-Battlegrounds has the same priority as All random and Best of 1 (spec §1). This table is what those two have that
+For now Battlegrounds has the same priority as the 1v1 card game (spec §1). This table is what All random and Best of 1 have that
 Battlegrounds lacks or does less well, as of 2026-12-28 (#9959). A **gap, no issue known** has no issue named in the
 repository or in #9959; the second pass (#9940) has parts that are not listed here, so look through them before
 opening an issue.
