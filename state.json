@@ -64584,7 +64584,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9803": {
+        "at": "2026-12-28T05:17:57Z",
+        "why": "Confirmed on main: failures.py:461 gate() and :294 pool_probe() have no canned-log test while triage.rs covers fuzz and failures_readers.rs pins the other patterns."
+      }
+    },
     "auto_approved": [
       "2026-12-27T05:10:44Z",
       "2026-12-27T05:10:44Z",
