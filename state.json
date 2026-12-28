@@ -43484,6 +43484,7 @@
         "why": "Alert 1208 looks like a false positive. Someone with write access should dismiss it as one in Security -> Code scanning, then close this issue."
       },
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T14:32:10Z",
         "difficulty": "medium",
@@ -43491,9 +43492,12 @@
         "tier": "strong",
         "why": "no line of the rule holds: alert 1208 looks like a false positive for a person to dismiss, and no code changes"
       },
+      "forced": false,
+      "interruptions": 0,
       "last_findings": [],
       "live": "building",
       "owner": "",
+      "pending_request": false,
       "planned_at": "2026-12-28T14:32:13Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
