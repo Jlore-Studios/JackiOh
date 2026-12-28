@@ -801,7 +801,6 @@ const DUOS_EVERY_STATE: Strides = Strides {
     ..Strides::EVERY_STATE
 };
 
-/// `play_duos_game_from`, its game checked at `strides`.
 fn play_duos_game_at<F>(
     strides: Strides,
     seed: u32,
@@ -1353,8 +1352,7 @@ fn outcome_of_game(seed: u32, play: impl FnOnce() -> Result<DuosRun, DuosFailure
     )
 }
 
-/// `fuzz_duos_seed_with` checked at `DUOS_EVERY_STATE`: for a test of a sampled check, which at the fuzz's
-/// strides may reach no state that shows its fault.
+/// For a test of a sampled check: the fuzz's strides may miss its fault.
 #[cfg(test)]
 fn fuzz_duos_seed_every_state<F>(seed: u32, probe: DuosReducer, tamper: F) -> DuosSeedOutcome
 where
@@ -3423,8 +3421,7 @@ mod tests {
 
         #[test]
         fn i8_a_duos_seed_whose_unlisted_duel_attack_is_accepted_fails_naming_duel_seat_and_action() {
-            // Every state: at the fuzz's I8 stride, whether a sampled state has an attack to forge turns on
-            // the cards seed 7 draws.
+            // At the fuzz's I8 stride, seed 7's cards may leave no sampled attack to forge.
             let outcome = fuzz_duos_seed_every_state(7, accepts_forged_attack, |_, _, _, _| {});
             let error = outcome.error.clone().expect("seed 7 fails");
             assert!(duos_signature(&error).starts_with("[invariant] "), "{error}");

@@ -17,8 +17,7 @@
 //! At every step, INVARIANTS: every invariant `testkit::invariants` lists, where each is described, holds on
 //! every applicable state or action (stage "invariant"). Only the costly I6, I8 and I14 are sampled, by their
 //! strides (I14 also at setup); I13, I15 and the AI's concealed copy (R222, R686, R4592003, R1714000, #7583)
-//! ride I6's. Each game carries its own strides (`Strides`): the command line's are `Strides::FUZZ`, and a
-//! test asks for every state only when that is what it tests. The summary's `forecast attacks judged:`
+//! ride I6's. Each game carries its `Strides`: a test asks for every state only when it tests that. The summary's `forecast attacks judged:`
 //! (`--json`'s `forecastJudged`) shows an I18 filter that judges nothing.
 //!
 //! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
@@ -487,16 +486,14 @@ fn shown_ids(ids: &[String]) -> String {
 
 // Strides
 
-/// How often one game's sampled checks run: on every that-many-th state.
+/// Each sampled check runs on every that-many-th state of a game.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Strides {
     /// I6, with I13, I15 and the AI's concealed copy; also on the last state.
     pub(crate) hidden: usize,
-    /// I8.
     pub(crate) unlisted: usize,
     /// I14; also at setup.
     pub(crate) listed: usize,
-    /// The forged-action probes.
     pub(crate) probes: usize,
 }
 
@@ -509,8 +506,7 @@ impl Strides {
         probes: PROBE_GATE_STRIDE,
     };
 
-    /// For a test that holds every state: I6, I8 and the probes on each. I14, the costliest, keeps its own
-    /// stride.
+    /// I14, the costliest, keeps its stride.
     #[cfg(test)]
     pub(crate) const EVERY_STATE: Strides = Strides {
         hidden: 1,
@@ -1718,7 +1714,6 @@ pub(crate) struct GameSetup {
     radiant: usize,
     /// R6369000: the format the game is set up in, if any.
     format: Option<Format>,
-    /// How often the game's sampled checks run.
     strides: Strides,
 }
 
@@ -3899,7 +3894,6 @@ struct Passed {
     checkpoint_ms: u128,
     start: StartKind,
     coverage: Coverage,
-    /// The strides the game was checked at, for a test to hold.
     #[cfg(test)]
     strides: Strides,
 }
@@ -4060,7 +4054,6 @@ struct Wave {
     /// #7192: the seeds a stall stopped before they finished, none of them past the bound: neither passed nor
     /// failed, so the base is never asked to replay them.
     not_run: Vec<u32>,
-    /// The strides its games were checked at.
     strides: Strides,
 }
 
@@ -4113,7 +4106,6 @@ fn play_seeds(
     record_panic_locations();
     register_all();
     let started_at = Instant::now();
-    // The games and the wave's summary take the same `strides`.
     let setup_of = move |seed| GameSetup {
         strides,
         ..setup_of(seed)
@@ -6497,7 +6489,7 @@ pub(crate) mod tests {
                 (2, lenient, MALFORMED_ANSWER_PROBE),
                 (1, forgiving, MALFORMED_ACTION_PROBE),
             ];
-            // Every state: the states these reducers give way on are not all ones the fuzz probes.
+            // The fuzz does not probe every state these reducers give way on.
             for (seed, probe, name) in cases {
                 assert_caught_at(Strides::EVERY_STATE, seed, probe, name);
             }
