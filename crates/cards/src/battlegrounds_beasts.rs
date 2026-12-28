@@ -1,0 +1,45 @@
+//! R9253003: who is a Beast in a Battlegrounds combat. The engine has no such tag, so the scripts that name
+//! Beasts read this list; `crates/run` holds it equal to its content's.
+
+use jackioh_engine::prelude::*;
+
+/// The card of every Beast entry of `crates/run/src/battlegrounds/content/`, sorted.
+pub const BEASTS: &[&str] = &[
+    "battlegrounds-032",
+    "battlegrounds-033",
+    "battlegrounds-034",
+    "battlegrounds-035",
+    "battlegrounds-036",
+    "battlegrounds-037",
+    "battlegrounds-038",
+    "battlegrounds-039",
+    "battlegrounds-039-1",
+    "battlegrounds-040",
+    "battlegrounds-041",
+    "core-007",
+    "core-009",
+    "core-022",
+    "core-t-sheep",
+    "classic-082",
+    "felinorsvshumans-014",
+    "meditative-002",
+    "stinkyscape-091",
+    "stinkyscapeplus-002",
+    "stinkyscapeplus-027",
+    "stinkyscapeplus-093",
+    "stinkyscapeplus-161",
+    "traininggrounds-004",
+    "vainglorious-017",
+];
+
+pub(crate) fn is_beast(def_id: &str) -> bool {
+    BEASTS.contains(&identity_of(def_id))
+}
+
+/// The Beasts `player` has on the field, by lane.
+pub(crate) fn beasts_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
+    active_units_of(state, player)
+        .into_iter()
+        .filter(|unit| is_beast(&unit.def_id))
+        .collect()
+}

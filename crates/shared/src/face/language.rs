@@ -33,7 +33,6 @@ pub struct Terms {
     /// A glossary entry's label by its id; its rule is a sentence.
     pub glossary: IndexMap<String, String>,
     pub all_tribes: Option<String>,
-    pub created: Option<String>,
     /// What joins a list of keywords.
     pub comma: Option<String>,
     /// What joins a list of phrases.
@@ -50,7 +49,6 @@ pub struct Terms {
     pub heroic: Option<HeroicWords>,
 }
 
-/// `StageForm`'s parts.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct QuestWords {
@@ -62,7 +60,6 @@ pub struct QuestWords {
     pub count: [String; 2],
 }
 
-/// `HeroicForm`'s parts.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct HeroicWords {
@@ -198,15 +195,6 @@ impl<'a> Tongue<'a> {
         }
     }
 
-    /// The Created badge's text (MD-B6, R943).
-    pub fn created(self) -> &'a str {
-        match self {
-            Tongue::Chinese => chinese::created_word(),
-            Tongue::Other(own) => there(own.terms.created.as_ref()).unwrap_or("Created"),
-            Tongue::English => "Created",
-        }
-    }
-
     pub fn keyword_kind(self, kind: KeywordKind) -> &'a str {
         match self {
             Tongue::Chinese => chinese::keyword_kind_word(kind),
@@ -329,7 +317,6 @@ impl<'a> Tongue<'a> {
         }
     }
 
-    /// The name of the card `def_id` names; else `english`, as given.
     pub fn name(self, def_id: &str, english: &str, def: Option<&CardDef>) -> String {
         match self {
             Tongue::English => english.to_string(),
@@ -338,22 +325,22 @@ impl<'a> Tongue<'a> {
             Tongue::Other(own) => own
                 .card_name(def_id)
                 .map(str::to_string)
-                .or_else(|| self.fused_name(own, def?))
+                .or_else(|| self.borrowed_name(own, def?))
                 .unwrap_or_else(|| english.to_string()),
         }
     }
 
-    fn fused_name(self, own: &Language, def: &CardDef) -> Option<String> {
-        match chinese::fused_naming(def)? {
-            chinese::FusedNaming::Card(id) => own.card_name(id).map(str::to_string),
-            chinese::FusedNaming::Tag(tag) => {
+    fn borrowed_name(self, own: &Language, def: &CardDef) -> Option<String> {
+        match chinese::borrowed_naming(def)? {
+            chinese::BorrowedNaming::Card(id) => own.card_name(id).map(str::to_string),
+            chinese::BorrowedNaming::Tag(tag) => {
                 let word = there(own.terms.tags.get(tag.as_str()))?;
                 Some(fill(
                     there(own.terms.fused_name.as_ref())?,
                     &[(FUSED_NAME, word.to_string())],
                 ))
             }
-            chinese::FusedNaming::Type(type_) => {
+            chinese::BorrowedNaming::Type(type_) => {
                 let word = there(own.terms.types.get(type_.as_str()))?;
                 Some(fill(
                     there(own.terms.fused_name.as_ref())?,
@@ -378,7 +365,6 @@ impl<'a> Tongue<'a> {
         }
     }
 
-    /// How a text in these words names a card (R279).
     pub fn ref_style(self) -> RefStyle<'a> {
         match self {
             Tongue::English => RefStyle::exact(RADIANT_WORD),

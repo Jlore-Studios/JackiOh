@@ -16,7 +16,7 @@ use jackioh_engine::wire::{CardDef, PreviewValue};
 use super::diff::TextRange;
 use super::glossary::{Token, entry, tokenize};
 use super::language::Tongue;
-use super::refs::{RefMatch, find_refs};
+use super::refs::{RefMatch, Shortened, find_named};
 use super::text::{Text, find_from};
 use super::tuning::number_title;
 use super::types::{Locale, RichText, Span};
@@ -26,6 +26,8 @@ use super::words::Words;
 pub struct Dressing<'a> {
     /// R279: the definitions `CardDef.refs` lists.
     pub refs: &'a [CardDef],
+    /// R9650000: what a written short form says of the cards it names; `None` for every other text.
+    pub shortened: Option<&'a Shortened>,
     /// R1301: the text's own words, which name its references by their names in them.
     pub tongue: Tongue<'a>,
     pub values: &'a [PreviewValue],
@@ -362,15 +364,20 @@ fn merged(spans: Vec<Span>) -> Vec<Span> {
     out
 }
 
+/// R279, R1301: the names in `chars` that point at one of the dressing's cards.
+pub fn refs_in(chars: &[char], dressing: &Dressing<'_>) -> Vec<RefMatch> {
+    if dressing.refs.is_empty() {
+        return Vec::new();
+    }
+    let whole = Shortened::default();
+    let shortened = dressing.shortened.unwrap_or(&whole);
+    let named: Vec<CardDef> = dressing.refs.iter().map(|def| dressing.tongue.def(def)).collect();
+    find_named(chars, &named, shortened, dressing.tongue.ref_style())
+}
+
 pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words) -> Vec<Span> {
     let chars = &text.full;
-    // R279, R1301
-    let ref_matches: Vec<RefMatch> = if dressing.refs.is_empty() {
-        Vec::new()
-    } else {
-        let named: Vec<CardDef> = dressing.refs.iter().map(|def| dressing.tongue.def(def)).collect();
-        find_refs(chars, &named, dressing.tongue.ref_style())
-    };
+    let ref_matches = refs_in(chars, dressing);
     let ref_spans: Vec<(usize, usize)> = ref_matches.iter().map(|found| (found.start, found.end)).collect();
     let mut wraps: Vec<Wrap> = ref_matches
         .into_iter()

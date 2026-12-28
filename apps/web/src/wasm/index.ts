@@ -71,6 +71,7 @@ import type { ReplayRecord } from "../wire/generated/ReplayRecord.ts";
 import type { Handicap } from "../wire/engineConfig.ts";
 import type { Decision, SearchBudget } from "../wire/ai.ts";
 import { FetchTimeoutError, fetchWithTimeout } from "../net/fetchWithTimeout.ts";
+import { engineHold } from "./bootHold.ts";
 import type { FaceAnswer } from "../wire/generated/FaceAnswer.ts";
 import type { FaceCall } from "../wire/generated/FaceCall.ts";
 import type { LogAnswer } from "../wire/generated/LogAnswer.ts";
@@ -153,7 +154,8 @@ export const ENGINE_LOAD_TIMEOUT_MS = 120_000;
 
 /**
  * Idempotent; a failed fetch is not cached. Only the call that starts the download sets `priority`: a later
- * call waits on that download and never fetches it twice (#4714).
+ * call waits on that download and never fetches it twice (#4714). It never waits on the boot's hold on `/`
+ * (R9647000) but releases it, once `loading` is set, so a reader the release wakes joins this download.
  */
 export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
   loadIfRegistered();
@@ -185,15 +187,17 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
         clearTimeout(timer);
       });
   }
-  return loading;
+  const download = loading;
+  engineHold.release();
+  return download;
 }
 
 /**
- * #778, #4714: the boot's download (`main.tsx`), on every route. A priority holds no download back, so a screen
- * that waits on the engine waits on this one download, never a second. A failed download is forgotten.
+ * #778, #4714: the boot's download (`engineStart.ts`). A priority holds no download back, so a screen that waits on
+ * the engine waits on this one download, never a second. A failed download is forgotten.
  */
-export function startWasmLoad(): void {
-  void loadWasm(BOOT_MODULE_FETCH_PRIORITY).catch(() => undefined);
+export function startWasmLoad(priority: RequestPriority = BOOT_MODULE_FETCH_PRIORITY): void {
+  void loadWasm(priority).catch(() => undefined);
 }
 
 /** #6128: the practice worker's load from the page's compiled module; with none, or one that fails, a download. */

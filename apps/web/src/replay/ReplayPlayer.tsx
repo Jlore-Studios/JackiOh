@@ -15,8 +15,11 @@ import type { ActionBody } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
+import { useFocusKeeper } from "../game/focusKeeper.ts";
 import Game from "../game/Game.tsx";
+import { MENU_KEEP_OPEN } from "../game/MatchMenu.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
+import { usePhonePortrait } from "../game/phoneBar.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -25,7 +28,7 @@ import { ReplayToolbar, isTyping, replayTestid } from "./ReplayToolbar.tsx";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { ReplayFailure, replayFailureOf, replayFailureText } from "./source.ts";
 import type { ReplaySource } from "./source.ts";
-import { ShareGif, useGifExport } from "./ShareGif.tsx";
+import { ShareGif, ShareGifSheet, ShareGifToggle, useGifExport } from "./ShareGif.tsx";
 import { createStepCache } from "./steps.ts";
 import "./replay.css";
 
@@ -83,6 +86,20 @@ function focusedControl(): string | null {
   return active.dataset.testid ?? null;
 }
 
+/**
+ * R9625000: the transport under an upright phone's board. It stands outside the keyed `Game`, so a jump never
+ * remounts it; a control that disables under the keyboard hands its focus to a neighbor (R7363002).
+ */
+function Transport({ children }: { children: ReactNode }): ReactElement {
+  const root = useRef<HTMLDivElement>(null);
+  useFocusKeeper(root);
+  return (
+    <div className="replay-transport" ref={root} tabIndex={-1} data-focus-home="turn">
+      {children}
+    </div>
+  );
+}
+
 export default function ReplayPlayer({
   source,
   onLeave,
@@ -92,6 +109,8 @@ export default function ReplayPlayer({
   opponentLabel,
 }: ReplayPlayerProps): ReactElement {
   useLocale();
+  // R9625000: an upright phone's layout: Back and ⋯ above the board, the transport below it.
+  const phone = usePhonePortrait();
   const cache = useMemo(() => createStepCache(source), [source]);
   // R4606000: one music key per replay (its step cache), so remounts keep the match's music and a
   // different replay moves the rotation on.
@@ -266,6 +285,37 @@ export default function ReplayPlayer({
     );
   }
 
+  const readoutAt = (step: number, turn: number): string =>
+    t("Step {step} of {steps} · Turn {turn}", {
+      step: formatNumber(step),
+      steps: formatNumber(total),
+      turn: formatNumber(turn),
+    });
+  const toolbar = (
+    <ReplayToolbar
+      at={current}
+      last={last}
+      playing={playing}
+      onPlaying={handlePlaying}
+      onGoTo={goTo}
+      onTurn={goTurn}
+      readout={readoutAt(current + 1, at.step.turn)}
+      // No turn outnumbers the steps.
+      {...(phone ? { widest: readoutAt(total, total) } : {})}
+    />
+  );
+  /* R169: the step's live modifiers, one tap away. */
+  const modifiers = <ModifierList view={at.step.view} opponentLabel={opponentLabel ?? t("Opponent")} />;
+  /* #7863: each seat a bot token drove, as the server marked it. */
+  const automated = (
+    <AutomatedSeatsLine
+      automated={source.automated?.() ?? null}
+      viewer={at.step.view.viewer}
+      own={{ label: t("You") }}
+      other={{ label: opponentLabel ?? t("Opponent"), username: opponentLabel }}
+    />
+  );
+
   return (
     <div
       className="app-shell app-shell--wide replay-player"
@@ -286,37 +336,42 @@ export default function ReplayPlayer({
         resultForm="chip"
         loadouts={source.loadouts?.() ?? null}
         portraits={portraits}
-        phoneRailTop
+        phoneRailTop={!phone}
+        transportBelow={phone}
+        controlExtras={
+          phone ? (
+            <>
+              <ShareGifToggle gif={gif} />
+              {/* These open in place, so ⋯ stays open over them. */}
+              <div className="replay-menu-extras" {...{ [MENU_KEEP_OPEN]: true }}>
+                {modifiers}
+                {automated}
+                {actions}
+              </div>
+            </>
+          ) : undefined
+        }
         boardRail={
-          <>
-            {back}
-            {/* R169: the step's live modifiers, one tap away. */}
-            <ModifierList view={at.step.view} opponentLabel={opponentLabel ?? t("Opponent")} />
-            {/* #7863: each seat a bot token drove, as the server marked it. */}
-            <AutomatedSeatsLine
-              automated={source.automated?.() ?? null}
-              viewer={at.step.view.viewer}
-              own={{ label: t("You") }}
-              other={{ label: opponentLabel ?? t("Opponent"), username: opponentLabel }}
-            />
-            <ReplayToolbar
-              at={current}
-              last={last}
-              playing={playing}
-              onPlaying={handlePlaying}
-              onGoTo={goTo}
-              onTurn={goTurn}
-              readout={t("Step {step} of {steps} · Turn {turn}", {
-                step: formatNumber(current + 1),
-                steps: formatNumber(total),
-                turn: formatNumber(at.step.turn),
-              })}
-            />
-            <ShareGif gif={gif} />
-            {actions}
-          </>
+          phone ? (
+            back
+          ) : (
+            <>
+              {back}
+              {modifiers}
+              {automated}
+              {toolbar}
+              <ShareGif gif={gif} />
+              {actions}
+            </>
+          )
         }
       />
+      {phone ? (
+        <Transport>
+          {gif.open ? <ShareGifSheet gif={gif} /> : null}
+          {toolbar}
+        </Transport>
+      ) : null}
     </div>
   );
 }

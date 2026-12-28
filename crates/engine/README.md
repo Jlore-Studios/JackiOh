@@ -22,7 +22,7 @@ What the other crates call:
 | `view_for(&GameState, PlayerId) -> PlayerView` | the only thing a client may see (§10.8); `view_for_with_clock` adds the server's clock (R79) |
 | `seat_to_act(&GameState)` | the seat the game waits on first, for code that plays both seats (R265) |
 | `hash_state`, `fold`, `canonical`, `fnv1a32_utf16` (`replay.rs`) | the state hash, and an action log folded back into a state |
-| `replay_open`, `replay_page` (`replay.rs`, R768) | a finished game checked, then any seat's view at any step, a page at a time |
+| `replay_open`, `replay_page`, `replay_page_from_home` (`replay.rs`, R768) | a finished game checked, then any seat's view at any step, a page at a time; from a home seat, the page is the seat that account played and ends before a seat swap (R677) |
 | `summarize_game` (`game_summary.rs`) | a finished game's record for the card statistics (R376), its dealt cards apart from its Created ones (R2089000); `SummaryReader` reads it a step at a time, as a test reads a `scenario()` |
 | `last_board_for`, `seat_played_by`, `seats_swapped`, `mulligan_owed` | the facts the server and practice read at the edges of a game (R417, R677, R265) |
 | `registered_catalog()` | the catalog `jackioh_cards::register_all()` installed |
@@ -110,7 +110,9 @@ mutable static. Two things hold it:
 
 Every random draw goes through `Rng` (`rng.rs`, seeded, its cursor in the state), in the same order
 on every run. Every player choice is a `PendingChoice` in the state. The only statics are the
-catalog and the script registry, each a `OnceLock` set once by `jackioh_cards::register_all()`
+catalog and the script registry, each a `OnceLock` set once by `jackioh_cards::register_all()`, and the
+registry holds one more for each card, filled with its script the first time anything reads it (R9647001):
+a card file's `script()` is a pure function that reads neither the registry nor the catalog, so when it runs changes nothing
 (with where the older shipped catalogs are found, `register_shipped`, R767000, where a card's past
 versions are found, `register_past_versions`, R3538002, with each version's kept card lists, R5558000, and the card metrics
 compiled beside the catalog, `register_card_metrics`, R1846000, the extra-turn cards the AI prices

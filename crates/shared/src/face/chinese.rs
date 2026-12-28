@@ -9,13 +9,13 @@
 //! A card is drawn in Chinese where the view says it is (`CardView.chinese`, R1301), whatever the reader's
 //! language, and for a reader who reads Chinese (R711000) every card is drawn from these tables.
 
-use jackioh_engine::catalog::identity_of;
+use jackioh_engine::catalog::{identity_of, past_card_of, past_version_of, versioned_name};
 use jackioh_engine::config::{FUSED_NAME_PREFIX, GLITCH_DEF_ID};
 use jackioh_engine::wire::{CardDef, CardType, Keyword, KeywordKind, Tag};
 
 use super::data::{
-    CHINESE_ALL_TRIBES, CHINESE_CARDS, CHINESE_CREATED, CHINESE_GLOSSARY, CHINESE_KEYWORDS, CHINESE_RADIANT,
-    CHINESE_TAGS, CHINESE_TYPES, ChineseRow, find,
+    CHINESE_ALL_TRIBES, CHINESE_CARDS, CHINESE_GLOSSARY, CHINESE_KEYWORDS, CHINESE_RADIANT, CHINESE_TAGS,
+    CHINESE_TYPES, ChineseRow, find,
 };
 use super::fused::{FUSED_LINE, is_fused};
 use super::glitch::glitch_words;
@@ -54,11 +54,6 @@ pub fn all_tribes_word() -> &'static str {
     CHINESE_ALL_TRIBES
 }
 
-/// "生成": the Created badge's text (MD-B6, R943).
-pub fn created_word() -> &'static str {
-    CHINESE_CREATED
-}
-
 pub fn radiant_word() -> &'static str {
     CHINESE_RADIANT
 }
@@ -83,44 +78,44 @@ fn ingredient_entries(def: &CardDef) -> Option<Vec<(&'static ChineseRow, bool)>>
         .collect()
 }
 
-/// What a fused definition is named for: the card it still is (R9157000), else the tag or type a Fused
-/// token's cards share (R9157001). `None` for a definition that is no fusion.
-pub(crate) enum FusedNaming<'d> {
+/// What a definition with no entry of its own is named for: the card a past version is of (R9534000) or a
+/// fused one still is (R9157000), else the tag or type a Fused token's cards share (R9157001). `None` for any
+/// other definition.
+pub(crate) enum BorrowedNaming<'d> {
     Card(&'d str),
     Tag(Tag),
     Type(CardType),
 }
 
-pub(crate) fn fused_naming(def: &CardDef) -> Option<FusedNaming<'_>> {
+pub(crate) fn borrowed_naming(def: &CardDef) -> Option<BorrowedNaming<'_>> {
+    let kept = past_card_of(identity_of(&def.id));
+    if entry_of(kept).is_some() {
+        return Some(BorrowedNaming::Card(kept));
+    }
     if !is_fused(&def.id) {
         return None;
     }
-    let kept = identity_of(&def.id);
-    if entry_of(kept).is_some() {
-        return Some(FusedNaming::Card(kept));
-    }
     let of = def.name.strip_prefix(FUSED_NAME_PREFIX)?;
     match (of.parse::<Tag>(), of.parse::<CardType>()) {
-        (Ok(tag), _) => Some(FusedNaming::Tag(tag)),
-        (_, Ok(type_)) => Some(FusedNaming::Type(type_)),
+        (Ok(tag), _) => Some(BorrowedNaming::Tag(tag)),
+        (_, Ok(type_)) => Some(BorrowedNaming::Type(type_)),
         _ => None,
     }
 }
 
-/// The Chinese name of a fused definition: its card's, else 融合 and the tag's or type's own word ("Fused
-/// Felinor").
-fn fused_name_of(def: &CardDef) -> Option<String> {
-    let word = match fused_naming(def)? {
-        FusedNaming::Card(id) => return entry_of(id).map(|kept| kept.name.to_string()),
-        FusedNaming::Tag(tag) => tag_word(tag),
-        FusedNaming::Type(type_) => type_word(type_),
+/// Its Chinese name: its card's, else 融合 and the shared tag's or type's word.
+fn borrowed_name_of(def: &CardDef) -> Option<String> {
+    let word = match borrowed_naming(def)? {
+        BorrowedNaming::Card(id) => return entry_of(id).map(|kept| kept.name.to_string()),
+        BorrowedNaming::Tag(tag) => tag_word(tag),
+        BorrowedNaming::Type(type_) => type_word(type_),
     };
     Some(format!("{CHINESE_FUSED_PREFIX}{word}"))
 }
 
 /// R1301: `def` with its name and both faces' texts in Chinese. A fused one's (R468) are its ingredients'
 /// joined as the engine joins the English (R469: one fused on its Radiant face puts that face in the base
-/// text too), its name `fused_name_of`. Any other with no entry, and Glitch, comes back as given.
+/// text too), its name `borrowed_name_of`. Any other with no entry, and Glitch, comes back as given.
 pub fn chinese_def(def: &CardDef) -> CardDef {
     if is_glitch(&def.id) {
         return def.clone();
@@ -132,7 +127,7 @@ pub fn chinese_def(def: &CardDef) -> CardDef {
         out.radiant.text = own.radiant.to_string();
         return out;
     }
-    if let Some(name) = fused_name_of(def) {
+    if let Some(name) = borrowed_name_of(def) {
         out.name = name;
     }
     let Some(parts) = ingredient_entries(def) else {
@@ -236,8 +231,8 @@ pub fn list_separator(words: Words<'_>) -> &str {
     }
 }
 
-/// R1301: the Chinese name of the card `def_id` names: its entry's, or a fused card's (`fused_name_of`); else
-/// `english`, as given.
+/// R1301: the Chinese name of the card `def_id` names: its entry's, or a past or fused card's
+/// (`borrowed_name_of`); else `english`, as given.
 pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> String {
     if is_glitch(def_id) {
         return english.to_string();
@@ -245,7 +240,8 @@ pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> Strin
     if let Some(own) = entry_of(def_id) {
         return own.name.to_string();
     }
-    def.and_then(fused_name_of).unwrap_or_else(|| english.to_string())
+    def.and_then(borrowed_name_of)
+        .unwrap_or_else(|| english.to_string())
 }
 
 /// A card's printed name, else its def id; Glitch's, corrupted (`glitch.rs`).
@@ -256,9 +252,13 @@ pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
     def.map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
-/// `english_name` in `tongue`'s words (R1301, R711000).
+/// `english_name` in `tongue`'s words (R1301, R711000), a past version's with its version (R9534000).
 pub fn shown_name(def_id: &str, def: Option<&CardDef>, tongue: Tongue<'_>) -> String {
-    tongue.name(def_id, &english_name(def_id, def), def)
+    let name = tongue.name(def_id, &english_name(def_id, def), def);
+    match past_version_of(def_id).filter(|_| def.is_some()) {
+        Some(version) => versioned_name(&name, version),
+        None => name,
+    }
 }
 
 #[cfg(test)]
@@ -287,13 +287,12 @@ mod tests {
         assert!(!is_glitch("core-008"));
     }
 
-    /// R1303, R1382, R943: the frame's words from the terms table: a tag's, the five tribes', the Created
-    /// badge's and the Radiant reference's.
+    /// R1303, R1382: the frame's words from the terms table: a tag's, the five tribes' and the Radiant
+    /// reference's.
     #[test]
     fn r1303_the_frames_words_are_the_terms_tables() {
         assert_eq!(tag_word(Tag::Human), "人类");
         assert_eq!(all_tribes_word(), "全部种族");
-        assert_eq!(created_word(), "生成");
         assert_eq!(radiant_word(), "光辉");
     }
 

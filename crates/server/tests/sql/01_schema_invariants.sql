@@ -103,18 +103,19 @@ declare
   -- (0121, R7862000 to R7862009), and the puzzles' puzzles, puzzle_attempts and puzzle_profiles (0124,
   -- R8356000, R8356001), Puzzle Rush's rush_runs (0126, R8358001), and the
   -- Rush battles' rush_battles and rush_battle_challenges (0127, R8359001, R8359002), and a Battlegrounds game's
-  -- battlegrounds_games and battlegrounds_seats (0132, R9256002, R9256005), and its custom lobbies'
-  -- battlegrounds_lobbies and battlegrounds_lobby_seats (0133, R9258000).
+  -- battlegrounds_games and battlegrounds_seats (0132, R9256002, R9256005), its custom lobbies'
+  -- battlegrounds_lobbies and battlegrounds_lobby_seats (0133, R9258000), and its ranked
+  -- battlegrounds_ratings and battlegrounds_tickets (0137, R9257000, R9257001).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
   -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109, 0110, 0112,
-  -- 0113, 0114, 0115 and 0116.
+  -- 0113, 0114, 0115, 0116 and 0134.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
-    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'battlegrounds_games', 'battlegrounds_lobbies', 'battlegrounds_lobby_seats', 'battlegrounds_seats', 'blocks', 'bot_arena_matches', 'bot_arena_ratings', 'bot_arena_tickets', 'bot_challenges', 'bot_conduct', 'bot_hour_counts', 'bot_people_ranks', 'bot_people_ratings', 'bot_people_seats', 'bot_ratings', 'bot_reports', 'bot_tokens', 'bots', 'card_cosmetic_picks',
+    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'battlegrounds_games', 'battlegrounds_lobbies', 'battlegrounds_lobby_seats', 'battlegrounds_ratings', 'battlegrounds_seats', 'battlegrounds_tickets', 'blocks', 'bot_arena_matches', 'bot_arena_ratings', 'bot_arena_tickets', 'bot_challenges', 'bot_conduct', 'bot_hour_counts', 'bot_people_ranks', 'bot_people_ratings', 'bot_people_seats', 'bot_ratings', 'bot_reports', 'bot_tokens', 'bots', 'card_cosmetic_picks',
     'card_cosmetics', 'card_proficiency', 'card_rollups', 'card_tallies', 'card_thin_tallies', 'card_totals',
     'cards', 'challenges',
     'chat_messages', 'chat_reports', 'code_attempts', 'collection', 'collection_grants', 'cosmetic_grants',
@@ -888,7 +889,7 @@ declare
     -- 0018: the one write path for a player's settings (R633, R634), DEFINER and service_role's
     -- alone for the same reason (02's R633 block asserts a client cannot call it).
     ['merge_player_settings',       'definer'],
-    -- 0028, R1434: the BEFORE INSERT trigger that names a new profile the lowest free Player#n,
+    -- 0028 and 0136, R1434: the BEFORE INSERT trigger that names a new profile the lowest free Player#n,
     -- DEFINER for handle_new_user's reason: it reads every profile's username whichever role
     -- inserts the row (15 CHECK 8 asserts no client role may attach it to a table of its own).
     ['assign_default_username',     'definer'],

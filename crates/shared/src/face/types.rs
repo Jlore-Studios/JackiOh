@@ -5,8 +5,8 @@
 use indexmap::IndexMap;
 use jackioh_engine::catalog::Complexity;
 use jackioh_engine::wire::{
-    CardDef, CardElement, CardMark, CardType, Enchantment, HeroicView, Keyword, KeywordKind, PreviewValue,
-    PrintedRarity, QuestView, Rarity, SetName, Tag, Tuning,
+    AttacksView, CardDef, CardElement, CardMark, CardType, Enchantment, HeroicView, Keyword, KeywordKind,
+    PreviewValue, PrintedRarity, QuestView, Rarity, SetName, Tag, Tuning,
 };
 use serde::{Deserialize, Serialize};
 
@@ -373,6 +373,11 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub maker: Option<String>,
+    /// R9534000: the version of a past card drawn under its card's own id, a prompt option's, whose key names
+    /// it; any other past card's is in its id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub past: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<CardMark>>,
@@ -385,6 +390,10 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<Vec<String>>,
+    /// R9659001: the attacks left, of a unit with more than one a turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attacks: Option<AttacksView>,
     /// R849000: why the viewer's own unit cannot attack now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -742,12 +751,14 @@ pub enum StateBadgeKind {
     CastOnDiscard,
     DisenchantDiscount,
     Overload,
+    Bind,
     Animated,
     Berserk,
     Frozen,
     Dormant,
     Starship,
     Created,
+    Past,
     Evolved,
 }
 
@@ -765,6 +776,7 @@ pub enum BadgeIcon {
     Target,
     Cog,
     Sword,
+    Chains,
 }
 
 /// A per-card state a face draws beside its printed text (SPEC §10.8): a badge and an inspect line.
@@ -903,6 +915,10 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R9534000: the version a past card is, which `name` ends with; absent on a card that is up to date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub past: Option<String>,
     pub loc: Option<i32>,
     /// R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
     pub complexity: Option<Complexity>,
@@ -936,6 +952,9 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub english_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attacks: Option<AttacksView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_reason: Option<String>,

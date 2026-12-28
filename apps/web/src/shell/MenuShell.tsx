@@ -17,10 +17,9 @@ import type { ReactElement, ReactNode } from "react";
 import { sessionKeyOf } from "../auth/redirect.ts";
 import { useBoardShown } from "../game/boardShown.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
-import type { QueueMode } from "../net/api.ts";
 import { useAccount } from "../net/gate.ts";
-import { useLiveGame, useQueued, type BannerGame } from "../net/liveGame.ts";
-import { isBoardPath, paths, seriesIdOf } from "../net/navigate.ts";
+import { useLiveGame, useWaiting, type BannerGame, type WaitingIn } from "../net/liveGame.ts";
+import { isBoardPath, isLivePath, paths, seriesIdOf } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
 import { DevButton } from "../routes/DevButton.tsx";
 import { LiveGameBanner } from "../routes/GameBanner.tsx";
@@ -146,7 +145,7 @@ function ShellStatus({
   path,
 }: {
   game: BannerGame | null;
-  queued: QueueMode | null;
+  queued: WaitingIn | null;
   token: string | null;
   path: string;
 }): ReactElement | null {
@@ -172,7 +171,7 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   // R3206000: the screen's own gate shares this read while it is out, and opens on its answer after.
   const account = useAccount();
   const game = useLiveGame(account);
-  const queued = useQueued();
+  const queued = useWaiting();
   const board = useBoardShown();
   const token = account.kind === "ready" ? account.token : null;
   // A board on screen owns it: its rail's bar gets no status row.
@@ -184,7 +183,10 @@ export function MenuShell({ path, children }: { path: string; children: ReactNod
   return (
     <MenuShellContext.Provider value={{ status, dev, destination }}>
       <div className="menu-shell" data-testid={menuShellTestid.root} {...(board ? { "data-board": "" } : {})}>
-        <main className="menu-shell__main">{children}</main>
+        {/* R9586000: a lobby or a puzzle refuses the browser's page translation; a menu keeps it. */}
+        <main className="menu-shell__main" translate={isLivePath(path) ? "no" : undefined}>
+          {children}
+        </main>
         {board ? null : <ShellNav path={path} />}
         {/* Keyed: a sign-in inside this page moves to another path without a reload, and the shell's own `account`
             was read before it, so each sign-in mounts a sync that reads the account afresh. */}

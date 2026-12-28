@@ -1,29 +1,24 @@
-//! SPEC §8.16 VG #174 Two Trick (R5865100, R7779000, R7779004; §6.3, §2.4, R60).
+//! SPEC §8.16 VG #174 Two Trick (R5865100, R7779000, R7779004, R9686000, R767000; §6.3, §2.4, R60).
 //! VG #173's tricks, `units` of them (both faces 2: the list's Radiant "a Roll Locked units" read as its
 //! base's two, VG4).
 
 use jackioh_engine::prelude::*;
 
-use super::c173_one_trick::tricks;
+use super::c173_one_trick::face_pair;
 
 pub const ID: &str = "vainglorious-174";
 
 pub fn script() -> CardScripts {
-    CardScripts {
-        base: Script {
-            cry: Some(hook(|ctx| vec![tricks(param(ctx, "units"), None)])),
-            ..Script::default()
-        },
-        radiant: Script {
-            cry: Some(hook(|ctx| vec![tricks(param(ctx, "units"), Some(param_or(&*ctx, "setCost", 0)))])),
-            ..Script::default()
-        },
-    }
+    face_pair(|ctx| param(ctx, "units"), true)
+}
+
+pub fn script_before_9686() -> CardScripts {
+    face_pair(|ctx| param(ctx, "units"), false)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_9686};
     use crate::scripts::vainglorious::c173_one_trick::proof::*;
 
     const UNITS: usize = 2;
@@ -39,6 +34,11 @@ mod tests {
         #[test]
         fn r7779000_draws_from_every_roll_lock() {
             draws_from_every_roll_lock(ID);
+        }
+
+        #[test]
+        fn r9686000_what_it_adds_is_bound_through_the_next_turn() {
+            binds_through_the_next_turn(ID, script_before_9686());
         }
     }
 

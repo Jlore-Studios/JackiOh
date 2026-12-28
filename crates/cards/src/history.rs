@@ -9,7 +9,8 @@
 use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
-use jackioh_engine::config::{EARLIER_MAX_MANA, WIN_RATE_RECORD_MIN_GAMES};
+use jackioh_engine::catalog::IdHash;
+use jackioh_engine::config::{EARLIER_MAX_MANA, EARLIER_STARSHIP_LAUNCH_COST, WIN_RATE_RECORD_MIN_GAMES};
 use jackioh_engine::effects::{
     SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
 };
@@ -3586,7 +3587,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c124_songbird::ID,
         "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
-        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+        crate::before_9652::songbird_before_9131,
     ),
     (
         crate::scripts::vainglorious::c185_armory::ID,
@@ -3613,7 +3614,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c124_songbird::ID,
         "v0.9.0b",
-        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+        crate::before_9652::songbird_before_9131,
     ),
     (
         crate::scripts::classic::c020_the_power_to_punish::ID,
@@ -3793,7 +3794,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c124_songbird::ID,
         "fragment:vainglorious-balance-changes-iv",
-        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+        crate::before_9652::songbird_before_9131,
     ),
     (
         crate::scripts::vainglorious::c126_entrench::ID,
@@ -4394,6 +4395,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
         crate::scripts::training_grounds::c025_trigor::script_before_first_death,
     ),
+    // #9534 (R767000, R9534003): Goetzmann Game Design's pool, before it held the cards' past versions.
+    (
+        c040_goetzmann_game_design::ID,
+        "fragment:goetzmann-game-design-draws-from-the-past",
+        goetzmann_game_design_before_9534,
+    ),
     // #9533 (R9533000): xxFreshJack on the S tier and Busted pool.
     (
         c109_xxfreshjack::ID,
@@ -4410,6 +4417,265 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::vainglorious::c096_heros_journey::ID,
         "fragment:a-card-with-something-fused-into-it-still-counts-as-itself",
         heros_journey_before_9455,
+    ),
+    // R9652000 to R9652010: #9652.
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_9652,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_9652,
+    ),
+    (
+        crate::scripts::vainglorious::c081_the_mimicked_otherworld::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::vainglorious::c081_the_mimicked_otherworld::script_before_9652,
+    ),
+    // Through v0.9.5k it declared `humanCost` alone (R8854000).
+    (
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::ID,
+        "v0.9.5k",
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::script_before_9652,
+    ),
+    (
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::script_before_9652,
+    ),
+    (
+        crate::scripts::vainglorious::c091_coronation::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::coronation,
+    ),
+    (
+        crate::scripts::vainglorious::c096_heros_journey::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::heros_journey,
+    ),
+    (
+        crate::scripts::vainglorious::c096_2_heir_of_the_last_light::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::heir_of_the_last_light,
+    ),
+    // Through v0.9.0b these four declared no number; the scripts read them with `param_or`.
+    (
+        crate::scripts::vainglorious::c097_deathstalker_dario::ID,
+        "v0.9.0b",
+        crate::before_9652::deathstalker_dario,
+    ),
+    (
+        crate::scripts::vainglorious::c097_deathstalker_dario::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::deathstalker_dario,
+    ),
+    (
+        crate::scripts::vainglorious::c107_professors_pet::ID,
+        "v0.9.0b",
+        crate::before_9652::professors_pet,
+    ),
+    (
+        crate::scripts::vainglorious::c107_professors_pet::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::professors_pet,
+    ),
+    (
+        crate::scripts::vainglorious::c123_commander_of_the_guard::ID,
+        "v0.9.0b",
+        crate::before_9652::commander_of_the_guard,
+    ),
+    (
+        crate::scripts::vainglorious::c123_commander_of_the_guard::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::commander_of_the_guard,
+    ),
+    (
+        crate::scripts::vainglorious::c124_songbird::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::songbird,
+    ),
+    (
+        crate::scripts::vainglorious::c178_manor_attendant::ID,
+        "v0.9.0b",
+        crate::before_9652::manor_attendant,
+    ),
+    (
+        crate::scripts::vainglorious::c178_manor_attendant::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::manor_attendant,
+    ),
+    (
+        crate::scripts::vainglorious::c179_miho_main::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::miho_main,
+    ),
+    // R9686000 to R9686010: #9686.
+    (
+        crate::scripts::vainglorious::c019_minions_foot::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c019_minions_foot::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c019_minions_foot::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c019_minions_foot::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c025_tornado_trigger::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c025_tornado_trigger::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c025_tornado_trigger::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c025_tornado_trigger::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c043_shiversteel::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c043_shiversteel::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c054_viola::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c054_viola::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c173_one_trick::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c173_one_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c173_one_trick::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c173_one_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c174_two_trick::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c174_two_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c174_two_trick::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c174_two_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c178_manor_attendant::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c178_manor_attendant::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c187_halcyon_fold::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c187_halcyon_fold::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c187_halcyon_fold::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c187_halcyon_fold::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c219_sovereigns_rise::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c219_sovereigns_rise::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c219_sovereigns_rise::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c219_sovereigns_rise::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c191_vain_crystal::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c191_vain_crystal::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c195_black_hands::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c195_black_hands::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c207_lightning_bolt::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c207_lightning_bolt::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c212_boosting_session::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c212_boosting_session::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c215_3_the_third_winter::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c215_3_the_third_winter::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c215_7_fimbulwinter::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c215_7_fimbulwinter::script_before_9686,
+    ),
+    (
+        crate::scripts::classic::c020_the_power_to_punish::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::classic::c020_the_power_to_punish::script_before_9686,
+    ),
+    (
+        crate::scripts::classic::c084_lockdown::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::classic::c084_lockdown::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape::c080_galaxy::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape::c080_galaxy::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape::c116_megabase::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape::c116_megabase::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c125_omura::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape_plus::c125_omura::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        BEFORE_8854,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::ID,
+        BEFORE_8854,
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_9686,
     ),
 ];
 
@@ -4552,7 +4818,7 @@ pub(crate) fn frozen_through_time_before_9455() -> CardScripts {
 }
 
 pub(crate) fn heros_journey_before_9455() -> CardScripts {
-    passing_by_fused_plays(crate::scripts::vainglorious::c096_heros_journey::script())
+    passing_by_fused_plays(crate::before_9652::heros_journey())
 }
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -4589,6 +4855,27 @@ const FIVE_MANA_KEY: &str = "fragment:mana-and-value-rebalance";
 /// R9280000: whether `version` ran before `FIVE_MANA_KEY`'s fragment.
 fn four_mana_at(version: &str) -> bool {
     ran_before(FIVE_MANA_KEY, version)
+}
+
+/// R9652000, R767000: issue #9652's fragment, a Starship's launch costing `STARSHIP_LAUNCH_COST` from it. The
+/// launch is the engine's, so a version before it folds under a catalog at `EARLIER_STARSHIP_LAUNCH_COST`
+/// (`ShippedCatalog::with_launch_cost`).
+const DISCIPLE_REWORK_KEY: &str = "fragment:disciple-rework-and-terminus-touches";
+
+/// R9652000: whether `version` ran before `DISCIPLE_REWORK_KEY`'s fragment.
+fn launches_cost_4_at(version: &str) -> bool {
+    ran_before(DISCIPLE_REWORK_KEY, version)
+}
+
+const BEFORE_8854: &str = "v0.9.5k";
+
+/// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
+/// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
+const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
+
+/// R9686003: whether `version` ran before `BALANCE_CHANGES_V_KEY`'s fragment.
+fn remembers_unboosted_at(version: &str) -> bool {
+    ran_before(BALANCE_CHANGES_V_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -4635,16 +4922,16 @@ fn summons_in_turn(mut scripts: CardScripts, list: fn(&EffectContext<'_>) -> Vec
 
 /// R767000, R8974000: VG #187 before #8974.
 pub(crate) fn halcyon_fold_before_8974() -> CardScripts {
-    use crate::scripts::vainglorious::c187_halcyon_fold::{SUMMONS, script};
-    summons_in_turn(script(), |_ctx| {
+    use crate::scripts::vainglorious::c187_halcyon_fold::{SUMMONS, script_before_9686};
+    summons_in_turn(script_before_9686(), |_ctx| {
         SUMMONS.iter().map(|def_id| def_id.to_string()).collect()
     })
 }
 
 /// R767000, R8974000: VG #219 before #8974.
 pub(crate) fn sovereigns_rise_before_8974() -> CardScripts {
-    use crate::scripts::vainglorious::c219_sovereigns_rise::{script, summons};
-    summons_in_turn(script(), |ctx| {
+    use crate::scripts::vainglorious::c219_sovereigns_rise::{script_before_9686, summons};
+    summons_in_turn(script_before_9686(), |ctx| {
         summons(param(ctx, "turrets"), param(ctx, "armories"))
     })
 }
@@ -4666,7 +4953,7 @@ fn breaking_point_before_8972() -> CardScripts {
 }
 
 fn tornado_trigger_before_8972() -> CardScripts {
-    aura_by_controller(crate::scripts::vainglorious::c025_tornado_trigger::script())
+    aura_by_controller(crate::scripts::vainglorious::c025_tornado_trigger::script_before_9686())
 }
 
 fn tyrants_monocle_before_8972() -> CardScripts {
@@ -4768,6 +5055,15 @@ pub(crate) fn manifestor_before_8975() -> CardScripts {
 
 pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
     crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
+
+/// R767000, R9534003: Goetzmann Game Design before #9534, which drew from current cards alone, built
+/// here to keep its code level (R5558000).
+pub(crate) fn goetzmann_game_design_before_9534() -> CardScripts {
+    CardScripts {
+        base: c040_goetzmann_game_design::design(false, true, false),
+        radiant: c040_goetzmann_game_design::design(true, true, false),
+    }
 }
 
 /// R767000, R2196000: TG #2 before #9070, its target not leaving the Trainer out, built here to keep its
@@ -5896,6 +6192,12 @@ fn build(at: usize) -> ShippedCatalog {
     if four_mana_at(&delta.version) {
         shipped = shipped.with_mana_cap(EARLIER_MAX_MANA);
     }
+    if launches_cost_4_at(&delta.version) {
+        shipped = shipped.with_launch_cost(EARLIER_STARSHIP_LAUNCH_COST);
+    }
+    if remembers_unboosted_at(&delta.version) {
+        shipped = shipped.with_unboosted_memory();
+    }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
         None => shipped,
@@ -6024,24 +6326,53 @@ static PAST: LazyLock<IndexMap<&'static str, OnceLock<Vec<Run>>>> =
 /// R3538002: `card`'s runs; `None` for an id the catalog lacks.
 fn runs_of(card: &str) -> Option<&'static [Run]> {
     let (id, runs) = PAST.get_key_value(card)?;
-    Some(runs.get_or_init(|| build_runs(id, &CATALOG[*id])))
+    Some(runs.get_or_init(|| {
+        let from = HISTORY.at(PAST_FROM).unwrap_or(HISTORY.versions.len());
+        build_runs(&HISTORY, id, from, |version, place| {
+            placed(version, id, &CATALOG[*id], place)
+        })
+    }))
 }
 
-/// R3538002: `id`'s runs, `now` its definition in the catalog: one look at each stretch of versions holding it
-/// alike, not at every version.
-fn build_runs(id: &str, now: &CardDef) -> Vec<Run> {
-    let from = HISTORY.at(PAST_FROM).unwrap_or(HISTORY.versions.len());
+/// R3538002: `id`'s runs in `history` from `from` on, `def_at` its definition as a version and a place hold it:
+/// one look at each stretch of versions holding it alike, not at every version.
+fn build_runs(history: &History, id: &str, from: usize, def_at: impl Fn(&str, Place) -> CardDef) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
-    for (first, last, place) in HISTORY.places_of(id, from) {
+    for (first, last, place) in history.places_of(id, from) {
         if place == Place::Absent {
             continue;
         }
-        let version = &HISTORY.versions[last].version;
-        let mut def = placed(version, id, now, place);
+        let version = &history.versions[last].version;
+        let mut def = def_at(version, place);
         def.id = format!("{id}@{version}");
         push_run(&mut runs, first, last, def);
     }
     runs
+}
+
+/// R3538002, R8459000: each card's past definitions at the build's version, oldest first, held in `PAST`:
+/// what every search of the past reads. Each card's are worked out the first time they are asked for.
+static OWN_PAST: LazyLock<IndexMap<&'static str, OnceLock<Vec<&'static CardDef>>, IdHash>> =
+    LazyLock::new(|| CATALOG.keys().map(|id| (id.as_str(), OnceLock::new())).collect());
+
+/// R3538002: `card`'s past definitions at `version`, `past_ids`' in its order, when `version` is the
+/// build's; `None` for any other, which `past_ids` answers.
+pub fn own_past_defs(card: &str, version: &str) -> Option<&'static [&'static CardDef]> {
+    if version != crate::CATALOG_VERSION {
+        return None;
+    }
+    let Some((id, defs)) = OWN_PAST.get_key_value(card) else {
+        return Some(&[]);
+    };
+    Some(defs.get_or_init(|| {
+        let (Some(runs), Some(own)) = (runs_of(id), HISTORY.at(version)) else {
+            return Vec::new();
+        };
+        past_runs(runs, own, &CATALOG[*id])
+            .into_iter()
+            .map(|run| &run.def)
+            .collect()
+    }))
 }
 
 /// R3538002: `def` (over `first` to `last`) joins the newest run if it plays alike, else opens one.
@@ -6059,13 +6390,13 @@ fn push_run(runs: &mut Vec<Run>, first: usize, last: usize, def: CardDef) {
 /// first, keeping only the latest of runs that play alike each other. Empty for an unknown version.
 /// R8459000: the card then is `catalog.json`'s only for the card itself (not `past`) at the build's version.
 pub fn past_ids(card: &str, version: &str, past: bool) -> Vec<String> {
+    if !past && let Some(defs) = own_past_defs(card, version) {
+        return defs.iter().map(|def| def.id.clone()).collect();
+    }
     let (Some(runs), Some(reference)) = (runs_of(card), HISTORY.at(version)) else {
         return Vec::new();
     };
-    let current = (version == crate::CATALOG_VERSION)
-        .then(|| CATALOG.get(card))
-        .flatten();
-    past_ids_in(runs, reference, past, current)
+    past_ids_in(runs, reference, past, None)
 }
 
 /// `past_ids` over `runs`, `current` the card at the build's version: the card then is the run reaching
@@ -7456,6 +7787,153 @@ mod tests {
         assert!(past_def("core-013@v0.0.0-unknown").is_none());
     }
 
+    #[test]
+    fn r3538002_a_run_joins_across_an_absence_and_a_rewording() {
+        let (a, b) = ("core-013", "core-008");
+        let (absent, now) = (Place::Absent, Place::Current);
+        let [p0, p1, p2] = [0, 1, 2].map(Place::Patched);
+        let history = History {
+            versions: (0..9)
+                .map(|at| VersionDelta {
+                    version: format!("v{at}"),
+                    ..VersionDelta::default()
+                })
+                .collect(),
+            cards: IndexMap::from([
+                (
+                    a.to_string(),
+                    [p1, p0, absent, p0, p1, p2, absent, p2, now]
+                        .into_iter()
+                        .enumerate()
+                        .collect(),
+                ),
+                (
+                    b.to_string(),
+                    vec![(1, absent), (2, p0), (3, p1), (4, p0), (5, now)],
+                ),
+            ]),
+            ..History::default()
+        };
+        // Patches 0 and 1 play unlike each other and the catalog's; patch 2 is patch 1 under another name.
+        let read = |card: &str| -> Vec<(usize, usize, String, String)> {
+            build_runs(&history, card, 1, |_, place| {
+                let mut def = CATALOG[card].clone();
+                if let Place::Patched(patch) = place {
+                    def.name = format!("{card} patch {patch}");
+                    def.base.attack = Some(if patch == 0 { 100 } else { 200 });
+                }
+                def
+            })
+            .into_iter()
+            .map(|run| (run.first, run.last, run.def.id, run.def.name))
+            .collect()
+        };
+        let run =
+            |first: usize, last: usize, id: &str, name: &str| (first, last, id.to_string(), name.to_string());
+        assert_eq!(
+            read(a),
+            [
+                run(1, 3, "core-013@v3", "core-013 patch 0"),
+                run(4, 7, "core-013@v7", "core-013 patch 2"),
+                run(8, 8, "core-013@v8", &CATALOG[a].name),
+            ],
+            "v0 is before `from`; v2 and v6 lack the card; patch 2 only renames patch 1"
+        );
+        assert_eq!(
+            read(b),
+            [
+                run(2, 2, "core-008@v2", "core-008 patch 0"),
+                run(3, 3, "core-008@v3", "core-008 patch 1"),
+                run(4, 4, "core-008@v4", "core-008 patch 0"),
+                run(5, 8, "core-008@v8", &CATALOG[b].name),
+            ],
+            "a patch that comes back opens a run; v5 on neither changes nor lacks the card"
+        );
+    }
+
+    #[test]
+    fn r3538002_the_past_table_is_every_versions_definition_in_runs() {
+        let from = HISTORY
+            .versions
+            .iter()
+            .position(|delta| delta.version == PAST_FROM)
+            .expect("the browser's oldest version is carried");
+        // Every version of a few cards read on its own: every card would take minutes.
+        for card in ["core-013", "core-008", "stinkyscape-053", "vainglorious-048"] {
+            let mut runs: Vec<Run> = Vec::new();
+            for at in from..HISTORY.versions.len() {
+                if HISTORY.place(card, at) != Place::Absent {
+                    push_run(&mut runs, at, at, carried_def(card, at));
+                }
+            }
+            let read = |runs: &[Run]| -> Vec<(usize, usize, CardDef)> {
+                runs.iter()
+                    .map(|run| (run.first, run.last, run.def.clone()))
+                    .collect()
+            };
+            assert_eq!(
+                read(runs_of(card).expect("in the catalog")),
+                read(&runs),
+                "{card}"
+            );
+        }
+    }
+
+    #[test]
+    fn r3538002_the_builds_own_past_pool_is_its_past_ids_definitions() {
+        let version = crate::CATALOG_VERSION;
+        let own = HISTORY
+            .versions
+            .iter()
+            .position(|delta| delta.version == version)
+            .expect("the build's version is the newest shipped");
+        let mut held = 0;
+        for (card, now) in CATALOG.iter() {
+            let runs = runs_of(card).expect("in the catalog");
+            let ids = past_ids_in(runs, own, false, Some(now));
+            let defs = own_past_defs(card, version).expect("the build's version");
+            assert_eq!(defs.len(), ids.len(), "{card}");
+            for (def, id) in defs.iter().zip(&ids) {
+                let past = past_def(id).expect("a past definition");
+                assert!(std::ptr::eq(*def, past), "{id}: `PAST`'s own, not a copy");
+            }
+            assert_eq!(past_ids(card, version, false), ids, "{card}");
+            held += ids.len();
+        }
+        assert!(held > 1000, "{held} past definitions");
+        assert_eq!(own_past_defs("no-such-card", version), Some(&[][..]), "no past");
+        assert_eq!(own_past_defs("core-013", "v0.6.2b"), None, "the ids' to answer");
+        assert_eq!(own_past_defs("core-013", "test"), None);
+    }
+
+    #[test]
+    fn r3538002_a_pool_folded_under_an_older_version_reads_that_versions_past() {
+        crate::register_all();
+        let pool = |version: Option<&str>| -> Vec<String> {
+            let shipped = version.map(|version| shipped_catalog(version).expect("carried"));
+            jackioh_engine::with_shipped(shipped, || {
+                let mut ids: Vec<String> =
+                    jackioh_engine::catalog::query_whole(&crate::past_versions_of("core-013"))
+                        .iter()
+                        .map(|def| def.id.clone())
+                        .collect();
+                ids.sort();
+                ids
+            })
+        };
+        let past = |version: &str| {
+            let mut ids = past_ids("core-013", version, false);
+            ids.sort();
+            ids
+        };
+        let folded = pool(Some("v0.6.2b"));
+        assert_eq!(folded, past("v0.6.2b"));
+        assert_eq!(folded.len(), 2, "{folded:?}");
+        let own = pool(None);
+        assert_eq!(own, past(crate::CATALOG_VERSION));
+        assert!(own.len() > folded.len(), "{own:?}");
+    }
+
     /// R3574001: its own declaration first: `stinkyscape-053@v0.5.8b` declares `damage` while its covering
     /// script (v0.5.9f's, R767000) reads `least` and `most`.
     #[test]
@@ -8497,6 +8975,85 @@ mod tests {
             })
         };
         assert_eq!((most(Some(older)), most(None)), (EARLIER_MAX_MANA, MAX_MANA));
+    }
+
+    #[test]
+    fn r9652000_r767000_games_before_it_launch_a_starship_for_4() {
+        use crate::testing::*;
+        use jackioh_engine::config::STARSHIP_LAUNCH_COST;
+        crate::register_all();
+        let last = resolve_kept_key(DISCIPLE_REWORK_KEY, &HISTORY.order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in HISTORY.order.iter().enumerate() {
+            assert_eq!(launches_cost_4_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&HISTORY.order[last]).expect("a carried version");
+        let asked = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let s = crate::scenario(json!({ "p1": {}, "p2": {} }));
+                jackioh_engine::prelude::launch_cost(s.state(), P1)
+            })
+        };
+        assert_eq!(
+            (asked(Some(older)), asked(None)),
+            (EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST)
+        );
+        assert_eq!((EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST), (4, 3));
+    }
+
+    /// R9686003: a played Unit is remembered BOOSTED now, unboosted in an older game.
+    #[test]
+    fn r9686003_r767000_games_before_it_remember_a_rank_without_its_boost() {
+        use crate::testing::*;
+        crate::register_all();
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(BALANCE_CHANGES_V_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in order.iter().enumerate() {
+            assert_eq!(remembers_unboosted_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&order[last]).expect("a carried version");
+        let gained = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let mut s = crate::scenario(json!({
+                    "p1": { "backrow": ["vainglorious-210"], "hand": ["stand-in (0) 1/1", FILLER] },
+                    "p2": {},
+                }));
+                let unit = s.hand(P1)[0].id.clone();
+                let natural = s
+                    .card(&unit)
+                    .rank
+                    .expect("ranked while a ranked Field Spell stands");
+                s.play(unit.as_str(), json!({ "zone": 1 }));
+                s.state().players[P1].last_played_rank.expect("remembered") - natural
+            })
+        };
+        assert_eq!((gained(Some(older)), gained(None)), (0, 1));
+    }
+
+    /// R9652001: every card issue #9652 rewrote folds the version before it under its script of then.
+    #[test]
+    fn r9652001_r767000_games_before_it_fold_the_disciples_under_their_kept_scripts() {
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(DISCIPLE_REWORK_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        let kept: Vec<(usize, &str)> = KEPT_SCRIPTS
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.1 == DISCIPLE_REWORK_KEY)
+            .map(|(at, row)| (at, row.0))
+            .collect();
+        assert_eq!(kept.len(), 13);
+        for (at, id) in kept {
+            assert_eq!(kept_row(&order[last], id), Some(at), "{id}");
+            for version in &order[last + 1..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
     }
 
     /// R767000, R4779000, R5966000: #5888's and #5966's fragments both keep each Drone Assembler. While

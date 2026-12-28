@@ -688,6 +688,8 @@ pub const BG_HERO_HEALTH: i32 = HERO_HEALTH;
 pub const BG_SEATS_MIN: usize = 2;
 /// BG0: most seats of a lobby.
 pub const BG_SEATS_MAX: usize = 8;
+/// BG0: the places that count as a win.
+pub const BG_TOP_PLACES: i32 = 4;
 /// BG0: Unit lanes, and backrow lanes behind them.
 pub const BG_LANES: usize = 5;
 /// BG2, a strawman: seconds to pick a hero.
@@ -829,6 +831,8 @@ pub const BG_BOT_PAIR_WORTH: i32 = 70;
 pub const BG_BOT_KIN_WORTH: i32 = 8;
 /// Words that act in a fight, by its tier: a Death, an aura.
 pub const BG_BOT_WORDS_WORTH: i32 = 12;
+/// A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship.
+pub const BG_BOT_PIECE: (i32, i32) = (60, 200);
 /// A point of the hero's Health or Armor.
 pub const BG_BOT_HEALTH: i32 = 6;
 /// A Trap in a close fight.

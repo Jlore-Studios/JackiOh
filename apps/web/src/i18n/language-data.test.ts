@@ -10,7 +10,7 @@ import type { CardDef } from "@jackioh/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import made from "../../../../crates/tools/tests/fixtures/language.json";
-import { CARD_TABLES, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
+import { CARD_TABLES, drawnName, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
 import { rankCaption } from "../rank/rank.ts";
@@ -74,6 +74,9 @@ describe("R9596000 a language from data alone", () => {
       expect(face.typeLine).toBe("Ulo");
       expect(face.text.full).toBe("Aŭro: Viaj Uloj en Defendo havas +2 Atakon kaj +2 Armaĵon.");
       expect(readerName(card("core-001"))).toBe("Granda D");
+      // R9534000: a past version keeps its version, whether its id or its option says it.
+      expect(drawnName(false, "core-001@v0.6.7b", "Big D-fender [v0.6.7b]", { ...card("core-001"), id: "core-001@v0.6.7b" })).toBe("Granda D [v0.6.7b]");
+      expect(drawnName(false, "core-001", "Big D-fender [v0.6.7b]", card("core-001"), "v0.6.7b")).toBe("Granda D [v0.6.7b]");
       expect(readerTerms()?.tags.Human).toBe("Homo");
       expect(listSeparator()).toBe("; ");
 

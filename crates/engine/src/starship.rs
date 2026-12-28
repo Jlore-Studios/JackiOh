@@ -9,18 +9,20 @@
 //!   (R2249000), else onto the lane-3 unit zone, never the Black Hole's lane (R6300000); the copy fuses at
 //!   once, so no check sees it at 0/0. A Fuse never makes it a piece (R1852001).
 //! - **The launch.** While Dormant, its one ability is the engine's launch (`STARSHIP_LAUNCH_COST`,
-//!   R1852006); any hull's awakening launches it: a random name (R1852004), `starshipLaunched`, fused Cries
+//!   R1852006, R9652000); any hull's awakening launches it: a random name (R1852004), `starshipLaunched`, fused Cries
 //!   as a triggered Cry's (R467), then "When launched" (R1852003). No keyword: the layers read its tag as
 //!   Flying and Ranged (R3038000, R3038001).
 //! - **The exile.** A Stack card played onto it is exiled before it resolves (R1852007), the one exception to
 //!   R1839003.
 //!
+//! In a skirmish a piece waits off the board and the ship is made as it launches (R9253000, `skirmish.rs`).
+//!
 //! Every field is absent on a card that is no Starship, so a game without one hashes and replays as before
 //! (D14).
 
 use crate::config::{
-    DORMANT_STARSHIP_DEF_ID, STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER, STARSHIP_LAUNCH_COST,
-    STARSHIP_LAUNCH_USES, STARSHIP_NAMES,
+    DORMANT_STARSHIP_DEF_ID, STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER, STARSHIP_LAUNCH_USES,
+    STARSHIP_NAMES,
 };
 use crate::script::{ActivationCost, ActivationDecl, ActivationUses, EngineSink, TriggerDef, hook};
 use crate::state::{
@@ -28,7 +30,9 @@ use crate::state::{
     find_instance_mut, new_instance,
 };
 use crate::subsystems::fuse::{FuseArgs, fuse};
-use crate::wire::{GameEvent, GameEventType, KeywordKind, PlayerId, Row, Tag, Zone, ZoneName, has_keyword};
+use crate::wire::{
+    AttackHealth, GameEvent, GameEventType, KeywordKind, PlayerId, Row, Tag, Zone, ZoneName, has_keyword,
+};
 use crate::zones::{
     PlaceOnFieldOptions, ZoneSlot, is_open, place_on_field, place_standing_on_field, takes_move,
 };
@@ -86,7 +90,7 @@ pub fn is_launched_starship(card: &CardInstance) -> bool {
 }
 
 /// R1852000, R1852005: `player`'s Dormant Starships in lane order, buried or not (R1839003); R3539000 (S+ #80
-/// The Last Voyage): a random launch's pool.
+/// No Turning Back): a random launch's pool.
 pub fn dormant_starships_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
     // R2249000: in the backrow, or beneath a pile there, too.
@@ -221,11 +225,11 @@ fn starship_zone(state: &GameState, player: PlayerId) -> (ZoneSlot, bool) {
 }
 
 /// R1852000: summons `player` a Dormant Starship, in the backrow as a Flying Unit may stand (R1081000);
-/// `None` when no catalog holds it or the zone is held for a Reborn (R64).
+/// `None` when no catalog holds it, the zone is held for a Reborn (R64) or it would top a wide Unit (R9699000).
 fn summon_dormant_starship(sink: &mut EngineSink<'_>, player: PlayerId) -> Option<String> {
     crate::catalog::find_def(Some(&*sink.state), DORMANT_STARSHIP_DEF_ID)?;
     let (slot, stack) = starship_zone(sink.state, player);
-    if !crate::zones::is_reserved(sink.state, slot) {
+    if !crate::zones::is_reserved(sink.state, slot) && !(stack && crate::giga::is_wide_at(sink.state, slot)) {
         let mut card = new_instance(
             sink.state,
             DORMANT_STARSHIP_DEF_ID,
@@ -274,6 +278,10 @@ pub fn fuse_dead_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
 /// `fuse_dead_piece`'s fusion; `made` when no death is behind it, a card made to fuse (R7373000).
 fn fuse_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance, made: bool) {
     let owner = snapshot.controller;
+    if crate::skirmish::is_skirmish(sink.state) {
+        set_piece_aside(sink, snapshot);
+        return;
+    }
     let ship_id = match dormant_starship_of(sink.state, owner) {
         Some(ship) => ship.id.clone(),
         None => match summon_dormant_starship(sink, owner) {
@@ -282,6 +290,63 @@ fn fuse_piece(sink: &mut EngineSink<'_>, snapshot: &CardInstance, made: bool) {
         },
     };
     fuse_copy_into(sink, &ship_id, snapshot, false, made);
+}
+
+/// R1852005, R9253000: what is kept of a fused copy.
+fn record_of(state: &GameState, copy: &CardInstance) -> StarshipPieceRecord {
+    StarshipPieceRecord {
+        def_id: copy.def_id.clone(),
+        radiant: copy.radiant.then_some(true),
+        stats: copy
+            .stats_override
+            .filter(|_| crate::skirmish::is_skirmish(state)),
+    }
+}
+
+/// R9253000: in a skirmish a piece waits off the board, until its side has launched.
+fn set_piece_aside(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
+    let player = snapshot.controller;
+    let mut copy = piece_copy(sink.state, snapshot);
+    let kept = crate::skirmish::fighters_of(sink.state, player)
+        .into_iter()
+        .filter_map(|unit| crate::scripts::flags_of(sink.state, unit).keeps_piece_gains)
+        .max();
+    let gained = AttackHealth {
+        attack: snapshot.buffs.attack.max(0),
+        health: snapshot.buffs.health.max(0),
+    };
+    if let Some(times) = kept
+        && gained != AttackHealth::default()
+    {
+        let face = crate::layers::face_of(sink.state, &copy);
+        copy.stats_override = Some(AttackHealth {
+            attack: face.attack + times * gained.attack,
+            health: face.health + times * gained.health,
+        });
+    }
+    let record = record_of(sink.state, &copy);
+    if let Some(skirmish) = sink.state.skirmish.as_mut()
+        && !skirmish.starships[player].launched
+    {
+        skirmish.starships[player].pieces.push(record);
+    }
+}
+
+/// R9253000: `player`'s waiting pieces as one Starship, launched free.
+pub(crate) fn launch_waiting(sink: &mut EngineSink<'_>, player: PlayerId) {
+    let Some(skirmish) = sink.state.skirmish.as_mut() else {
+        return;
+    };
+    let waiting = &mut skirmish.starships[player];
+    waiting.launched = true;
+    let pieces = std::mem::take(&mut waiting.pieces);
+    let Some(ship) = summon_dormant_starship(sink, player) else {
+        return;
+    };
+    for piece in &pieces {
+        fuse_recorded_piece_into(sink, &ship, piece);
+    }
+    crate::slumber::awaken_card(sink, &ship);
 }
 
 /// R3539001, R3539004: fuses `snapshot`'s base copy into `ship_id` as above (R469, R1852001). `fresh` when
@@ -307,10 +372,7 @@ fn fuse_copy_into(
     };
     // R2521000: memory and event name the base definition.
     let base_def_id = copy.def_id.clone();
-    let record = StarshipPieceRecord {
-        def_id: base_def_id.clone(),
-        radiant: if copy.radiant { Some(true) } else { None },
-    };
+    let record = record_of(sink.state, &copy);
     let fused = fuse(
         sink,
         FuseArgs {
@@ -356,12 +418,31 @@ pub fn fuse_fresh_piece_into(
     radiant: bool,
     ship_made: bool,
 ) {
+    let record = StarshipPieceRecord {
+        def_id: def_id.to_string(),
+        radiant: radiant.then_some(true),
+        stats: None,
+    };
+    fuse_record(sink, ship_id, &record, ship_made);
+}
+
+/// `fuse_fresh_piece_into` a ship just made, of a piece another Starship holds or held.
+pub(crate) fn fuse_recorded_piece_into(
+    sink: &mut EngineSink<'_>,
+    ship_id: &str,
+    piece: &StarshipPieceRecord,
+) {
+    fuse_record(sink, ship_id, piece, true);
+}
+
+fn fuse_record(sink: &mut EngineSink<'_>, ship_id: &str, piece: &StarshipPieceRecord, ship_made: bool) {
     let Some(ship) = find_instance(sink.state, ship_id) else {
         return;
     };
     let owner = ship.controller;
-    let mut fresh = new_instance(sink.state, def_id, owner, Zone::Gone { player: owner });
-    fresh.radiant = radiant;
+    let mut fresh = new_instance(sink.state, &piece.def_id, owner, Zone::Gone { player: owner });
+    fresh.radiant = piece.radiant == Some(true);
+    fresh.stats_override = piece.stats;
     fuse_copy_into(sink, ship_id, &fresh, ship_made, true);
 }
 
@@ -437,14 +518,14 @@ fn least_launch_mod(state: &GameState, player: PlayerId) -> Option<i32> {
         .min()
 }
 
-/// R1852006: `player`'s launch cost: the least "launch costs (N)", else `STARSHIP_LAUNCH_COST`, at least 0.
+/// R1852006: `player`'s launch cost: the least "launch costs (N)", else `standard_launch_cost`, at least 0.
 pub fn launch_cost(state: &GameState, player: PlayerId) -> i32 {
     least_launch_mod(state, player)
-        .unwrap_or(STARSHIP_LAUNCH_COST)
+        .unwrap_or_else(crate::catalog::standard_launch_cost)
         .max(0)
 }
 
-/// R3539000 (S+ #155 The Far Vagabond, S+ #80 The Last Voyage): `card`'s hand launch cost: its maker's
+/// R3539000 (S+ #155 The Far Vagabond, S+ #80 No Turning Back): `card`'s hand launch cost: its maker's
 /// `StarshipMemory.price` or a lower "launch costs (N)", none for `no_hand_launch`, else `launch_cost`.
 pub fn hand_launch_cost(state: &GameState, card: &CardInstance) -> Option<i32> {
     let own = card.starship.as_ref().and_then(|memory| memory.price);
@@ -555,8 +636,32 @@ pub fn launch(sink: &mut EngineSink<'_>, instance_id: &str) {
         pieces,
     };
     sink.events.push(event);
+    note_launch(sink.state, controller);
     if let Some(launched) = find_instance(sink.state, instance_id).cloned() {
         crate::cry_trigger::trigger_cry_of(sink, &launched, controller);
+    }
+}
+
+/// R9652003: whether the game counts launches: once one is, or while a card in it reads the count.
+fn counts_launches(state: &GameState) -> bool {
+    state.players.p1.launches.is_some()
+        || state.players.p2.launches.is_some()
+        || crate::state::every_instance(state).any(|card| {
+            let scripts = crate::scripts::scripts_ref(state, &card.def_id);
+            [&scripts.base, &scripts.radiant]
+                .into_iter()
+                .any(|script| script.flags().counts_launches == Some(true))
+        })
+}
+
+/// R9652003.
+pub fn launch_count(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player].launches.unwrap_or(0)
+}
+
+fn note_launch(state: &mut GameState, player: PlayerId) {
+    if counts_launches(state) {
+        state.players[player].launches = Some(launch_count(state, player) + 1);
     }
 }
 

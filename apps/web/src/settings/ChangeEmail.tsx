@@ -3,6 +3,7 @@
 
 import { useState, type FormEvent, type ReactElement } from "react";
 
+import { tokenClaim } from "../auth/claims.ts";
 import { emailProblem, normalizeEmail } from "../auth/validation.ts";
 import { AUTH_MESSAGES, AUTH_NOTICES, AuthError, authConfig, authMessageOf, requestEmailChange } from "../net/auth.ts";
 import { renewAfterUnauthorized } from "../net/gate.ts";
@@ -26,19 +27,7 @@ export const changeEmailTestid = {
 
 /** The unverified `email` claim, for display only. */
 export function tokenEmail(token: string): string | null {
-  const payload = token.split(".")[1];
-  // Stryker disable next-line ConditionalExpression: without this return a missing payload throws a TypeError on its first `replace`, inside the try, whose catch answers the same null
-  if (payload === undefined) return null;
-  try {
-    const json = atob(payload.replace(/-/gu, "+").replace(/_/gu, "/"));
-    const claims: unknown = JSON.parse(json);
-    // Stryker disable next-line ConditionalExpression,LogicalOperator: a redundant guard: a primitive claims value has no string `email`, and null's TypeError lands in the catch, so each still answers null
-    if (typeof claims !== "object" || claims === null) return null;
-    const email = (claims as { email?: unknown }).email;
-    return typeof email === "string" && email.length > 0 ? email : null;
-  } catch {
-    return null;
-  }
+  return tokenClaim(token, "email");
 }
 
 /** Renewed once if the provider refused the token as expired (R194). */

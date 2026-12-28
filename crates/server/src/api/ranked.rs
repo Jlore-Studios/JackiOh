@@ -4,7 +4,7 @@
 //! Never exposes raw ratings (R612); returns `VisibleRank`, usernames and badges (R1436). The one
 //! exception is the dev dashboard's whole-ladder read (`dev_leaderboard`, R3074002), via `api::admin`.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use indexmap::{IndexMap, IndexSet};
 use serde::Serialize;
@@ -16,8 +16,9 @@ use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, log_alert, log_info, now_ms, ok_of};
 use crate::api::rematch::has_automated_seat;
 use crate::app::App;
+use crate::auth::Flights;
 use crate::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleStanding};
-use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS};
+use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_SECOND};
 use crate::cosmetics::JLORIOUS_COSMETICS;
 use crate::db::store::{
     BotRating, MatchRow, Pilot, Profile, ProfileKind, RatedGameKind, RatedGameRow, RatedReason, RatedSide,
@@ -25,7 +26,7 @@ use crate::db::store::{
 };
 use crate::economy::store::{CosmeticGrant, EconomyReason};
 use crate::ranked::board::{listed, standings_of};
-use crate::ranked::game::{RateGameInput, RateSide, decide, position_in};
+use crate::ranked::game::{RateGameInput, RateSide, decide_among, position_in, rated_sides};
 use crate::ranked::glicko2::{Glicko, START_GLICKO};
 use crate::ranked::ladder::{
     GRAPE_TIERS, GrapeTier, Ladder, PeakBadge, RankTier, SeasonRank, VisibleRank, VisibleRankWire,
@@ -69,20 +70,24 @@ pub struct OpenedSeason {
 
 /// R609: the build's season, opened inside `t` when absent. The first season resets nothing; each later
 /// one soft-resets every rated player in the season row's transaction, so a season is open and reset or
-/// neither. Opens serialize on `ranked_lock_seasons`, so a second opener (racing deploys too) never
-/// resets off a snapshot older than the first's row.
+/// neither. A season already open is read with no lock. Opens serialize on `ranked_lock_seasons` and read
+/// again under it, so a second opener (racing deploys too) never resets off a snapshot older than the
+/// first's row.
 pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<OpenedSeason, StoreError> {
+    let already = |season: Season| OpenedSeason {
+        season,
+        opened: false,
+        reset: None,
+        random_reset: None,
+    };
+    let seasons = t.ranked_seasons().await?;
+    if let SeasonPlan::Exists { season } = plan_season(&seasons, &deps.patch_version, now_ms()) {
+        return Ok(already(season));
+    }
     t.ranked_lock_seasons().await?;
     let seasons = t.ranked_seasons().await?;
     let (season, first) = match plan_season(&seasons, &deps.patch_version, now_ms()) {
-        SeasonPlan::Exists { season } => {
-            return Ok(OpenedSeason {
-                season,
-                opened: false,
-                reset: None,
-                random_reset: None,
-            });
-        }
+        SeasonPlan::Exists { season } => return Ok(already(season)),
         SeasonPlan::New { season, first } => (season, first),
     };
     let id = season.id.clone();
@@ -97,12 +102,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
                 "season {id} was neither created nor found"
             )));
         };
-        return Ok(OpenedSeason {
-            season: raced,
-            opened: false,
-            reset: None,
-            random_reset: None,
-        });
+        return Ok(already(raced));
     }
     if first {
         log_info(
@@ -146,6 +146,8 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
     }
     let random_reset = reports.pop();
     let reset = reports.pop();
+    // Boxed: every start that may open a season carries this future.
+    let battlegrounds = Box::pin(crate::battlegrounds::ratings::reset_season(t)).await?;
     log_info(
         "season.opened",
         json!({
@@ -153,6 +155,7 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
             "patchVersion": deps.patch_version,
             "reset": serde_json::to_value(&reset).unwrap_or(Value::Null),
             "randomReset": serde_json::to_value(&random_reset).unwrap_or(Value::Null),
+            "battlegroundsReset": serde_json::to_value(&battlegrounds).unwrap_or(Value::Null),
         }),
     );
     Ok(OpenedSeason {
@@ -161,6 +164,16 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
         reset,
         random_reset,
     })
+}
+
+/// R9579000: the build's season, opened if absent and then held open to the transaction's end: results share
+/// the hold and never wait on each other, while an opener waits for them, so its reset reads every rating
+/// they save. The first lock of a ranked write, before the seats' economy locks, their profile rows and the
+/// season rows, each in id order (`crates/server/README.md`, Ranked).
+pub async fn hold_season(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Season, StoreError> {
+    let OpenedSeason { season, .. } = open_season_in_tx(t, deps).await?;
+    t.ranked_share_seasons().await?;
+    Ok(season)
 }
 
 /// Opens the build's season in a transaction of its own (SURFACE §11.2: `app.rs` calls it once before
@@ -311,22 +324,27 @@ async fn before_of(
     }
 }
 
-/// Plans one ranked game (R603–R608): reads the season, standings, profiles and the bots' rows, has
-/// `jackioh_shared::ranked::game::decide` rate both sides against each other's prior rating and move each
-/// season toward its new rank, and keeps the result as writes. R640000: a ladder bot's season row moves as
-/// a person's, never in Jlorious; a bot id with no bot profile (R610's bare rating) holds no row.
+/// [`plan_in_season`] with the season held here, for a caller that does not hold it.
 pub async fn plan_ranked_game(
     t: &mut Tx<'_>,
     app: &App,
     input: &RankedGameInput,
 ) -> Result<RankedPlan, StoreError> {
-    if let Some(recorded) = t.ranked_game(&input.id).await? {
-        return Ok(RankedPlan {
-            row: recorded,
-            writes: None,
-        });
-    }
+    let season = hold_season(t, &SeasonDeps::current()).await?;
+    Box::pin(plan_in_season(t, app, input, season)).await
+}
 
+/// Plans one ranked game (R603–R608) in a season the caller holds (`hold_season`): locks the players'
+/// profiles, then reads the profiles, the bots' rows and the part of the standings the game needs, has
+/// `jackioh_shared::ranked::game::decide_among` rate both sides against each other's prior rating and move each
+/// season toward its new rank, and keeps the result as writes. R640000: a ladder bot's season row moves as
+/// a person's, never in Jlorious; a bot id with no bot profile (R610's bare rating) holds no row.
+pub async fn plan_in_season(
+    t: &mut Tx<'_>,
+    app: &App,
+    input: &RankedGameInput,
+    season: Season,
+) -> Result<RankedPlan, StoreError> {
     let (first, second) = (&input.sides.0, &input.sides.1);
     if let (RankedSideInput::Player { profile_id: a }, RankedSideInput::Player { profile_id: b }) =
         (first, second)
@@ -339,10 +357,39 @@ pub async fn plan_ranked_game(
     }
     let sides = [first, second];
 
-    let deps = SeasonDeps::current();
-    let OpenedSeason { season, .. } = open_season_in_tx(t, &deps).await?;
     let on = input.ladder;
-    let mut standings = t.ranked_standings(&season.id, on).await?;
+    let side_ids: Vec<String> = sides
+        .iter()
+        .map(|side| match side {
+            RankedSideInput::Player { profile_id } => profile_id.clone(),
+            RankedSideInput::Bot { bot_id } => bot_id.clone(),
+        })
+        .collect();
+    // R9579000: both players' rows, before any read of what a game moves, so results that share a player
+    // apply in turn. A token's side holds its owner's row, as its own rating row may not exist yet.
+    let holders: Vec<String> = side_ids
+        .iter()
+        .map(|id| {
+            let token = input.tokens.iter().find(|token| token.token_id == *id);
+            token.map_or_else(|| id.clone(), |token| token.owner_id.clone())
+        })
+        .collect();
+    let profiles = t.profiles_lock_many(&holders).await?;
+    if let Some(recorded) = t.ranked_game(&input.id).await? {
+        return Ok(RankedPlan {
+            row: recorded,
+            writes: None,
+        });
+    }
+
+    // #9579: the rows a Jlorious order and the sides need; the rest of the ladder is counted below.
+    let mut standings = t
+        .ranked_standings_subset(&season.id, on, &side_ids, jlorious_floor())
+        .await?;
+    let read: Vec<String> = standings
+        .iter()
+        .map(|standing| standing.rank.profile_id.clone())
+        .collect();
     // R7862004: every token's row beside people's, so percentiles and Jlorious read the whole ladder.
     let (token_rows, token_people) = live_token_standings(app, t, &season.id, on, None).await?;
     standings.extend(token_rows);
@@ -353,14 +400,6 @@ pub async fn plan_ranked_game(
     for token in &input.tokens {
         token_owners.insert(token.token_id.clone(), token.owner_id.clone());
     }
-    let side_ids: Vec<String> = sides
-        .iter()
-        .map(|side| match side {
-            RankedSideInput::Player { profile_id } => profile_id.clone(),
-            RankedSideInput::Bot { bot_id } => bot_id.clone(),
-        })
-        .collect();
-    let profiles = t.profiles_get_many(&side_ids).await?;
 
     let before = [
         before_of(t, &profiles, first, &input.id, on, &input.tokens).await?,
@@ -379,7 +418,7 @@ pub async fn plan_ranked_game(
             RankedSideInput::Player { .. } => false,
         },
     };
-    let decision = decide(&RateGameInput {
+    let game = RateGameInput {
         standings,
         sides: (rate_side(0), rate_side(1)),
         winner_side: input.winner_side.map(|side| side as i32),
@@ -391,7 +430,20 @@ pub async fn plan_ranked_game(
         // R3074001: a strict server leaves a hand-set rating out of the percentiles and Jlorious.
         strict: app.env.dev_strict,
         now_ms: input.at,
-    });
+    };
+    // Every id read above is left out, not every row under the floor: a row another game moves across the
+    // floor between the two reads is then counted once.
+    let (_, after) = rated_sides(&game);
+    let rest = t
+        .ranked_placed_counts(
+            &season.id,
+            on,
+            after.map(|glicko| glicko.rating),
+            &read,
+            app.env.dev_strict,
+        )
+        .await?;
+    let decision = decide_among(&game, &rest);
     let mut jlorious = decision.jlorious;
     if !app.economy_live {
         jlorious.clear();
@@ -424,7 +476,7 @@ pub async fn plan_ranked_game(
         kind: input.kind,
         format: on,
         season_id: season.id.clone(),
-        patch_version: deps.patch_version.clone(),
+        patch_version: load_patch_version(),
         catalog_version: input.catalog_version.clone(),
         sides: (side_of(first, 0), side_of(second, 1)),
         winner_side: input.winner_side,
@@ -450,6 +502,11 @@ pub async fn plan_ranked_game(
             token_owners,
         }),
     })
+}
+
+enum SeasonWrite<'a> {
+    Rank(&'a SeasonRank),
+    Peak(i32),
 }
 
 /// Writes a plan inside `t`: both ratings, both season rows, the peaks, the Jlorious card back of each
@@ -499,39 +556,42 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
             }
         }
     }
+    // R9579000: the season rows in one order, people's before tokens' (R7862004: a token's row and its peak
+    // are its own), so two games whose players are each other's bystanders never wait in a ring.
+    let mut rows: Vec<(bool, &str, SeasonWrite)> = Vec::new();
     for rank in &writes.ranks {
-        match writes.token_owners.get(&rank.profile_id) {
-            Some(owner) => {
+        let id = rank.profile_id.as_str();
+        rows.push((writes.token_owners.contains_key(id), id, SeasonWrite::Rank(rank)));
+    }
+    for peak in &writes.peaks {
+        let id = peak.profile_id.as_str();
+        rows.push((
+            writes.token_owners.contains_key(id),
+            id,
+            SeasonWrite::Peak(peak.position),
+        ));
+    }
+    rows.sort_by_key(|(token, id, _)| (*token, *id));
+    let season_id = &plan.row.season_id;
+    for (_, id, write) in rows {
+        match (write, writes.token_owners.get(id)) {
+            (SeasonWrite::Rank(rank), Some(owner)) => {
                 t.bot_people_rank_put(&PeopleRankRow {
                     rank: rank.clone(),
                     profile_id: owner.clone(),
                 })
                 .await?
             }
-            None => t.ranked_put_rank(rank).await?,
-        }
-    }
-    for peak in &writes.peaks {
-        // R7862004: a token's Jlorious peak is its own row's.
-        if writes.token_owners.contains_key(&peak.profile_id) {
-            if let Some(mut row) = t
-                .bot_people_rank_get(&plan.row.season_id, on, &peak.profile_id)
-                .await?
-            {
-                let position = peak.position;
-                row.rank.peak_jlorious =
-                    Some(row.rank.peak_jlorious.map_or(position, |held| held.min(position)));
-                t.bot_people_rank_put(&row).await?;
+            (SeasonWrite::Rank(rank), None) => t.ranked_put_rank(rank).await?,
+            (SeasonWrite::Peak(position), Some(_)) => {
+                t.bot_people_note_peak_jlorious(season_id, on, id, position)
+                    .await?
             }
-            continue;
+            (SeasonWrite::Peak(position), None) => {
+                t.ranked_note_peak_jlorious(season_id, on, id, i64::from(position))
+                    .await?
+            }
         }
-        t.ranked_note_peak_jlorious(
-            &plan.row.season_id,
-            on,
-            &peak.profile_id,
-            i64::from(peak.position),
-        )
-        .await?;
     }
     // R2755000: a grant to an owner writes nothing. R3335003: the Jlorious Starship likewise. R7862006: a
     // token's Jlorious is its account's, granted once whichever of the person and its tokens got there.
@@ -546,6 +606,8 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
             payees.push(payee);
         }
     }
+    // R9579000: in id order, as two games may bring the same bystanders in.
+    payees.sort();
     for profile_id in &payees {
         for cosmetic_id in JLORIOUS_COSMETICS {
             t.economy_cosmetics_grant(&CosmeticGrant {
@@ -565,13 +627,25 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
     Ok(())
 }
 
-/// Plans and writes one ranked game inside `t`. Rating the same id again changes nothing.
+/// [`rate_in_season`] with the season held here, for a caller that does not hold it.
 pub async fn rate_ranked_game(
     t: &mut Tx<'_>,
     app: &App,
     input: &RankedGameInput,
 ) -> Result<RatedGameRow, StoreError> {
-    let plan = plan_ranked_game(t, app, input).await?;
+    let season = hold_season(t, &SeasonDeps::current()).await?;
+    rate_in_season(t, app, input, season).await
+}
+
+/// Plans and writes one ranked game inside `t`, in a season the caller holds (`hold_season`). Rating the same
+/// id again changes nothing.
+pub async fn rate_in_season(
+    t: &mut Tx<'_>,
+    app: &App,
+    input: &RankedGameInput,
+    season: Season,
+) -> Result<RatedGameRow, StoreError> {
+    let plan = Box::pin(plan_in_season(t, app, input, season)).await?;
     commit_ranked_game(t, &plan, input.at).await?;
     Ok(plan.row)
 }
@@ -613,8 +687,9 @@ pub struct RankRecord {
 }
 
 /// R1436: each listed profile's username as shown, read in the transaction that read the standings it
-/// labels, so a rename shows at once and only `profiles` holds a name. A seat a deleted account left is
-/// not looked up; a profile with no row shows an empty name.
+/// labels, so only `profiles` holds a name and a rename shows at the next read (the leaderboard's once its
+/// window passes, R9581000). A seat a deleted account left is not looked up; a profile with no row shows an
+/// empty name.
 pub(crate) async fn usernames_of<'a>(
     tx: &mut Tx<'_>,
     profile_ids: impl IntoIterator<Item = &'a str>,
@@ -742,14 +817,100 @@ pub struct LeaderboardBody {
 struct TierEntry {
     profile_id: String,
     ladder: i32,
-    you: bool,
 }
 
-pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<LeaderboardBody, ApiError> {
+/// R9581000: one ladder as `GET /api/leaderboard` last read it: the page with nobody marked, and what marks
+/// a viewer on it. It holds hidden ratings (R612), so it is never serialized, and nothing built for one
+/// viewer goes into it.
+struct KeptLadder {
+    /// When its read began (`app::now_ms`).
+    read_at: i64,
+    /// Every `you` false, and the page's own `you` nobody's.
+    page: LeaderboardBody,
+    /// Every row read, listed on the page or not: a viewer's own rank may be in none of its rows.
+    standings: Vec<SeasonStanding>,
+    jlorious: Vec<String>,
+}
+
+impl KeptLadder {
+    /// The page as `viewer_id` reads it: their row marked and their own rank.
+    fn for_viewer(&self, viewer_id: &str) -> LeaderboardBody {
+        let mut body = self.page.clone();
+        for row in &mut body.jlorious {
+            row.you = row.profile_id == viewer_id;
+        }
+        for row in body.tiers.iter_mut().flat_map(|tier| &mut tier.players) {
+            row.you = row.profile_id == viewer_id;
+        }
+        body.you = rank_in(&self.standings, &self.jlorious, viewer_id);
+        body
+    }
+}
+
+/// R9581000: each ladder's last read, answered for `LEADERBOARD_CACHE_TTL_SECONDS` from when it began, and
+/// the read in flight that requests arriving together share. One per `App`.
+pub struct KeptLadders {
+    kept: Mutex<IndexMap<Ladder, Arc<KeptLadder>>>,
+    flights: Flights<Ladder, Result<Arc<KeptLadder>, ApiError>>,
+}
+
+impl Default for KeptLadders {
+    fn default() -> KeptLadders {
+        KeptLadders {
+            kept: Mutex::new(IndexMap::new()),
+            flights: Flights::new(),
+        }
+    }
+}
+
+impl KeptLadders {
+    /// The kept read of `ladder` while its window lasts; an older one is never answered.
+    fn fresh(&self, ladder: Ladder, now: i64) -> Option<Arc<KeptLadder>> {
+        let ttl_ms = LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND;
+        self.kept
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(&ladder)
+            .filter(|read| now - read.read_at < ttl_ms)
+            .map(Arc::clone)
+    }
+
+    fn keep(&self, ladder: Ladder, read: Arc<KeptLadder>) {
+        self.kept
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(ladder, read);
+    }
+}
+
+/// R9581000: `ladder`'s kept read, or a new one, which requests arriving while it runs share, its failure
+/// included. A failed read is not kept.
+async fn kept_ladder(app: &App, ladder: Ladder) -> Result<Arc<KeptLadder>, ApiError> {
+    if let Some(read) = app.leaderboards.fresh(ladder, now_ms()) {
+        return Ok(read);
+    }
+    app.leaderboards
+        .flights
+        .run(ladder, || async {
+            // The read before this one may have landed since the look above.
+            if let Some(read) = app.leaderboards.fresh(ladder, now_ms()) {
+                return Ok(read);
+            }
+            let read = Arc::new(read_ladder(app, ladder).await?);
+            app.leaderboards.keep(ladder, Arc::clone(&read));
+            Ok(read)
+        })
+        .await
+}
+
+/// `ladder` read whole (R612 lists everyone), as nobody.
+async fn read_ladder(app: &App, ladder: Ladder) -> Result<KeptLadder, ApiError> {
+    // R9581000: the window starts before the read, so a slow one keeps no page longer.
+    let read_at = now_ms();
     let season_id = build_season_id(&SeasonDeps::current());
     // #6128: every read here is the public ladder's, as nobody (`ranked_standings`, `profiles_get_many`),
     // so the transaction begins as nobody: begun as the viewer, the first read stamped the subject again,
-    // one more round trip. The viewer only marks its own rows below.
+    // one more round trip. A viewer only marks its own rows (`KeptLadder::for_viewer`).
     let mut tx = app.db.begin(None).await?;
     let mut standings = tx.ranked_standings(&season_id, ladder).await?;
     let usernames = usernames_of(
@@ -791,7 +952,6 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
         groups[index].push(TierEntry {
             profile_id: standing.rank.profile_id.clone(),
             ladder,
-            you: standing.rank.profile_id == viewer_id,
         });
     }
 
@@ -818,7 +978,7 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
                             username: name_of(&row.profile_id),
                             division: place.division as i64,
                             pips: place.pips as i64,
-                            you: row.you,
+                            you: false,
                             automated: badges.contains_key(&row.profile_id),
                             owner_username: owner_of(&row.profile_id),
                         }
@@ -828,7 +988,7 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
         })
         .collect();
 
-    Ok(LeaderboardBody {
+    let page = LeaderboardBody {
         season: season_id,
         ladder,
         jlorious: jlorious
@@ -838,15 +998,27 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
                 position: index as i32 + 1,
                 profile_id: profile_id.clone(),
                 username: name_of(profile_id),
-                you: profile_id == viewer_id,
+                you: false,
                 automated: badges.contains_key(profile_id),
                 owner_username: owner_of(profile_id),
             })
             .collect(),
         tiers,
         raisins,
-        you: rank_in(&standings, &jlorious, viewer_id),
+        you: visible_rank(None, None),
+    };
+    Ok(KeptLadder {
+        read_at,
+        page,
+        standings,
+        jlorious,
     })
+}
+
+/// The leaderboard as `viewer_id` reads it: at most `LEADERBOARD_CACHE_TTL_SECONDS` old (R9581000), their
+/// own row marked and their rank from the same read.
+pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<LeaderboardBody, ApiError> {
+    Ok(kept_ladder(app, ladder).await?.for_viewer(viewer_id))
 }
 
 /// R3074002: one row of the dev dashboard's whole ladder: every season row on it, a bot's as a person's,

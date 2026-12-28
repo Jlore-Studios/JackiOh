@@ -28,7 +28,7 @@ export type TitleEntry = {
 };
 
 export const TITLES: readonly TitleEntry[] = [
-  { file: "game/ActivateControl.tsx", expr: "why === null || cooling !== undefined ? t(\"Activate: {ability} ({uses})\", {ability: props.label, uses}) : t(\"Activate: {ability} — {why}\", {ability: props.label, why})", path: "press", why: "a greyed press is reported: the card's click handler turns it into the engine's reason on the board and sends nothing; the aria-label carries the same words" },
+  { file: "game/ActivateControl.tsx", expr: "why === null || cooling !== undefined ? t(named ? \"{ability} ({uses})\" : \"Activate: {ability} ({uses})\", {ability: props.label, uses}) : t(named ? \"{ability} — {why}\" : \"Activate: {ability} — {why}\", {ability: props.label, why})", path: "press", why: "a greyed press is reported: the card's click handler turns it into the engine's reason on the board and sends nothing; the aria-label carries the same words" },
   { file: "game/AttackOutcome.tsx", expr: "marker.title", count: 2, path: "desktop-only", why: "the forecast marker shows only while a target is hovered, a state a finger never makes; its aria-label carries the words for a reader" },
   { file: "game/Board.tsx", expr: "infinite === true ? t(\"Mana: infinite\") : t(\"Mana {current}/{max}\", {current: formatNumber(mana.current), max: formatNumber(mana.max)})", path: "printed", why: "the mana text prints current/max, or the infinity sign, beside the crystals" },
   { file: "game/Board.tsx", expr: "browsable && hoverPreviews ? undefined : named", path: "sheet", why: "a browsable pile's tap opens its list in the inspect sheet under its title; a pile no tap can open (the opponent's deck, an empty pile: Board.tsx passes browse only for your own deck, listsAny) renders through BadgeBubble, whose note carries the same name, count and Fatigue words, while .pile-label stays hidden on phone layouts (board.css) by design" },
@@ -89,6 +89,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "cards/CardStates.tsx", expr: "folded.map((badge) => badge.words).join(listSeparator())", path: "sheet", why: "the +n of folded state badges; the inspect sheet spells every badge in words (StateNotes)" },
   { file: "cards/CardStates.tsx", expr: "t(PILE_WORDS)", path: "desktop-only", why: "a pile-depth button named by its aria-label; its tap opens the pile sheet" },
   { file: "cards/BoardMarks.tsx", expr: "t(\"Death\")", path: "printed", why: "the Death icon marks a Death ability whose text is printed in the card's rules text; the inspect sheet prints it" },
+  { file: "cards/BoardMarks.tsx", expr: "attacksLabel", path: "sheet", why: "the attacks left are the inspect sheet's own line (StateNotes prints face.attacks in the same words, R9659001)" },
   { file: "cards/BoardMarks.tsx", expr: "durabilityLabel", path: "sheet", why: "the Durability icon's count left is the keyword line's `Durability n` (R5236031), which the inspect sheet's face prints" },
   { file: "cards/MinionFace.tsx", expr: "wordsOf(keyword)", path: "sheet", why: "a keyword mark on the unit's face; the inspect sheet's face prints the keywords" },
   { file: "cards/MinionFace.tsx", expr: "folded.map(wordsOf).join(join)", path: "sheet", why: "the +n of a face that is not the board's own card (a preview or the inspect sheet), which prints the keywords in its rules text; the board's card opens FoldedKeywords instead" },
@@ -119,6 +120,8 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "i18n/LanguageButton.tsx", expr: "t(\"Language\")", path: "desktop-only", why: "the button shows the current locale's short name and the tap switches to the next; the aria-label spells the switch out" },
   { file: "inbox/InboxBell.tsx", expr: "t(\"Inbox\")", className: "inbox-bell top-bar-button top-bar-button--round", path: "desktop-only", why: "a bell whose tap opens the inbox; the waiting count prints beside it and the aria-label names the state" },
   { file: "lobby/LobbyScreen.tsx", expr: "t(\"Host\")", className: "lobby-seat__crown", path: "desktop-only", why: "a crown glyph beside the host's name; the hover title and the aria-label name the seat it marks" },
+  { file: "battlegrounds/CustomLobby.tsx", expr: "t(\"Host\")", className: "lobby-seat__crown", path: "desktop-only", why: "the private lobby's crown beside the host's name; the hover title and the aria-label name the seat it marks" },
+  { file: "battlegrounds/WayOut.tsx", expr: "t(\"Leave the game\")", className: "button-secondary bg-way-out", path: "desktop-only", why: "a door glyph named by its aria-label, its word printed where there is room; the tap opens the question that spells out what leaving does" },
   { file: "practice/FightStages.tsx", expr: "t(\"Main menu\")", className: "control control-practice-menu", path: "desktop-only", why: "the control prints Menu and the tap opens it" },
   { file: "rank/RankCrest.tsx", expr: "words", className: "rank-crest", path: "desktop-only", why: "a tier emblem whose art shows the tier and whose studs and frame lines show the division; the words name both, in the title and the aria-label" },
   { file: "rank/StreakFlame.tsx", expr: "words", className: "streak-flame", path: "printed", why: "the count prints beside the flame; the title names the ranked streak it counts" },
@@ -179,6 +182,8 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "GameBanner", where: "the banner's printed h2 title" },
   { tag: "Group", where: "the audio settings group's printed h3 heading (aria-labelledby)" },
   { tag: "LeaveQuestion", where: "the Rush's leave question's h2 heading (passed to ConfirmLeaveMatch's printed title)" },
+  { tag: "Panel", where: "the Battlegrounds door's printed panel heading" },
+  { tag: "Part", where: "the printed h2 heading of a part of How to play Battlegrounds" },
   { tag: "PassiveList", where: "the dungeon run panel's printed h3 heading" },
   { tag: "PickerTitle", where: "the picker's printed heading" },
   { tag: "Section", where: "the printed section heading (the patch notes', the collection's and the dev tools' own)" },

@@ -5,6 +5,7 @@
 
 use jackioh_engine::wire::CardDef;
 
+use super::data::ShortNames;
 use super::text::find_from;
 
 /// A name in a text that points at a card: [start, end) in characters, the card's id, and whether Radiant.
@@ -127,15 +128,53 @@ fn occurrences(text: &[char], name: &[char], suffixed: bool) -> Vec<(usize, usiz
     found
 }
 
+/// What a face's written words say of the cards they name (R3941001, R9650000).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Shortened {
+    /// The short names the words give cards, with the card each stands for.
+    pub names: ShortNames,
+    /// The cards the whole text first names Radiant: the words name their Radiant faces, said or not.
+    pub radiant: Vec<String>,
+}
+
+impl Shortened {
+    /// `whole` is what the face's whole text names, in order.
+    pub fn new(names: ShortNames, whole: &[RefMatch]) -> Shortened {
+        let radiant = whole
+            .iter()
+            .enumerate()
+            .filter(|(at, found)| found.radiant && whole[..*at].iter().all(|before| before.id != found.id))
+            .map(|(_, found)| found.id.clone())
+            .collect();
+        Shortened { names, radiant }
+    }
+}
+
 /// The names in `text` that point at one of `refs`, in order, never overlapping: of two starting together
 /// the longer wins; one inside another is none. `style` says what marks a name pointing at the Radiant face
 /// (a Chinese text, R1301, writes "光辉" right before it).
 pub fn find_refs(text: &[char], refs: &[CardDef], style: RefStyle<'_>) -> Vec<RefMatch> {
+    find_named(text, refs, &Shortened::default(), style)
+}
+
+/// `find_refs` over written words, which may name a card in short (R9650000).
+pub fn find_named(
+    text: &[char],
+    refs: &[CardDef],
+    shortened: &Shortened,
+    style: RefStyle<'_>,
+) -> Vec<RefMatch> {
     let before: Vec<char> = style.before.chars().collect();
     let after: Vec<char> = style.after.chars().collect();
     let mut candidates: Vec<RefMatch> = Vec::new();
     for def in refs {
-        for name in names_of(def) {
+        let short = shortened
+            .names
+            .iter()
+            .filter(|(_, id)| *id == def.id)
+            .map(|(name, _)| (*name).to_string());
+        let always_radiant = shortened.radiant.contains(&def.id);
+        for name in names_of(def).into_iter().chain(short) {
             let name: Vec<char> = name.chars().collect();
             for (start, end) in occurrences(text, &name, style.suffixed) {
                 let from = start.saturating_sub(before.len());
@@ -143,7 +182,8 @@ pub fn find_refs(text: &[char], refs: &[CardDef], style: RefStyle<'_>) -> Vec<Re
                     start,
                     end,
                     id: def.id.clone(),
-                    radiant: text[from..start] == before[..] && text[end..].starts_with(&after),
+                    radiant: always_radiant
+                        || (text[from..start] == before[..] && text[end..].starts_with(&after)),
                 });
             }
         }

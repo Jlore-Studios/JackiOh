@@ -98,6 +98,11 @@ size and fails when the page is taller or wider than its allowance; it runs dail
 `src/shell/oneScreen.test.ts` fails a pull request whose tavern menu's root is not `one-screen`
 with a `one-screen__body`, unless the file is listed there with its reason.
 
+The button that moves a player on is never scrolled away (R1581000, R9712000): `shell/FinishRow.tsx` is a row that
+stays at the foot of what scrolls while the rest scrolls behind it, on a Dungeon run's screens, its setup and the
+Infinite Assault's screens. It must be the last child of the region, since a sticky box cannot leave its parent's,
+and a refusal or a question it answers goes inside it. `e2e/cypress/component/finish-row.cy.tsx` measures it.
+
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
 board's (`isBoardPath`; practice's is inside, its setup a menu, R7326001), the series screen and the dev screens. The shell draws the screen's column, then its
@@ -293,6 +298,13 @@ panel, `alert` marks a failure after the player's own act, and `children` add a 
 never shows its own "the server answered N" (`net/api.ts`' `bodylessMessage`): the status alone goes on the quiet
 line. `test/failed.ts`' `expectLoadFailed` holds a screen's test to the shape.
 
+A lazy part drawn over a screen has a boundary of its own, `failed/PanelErrorBoundary.tsx` (#9582), so a failed
+download takes the part alone: the Friends drawer's dialog says "Your friends didn't load." with Try again, and
+the menu or match under it stays. Try again calls the chunk's `load()` before the remount, since `lazy()` keeps its
+rejection; on an outdated build the dialog offers Reload instead, never over a board (R9582000). `lazy-parts.test.ts`
+fails on a `<Suspense>`, `lazy()` part or `routeChunk` `Screen` with no boundary above it in its file, unless a row
+of its table says why it is safe.
+
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
 `not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
 names the path in
@@ -330,11 +342,13 @@ A kept answer carries the time its read finished (R3206000): one younger than `R
 (`net/readCache.ts`, 45 s) is *fresh*, and `keptGet` returns it and sends no read behind it. The gate skips its
 `/api/auth/me` read the same way (`freshRead`, for an active account that owes nothing; the renewal timer and the
 401 path are as they were), and the wallet pill reads through `getWallet`, so a navigation inside the window sends
-nothing. An older answer is drawn and read again as above. A fold of a write's answer keeps the age it found,
+nothing. An older answer is drawn and read again as above. The leaderboard's is never fresh (R9581000):
+`getLeaderboard` keeps each ladder's answer and ends its freshness, so every visit draws it and reads again, since
+the server's page is already up to its own window old. A fold of a write's answer keeps the age it found,
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
-counts every request with an `Idempotency-Key` that settles (a spend, or a puzzle try, R9529000) and every `rememberRead`, fold, `forgetRead` and
+counts every request with an `Idempotency-Key` that settles (a spend, a puzzle try, R9529000, or a daily seek, R9566000) and every `rememberRead`, fold, `forgetRead` and
 `clearReadCache`: a read asked after it moved never joins an earlier one, and one that finished after it moved is
 not kept. A write that changes a kept read without carrying it drops it (`forgetRead`; `forgetPaidReads` for a
 game's paid result, which `announceWallet()` with no balance calls; it also has the mounted ownership providers read the owned cosmetics again, `forgetOwnedCosmetics`, R4780000), and a dev tool's success empties the cache.
@@ -482,6 +496,10 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
+**A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
+account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
+times at most, still "Joining the match…"; `match-refused` shows once it does not.
+
 **Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/LeaveQuestion.tsx`) draws `rush-leave-dialog`.
 
 **A phone's screen stays on while there is something to lose** (R9562000). `useScreenAwake(on)` (`game/screenAwake.ts`)
@@ -615,7 +633,7 @@ line) passes `phoneRailTop` to `Game`, which then draws the rail as its own firs
 (`board-rail--top`, `data-rail-top` on `.game`) beside the turn banner's pill, in the row the pill already
 took, instead of in the control bar: the rank line is one line (its words and the crests' pip rows are
 hidden visually, the crests and the names carrying it), and the control bar keeps only End turn, the log,
-⋯ and the gear. The Duos board keeps its own bar. A field card keeps a card shape (width over height
+⋯ and the gear. The Duos board keeps its own bar, and an upright phone's replay passes `transportBelow` instead (R9625000, below). A field card keeps a card shape (width over height
 between `--field-ratio-min` 0.72 and `--field-ratio-max` 0.86) and grows by height; the seats are one
 fixed, thinner size (`--hero-h`, `--tray-chip-h` and `--tray-channel`), and that height is the field's.
 A face-up field card's Activate control and keyword marks leave its face for `game/FieldBadges.tsx`, a
@@ -711,11 +729,11 @@ under `/zh-cn` (`net/navigate.ts` `CHINESE_TWINS`, R9232000), written by the sam
 from `zh-CN.json` and the Chinese card tables; a twin needs a rule in `_redirects`, and every sentence
 its page prints needs a dictionary entry, or the build stops. `public/_headers` sends the security headers, and the build
 fills its CSP's `connect-src` with its
-own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
-its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
+own hosts (`static-pages.ts` `connectSources`): `'self'`, its sign-in service (`VITE_AMPLIFY_BACKEND_URL` when it names one, R9324005, else
+`VITE_SUPABASE_URL`) and `wss://` on its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
 (`https://accounts.google.com/gsi/client`) and, under `https://accounts.google.com/gsi/`, its frames,
-styles and requests (`connect-src` names it beside Supabase). `scripts/check-production-bundle.mjs`
+styles and requests (`connect-src` names it beside the sign-in service). `scripts/check-production-bundle.mjs`
 (`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP, or
 that holds what only a development build carries: a Cypress handle on `window` (`__jackioh…`) or an e2e
 storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).
@@ -783,6 +801,13 @@ practice result dialog and an online match's result panel offer "Watch the repla
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
 match result loads its first page to learn the replay's length (`OpenedReplay`, `openOnlineMatchReplay`).
+**The player on a phone held upright** (R9625000, `usePhonePortrait`). `ReplayPlayer` passes `Game` `transportBelow`:
+the board's control bar is its first row (Back, "Replays", log, ⋯, gear), no End turn is drawn and the result chip
+lies over the foot of the field. The toolbar (`.replay-transport`, `replay/replay.css`) stands under `Game`, outside
+the keyed board, so a jump moves nothing. Share as GIF, the modifiers, the automated line and the route's `actions`
+are ⋯'s rows (`data-menu-keep-open` for those that open in place), and the GIF panel is a sheet above the
+transport (`ShareGifSheet`). The co-op replay's toolbar wears the same rows above its board.
+`e2e/cypress/component/replay-phone.cy.tsx` measures it at 390x844, 393x660 and 320x568.
 Each source answers `portraits()` (R3976000: an online one from its pages, a practice one from its summary, an
 opened file from the file), which the board draws read-only (`Game`'s `portraits`, no emote menu) and the GIF
 draws too; a source with none draws the default.
@@ -893,6 +918,7 @@ routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, l
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
+shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
@@ -901,7 +927,8 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
                         on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
                         clear of what a screen marks with `useToastClearance` (the lobby's and practice's
-                        sticky answers, a pack's, the deck editor's column); news goes after TOAST_INFO_MS,
+                        sticky answers, a pack's, a finishing row (`shell/FinishRow.tsx`), the deck editor's column);
+                        news goes after TOAST_INFO_MS,
                         the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
                         stack (the friends drawer's Undo)
@@ -1443,7 +1470,8 @@ src/practice/
                       catalog version, hash, in IndexedDB `jackioh.practice` (memory in jsdom), and a dungeon
                       run's fight and an Infinite Assault fight each in a slot of its own (R3476000, R4582001),
                       and the last PRACTICE_REPLAYS_KEPT finished free games (R768), each appended to
-                      what is stored in one transaction, so two tabs keep both (R8808000)
+                      what is stored in one transaction, so two tabs keep both (R8808000). A connection the
+                      browser drops is reopened, and only what no transaction completed is written (R9522000)
   resume.ts           the page's half (R668): only the setup it chose, in localStorage
                       `jackioh.practice.game`, try/catch, marked `saved` once left with Save and leave (R765)
   todaysDeal.ts       today's deal (R2882000): the UTC day's seed daily-YYYY-MM-DD and seat, on a random deck
@@ -1550,12 +1578,22 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 ## Battlegrounds
 
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
-places (#9261; SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
-the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262). `/dev/battlegrounds`
+is a game against seven bots with no server, in the dev and e2e builds only: `?seed=` makes the game the same each time and `?skip=9`
+starts at round 9's shop.
+
+- The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
+  the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
+- `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
+  the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
+- `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
+  `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
+  (R9262004) and the rating at the end (R9262001).
+- No screen of a ranked game may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
-  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
-  file that sees a `BgState`.
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does on the dev page, and is the only
+  file that sees a `BgState`; the server does online.
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
@@ -1736,7 +1774,9 @@ flavour text: `voice-lines.test.ts` enforces the word limits (four words for eve
 `census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
 word for word (#5192). At runtime a file
 missing from the manifest falls back to the browser's `speechSynthesis`, with the voice's `web`
-pitch and rate. The sound tables load with the first sound, not with the page. Each voice line is
+pitch and rate. The sound tables load with the first sound, not with the page. The client fetches ahead
+every line of the cards a view has named, then unseen cards' `play` and `cast` lines up to
+`VOICE_PREFETCH_MAX_BYTES` (R9521000), and any other line as it is spoken. Each voice line is
 fetched under its manifest hash (`/audio/voice/<key>.m4a?v=<hash>`), so Cloudflare caches it for a
 year (`/audio/*`, #4393) and a returning player's browser keeps it without conditional requests.
 
@@ -1750,7 +1790,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   `wasm32-unknown-unknown` target and downloads the pinned `wasm-bindgen` CLI only when they are
   missing, and cargo rebuilds only what changed. The package's `pre` scripts run it, so `dev`,
   `build`, `build:e2e` and `test` always load a fresh module.
-- `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot, and its
+- `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot (on `/` a little later,
+  When `/` loads it, below), and its
   `EngineGate` holds every screen that calls the engine until it resolves (#778; a puzzle's board waits
   in `puzzles/LazyPuzzleBoard.tsx` instead, R9337000; the deck builder
   calls the validator synchronously), the practice worker awaits it before its first message, and
@@ -1768,7 +1809,7 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
   shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
-  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
+  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route but `/` with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
   download and never fetches it again. The download fails with no headers in `ENGINE_DOWNLOAD_TIMEOUT_MS`,
   or if body and compile are not done `ENGINE_LOAD_TIMEOUT_MS` after its start (R9520000): no idle wait here,
@@ -1780,6 +1821,18 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   before they land is skipped silently, and a unit test that imports `sfxLoader.ts` has them installed. The
   flavour sidecar loads in a chunk beside the module too (#4435, `src/cards/flavour.ts`): no screen
   waits for it, and an inspect view opened before it arrives gains its line when it does.
+- When `/` loads it (R9647000, `src/wasm/engineStart.ts`; `/zh-cn` is the same screen). The boot turns on two holds
+  (`src/wasm/bootHold.ts`), which are off on every other route, in unit tests and in the practice worker:
+
+  | File | Starts on `/` at the first of |
+  |---|---|
+  | The engine's module and the scene tables | painted and idle (the `load` event, two frames, then `requestIdleCallback` within `ENGINE_IDLE_TIMEOUT_MS`, or `ENGINE_IDLE_FALLBACK_MS` where a browser has none); a press or key anywhere, or a pointer or focus on a link or button; leaving `/`; anything that calls `loadWasm()` |
+  | The sound tables | the first gesture (the audio engine's `unlock()`); intent toward a screen that plays (`prefetchRoute`); leaving `/` |
+  | The Chinese card tables | the reader's language being Chinese; leaving `/` |
+  | The flavour lines | a card opened; leaving `/` |
+
+  `loadWasm()` never waits on a hold: it starts the one download and releases it, so Play pressed early loads the
+  engine at once and the fan joins that download. Until its cards are in, the fan is its one card back.
 - `src/routes/chunks.tsx` is the one map `main.tsx` draws its screens from (#2116, R2116000):
   `watchRouteIntent` listens for pointer, focus and touch intent on links and `data-route`
   buttons and prefetches each route's code once per page load, and the Practice, Play and match
@@ -1825,7 +1878,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) already lists `es`, `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr`, each `hidden`. To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) already lists `es`, `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr`, each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
@@ -1840,5 +1893,7 @@ What a card face prints is `jackioh-shared`'s (#3106), in the reader's words (`c
 The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
 
 A language can also come with the address (R9232000): `/zh-cn/…` opens in Chinese whatever the device chose and saves nothing. `net/navigate.ts` reads the path without the prefix, so no screen learns of it (`currentPath`, `plainPathOf`), and `net/addressLanguage.ts`, which `main.tsx` calls at boot, drops the prefix in place when the language becomes another one. `net/head.ts` `alternatesFor` names each pair in `hreflang`, for `static-pages.ts` and for `writeHead`.
+
+A browser's own page translation swaps text nodes for elements, and React then fails beside one that is gone, so the live screens refuse it (R9586000): `net/navigate.ts` `isLivePath` names them, their `main` carries `translate="no"`, `game/Game.tsx` puts it on every board, and `shell/NoTranslate.tsx` puts it on `body` for what is portalled out. A new screen that updates while it is read goes in `isLivePath`, and `shell/MenuShell.test.tsx` lists it. Every other screen stays translatable. Where text that changes sits beside a part that comes and goes, give it an element of its own holding one string (one template, separator included): React then writes it whole, past a translator's swap. `test/translatedPage.ts` imitates the swap for a test.
 
 A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter.

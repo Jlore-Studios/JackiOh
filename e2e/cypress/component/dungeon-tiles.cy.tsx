@@ -3,6 +3,8 @@
 // at 390x844 under a finger, and measures the control under each action in both languages.
 // R1581000 (#9508): at a phone's and a desktop's size, the screens between fights are one screen, so the HUD and
 // the refusal stay in view while the body under them scrolls, and the map still opens where the player stands.
+// #9526: the row that finishes a run screen stays at the foot of what scrolls, above the shell's tab bar, and no
+// card or button ends up behind it.
 // #9524: a card to choose fills its button, a picked one is ringed in --selected without moving anything, and
 // the packs still take a finger.
 // R2617000: a card's preview draws over the Your run dialog, and a disabled card's pointer reaches its wrapper.
@@ -17,12 +19,13 @@ import { dungeonMapTestid } from "../../../apps/web/src/dungeon/map/testids.ts";
 import type { Dungeon } from "../../../apps/web/src/dungeon/store.ts";
 import { LOCALES, resetLocaleForTests, setLocale } from "../../../apps/web/src/i18n/i18n.ts";
 import chinese from "../../../apps/web/src/i18n/zh-CN.json";
+import "../../../apps/web/src/shell/menu-shell.css";
+import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { emulateTouch, HIT_MIN_PX } from "../../support/hitAreas.ts";
+import { EDGE_SLACK_PX, expectInside, expectInView, footOf, one } from "../../support/layout.ts";
 import { ts } from "../../support/testids.ts";
 
 const PHONE = { width: 390, height: 844 };
-/** Subpixel rounding between two boxes that start on the same line. */
-const EDGE_SLACK_PX = 0.5;
 /** A phone's scrollbars lie over the page and take no width; a desktop Chrome's would. */
 const OVERLAY_SCROLLBARS = "* { scrollbar-width: none; }";
 /** A deck after six opened packs. */
@@ -252,12 +255,6 @@ function mountRun(size: (typeof ONE_SCREEN_SIZES)[number], dungeon: Dungeon) {
   );
 }
 
-function one(doc: Document, selector: string): HTMLElement {
-  const element = doc.querySelector<HTMLElement>(selector);
-  if (element === null) throw new Error(`no ${selector}`);
-  return element;
-}
-
 /** The buttons that each hold a card to choose. */
 function cardButtons(doc: Document): HTMLElement[] {
   return Array.from(doc.querySelectorAll<HTMLElement>("button.dungeon-run-card"));
@@ -331,16 +328,6 @@ function expectPickRinged(id: string): void {
   });
 }
 
-/** That the whole of `element` lies inside `frame`'s box. */
-function expectInside(element: HTMLElement, frame: { top: number; right: number; bottom: number; left: number }, name: string): void {
-  const box = element.getBoundingClientRect();
-  expect(box.height, `${name} is drawn`).to.be.greaterThan(0);
-  expect(box.top, `${name}'s top`).to.be.at.least(frame.top - EDGE_SLACK_PX);
-  expect(box.left, `${name}'s left edge`).to.be.at.least(frame.left - EDGE_SLACK_PX);
-  expect(box.right, `${name}'s right edge`).to.be.at.most(frame.right + EDGE_SLACK_PX);
-  expect(box.bottom, `${name}'s foot`).to.be.at.most(frame.bottom + EDGE_SLACK_PX);
-}
-
 /** That the page is no taller than the window, and the run's body is the region that scrolls. */
 function expectOneScreen(doc: Document, height: number, name: string): HTMLElement {
   expect(doc.documentElement.scrollHeight, `${name}: the page's height`).to.be.at.most(height);
@@ -348,6 +335,103 @@ function expectOneScreen(doc: Document, height: number, name: string): HTMLEleme
   expect(doc.defaultView?.getComputedStyle(body).overflowY, `${name}: the body's overflow`).to.eq("auto");
   expect(body.getBoundingClientRect().bottom, `${name}: the body's foot`).to.be.at.most(height + EDGE_SLACK_PX);
   return body;
+}
+
+/** A pack with cards enough to scroll a desktop's body: each id once, as they key the list. */
+const PACK_IDS = Array.from({ length: 24 }, (_, place) => `core-${String(place + 1).padStart(3, "0")}`);
+/** A phone on its side, without the tab bar and then narrow enough to have it. */
+const SIDEWAYS_SIZES = [
+  { width: 844, height: 390 },
+  { width: 568, height: 320 },
+] as const;
+/** How far above the window's usable foot a card's own foot is put, to hide it behind the finishing row. */
+const BEHIND_PX = 4;
+
+/** Every screen whose finishing row follows a list, with its button and the last thing the list offers. */
+const FINISHING: readonly { name: string; phase: RunPhase; finish: string; last: string }[] = [
+  {
+    name: "shop",
+    phase: CARD_STOCK,
+    finish: dungeonMapTestid.shopLeave,
+    last: dungeonMapTestid.shopLevel(MANY_RELICS - 1),
+  },
+  {
+    name: "campfire",
+    phase: CAMPFIRE,
+    finish: dungeonMapTestid.campfireRemove,
+    last: dungeonMapTestid.campfireRemoveCard(DECK_SIZE - 1),
+  },
+  {
+    name: "opened pack",
+    phase: { phase: "pack", cards: PACK_IDS, keep: 2 },
+    finish: dungeonMapTestid.packKeep,
+    last: dungeonMapTestid.packCard(PACK_IDS[PACK_IDS.length - 1] ?? ""),
+  },
+  {
+    name: "card extraction",
+    phase: { phase: "extractCard" },
+    finish: dungeonMapTestid.extractNone,
+    last: dungeonMapTestid.extractCardChoice(DECK_SIZE - 1),
+  },
+  {
+    name: "relic extraction",
+    phase: { phase: "extractArtifact" },
+    finish: dungeonMapTestid.extractNone,
+    last: dungeonMapTestid.extractArtifactChoice(MANY_RELICS - 1),
+  },
+];
+
+/** The run's screen inside the menu shell, so a phone draws the real tab bar and `--shell-bottom` is set. */
+function mountRunInShell(size: { width: number; height: number }, dungeon: Dungeon) {
+  cy.viewport(size.width, size.height);
+  return cy.mount(
+    <>
+      {size.width < 1000 ? <style>{OVERLAY_SCROLLBARS}</style> : null}
+      <div className="menu-shell">
+        <div className="menu-shell__main">
+          <RunScreen dungeon={dungeon} />
+        </div>
+        <nav className="menu-shell__nav" data-testid={menuShellTestid.nav} aria-label="Menu" />
+      </div>
+    </>,
+  );
+}
+
+/** Mounts one of `FINISHING` with every relic, a sealed pack torn open. */
+function openFinishing(size: { width: number; height: number }, screen: (typeof FINISHING)[number]): void {
+  mountRunInShell(size, dungeonAt(screen.phase, { artifacts: RELICS }));
+  if (screen.phase.phase === "pack") {
+    cy.get(ts(dungeonMapTestid.packTear)).click();
+    cy.get(ts(dungeonMapTestid.packCounter)).should("exist");
+  }
+  cy.get(ts(screen.finish)).should("exist");
+}
+
+function finishRow(doc: Document): DOMRect {
+  return one(doc, ".finish-row").getBoundingClientRect();
+}
+
+/** That the card `testid` names ends above the finishing row. */
+function expectAboveRow(testid: string): void {
+  cy.document().should((doc) => {
+    const box = one(doc, ts(testid)).getBoundingClientRect();
+    expect(box.bottom, `${testid}'s foot`).to.be.at.most(finishRow(doc).top + EDGE_SLACK_PX);
+    expect(box.top, `${testid}'s top`).to.be.at.least(-EDGE_SLACK_PX);
+  });
+}
+
+/**
+ * Scrolls `scroller` until the card's foot lies behind the finishing row, then focuses it: it is in the window, so
+ * the browser moves it only for the scroll padding.
+ */
+function focusBehindRow(testid: string, scroller: (doc: Document) => HTMLElement): void {
+  cy.document().then((doc) => {
+    const card = one(doc, ts(testid));
+    scroller(doc).scrollTop += card.getBoundingClientRect().bottom - (footOf(doc) - BEHIND_PX);
+    expect(card.getBoundingClientRect().bottom, "behind the row first").to.be.greaterThan(finishRow(doc).top);
+    card.focus();
+  });
+  expectAboveRow(testid);
 }
 
 for (const size of ONE_SCREEN_SIZES) {
@@ -397,6 +481,43 @@ for (const size of ONE_SCREEN_SIZES) {
       });
     });
 
+    it("R1581000 the button that finishes a run screen stays in view while its cards scroll", () => {
+      for (const screen of FINISHING) {
+        openFinishing(size, screen);
+        for (const share of [0, 0.5, 1]) {
+          cy.document().should((doc) => {
+            const where = `${screen.name}, ${String(share)} of the way down`;
+            const body = expectOneScreen(doc, size.height, screen.name);
+            const room = body.scrollHeight - body.clientHeight;
+            expect(room, `${screen.name}: more than its room`).to.be.greaterThan(0);
+            body.scrollTop = room * share;
+            expectInView(doc, one(doc, ts(screen.finish)), where);
+            // While the list runs on below, the row sits on the body's foot: an offset would float it over cards.
+            if (share < 1) {
+              expect(finishRow(doc).bottom, `${where}: the row's foot`).to.be.closeTo(
+                body.getBoundingClientRect().bottom,
+                EDGE_SLACK_PX,
+              );
+            }
+          });
+        }
+      }
+    });
+
+    it("R1581000 the last card and the last Level up clear the finishing row", () => {
+      for (const screen of FINISHING) {
+        openFinishing(size, screen);
+        cy.document().then((doc) => {
+          const body = one(doc, ts(dungeonMapTestid.body));
+          body.scrollTop = body.scrollHeight;
+        });
+        expectAboveRow(screen.last);
+        cy.get(ts(screen.last)).click({ scrollBehavior: false });
+      }
+      mountRunInShell(size, dungeonAt(CARD_STOCK, { artifacts: RELICS }));
+      focusBehindRow(dungeonMapTestid.shopRemove(DECK_SIZE - 1), (doc) => one(doc, ts(dungeonMapTestid.body)));
+    });
+
     it("R1581000 the map opens on its live row or the current node", () => {
       const rows = 12;
       const map: RunState["map"] = Array.from({ length: rows }, (_, row): RunNode[] =>
@@ -434,6 +555,37 @@ for (const size of ONE_SCREEN_SIZES) {
     });
   });
 }
+
+describe("R1581000 the dungeon's finishing row on a phone on its side", () => {
+  it("R1581000 on a phone on its side the finishing row covers only its own height", () => {
+    for (const size of SIDEWAYS_SIZES) {
+      const name = `${String(size.width)}x${String(size.height)}`;
+      mountRunInShell(size, dungeonAt(CARD_STOCK, { artifacts: RELICS }));
+      cy.get(ts(dungeonMapTestid.shopLeave)).should("exist");
+      cy.document().then((doc) => {
+        doc.documentElement.scrollTop = (doc.documentElement.scrollHeight - size.height) / 2;
+      });
+      cy.document().should((doc) => {
+        const page = doc.documentElement;
+        expect(page.scrollHeight, `${name}: the page scrolls`).to.be.greaterThan(size.height);
+        expect(page.scrollTop, `${name}: part-way down`).to.be.greaterThan(0);
+        const body = one(doc, ts(dungeonMapTestid.body));
+        expect(body.scrollHeight, `${name}: the body does not`).to.be.at.most(body.clientHeight);
+        expectInView(doc, one(doc, ts(dungeonMapTestid.shopLeave)), name);
+        const row = one(doc, ".finish-row");
+        const style = getComputedStyle(row);
+        const own =
+          one(doc, ts(dungeonMapTestid.shopLeave)).getBoundingClientRect().height +
+          parseFloat(style.paddingTop) +
+          parseFloat(style.paddingBottom) +
+          parseFloat(style.borderTopWidth);
+        expect(row.getBoundingClientRect().height, `${name}: the row's height`).to.be.closeTo(own, EDGE_SLACK_PX);
+        expect(row.getBoundingClientRect().bottom, `${name}: the row's foot`).to.be.closeTo(footOf(doc), EDGE_SLACK_PX);
+      });
+      focusBehindRow(dungeonMapTestid.shopRemove(DECK_SIZE - 1), (doc) => doc.documentElement);
+    }
+  });
+});
 
 describe("R2617000 a run card's preview on a phone", () => {
   it("R2617000 a card's preview draws over the Your run dialog", () => {

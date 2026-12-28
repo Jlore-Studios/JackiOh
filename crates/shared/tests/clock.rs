@@ -351,8 +351,7 @@ mod match_clock {
     }
 
     #[test]
-    fn r744_starts_a_grace_at_a_stored_deadline_holds_it_to_a_fresh_window_and_fires_one_already_past_at_once()
-     {
+    fn r776000_a_grace_given_a_deadline_ends_then_never_later_than_a_fresh_window_and_at_once_if_past() {
         let mut h = Sim::new(0);
 
         let stored = h.now + h.grace_ms / 2;
@@ -363,7 +362,7 @@ mod match_clock {
         h.sleep(1);
         assert_eq!(h.expiries, vec![ClockExpiry::Grace { player: P1 }]);
 
-        // R147: a later stored deadline is held to the fresh window; rebuilds never extend grace.
+        // R147: a later given deadline is held to the fresh window.
         h.start_grace(P2, Some(h.now + h.grace_ms * 2));
         assert_eq!(h.grace(P2), Some(h.now + h.grace_ms));
 

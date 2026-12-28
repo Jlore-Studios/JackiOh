@@ -1,9 +1,10 @@
-//! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R9022000, R7760011, R7781007, R7781008, R9455000, R767000).
+//! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R9022000, R9652002, R7781007, R7781008, R9455000, R767000).
 //! `stages`; it remembers the Disciple it added last, and `query::heroic_of` names the play each stage awaits.
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, next_stage, remember};
 use jackioh_engine::prelude::*;
 
+use crate::disciples::add_new;
 use crate::query::{disciples_of, heroic_of, pool_ids};
 
 pub const ID: &str = "vainglorious-096";
@@ -30,20 +31,21 @@ fn stages(radiant: bool) -> Vec<QuestStage> {
     ]))
 }
 
-fn add_disciple(ctx: &mut EffectContext<'_>, rarity: Rarity, radiant: bool) -> Vec<Effect> {
+/// How a Disciple comes to hand: `add_new`, or `before_9652`'s `add_wherever`.
+pub(crate) type AddCard = fn(&str, bool) -> Effect;
+
+fn add_disciple(ctx: &mut EffectContext<'_>, rarity: Rarity, radiant: bool, add: AddCard) -> Vec<Effect> {
     let pool = pool_ids(&disciples_of(rarity));
     let Some(disciple) = ctx.rng.pick(&pool).cloned() else {
         return vec![];
     };
+    let added = add(&disciple, radiant);
     vec![
         remember(RememberArgs {
             key: LAST_DISCIPLE_KEY.to_string(),
             value: json!(disciple),
         }),
-        add_wherever(AddWhereverArgs {
-            def_id: disciple,
-            radiant: Some(radiant),
-        }),
+        added,
     ]
 }
 
@@ -66,10 +68,10 @@ fn trial_passed(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
         && heroic == Some(identity_of(def_id))
 }
 
-fn reward(ctx: &mut EffectContext<'_>, event: &GameEvent, radiant: bool) -> Vec<Effect> {
+fn reward(ctx: &mut EffectContext<'_>, event: &GameEvent, radiant: bool, add: AddCard) -> Vec<Effect> {
     let mut effects = match subsystems::completed_stage_of(ctx, event) {
-        Some(FIRST_STAGE) => add_disciple(ctx, Rarity::Epic, radiant),
-        Some(SECOND_STAGE) => add_disciple(ctx, Rarity::Legendary, radiant),
+        Some(FIRST_STAGE) => add_disciple(ctx, Rarity::Epic, radiant, add),
+        Some(SECOND_STAGE) => add_disciple(ctx, Rarity::Legendary, radiant, add),
         Some(LAST_STAGE) => vec![add_to_hand(AddToHandArgs {
             def_id: Some(THE_LAST_HERO.to_string()),
             radiant: Some(radiant),
@@ -81,15 +83,15 @@ fn reward(ctx: &mut EffectContext<'_>, event: &GameEvent, radiant: bool) -> Vec<
     effects
 }
 
-fn face(radiant: bool) -> Script {
+pub(crate) fn face(radiant: bool, add: AddCard) -> Script {
     Script {
         stages: stages(radiant),
-        cry: Some(hook(move |ctx| add_disciple(ctx, Rarity::Epic, radiant))),
+        cry: Some(hook(move |ctx| add_disciple(ctx, Rarity::Epic, radiant, add))),
         triggers: vec![
             TriggerDef::new("trial-passed", &[GameEventType::CardPlayed], |_ctx, _event| vec![complete_this_quest()])
                 .with_when(trial_passed),
             TriggerDef::new("journey-goes-on", &[GameEventType::QuestCompleted], move |ctx, event| {
-                reward(ctx, event, radiant)
+                reward(ctx, event, radiant, add)
             }),
         ],
         ..Script::default()
@@ -98,8 +100,8 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, add_new),
+        radiant: face(true, add_new),
     }
 }
 
@@ -159,6 +161,18 @@ mod tests {
         assert_eq!(crate::card_def(&added[0].def_id).rarity, Rarity::Epic);
         assert!(!added[0].radiant);
         assert_eq!(added[0].def_id, last_disciple(&s));
+    }
+
+    #[test]
+    fn r9652002_its_disciples_are_new_and_the_deck_keeps_its_own() {
+        let library: Vec<&str> = crate::query::DISCIPLE_OF.iter().map(|(_, disciple)| *disciple).collect();
+        let mut s = scenario(json!({
+            "p1": { "hand": [ID], "library": library, "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        s.play(ID, json!({}));
+        assert_eq!(s.pile(P1, "library").len(), library.len());
+        assert_eq!(disciples_in_hand(&s).iter().map(|card| card.created).collect::<Vec<_>>(), [Some(true)]);
     }
 
     #[test]

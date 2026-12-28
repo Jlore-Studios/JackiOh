@@ -252,7 +252,8 @@ enforce it, and nothing else is needed (the ESLint purity rules go):
    `Cell` and `thread::LocalKey`, `OnceLock` and `LazyLock`, `mpsc` and the tests' atomic nonces.
 
 - **The only statics** in the pure crates are the catalog and the script registry, each a
-  `std::sync::OnceLock` set once by `jackioh_cards::register_all()` and read-only after. Everything
+  `std::sync::OnceLock` set once by `jackioh_cards::register_all()` and read-only after; the registry keeps a
+  `OnceLock` for each card, filled on its first read (R9647001). Everything
   that varies per game (transient defs, fused scripts, digests) is read from `GameState`;
   everything that varies per call (re-entrancy flags such as TS's `let converting` in
   `replacements.ts:383` and `let dryRunning` in `subsystems/scorer.ts:225`) is a field of the
@@ -722,7 +723,7 @@ pub static REGISTRY: &[(&str, fn() -> jackioh_engine::CardScripts)] = &[ /* (ID,
 
 ```rust
 include!(concat!(env!("OUT_DIR"), "/registry.rs"));
-pub fn register_all();                       // idempotent; builds every CardScripts once and hands them and the catalog to the engine's OnceLocks
+pub fn register_all();                       // idempotent; hands the catalog and REGISTRY to the engine's OnceLocks; a card's CardScripts are built on their first read (R9647001)
 pub fn catalog_json() -> &'static str;       // include_str!("../catalog.json")
 pub fn flavour_json() -> &'static str;       // include_str!("../flavour.json")
 pub fn catalog_version() -> &'static str;    // the newest entry of patches/patches.json, parsed at compile time by build.rs
@@ -939,9 +940,13 @@ with the route it missed, a body that arrives still compressed),
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `catalogAt` and `puzzleJudge` (R8355000, R8355002), `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
-`apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
-calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
-`practice.worker.ts` awaits it before handling a message.
+`apps/web/src/main.tsx` starts `loadWasm()` at boot (`src/wasm/engineStart.ts`), and its `EngineGate` holds every
+screen that calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
+`practice.worker.ts` awaits it before handling a message. On `/` and `/zh-cn` (R9647000) the boot's start waits
+until the page has painted and gone idle, or for the first press, key, or pointer or focus on a link or button, or for a
+move to another screen, whichever comes first; the scene tables start with it. `loadWasm()` itself never waits, and there is one
+download however it starts. While the visitor stays on `/`, the sound tables wait for the first gesture, the
+flavour lines for a card opened, and an English reader is sent no Chinese card tables.
 
 ### 10.4 `apps/web/src/wire/` and the aliases
 
@@ -1046,10 +1051,10 @@ pub fn json(status: u16, body: serde_json::Value) -> axum::response::Response;  
 // handler with a macro `h!(api::queue::enqueue)` into a boxed-future fn pointer.
 
 // auth.rs (part 18)
-pub enum Auth { Supabase(SupabaseAuth), E2e(E2eAuth) }
+pub enum Auth { Supabase(SupabaseAuth), Amplify(amplify::AmplifyAuth), E2e(E2eAuth) }
 impl Auth {
     pub async fn verify(&self, token: &str) -> Result<AuthUser, AuthError>;
-    pub async fn sign_in(&self, email: &str, password: &str) -> Result<Session, AuthError>;  // E2e only; Supabase answers unavailable
+    pub async fn sign_in(&self, email: &str, password: &str) -> Result<Session, AuthError>;  // E2e only; a real provider answers unavailable
     pub async fn delete_user(&self, user_id: &str) -> Result<(), AuthError>;
 }
 
@@ -1436,7 +1441,7 @@ case.rust: snake_case
 state.mut: &mut GameState writes, &GameState reads, &mut EngineSink for TS sink mutators
 rng.source: Rng::new(&state.seed, state.rng_cursor) and write the cursor back
 hook.style: Arc<dyn Fn + Send + Sync> via hook(); no fn pointers, no Box
-registry.style: OnceLock set once by register_all; fused scripts built on lookup from state
+registry.style: OnceLock set once by register_all, each card's script built on its first read; fused scripts built on lookup from state
 async.style: tokio in crates/server only; none in pure crates
 log.style: tracing JSON to stdout, server only
 ```
@@ -1502,6 +1507,7 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§10.3 / §10.8, a played Smoothie's Fruits (issue #7600, R7600000):** `GameEvent::CardPlayed` gains `runs: Option<Vec<PlayRecord>>` (`runs?: Array<PlayRecord>` in the web's generated `GameEvent.ts`), each part of a text the card gained off the field (a Smoothie's Fruits) on its face, set only when the played card carries one. `as_rules_read` drops it and the golden texts leave it out, so no hash moves; `view_for` strips it with the card's identity when the seat cannot read the card. The web's showcase names the Fruits from it (`ShowcasePlay.runs`).
 - **§6.3 / §10.10, Can't be Frozen, Can't be Exiled and crit rolls reported (issue #7781, R7781000, R7781009, R7781010):** `StaticFlags` gains `cantBeFrozen?` and `cantBeExiled?` (only `true`), read where a Freeze lands and where an Exile moves a card. `GameEvent` gains the marker `critRolled` (`player`, `instanceId`, `defId`, `crit`), public as its card is and dispatched to triggers (VG #199 A Dance with Fate watches it); the web animates and sounds it as nothing. Only a game with a Crit roll reports one, and only the Vainglorious set's cards roll Crit, so no shipped game's hash moves.
 - **§11.2 / §11.3, bot tokens and the `/api/bot/v1` facade (issue #7858, R7858000–R7858006):** `AuthLevel` gains `Bot(BotScope)` (`jackioh_shared::bot_api::BotScope`: `account:read`, `decks:write`, `economy:write`, `play:ranked`) and `Caller` gains `via: bot_api::Via` (`Person`, or `Bot { token_id, scopes }`, whose `user` is an `AuthUser` with no email, no verified email, no second factor and no claims). `ApiErrorCode` gains `BotForbidden` (403 `bot_forbidden`). `App` gains `bot_api_live` (`config::BOT_API_LIVE`) and `bot_limiter`. The routes are `crates/server/README.md`'s; their answers are `jackioh_shared::bot_api`'s `BotApi*` types (`apps/web/src/wire/generated/BotApi*.ts`), and minting answers `{ token, bot }`, `bot` as the list's `{ id, name, scopes, standing, createdAt, expiresAt, revokedAt, lastUsedAt }`. Migration 0117 adds `public.bot_tokens` and `bot_token_id` to every ledger but `match_actions`, and to `admin_actions`, filled from the transaction's `jackioh.bot_token_id`.
+- **§11.2, `GET /api/auth/me` in one transaction (issue #9580):** `Caller` gains `me: Option<Box<MeReads>>`: `resolve_caller` makes `Tx::me_reads` in its own transaction for `api::auth::ME_PATH` and leaves it `None` for every other path, a bot's `Caller` included; `get_me` reads nothing itself.
 - **§9.14 / §11.2, bot seats on the match socket (issue #7859, R7859000–R7859005):** `/ws/match` reads an offered `jackioh.bot.v1.<base64url token>` (`bot_api::seat::WS_BOT_PROTOCOL_PREFIX`, `bot_protocol`); `handle_match_socket` takes `ws_server::MatchCredential` (`Bearer(Option<String>)` or `Bot { token, address }`) and `Registry` gains `attach_as(…, SeatDriver)` beside `attach`. `ServerMessage` gains `legal` (`{ actions }`, a bot's socket only; `actor::engine::bot_legal_actions`), and `portraits`, `loadouts` and `ReplaySteps` gain `automated?: { p1, p2 }`, left out when no seat is a token's. jackioh-shared's `Loadout` gains `automated` (absent while false), `DuelSetup` and `DuelHost` gain `automated: PerPlayer<bool>` (default false), `TimerKey` gains `botPace { player }`, `ActionAnswer` gains `paced` (framed `rate_limited`) and `DuelHost` gains `automated()`, `paced(home)` and `held_nonce(home)`; `config` gains `BOT_MIN_ACTION_GAP_MS` (1,000), re-exported by the server and the WebAssembly module. The server's store gains `StartMatchInput.automated: (bool, bool)` (no queue sets it yet), `bot_api::store::BotConductRow` and `Tx::bot_conduct_record` / `bot_conduct_for_token` (migration 0118, `public.bot_conduct`, server-only). The web's generated `DuelSetup.ts`, `DuelHost.ts`, `Loadout.ts`, `TimerKey.ts` and `ActionAnswer.ts` carry the new fields; no person's frame changes.
 - **§9.14 / §11.2, the qualifier and the Bot Arena (issue #7861, R7861000–R7861010):** `BotScope` gains `PlayArena` (`play:arena`) and `BotPlayMode` `Qualifier`; probation admits only it (`bot_conduct::admits`). `jackioh_shared::bot_arena` holds the rules; `bot_api::seat::seat_refusal` takes a `SeatGame` (`Ranked`, `Arena { kind, token_id }`, `Other`) where it took `ranked: bool`, and `registry::bots_of` the match id. New routes: `POST`/`GET /api/bot/v1/qualify`, `POST`/`GET`/`DELETE /api/bot/v1/arena/queue`, `GET /api/bot/v1/arena/rating` and the public `GET /api/arena/leaderboard`, answering `BotApiQualifierMatch`, `BotApiQualifier`, `BotApiArenaTicket`, `BotApiArenaRating` and `ArenaLeaderboard` (`apps/web/src/wire/generated/`). Migration 0120 adds `bot_arena_matches`, `bot_arena_tickets` and `bot_arena_ratings`; the results writer reads the first while `BOT_API_LIVE` is on.
 - **§9.14 / §11.2, bots meeting people (issue #7862, R7862000–R7862010):** `BotScope` gains `PlayCasual` (`play:casual`). `jackioh_shared::bot_people` holds the rules. `SeatGame::Ranked` becomes `People { kind, token_id }`, the seat's binding. `api::queue::enqueue_ticket` takes `TicketTerms`; `POST /api/queue` takes `ranked: false` while `BOT_API_LIVE` is on. `RankedGameInput` gains `tokens`; `LeaderboardRow` and `JloriousRow` gain `automated` and `ownerUsername` (absent for a person); `social::challenges::Challenge` gains `fromBot` (`BotBadge`). New routes: `POST`/`DELETE /api/bot/v1/ranked/queue` and `/api/bot/v1/casual/queue`, `GET /api/bot/v1/queue`, `/api/bot/v1/match` and `/api/bot/v1/ranked`, `GET /api/bot/v1/series/:id`, `POST /api/bot/v1/series/:id/pick`, `POST /api/bot/v1/challenges` and a person's `POST /api/matches/:matchId/report-bot`, answering `BotApiPeopleTicket` and `BotApiRank` (`apps/web/src/wire/generated/`). Migration 0121 adds six server-only tables.

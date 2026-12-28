@@ -32,10 +32,6 @@ acks: { [nonce in string]?: [string, number] },
  */
 panicked: Array<string>, awaiting: Awaiting | null, run: ExpiryRun | null, connected: PerPlayer<boolean>, attachedOnce: PerPlayer<boolean>, 
 /**
- * R744: stored grace deadlines until the first attach; clock writes keep them meanwhile.
- */
-storedGrace: { p1: number | null, p2: number | null } | null, 
-/**
  * R677: whether Glitch swapped the seats (only the engine's state sets it).
  */
 swapped: boolean, lastPendingFor: PlayerId | null, 

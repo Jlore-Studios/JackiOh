@@ -3,8 +3,8 @@
 // the only one with no pool hold, so random cards may be any card of every shipped set. The AI's deck holds
 // no Legendary or Mythic (R2533001). Deck order fixes the seed's deal (`scripts/lesson-deal.ts finale`); a
 // change that moves those random effects' pools (Fruit pools keep to the five Grapes, R382) moves the seed.
-// "-4" is the seed that wins within the lesson's turns, every Legendary and Mythic played; #9280 moved it, since
-// Call to Chaos costs (5) there.
+// "-4" is the seed that wins within the lesson's turns, every Legendary and Mythic played; #9652 moved it, since
+// its Disciples and tokens change what the random effects draw.
 
 import type { TutorialLesson } from "../lessons.ts";
 

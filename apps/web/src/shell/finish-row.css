@@ -1,0 +1,67 @@
+/* The row that finishes a screen (FinishRow.tsx, R1581000, R9712000): the Dungeon's run screens, its setup and the
+   Infinite Assault's screens. It stays at the foot of what scrolls, the rest behind it. Over 500 px tall that is the
+   one-screen region, which already ends above a phone's tab bar; under 501 px it is the page (below). */
+.finish-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-content);
+  padding: var(--space-5) 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.finish-row button {
+  min-height: var(--hit-min);
+}
+
+/* A tavern panel is not the page's color: the row there takes the opaque tone of the panel's foot. */
+.panel--auth .finish-row {
+  background: var(--tavern-night);
+}
+
+/* A refusal is on a line of its own, above the button it answers. */
+.finish-row > .notice {
+  flex-basis: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* The room a focused or scrolled-into-view control keeps under it, so that it stops short of the row: 80 px covers
+   one `.button-primary` with the row's padding, 200 px the row with a refusal or a question in it. */
+:root:has(.finish-row) {
+  --finish-room: calc(var(--space-11) * 2);
+}
+
+:root:has(.finish-row :is([role="alert"], [role="alertdialog"])) {
+  --finish-room: calc(var(--space-11) * 5);
+}
+
+/* Only while there is a row, as the run's map scrolls its own node into view. */
+@media (min-height: 501px) {
+  .one-screen__body:has(.finish-row) {
+    scroll-padding-bottom: var(--finish-room);
+  }
+}
+
+/* A phone on its side: the page scrolls, so the row clears the tab bar and the bottom inset as the lobby's does
+   (R3954000), and the padding is the page's. The root cannot see the shell's `--shell-bottom`, so where the tab bar
+   is drawn (menu-shell.css) its padding adds the bar's height. */
+@media (max-height: 500px) {
+  .finish-row {
+    bottom: max(var(--shell-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  }
+
+  :root:has(.finish-row) {
+    scroll-padding-bottom: calc(var(--finish-room) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height: 500px) and (max-width: 600px) {
+  :root:has(.menu-shell:not([data-board]) .finish-row) {
+    scroll-padding-bottom: calc(var(--finish-room) + var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+}

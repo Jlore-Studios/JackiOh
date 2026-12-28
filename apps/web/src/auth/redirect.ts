@@ -9,6 +9,7 @@ import {
   revokeSignedOutSession,
   type EmailLinkType,
 } from "../net/auth.ts";
+import { CONFIRMED_PARAMETER, RESET_PARAMETER, RESUME_PARAMETER, amplifyConfig, type ConfirmedLink } from "../net/amplifyAuth.ts";
 import { paths } from "../net/navigate.ts";
 import type { Session } from "../net/session.ts";
 import { tokenClaim } from "./claims.ts";
@@ -24,7 +25,12 @@ export type AuthRedirect =
   | { kind: "code"; code: string }
   /** R3024000: a mailed link, nothing done yet: only the player's press goes on to the provider. */
   | { kind: "press"; token: string; linkType: EmailLinkType }
-  | { kind: "error"; failure: "linkExpired" | "linkDenied" };
+  /** R9324005, on Amplify: the mailed link has done its work already, and signed nobody in. */
+  | { kind: "confirmed"; linkType: ConfirmedLink }
+  /** R9324005, on Amplify: a reset link's token, which saves one new password. */
+  | { kind: "reset"; token: string }
+  /** `mailed` when the address says it was a mailed link's, never a provider's. */
+  | { kind: "error"; failure: "linkExpired" | "linkDenied"; mailed?: true };
 
 const AUTH_PARAMETERS: readonly string[] = [
   "access_token",
@@ -57,6 +63,29 @@ function pressLink(params: URLSearchParams): AuthRedirect {
   const token = params.get(TOKEN_PARAMETER) ?? "";
   const linkType = params.get("type") ?? "";
   return isEmailLinkToken(token) && isEmailLinkType(linkType) ? { kind: "press", token, linkType } : NONE;
+}
+
+/** Amplify's returns (R9324005); a build without Amplify reads none of them. */
+const AMPLIFY_PARAMETERS: readonly string[] = [RESUME_PARAMETER, CONFIRMED_PARAMETER, RESET_PARAMETER];
+/** The backend's handles and reset tokens. Anything else is never sent. */
+const AMPLIFY_VALUE_PATTERN = /^[\w.~-]{1,512}$/u;
+
+function amplifyCounts(url: URL): boolean {
+  return (
+    amplifyConfig() !== null && CODE_PATHS.has(url.pathname) && AMPLIFY_PARAMETERS.some((name) => url.searchParams.has(name))
+  );
+}
+
+function readAmplify(params: URLSearchParams): AuthRedirect {
+  const confirmed = params.get(CONFIRMED_PARAMETER);
+  const mailed = confirmed !== null || params.has(RESET_PARAMETER);
+  if (params.has("error")) return { kind: "error", failure: "linkExpired", ...(mailed ? { mailed } : {}) };
+  if (confirmed !== null) {
+    return confirmed === "signup" || confirmed === "email_change" ? { kind: "confirmed", linkType: confirmed } : NONE;
+  }
+  const value = params.get(mailed ? "token" : RESUME_PARAMETER) ?? "";
+  if (!AMPLIFY_VALUE_PATTERN.test(value)) return NONE;
+  return mailed ? { kind: "reset", token: value } : { kind: "code", code: value };
 }
 
 const SESSION_TYPES: ReadonlySet<string> = new Set<SessionLinkType>(["signup", "invite", "magiclink", "email_change"]);
@@ -133,6 +162,7 @@ function readParams(params: URLSearchParams): AuthRedirect {
 
 /** Fragment before query; errors win, and R323 codes count only on `/login` and `/`. */
 export function parseAuthRedirect(url: URL): AuthRedirect {
+  if (amplifyCounts(url)) return readAmplify(url.searchParams);
   const fromFragment = readParams(fragmentParams(url));
   if (fromFragment.kind !== "none") return fromFragment;
   const fromQuery = readParams(url.searchParams);
@@ -148,7 +178,8 @@ function carriesAuth(url: URL): boolean {
     hasAuthParameter(fragmentParams(url)) ||
     hasAuthParameter(url.searchParams) ||
     codeCounts(url) ||
-    pressCounts(url)
+    pressCounts(url) ||
+    amplifyCounts(url)
   );
 }
 

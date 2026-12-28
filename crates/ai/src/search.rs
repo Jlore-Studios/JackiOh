@@ -61,15 +61,15 @@ struct OpenLine {
 
 /// R5419001: whether `action`, taken at `before`, answered the seat's own prompt of an
 /// `AI_SEARCH.discount_def_ids` card (its `resume.def_id`, as `played_added_score` reads it), or, R5679001,
-/// of an `AI_SEARCH.activation_line_def_ids` card. Any other choice, a Discover included, is an ordinary step
-/// (R5419003).
+/// of an `AI_SEARCH.activation_line_def_ids` card. R9157000: the prompt of a card with something fused into it
+/// is that card's, whichever text asks. Any other choice, a Discover included, is an ordinary step (R5419003).
 fn answers_listed_prompt(before: &GameState, action: Option<&ActionBody>, seat: PlayerId) -> bool {
     matches!(action, Some(ActionBody::Answer { .. }))
         && before.pending.as_ref().is_some_and(|pending| {
-            let def_id = pending.resume.def_id.as_str();
+            let asker = identity_of(&pending.resume.def_id);
             pending.player_id == seat
-                && (AI_SEARCH.discount_def_ids.contains(&def_id)
-                    || AI_SEARCH.activation_line_def_ids.contains(&def_id))
+                && (AI_SEARCH.discount_def_ids.contains(&asker)
+                    || AI_SEARCH.activation_line_def_ids.contains(&asker))
         })
 }
 
@@ -77,7 +77,7 @@ fn answers_listed_prompt(before: &GameState, action: Option<&ActionBody>, seat: 
 /// `seat`'s hand below what `before` did (`play_cost`), or, R5224002, one `before` did not hold below its
 /// printed cost (`printed_cost`; Half-True Craft a Card's fused card at 0). A step awaiting the seat's own
 /// prompt is read where its answers lead (`own_prompt_answered`). R5679001: or it played an
-/// `AI_SEARCH.activation_line_def_ids` card, whatever it priced.
+/// `AI_SEARCH.activation_line_def_ids` card, whatever it priced. Both lists ask the card it is (R9157000).
 fn discount_played(
     before: &GameState,
     action: Option<&ActionBody>,
@@ -90,13 +90,11 @@ fn discount_played(
     let Some(played) = find_instance(before, instance_id) else {
         return false;
     };
-    if AI_SEARCH
-        .activation_line_def_ids
-        .contains(&played.def_id.as_str())
-    {
+    let card = identity_of(&played.def_id);
+    if AI_SEARCH.activation_line_def_ids.contains(&card) {
         return true;
     }
-    if !AI_SEARCH.discount_def_ids.contains(&played.def_id.as_str()) {
+    if !AI_SEARCH.discount_def_ids.contains(&card) {
         return false;
     }
     let held = zone_cards(before, seat, OffFieldZone::Hand);

@@ -16,6 +16,7 @@ use crate::actor::ws_server::{CLOSE_GOING_AWAY, Socket};
 use crate::api::http::lock;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::actor::{BgActor, BgActorInput, create_actor, voided};
+use crate::battlegrounds::careers::Careers;
 use crate::battlegrounds::store::BgGameRow;
 use crate::battlegrounds::{content, is_open, lobby, release};
 use crate::config::MATCH_OVER_CLOSE_CODE;
@@ -42,6 +43,8 @@ pub struct BgRegistry {
     resuming: Mutex<IndexMap<String, Arc<OnceCell<Resumed>>>>,
     /// Set once: an actor made after the drain began is drained, not kept.
     draining: AtomicBool,
+    /// R9257002: when the ladder bots last played each other.
+    pub(super) careers: Careers,
 }
 
 type Held = (Weak<App>, Arc<BgRegistry>);
@@ -70,6 +73,7 @@ impl BgRegistry {
             BgActorInput {
                 id: row.id.clone(),
                 version: row.version,
+                ranked: row.ranked,
                 seats: row.seats.clone(),
                 state,
             },
@@ -152,6 +156,12 @@ impl BgRegistry {
 
     pub fn get(&self, id: &str) -> Option<BgActor> {
         lock(&self.actors).get(id).cloned()
+    }
+
+    /// R9576000: whether a game in memory is still being played, a finished one waiting to be reaped aside.
+    pub fn any_live(&self) -> bool {
+        let actors: Vec<BgActor> = lock(&self.actors).values().cloned().collect();
+        actors.iter().any(|actor| actor.finished_at().is_none())
     }
 
     pub(crate) fn forget(&self, id: &str) {

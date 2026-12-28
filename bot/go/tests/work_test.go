@@ -482,6 +482,138 @@ func TestWork_ForbiddenPathsArePutBackAndReported(t *testing.T) {
 	assertIn(t, ".github/workflows/evil.yml", r.Calls[2].Prompt)
 }
 
+// workOldMain puts forbidden paths on `main` before a run starts, and workNewMain changes, adds and deletes
+// some while it runs, breaks a check there, and returns the new `main`.
+func workOldMain(w *workWorld) {
+	fakes.PushBranch(w.origin, w.root, "main", map[string]string{".github/ci.yml": "ci 1\n",
+		".github/kept.yml": "kept 1\n", "bot/gone.py": "gone\n"})
+}
+
+func workNewMain(w *workWorld) string {
+	seat := filepath.Join(w.root, "push-main")
+	fakes.Git(seat, "rm", "-q", "bot/gone.py")
+	return fakes.PushBranch(w.origin, w.root, "main", map[string]string{".github/ci.yml": "ci 2\n",
+		".github/kept.yml": "kept 2\n", "bot/new.py": "new\n", "red.txt": "red\n"})
+}
+
+// workMergesMain is a builder that merges the `main` of that moment itself, then makes `edits`. `main` moves
+// once more after its merge, which the branch does not hold.
+func workMergesMain(w *workWorld, merged *string, edits map[string]any) runner.Handler {
+	return func(request *runner.RunRequest) *runner.RunResult {
+		*merged = workNewMain(w)
+		fakes.Git(request.Cwd, "fetch", "-q", "origin")
+		fakes.Git(request.Cwd, "merge", "-q", "--no-edit", "origin/main")
+		fakes.PushBranch(w.origin, w.root, "main", map[string]string{".github/ci.yml": "ci 3\n"})
+		return workBuilder(edits)(request)
+	}
+}
+
+func workChangedSince(w *workWorld, base string) []string {
+	head := w.bundleHead()
+	return strings.Fields(fakes.Git(filepath.Join(w.root, "check"), "diff", "--name-only", "--no-renames", base, head))
+}
+
+// Run 52071646585: a builder merged a newer `main` itself, and the guard put its files back to the old one.
+func TestWork_AMainTheBuilderMergedIsNotPutBack(t *testing.T) {
+	w := newWorkWorld(t)
+	workOldMain(w)
+	var merged string
+	r := workFake(map[string]any{
+		"build":  workBuilder(map[string]any{"src/game.txt": "v2\n"}),
+		"fix":    workMergesMain(w, &merged, map[string]any{"src/game.txt": "v2 final\n"}),
+		"review": []runner.Handler{workReviewer(workChanges("wrong")), workReviewer(workApprove)},
+	})
+	worker := w.worker(r)
+	result := worker.Run()
+	assertEqual(t, worker.PutBack, []string{})
+	assertEqual(t, workChangedSince(w, merged), []string{"src/game.txt"})
+	assertEqual(t, workRoles(r), []string{"build", "review", "fix", "review"}) // no finding, so no other round
+	assertEqual(t, result.Get("status"), "approved")
+}
+
+func TestWork_AnEditBesideAMergeOfMainIsPutBackToTheMergedMain(t *testing.T) {
+	w := newWorkWorld(t)
+	workOldMain(w)
+	var merged string
+	r := workFake(map[string]any{
+		"build": workBuilder(map[string]any{"src/game.txt": "v2\n"}),
+		// An edit of its own, `main`'s change undone, a deleted path brought back and an added one deleted.
+		"fix": []runner.Handler{workMergesMain(w, &merged, map[string]any{".github/ci.yml": "mine\n",
+			".github/kept.yml": "kept 1\n", "bot/gone.py": "gone\n", "bot/new.py": nil}),
+			workBuilder(map[string]any{"src/game.txt": "v2 final\n"})},
+		"review": []runner.Handler{workReviewer(workChanges("wrong")), workReviewer(workApprove),
+			workReviewer(workApprove)},
+	})
+	result := w.worker(r).Run()
+	assertEqual(t, workChangedSince(w, merged), []string{"src/game.txt"})
+	assertEqual(t, workRoles(r), []string{"build", "review", "fix", "review", "fix", "review"})
+	assertIn(t, "The change edited .github/ci.yml, .github/kept.yml, bot/gone.py, bot/new.py, which the bot may "+
+		"not change", r.Calls[4].Prompt)
+	assertEqual(t, result.Get("status"), "approved")
+}
+
+// The base follows the merge, so the review's diff and the checks red on `main` too are the merged `main`'s.
+func TestWork_AMainTheBuilderMergedIsTheNewBase(t *testing.T) {
+	w := newWorkWorld(t)
+	workOldMain(w)
+	cfg := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("gates", []any{
+		pyjson.New("name", "not red", "run", "test ! -f red.txt", "timeout_minutes", 1)},
+		"install", workInstall(), "max_review_cycles", 3)})
+	var merged string
+	r := workFake(map[string]any{
+		"build":  workBuilder(map[string]any{"src/game.txt": "v2\n"}),
+		"fix":    workMergesMain(w, &merged, map[string]any{"src/game.txt": "v2 final\n"}),
+		"review": []runner.Handler{workReviewer(workChanges("wrong")), workReviewer(workApprove)},
+	})
+	worker := w.worker(r, workWorkerOpts{Cfg: cfg})
+	result := worker.Run()
+	assertEqual(t, worker.BaseSHA, merged)
+	assertIn(t, merged, r.Calls[3].Prompt)
+	assertEqual(t, dig(t, result, "cycles", 1, "gates", 0, "pre_existing"), true)
+	assertEqual(t, result.Get("status"), "approved")
+}
+
+// Only origin says what `main` is: a commit that is not there is this run's own work.
+func TestWork_OnlyOriginsMainIsMain(t *testing.T) {
+	w := newWorkWorld(t)
+	builder := func(request *runner.RunRequest) *runner.RunResult {
+		done := workBuilder(map[string]any{"src/game.txt": "v2\n", "bot/x.py": "mine\n"})(request)
+		fakes.Git(request.Cwd, "add", "-A")
+		fakes.Git(request.Cwd, "commit", "-q", "-m", "mine")
+		fakes.Git(request.Cwd, "update-ref", "refs/remotes/origin/main", "HEAD")
+		return done
+	}
+	r := workFake(map[string]any{"build": builder, "review": workReviewer(workApprove),
+		"fix": workBuilder(map[string]any{"src/game.txt": "v3\n"})})
+	worker := w.worker(r)
+	base := fakes.Git(w.origin, "rev-parse", "main")
+	assertEqual(t, worker.Run().Get("status"), "approved")
+	assertIn(t, "The change edited bot/x.py, which the bot may not change", r.Calls[2].Prompt)
+	assertEqual(t, worker.BaseSHA, base)
+	assertEqual(t, workChangedSince(w, base), []string{"src/game.txt"})
+}
+
+// On a revision, a path the branch had changed goes back to the branch's copy and any other to `main`'s,
+// though the branch began at an older `main`.
+func TestWork_ARevisionsEditsArePutBackToWhoseCopyItWas(t *testing.T) {
+	w := newWorkWorld(t)
+	workOldMain(w)
+	fakes.PushBranch(w.origin, w.root, "bot/issue-12", map[string]string{".github/own.yml": "the author's\n"})
+	merged := workNewMain(w)
+	r := workFake(map[string]any{
+		"revise": workBuilder(map[string]any{"src/game.txt": "v2\n", ".github/own.yml": "mine\n",
+			".github/ci.yml": "mine\n", "bot/gone.py": "mine\n"}),
+		"fix":    workBuilder(map[string]any{"src/game.txt": "v2 final\n"}),
+		"review": workReviewer(workApprove),
+	})
+	plan := workPlan("action", "revise", "number", 31, "title", "PR", "branch", "bot/issue-12",
+		"source", "request", "pull", "p", "issue", "", "feedback", "f", "thread", "t")
+	result := w.worker(r, workWorkerOpts{Plan: plan}).Run()
+	assertEqual(t, workChangedSince(w, merged), []string{".github/own.yml", "src/game.txt"})
+	assertEqual(t, fakes.Git(filepath.Join(w.root, "check"), "show", "got:.github/own.yml"), "the author's")
+	assertEqual(t, result.Get("status"), "approved")
+}
+
 func TestWork_PlantedClaudeSettingsNeverReachTheNextCall(t *testing.T) {
 	w := newWorkWorld(t)
 	seen := map[string]bool{}

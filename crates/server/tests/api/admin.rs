@@ -21,8 +21,8 @@ use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::cli::moderate::{ban_profile, revoke_code, set_redemption, unban_profile};
 use jackioh_server::config::{
     ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE, DEV_JLORE_PER_REQUEST_MAX,
-    DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, MS_PER_DAY, NEWS_TTL_DAYS, PRESENCE_TTL_MS,
-    RANK_PLACEMENT_GAMES, RATING_START,
+    DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_DAY,
+    MS_PER_SECOND, NEWS_TTL_DAYS, PRESENCE_TTL_MS, RANK_PLACEMENT_GAMES, RATING_START,
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, NewBot, ResultRow};
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
@@ -31,7 +31,7 @@ use jackioh_server::ranked::season::season_id_of;
 
 use crate::support::common::{api, api_expect, duos_match, start_live_match, start_token_match};
 use crate::support::deps::{TestAppOptions, add_user, call, env_with, fake_auth, test_app_with};
-use crate::support::store::{Account, account as person, fake_lock, from, q, store, to_json};
+use crate::support::store::{Account, account as person, advance, fake_lock, from, q, store, to_json};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000307400";
 const OTHER: &str = "d0000000-0000-4000-8000-000000307401";
@@ -149,31 +149,24 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
     assert_eq!(tables, Default::default(), "a refusal writes nothing");
 }
 
+/// The two-step code is the account's choice: strict or not, a dev account without an authenticator app gets in.
 #[tokio::test]
-async fn r3074000_a_strict_server_refuses_a_dev_without_the_two_step_code() {
-    let (app, tokens) = admin_app(true).await;
-    for (method, path) in admin_routes() {
-        let answer = expect(&app, method, &path, &tokens.dev, any_body(), 403).await;
-        assert_eq!(answer["error"]["code"], "forbidden", "{method} {path}: {answer}");
-        assert!(
-            answer["error"]["message"].as_str().is_some_and(|message| message.contains("two-step code")),
-            "{method} {path}: {answer}"
-        );
+async fn r9324009_a_dev_needs_no_two_step_code_on_any_server() {
+    for strict in [true, false] {
+        let (app, tokens) = admin_app(strict).await;
+        for (token, second_factor) in [(&tokens.dev, false), (&tokens.dev_aal2, true)] {
+            let me = expect(&app, "GET", "/api/admin/me", token, Value::Null, 200).await;
+            assert_eq!(
+                me,
+                json!({ "profileId": DEV, "username": "Admin1", "strict": strict, "secondFactor": second_factor })
+            );
+        }
+        for token in [&tokens.other, &tokens.other_aal2] {
+            expect(&app, "GET", "/api/admin/me", token, Value::Null, 403).await;
+        }
+        assert!(audit_rows(&app).await.is_empty());
+        expect(&app, "POST", "/api/dev/jlore", &tokens.dev, json!({ "jlore": 5 }), 200).await;
     }
-    assert!(audit_rows(&app).await.is_empty());
-    let me = expect(&app, "GET", "/api/admin/me", &tokens.dev_aal2, Value::Null, 200).await;
-    assert_eq!(me, json!({ "profileId": DEV, "username": "Admin1", "strict": true, "secondFactor": true }));
-    // The dev tools /account uses keep their own gate: only the list (R1300000).
-    expect(&app, "POST", "/api/dev/jlore", &tokens.dev, json!({ "jlore": 5 }), 200).await;
-}
-
-#[tokio::test]
-async fn r3074000_a_lax_server_lets_a_dev_in_without_the_two_step_code() {
-    let (app, tokens) = admin_app(false).await;
-    let me = expect(&app, "GET", "/api/admin/me", &tokens.dev, Value::Null, 200).await;
-    assert_eq!(me["strict"], false, "{me}");
-    assert_eq!(me["secondFactor"], false, "{me}");
-    expect(&app, "GET", "/api/admin/me", &tokens.other, Value::Null, 403).await;
 }
 
 #[test]
@@ -632,6 +625,11 @@ async fn mythic(app: &App, id: &str, rating: f64) {
     q!(app, ranked_put_rank(&rank));
 }
 
+/// The public leaderboard answers from one read of a ladder for its window (R9581000).
+async fn window_passes() {
+    advance(LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND).await;
+}
+
 async fn public_ids(app: &Arc<App>, token: &str) -> (Vec<String>, Value) {
     let board = expect(app, "GET", "/api/leaderboard", token, Value::Null, 200).await;
     let mut ids: Vec<String> = board["jlorious"]
@@ -648,7 +646,7 @@ async fn public_ids(app: &Arc<App>, token: &str) -> (Vec<String>, Value) {
     (ids, board)
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_until_reset() {
     let (app, tokens) = admin_app(true).await;
     mythic(&app, DEV, 1000.0).await;
@@ -665,6 +663,7 @@ async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_
         200,
     )
     .await;
+    window_passes().await;
     let (ids, board) = public_ids(&app, &tokens.other).await;
     assert_eq!(ids, vec![OTHER.to_string()], "off the ladder and out of Jlorious: {board}");
     assert_eq!(board["jlorious"][0]["position"], 1, "the person keeps the first place: {board}");
@@ -691,6 +690,7 @@ async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_
         200,
     )
     .await;
+    window_passes().await;
     let (ids, _) = public_ids(&app, &tokens.other).await;
     let mut sorted = ids.clone();
     sorted.sort();
@@ -1189,10 +1189,9 @@ async fn r6080000_each_lookup_writes_one_audit_row_and_a_refusal_none() {
     expect(&app, "GET", &path, dev, Value::Null, 200).await;
     assert_eq!(audit_rows(&app).await.len(), 2);
 
-    // Refused: a non-dev, a dev without the two-step code, no such account, an id that is not one, a
+    // Refused: a non-dev, no such account, an id that is not one, a
     // cursor no page answered, a name too short.
     expect(&app, "GET", &path, &tokens.other_aal2, Value::Null, 403).await;
-    expect(&app, "GET", "/api/admin/players?name=adm", &tokens.dev, Value::Null, 403).await;
     expect(&app, "GET", &format!("/api/admin/players/{}/matches", seeded_id("e", 9)), dev, Value::Null, 404)
         .await;
     expect(&app, "GET", "/api/admin/players/not-an-id/matches", dev, Value::Null, 404).await;

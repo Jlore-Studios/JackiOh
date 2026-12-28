@@ -42,9 +42,13 @@ const NAMES_A_HELD_CARD: &[&str] = &[
 ];
 /// A held card another card's text names, so it reaches a game wherever that card stands: Toxopid
 /// with each Crawler (S+ #120); Jogg's Box (C+ #47) with The Enigmata, a Terminus token that casts it
-/// by name each turn (a launch of The Last Voyage's, R4783030).
-const NAMED_BY_A_CARD_IN_PLAY: &[(&str, &str)] =
-    &[("stinkyscapeplus-121", "stinkyscapeplus-120"), ("classicplus-047", "stinkyscapeplus-t-the-enigmata")];
+/// by name each turn (a launch of No Turning Back's, R4783030); Malene, whom Manor Attendant's Death names in its
+/// price rule (R9686005).
+const NAMED_BY_A_CARD_IN_PLAY: &[(&str, &str)] = &[
+    ("stinkyscapeplus-121", "stinkyscapeplus-120"),
+    ("classicplus-047", "stinkyscapeplus-t-the-enigmata"),
+    ("vainglorious-177", "vainglorious-178"),
+];
 
 /// Whether `def_id` is one of `ids` or a fused card (R179) with one among its ingredients: it runs
 /// every ingredient's scripts (R77).

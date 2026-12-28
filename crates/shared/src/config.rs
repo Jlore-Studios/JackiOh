@@ -1626,13 +1626,25 @@ pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 
 // A Battlegrounds lobby's pace (SPEC §18.1, #9256); its phases' seconds are `jackioh_run::config`'s.
 
-/// R9256000: what a combat's playback takes before its first attack, and for each attack.
-pub const BG_PLAYBACK_LEAD_MS: i64 = 2_000;
-pub const BG_PLAYBACK_ATTACK_MS: i64 = 900;
+/// R9256000: what a combat's playback takes before its first attack, and for each attack. R9262005: enough that the
+/// client shows each step of a fight for a second, its share for the damage aside.
+pub const BG_PLAYBACK_LEAD_MS: i64 = 4_000;
+pub const BG_PLAYBACK_ATTACK_MS: i64 = 1_500;
 /// R9256000: how often each bot takes one action.
 pub const BG_BOT_INTERVAL_MS: i64 = 2_000;
 /// R9256001: the strength of the bot that plays for a person who left: the middle one (R9250001).
 pub const BG_TAKEOVER_STRENGTH: usize = 3;
+
+// Ranked Battlegrounds (SPEC §18.13, #9257): `src/ranked/battlegrounds.rs`.
+
+/// R9257001: the most volatile a Battlegrounds rating gets, a new player's. A game's seven results come from one
+/// place and so agree: uncapped, a settled player's volatility never stops rising.
+pub const BG_RATING_VOLATILITY_MAX: f64 = RATING_VOLATILITY_START;
+/// R9257000: the bots that fill a lobby are drawn from this many times the seats left, the nearest by rating.
+pub const BG_BOT_DRAW_FACTOR: usize = 2;
+/// R9257002: how long after its last rated game a bot plays one with other bots (2 hours), so the games the
+/// leaderboard shows of it are a player's and not a program's.
+pub const BG_BOT_REST_SECONDS: i64 = 7_200;
 
 // ---------------------------------------------------------------------------------------------
 // The collection economy's rolls (SPEC §14): drop tables, pity, token bars, cosmetic packs and the

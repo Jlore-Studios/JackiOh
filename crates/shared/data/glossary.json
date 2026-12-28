@@ -495,6 +495,13 @@
       "row": "Activate / Activate X / Activate ♾️"
     },
     {
+      "id": "Alt-Attack",
+      "label": "Alt-Attack",
+      "rule": "Use it in place of an attack: click the card to spend one of this Unit's attacks on the effect. It waits on summoning sickness as an attack does",
+      "section": "§6.2",
+      "aliases": []
+    },
+    {
       "id": "When this awakens",
       "label": "When this awakens",
       "rule": "When this Dormant card awakens",
@@ -562,7 +569,7 @@
     {
       "id": "Disciple",
       "label": "Disciple",
-      "rule": "Helps its Heroic card become Mighty, or helps it further if it is already Mighty in your hand or on your field. \"Add X to your hand\" takes X from your deck or graveyard first",
+      "rule": "Disciple of X means Cry: Add a new X to your hand, a Radiant X from a Radiant Disciple. X is a Heroic card",
       "section": "§6.3",
       "aliases": [
         "Disciples"
@@ -844,6 +851,15 @@
       "section": "§6.3",
       "aliases": [],
       "row": "Overload X"
+    },
+    {
+      "id": "Bind",
+      "label": "Bind",
+      "rule": "A Bound card is chained in your hand and can't be played until its turns run out",
+      "section": "§6.3",
+      "aliases": [
+        "Bound"
+      ]
     },
     {
       "id": "Radiant",

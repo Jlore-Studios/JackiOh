@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
-import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, WS_CLOSE_FORBIDDEN } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_FORBIDDEN } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
@@ -314,6 +314,20 @@ describe("B50 the watch screen", () => {
     expect(tokenFromProtocols(latest().protocols)).toBe("tok-renewed");
     await advance(WATCH_RECONNECT_MS * (WATCH_RECONNECT_ATTEMPTS + 1));
     expect(sockets).toHaveLength(2);
+  });
+
+  it("R9577001 a watch the server has no room for reads as connecting and reopens after WATCH_RECONNECT_MS", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    for (const [closed, code] of [WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL].entries()) {
+      const socket = latest();
+      forbidden(socket, "no room");
+      socket.emit("close", { code });
+      expect(connection("watch-screen")).toBe("connecting");
+      expect(sockets).toHaveLength(closed + 1);
+      await advance(WATCH_RECONNECT_MS);
+      expect(sockets).toHaveLength(closed + 2);
+    }
   });
 
   it.each([

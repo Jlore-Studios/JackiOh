@@ -28,14 +28,15 @@ const SOURCE = join(SRC, "patches/source.ts");
  * raises it on purpose, with its measurement in the commit or pull request. Raised by #3394, #3596,
  * #4039, #6984 (the preference stores' refused-write notice, ~1.1 KB gzipped across the entry's
  * chunks: 377,449 bytes measured, `main` fit 376,832) and #7863 (the Automated badge, Report bot and
- * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI); lowered by #4130, #4180, #4222,
+ * the bot opt-in on screens the entry draws: 385,243 bytes measured in CI) and #9324 (sign-in on Amplify beside
+ * Supabase's, both needed until Supabase's goes: 332,560 bytes measured, `main` 329,647); lowered by #4130, #4180, #4222,
  * #4435, #4428, #4444, #4517, #4714 and #8811 (the animation planner, the move rules and the Dev tools:
  * 368,048 bytes measured, down from 386,130) and #9059 (the inbox's panel and the match result it brought:
  * 366,307 bytes measured, down from 372,917) and #9112 (the painters of three card sets and the Starships:
- * 323,399 bytes measured, down from 366,454; now 40.25 × 8192), each of which would cross it again if its moved
+ * 323,399 bytes measured, down from 366,454), each of which would cross it again if its moved
  * data came back.
  */
-const FIRST_LOAD_GZIP_BUDGET_BYTES = 329_728;
+const FIRST_LOAD_GZIP_BUDGET_BYTES = 335_872; // 41 × 8192
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

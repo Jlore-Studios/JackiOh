@@ -117,6 +117,10 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("freezesDamaged", OWN),
     // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
     ("countsSubdued", OWN),
+    // R9652003: S+ #80 No Turning Back's own count of its controller's launches.
+    ("countsLaunches", OWN),
+    // R9686002: VG #195 Black Hands' own count of the Units each turn summons, which its trigger reads.
+    ("countsSummons", TRIGGER),
     // R9234000: TG #25 Trigor's name its death is counted under.
     ("deathName", OWN),
     // R7781010, R7781000: VG #96.2's "Can't be exiled" and #215.6 Hrimthurr's "Can't be Frozen".
@@ -164,6 +168,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("answersTargetedSpells", ELSEWHERE),
     // R5239006: FvH #112.1 Recursion Module's graveyard play by Flashback, which runs no Cry.
     ("flashbackWithoutCry", ELSEWHERE),
+    // R9253000: BG #31 Starfleet Commander's and BG #43 Keel Layer's say in a waiting Starship.
+    ("launchesStarshipAt", TRIGGER),
+    ("keepsPieceGains", TRIGGER),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
     // R7203032: S #86 Prototype-X2's "Tribute X", chosen as it is played from a hand.
@@ -196,7 +203,6 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ),
     ("felinorsvshumans-069", "Cosplayer's aura raises its own stats (R5039000)"),
     ("vainglorious-052", "its aura raises its own stats (R5039000, R8716000)"),
-    ("vainglorious-054", "Viola's guard is her Cry's Immune for a turn, on herself alone (R5865454)"),
     ("vainglorious-162", "Joule's near Armor is her own (R5039000, R8716000)"),
     ("vainglorious-103", "Crystal Hoarder's aura raises its own stats (R7773001)"),
 ];
@@ -210,7 +216,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("stinkyscape-148", "the engine gives Alteran Reach's travel (R1847001)"),
     ("felinorsvshumans-037", "Old Grum's Aura is its own summoning sickness, Script.stays_sick (R5237004)"),
     ("vainglorious-037", "R5865706: the designer labels its own conditional Indestructible an Aura"),
-    ("vainglorious-043", "Shiversteel freezes by a field trigger on attacks (R5865658)"),
     ("vainglorious-093", "Crystal Infusion copies a Spell by a field trigger on plays (R7773002)"),
     ("vainglorious-126", "R7777001: its Cry Locks the zones and its Death opens them"),
     ("vainglorious-195", "R7772004: a Field Trap whose Aura is its trigger's later firings"),

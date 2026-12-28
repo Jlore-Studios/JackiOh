@@ -12,7 +12,7 @@ export const CARDS = [
   { card: "stinkyscapeplus-077", family: "terminus", name: "Black Hole", set: "Stinkyscape+", type: "Spell", tags: ["Terminus"], rarity: "Mythic" },
   { card: "stinkyscapeplus-078", family: "terminus", name: "Slashed Dream Cries in Red", set: "Stinkyscape+", type: "Spell", tags: ["Terminus"], rarity: "Mythic" },
   { card: "stinkyscapeplus-079", family: "terminus", name: "A Glimpse into the Endless Sea", set: "Stinkyscape+", type: "Spell", tags: ["Wincon", "Terminus"], rarity: "Mythic" },
-  { card: "stinkyscapeplus-080", family: "terminus", name: "The Last Voyage", set: "Stinkyscape+", type: "Spell", tags: ["Terminus"], rarity: "Mythic" },
+  { card: "stinkyscapeplus-080", family: "terminus", name: "No Turning Back", set: "Stinkyscape+", type: "Spell", tags: ["Terminus"], rarity: "Mythic" },
   { card: "stinkyscapeplus-089", family: "terminus", name: "Animosity", set: "Stinkyscape+", type: "Spell", tags: ["Terminus"], rarity: "Mythic" },
   { card: "stinkyscapeplus-t-tears-of-the-kwzki-tree", family: "terminus", name: "Tears of the Kwzki Tree", set: "Stinkyscape+", type: "Spell", tags: ["Terminus", "Token"], rarity: "Mythic" },
   { card: "stinkyscapeplus-t-supernova", family: "terminus", name: "Supernova", set: "Stinkyscape+", type: "Spell", tags: ["Terminus", "Token"], rarity: "Mythic" },

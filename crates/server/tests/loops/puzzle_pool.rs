@@ -1,24 +1,31 @@
 //! R8356003: the puzzle pool loop (`src/puzzles/pool.rs`) on a paused clock and the fake store, with a cheap
 //! generator standing in for `jackioh_run::puzzle::generate`, whose runs take seconds (R9092000 too).
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use jackioh_run::config::SOLVER_NODES_EASY;
+use jackioh_engine::PlayerId;
+use jackioh_engine::wire::{ActionBody, DuosActionBody, DuosSeat};
+use jackioh_run::config::{BG_SEATS_MAX, SOLVER_NODES_EASY};
 use jackioh_run::puzzle::{Generated, GoalFamily, RatingFeatures, Refused, Tier, band, solve_puzzle};
+use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, run_to_end, serve_until};
+use jackioh_server::battlegrounds::{Player, start_game};
 use jackioh_server::config::{
-    PUZZLE_DAILY_TRIES, PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER,
-    PUZZLE_POOL_PASS_MS, PUZZLE_POOL_TIER_MAX,
+    BG_TAKEOVER_STRENGTH, PUZZLE_DAILY_TRIES, PUZZLE_GENERATE_PER_PASS, PUZZLE_GENERATE_REST_TIMES,
+    PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS, PUZZLE_POOL_QUIET_MS,
+    PUZZLE_POOL_QUIET_REQUESTS_MAX, PUZZLE_POOL_TIER_MAX,
 };
 use jackioh_server::db::store::StoreError;
 use jackioh_server::puzzles::PuzzleKind;
 use jackioh_server::puzzles::pool::{POOL_TIERS, pass, run_pool_with};
 use serde_json::Value;
 
+use crate::support::common::{duos_match, start_live_match};
 use crate::support::deps::{TEST_PUZZLE_REFUSAL, call, empty_test_app, live_app, record_logs};
 use crate::support::puzzles::{bucket_middles, daily_stub, ids_of, solved_puzzle, stock, tried};
+use crate::support::socket::settle;
 use crate::support::store::{Account, account, fail_on, fake_lock, q, stop_failing};
 
 /// More passes than filling every bucket takes, so a pool that never fills fails rather than hangs.
@@ -514,6 +521,202 @@ async fn r9411000_a_mark_outlives_a_failed_read_and_one_set_mid_pass_waits_for_t
     RESUMED.store(true, Ordering::SeqCst);
     let report = running.await.expect("the pass").expect("a pass");
     assert_eq!(report.made, PUZZLE_GENERATE_PER_PASS, "{report:?}");
+    assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS);
+    assert_eq!(made_by_a_pass(&app).await, 0);
+}
+
+/// The seeds of a pass no game or burst of requests cuts short, on a pool short in every tier.
+const WHOLE_PASS: usize = PUZZLE_GENERATE_PER_PASS * POOL_TIERS.len();
+
+/// Both seats of a 1v1 start, and `p1` concedes it: its actor stays in the registry until it is reaped.
+async fn conceded_match(app: &Arc<App>, match_id: &str) {
+    let actor = app.matches.get(match_id).expect("the live actor");
+    actor.submit(PlayerId::P1, "concede".to_string(), ActionBody::Concede).await;
+    settle().await;
+    let held = app.matches.summaries();
+    assert!(held.iter().any(|game| game.match_id == match_id && game.finished), "{held:?}");
+}
+
+/// `stub`, the first seed held until the test has started a match.
+fn held_first(
+    seeds: &AtomicUsize,
+    started: &AtomicBool,
+    seed: &str,
+    tier: Tier,
+    family: GoalFamily,
+    version: &str,
+) -> Result<Generated, Refused> {
+    if seeds.fetch_add(1, Ordering::SeqCst) == 0 {
+        let waiting = std::time::Instant::now();
+        while !started.load(Ordering::SeqCst) && waiting.elapsed() < HELD_FOR {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+    stub(seed, tier, family, version)
+}
+
+/// Runs a pass of `generator` and starts the match `match_id` while its first seed runs.
+async fn pass_cut_by_a_match(
+    app: &Arc<App>,
+    generator: jackioh_server::puzzles::pool::Generator,
+    seeds: &AtomicUsize,
+    started: &AtomicBool,
+    match_id: &str,
+) -> usize {
+    let running = tokio::spawn({
+        let app = Arc::clone(app);
+        async move { pass(&app, generator).await }
+    });
+    while seeds.load(Ordering::SeqCst) == 0 && !running.is_finished() {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    let p1 = account(app, 11, "One").await;
+    let p2 = account(app, 12, "Two").await;
+    start_live_match(app, match_id, &p1, &p2, false).await;
+    started.store(true, Ordering::SeqCst);
+    running.await.expect("the pass").expect("a pass").made
+}
+
+static CUT_SEEDS: AtomicUsize = AtomicUsize::new(0);
+static CUT_STARTED: AtomicBool = AtomicBool::new(false);
+
+fn cut_stub(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
+    held_first(&CUT_SEEDS, &CUT_STARTED, seed, tier, family, version)
+}
+
+#[tokio::test]
+async fn r9576000_a_live_match_stops_the_pass_after_the_seed_running() {
+    let app = live_app().await;
+    let made = pass_cut_by_a_match(&app, cut_stub, &CUT_SEEDS, &CUT_STARTED, "m-9576").await;
+    // The seed already running finishes and is stored, and no other runs.
+    assert_eq!((made, CUT_SEEDS.load(Ordering::SeqCst), stored(&app).await), (1, 1, 1));
+    assert_eq!(made_by_a_pass(&app).await, 0);
+    // A finished match waiting to be reaped keeps nobody waiting.
+    conceded_match(&app, "m-9576").await;
+    assert_eq!(made_by_a_pass(&app).await, WHOLE_PASS);
+}
+
+fn busy_lobby(taken: jackioh_server::seats::Taken) -> ApiError {
+    ApiError::internal(format!("busy: {taken:?}"))
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9576000_a_live_co_op_or_battlegrounds_game_stops_the_pass() {
+    // Co-op, alone.
+    let app = live_app().await;
+    let host = account(&app, 1, "Ada").await;
+    let guest = account(&app, 2, "Bea").await;
+    let match_id = duos_match(&app, &host, &guest).await;
+    assert!(app.matches.summaries().is_empty());
+    assert_eq!(made_by_a_pass(&app).await, 0);
+    let duos = jackioh_server::duos::registry::registry(&app);
+    let actor = duos.get(&match_id).expect("the live actor");
+    for (seat, nonce) in [(DuosSeat::A1, "a1-concede"), (DuosSeat::A2, "a2-concede")] {
+        actor.submit(seat, nonce.to_string(), DuosActionBody::Concede).await;
+    }
+    settle().await;
+    assert!(actor.is_finished() && duos.get(&match_id).is_some(), "a finished actor still held");
+    assert_eq!(made_by_a_pass(&app).await, WHOLE_PASS);
+
+    // Battlegrounds, alone: a person and the rest bots.
+    let app = live_app().await;
+    let who = account(&app, 1, "Cam").await;
+    let mut seats = vec![Player::Person { profile_id: who.id.clone(), name: who.name.clone() }];
+    while seats.len() < BG_SEATS_MAX {
+        let name = format!("Rival {}", seats.len());
+        seats.push(Player::Bot { profile_id: None, name, strength: BG_TAKEOVER_STRENGTH });
+    }
+    let id = start_game(&app, seats, busy_lobby).await.expect("a game");
+    assert_eq!(made_by_a_pass(&app).await, 0);
+    let games = jackioh_server::battlegrounds::registry::registry(&app);
+    let actor = games.get(&id).expect("the game's actor");
+    for _ in 0..MAX_PASSES {
+        if actor.finished_at().is_some() {
+            break;
+        }
+        one_pass_later().await;
+        actor.idle().await;
+    }
+    assert!(actor.finished_at().is_some() && games.get(&id).is_some(), "a finished game still held");
+    assert_eq!(made_by_a_pass(&app).await, WHOLE_PASS);
+}
+
+async fn requests(app: &Arc<App>, count: usize) {
+    for _ in 0..count {
+        let (status, _, body) = call(app, "GET", "/api/catalog", None, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9576000_a_burst_of_requests_stops_the_pass_until_the_window_ends() {
+    let app = live_app().await;
+    requests(&app, PUZZLE_POOL_QUIET_REQUESTS_MAX).await;
+    assert_eq!(made_by_a_pass(&app).await, WHOLE_PASS);
+    requests(&app, 1).await;
+    assert_eq!(made_by_a_pass(&app).await, 0);
+    let window = Duration::from_millis(u64::try_from(PUZZLE_POOL_QUIET_MS).expect("a window"));
+    tokio::time::advance(window - Duration::from_millis(1)).await;
+    assert_eq!(made_by_a_pass(&app).await, 0);
+    tokio::time::advance(Duration::from_millis(1)).await;
+    assert_eq!(made_by_a_pass(&app).await, WHOLE_PASS);
+}
+
+const SEED_TAKES: Duration = Duration::from_secs(5);
+static SEED_STARTS: Mutex<Vec<(Tier, tokio::time::Instant)>> = Mutex::new(Vec::new());
+
+/// `stub`, taking `SEED_TAKES` of the paused clock, each start and its tier noted.
+fn timed(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
+    SEED_STARTS.lock().expect("the starts").push((tier, tokio::time::Instant::now()));
+    tokio::runtime::Handle::current().block_on(tokio::time::advance(SEED_TAKES));
+    stub(seed, tier, family, version)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9576000_the_loop_rests_its_share_between_seeds() {
+    let app = live_app().await;
+    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), timed));
+    for _ in 0..MAX_PASSES {
+        if SEED_STARTS.lock().expect("the starts").len() > WHOLE_PASS {
+            break;
+        }
+        tokio::time::sleep(SEED_TAKES).await;
+    }
+    looping.abort();
+    let starts = SEED_STARTS.lock().expect("the starts").clone();
+    assert!(starts.len() > WHOLE_PASS, "{}", starts.len());
+    // A seed's time and its rest, within a tier, across a change of tier and into the next pass.
+    let share = SEED_TAKES * (1 + PUZZLE_GENERATE_REST_TIMES);
+    for pair in starts.windows(2) {
+        assert!(pair[1].1 - pair[0].1 >= share, "{pair:?}");
+    }
+    assert!(starts.windows(2).any(|pair| pair[0].0 != pair[1].0));
+    // The pass's last seed is rested after too, before the loop's own sleep.
+    let pass_apart = share + Duration::from_millis(PUZZLE_POOL_PASS_MS);
+    assert!(starts[WHOLE_PASS].1 - starts[WHOLE_PASS - 1].1 >= pass_apart, "{:?}", &starts[WHOLE_PASS - 1..]);
+}
+
+static MARK_SEEDS: AtomicUsize = AtomicUsize::new(0);
+static MARK_STARTED: AtomicBool = AtomicBool::new(false);
+
+fn mark_stub(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
+    held_first(&MARK_SEEDS, &MARK_STARTED, seed, tier, family, version)
+}
+
+#[tokio::test]
+async fn r9576000_a_mark_outlives_a_pass_cut_short() {
+    let app = live_app().await;
+    let who = account(&app, 1, "Keen").await;
+    let easy = at_the_ceiling(&app, Tier::Easy).await;
+    at_the_ceiling(&app, Tier::Medium).await;
+    at_the_ceiling(&app, Tier::Hard).await;
+    tried(&app, &who.id, &easy).await;
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 503, "{body}");
+
+    let made = pass_cut_by_a_match(&app, mark_stub, &MARK_SEEDS, &MARK_STARTED, "m-mark").await;
+    assert_eq!(made, 1);
+    conceded_match(&app, "m-mark").await;
     assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS);
     assert_eq!(made_by_a_pass(&app).await, 0);
 }

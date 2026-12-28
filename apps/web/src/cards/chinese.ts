@@ -23,7 +23,7 @@ import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
 import { loadersByStem, type Loader } from "../patches/loaders.ts";
 import { registeredCatalog } from "../wasm/index.ts";
 import { FUSED_NAME_PREFIX } from "../wire/engineConfig.ts";
-import { identityOf } from "./fused.ts";
+import { identityOf, pastVersionOf, versionedName } from "./fused.ts";
 import { isGlitch } from "./glitch.ts";
 
 /** One card's entry: its name and both faces' texts, and its preview labels' templates (R280). */
@@ -188,13 +188,13 @@ export function readerName(def: CardDef): string {
 }
 
 /** R711000: the reader's name for the card `defId` names, as `chineseName` finds the Chinese one; else `english`. */
-export function readerNameOf(defId: string, english: string, def?: CardDef): string {
-  return nameIn(readerTable(), defId, english, def);
+export function readerNameOf(defId: string, english: string, def?: CardDef, past: string | null = pastVersionOf(defId)): string {
+  return nameIn(readerTable(), defId, english, def, past);
 }
 
 /** R711000, R1301: the name a card is drawn under: Chinese when the view flagged it, else the reader's. */
-export function drawnName(flagged: boolean, defId: string, english: string, def?: CardDef): string {
-  return flagged ? chineseName(defId, english, def) : readerNameOf(defId, english, def);
+export function drawnName(flagged: boolean, defId: string, english: string, def?: CardDef, past?: string): string {
+  return flagged ? chineseName(defId, english, def, past) : readerNameOf(defId, english, def, past);
 }
 
 /** R711000: what joins a list of phrases in the reader's language: "; ", or "；" for a reader of Chinese. */
@@ -222,8 +222,9 @@ function entryOf(table: CardTable | undefined, defId: string): Partial<ChineseEn
 }
 
 /**
- * A fused definition's name: the card it still is (R9157000), or a Fused token's (R9157001), its tag's or
- * type's word in the language's form; undefined for any other definition, and one whose words are missing.
+ * A past version's or a fused definition's name: the card it still is (R9534000, R9157000), or a Fused token's
+ * (R9157001), its tag's or type's word in the language's form; undefined for any other definition, and one whose
+ * words are missing.
  */
 function fusedNameOf(table: CardTable | undefined, def: CardDef): string | undefined {
   const identity = identityOf(def.id);
@@ -235,9 +236,12 @@ function fusedNameOf(table: CardTable | undefined, def: CardDef): string | undef
   return word === undefined ? undefined : form?.replace("{word}", word);
 }
 
-function nameIn(table: CardTable | undefined, defId: string, english: string, def: CardDef | undefined): string {
+/** The table's name for a card, with the version `past` after it (R9534000); else `english`, as given. */
+function nameIn(table: CardTable | undefined, defId: string, english: string, def: CardDef | undefined, past: string | null): string {
   if (isGlitch(defId)) return english;
-  return entryOf(table, defId)?.name ?? (def === undefined ? undefined : fusedNameOf(table, def)) ?? english;
+  const own = entryOf(table, defId)?.name ?? (def === undefined ? undefined : fusedNameOf(table, def));
+  if (own === undefined) return english;
+  return past === null ? own : versionedName(own, past);
 }
 
 /**
@@ -257,7 +261,7 @@ function fusedText(table: CardTable | undefined, def: CardDef, radiant: boolean)
 function defIn(table: CardTable | undefined, def: CardDef): CardDef {
   if (isGlitch(def.id)) return def;
   const own = entryOf(table, def.id);
-  const name = nameIn(table, def.id, def.name, def);
+  const name = nameIn(table, def.id, def.name, def, null);
   const base = own === undefined ? fusedText(table, def, false) : own.base;
   const radiant = own === undefined ? fusedText(table, def, true) : own.radiant;
   if (name === def.name && base === undefined && radiant === undefined) return def;
@@ -286,10 +290,11 @@ export function readerDef(def: CardDef): CardDef {
 
 /**
  * R1301: the Chinese name of the card `defId` names: its entry's, or, given the definition, a fused
- * card's (`fusedNameOf`); else `english`, as given.
+ * card's (`fusedNameOf`); else `english`, as given. R9534000: a past version's ends with its version, `past` where the
+ * view hands it over under its card's own id.
  */
-export function chineseName(defId: string, english: string, def?: CardDef): string {
-  return nameIn(chineseTable(), defId, english, def);
+export function chineseName(defId: string, english: string, def?: CardDef, past: string | null = pastVersionOf(defId)): string {
+  return nameIn(chineseTable(), defId, english, def, past);
 }
 
 /**

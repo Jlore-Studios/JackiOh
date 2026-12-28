@@ -37,9 +37,10 @@ use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
 use crate::support::common::{api, api_expect, real_decks, record_store_calls};
 use crate::support::deps::{
-    TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
+    TestAppOptions, add_user, call, call_with_key, json_request, record_logs, send as send_request,
+    test_app_with,
 };
-use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
+use crate::support::engine::{TEST_GLITCH_SWAP, TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
     Account, account, befriend, fail_on, fake, fake_lock, feed, from, q, record_calls, stop_failing,
 };
@@ -585,6 +586,49 @@ async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_
     let (_, body) = opponent_turn(&app, second, &match_id, "").await;
     assert_eq!((&body["unseen"], &body["turn"]), (&Value::Null, &span), "{body}");
     assert_eq!(step_numbers(&body), (start..=end).collect::<Vec<i64>>(), "{body}");
+}
+
+/// R677: a swap inside the opponent's turn ends the page, and the next one is seen from the seat the player
+/// plays since.
+#[tokio::test]
+async fn r9238000_r677_the_opponents_turn_stops_at_a_glitch_swap_and_goes_on_from_the_new_seat() {
+    install_test_cards();
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    {
+        let mut data = fake_lock(&app).await;
+        let row = data.tables.matches.iter_mut().find(|row| row.id == match_id).expect("the match row");
+        row.decks = (fake_deck(&[TEST_GLITCH_SWAP]), fake_deck(&[TEST_GLITCH_SWAP]));
+    }
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let (first, second) = holder(&app, [&ada, &bo], &match_id).await;
+    let game = read(&app, first, &match_id).await;
+    let glitch = game["view"]["you"]["hand"]
+        .as_array()
+        .and_then(|hand| hand.iter().find(|card| card["defId"] == TEST_GLITCH_SWAP))
+        .and_then(|card| card["instanceId"].as_str())
+        .unwrap_or_else(|| panic!("the swap opens in hand: {game}"))
+        .to_string();
+    let before = read(&app, second, &match_id).await;
+    let start = before["seq"].as_i64().expect("a seq");
+    let play = json!({ "type": "play", "instanceId": glitch });
+    let (status, body) = send(&app, first, &match_id, start, "the-swap", play).await;
+    assert_eq!(status, 200, "{body}");
+    let after = read(&app, second, &match_id).await;
+    assert_eq!(after["seq"], start + 1, "{after}");
+    assert_ne!(before["view"]["viewer"], after["view"]["viewer"], "the swap moved the player: {after}");
+
+    let (status, body) = opponent_turn(&app, second, &match_id, "").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["unseen"], json!({ "from": start, "to": start + 1 }), "{body}");
+    assert_eq!(step_numbers(&body), vec![start], "{body}");
+    assert_eq!(body["steps"][0]["view"], before["view"]);
+    let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={}", start + 1)).await;
+    assert_eq!((status, step_numbers(&body)), (200, vec![start + 1]), "{body}");
+    assert_eq!(body["steps"][0]["view"], after["view"]);
+    let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={}", start + 2)).await;
+    assert_eq!((status, code_of(&body)), (400, "bad_request"), "{body}");
+    clear_overrides();
 }
 
 #[tokio::test]
@@ -4403,4 +4447,211 @@ fn a_daily_routes_future_stays_under_its_budget() {
     ];
     let over: Vec<_> = routes.iter().filter(|(_, bytes)| *bytes > DAILY_ROUTE_FUTURE_BYTES).collect();
     assert!(over.is_empty(), "over {DAILY_ROUTE_FUTURE_BYTES} B: {over:?}");
+}
+
+/// R9566000: a daily seek or accept sent again after its answer was lost.
+mod resend {
+    use super::*;
+
+    const KEY: &str = "67e55044-10b1-426f-9247-bb680e5fe0c8";
+    const OTHER_KEY: &str = "0f1e2d3c-4b5a-4968-8776-655443322110";
+
+    fn seek_body(days: i64) -> Value {
+        json!({ "mode": "random", "perMoveDays": days })
+    }
+
+    async fn seek(app: &Arc<App>, who: &Account, key: &str, days: i64) -> (u16, Value) {
+        let (status, _, body) =
+            call_with_key(app, "POST", "/api/daily/seeks", Some(&who.token), seek_body(days), key).await;
+        (status, body)
+    }
+
+    async fn accept(app: &Arc<App>, who: &Account, id: &str) -> (u16, Value) {
+        let path = format!("/api/daily/challenges/{id}/accept");
+        api(app, "POST", &path, &who.token, json!({ "mode": "random" })).await
+    }
+
+    async fn challenged(app: &Arc<App>, from: &Account, to: &Account) -> String {
+        let body = random_challenge(to, 3);
+        let body = api_expect(201, app, "POST", "/api/daily/challenges", &from.token, body).await;
+        body["id"].as_str().expect("a challenge id").to_string()
+    }
+
+    /// Bo's seek and Cy's both wait, neither pairing with the other's: a second try would pair again.
+    async fn two_waiting_seeks(app: &Arc<App>, bo: &Account) -> Account {
+        let cy = person(app, 3, "Cy").await;
+        api(app, "POST", "/api/blocks", &cy.token, json!({ "profileId": bo.id })).await;
+        for who in [bo, &cy] {
+            let body = api_expect(201, app, "POST", "/api/daily/seeks", &who.token, seek_body(3)).await;
+            assert!(body["seekId"].is_string(), "{body}");
+        }
+        cy
+    }
+
+    async fn listed(app: &Arc<App>, who: &Account, what: &str) -> usize {
+        let list = api_expect(200, app, "GET", "/api/daily", &who.token, Value::Null).await;
+        list[what].as_array().map(Vec::len).expect("a list")
+    }
+
+    #[tokio::test]
+    async fn r9566000_a_seek_sent_again_with_its_key_answers_the_game_it_paired() {
+        let (app, ada, bo) = two_friends().await;
+        let cy = two_waiting_seeks(&app, &bo).await;
+        // The game takes Ada's last place, so a resend counted again would be refused.
+        for _ in 1..DAILY_MAX_ACTIVE_GAMES {
+            daily_game(&app, &ada, &bo, 14).await;
+        }
+        let first = seek(&app, &ada, KEY, 3).await;
+        assert_eq!(first.0, 201, "{}", first.1);
+        assert!(first.1["matchId"].is_string(), "{}", first.1);
+        assert_eq!(seek(&app, &ada, KEY, 3).await, first);
+        assert_eq!(listed(&app, &ada, "games").await, DAILY_MAX_ACTIVE_GAMES as usize);
+        // Either's: seeks opened in one millisecond are taken in the order of their random ids.
+        let waiting = listed(&app, &bo, "seeks").await + listed(&app, &cy, "seeks").await;
+        assert_eq!(waiting, 1, "the seek the first press left still waits");
+        // Another press is another seek, and another account's key is its own.
+        assert_eq!(seek(&app, &ada, OTHER_KEY, 3).await.0, 409);
+        let dee = person(&app, 5, "Dee").await;
+        let theirs = seek(&app, &dee, KEY, 1).await;
+        assert!(theirs.1["seekId"].is_string(), "{}", theirs.1);
+    }
+
+    #[tokio::test]
+    async fn r9566000_a_seek_sent_again_with_its_key_answers_the_seek_it_opened() {
+        let (app, ada, bo) = two_friends().await;
+        let first = seek(&app, &ada, KEY, 3).await;
+        assert_eq!(first.0, 201, "{}", first.1);
+        assert!(first.1["seekId"].is_string(), "{}", first.1);
+        assert_eq!(seek(&app, &ada, KEY, 3).await, first);
+        assert_eq!(listed(&app, &ada, "seeks").await, 1);
+        // Paired since, it still answers so and opens no other.
+        assert!(seek(&app, &bo, OTHER_KEY, 3).await.1["matchId"].is_string());
+        assert_eq!(seek(&app, &ada, KEY, 3).await, first);
+        assert_eq!((listed(&app, &ada, "seeks").await, listed(&app, &ada, "games").await), (0, 1));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r9566000_two_seeks_at_once_with_one_key_start_one_game() {
+        let (app, ada, bo) = two_friends().await;
+        two_waiting_seeks(&app, &bo).await;
+        let (one, two) = tokio::join!(seek(&app, &ada, KEY, 3), seek(&app, &ada, KEY, 3));
+        assert!(one.1["matchId"].is_string(), "{}", one.1);
+        assert_eq!(one, two);
+        assert_eq!((listed(&app, &ada, "games").await, listed(&app, &ada, "seeks").await), (1, 0));
+    }
+
+    /// The first send commits after the second read the key and before it takes the lock, as when the
+    /// first is still preparing its game: the read under the lock is what answers.
+    #[tokio::test]
+    async fn r9566000_a_seek_or_accept_committed_meanwhile_is_answered_under_the_lock() {
+        use jackioh_server::db::fake::{CallOutcome, FakeTables};
+        use jackioh_server::db::store::DailyInviteState;
+        use std::sync::atomic::AtomicBool;
+
+        for case in ["pair", "open"] {
+            let (app, ada, bo) = two_friends().await;
+            let first = seek(&app, &ada, KEY, 3).await;
+            assert_eq!(first.0, 201, "{case}: {}", first.1);
+            if case == "pair" {
+                // Bo's seek waits, so the resend prepares a game with it.
+                api_expect(204, &app, "DELETE", &seek_path(&first.1), &ada.token, Value::Null).await;
+                assert_eq!(seek(&app, &bo, OTHER_KEY, 3).await.0, 201);
+            }
+            let kept = Arc::new(StdMutex::new(std::mem::take(
+                &mut fake(&app).lock().await.tables.economy.idempotency_keys,
+            )));
+            let fired = Arc::new(AtomicBool::new(false));
+            let once = Arc::clone(&fired);
+            fake(&app).lock().await.before_call =
+                Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+                    if method == "daily.lock" && !once.swap(true, Ordering::SeqCst) {
+                        tables.economy.idempotency_keys = std::mem::take(&mut kept.lock().expect("the keys"));
+                    }
+                    CallOutcome::Proceed
+                }));
+            assert_eq!(seek(&app, &ada, KEY, 3).await, first, "{case}");
+            fake(&app).lock().await.before_call = None;
+            assert!(fired.load(Ordering::SeqCst), "{case}: the resend reached its write");
+            assert_eq!(listed(&app, &ada, "games").await, 0, "{case}");
+        }
+
+        let (app, ada, bo) = two_friends().await;
+        let id = challenged(&app, &ada, &bo).await;
+        let started = "00000000-0000-4000-8000-000000009566";
+        fake(&app).lock().await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+            if method == "daily.lock" {
+                for row in &mut tables.daily.invites {
+                    row.state = DailyInviteState::Accepted;
+                    row.match_id = Some(started.to_string());
+                }
+            }
+            CallOutcome::Proceed
+        }));
+        assert_eq!(accept(&app, &bo, &id).await, (201, json!({ "matchId": started })));
+        fake(&app).lock().await.before_call = None;
+        assert_eq!(listed(&app, &bo, "games").await, 0, "the second accept wrote no game");
+    }
+
+    fn seek_path(answer: &Value) -> String {
+        format!("/api/daily/seeks/{}", answer["seekId"].as_str().expect("a seek id"))
+    }
+
+    #[tokio::test]
+    async fn r9566000_a_seek_key_with_another_body_is_422_and_a_refused_seek_keeps_none() {
+        let (app, ada, _bo) = two_friends().await;
+        let first = seek(&app, &ada, KEY, 3).await;
+        assert_eq!(first.0, 201, "{}", first.1);
+        let (status, body) = seek(&app, &ada, KEY, 7).await;
+        assert_eq!((status, code_of(&body)), (422, "idempotency_key_reused"), "{body}");
+        assert_eq!(seek(&app, &ada, "not-a-uuid", 7).await.0, 400);
+
+        let (status, body) = seek(&app, &ada, OTHER_KEY, 3).await;
+        assert_eq!((status, code_of(&body)), (409, "already_seeking"), "{body}");
+        api_expect(204, &app, "DELETE", &seek_path(&first.1), &ada.token, Value::Null).await;
+        let (status, body) = seek(&app, &ada, OTHER_KEY, 3).await;
+        assert_eq!(status, 201, "its key runs once the refusal no longer holds: {body}");
+    }
+
+    #[tokio::test]
+    async fn r9566000_an_accept_sent_again_answers_its_game_to_the_recipient_alone() {
+        let (app, ada, bo) = two_friends().await;
+        let cy = person(&app, 3, "Cy").await;
+        let id = challenged(&app, &ada, &bo).await;
+        let first = accept(&app, &bo, &id).await;
+        assert_eq!(first.0, 201, "{}", first.1);
+        assert!(first.1["matchId"].is_string(), "{}", first.1);
+        assert_eq!(accept(&app, &bo, &id).await, first);
+        for who in [&ada, &cy] {
+            assert_eq!(accept(&app, who, &id).await.0, 404);
+        }
+        let answered = of_kind(&app, &ada, "dailyAnswered").await;
+        assert_eq!(answered.len(), 1, "the challenger is told once: {answered:?}");
+        // The game began, so what changes after it does not take the answer back.
+        let block = json!({ "profileId": ada.id });
+        let (status, _) = api(&app, "POST", "/api/blocks", &bo.token, block).await;
+        assert!((200..300).contains(&status), "the block: {status}");
+        assert_eq!(accept(&app, &bo, &id).await, first);
+        assert_eq!(listed(&app, &bo, "games").await, 1);
+    }
+
+    #[tokio::test]
+    async fn r9566000_a_challenge_declined_or_canceled_is_still_404() {
+        let (app, ada, bo) = two_friends().await;
+        for (who, method, tail) in [(&bo, "POST", "/decline"), (&ada, "DELETE", "")] {
+            let id = challenged(&app, &ada, &bo).await;
+            let path = format!("/api/daily/challenges/{id}{tail}");
+            api_expect(204, &app, method, &path, &who.token, Value::Null).await;
+            assert_eq!(accept(&app, &bo, &id).await.0, 404);
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn r9566000_two_accepts_at_once_start_one_game_and_both_answer_it() {
+        let (app, ada, bo) = two_friends().await;
+        let id = challenged(&app, &ada, &bo).await;
+        let (one, two) = tokio::join!(accept(&app, &bo, &id), accept(&app, &bo, &id));
+        assert_eq!(one.0, 201, "{}", one.1);
+        assert_eq!(one, two);
+        assert_eq!(listed(&app, &bo, "games").await, 1);
+    }
 }

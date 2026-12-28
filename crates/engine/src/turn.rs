@@ -652,6 +652,7 @@ fn cleanup(sink: &mut EngineSink, player: PlayerId) {
     clear_return_flags(sink.state);
     // R637: a Temporary card still in `player`'s hand is discarded now, after every end-of-turn step.
     crate::temporary::discard_temporary_cards(sink, player);
+    crate::bind::count_down_binds(sink, player);
     // §2.2, B3.1 rule 4 (R383): last, animated cards go home to the backrow, so their end-of-turn text ran as
     // Units. A test may stand in.
     #[cfg(feature = "testkit")]

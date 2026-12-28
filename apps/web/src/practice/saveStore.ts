@@ -1,6 +1,6 @@
 // `resume.ts` holds only page setup; worker-side logs name hidden AI cards (§9.9, R668; rule 7).
 // R768 keeps finished games for replay. No IndexedDB is no save; one that fails to open or read says so
-// (R8807000); failed writes never end play.
+// (R8807000); failed writes never end play, and a lost connection is reopened (R9522000).
 
 import type { PracticeReplay } from "../wire/generated/PracticeReplay.ts";
 import type { PracticeReplaySetup } from "../wire/generated/PracticeReplaySetup.ts";
@@ -140,13 +140,34 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
   let replays: PracticeReplay[] = [];
   let db: IDBDatabase | null = null;
   let unread = false;
+  // R9522000: set once boot has read every slot. Before that, and after a failed boot, nothing is reopened.
+  let booted = false;
+  let reopening = false;
+  // Whether `db` has been read or has completed a write: one lost before that waits for the next save.
+  let proven = false;
+  // The slots, and the finished games oldest first, that no completed transaction holds yet.
+  const unsaved = new Map<string, { value: PracticeSave | null }>();
+  const unkept = new Set<{ replay: PracticeReplay; keep: number }>();
+
+  async function open(): Promise<IDBDatabase> {
+    const opening = factory.open(PRACTICE_SAVE_DB, 1);
+    opening.onupgradeneeded = () => {
+      opening.result.createObjectStore(STORE);
+    };
+    return request(opening);
+  }
+
+  function adopt(connection: IDBDatabase): void {
+    db = connection;
+    connection.onclose = () => {
+      if (db !== connection) return;
+      db = null;
+      if (proven && (unsaved.size > 0 || unkept.size > 0)) reopen();
+    };
+  }
 
   async function boot(): Promise<void> {
-    const open = factory.open(PRACTICE_SAVE_DB, 1);
-    open.onupgradeneeded = () => {
-      open.result.createObjectStore(STORE);
-    };
-    db = await request(open);
+    db = await open();
     const stored: unknown = await request(db.transaction(STORE, "readonly").objectStore(STORE).get(KEY));
     save = isSave(stored) ? stored : null;
     const fight: unknown = await request(db.transaction(STORE, "readonly").objectStore(STORE).get(RUN_FIGHT_KEY));
@@ -155,6 +176,9 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
     assaultFight = isSave(assault) ? assault : null;
     const kept: unknown = await request(db.transaction(STORE, "readonly").objectStore(STORE).get(REPLAYS_KEY));
     replays = keptReplays(kept);
+    adopt(db);
+    booted = true;
+    proven = true;
   }
 
   const ready = boot().catch(() => {
@@ -166,65 +190,116 @@ export function indexedDbSaveStore(factory: IDBFactory): PracticeSaveStore {
     replays = [];
   });
 
+  // A `put` that throws is a full database, not a lost one: its transaction completes empty.
+  function putSlot(connection: IDBDatabase, key: string): void {
+    const entry = unsaved.get(key);
+    if (entry === undefined) return;
+    const tx = connection.transaction(STORE, "readwrite");
+    try {
+      const store = tx.objectStore(STORE);
+      if (entry.value === null) store.delete(key);
+      else store.put(entry.value, key);
+      tx.oncomplete = () => {
+        proven = true;
+        // A later write of the slot has its own entry, and its own transaction to complete.
+        if (unsaved.get(key) === entry) unsaved.delete(key);
+      };
+    } catch {
+      // The slot stays unsaved, and the game goes on.
+    }
+  }
+
+  function putReplay(connection: IDBDatabase, game: { replay: PracticeReplay; keep: number }): void {
+    // R8808000: one transaction reads and writes, so no other tab writes between them. The `put` is
+    // issued from the read's own `onsuccess`: after anything else the transaction has closed.
+    const tx = connection.transaction(STORE, "readwrite");
+    try {
+      const store = tx.objectStore(STORE);
+      const read = store.get(REPLAYS_KEY);
+      read.onsuccess = () => {
+        try {
+          const stored = keptReplays(read.result);
+          store.put(appended(stored, numberedAfter(game.replay, stored), game.keep), REPLAYS_KEY);
+          tx.oncomplete = () => {
+            proven = true;
+            unkept.delete(game);
+          };
+        } catch {
+          // Unkept, as above.
+        }
+      };
+    } catch {
+      // Unkept, as above.
+    }
+  }
+
+  /** R9522000: one at a time. A failure, or a connection lost while writing, waits for the next save. */
+  function reopen(): void {
+    if (reopening) return;
+    reopening = true;
+    open().then(
+      (connection) => {
+        reopening = false;
+        adopt(connection);
+        proven = false;
+        // Only what is unsaved, so another tab's save and a cleared run fight stay as they are. In one
+        // synchronous step, so no save falls between the new connection and these writes.
+        try {
+          for (const key of unsaved.keys()) putSlot(connection, key);
+          for (const game of unkept) putReplay(connection, game);
+        } catch {
+          db = null;
+        }
+      },
+      () => {
+        reopening = false;
+      },
+    );
+  }
+
+  // A `transaction()` that throws has lost the connection, and reopening writes what is unsaved.
+  function issue(write: (connection: IDBDatabase) => void): void {
+    if (!booted) return;
+    if (db !== null) {
+      try {
+        write(db);
+        return;
+      } catch {
+        db = null;
+      }
+    }
+    reopen();
+  }
+
+  function writeSlot(key: string, value: PracticeSave | null): void {
+    unsaved.set(key, { value });
+    issue((connection) => putSlot(connection, key));
+  }
+
   return {
     ready,
     unread: () => unread,
     read: () => save,
     write(next) {
       save = next;
-      if (db === null) return;
-      try {
-        const store = db.transaction(STORE, "readwrite").objectStore(STORE);
-        if (next === null) store.delete(KEY);
-        else store.put(next, KEY);
-      } catch {
-        // A closed or full database: this answer's save is lost, and the game goes on.
-      }
+      writeSlot(KEY, next);
     },
     readRunFight: () => runFight,
     writeRunFight(next) {
       runFight = next;
-      if (db === null) return;
-      try {
-        const store = db.transaction(STORE, "readwrite").objectStore(STORE);
-        if (next === null) store.delete(RUN_FIGHT_KEY);
-        else store.put(next, RUN_FIGHT_KEY);
-      } catch {
-        // Lost, as above.
-      }
+      writeSlot(RUN_FIGHT_KEY, next);
     },
     readAssaultFight: () => assaultFight,
     writeAssaultFight(next) {
       assaultFight = next;
-      if (db === null) return;
-      try {
-        const store = db.transaction(STORE, "readwrite").objectStore(STORE);
-        if (next === null) store.delete(ASSAULT_FIGHT_KEY);
-        else store.put(next, ASSAULT_FIGHT_KEY);
-      } catch {
-        // Lost, as above.
-      }
+      writeSlot(ASSAULT_FIGHT_KEY, next);
     },
     readReplays: () => replays,
     keepReplay(replay, keep) {
       replays = appended(replays, replay, keep);
-      if (db === null) return;
-      try {
-        // R8808000: one transaction reads and writes, so no other tab writes between them. The `put` is
-        // issued from the read's own `onsuccess`: after anything else the transaction has closed.
-        const store = db.transaction(STORE, "readwrite").objectStore(STORE);
-        const read = store.get(REPLAYS_KEY);
-        read.onsuccess = () => {
-          try {
-            const stored = keptReplays(read.result);
-            store.put(appended(stored, numberedAfter(replay, stored), keep), REPLAYS_KEY);
-          } catch {
-            // Lost, as above.
-          }
-        };
-      } catch {
-        // Lost, as above.
-      }
+      const game = { replay, keep };
+      unkept.add(game);
+      issue((connection) => putReplay(connection, game));
     },
   };
 }

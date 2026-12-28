@@ -6,13 +6,15 @@
 //! than none. `face_threat` is pinned exactly where its surface text fixes the arithmetic.
 
 use jackioh_ai::{
-    AI_EVAL, GREEDY_EVAL, HIDDEN_DEF_ID, NextSwing, Prices, evaluate, face_threat, face_threat_with, redact,
-    unit_worth,
+    AI_BOUND_TURN_DISCOUNT, AI_EVAL, GREEDY_EVAL, HIDDEN_DEF_ID, NextSwing, Prices, evaluate, face_threat,
+    face_threat_with, redact, unit_worth,
 };
 use jackioh_engine::testkit::{
     AI_DIFFICULTY, CardInstance, CardType, GameOverReason, GameResult, GameState, HERO_HEALTH, Keyword,
     Phase, PlayerId, Value, Winner, json, registered_catalog,
 };
+
+use jackioh_engine::wire::Enchantment;
 
 use super::support::{AI, HUMAN, clone, register_cards, scenario};
 
@@ -971,6 +973,31 @@ mod banked_state_1086 {
         }
     }
 
+    /// R9157000: fused into, it still owes its turn; fused into another card, that card is no extra-turn card.
+    #[test]
+    fn r9157000_an_extra_turn_card_with_a_card_fused_in_counts_its_share_in_hand() {
+        register_cards();
+        let unpriced = EvalWeights {
+            extra_turn_in_hand: 0.0,
+            ..AI_EVAL
+        };
+        let share = |card: &str, food: &str| {
+            let mut s = scenario(json!({
+                "seed": "evaluate-fused-turn",
+                "p1": { "hand": [card] },
+                "p2": { "hand": [VANILLA] },
+            }));
+            assert_ne!(s.fuse_in(card, food).def_id, card);
+            eval(s.state(), AI) - evaluate(s.state(), AI, NextSwing::Enemy, &unpriced)
+        };
+        assert_close(
+            share(EVENT_HORIZON, FAREWELL),
+            AI_EVAL.extra_turn_in_hand * AI_EVAL.extra_turn,
+            9,
+        );
+        assert_eq!(share(FAREWELL, EVENT_HORIZON), 0.0);
+    }
+
     #[test]
     fn banked_anomaly_misses_are_worth_ai_eval_anomaly_miss_each_on_the_own_side_only() {
         let plain = board(json!({ "p1": { "hand": [VANILLA] }, "p2": { "hand": [VANILLA] } }));
@@ -1043,6 +1070,22 @@ mod banked_state_1086 {
             .granted_keywords
             .push(Keyword::TEMPORARY);
         assert_eq!(eval(&theirs, AI), eval(&kept, AI));
+    }
+
+    #[test]
+    fn r9686000_a_bound_hand_card_is_worth_less_for_each_turn_left() {
+        let free = board(json!({ "p1": { "hand": [VANILLA] }, "p2": { "hand": [VANILLA] } }));
+        let empty = board(json!({ "p1": {}, "p2": { "hand": [VANILLA] } }));
+        let whole = eval(&free, AI) - eval(&empty, AI);
+        for turns in 1..=2 {
+            let mut bound = clone(&free);
+            bound.players[AI].hand[0].enchantments = Some(vec![Enchantment::Bind { turns }]);
+            assert_close(
+                eval(&free, AI) - eval(&bound, AI),
+                AI_BOUND_TURN_DISCOUNT * f64::from(turns) * whole,
+                9,
+            );
+        }
     }
 
     #[test]

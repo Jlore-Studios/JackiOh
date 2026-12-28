@@ -21,6 +21,7 @@ import {
 } from "../../packs/packs.ts";
 import PackObject from "../../packs/PackObject.tsx";
 import { useSetting } from "../../settings/store.ts";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import {
   cardName,
@@ -269,7 +270,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
           </li>
         ))}
       </ul>
-      <div className="dungeon-run-actions">
+      <FinishRow>
         <button
           type="button"
           className="button-primary"
@@ -292,7 +293,7 @@ export function PackScreen({ run, content, phase, send, opened }: PackScreenProp
             {t("Skip this pack")}
           </button>
         ) : null}
-      </div>
+      </FinishRow>
     </section>
   );
 }
@@ -305,7 +306,7 @@ type ExtractProps = {
 
 function ExtractNothing({ send }: { send: SendRunAction }): ReactElement {
   return (
-    <div className="dungeon-run-actions">
+    <FinishRow>
       <button
         type="button"
         data-testid={dungeonMapTestid.extractNone}
@@ -315,7 +316,7 @@ function ExtractNothing({ send }: { send: SendRunAction }): ReactElement {
       >
         {t("Extract nothing")}
       </button>
-    </div>
+    </FinishRow>
   );
 }
 

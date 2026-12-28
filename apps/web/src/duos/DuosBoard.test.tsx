@@ -52,6 +52,7 @@ import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { baseView, card, emptySide, opponentModifiers, unit, withEvents, yourModifiers } from "../test/fixtures.ts";
 import { readSheet } from "../test/setup.ts";
 import { must, showsNumber } from "../test/stubServer.ts";
+import { translatePage } from "../test/translatedPage.ts";
 import type { DuosActionBody } from "../wire/generated/DuosActionBody.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import { DUOS_BOTH_KEY } from "./config.ts";
@@ -611,6 +612,33 @@ describe("B63 the portal", () => {
     renderDuosBoard({ view: { ...ahead, own: { ...ahead.own, active: "p2" } } });
     expect(screen.getByTestId(ID.round)).toHaveTextContent(/your team's turn/i);
     expect(document.body).toHaveTextContent(/waiting for your teammate/i);
+  });
+
+  it("R9586000 a translated round line follows the round, the turn and the result", () => {
+    const at = (over: Partial<DuosView>): DuosView => ({ ...duosView(), ...over });
+    const board = renderDuosBoard({ view: at({ round: 0 }) });
+    const round = (): string => screen.getByTestId(ID.round).textContent;
+    const update = (next: Partial<DuosBoardProps>): void => {
+      translatePage(screen.getByTestId(ID.round));
+      board.rerender(next);
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+    };
+    expect(screen.getByTestId("game")).toHaveAttribute("translate", "no");
+    expect(round()).toBe("Mulligan · You're A1");
+
+    update({ view: at({ round: 1 }) });
+    expect(round()).toBe("Round 1 · Your team's turn · You're A1");
+
+    update({ view: at({ round: 1, roundSeats: ["b1", "a2"] }) });
+    expect(round()).toBe("Round 1 · Enemy team's turn · You're A1");
+
+    update({ replay: true, view: at({ round: 2, result: CONCEDED }) });
+    expect(round()).toBe("Round 2 · You're A1 · Your team lost");
+
+    update({ replay: false, view: at({ round: 3 }) });
+    expect(round()).toBe("Round 3 · Your team's turn · You're A1");
   });
 
   it("R1168001 the teammate strip says the teammate is playing only while the round is theirs", () => {

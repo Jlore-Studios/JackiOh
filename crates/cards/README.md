@@ -211,7 +211,7 @@ the engine's read helpers, never a `GameState` field: no script names `state.pla
 | `param(ctx, key)` | the running card's current value of a declared number (`params`, R386) |
 | `traded_card_of(ctx)` | in a trigger on `traded`, the card that Trade put into a deck (R1864003) |
 | `disenchanted_card(event)` | in a trigger on `disenchanted`, the player and the card they Disenchanted (R7760020); its own match is "When Disenchanted" from a graveyard trigger |
-| `heroic_mighty(state, player, id)` | whether the player holds a Mighty copy of that Heroic card in hand or controls one on the field, a Disciple's "if X is already Mighty" (R7760010) |
+| `heroic_mighty(state, player, id)` | whether the player holds a Mighty copy of that Heroic card in hand or controls one on the field, what a Disciple read before R9652001 (R7760010); no live script does |
 | `once_per_game_spent(state, player, id)` | whether the player has made that card's Once Per Game effect happen; `once_per_game(ctx, ID, effects)` gates the effects (R7760000) |
 | `luck_of(state, player)` | the player's Luck for best-of rolls (R987, Meditative #40) |
 | `heal_multiplier_of(state, player)` | how many times as large a heal of the player's hero or Units is now (R1180003, Meditative+ #7) |
@@ -333,7 +333,9 @@ file name that is not a Rust identifier, a file outside its `ID`'s set's folder 
 card's number, or a catalog id with no file. It also compiles in `CATALOG_VERSION`, the newest entry
 of `patches/patches.json`.
 
-`register_all()` hands the catalog and every script to the engine, once per process, and where the
+`register_all()` hands the catalog and `REGISTRY` to the engine, once per process: it calls no `script()`,
+and the engine builds a card's scripts the first time anything reads them (R9647001), so a `script()` reads
+nothing the engine registers. `scripts_of()` builds them all, for tests and tools. It also says where the
 older shipped catalogs are found (`register_shipped`) and where a card's past versions are found
 (`register_past_versions`, R3538002); the WASM module, the server and the tools
 call it at start. A card test calls `crate::register_all()` first.
@@ -448,7 +450,8 @@ Every change to card data is a patch, and every patch is kept.
   deals no game differently. `past_ids` offers a changed card's definition as that version shipped,
   as `<card>@<build version>`, when it plays differently from `catalog.json`'s. That past id itself
   lists only earlier ones, against its own definition, as after the ship: the engine's `past_ids_of`
-  passes `past` to the provider. `text_or_number_changes`
+  passes `past` to the provider. The build's own version's past is worked out once (`own_past_defs`), and a
+  search of the past reads it as definitions. `text_or_number_changes`
   counts the line the ship will write (`history::pending_moved`, a face's text compared as it prints).
 - A version is opaque (R105): nothing parses or orders one, and the order of patches is
   `patches.json`'s. A snapshot keeps a card's data, not its script.

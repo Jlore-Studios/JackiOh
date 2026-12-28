@@ -1,15 +1,31 @@
-//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R13, R33, R46, R70, R119, R384, R1850006, R9386000).
-//! A `cardPlayed` trigger Locks each zone the permanent fills. A cast by an effect counts (R70), a
-//! summon that is no play does not, nor its own arrival (R119; its Crater, R1850006, Locks its own
-//! zone). Face-down Trap zones lock without revealing the Trap (R33). Indestructible survives destroy
-//! (R46), exile removes it. Activate (R384) Tributes it past Indestructible; the Locks stay.
+//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R13, R33, R46, R70, R119, R384, R1850006, R9386000,
+//! R9686004, R767000). A `cardPlayed` trigger Locks each zone the permanent fills. A cast by an effect counts
+//! (R70), a summon that is no play does not, nor its own arrival (R119; its Crater, R1850006, Locks its own
+//! zone). Face-down Trap zones lock without revealing the Trap (R33). Indestructible survives destroy (R46),
+//! exile removes it. Aura (R9686004): over `locks` Locked zones, both sides' counted, its controller's Units
+//! in Attack Position are Indestructible. `script_before_9686` has the Activate (R384) that Tributed it past
+//! Indestructible instead, and the trigger that checked its play in its handler, not its `when`.
 
-use jackioh_engine::effects::lock_played_zone;
+use jackioh_engine::effects::{fills_a_zone, lock_played_zone};
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::BOTH_ROWS;
 
 pub const ID: &str = "classic-084";
 
 fn lock_after_play(opponent_only: bool) -> TriggerDef {
+    lock_after_play_before_9686(opponent_only).with_when(move |ctx, event| {
+        let GameEvent::CardPlayed { player, instance_id, .. } = event else {
+            return false;
+        };
+        // R119: not its own arrival.
+        ctx.self_.as_ref().is_none_or(|me| me.id != *instance_id)
+            && (!opponent_only || *player != ctx.controller)
+            && fills_a_zone(ctx, event)
+    })
+}
+
+/// The trigger as recorded games queued it: on every play, its checks in the handler.
+fn lock_after_play_before_9686(opponent_only: bool) -> TriggerDef {
     TriggerDef::new("lock-played-zone", &[GameEventType::CardPlayed], move |ctx, event| {
         let GameEvent::CardPlayed { player, instance_id, .. } = event else {
             return vec![];
@@ -25,9 +41,44 @@ fn lock_after_play(opponent_only: bool) -> TriggerDef {
     })
 }
 
+/// R9686004: the Locked zones on the field, both sides' two rows.
+fn locked_zones(state: &GameState) -> i32 {
+    let locked = PLAYER_IDS
+        .into_iter()
+        .flat_map(|player| BOTH_ROWS.map(|row| slots_of(player, row)))
+        .flatten()
+        .filter(|slot| is_locked(state, *slot))
+        .count();
+    i32::try_from(locked).unwrap_or(i32::MAX)
+}
+
+fn guards_attackers() -> AuraHook {
+    aura_hook(|a| {
+        if locked_zones(a.state) <= param(&a, "locks") {
+            return vec![];
+        }
+        let yours = your_units(&a);
+        vec![AuraEntry {
+            applies: Box::new(move |unit| unit.position.unwrap_or(Position::Atk) == Position::Atk && yours(unit)),
+            mod_: StatMod {
+                keywords: Some(vec![Keyword::Indestructible]),
+                ..StatMod::default()
+            },
+        }]
+    })
+}
+
 fn lockdown(opponent_only: bool) -> Script {
     Script {
         triggers: vec![lock_after_play(opponent_only)],
+        aura: Some(guards_attackers()),
+        ..Script::default()
+    }
+}
+
+fn lockdown_before_9686(opponent_only: bool) -> Script {
+    Script {
+        triggers: vec![lock_after_play_before_9686(opponent_only)],
         activations: vec![ActivationDecl {
             id: "tribute".into(),
             label: "Tribute this".into(),
@@ -53,11 +104,20 @@ pub fn script() -> CardScripts {
     }
 }
 
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: lockdown_before_9686(false),
+        radiant: lockdown_before_9686(true),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, cast_new};
     use crate::lock_events;
     use crate::testing::*;
+
+    use super::script_before_9686;
 
     const LOCKDOWN: &str = "classic-084";
     const TOKEN_MAKER: &str = "core-015";
@@ -187,6 +247,27 @@ mod tests {
             assert!(lock_events(&s).is_empty());
         }
 
+        /// Marked only where it Locks a zone (R2783000); recorded games marked every play (R767000).
+        #[test]
+        fn r9686004_its_whenever_is_marked_only_when_a_play_fills_a_zone() {
+            let marks = |card: &str, zone: Value| {
+                let mut s = scenario(json!({
+                    "p1": { "backrow": [LOCKDOWN], "hand": [card, TIMMY], "library": spare_library() },
+                    "p2": spare()
+                }));
+                s.play(card, zone);
+                s.events()
+                    .iter()
+                    .filter(|seen| matches!(seen, GameEvent::HookResolving { def_id, hook: HookKind::Whenever, .. } if def_id == LOCKDOWN))
+                    .count()
+            };
+            assert_eq!(marks(VANILLA, json!({ "zone": 3 })), 1);
+            assert_eq!(marks(STOCKPILE, json!({})), 0);
+            crate::under_kept(LOCKDOWN, script_before_9686(), || {
+                assert_eq!(marks(STOCKPILE, json!({})), 1);
+            });
+        }
+
         /// R119 its trigger does not answer its own arrival; its Crater Locks the zone once (R1850006).
         #[test]
         fn r119_lockdown_does_not_answer_its_own_arrival() {
@@ -297,7 +378,25 @@ mod tests {
         }
 
         #[test]
-        fn r384_activate_tribute_this_which_bypasses_indestructible_the_locks_it_made_stay() {
+        fn r9686004_it_has_no_activate() {
+            let s = scenario(json!({ "p1": { "backrow": [LOCKDOWN], "hand": [STOCKPILE] }, "p2": spare() }));
+            assert!(s.activations_of(LOCKDOWN).is_empty());
+        }
+
+        #[test]
+        fn r9686004_over_16_locked_zones_your_attackers_are_indestructible() {
+            guards_over(false, 16);
+        }
+
+        #[test]
+        fn r384_r767000_an_older_games_activate_tributes_it_past_indestructible_and_the_locks_it_made_stay() {
+            crate::under_kept(LOCKDOWN, script_before_9686(), || {
+                assert!(!guarded(&with_locks(false, LANES * ROWS), P1, 1), "no Aura");
+                tributes_itself();
+            });
+        }
+
+        fn tributes_itself() {
             let mut s = scenario(json!({
                 "p1": { "backrow": [LOCKDOWN], "hand": [VANILLA, STOCKPILE], "library": spare_library() },
                 "p2": spare()
@@ -339,8 +438,49 @@ mod tests {
         }
     }
 
+    const LANES: usize = 5;
+    const ROWS: usize = 4;
+
+    /// p1's Lockdown, both sides' Attack Unit in lane 1, p1's Defense Unit in lane 2, and `locks` Locked zones.
+    fn with_locks(radiant: bool, locks: usize) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": {
+                "backrow": [card_spec(LOCKDOWN, radiant)],
+                "field": [VANILLA, { "def": VANILLA, "position": "DEF" }],
+                "hand": [STOCKPILE],
+            },
+            "p2": { "field": [VANILLA], "hand": [STOCKPILE] },
+        }));
+        for (at, player) in [P2, P1].into_iter().enumerate() {
+            let left = locks.saturating_sub(2 * LANES * at);
+            let flags = |locked: usize| (0..LANES).map(|lane| lane < locked).collect::<Vec<bool>>();
+            let side = &mut s.state_mut().players[player].locks;
+            side.units = flags(left);
+            side.backrow = flags(left.saturating_sub(LANES));
+        }
+        s
+    }
+
+    fn guarded(s: &Scenario, player: PlayerId, lane: i32) -> bool {
+        has_keyword(&s.stats(s.unit_at(player, lane)).keywords, KeywordKind::Indestructible)
+    }
+
+    fn guards_over(radiant: bool, locks: usize) {
+        let s = with_locks(radiant, locks);
+        assert!(!guarded(&s, P1, 1), "{locks} Locked zones are not more than {locks}");
+        let s = with_locks(radiant, locks + 1);
+        assert!(guarded(&s, P1, 1), "{} Locked zones", locks + 1);
+        assert!(!guarded(&s, P1, 2), "not its Unit in Defense Position");
+        assert!(!guarded(&s, P2, 1), "not the enemy's");
+    }
+
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r9686004_over_12_locked_zones_your_attackers_are_indestructible() {
+            guards_over(true, 12);
+        }
 
         #[test]
         fn s8_6_only_the_opponent_s_plays_your_own_unit_locks_nothing_theirs_locks_its_zone() {
@@ -357,7 +497,7 @@ mod tests {
         }
 
         #[test]
-        fn r384_the_radiant_face_keeps_indestructible_and_its_activate() {
+        fn r46_the_radiant_face_keeps_indestructible() {
             let mut s = scenario(json!({
                 "p1": { "backrow": [card_spec(LOCKDOWN, true)], "hand": [MAGIC_JAMMED, STOCKPILE], "library": spare_library() },
                 "p2": spare()
@@ -365,8 +505,6 @@ mod tests {
             let lockdown = s.card(LOCKDOWN).id.clone();
             s.play(MAGIC_JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": lockdown }] }));
             s.expect_in_zone(LOCKDOWN, "field");
-            s.activate(LOCKDOWN, json!({ "ability": "tribute" }));
-            s.expect_in_zone(LOCKDOWN, "graveyard");
         }
     }
 }
