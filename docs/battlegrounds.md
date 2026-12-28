@@ -294,7 +294,7 @@ them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
 
 ## BG20. Parity with All random and Best of 1
 
