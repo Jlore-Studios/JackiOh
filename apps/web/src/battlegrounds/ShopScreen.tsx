@@ -18,6 +18,7 @@ import { FindPick } from "./FindPick.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { OwnHero } from "./OwnHero.tsx";
+import { ShopAlarm } from "./ShopAlarm.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { Standings } from "./Standings.tsx";
 import { WayOut } from "./WayOut.tsx";
@@ -265,8 +266,9 @@ export function ShopScreen(): ReactElement {
       <Standings view={view} />
       <header className="bg-head">
         <PageTitle>{t("Round {round}", { round: formatNumber(view.round) })}</PageTitle>
+        <ShopClock deadline={deadline} />
         {/* Keyed: a view missed while the socket was down can go from one shop to the next, which warns afresh. */}
-        <ShopClock key={view.round} deadline={deadline} />
+        <ShopAlarm key={view.round} deadline={deadline} />
         <span className="bg-gold" data-testid={bgTestid.gold}>
           {t("{amount} gold", { amount: formatNumber(own.gold) })}
         </span>

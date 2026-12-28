@@ -7,6 +7,7 @@ import type { BgHero } from "@jackioh/run";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { ShopAlarm } from "./ShopAlarm.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
@@ -28,7 +29,8 @@ export function HeroPick(): ReactElement {
     <div className="bg-pick" data-testid={bgTestid.heroPick}>
       <header className="bg-pick__head">
         <PageTitle>{picked === undefined ? t("Pick your hero") : t("Waiting for the others")}</PageTitle>
-        <ShopClock deadline={deadline} owed={picked === undefined} />
+        <ShopClock deadline={deadline} />
+        {picked === undefined ? <ShopAlarm deadline={deadline} /> : null}
         <WayOut />
       </header>
       <p className="bg-pick__note" role="status">
