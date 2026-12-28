@@ -40260,7 +40260,8 @@
     "9853": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T09:04:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -66763,13 +66764,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -68159,6 +68153,13 @@
         "at": "2026-12-28T09:05:22Z",
         "number": 9852,
         "title": "Patch: the AI prices The Last Voyage's rest-of-game effect before casting it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T09:05:31Z",
+        "number": 9853,
+        "title": "Patch: the AI's mulligan curve is re-screened for max mana 5",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
