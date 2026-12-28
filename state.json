@@ -43477,6 +43477,13 @@
     "9933": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T14:32:10Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no line of the rule holds: alert 1208 looks like a false positive for a person to dismiss, and no code changes"
+      },
       "kind": "build",
       "live": "building",
       "owner": "claude-7",
