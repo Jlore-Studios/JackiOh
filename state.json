@@ -3276,6 +3276,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10067": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T18:57:42Z",
+      "issue": 10045,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
