@@ -39605,23 +39605,14 @@
     "what": "spot-check #9807 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-28T05:51:40Z",
+    "at": "2026-12-28T06:14:26Z",
     "notes": [
-      "delivered build #9809 on muse-2 (run 52234562828): planned",
-      "delivered review #9805 on claude-1 (run 52234475540): reviewed",
-      "delivered build #9772 on claude-3 (run 52227731861): built",
-      "delivered build #9791 on claude-8 (run 52221501267): built",
-      "started review #9814 on claude-8 (run 52236234088)",
-      "started review #9813 on claude-3 (run 52236344104)",
-      "started revise #9805 on claude-1 (run 52236457543)",
-      "started build #9599 on claude-3 (run 52236571640)",
-      "started build #9809 on claude-6 (run 52236697706)",
-      "started suggest on muse-2 (run 52236816715)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9598 behind #9599 (being built now), #9747, #9805 and #9808 (`apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/language.css`, `apps/web/src/i18n/i18n.ts` and 4 more), until 00:14 at most",
-      "#9810: typed it Task",
-      "#9809: typed it Task",
-      "#9810: the production countdown, so `tracking`",
-      "runner gate: started 2 of 5 waiting run(s) (run 52235191181 on bot/issue-9780, 27 job(s), run 52235319241 on dependabot/cargo/cargo-68498b638f, 41 job(s)); 3 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #9811 on claude-4 (run 52235374822): approved",
+      "delivered build #9803 on muse-4 (run 52230628271): built",
+      "started review #9819 on muse-4 (run 52238306296)",
+      "started review #9807 on claude-4 (run 52238407917)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40342,7 +40333,7 @@
     "52238306296": "2026-12-28T06:18:34Z",
     "52238407917": "2026-12-28T06:19:21Z"
   },
-  "loop_tick": "2026-12-28T05:51:40Z",
+  "loop_tick": "2026-12-28T06:14:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
