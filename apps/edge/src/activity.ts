@@ -4,7 +4,15 @@
 import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, DASHBOARD_SUMMARY_PATH, HEALTH_PATH, READY_PATH } from "./routing.ts";
 
 /** A request's route class; `none` is a renewal with nothing open nor just closed. */
-export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "other" | "none";
+export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "refresh" | "other" | "none";
+
+/** #9892: the Worker's own stale-stats refresh, never a person's visit. */
+export const REFRESH_CAUSE: ActivityCause = "refresh";
+
+/** #9892: whether a cause counts as a person's visit. */
+export function isPersonCause(cause: ActivityCause): boolean {
+  return cause === "api" || cause.startsWith("ws/");
+}
 
 /** #6002: least time between two renewal lines of one cause. */
 export const ACTIVITY_LOG_EVERY_MS = 60_000;
@@ -96,7 +104,7 @@ export class Activity {
 
   /** #7765: a person's request or socket is what a sweep-only wake must not have seen. */
   private static isPerson(cause: ActivityCause): boolean {
-    return cause === "api" || cause.startsWith("ws/");
+    return isPersonCause(cause);
   }
 
   /** #7765: remembers when a person's request or socket was last here. */
@@ -106,8 +114,8 @@ export class Activity {
 
   /**
    * #7765: whether a person's request or socket is open or waiting now, or began, moved or ended since `at`. The
-   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary` asks never count, so
-   * a wake only the sweep caused reads false.
+   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary`/`refresh` asks never
+   * count, so a wake only the sweep caused reads false.
    */
   personSince(at: number): boolean {
     if (this.personArrivedSince(at)) return true;

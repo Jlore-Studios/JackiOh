@@ -9,6 +9,7 @@ import {
   ACTIVITY_LOG_EVERY_MS,
   Activity,
   activityCause,
+  isPersonCause,
   track,
   type ActivityLog,
 } from "./activity.ts";
@@ -203,6 +204,26 @@ describe("Activity", () => {
     expect(activity.personArrivedSince(now + 1)).toBe(false);
   });
 
+  it("#9892 the refresh cause is no person's visit", () => {
+    const activity = new Activity(clock, recorder().log);
+    now += 1;
+    const since = now;
+
+    const open = activity.begin("refresh");
+    expect(activity.personSince(since)).toBe(false);
+    activity.touch(open);
+    expect(activity.personSince(since)).toBe(false);
+    activity.end(open);
+    expect(activity.pending("refresh")).toBeUndefined();
+    expect(activity.personSince(since)).toBe(false);
+    expect(activity.personArrivedSince(since)).toBe(false);
+
+    // Inbound derivation is untouched: a stats path is still a person's `api`.
+    expect(activityCause("/api/stats/cards")).toBe("api");
+    expect(isPersonCause("refresh")).toBe(false);
+    expect(isPersonCause("api")).toBe(true);
+  });
+
   it("says at expiry what closed last, how long ago, and what is still open", () => {
     const { lines, log } = recorder();
     const activity = new Activity(clock, log);
@@ -382,7 +403,8 @@ describe("the container sleeps SLEEP_AFTER after the last client request", () =>
     };
 
     expect(await server.sweepDaily()).toBe(200);
-    await server.fetchIfAwake(new Request("https://jackioh.com/api/stats/cards?mode=all"));
+    // #9892: the stale-stats refresh carries the Worker's own cause, never a person's visit.
+    await server.fetchIfAwake(new Request("https://jackioh.com/api/stats/cards?mode=all"), "refresh");
     await settle();
     expect(library.inflightRequests).toBe(0);
     expect((server as unknown as { activity: Activity }).activity.size).toBe(0);
@@ -393,9 +415,9 @@ describe("the container sleeps SLEEP_AFTER after the last client request", () =>
     await waitFor(library, 1);
     expect(library.stops).toEqual([asked + SLEEP_AFTER_MS]);
     expect(events("server.activity.renewed").map((fields) => fields["cause"])).toEqual(
-      expect.arrayContaining(["image-check", "cron", "api", "next-due"]),
+      expect.arrayContaining(["image-check", "cron", "refresh", "next-due"]),
     );
-    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: SLEEP_AFTER_MS / 1000, open: 0, causes: {} }]);
+    expect(events("server.activity.expired")).toEqual([{ last: "refresh", quietSeconds: SLEEP_AFTER_MS / 1000, open: 0, causes: {} }]);
   });
 
   it("after a socket closes, and not while it is open", async () => {

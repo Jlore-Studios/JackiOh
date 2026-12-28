@@ -2008,6 +2008,142 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
   });
 });
 
+describe("#9892 the stale-stats refresh is no person's visit", () => {
+  const HOUR_MS = 3_600_000;
+
+  beforeEach(resetLibrary);
+
+  /** The object's person bookkeeping, which its types call private. */
+  function personOf(server: Server): {
+    personSince: (at: number) => boolean;
+    personArrivedSince: (at: number) => boolean;
+  } {
+    return (
+      server as unknown as {
+        activity: {
+          personSince: (at: number) => boolean;
+          personArrivedSince: (at: number) => boolean;
+        };
+      }
+    ).activity;
+  }
+
+  /** `SETTINGS`' fingerprint and, when given, the kept due time. */
+  function keepingNextDue(at?: number | null) {
+    const storage = memoryStorage();
+    if (at !== undefined) storage.entries.set(DAILY_NEXT_DUE_KEY, { at });
+    return storage;
+  }
+
+  function renewedCauses(log: { mock: { calls: unknown[][] } }): unknown[] {
+    return log.mock.calls
+      .filter(([event]) => event === "server.activity.renewed")
+      .map(([, fields]) => (fields as { cause: unknown }).cause);
+  }
+
+  it("#9892 a stale-stats refresh counts nothing: no visit, no api renewal", async () => {
+    library.fetch.mockResolvedValue(new Response("figures", { headers: { "Cache-Control": "public, max-age=300" } }));
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const server = serverWith(true);
+      const since = Date.now();
+
+      const answer = await server.fetchIfAwake(new Request("https://jackioh.com/api/stats/cards?mode=all"), "refresh");
+      expect(await answer?.text()).toBe("figures");
+      await settled();
+
+      expect((await server.awake()).lastRequestAt).toBeNull();
+      expect(personOf(server).personSince(since)).toBe(false);
+      expect(personOf(server).personArrivedSince(since)).toBe(false);
+
+      server.renewActivityTimeout();
+      const causes = renewedCauses(log);
+      expect(causes.length).toBeGreaterThan(0);
+      for (const cause of causes) expect(cause).not.toBe("api");
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("#9892 real /api and /ws traffic still counts and still renews", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const server = serverWith(true);
+      const since = Date.now();
+
+      // Inbound /api traffic stamps the last request and counts as a visit.
+      const answer = await server.fetch(new Request("https://jackioh.com/api/catalog"));
+      expect(answer).toBe(LISTENING);
+      expect((await server.awake()).lastRequestAt).not.toBeNull();
+      expect(personOf(server).personSince(since)).toBe(true);
+
+      // An open /api request renews under `api`.
+      const api = watched("figures");
+      library.containerFetch.mockResolvedValue(api.answer);
+      const pendingApi = await server.containerFetch("http://container/api/catalog", {}, SERVER_PORT);
+      server.renewActivityTimeout();
+      expect(renewedCauses(log).at(-1)).toBe("api");
+      await pendingApi.body?.cancel();
+
+      // A socket's traffic renews under its `ws/…` cause.
+      const socket = watched("view");
+      library.containerFetch.mockResolvedValue(socket.answer);
+      const pendingSocket = await server.containerFetch("http://container/ws/match/abc", {}, SERVER_PORT);
+      server.renewActivityTimeout();
+      expect(renewedCauses(log).at(-1)).toBe("ws/match");
+      await pendingSocket.body?.cancel();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("#9892 a sweep-only wake with only a refresh mid-sweep still stops", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const now = Date.now();
+      const container = { running: false };
+      const storage = keepingNextDue();
+      library.startAndWaitForPorts.mockImplementation(() => {
+        container.running = true;
+        return Promise.resolve();
+      });
+      let answerSweep!: (answer: Response) => void;
+      library.fetch.mockImplementation((request: Request) => {
+        if (new URL(request.url).pathname === DAILY_SWEEP_PATH) {
+          return new Promise<Response>((resolve) => {
+            answerSweep = resolve;
+          });
+        }
+        return Promise.resolve(new Response("figures", { headers: { "Cache-Control": "public, max-age=300" } }));
+      });
+      library.containerFetch.mockImplementation((url) =>
+        String(url) === `http://container${DAILY_NEXT_PATH}`
+          ? Promise.resolve(Response.json({ nextDueAt: now + HOUR_MS }))
+          : Promise.resolve(new Response(null, { headers: { "x-deployed-commit": COMMIT } })),
+      );
+      const server = serverWithCtx({ container, storage }, SETTINGS);
+
+      const sweeping = server.sweepDaily();
+      // The sweep reaches the library only after the settings digest (real async crypto).
+      await vi.waitFor(() => {
+        expect(answerSweep).toBeTypeOf("function");
+      });
+      // A background refresh lands mid-sweep: the Worker's own cause, never a person's visit.
+      const refreshed = await server.fetchIfAwake(new Request("https://jackioh.com/api/stats/cards?mode=all"), "refresh");
+      expect(await refreshed?.text()).toBe("figures");
+
+      answerSweep(new Response("swept", { status: 200 }));
+      expect(await sweeping).toBe(200);
+      await settled();
+
+      expect(library.stop).toHaveBeenCalledTimes(1);
+      expect(storage.entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: now + HOUR_MS });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
 /** #3618, with the alert's services faked (network.fake.ts). */
 describe("#3618 server.unreachable", () => {
   const T0 = Date.parse("2026-11-15T03:00:00Z");
