@@ -63077,16 +63077,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9764": {
-        "at": "2026-12-28T01:50:55Z",
-        "why": "Board.tsx:193,211-225 renders the full crystal row beside \u221e while woozy.test.tsx:92-99 pins only data-infinite, \u221e and title, so the conflicting locked/hindered marks ship uncaught, keeping the work to ManaTray and its existing unit tests."
-      },
-      "9765": {
-        "at": "2026-12-28T01:51:01Z",
-        "why": "Game.tsx:856 empties legal until shown catches up while DrawOffer.tsx:11-12,151,162 draws the offered line from the newest view with disabled answers, so an offered draw briefly shows dead Accept/Decline, hiding them until catch-up with no new waiting state."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
@@ -63138,7 +63129,9 @@
       "2026-12-28T00:45:08Z",
       "2026-12-28T00:45:10Z",
       "2026-12-28T00:45:10Z",
-      "2026-12-28T00:45:10Z"
+      "2026-12-28T00:45:10Z",
+      "2026-12-28T01:51:04Z",
+      "2026-12-28T01:51:04Z"
     ],
     "decided": [
       {
