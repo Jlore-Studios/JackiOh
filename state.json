@@ -2873,6 +2873,7 @@
       "queued_at": "2026-12-28T19:07:10Z",
       "run_id": "52365297274",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1775,
       "started_at": "2026-12-28T19:08:31Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74392,9 +74393,33 @@
         "title": "Patch: Show Battlegrounds units as buffed or nerfed against their Battlegrounds stats",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "bbe88a8a7f966aa93a2d1174967ee0827bb2be9e",
+        "issue": 9988,
+        "merged_at": "2026-12-28T23:31:08Z",
+        "n": 1775,
+        "pr": 10050,
+        "queued_at": "2026-12-28T23:31:08Z",
+        "sha": "4d3f6af5494dd6b13e8fa3e15a2b21b3d093ae22",
+        "status": "queued",
+        "title": "Patch: a finished daily game from an older catalog version files no bug report, and a game's record folds with its dealt seats",
+        "tries": 0
       }
     ],
-    "count": 1774
+    "count": 1775
   },
   "statistics": {
     "at": "2026-12-28T23:30:18Z"
