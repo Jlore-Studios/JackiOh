@@ -1,12 +1,12 @@
 {
- "at": "2026-12-27T16:42:52Z",
+ "at": "2026-12-28T20:24:18Z",
  "waiting": [
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 25,
+   "days": 26,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
@@ -16,20 +16,80 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 6,
-   "number": 8582,
-   "title": "Production: commits on main are not live yet",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/8582"
+   "days": 2,
+   "number": 9426,
+   "title": "Patch: fix 18 new code scanning alerts (18 critical)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9426"
   },
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 1,
-   "number": 9426,
-   "title": "Patch: fix 18 new code scanning alerts (18 critical)",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9426"
+   "days": 0,
+   "number": 9810,
+   "title": "Production: commits on main are not live yet",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9810"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9930,
+   "title": "Patch: fix code scanning alert 1205 (high severity)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9930"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9931,
+   "title": "Patch: fix code scanning alert 1206 (high severity)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9931"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9932,
+   "title": "Patch: fix code scanning alert 1207 (critical severity)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9932"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9933,
+   "title": "Patch: fix code scanning alert 1208 (critical severity)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9933"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9934,
+   "title": "Patch: fix code scanning alert 1249 (critical severity)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9934"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9935,
+   "title": "Patch: fix code scanning alert 1256 (high severity)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9935"
   }
  ]
 }
