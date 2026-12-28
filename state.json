@@ -42169,6 +42169,13 @@
         "sha": "373b4b114258b2e85d4dc32419c94bfb2fbc95de",
         "tiers": {}
       }
+    },
+    "9879": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T10:04:41Z",
+      "issue": 9862,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
