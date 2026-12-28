@@ -47,6 +47,7 @@ use crate::config::{
     REPLAY_CURSOR_FUTURE_MAX_MS, REPLAY_FOLD_RETRY_AFTER_MS, REPLAY_FOLD_WAIT_MS, REPLAY_FOLDS_RUNNING_MAX,
     REPLAY_LIST_PAGE, REPLAY_REQUESTS_PER_MINUTE,
 };
+use crate::cosmetics::ProfileFace;
 use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListRow, ReplayRow, ResultRow};
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
@@ -223,6 +224,9 @@ pub struct ReplayListing {
 pub struct ReplayOpponent {
     pub profile_id: String,
     pub username: String,
+    /// R10039002: the profile picture and frame beside the name; left out for the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<ProfileFace>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -512,6 +516,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
             opponent: ReplayOpponent {
                 profile_id: opponent.to_string(),
                 username: profiles.get(opponent).map(Profile::username).unwrap_or_default(),
+                face: profiles.get(opponent).and_then(Profile::face),
             },
             unavailable: known_refusal(app, entry, now),
             format: entry.format,

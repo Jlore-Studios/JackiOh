@@ -18,6 +18,7 @@ import {
   type DeckSlotKind,
   type StarshipSlotKind,
 } from "../cards/cosmetics.ts";
+import type { FaceSlotKind } from "../profile/face.ts";
 import {
   DEFAULT_VARIANT,
   FIRST_RANK,
@@ -238,6 +239,10 @@ export function cosmeticKindWords(kind: Cosmetic["kind"]): string {
       return t("Engine trail");
     case "starshipPieceSkin":
       return t("Piece skin");
+    case "profilePicture":
+      return t("Profile picture");
+    case "profileFrame":
+      return t("Picture frame");
   }
 }
 
@@ -346,7 +351,7 @@ export function earnWords(cosmetic: {
 }
 
 /** R1579000, R1655000: `kind`'s entries in the registry's order, owned as `owns` says (R1833000: a default and a starter are every account's, §14.2). R3335000: a Starship kind's too. */
-export function accountTiles(kind: DeckSlotKind | StarshipSlotKind, owns: (id: string) => boolean): AccountTile[] {
+export function accountTiles(kind: DeckSlotKind | StarshipSlotKind | FaceSlotKind, owns: (id: string) => boolean): AccountTile[] {
   return cosmeticsOf(kind).map((cosmetic) => ({ cosmetic, owned: owns(cosmetic.id) }));
 }
 

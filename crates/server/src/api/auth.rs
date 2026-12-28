@@ -7,7 +7,7 @@
 //!
 //! Routes (SURFACE §11.3): `POST /api/auth/signin` (only under `E2E=1`, where the fixture provider
 //! knows passwords; Supabase answers 503), `POST /api/auth/username-signin` (R1443: by username, on any
-//! provider), `GET /api/profile`, `DELETE /api/account`, `GET /api/auth/me`. The age screen and the
+//! provider), `GET /api/profile`, `PUT /api/profile/face` (R10039001), `DELETE /api/account`, `GET /api/auth/me`. The age screen and the
 //! terms (R757000, R757001) are `consent.rs`'s.
 
 use std::future::Future;
@@ -19,15 +19,16 @@ use serde_json::{Value, json};
 use crate::actor::rooms::release_rooms;
 use crate::api::consent::{age_check_owed, terms_owed};
 use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Caller, Req, address_key, caller_of, json, log_info, now_ms,
-    rate_limited,
+    ApiError, ApiErrorCode, ApiResult, Caller, Req, address_key, bad_request, caller_of, json, log_info,
+    now_ms, rate_limited,
 };
 use crate::api::sign_in_limits::SignInRefusal;
 use crate::api::username::own_username;
 use crate::app::App;
 use crate::auth::{ACCOUNT_DELETION_UNAVAILABLE_MESSAGE, AuthError, PasswordGrantOutcome, Session};
 use crate::config::USERNAME_SIGN_IN_WINDOW_MS;
-use crate::db::store::MeReads;
+use crate::cosmetics::{CosmeticKind, PickRefusal, check_pick, check_picture_pick, registry};
+use crate::db::store::{FacePatch, MeReads};
 use crate::social::no_content;
 use crate::username::sign_in_name;
 
@@ -213,6 +214,8 @@ pub async fn get_profile(app: &Arc<App>, req: Req) -> ApiResult {
             "status": profile.status,
             // R3733000: for the account screen's "Member since" (epoch ms).
             "createdAt": profile.created_at,
+            // R10039001: the raw picks, null until one is made: the header then shows the last game's portrait.
+            "face": { "picture": profile.picture, "frame": profile.frame },
             // R612: never the hidden rating. The rank it moves is `GET /api/ranked`'s.
             "record": { "wins": record.wins, "losses": record.losses, "draws": record.draws },
             // Here so the client cannot disagree with itself on a played match: a draw is played, no
@@ -220,6 +223,48 @@ pub async fn get_profile(app: &Arc<App>, req: Req) -> ApiResult {
             "winRate": if played == 0 { Value::Null } else { json!(record.wins as f64 / played as f64) },
         }),
     ))
+}
+
+/// `PUT /api/profile/face` `{ picture?, frame? }` (`AuthLevel::Active`, R10039001): picks the caller's profile
+/// picture, the frame around it, or both; a key left out keeps its pick. 200 `{ face: { picture, frame } }`,
+/// as `GET /api/profile` answers it. An id of another kind, or one the account does not own, is a 400 and
+/// nothing is written.
+pub async fn put_profile_face(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = &caller_of(&req)?.profile;
+    let pick = |key: &str| match req.body.get(key) {
+        None => Ok(None),
+        Some(Value::String(id)) => Ok(Some(id.clone())),
+        Some(_) => Err(bad_request(PickRefusal::WrongKind.message(key))),
+    };
+    let (picture, frame) = (pick("picture")?, pick("frame")?);
+    if picture.is_none() && frame.is_none() {
+        return Err(bad_request("a picture or a frame is required"));
+    }
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let owned = tx.economy_cosmetics_get(&profile.id).await?;
+    if let Some(id) = &picture {
+        check_picture_pick(registry(), &owned, id)
+            .map_err(|refusal| bad_request(refusal.message("picture")))?;
+    }
+    if let Some(id) = &frame {
+        check_pick(registry(), &owned, CosmeticKind::ProfileFrame, id, None)
+            .map_err(|refusal| bad_request(refusal.message("frame")))?;
+    }
+    let face = json!({
+        "picture": picture.as_ref().or(profile.picture.as_ref()),
+        "frame": frame.as_ref().or(profile.frame.as_ref()),
+    });
+    let patch = FacePatch {
+        picture: picture.map(Some),
+        frame: frame.map(Some),
+    };
+    tx.profiles_set_face(&profile.id, &patch).await?;
+    tx.commit().await?;
+    log_info(
+        "profile.face_picked",
+        json!({ "profileId": profile.id, "face": face }),
+    );
+    Ok(json(200, json!({ "face": face })))
 }
 
 /// `DELETE /api/account` (`AuthLevel::User`, so a pending or banned account can leave too): the

@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import Username from "../../../apps/web/src/auth/Username.tsx";
 import { BOARD_CARD_BUDGET } from "../../../apps/web/src/game/config.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
+import { ProfileFace } from "../../../apps/web/src/profile/ProfileFace.tsx";
 import RankCrest from "../../../apps/web/src/rank/RankCrest.tsx";
 import { baseView, emptySide, faceDownBackrow, fullBoardView, heroPower, unit } from "../../../apps/web/src/test/fixtures.ts";
 
@@ -560,8 +561,10 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
           <span className="match-ranks__full">Ranked match · MihoMain (you) Raisin vs LazyPirate Raisin</span>
           <span className="match-ranks__short">
             <span className="match-ranks__label">Ranked · </span>
+            <ProfileFace face={undefined} size="list" still />
             <Username name="MihoMain" /> (you) <RankCrest rank={{ tier: "raisin", placementsPlayed: 2, placementGames: 5 }} size="small" />{" "}
-            <span className="match-ranks__tier">Raisin</span> vs <Username name="LazyPirate" />{" "}
+            <span className="match-ranks__tier">Raisin</span> vs <ProfileFace face={undefined} size="list" still />
+            <Username name="LazyPirate" />{" "}
             <RankCrest rank={{ tier: "raisin", placementsPlayed: 2, placementGames: 5 }} size="small" />{" "}
             <span className="match-ranks__tier">Raisin</span>
           </span>
@@ -801,6 +804,9 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
         // One line: the rank line's visible parts share a row.
         const parts = [...ranks.querySelectorAll<HTMLElement>(".match-ranks__short > :not(.match-ranks__label):not(.match-ranks__tier)")];
         expect(parts.length, "the rank line has its names and crests").to.be.greaterThan(2);
+        for (const name of ranks.querySelectorAll<HTMLElement>(".match-ranks__short .username")) {
+          expect(name.scrollWidth, `${name.textContent}, beside its profile picture (R10039002), is not cut at ${where}`).to.be.at.most(name.clientWidth + 1);
+        }
         const middles = parts.map((part) => {
           const box = part.getBoundingClientRect();
           return box.top + box.height / 2;

@@ -27,6 +27,7 @@ use crate::api::http::{
 use crate::api::queue::new_uuid;
 use crate::app::App;
 use crate::config::MAX_FRIENDS;
+use crate::cosmetics::ProfileFace;
 use crate::db::store::{ChallengeState, DailyInviteState, FriendRequestRow, Profile, StoreError, Tx};
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
@@ -60,6 +61,9 @@ pub struct Friend {
     /// R3732001: the code of an online friend's open lobby (R3730000), which the friend may enter as any
     /// holder of the code may.
     pub lobby_code: Option<String>,
+    /// R10039002: the profile picture and frame beside the name; left out for the default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<ProfileFace>,
 }
 
 impl Friend {
@@ -82,6 +86,7 @@ impl Friend {
             last_seen_at: standing.last_seen.map(iso),
             turn: standing.turn,
             lobby_code,
+            face: profile.face(),
         }
     }
 }

@@ -11,6 +11,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { sendFriendRequest, type Friend, type FriendRequest, type PlayerRef } from "../net/social.ts";
 import type { ChallengeKind } from "./ChallengeDialog.tsx";
 import { FriendMenu } from "./FriendMenu.tsx";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { menuItemsOf, primaryActionOf, statusLineOf } from "./friendGroups.ts";
 import { togetherTestid } from "./testids.ts";
@@ -192,6 +193,7 @@ export function FriendRow({
     >
       <span className="together-row__who">
         <span className="together-dot" data-status={friend.status} aria-hidden="true" />
+        <ProfileFace face={friend.face} size="row" />
         <span className="together-row__name">
           <Username name={friend.username} />
           {line === "" ? null : <span className="together-row__status">{line}</span>}

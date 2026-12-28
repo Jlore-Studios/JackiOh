@@ -997,6 +997,10 @@ routes/series.tsx       /series/:id: a Conquest series (R330–R336): score, bot
                         the history, forfeit between games, the result
 routes/SeriesPicker.tsx the deck-selection phase before each game, laid out as the mulligan (R331–R333,
                         R338): choose a deck that has not won, lock it in, wait sealed; one clock
+profile/                the profile picture and frame (#10039, R10039000 to R10039002): ProfileFace.tsx is the
+                        fixed box drawn beside a player's name, face.ts what an answer's `face` draws as,
+                        FaceArt.tsx the drawings, a chunk of its own, and FacePicker.tsx the picker the
+                        account's own picture opens
 routes/SeriesBanner.tsx the board's banner for a series game, each side's won decks as pips, and its
                         "Continue" once the game is over; while the match socket is open it takes the
                         socket's `series` frames and reads nothing after the result (R3213000)
@@ -1011,7 +1015,8 @@ routes/leaderboard.tsx  /leaderboard: the global ranked ladder (R608, R612) — 
                         puzzle leaderboards' (#9174);
                         rank/StreakFlame.tsx draws a ranked win streak as a flame on the account and a ranked match's
                         line (R2101000)
-routes/account.tsx      /account (#3733, R3733000): a profile header (the last game's portrait, name#tag with Copy,
+routes/account.tsx      /account (#3733, R3733000): a profile header (the picture and frame picked,
+                        else the last game's portrait, name#tag with Copy,
                         Member since, each ladder's rank, season record and flame) over a settings list of six
                         sections by `?section=` (routes/accountSections.ts: Overview, Match history, Sign-in &
                         security, Notifications, Privacy & data, Delete account; only the open one mounts); the

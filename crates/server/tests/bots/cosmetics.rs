@@ -120,3 +120,24 @@ async fn r1834005_never_in_the_ledger() {
     assert_eq!(again.dressed, 0);
     assert_eq!(q!(app, bots_list()), bots);
 }
+
+/// Issue #10039: a bot wears a picture and frame wherever a person does, so its draw goes on its profile, the
+/// one place every read of a face looks.
+#[tokio::test(start_paused = true)]
+async fn r10039003_a_refresh_puts_every_bots_face_on_its_profile() {
+    let app = empty_test_app().await;
+    refresh_pool(&app, "r10039003", now_ms()).await.expect("a refresh");
+    let bots = q!(app, bots_list());
+    assert!(!bots.is_empty());
+    let mut faces = Vec::new();
+    for bot in &bots {
+        let drawn = &bot.cosmetics.as_ref().expect("its cosmetics").account;
+        let profile = q!(app, profiles_get_by_id(&bot.profile_id)).expect("its profile");
+        let picture = profile.picture.clone().expect("a picture");
+        let frame = profile.frame.clone().expect("a frame");
+        assert_eq!(drawn.get(CosmeticKind::ProfilePicture), Some(picture.as_str()));
+        assert_eq!(drawn.get(CosmeticKind::ProfileFrame), Some(frame.as_str()));
+        faces.push(profile.face());
+    }
+    assert!(faces.iter().any(|face| *face != faces[0]), "they do not all wear one face");
+}

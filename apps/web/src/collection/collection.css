@@ -287,7 +287,8 @@
 /* A locked item: the picture dimmed and without color, its rarity and lock still readable. */
 .tavern.app-shell .collection-strip__item[data-owned="false"] .collection-strip__picture,
 .tavern.app-shell .collection-tile[data-owned="false"] .collection-miniboard,
-.tavern.app-shell .collection-tile[data-owned="false"] .collection-tile__back {
+.tavern.app-shell .collection-tile[data-owned="false"] .collection-tile__back,
+.tavern.app-shell .collection-tile[data-owned="false"] .collection-tile__face {
   filter: grayscale(1) brightness(0.5);
 }
 
@@ -715,6 +716,12 @@
   display: block;
   height: min(70vh, 560px);
   aspect-ratio: 5 / 7;
+}
+
+.tavern.app-shell .collection-preview__picture .collection-tile__face .profile-face {
+  width: min(60vw, 40vh);
+  height: auto;
+  aspect-ratio: 1;
 }
 
 /* ---- R3016000: a card's look as the card, in hand and on the board (LookViews), in the fullscreen

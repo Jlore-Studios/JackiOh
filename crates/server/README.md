@@ -229,7 +229,8 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `POST` | `/api/auth/second-factor` | none | starts an app: 201 `{ secret, uri }`, their only showing; 409 while one is on |
 | `POST` | `/api/auth/second-factor/prove` | none | `{ code }`: proves this session and turns a new app on; 400 `invalid_code`, 404 with no app, 429 past R9324003's limit |
 | `DELETE` | `/api/auth/second-factor` | none | turns the app off, from a session that proved it |
-| `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000) |
+| `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000), and the profile picture and frame it picked (`face`, null for each it never did, R10039001) |
+| `PUT` | `/api/profile/face` | active | `{ picture?, frame? }`: picks the profile picture, the frame around it or both, a key left out kept: 200 `{ face }`; 400 for an id of another kind or one the account does not own, nothing written (R10039001) |
 | `GET` | `/api/username/preview?name=…` | active | the exact username a save would give, tag included, or why it is refused (R1432–R1435) |
 | `PUT` | `/api/username` | active | save the previewed username: 200 `{ username }`; saving the name the caller already has writes nothing and answers 200 `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged one otherwise; 409 with a fresh preview when the outcome changed or the cooldown blocks a new name (R1434, R1435) |
 | `POST` | `/api/username/skip` | active | answer the username prompt by keeping `Player#n` (R1435) |

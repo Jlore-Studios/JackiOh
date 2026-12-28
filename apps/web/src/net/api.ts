@@ -13,8 +13,10 @@ import { API_REQUEST_TIMEOUT_SECONDS } from "@jackioh/server-config";
 
 import type { CardTier } from "../wire/generated/CardTier.ts";
 import type { CardTrait } from "../wire/generated/CardTrait.ts";
+import type { FacePicks } from "../profile/face.ts";
 import type { CosmeticRarity } from "../wire/generated/cosmetics.ts";
 import type { FleetTrackView } from "../wire/generated/FleetTrackView.ts";
+import type { ProfileFace } from "../wire/generated/ProfileFace.ts";
 import type { RolledKind } from "../wire/generated/RolledKind.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
 import type { VariantKind } from "../wire/generated/VariantKind.ts";
@@ -412,10 +414,17 @@ export type ProfileResponse = {
   winRate: number | null;
   /** R3733000: epoch ms the account was made; an older server omits it. */
   createdAt?: number;
+  /** R10039001: the profile picture and frame picked, each null until one is; an older server omits it. */
+  face?: FacePicks;
 };
 
 export function getProfile(token: string): Promise<ProfileResponse> {
   return apiRequest<ProfileResponse>("/api/profile", { token });
+}
+
+/** `PUT /api/profile/face` (`active`, R10039001): a key left out keeps its pick; 400 for an id of another kind or one not owned. */
+export async function putProfileFace(token: string, change: { picture?: string; frame?: string }): Promise<FacePicks> {
+  return (await apiRequest<{ face: FacePicks }>("/api/profile/face", { method: "PUT", token, body: change })).face;
 }
 
 export function getMe(token: string): Promise<MeResponse> {
@@ -1538,7 +1547,7 @@ export type LeaderboardResponse = {
   /** R2778000: the ladder the board shows. */
   ladder: Ladder;
   /** R7862005: a bot token's row is `automated`, its `username` the token's name beside its owner's. */
-  jlorious: { position: number; profileId: string; username: string; you: boolean; automated?: boolean; ownerUsername?: string }[];
+  jlorious: { position: number; profileId: string; username: string; you: boolean; automated?: boolean; ownerUsername?: string; face?: ProfileFace }[];
   tiers: {
     tier: GrapeTier;
     count: number;
@@ -1550,6 +1559,8 @@ export type LeaderboardResponse = {
       you: boolean;
       automated?: boolean;
       ownerUsername?: string;
+      /** R10039002: left out for the default picture and frame, here and in every answer that has one. */
+      face?: ProfileFace;
     }[];
   }[];
   raisins: number;
@@ -1578,7 +1589,7 @@ export type MatchRanksResponse = {
   ladder: Ladder;
   seats: Record<
     "p1" | "p2",
-    { profileId: string; username: string; rank: VisibleRank; streak: number; you: boolean; rankBefore?: VisibleRank; rankAfter?: VisibleRank }
+    { profileId: string; username: string; rank: VisibleRank; streak: number; you: boolean; rankBefore?: VisibleRank; rankAfter?: VisibleRank; face?: ProfileFace }
   >;
 };
 
@@ -1605,7 +1616,7 @@ export type OnlineReplayListing = {
   steps: number;
   portraits: { p1: PortraitId; p2: PortraitId };
   /** Both empty for a seat a deleted account left. */
-  opponent: { profileId: string; username: string };
+  opponent: { profileId: string; username: string; face?: ProfileFace };
   unavailable?: ReplayRefusal;
   /** R8984000: by the seat each account began in, which seats a bot token drove; absent when neither did. */
   automated?: unknown;

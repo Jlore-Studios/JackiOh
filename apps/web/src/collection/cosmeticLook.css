@@ -26,3 +26,11 @@
   overflow: hidden;
   border-radius: var(--radius-card);
 }
+
+/* R10039000: a profile picture or frame, a circle as wide as its place. */
+.cosmetic-look > .profile-face {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}

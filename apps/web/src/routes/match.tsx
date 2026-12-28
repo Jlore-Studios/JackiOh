@@ -56,7 +56,8 @@ import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { rankCaption, rankShortWords } from "../rank/rank.ts";
 import { MATCH_RANKS_READ_ATTEMPTS, MATCH_RANKS_RETRY_MS } from "../game/config.ts";
 import RankCrest from "../rank/RankCrest.tsx";
-import RankMoves, { rankMovesTestid } from "../rank/RankMoves.tsx";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
+import { ResultSeats, rankMovesTestid } from "../rank/RankMoves.tsx";
 import StreakFlame from "../rank/StreakFlame.tsx";
 import { ShareWithFriend } from "../together/ShareReplay.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
@@ -558,7 +559,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       }
       // R2388000: each seat's rank before → after this ranked game, once its record is written.
       resultUnderReason={
-        view.result === null || ranks === null ? null : <RankMoves seats={ranks.seats} waiting={awaitingMoves} />
+        view.result === null || ranks === null ? null : <ResultSeats seats={ranks.seats} waiting={awaitingMoves} />
       }
       resultActions={
         // A rematch, never for a series game (the server refuses those, `series_game`, and the
@@ -668,19 +669,19 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             <p className="match-ranks" data-testid={matchTestid.ranks}>
               <span className="match-ranks__full">
                 {ranks.ranked ? t("Ranked match") : t("Unranked match")} ·{" "}
-                <Username name={ranks.seats.p1.username} />
+                <ProfileFace face={ranks.seats.p1.face} size="list" still /><Username name={ranks.seats.p1.username} />
                 {ranks.seats.p1.you ? t(" (you)") : ""}{ranks.ranked ? <StreakFlame streak={ranks.seats.p1.streak} size="small" /> : null} <RankCrest rank={ranks.seats.p1.rank} size="small" />{" "}
                 {rankCaption(ranks.seats.p1.rank)} {t("vs")}{" "}
-                <Username name={ranks.seats.p2.username} />
+                <ProfileFace face={ranks.seats.p2.face} size="list" still /><Username name={ranks.seats.p2.username} />
                 {ranks.seats.p2.you ? t(" (you)") : ""}{ranks.ranked ? <StreakFlame streak={ranks.seats.p2.streak} size="small" /> : null} <RankCrest rank={ranks.seats.p2.rank} size="small" />{" "}
                 {rankCaption(ranks.seats.p2.rank)}
               </span>
               <span className="match-ranks__short">
                 <span className="match-ranks__label">{ranks.ranked ? t("Ranked") : t("Unranked")} · </span>
-                <Username name={ranks.seats.p1.username} />
+                <ProfileFace face={ranks.seats.p1.face} size="list" still /><Username name={ranks.seats.p1.username} />
                 {ranks.seats.p1.you ? t(" (you)") : ""}{ranks.ranked ? <StreakFlame streak={ranks.seats.p1.streak} size="small" /> : null} <RankCrest rank={ranks.seats.p1.rank} size="small" />{" "}
                 <span className="match-ranks__tier">{rankShortWords(ranks.seats.p1.rank)}</span> {t("vs")}{" "}
-                <Username name={ranks.seats.p2.username} />
+                <ProfileFace face={ranks.seats.p2.face} size="list" still /><Username name={ranks.seats.p2.username} />
                 {ranks.seats.p2.you ? t(" (you)") : ""}{ranks.ranked ? <StreakFlame streak={ranks.seats.p2.streak} size="small" /> : null} <RankCrest rank={ranks.seats.p2.rank} size="small" />{" "}
                 <span className="match-ranks__tier">{rankShortWords(ranks.seats.p2.rank)}</span>
               </span>

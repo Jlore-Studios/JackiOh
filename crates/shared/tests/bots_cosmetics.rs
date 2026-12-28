@@ -21,7 +21,9 @@ use jackioh_shared::cosmetics::{
     OwnedCosmetics, owns, registry,
 };
 use jackioh_shared::deck::{DeckSlots, FrozenDeck, FrozenTrio};
-use jackioh_shared::loadout::{AccountPicks, CARD_SLOT_KINDS, CardPicks, DECK_SLOT_KINDS, setting_key};
+use jackioh_shared::loadout::{
+    AccountPicks, CARD_SLOT_KINDS, CardPicks, DECK_SLOT_KINDS, FACE_SLOT_KINDS, setting_key,
+};
 
 /// Unit conversion, not configuration: a day in milliseconds.
 const DAY: i64 = 86_400_000;
@@ -1083,4 +1085,49 @@ fn r1834005_a_kind_the_fit_lists_nothing_of_takes_the_priors_split() {
         1.0 - BOT_COSMETIC_PRIOR_DEFAULT_SHARE,
         "a starter foil under the prior",
     );
+}
+
+#[test]
+fn r10039003_a_dressed_bot_with_no_face_draws_one_at_once_and_keeps_every_other_pick() {
+    let now = 40 * DAY;
+    let redraw_of = |bot: &BotFacts, at: i64| redraw("r10039003", bot, &[], registry(), &[], at);
+    let mut ours = bot("bot-face", 0, vec![dealt(&deck_of(1))]);
+    let drawn = redraw_of(&ours, now).expect("an undressed bot is due");
+    let face = |account: &AccountPicks| FACE_SLOT_KINDS.map(|kind| account.get(kind).map(str::to_string));
+    let first = face(&drawn.cosmetics.account);
+    for (kind, id) in FACE_SLOT_KINDS.into_iter().zip(&first) {
+        let id = id.as_deref().expect("a bot draws both");
+        assert!(owns(entry(registry(), kind, id), None, &drawn.cosmetics.wardrobe), "{id}");
+    }
+
+    // Dressed before #10039: no face on its row, everything else as drawn.
+    let mut before = drawn.cosmetics.clone();
+    for kind in FACE_SLOT_KINDS {
+        before.account.picks.remove(setting_key(kind));
+    }
+    ours.decks = drawn.decks.clone().expect("its decks took their slots");
+    ours.cosmetics = Some(before);
+    let again = redraw_of(&ours, now + 1).expect("a bot with no face is due at once");
+    assert_eq!(again.cosmetics, drawn.cosmetics, "the face alone, its age kept");
+    assert_eq!((again.decks, again.trio), (None, None));
+    ours.cosmetics = Some(again.cosmetics);
+    assert_eq!(redraw_of(&ours, now + 1), None, "and then nothing is due");
+
+    // Bots differ, and a starter is worn as well as the default.
+    let faces: BTreeSet<Vec<Option<String>>> = (0..40)
+        .map(|n| {
+            let other = bot("bot", 0, vec![dealt(&deck_of(1))]);
+            let draw = redraw(&format!("r10039003-{n}"), &other, &[], registry(), &[], now).expect("due");
+            face(&draw.cosmetics.account).to_vec()
+        })
+        .collect();
+    assert!(faces.len() > 3, "{faces:?}");
+
+    // Aging draws a face it no longer owns again.
+    let mut aged = ours.clone();
+    let held = aged.cosmetics.as_mut().expect("dressed");
+    held.account.picks.insert("profilePicture".to_string(), "picture-galaxy".to_string());
+    let later = redraw_of(&aged, now + BOT_COSMETIC_REDRAW_DAYS * DAY).expect("due by age");
+    assert_ne!(later.cosmetics.account.get(CosmeticKind::ProfilePicture), Some("picture-galaxy"));
+    assert!(later.cosmetics.account.get(CosmeticKind::ProfilePicture).is_some());
 }

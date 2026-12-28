@@ -1,7 +1,7 @@
 // R765: the one banner the menus show while the player has a game to go back to (GameBanner.tsx),
 // and the "Match found!" notice a pairing shows on any screen; R3729001: that notice names the opponent and their rank.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
@@ -16,6 +16,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { settle } from "../test/settle.ts";
 import { refusal, signIn, stubServer, type Reply } from "../test/stubServer.ts";
 import type { MeResponse } from "../net/api.ts";
+import { faceTestid } from "../profile/ProfileFace.tsx";
 import { GameBanner, LiveGameBanner, OpponentLine, QueueFound, gameBannerTestid } from "./GameBanner.tsx";
 
 vi.mock("../net/navigate.ts", async (importOriginal) => {
@@ -378,6 +379,20 @@ describe("R3729001 the reveal names the opponent and their rank", () => {
     serve({ status: 200, body: { ranked: true, ladder: "random", seats: { p1: you, p2: raisin } } });
     render(<OpponentLine matchId="m-2" />);
     expect(await screen.findByTestId(gameBannerTestid.queueFoundOpponent)).toHaveTextContent("You face Bo#2, Raisin.");
+  });
+
+  it("R10039002 the opponent's picture stands in the found notice, the default when the answer has none or holds nonsense", async () => {
+    const pictureOf = async (face: unknown): Promise<string | null> => {
+      serve({ status: 200, body: { ranked: true, ladder: "constructed", seats: { p1: you, p2: { ...them, face } } } });
+      render(<OpponentLine matchId="m-2" />);
+      const line = await screen.findByTestId(gameBannerTestid.queueFoundOpponent);
+      const picture = within(line).getByTestId(faceTestid).getAttribute("data-picture");
+      cleanup();
+      return picture;
+    };
+    expect(await pictureOf({ picture: "picture-void", frame: "frame-prism" })).toBe("picture-void");
+    expect(await pictureOf(undefined)).toBe("picture-standard");
+    expect(await pictureOf({ picture: 7 })).toBe("picture-standard");
   });
 
   it("R3729001 falls back to the plain line when the read fails, answers nonsense or has no session", async () => {

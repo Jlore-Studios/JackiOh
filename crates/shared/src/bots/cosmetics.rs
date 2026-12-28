@@ -29,7 +29,9 @@ use crate::cosmetics::{
     CardCosmetic, Cosmetic, CosmeticKind, FullArtPick, OwnedCosmetics, full_art_of, owns,
 };
 use crate::deck::{DeckSlots, FrozenDeck, FrozenTrio};
-use crate::loadout::{AccountPicks, CARD_SLOT_KINDS, CardPicks, DECK_SLOT_KINDS, setting_key};
+use crate::loadout::{
+    AccountPicks, CARD_SLOT_KINDS, CardPicks, DECK_SLOT_KINDS, FACE_SLOT_KINDS, setting_key,
+};
 
 /// R1834005: how many people own a cosmetic, on one card for a per-card one (`card_id`) or on the account
 /// (`None`), and when one was first granted it (epoch ms; `None` when no grant row shows it).
@@ -321,7 +323,24 @@ pub fn draw_account(
         let id = draw_slot(&mut rng, registry, fit, wardrobe, kind);
         account.picks.insert(setting_key(kind).to_string(), id);
     }
+    draw_face(seed, registry, fit, wardrobe, &mut account);
     account
+}
+
+/// R10039003: draws the profile picture and frame `account` has no pick of, on a stream of their own, so no
+/// other pick's draw moves.
+fn draw_face(
+    seed: &str,
+    registry: &[Cosmetic],
+    fit: &CosmeticFit,
+    wardrobe: &OwnedCosmetics,
+    account: &mut AccountPicks,
+) {
+    let mut rng = Rng::new(&format!("{seed}:cosmetics:face"), 0);
+    for kind in FACE_SLOT_KINDS {
+        let id = draw_slot(&mut rng, registry, fit, wardrobe, kind);
+        account.picks.entry(setting_key(kind).to_string()).or_insert(id);
+    }
 }
 
 pub fn draw_slots(
@@ -571,7 +590,8 @@ fn aged_slot(
 }
 
 /// R1834005: what a bot draws at a refresh at `now`, or `None` when nothing is due: everything if undrawn;
-/// slots and card picks if a deck has no slots; or an aging after `BOT_COSMETIC_REDRAW_DAYS`.
+/// slots and card picks if a deck has no slots; an aging after `BOT_COSMETIC_REDRAW_DAYS`; or, for a bot
+/// dressed before #10039, its profile picture and frame alone (R10039003).
 pub fn redraw<B: BotRecord>(
     seed: &str,
     bot: &B,
@@ -591,8 +611,22 @@ pub fn redraw<B: BotRecord>(
         });
     let held = bot.cosmetics();
     let ages = held.is_some_and(|held| now - held.drawn_at >= BOT_COSMETIC_REDRAW_DAYS * MS_PER_DAY);
-    if held.is_some() && !redealt && !ages {
-        return None;
+    let faceless = |held: &BotCosmetics| {
+        FACE_SLOT_KINDS
+            .iter()
+            .any(|kind| held.account.get(*kind).is_none())
+    };
+    if let Some(held) = held.filter(|_| !redealt && !ages) {
+        if !faceless(held) {
+            return None;
+        }
+        let mut cosmetics = held.clone();
+        draw_face(seed, registry, fit, &held.wardrobe, &mut cosmetics.account);
+        return Some(BotDraw {
+            cosmetics,
+            decks: None,
+            trio: None,
+        });
     }
 
     let wardrobe_seed = held
@@ -618,9 +652,18 @@ pub fn redraw<B: BotRecord>(
                 let id = aged_slot(&mut rng, registry, fit, &wardrobe, kind, held.account.get(kind));
                 account.picks.insert(setting_key(kind).to_string(), id);
             }
+            let mut rng = Rng::new(&format!("{seed}:cosmetics:face"), 0);
+            for kind in FACE_SLOT_KINDS {
+                let id = aged_slot(&mut rng, registry, fit, &wardrobe, kind, held.account.get(kind));
+                account.picks.insert(setting_key(kind).to_string(), id);
+            }
             account
         }
-        Some(held) => held.account.clone(),
+        Some(held) => {
+            let mut account = held.account.clone();
+            draw_face(seed, registry, fit, &wardrobe, &mut account);
+            account
+        }
     };
 
     let mut dressed = 0usize;

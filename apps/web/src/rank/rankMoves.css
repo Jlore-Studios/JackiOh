@@ -46,6 +46,11 @@
   white-space: nowrap;
 }
 
+/* R10039002: the player's picture before the name; a fixed box, so the waiting copy is as tall. */
+.rank-move__name > .profile-face {
+  margin-inline-end: var(--space-3);
+}
+
 .rank-move__who {
   min-width: 0;
 }

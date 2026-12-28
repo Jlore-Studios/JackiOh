@@ -17,16 +17,20 @@ import {
   getOwnRank,
   getProfile,
   getReplays,
+  putProfileFace,
   type MeResponse,
   type OnlineReplayListing,
   type OwnRankResponse,
 } from "../net/api.ts";
 import { getDailySettings } from "../net/daily.ts";
-import { navigate, paths } from "../net/navigate.ts";
+import { facePickerPath, navigate, paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY } from "../net/session.ts";
 import { expectLoadFailed } from "../test/failed.ts";
 import { COPIED_MS } from "../net/useCopied.ts";
 import { settle } from "../test/settle.ts";
+import { dialogTestid } from "../game/Dialog.tsx";
+import { facePickerTestid } from "../profile/FacePicker.tsx";
+import { faceTestid } from "../profile/ProfileFace.tsx";
 import AccountRoute, { accountTestid } from "./account.tsx";
 import {
   ACCOUNT_HISTORY_ROWS,
@@ -40,7 +44,7 @@ import { opponentName } from "./replayWords.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/api.ts")>();
-  return { ...actual, getProfile: vi.fn(), getOwnRank: vi.fn(), getReplays: vi.fn() };
+  return { ...actual, getProfile: vi.fn(), getOwnRank: vi.fn(), getReplays: vi.fn(), putProfileFace: vi.fn() };
 });
 
 vi.mock("../net/daily.ts", async (importOriginal) => {
@@ -450,6 +454,72 @@ describe("R3733000 the profile header", () => {
       "vanilla",
     );
     expect(within(header).queryByTestId(accountTestid.memberSince)).toBeNull();
+  });
+});
+
+describe("R10039001 the header's picture and frame", () => {
+  const PROFILE = {
+    id: "p1",
+    email: "player1@example.com",
+    status: "active",
+    record: { wins: 7, losses: 2, draws: 1 },
+    winRate: 0.7,
+  } as const;
+  const portrait = (): HTMLElement => screen.getByTestId(accountTestid.portrait);
+
+  it("R10039001 never picked, it keeps the last game's portrait unframed; a frame picked alone goes round that portrait", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...PROFILE, face: { picture: null, frame: null } });
+    openAt("overview");
+    await waitFor(() => {
+      expect(portrait().querySelector("[data-portrait-art]")).toHaveAttribute("data-portrait-art", "gary");
+    });
+    expect(within(portrait()).queryByTestId(faceTestid)).toBeNull();
+    cleanup();
+
+    vi.mocked(getProfile).mockResolvedValue({ ...PROFILE, face: { picture: null, frame: "frame-ink" } });
+    openAt("overview");
+    await screen.findByTestId(accountTestid.profile);
+    await waitFor(() => {
+      expect(within(portrait()).getByTestId(faceTestid)).toHaveAttribute("data-picture", "portrait-gary");
+    });
+    expect(within(portrait()).getByTestId(faceTestid)).toHaveAttribute("data-frame-worn", "frame-ink");
+  });
+
+  it("R10039001 pressing it opens the picker, and a pick shows on the header once the server keeps it", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...PROFILE, face: { picture: null, frame: null } });
+    vi.mocked(putProfileFace).mockResolvedValue({ picture: "picture-lotus", frame: null });
+    openAt("overview");
+    await screen.findByTestId(accountTestid.profile);
+    expect(screen.queryByTestId(facePickerTestid.dialog)).toBeNull();
+    fireEvent.click(portrait());
+    fireEvent.click(await screen.findByTestId(facePickerTestid.item("picture-lotus")));
+    await waitFor(() => {
+      expect(within(portrait()).getByTestId(faceTestid)).toHaveAttribute("data-picture", "picture-lotus");
+    });
+    expect(screen.getByTestId(facePickerTestid.item("picture-lotus"))).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("R10039001 the Collection's way in opens the picker with the screen, and closing it leaves /account", async () => {
+    window.history.replaceState(null, "", facePickerPath());
+    render(<AccountRoute token={TOKEN} me={ME} />);
+    const dialog = await screen.findByTestId(facePickerTestid.dialog);
+    fireEvent.click(within(dialog).getByTestId(dialogTestid.close));
+    expect(screen.queryByTestId(facePickerTestid.dialog)).toBeNull();
+    expect(window.location.pathname + window.location.search).toBe("/account");
+  });
+
+  it("R10039002 a past opponent's picture stands beside their name in the match history", async () => {
+    vi.mocked(getReplays).mockResolvedValue({
+      replays: [
+        game("m1", { opponent: { profileId: "p2", username: "Grape#12", face: { picture: "picture-void", frame: "frame-ink" } } }),
+        game("m0"),
+      ],
+      nextBefore: null,
+    });
+    openAt("history");
+    const picture = (row: HTMLElement): string | null => within(row).getByTestId(faceTestid).getAttribute("data-picture");
+    expect(picture(await screen.findByTestId(accountTestid.historyRow("m1")))).toBe("picture-void");
+    expect(picture(screen.getByTestId(accountTestid.historyRow("m0")))).toBe("picture-standard");
   });
 });
 

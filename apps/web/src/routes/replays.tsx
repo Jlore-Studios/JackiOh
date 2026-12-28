@@ -29,6 +29,7 @@ import { navigate, paths, useSearch, wantedReplay } from "../net/navigate.ts";
 import { createPracticeHost } from "../practice/host.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import type { PracticeReplayListing } from "../practice/protocol.ts";
+import { ProfileFace } from "../profile/ProfileFace.tsx";
 import ReplayPlayer from "../replay/ReplayPlayer.tsx";
 import { downloadFile, onlineGame, practiceGame, readReplayJsonFile, replayJsonFile, replayPortraitsOf, replayStepsOf } from "../replay/download.ts";
 import type { ReplayJsonGame } from "../replay/download.ts";
@@ -525,7 +526,8 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                     <li key={row.matchId} className="replays__row" data-testid={replaysTestid.online(row.matchId)}>
                       <span className="replays__what">
                         <strong>{t(RESULT_WORDS[row.result])}</strong>
-                        <AutomatedBadge automated={sides.own} owner={ownName} /> · {t("vs {opponent}", { opponent })}
+                        <AutomatedBadge automated={sides.own} owner={ownName} /> · <ProfileFace face={row.opponent.face} size="list" />{" "}
+                        {t("vs {opponent}", { opponent })}
                         <AutomatedBadge automated={sides.other} owner={row.opponent.username} />
                         {row.mode === null ? null : <> · {t(MODE_WORDS[row.mode])}</>}
                         {row.format === undefined ? null : (

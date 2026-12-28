@@ -12,6 +12,7 @@ import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { bodyless, expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
+import { faceTestid } from "../profile/ProfileFace.tsx";
 import LeaderboardRoute, { leaderboardTestid } from "./leaderboard.tsx";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
@@ -350,5 +351,21 @@ describe("R2125000 the ladder opens on its last answer", () => {
 
     expect(screen.getByTestId(leaderboardTestid.loading)).toBeInTheDocument();
     expect(screen.queryByTestId(leaderboardTestid.season)).toBeNull();
+  });
+});
+
+describe("R10039002 the players' pictures", () => {
+  it("R10039002 every player's row shows their picture before the name, and a bot token's row none", async () => {
+    const worn = { picture: "picture-void", frame: "frame-ink" };
+    const bot = { position: 3, profileId: "t-1", username: "Botty", you: false, automated: true, ownerUsername: "Max" };
+    const base = board();
+    const jlorious = base.jlorious.map((row, at) => (at === 0 ? { ...row, face: worn } : row));
+    vi.mocked(getLeaderboard).mockResolvedValue(board({ jlorious: [...jlorious, bot] }));
+    render(<LeaderboardRoute token={TOKEN} />);
+    const rows = within(await screen.findByTestId(leaderboardTestid.jlorious)).getAllByRole("listitem");
+    const picture = (row: HTMLElement): string | null => within(row).queryByTestId(faceTestid)?.getAttribute("data-picture") ?? null;
+    expect(rows.map(picture)).toEqual(["picture-void", "picture-standard", null]);
+    const tier = screen.getAllByTestId(leaderboardTestid.tier).find((section) => section.getAttribute("data-tier") === "golden");
+    expect(tier === undefined ? null : picture(tier)).toBe("picture-standard");
   });
 });

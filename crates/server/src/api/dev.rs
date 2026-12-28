@@ -39,8 +39,8 @@ use crate::app::{App, now_ms};
 use crate::config::{
     DEV_JLORE_PER_REQUEST_MAX, DEV_XP_PER_REQUEST_MAX, SET_TRACK_FIRST_LEVEL, SET_TRACK_LEVELS,
 };
-use crate::cosmetics::{Cosmetic, offered};
-use crate::db::store::{CollectionEntry, CollectionGrant, Profile, Tx};
+use crate::cosmetics::{Cosmetic, offered, owns_account_cosmetic};
+use crate::db::store::{CollectionEntry, CollectionGrant, FacePatch, Profile, Tx};
 use crate::economy::grants::{Writing, counters_of, write_grants};
 use crate::economy::proficiency::{top_level, top_level_plays};
 use crate::economy::store::{
@@ -543,7 +543,28 @@ async fn clear_cosmetics(tx: &mut Tx<'_>, profile_id: &str, at: i64) -> Result<u
         // The account's lock is held: nothing else cleared one of these since the read.
         return Err(ApiError::internal("a cosmetic read as owned is not owned"));
     }
+    unpick_unowned_face(tx, profile_id).await?;
     Ok(grants.len())
+}
+
+/// R10039001: a profile picture or frame the account no longer owns is unpicked; a starter stays.
+async fn unpick_unowned_face(tx: &mut Tx<'_>, profile_id: &str) -> Result<(), ApiError> {
+    let held = tx.profiles_get_many(&[profile_id.to_string()]).await?;
+    let gone = |pick: &Option<String>| {
+        pick.as_ref()
+            .is_some_and(|id| !owns_account_cosmetic(id, &[]))
+            .then_some(None)
+    };
+    for profile in &held {
+        let patch = FacePatch {
+            picture: gone(&profile.picture),
+            frame: gone(&profile.frame),
+        };
+        if patch != FacePatch::default() {
+            tx.profiles_set_face(profile_id, &patch).await?;
+        }
+    }
+    Ok(())
 }
 
 /// The wallet to 0.

@@ -7,6 +7,7 @@ import { sessionRequest, withSession } from "./gate.ts";
 import { cachedRead, keepRead, updateCachedRead } from "./readCache.ts";
 import { readSession } from "./session.ts";
 import type { BotBadge } from "../wire/generated/BotBadge.ts";
+import type { ProfileFace } from "../wire/generated/ProfileFace.ts";
 
 /** R1436 */
 export type PlayerRef = { profileId: string; username: string };
@@ -25,6 +26,8 @@ export type Friend = PlayerRef & {
   turn?: number;
   /** R3732001, R3730000 */
   lobbyCode?: string;
+  /** R10039002: left out for the default. */
+  face?: ProfileFace;
 };
 
 /** R3732000 */

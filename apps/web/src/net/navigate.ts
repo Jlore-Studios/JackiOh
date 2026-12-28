@@ -607,6 +607,15 @@ export function wantedReplay(search: string): string | null {
   return id === null || id.length === 0 ? null : id;
 }
 
+/** R10039001: the account screen with its picture and frame picker open. */
+export function facePickerPath(): string {
+  return `${paths.account}?pick=face`;
+}
+
+export function wantsFacePicker(search: string): boolean {
+  return queryValue(search, "pick") === "face";
+}
+
 /** R2118000: the workshop makes one, then drops this from the address. */
 export function newDeckPath(): string {
   return `${paths.decks}?new=deck`;

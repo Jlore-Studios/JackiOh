@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
+use jackioh_server::db::store::FacePatch;
 
 use crate::support::common::{
     api, api_expect, app_with_accounts, battlegrounds_game, battlegrounds_place, block, code_is, count,
@@ -291,6 +292,23 @@ mod b45_accept_decline_cancel_and_unfriend {
             assert_eq!(len(&held["outgoing"]), 0, "{held}");
         }
         assert_eq!(accept(&app, &bea, &request_id).await.0, 404);
+    }
+
+    #[tokio::test]
+    async fn r10039002_a_friend_carries_their_face_and_none_for_the_default() {
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
+        befriend(&app, &ada, &bea).await;
+        let face = async || friend_entry(&lists(&app, &ada).await, &bea.id).get("face").cloned();
+        assert_eq!(face().await, None, "never picked");
+
+        api_expect(200, &app, "PUT", "/api/profile/face", &bea.token, json!({ "picture": "picture-lotus" }))
+            .await;
+        assert_eq!(face().await, Some(json!({ "picture": "picture-lotus", "frame": "frame-plain" })));
+
+        // An id this build does not know draws as the default, and is no error.
+        let newer = FacePatch { picture: Some(Some("picture-newer".to_string())), frame: None };
+        q!(app, profiles_set_face(&bea.id, &newer));
+        assert_eq!(face().await, None);
     }
 
     #[tokio::test]

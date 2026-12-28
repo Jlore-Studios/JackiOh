@@ -4,6 +4,7 @@
 // R5125000: an Infinite Assault fight is kept with them, named by its level and enemy.
 
 import { readFileSync } from "node:fs";
+import { faceTestid } from "../profile/ProfileFace.tsx";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -263,6 +264,18 @@ describe("R768000 /replays", () => {
     fireEvent.click(within(first).getByRole("button", { name: "Watch" }));
     await waitFor(() => expect(screen.getByTestId(replayTestid.player)).toHaveAttribute("data-step", "0"));
     expect(getReplaySteps).toHaveBeenCalledWith(TOKEN, "m-1", 0, REPLAY_PAGE_STEPS);
+  });
+
+  it("R10039002 a past opponent's picture stands beside their name", async () => {
+    signIn();
+    const face = { picture: "picture-void", frame: "frame-ink" };
+    const met = listing({ matchId: "m-2", opponent: { profileId: "profile-p3", username: "other", face } });
+    vi.mocked(getReplays).mockResolvedValue({ replays: [listing(), met], nextBefore: null });
+    renderRoute(memorySaveStore());
+    const pictureIn = async (matchId: string): Promise<string | null> =>
+      within(await screen.findByTestId(replaysTestid.online(matchId))).getByTestId(faceTestid).getAttribute("data-picture");
+    expect(await pictureIn("m-1")).toBe("picture-standard");
+    expect(await pictureIn("m-2")).toBe("picture-void");
   });
 
   it("R6371000 a game dealt in a format wears its badge, a drawn Random format as the one drawn; All sets none", async () => {

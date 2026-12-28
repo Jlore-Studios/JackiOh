@@ -26,7 +26,7 @@ use jackioh_shared::economy::math::total_xp_for_level;
 
 use crate::support::common::{api, api_expect, record_store_calls};
 use crate::support::deps::{TestAppOptions, add_user, env_with, test_app_with};
-use crate::support::store::fake;
+use crate::support::store::{fake, q};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000001300";
 const OTHER: &str = "d0000000-0000-4000-8000-000000001301";
@@ -917,6 +917,23 @@ async fn r1300000_a_fill_and_a_clear_write_their_cosmetic_rows_in_order() {
     let answer = ok(&app, "/api/dev/clear/cosmetics", &dev, json!({})).await;
     assert_rows(&new_rows(&filled, &ledger(&app, DEV).await), &expected);
     assert_eq!(answer, json!({ "written": expected.len() }));
+}
+
+/// Issue #10039: the clear takes back what the account owned, so it unpicks a face that needs owning.
+#[tokio::test]
+async fn r10039001_clearing_cosmetics_unpicks_a_face_no_longer_owned_and_keeps_a_starter() {
+    let (app, dev, _other) = dev_app().await;
+    let face = async || {
+        let held = q!(app, profiles_get_by_id(DEV)).expect("the profile");
+        (held.picture, held.frame)
+    };
+    ok(&app, "/api/dev/fill", &dev, json!({})).await;
+    let worn = json!({ "picture": "picture-void", "frame": "frame-carved-wood" });
+    api_expect(200, &app, "PUT", "/api/profile/face", &dev, worn).await;
+    ok(&app, "/api/dev/clear/cosmetics", &dev, json!({})).await;
+    assert_eq!(face().await, (None, Some("frame-carved-wood".to_string())));
+    ok(&app, "/api/dev/clear/cosmetics", &dev, json!({})).await;
+    assert_eq!(face().await, (None, Some("frame-carved-wood".to_string())));
 }
 
 /// More economy and collection calls than one press of a fill or a clear makes, whatever the registry

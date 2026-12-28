@@ -38,6 +38,9 @@ pub const CARD_SLOT_KINDS: [CosmeticKind; 3] =
     [CosmeticKind::Foil, CosmeticKind::Finish, CosmeticKind::Border];
 /// R3335000: the kinds that dress the Starships a seat launches, picked on the account alone.
 pub const STARSHIP_SLOT_KINDS: [CosmeticKind; 4] = CosmeticKind::STARSHIP;
+/// R10039003: the kinds that dress the account beside its name, picked on its profile (R10039001) and never
+/// frozen with a match. A ladder bot's are drawn among its account picks.
+pub const FACE_SLOT_KINDS: [CosmeticKind; 2] = [CosmeticKind::ProfilePicture, CosmeticKind::ProfileFrame];
 
 /// The key a kind's pick has in the `cosmetics` settings group: its camel-case name. A version is picked as
 /// a card's `fullArt` and an augment in its `augments` (R2725000).
@@ -57,6 +60,8 @@ pub fn setting_key(kind: CosmeticKind) -> &'static str {
         CosmeticKind::StarshipLivery => "starshipLivery",
         CosmeticKind::StarshipTrail => "starshipTrail",
         CosmeticKind::StarshipPieceSkin => "starshipPieceSkin",
+        CosmeticKind::ProfilePicture => "profilePicture",
+        CosmeticKind::ProfileFrame => "profileFrame",
     }
 }
 
@@ -219,7 +224,9 @@ impl SeatLoadout {
             CosmeticKind::FullArt
             | CosmeticKind::Portrait
             | CosmeticKind::Version
-            | CosmeticKind::Augment => "",
+            | CosmeticKind::Augment
+            | CosmeticKind::ProfilePicture
+            | CosmeticKind::ProfileFrame => "",
         }
     }
 
@@ -238,7 +245,9 @@ impl SeatLoadout {
             CosmeticKind::FullArt
             | CosmeticKind::Portrait
             | CosmeticKind::Version
-            | CosmeticKind::Augment => {}
+            | CosmeticKind::Augment
+            | CosmeticKind::ProfilePicture
+            | CosmeticKind::ProfileFrame => {}
         }
     }
 }

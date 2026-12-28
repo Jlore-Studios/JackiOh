@@ -6,6 +6,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["POST", "/api/auth/signin"],
   ["POST", "/api/auth/username-signin"],
   ["GET", "/api/profile"],
+  ["PUT", "/api/profile/face"],
   ["DELETE", "/api/account"],
   ["GET", "/api/auth/me"],
   ["GET", "/api/auth/second-factor"],

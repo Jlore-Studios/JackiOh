@@ -96,6 +96,7 @@ import { INSPECT_FACE, INSPECT_FACE_BASE, INSPECT_FACE_RADIANT } from "./inspect
 import { MinionFace } from "./MinionFace.tsx";
 import { faceModel, type FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "./settings.ts";
+import { faceLoops } from "../profile/FaceArt.tsx";
 import { COSMETIC_OFFERS } from "../wire/generated/cosmeticOffers.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 
@@ -1326,7 +1327,7 @@ describe("R1833000 the 36 earned cosmetics' looks", () => {
   const PICKED = COSMETICS.filter(
     (cosmetic) =>
       !cosmetic.default &&
-      !(["fullArt", "portrait", "version", "augment", ...STARSHIP_SLOT_KINDS] as readonly string[]).includes(cosmetic.kind),
+      !(["fullArt", "portrait", "version", "augment", "profilePicture", "profileFrame", ...STARSHIP_SLOT_KINDS] as readonly string[]).includes(cosmetic.kind),
   );
 
   it("R1833000 R2755000 every non-default foil, finish, border, table, field and card back has a rule that styles it", () => {
@@ -1647,7 +1648,7 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
     // The chase mark is exactly Legendary and Mythic (R1333000), and every kind a player equips has
     // some, a card's full art among them since #2655 (R2655000), and its version and augments since #2725 (R2725000).
     expect(CHASES.map((cosmetic) => cosmetic.id)).toEqual(COSMETICS.filter((cosmetic) => cosmetic.chase).map((cosmetic) => cosmetic.id));
-    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment"]));
+    expect(new Set(CHASES.map((cosmetic) => cosmetic.kind))).toEqual(new Set([...CARD_SLOT_KINDS, ...DECK_SLOT_KINDS, "fullArt", "version", "augment", "profilePicture", "profileFrame"]));
     for (const { id } of COSMETICS) expect(isChaseCosmetic(id), id).toBe(CHASES.some((chase) => chase.id === id));
     expect(isChaseCosmetic("no-such-cosmetic")).toBe(false);
 
@@ -1701,6 +1702,13 @@ describe("R1953001 the chases move everywhere, and a card wears its own picks or
           // R2725000: the Signature signs itself wherever it is worn, by its class on the face. R3015000: retired, kept
           // with its owners; a signed level signs by the same class.
           expect(animates(cosmeticsCss, '.cf.cf-full-art--signed[data-full-art-motion="animated"] '), id).toBe(true);
+          break;
+        case "profilePicture":
+          // R10039000: a profile face moves its drawn parts, counted as they are drawn (profile/profileFace.test.tsx).
+          expect(faceLoops(id, "frame-plain"), id).toBeGreaterThan(0);
+          break;
+        case "profileFrame":
+          expect(faceLoops("picture-lotus", id), id).toBeGreaterThan(0);
           break;
         default:
           throw new Error(`${id} is a chase of a kind no player equips`);
