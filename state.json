@@ -2987,6 +2987,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T18:57:42Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `scripts/super-limits.toml:28`: The new comment and the 7-to-8 shard raise treat fuzz (5/7) of run 52122976088 as a probable timeout that named no seed, but the "
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 0
     },
