@@ -43493,6 +43493,8 @@
       }
     },
     "9917": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T12:23:00Z",
@@ -43506,8 +43508,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon start builder virtualizes its card pool\"} -->\n- The dungeon start screen's card pool is now virtual, so it mounts only the rows near the view instead of every unlocked card at once.\n- What changed and why:\n- - [DeckBuilder.tsx](/home/runner/work/_temp/work/item-9905/apps/web/src/dungeon/start/DeckBuilder.tsx:128) passes `virtual` to its `CardBrowser`, with a comment citing #2334/#7190. `CardBrowser` already forwards the flag to both `PoolGrid` halves and `PoolGrid` already switches on it, so this is a \u2026\n- - New [DeckBuilder.virtual.test.tsx](/home/runner/work/_temp/work/item-9905/apps/web/src/dungeon/start/DeckBuilder.virtual.test.tsx) follows the `PoolGrid.virtual.test.tsx` + #7190 browse pattern (mocked `readShape`/`readBand`, 120-id pool): mounted ids equal `poolWindow`'s windowed rows while the \u2026\n- How I tested it (all commands run, all output seen):\n- - `pnpm --dir apps/web test src/dungeon/start/DeckBuilder.virtual.test.tsx` \u2014 5 passed (first run also built the WASM engine, ~6 min).\n- - `pnpm --dir apps/web test src/dungeon/start/DeckBuilder.test.tsx src/dungeon/start/StartScreen.test.tsx src/game/deckbuilder/PoolGrid.virtual.test.tsx` \u2014 44 passed.\n- - `pnpm --dir apps/web test src/game/deckbuilder/browse.test.tsx` \u2014 94 passed.\n- - `cargo fmt --check` and eslint on both touched files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 passes, but only with `NODE_OPTIONS=--max-old-space-size=6144`; the default heap core-dumps Node in this environment, which looks environmental since the retry passed with no errors.\n- - `cargo jackioh spec check` (4569 rulings, 10191 proofs: ok) and `cargo jackioh comments check` \u2014 pass.\n- Decisions the issue left open: no spec edit and no ruling, since starting-deck contents and refusals are untouched and this is rendering-only (CLAUDE.md rule 7, same call the plan made); rejected skeletons or staged-mount tweaks because `WindowedPool` already paints the first screenful first via `P\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9905 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9905/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9905,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T12:58:46Z",
         "from_run": "52294130765",
         "gates": [
           {
@@ -43626,7 +43631,14 @@
         "source": "build",
         "until": "2026-12-28T13:27:37Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-28T12:57:37Z",
+      "run_id": "pending:ce66f248-1798462698",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T12:58:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43640,9 +43652,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:53:42Z",
+    "at": "2026-12-28T12:58:46Z",
     "url": "",
-    "what": "review #9916 on claude-3"
+    "what": "review #9917 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-28T12:48:28Z",
