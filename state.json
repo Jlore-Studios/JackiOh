@@ -70001,12 +70001,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9927": {
-        "at": "2026-12-28T14:12:02Z",
-        "why": "Hard base neverPlayed on 13 playable turns while Easy base (+2.0) and both Radiants (+37.7/+21.1) clear with plays (sweep-2026-12-28.md:1495-1498; shadow_ban.rs:146-148), so the scoped refill-pricing fix is sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
@@ -70069,7 +70064,8 @@
       "2026-12-28T12:20:57Z",
       "2026-12-28T12:20:57Z",
       "2026-12-28T13:09:22Z",
-      "2026-12-28T13:55:10Z"
+      "2026-12-28T13:55:10Z",
+      "2026-12-28T14:12:05Z"
     ],
     "decided": [
       {
