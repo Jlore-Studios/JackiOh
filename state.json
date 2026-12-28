@@ -43598,6 +43598,13 @@
     },
     "9934": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-28T14:39:26Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "alert 1249 looks like a false positive: dismiss it in Security -> Code scanning, then close this issue."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-28T14:39:15Z",
@@ -43606,21 +43613,17 @@
         "tier": "strong",
         "why": "no line of the rule holds: nothing in the repository changes, and alert 1249 looks like a false positive for a person to dismiss in Security -> Code scanning"
       },
-      "kind": "build",
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-28T14:28:53Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-28T14:39:17Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_tier": "strong",
       "provider": "claude-6",
+      "question": "alert 1249 looks like a false positive: dismiss it in Security -> Code scanning, then close this issue.",
       "run_id": "52315446828",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T14:28:53Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "9935": {
