@@ -11,6 +11,7 @@ import { isHapticsSettingsUnsaved, retryHapticsSettingsPersist, subscribeHaptics
 import {
   isLocaleUnsaved,
   LOCALES,
+  SHOWN_LOCALES,
   parseLocale,
   retryLocalePersist,
   setLocale,
@@ -394,7 +395,7 @@ export function VibrationSwitch(): ReactElement {
   );
 }
 
-const LANGUAGE_OPTIONS = Object.entries(LOCALES).map(([value, spec]) => ({ value, label: spec.name }));
+const LANGUAGE_OPTIONS = SHOWN_LOCALES.map((value) => ({ value, label: LOCALES[value].name }));
 
 /** R711000: the language every screen and card reads in, on this device; the one control left once the device has settled (R1916000). */
 export function LanguageSelect(): ReactElement {

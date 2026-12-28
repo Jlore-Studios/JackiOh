@@ -22,6 +22,7 @@ fn discover(ctx: &EffectContext<'_>, radiant: bool, picks: &[String]) -> Effect 
         "step": PICKED,
         "query": { "tags": ["Human"], "type": "Unit", "costRange": { "max": param(ctx, "humanCost") } },
         "prompt": if radiant { "Discover a Radiant Human Unit" } else { "Discover a Human Unit" },
+        "radiant": radiant,
         "data": { PICKS_KEY: picks },
     })))
 }

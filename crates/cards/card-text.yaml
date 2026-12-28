@@ -4695,8 +4695,8 @@ meditative-097-7: # The Great Wall
     death: The wall has fallen.
   zh:
     name: 长城
-    base: "献祭3，不可变，无法攻击\n战吼：锁定你这一侧的每个单位区。"
-    radiant: "献祭3，不可变，无法攻击，护甲2\n战吼：锁定你这一侧的每个单位区。"
+    base: "献祭3，不可变，无法攻击\n占据3个单位区。"
+    radiant: "献祭3，不可变，无法攻击，护甲2\n占据3个单位区。"
 meditative-097-8: # Prison
   flavour: Three square meals and all the time in the world.
   voice:
@@ -12981,8 +12981,8 @@ stinkyscapeplusplus-010: # Wax Rager
       Summon a Wax Rager: 召唤一个狂怒蜡人
       Summon a Radiant Wax Rager: 召唤一个光辉狂怒蜡人
     name: 狂怒蜡人
-    base: 亡语：召唤一个狂怒蜡人。
-    radiant: 亡语：召唤一个光辉狂怒蜡人。
+    base: 亡语：召唤一个狂怒蜡人，除非此牌在本回合由狂怒蜡人的亡语召唤。
+    radiant: 亡语：召唤一个光辉狂怒蜡人，除非此牌在本回合由狂怒蜡人的亡语召唤。
 stinkyscapeplusplus-011: # Snomflake
   flavour: Unique, delicate, and somehow heavier than a cargo crate.
   voice:

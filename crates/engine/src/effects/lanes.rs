@@ -332,8 +332,7 @@ pub fn move_zones_for(state: &GameState, card: &CardInstance) -> Vec<crate::wire
     };
     let on_top = crate::zones::card_at(state, from).is_some_and(|top| top.id == card.id);
     if !on_top
-        || crate::giga::is_giga(card)
-        || crate::giga::is_wide(card)
+        || crate::giga::size_of(card) != crate::giga::Size::One
         || crate::zones::is_carried(state, card)
         || crate::slumber::is_slumbering(card)
     {
@@ -748,14 +747,7 @@ pub fn bulwark_zones(state: &GameState, bulwark: &Bulwark) -> Vec<ZoneSlot> {
 /// table shows them, so a Unit in its unit row reaches the enemy's unit row. A GIGA's or a wide Unit's own
 /// zones count as one body, and a slash (R3554003) stops the square at the anchor's half.
 fn square_around(state: &GameState, anchor: &CardInstance, at: ZoneSlot) -> Vec<ZoneSlot> {
-    let own = if crate::giga::is_giga(anchor) {
-        crate::giga::spanned_slots(at)
-    } else if crate::giga::is_wide(anchor) {
-        crate::giga::wide_slots(at)
-    } else {
-        None
-    }
-    .unwrap_or_else(|| vec![at]);
+    let own = crate::giga::size_of(anchor).slots(at).unwrap_or_else(|| vec![at]);
     let foe = opponent_of(at.player);
     let table = [
         (at.player, Row::Backrow),

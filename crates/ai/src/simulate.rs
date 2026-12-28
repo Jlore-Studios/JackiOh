@@ -11,8 +11,8 @@ use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, AuraTable, CardInstance, GameEvent,
     GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase,
-    PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot,
-    active_units_of, attack_target_of, card_at, enters_giga, find_instance, home_of, identity_of, is_open,
+    PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, Size, TurnLog, ZoneSlot,
+    active_units_of, attack_target_of, card_at, entry_size, find_instance, home_of, identity_of, is_open,
     is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost,
     reduce_searching, row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook,
     units_on_field_of, zone_cards,
@@ -1898,12 +1898,12 @@ fn tail_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
     held.push('H');
     sign_cards(&mut held, hand);
     parts.push(held);
-    // R5344001: holding a card that enters GIGA (four zones, two lanes wide, R3546000), the seat's zones
-    // decide where it fits.
+    // R5344001, R9762001: holding a card that enters GIGA or wide (R3546000, R5865215), the seat's zones decide
+    // where it fits.
     if state.players[seat]
         .hand
         .iter()
-        .any(|card| enters_giga(state, card))
+        .any(|card| entry_size(state, card, Row::Units) != Size::One)
     {
         parts.push(format!("g{}", side_zones(state, seat)));
     }

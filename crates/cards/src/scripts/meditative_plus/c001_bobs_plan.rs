@@ -123,7 +123,8 @@ fn with_companion(table: Plans, picked: &str, radiant: bool) -> Vec<Effect> {
             "step": PLAN,
             "query": { "defId": plans, "withTokens": true },
             "count": plans.len(),
-            "prompt": "Discover a plan",
+            "prompt": if radiant { "Discover a Radiant plan" } else { "Discover a plan" },
+            "radiant": radiant,
         })))),
     }
     out
@@ -136,12 +137,13 @@ fn bobs_plan(radiant: bool) -> Script {
             quickdraw: Some(true),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(|_| {
+        cry: Some(hook(move |_| {
             vec![discover_from_catalog(json_as(json!({
                 "step": WINCON,
                 "query": { "tags": ["Wincon"] },
                 "count": DISCOVER_OPTIONS,
-                "prompt": "Discover a Wincon",
+                "prompt": if radiant { "Discover a Radiant Wincon" } else { "Discover a Wincon" },
+                "radiant": radiant,
             })))]
         })),
         resume: IndexMap::from([

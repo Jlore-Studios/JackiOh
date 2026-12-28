@@ -4,7 +4,7 @@
 
 import type { ReactElement } from "react";
 
-import { formatMonthName, t, useLocale } from "../i18n/i18n.ts";
+import { formatMonthName, t, together, useLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { birthMonths, birthYears, utcToday } from "./consent.ts";
@@ -117,9 +117,8 @@ export function TermsAgree({
   const boxId = `${idPrefix}-agree`;
   const errorId = `${idPrefix}-agree-error`;
   // Split around the links, so English keeps the text nodes it always had.
-  const [before = "", between = "", after = ""] = t("I agree to the {terms} and the {privacy}.").split(
-    /\{terms\}|\{privacy\}/,
-  );
+  const [sentence = "", terms = "", privacy = ""] = together("I agree to the {terms} and the {privacy}.", "Terms of service", "Privacy policy");
+  const [before = "", between = "", after = ""] = sentence.split(/\{terms\}|\{privacy\}/);
   return (
     <div className="consent-agree" data-testid={testId}>
       <div className="consent-agree__row">
@@ -138,11 +137,11 @@ export function TermsAgree({
         <label htmlFor={boxId}>
           {before}
           <a className="consent-link" href={paths.terms} target="_blank" rel="noopener noreferrer">
-            {t("Terms of service")}
+            {terms}
           </a>
           {between}
           <a className="consent-link" href={paths.privacy} target="_blank" rel="noopener noreferrer">
-            {t("Privacy policy")}
+            {privacy}
           </a>
           {after}
         </label>

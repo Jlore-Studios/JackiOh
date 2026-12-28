@@ -27,6 +27,8 @@ crates/cards
 ├── flavour.json        flavour lines and artist credits (R660), generated from card-text.yaml
 ├── chinese.json        Simplified Chinese names and faces (R1303), generated from card-text.yaml
 ├── chinese-terms.json  the frame's Chinese words: types, tags, rarities, keywords, labels (R1303)
+├── languages/          every other language's card words (R9596000): `<tag>.yaml`, edited by hand, and
+│                       `<tag>.json`, generated from it; absent until the first one is written
 ├── top_win_rates.json  the ten cards xxFreshJack casts from, a table a major (R9533000), written by
 │                       `cargo jackioh winrates --top`
 ├── patches/            the catalog's history (R388, R646, R5268000):
@@ -511,3 +513,7 @@ and carries `previews` exactly where the script declares `preview`. `chinese-ter
 frame's words: types, tags, rarities, keywords, labels, Radiant, Created and the glossary.
 `tests/cross/chinese.rs` proves both files. Every card added later adds its Chinese entry in the
 same change ([`docs/ADDING_CARDS.md`](../../docs/ADDING_CARDS.md)).
+
+Every other language's card words are `languages/<tag>.yaml` (R9596000), which may be short; the same
+export checks each and writes its `<tag>.json` for the client to download. `apps/web/README.md`
+(Internationalisation) has the steps.

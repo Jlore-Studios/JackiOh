@@ -1429,88 +1429,80 @@ button.modifier-badge[data-open="true"] {
   border-radius: var(--radius-round);
 }
 
-/* R3546004: a GIGA permanent draws across its four zones — its anchor's card spans two lanes in
-   both rows, while the three covered zones read empty. The anchor's lane paints above the next,
-   which the span reaches into; the span grows toward its side's other row (down for your units
-   and the enemy backrow, up for the other two). */
-.lane:has(> .zone[data-giga="anchor"]) {
+/* R3546004, R8389009, R9762003: a card of more than one zone draws across all it fills, `--across`
+   lanes by `--down` rows from its anchor: a GIGA two by two, a wide Unit three unit zones, and a wide
+   GIGA its whole side. The covered zones read empty. The anchor's lane paints above the next, which
+   the span reaches into; the span grows toward its side's other row (down for your units and the
+   enemy backrow, up for the other two). `[data-row]` lifts the span over the desktop rows' own card
+   widths above. */
+.lane:has(> .zone:is([data-giga="anchor"], [data-wide="anchor"])) {
   z-index: var(--z-raised);
 }
 
-.zone[data-side="you"][data-row="units"][data-giga="anchor"] > .card,
-.zone[data-side="opponent"][data-row="backrow"][data-giga="anchor"] > .card {
+.zone[data-giga="anchor"] {
+  --across: 2;
+  --down: 2;
+}
+
+.zone[data-wide="anchor"] {
+  --across: 3;
+  --down: 1;
+}
+
+.zone[data-giga="anchor"][data-wide="anchor"] {
+  --across: 5;
+  --down: 2;
+}
+
+.zone[data-row]:is([data-giga="anchor"], [data-wide="anchor"]) > .card {
   position: absolute;
   left: 0;
   top: 0;
   bottom: auto;
-  width: calc(200% + var(--gap));
-  height: calc(200% + var(--gap));
+  width: calc(var(--across) * 100% + (var(--across) - 1) * var(--gap));
+  height: calc(var(--down) * 100% + (var(--down) - 1) * var(--gap));
   max-width: none;
   aspect-ratio: auto;
 }
 
-.zone[data-side="opponent"][data-row="units"][data-giga="anchor"] > .card,
-.zone[data-side="you"][data-row="backrow"][data-giga="anchor"] > .card {
-  position: absolute;
-  left: 0;
-  bottom: 0;
+.zone:is([data-side="opponent"][data-row="units"], [data-side="you"][data-row="backrow"]):is([data-giga="anchor"], [data-wide="anchor"]) > .card {
   top: auto;
-  width: calc(200% + var(--gap));
-  height: calc(200% + var(--gap));
-  max-width: none;
-  aspect-ratio: auto;
+  bottom: 0;
 }
 
-.zone[data-giga="covered"] {
+.zone:is([data-giga="covered"], [data-wide="covered"]) {
   border-color: transparent;
   background: transparent;
 }
 
-/* R8389009: a wide Unit's anchor spans its three zones, its lane painted over the next. */
-.lane:has(> .zone[data-wide="anchor"]) {
-  z-index: var(--z-raised);
-}
-
-.zone[data-wide="anchor"] > .card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(300% + 2 * var(--gap));
-  height: 100%;
-  max-width: none;
-  aspect-ratio: auto;
-}
-
-.zone[data-wide="covered"] {
-  border-color: transparent;
-  background: transparent;
-}
-
-/* R5053000: a GIGA unit in Defense Position lies on its side across the same four zones. The quarter
+/* R5053000, R9762003: such a Unit in Defense Position lies on its side across the same zones. The quarter
    turn (Card.tsx) spins a card about its own centre, so the card's box is the footprint with its sides
-   swapped (two rows and the gap wide, two lanes and the gap tall) and centred on the footprint's
-   centre, and `--def-scale` is 1: turned, it fills the four zones exactly, as large as an ATK GIGA,
-   where turning the footprint itself stood it on end across both heroes. Only percentages along
-   the same axis exist, so the anchor zone answers its size to the card (`cqw`/`cqh`) while the
-   card is on its side or turning. */
-.zone[data-giga="anchor"]:has(> .card:is([data-position="DEF"], [data-animating="positionSwitched"])) {
+   swapped (its rows wide, its lanes tall) and centered on the footprint's center, and `--def-scale` is
+   1: turned, it fills its zones exactly, as large as in ATK, where turning the footprint itself stood
+   it on end across both heroes. Only percentages along the same axis exist, so the anchor zone answers
+   its size to the card (`cqw`/`cqh`) while the card is on its side or turning. */
+.zone:is([data-giga="anchor"], [data-wide="anchor"]):has(> .card:is([data-position="DEF"], [data-animating="positionSwitched"])) {
   container-type: size;
 }
 
-.zone[data-side="you"][data-row="units"][data-giga="anchor"] > .card[data-position="DEF"],
-.zone[data-side="opponent"][data-row="units"][data-giga="anchor"] > .card[data-position="DEF"] {
+.zone:is([data-giga="anchor"], [data-wide="anchor"]) > .card:is([data-position="DEF"], [data-animating="positionSwitched"]) {
+  --foot-w: calc(var(--across) * 100cqw + (var(--across) - 1) * var(--gap));
+  --foot-h: calc(var(--down) * 100cqh + (var(--down) - 1) * var(--gap));
+}
+
+.zone[data-row="units"]:is([data-giga="anchor"], [data-wide="anchor"]) > .card[data-position="DEF"] {
   --def-scale: 1;
-  left: calc(100cqw - 100cqh);
-  width: calc(200cqh + var(--gap));
-  height: calc(200cqw + var(--gap));
+  left: calc((var(--foot-w) - var(--foot-h)) / 2);
+  width: var(--foot-h);
+  height: var(--foot-w);
 }
 
-.zone[data-side="you"][data-row="units"][data-giga="anchor"] > .card[data-position="DEF"] {
-  top: calc(100cqh - 100cqw);
+.zone[data-side="you"][data-row="units"]:is([data-giga="anchor"], [data-wide="anchor"]) > .card[data-position="DEF"] {
+  top: calc((var(--foot-h) - var(--foot-w)) / 2);
 }
 
-.zone[data-side="opponent"][data-row="units"][data-giga="anchor"] > .card[data-position="DEF"] {
-  bottom: calc(100cqh - 100cqw);
+.zone[data-side="opponent"][data-row="units"]:is([data-giga="anchor"], [data-wide="anchor"]) > .card[data-position="DEF"] {
+  bottom: calc((var(--foot-h) - var(--foot-w)) / 2);
 }
 
 /* R3554000: the Black Hole lane is a dark well that breathes, with its swallowed count; still under

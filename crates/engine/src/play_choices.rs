@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::config::{LEAST_X_CAN_BE_ZERO, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X, X_CEILING};
+use crate::giga::Size;
 use crate::graveyard_play::PlayPayment;
 use crate::rng::Rng;
 use crate::script::TargetCheckArgs;
@@ -593,13 +594,15 @@ fn legal_zones_unbound(
     if !needs_zone(state, card) {
         return Vec::new();
     }
-    // R3546000: a GIGA gets only left lanes where it fits both rows; no Stack, carrier or Flexible zone.
-    if crate::giga::enters_giga(state, card) {
-        let row = row_for_card(state, card);
+    let row = row_for_card(state, card);
+    // R3546000, R5865215, R9762000: a GIGA or a wide Unit gets only anchors with every zone it fills open; no
+    // Stack, carrier or Flexible zone.
+    let size = crate::giga::entry_size(state, card, row);
+    if size != Size::One {
         return crate::zones::slots_of(player, row)
             .into_iter()
             .filter(|slot| {
-                crate::giga::fits(*slot, |s| {
+                size.fits(*slot, |s| {
                     crate::zones::is_open(state, s) || freed_by_tribute(state, &s, tributes)
                 })
             })
@@ -610,23 +613,6 @@ fn legal_zones_unbound(
             })
             .collect();
     }
-    // R5865215: a wide Unit gets only anchors with three open unit zones.
-    if crate::giga::enters_wide(state, card) {
-        return crate::zones::slots_of(player, Row::Units)
-            .into_iter()
-            .filter(|slot| {
-                crate::giga::wide_fits(*slot, |s| {
-                    crate::zones::is_open(state, s) || freed_by_tribute(state, &s, tributes)
-                })
-            })
-            .map(|slot| ZoneChoice {
-                row: slot.row,
-                lane: slot.lane,
-                player: None,
-            })
-            .collect();
-    }
-    let row = row_for_card(state, card);
     let stack = plays_on_stack(state, card);
     let mut slots: Vec<ZoneSlot> = crate::zones::slots_of(player, row)
         .into_iter()
@@ -679,10 +665,12 @@ pub fn plays_on_either_side(state: &GameState, card: &CardInstance) -> bool {
 }
 
 /// R5238002: the other side's zones an either-side card may name, lane order, `player` that side: open ones
-/// of its row, Stack-taking ones for a Stack card, none for a GIGA. `refuse_other_side` and play_steps'
+/// of its row, Stack-taking ones for a Stack card, none for a GIGA or a wide Unit. `refuse_other_side` and play_steps'
 /// landing read it.
 pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<ZoneChoice> {
-    if !plays_on_either_side(state, card) || !needs_zone(state, card) || crate::giga::enters_giga(state, card)
+    if !plays_on_either_side(state, card)
+        || !needs_zone(state, card)
+        || crate::giga::entry_size(state, card, row_for_card(state, card)) != Size::One
     {
         return Vec::new();
     }
@@ -803,27 +791,14 @@ pub fn default_zone_for(
                 lane: zone.lane,
             });
     }
-    // R3546000: a GIGA's leftmost fit, R391's Tribute-emptied zones counting.
-    if crate::giga::enters_giga(state, card) {
-        return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot)).or_else(
-            || {
-                crate::giga::first_anchor(player, row, |slot| {
-                    crate::zones::is_open(state, slot) || freed_by_tribute(state, &slot, tributes)
-                })
-            },
-        );
-    }
-    if crate::giga::enters_wide(state, card) {
-        return crate::giga::first_wide_anchor(player, |slot| {
+    // R3546000: the leftmost fit at its size, else with R391's Tribute-emptied zones counting.
+    let size = crate::giga::entry_size(state, card, row);
+    let own = crate::giga::open_anchor(state, player, card, row).or_else(|| {
+        size.first_anchor(player, row, |slot| {
             crate::zones::is_open(state, slot) || freed_by_tribute(state, &slot, tributes)
-        });
-    }
-    let own = crate::zones::first_free_zone(state, player, row).or_else(|| {
-        crate::zones::slots_of(player, row)
-            .into_iter()
-            .find(|slot| freed_by_tribute(state, slot, tributes))
+        })
     });
-    if own.is_some() {
+    if own.is_some() || size != Size::One {
         return own;
     }
     if !flies(state, card) {
@@ -2888,13 +2863,12 @@ fn refuse_zone(
         let row = row_for_card(state, card);
         // §3.2: a permanent needs an open or Tribute-emptied zone in its row (R391).
         if default_zone_for(state, player, card, tributes).is_none() {
-            // R3546000: a GIGA needs two adjacent lanes free in both rows.
-            if crate::giga::enters_giga(state, card) {
-                return refuse(format!(
-                    "{name} is GIGA: it needs two lanes side by side free in both rows"
-                ));
-            }
-            return refuse(format!("no free {row} zone"));
+            // R3546000, R9762000: a GIGA needs every zone it fills free.
+            return refuse(match crate::giga::entry_size(state, card, row) {
+                Size::Giga => format!("{name} is GIGA: it needs two lanes side by side free in both rows"),
+                Size::Side => format!("{name} is GIGA: it needs every zone on its side free"),
+                Size::Wide | Size::One => format!("no free {row} zone"),
+            });
         }
         return Ok(());
     };
@@ -2911,26 +2885,31 @@ fn refuse_zone(
             listed.join(" or ")
         ));
     }
-    // R3546000: only a left lane where it fits, as listed.
-    if crate::giga::enters_giga(state, card) {
-        if legal_zones_for(state, player, card, tributes).contains(zone) {
-            return Ok(());
-        }
-        return refuse(format!(
-            "{name} is GIGA: it needs that lane and the next free in both rows"
-        ));
+    let row = row_for_card(state, card);
+    // R3546000, R5865944, R9762000: a GIGA or a wide Unit only where it fits, as listed.
+    let size = crate::giga::entry_size(state, card, row);
+    if size != Size::One && legal_zones_for(state, player, card, tributes).contains(zone) {
+        return Ok(());
     }
-    // R5865944: a wide Unit, likewise.
-    if crate::giga::enters_wide(state, card) {
-        if legal_zones_for(state, player, card, tributes).contains(zone) {
-            return Ok(());
+    match size {
+        Size::Giga => {
+            return refuse(format!(
+                "{name} is GIGA: it needs that lane and the next free in both rows"
+            ));
         }
-        return refuse(format!(
-            "{name} takes up 3 unit zones: it needs that lane and the next two open"
-        ));
+        Size::Wide => {
+            return refuse(format!(
+                "{name} takes up 3 unit zones: it needs that lane and the next two open"
+            ));
+        }
+        Size::Side => {
+            return refuse(format!(
+                "{name} is GIGA: it goes in lane 1 and needs every zone on its side free"
+            ));
+        }
+        Size::One => {}
     }
 
-    let row = row_for_card(state, card);
     // R446: a Unit may name a backrow zone whose card carries one (Classic+ #33, R653).
     if row == Row::Units && zone.row == Row::Backrow {
         if zone.lane < 1 || zone.lane > crate::zones::row_size(zone.row) {

@@ -4605,7 +4605,7 @@ fn fn_item_name(code: &str) -> Option<String> {
 /// reading a single open zone instead of the GIGA fit, as `path:line`. A call naming
 /// `Row::Backrow` is no unit gate; a `row` variable counts when its function reads
 /// `row_for_card` or `Row::Units` beside it. A gate is fit-aware when its function is a
-/// `FIT_HELPERS` entry, the `UNIT_ROOM_EXCEPTION`, or checks `enters_giga` and takes the fit
+/// `FIT_HELPERS` entry, the `UNIT_ROOM_EXCEPTION`, or reads the `entry_size` and takes the fit
 /// (`first_anchor`) before falling to the single-zone read. `//` comments never count, `use`
 /// lines never count, and a call split across lines counts once, at its opening line.
 fn bare_unit_room_gates(path: &str, text: &str) -> Vec<String> {
@@ -4701,7 +4701,7 @@ fn bare_unit_room_gates(path: &str, text: &str) -> Vec<String> {
                     let before = &code[first..index];
                     before
                         .iter()
-                        .rposition(|line| line.contains("enters_giga"))
+                        .rposition(|line| line.contains("entry_size"))
                         .is_some_and(|check| before[check..].iter().any(|line| line.contains("first_anchor")))
                 });
                 if !guarded {
@@ -4805,10 +4805,10 @@ fn giga_fit_the_scan_names_each_bare_gate() {
         bare_unit_room_gates("crates/engine/src/discard_cast.rs", bare),
         ["crates/engine/src/discard_cast.rs:3"]
     );
-    let guarded = "fn default_zone_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {\n    let row = row_for_card(state, card);\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot));\n    }\n    crate::zones::first_free_zone(state, player, row)\n}\n";
+    let guarded = "fn default_zone_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {\n    let row = row_for_card(state, card);\n    let size = crate::giga::entry_size(state, card, row);\n    if size != Size::One {\n        return size.first_anchor(player, row, |slot| crate::zones::is_open(state, slot));\n    }\n    crate::zones::first_free_zone(state, player, row)\n}\n";
     assert!(
         bare_unit_room_gates("crates/engine/src/play_choices.rs", guarded).is_empty(),
-        "an enters_giga else-branch with the fit is no bare gate"
+        "an entry_size else-branch with the fit is no bare gate"
     );
     let scorer = "fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> bool {\n    if crate::zones::first_free_zone(state, viewer, Row::Units).is_some() {\n        return true;\n    }\n    false\n}\n";
     assert!(
@@ -4846,7 +4846,7 @@ fn giga_fit_the_check_refuses_a_planted_bare_gate() {
     .expect("the planted file");
     fs::write(
         dir.join("clean.rs"),
-        "fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot)).is_some();\n    }\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+        "fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {\n    let size = crate::giga::entry_size(state, card, Row::Units);\n    if size != Size::One {\n        return size.first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot)).is_some();\n    }\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
     )
     .expect("a clean file");
     assert_eq!(

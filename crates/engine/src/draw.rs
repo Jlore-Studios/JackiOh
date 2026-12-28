@@ -504,11 +504,7 @@ pub(crate) fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInsta
     if crate::faces::card_type_of(state, card) != CardType::Unit {
         return true;
     }
-    if crate::giga::enters_giga(state, card) {
-        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot))
-            .is_some();
-    }
-    crate::zones::first_free_zone(state, player, Row::Units).is_some()
+    crate::giga::open_anchor(state, player, card, Row::Units).is_some()
 }
 
 // Drawing across a prompt (§9.3, §10.6, R113, R117, R122)

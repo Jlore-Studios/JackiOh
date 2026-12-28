@@ -17,6 +17,7 @@ use crate::config::{
     CRAFTED_CARD_COST, FUSE_COST_CAP, FUSE_MIN_INGREDIENTS, FUSED_CARDS_CAP, FUSED_ID_CAP, FUSED_NAME_PREFIX,
     TRIGGER_EXTRA_NONE,
 };
+use crate::giga::Size;
 use crate::script::{
     ActivationDecl, AttackMod, AttackModArgs, AttackModHook, AuraEntry, AuraHook, CardScripts,
     ConditionContext, ConditionHook, EchoXHook, Effect, EffectApply, EffectContext, EffectPart, EngineSink,
@@ -2411,6 +2412,14 @@ fn as_it_stands(state: &GameState, card: &CardInstance) -> CardInstance {
     }
 }
 
+/// R9762000: the size a kept card grows to as it becomes GIGA: its whole side if it is or enters wide.
+fn grown_size(state: &GameState, card: &CardInstance) -> Size {
+    Size::of(
+        true,
+        crate::giga::is_wide(card) || crate::giga::enters_wide(state, card),
+    )
+}
+
 /// R5359000, R5359001: where `id` would grow as GIGA (`grow_kept_giga`) and the cards it would then cover,
 /// itself aside, in R3546000's order; `None` when it would not grow: off the field, GIGA already, without
 /// GIGA or without room. R5700061 reads it before a Spell grows one.
@@ -2425,9 +2434,10 @@ pub(crate) fn kept_giga_growth(
     {
         return None;
     }
-    let anchor = crate::giga::grown_anchor(state, card)?;
+    let size = grown_size(state, card);
+    let anchor = crate::giga::grown_anchor(state, card, size)?;
     let mut covers = Vec::new();
-    for slot in crate::giga::spanned_slots(anchor)? {
+    for slot in size.slots(anchor)? {
         let mut here = crate::zones::zone_contents(state, slot);
         if here.is_empty()
             && let Some(cover) = crate::giga::covering(state, slot)
@@ -2440,7 +2450,7 @@ pub(crate) fn kept_giga_growth(
 }
 
 /// R5359000, R5359001: a kept field card that leaves with GIGA (R3546002) grows in place, anchored in its
-/// lane or the left one (`giga::grown_anchor`); the other cards in its four zones are Bounced (§6.3) in
+/// lane or one to its left (`giga::grown_anchor`); the other cards in its zones are Bounced (§6.3) in
 /// R3546000's order, top first (R3546003), then it steps to a left anchor (no arrival, R638), all else as R77
 /// kept it. No change if already GIGA, without room or topping no zone.
 pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
@@ -2459,6 +2469,7 @@ pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
         }
     }
     let mut moving = crate::zones::live_or(sink.state, &card);
+    let size = grown_size(sink.state, &moving);
     if let Some(from) = crate::zones::slot_of(sink.state, &moving)
         && from != anchor
     {
@@ -2470,7 +2481,8 @@ pub(crate) fn grow_kept_giga(sink: &mut EngineSink<'_>, id: &str) {
         }
     }
     if let Some(live) = find_instance_mut(sink.state, id) {
-        live.giga = Some(true);
+        live.giga = size.is_giga().then_some(true);
+        live.wide = size.is_wide().then_some(true);
     }
 }
 

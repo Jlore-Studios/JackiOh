@@ -82,10 +82,10 @@ import {
 } from "./actions.ts";
 import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { OwnCopy } from "../cards/fullArt.ts";
-import { chineseName, drawnInChinese } from "../cards/chinese.ts";
+import { drawnName } from "../cards/chinese.ts";
 import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { formatNumber, formatSeconds, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -423,7 +423,7 @@ function selectionLabel(view: PlayerView, selection: Selection): string {
       // R3777001: a face-down target names no card: it reads as a back, told apart by where it lies
       // (as `ListOption` joins a card's name and its place).
       const where = hiddenTargetZone(view, selection.instanceId) === null ? null : whereOf(view, selection.instanceId);
-      return where === null ? selection.instanceId : `${t("Face-down card")} — ${where}`;
+      return where === null ? selection.instanceId : joined([t("Face-down card"), where], " — ");
     }
     case "hero":
       return heroPlace(sideOf(view, selection.player));
@@ -1042,9 +1042,9 @@ function isFlagged(item: PickerItem): boolean {
   return item.chinese === true || item.card?.chinese === true;
 }
 
-/** A card option's name: the catalog's, or the Chinese table's for a Chinese card (R1301). */
-function nameOf(defId: string, info: { name: string; def?: CardDef }, chinese: boolean, past?: string): string {
-  return chinese ? chineseName(defId, info.name, info.def, past) : info.name;
+/** A card option's name in the reader's language, or in Chinese for a Chinese card (R1301). */
+function nameOf(defId: string, info: { name: string; def?: CardDef }, flagged: boolean, past?: string): string {
+  return drawnName(flagged, defId, info.name, info.def, past);
 }
 
 // A number option is a card back (R247), a code option its code (R1183005), and any other option that
@@ -1072,7 +1072,7 @@ function CardOption(props: {
   // faceModel reads the reader's language itself (R711000), so the face gets the raw flag.
   const flagged = isFlagged(props.item);
   const { defId, card, price, past } = props.item;
-  const name = props.item.defId === undefined ? props.item.label : nameOf(props.item.defId, info, drawnInChinese(flagged), past);
+  const name = props.item.defId === undefined ? props.item.label : nameOf(props.item.defId, info, flagged, past);
   const radiant = props.item.radiant === true;
   const cost = props.item.cost;
   // #4511: the face (with its embiggen price) memoized on exactly the inputs it takes, as
@@ -1121,7 +1121,7 @@ function CardOption(props: {
   // R432's words ("costs (3)").
   const faceLabel = t("{name}, costs ({cost})", { name, cost: face?.cost.text ?? "" });
   const named =
-    face === null ? (number === null ? undefined : t("Number {n}", { n: formatNumber(Number(number)) })) : caption === undefined ? faceLabel : `${caption}: ${faceLabel}`;
+    face === null ? (number === null ? undefined : t("Number {n}", { n: formatNumber(Number(number)) })) : caption === undefined ? faceLabel : joined([caption, faceLabel], ": ");
   // R515: OVER_BUDGET's words in lower case after the name.
   const label = props.over === true && named !== undefined ? t("{name}, over the budget", { name: named }) : named;
   return (
@@ -1217,7 +1217,7 @@ function ListOption(props: { item: PickerItem; pressed: boolean; readOnly?: bool
   const name =
     props.item.defId === undefined
       ? props.item.label
-      : `${nameOf(props.item.defId, info, drawnInChinese(isFlagged(props.item)), props.item.past)} — ${props.item.where ?? props.item.label}`;
+      : `${nameOf(props.item.defId, info, isFlagged(props.item), props.item.past)} — ${props.item.where ?? props.item.label}`;
   return (
     <li>
       <button
@@ -1282,7 +1282,7 @@ function PickerTitle(props: { title: string; sourceDefId: string | undefined; so
   const inspect = useInspectTrigger(shown === null ? null : { key: `prompt-source:${shown.defId}`, face: shown }, { prefer: "above", showLoc: false });
   if (props.sourceDefId === undefined) return <p className="prompt-title">{props.title}</p>;
   // R711000: the asking card's name as a reader of Chinese reads it.
-  const name = nameOf(props.sourceDefId, info, isZhCn());
+  const name = nameOf(props.sourceDefId, info, false);
   // R2646000: an engine prompt that names its card already ("Pickle: choose one") says it once.
   const ask = props.title.startsWith(`${name}: `) ? props.title.slice(name.length + 2) : props.title;
   return (
@@ -1308,7 +1308,7 @@ function useAskLabel(picker: Picker): string {
   const info = useCardInfo(picker.sourceDefId ?? "", picker.sourceCard?.radiant === true);
   if (picker.chrome === "reward") return `${t(QUEST_COMPLETE)} ${picker.title}`;
   if (picker.sourceDefId === undefined) return picker.title;
-  const name = nameOf(picker.sourceDefId, info, isZhCn());
+  const name = nameOf(picker.sourceDefId, info, false);
   return picker.title.startsWith(`${name}: `) ? picker.title : `${name}: ${picker.title}`;
 }
 
@@ -2103,7 +2103,7 @@ function WaitingCard(props: { card: CardView; keep: boolean }) {
   // R1655000: the viewer's own hand, on a board that wears cosmetics.
   const own = useWearerSeat() !== null;
   // R711000: the card's name as a reader of Chinese reads it.
-  const name = isZhCn() ? chineseName(props.card.defId, info.name, info.def) : info.name;
+  const name = nameOf(props.card.defId, info, false);
   return (
     <span
       className="prompt-card"

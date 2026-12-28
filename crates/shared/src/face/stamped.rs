@@ -8,6 +8,8 @@
 use indexmap::IndexMap;
 use jackioh_engine::wire::{CardDef, Param, ParamBetter};
 
+use super::language::Tongue;
+
 use crate::config::SECOND_JOLT_RADIANT_TIMES;
 
 /// One face's words in one language: the cost line (`{cost}` filled) and the one it has with no cost stamped,
@@ -64,17 +66,40 @@ fn text_of(template: &Template, costed: bool) -> String {
     [costs, template.effect].join(template.join)
 }
 
-/// `def` as its stamp words it, in English or `chinese`: both faces' texts the row's, and the stamped numbers
+/// R9596000: in a `Language`, the whole sentence's entry; `None` without one.
+fn text_in(row: &Row, costed: bool, tongue: Tongue<'_>) -> Option<String> {
+    match tongue {
+        Tongue::English => Some(text_of(&row.english, costed)),
+        Tongue::Chinese => Some(text_of(&row.chinese, costed)),
+        Tongue::Other(own) => own.sentence(&text_of(&row.english, costed)).map(str::to_string),
+    }
+}
+
+/// Whether a card's stamp has words in `tongue`; `None` for a card its stamp words nothing on.
+pub(crate) fn stamp_words(
+    def: &CardDef,
+    stamp: Option<&IndexMap<String, i32>>,
+    tongue: Tongue<'_>,
+) -> Option<bool> {
+    let row = ROWS.iter().find(|row| row.def_id == def.id)?;
+    let stamp = stamp.filter(|stamp| row.keys.iter().any(|key| stamp.contains_key(*key)))?;
+    Some(text_in(row, stamp.contains_key("cost"), tongue).is_some())
+}
+
+/// `def` as its stamp words it, in `tongue`'s words: both faces' texts the row's, and the stamped numbers
 /// its `params` (a name the stamp lacks is 0, as the script reads it). `def` as given for a card with no row,
 /// and for a stamp that holds none of the row's numbers.
-pub(crate) fn stamped_def(def: CardDef, stamp: Option<&IndexMap<String, i32>>, chinese: bool) -> CardDef {
+pub(crate) fn stamped_def(
+    def: CardDef,
+    stamp: Option<&IndexMap<String, i32>>,
+    tongue: Tongue<'_>,
+) -> CardDef {
     let Some(row) = ROWS.iter().find(|row| row.def_id == def.id) else {
         return def;
     };
     let Some(stamp) = stamp.filter(|stamp| row.keys.iter().any(|key| stamp.contains_key(*key))) else {
         return def;
     };
-    let template = if chinese { &row.chinese } else { &row.english };
     let costed = stamp.contains_key("cost");
     let mut out = def;
     out.spell_damage = Some(
@@ -84,7 +109,7 @@ pub(crate) fn stamped_def(def: CardDef, stamp: Option<&IndexMap<String, i32>>, c
             .map(|key| (*key).to_string())
             .collect(),
     );
-    out.base.text = text_of(template, costed);
+    out.base.text = text_in(row, costed, tongue).unwrap_or_else(|| text_of(&row.english, costed));
     out.radiant.text = out.base.text.clone();
     out.params = Some(
         row.keys

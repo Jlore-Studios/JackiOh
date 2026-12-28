@@ -628,8 +628,10 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
         card.memory.clone_from(memory.as_ref());
     }
     apply_cost_setup(&mut card, Some(&entry.entry.cost));
-    // R3546000: a GIGA card is placed at its size, as `place_with` does.
-    card.giga = crate::giga::enters_giga(&*sink.state, &card).then_some(true);
+    // R3546000, R5865215: a GIGA or a wide Unit is placed at its size, as `place_with` does.
+    let size = crate::giga::entry_size(&*sink.state, &card, row);
+    card.giga = size.is_giga().then_some(true);
+    card.wide = size.is_wide().then_some(true);
     let id = card.id.clone();
 
     // §3.2 Stack: `place_on_field` tops the lane.

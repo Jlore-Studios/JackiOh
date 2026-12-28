@@ -2242,25 +2242,12 @@ fn steal_lands(state: &GameState, thief: PlayerId, unit: &CardInstance, taken: &
     };
     let open = |slot: ZoneSlot| is_open(state, slot) && !taken.contains(&slot);
     let empty = |slot: ZoneSlot| takes_move(state, slot) && !in_hole(state, slot) && !taken.contains(&slot);
-    let filled = if is_giga(unit) {
-        Some(own)
-            .filter(|anchor| giga::fits(*anchor, open))
-            .or_else(|| giga::first_anchor(thief, row, open))
-            .or_else(|| giga::first_anchor(thief, row, empty))
-            .and_then(giga::spanned_slots)
-    } else if row == Row::Units && giga::is_wide(unit) {
-        Some(own)
-            .filter(|anchor| giga::wide_fits(*anchor, open))
-            .or_else(|| giga::first_wide_anchor(thief, open))
-            .and_then(giga::wide_slots)
-    } else {
-        let lanes = slots_of(thief, row);
-        Some(own)
-            .filter(|slot| open(*slot))
-            .or_else(|| lanes.iter().copied().find(|slot| open(*slot)))
-            .or_else(|| lanes.iter().copied().find(|slot| empty(*slot)))
-            .map(|slot| vec![slot])
-    };
+    let size = giga::size_of(unit);
+    let filled = Some(own)
+        .filter(|anchor| size.fits(*anchor, open))
+        .or_else(|| size.first_anchor(thief, row, open))
+        .or_else(|| size.first_anchor(thief, row, empty))
+        .and_then(|anchor| size.slots(anchor));
     let Some(filled) = filled else {
         return false;
     };
@@ -4783,8 +4770,8 @@ fn stays_once_played(world: &GameState, card: &CardInstance) -> bool {
 }
 
 /// R923001: hand Unit `card` of `seat`'s, a fresh copy of its definition and face, spawned where a summon
-/// would go (`first_entry_zone`; on a full row the first single-card pile is removed first); R5309000: a GIGA
-/// one at a summon's anchor (`spawn_hand_giga`). `None`: counter refused; `Some(None)`: no zone can be made,
+/// would go (`first_entry_zone`; on a full row the first single-card pile is removed first); R5309000, R9762001: a
+/// GIGA or a wide one at a summon's anchor (`spawn_hand_sized`). `None`: counter refused; `Some(None)`: no zone can be made,
 /// or a tool is refused.
 fn spawn_hand_unit(
     world: &GameState,
@@ -4792,8 +4779,9 @@ fn spawn_hand_unit(
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
-    if giga::enters_giga(world, card) {
-        return spawn_hand_giga(world, seat, card, Row::Units, counter);
+    let size = giga::entry_size(world, card, Row::Units);
+    if size != giga::Size::One {
+        return spawn_hand_sized(world, seat, card, size, Row::Units, counter);
     }
     let cleared;
     let (room, slot) = match first_entry_zone(world, seat, Row::Units) {
@@ -4855,8 +4843,9 @@ fn spawn_hand_field_spell(
     card: &CardInstance,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
-    if giga::enters_giga(world, card) {
-        return spawn_hand_giga(world, seat, card, Row::Backrow, counter);
+    let size = giga::entry_size(world, card, Row::Backrow);
+    if size != giga::Size::One {
+        return spawn_hand_sized(world, seat, card, size, Row::Backrow, counter);
     }
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
         return Some(None);
@@ -4864,12 +4853,13 @@ fn spawn_hand_field_spell(
     spawn_at(world, seat, card, slot, counter)
 }
 
-/// R391, R5309000: the leftmost anchor in `row` of `seat`'s side whose four zones (`giga::spanned_slots`) are
+/// R391, R5309000: the leftmost anchor in `row` of `seat`'s side whose zones at `size` (`Size::slots`) are
 /// each open or freed by tributing at most `tribute` of the seat's own Units (`freed_by_tribute`), with those
 /// Units' ids; `None` when none is in reach.
 fn tribute_anchor(
     world: &GameState,
     seat: PlayerId,
+    size: giga::Size,
     row: Row,
     tribute: usize,
 ) -> Option<(jackioh_engine::ZoneSlot, Vec<String>)> {
@@ -4879,7 +4869,7 @@ fn tribute_anchor(
         .collect();
     slots_of(seat, row).into_iter().find_map(|anchor| {
         let mut paid: Vec<String> = Vec::new();
-        for slot in giga::spanned_slots(anchor)? {
+        for slot in size.slots(anchor)? {
             if is_open(world, slot) {
                 continue;
             }
@@ -4895,22 +4885,23 @@ fn tribute_anchor(
     })
 }
 
-/// R5309000: hand card `card` of `seat`'s that enters GIGA (R3546002), spawned into `row` at a play's anchor
+/// R5309000: hand card `card` of `seat`'s that enters at `size` (R3546002), spawned into `row` at a play's anchor
 /// (R3546000): the leftmost fit (`giga::entry_anchor`), else the leftmost its Tribute can clear
 /// (`tribute_anchor`, R391), those Units removed first. `None`: counter refused; `Some(None)`: no anchor can
 /// be made, or a tool is refused.
-fn spawn_hand_giga(
+fn spawn_hand_sized(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
+    size: giga::Size,
     row: Row,
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
-    let (anchor, paid) = match giga::entry_anchor(world, seat, row) {
+    let (anchor, paid) = match giga::entry_anchor(world, seat, size, row) {
         Some(anchor) => (anchor, Vec::new()),
         None => {
             let tribute = usize::try_from(tribute_cost_of(world, card)).unwrap_or(0);
-            let Some(found) = tribute_anchor(world, seat, row, tribute) else {
+            let Some(found) = tribute_anchor(world, seat, size, row, tribute) else {
                 return Some(None);
             };
             found

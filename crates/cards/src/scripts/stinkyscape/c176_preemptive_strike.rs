@@ -26,7 +26,7 @@ fn preemptive_strike(radiant: bool, read: Read, every: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let name = &def_of(Some(&*ctx.state), ID).name;
             let prompt = format!("{name}: Discover {doctrine} to cast");
-            launch_then_discover(ctx, prompt, read, every)
+            launch_then_discover(ctx, prompt, radiant, read, every)
         })),
         resume: IndexMap::from([(PICKED, cast_the_pick(radiant))]),
         ..Script::default()

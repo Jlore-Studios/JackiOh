@@ -89,6 +89,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tribute: Option<i32>,
+    /// R9762003: on the viewer's own hand card that is GIGA and wide (R9762000), so its landing is drawn over
+    /// its whole side; never `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub wide: Option<bool>,
     /// R243: the viewer's own Unit hand card's stats: its printed face (radiant or fused) plus permanent
     /// buffs gained in hand (§10.4 layers 1, 3 and 4).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -884,6 +889,10 @@ pub struct PublicBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
+    /// R9762003: with `giga`, fills its whole side from here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub wide: Option<bool>,
     pub cost: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1025,6 +1034,10 @@ pub struct FaceDownBackrowView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub giga: Option<bool>,
+    /// R9762003: with `giga`, fills its whole side from here; public as `giga` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub wide: Option<bool>,
 }
 
 /// R3777001: an unreadable card one of the viewer's actions names as a declared target, by the id

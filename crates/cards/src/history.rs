@@ -4703,6 +4703,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         BALANCE_CHANGES_V_KEY,
         crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_9686,
     ),
+    // R9762002: #9762.
+    (
+        crate::scripts::meditative::c097_7_the_great_wall::ID,
+        WIDE_WALL_KEY,
+        crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
+    ),
 ];
 
 /// R9663014, R9663160, R767000: the last version before Vainglorious+, for the five shipped cards it changes.
@@ -4925,6 +4931,9 @@ fn launches_cost_4_at(version: &str) -> bool {
 }
 
 const BEFORE_8854: &str = "v0.9.5k";
+
+/// R9762002, R767000: issue #9762's fragment, since which The Great Wall stands in three unit zones and Locks none.
+const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole-side-when-giga";
 
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
 /// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
@@ -8660,6 +8669,34 @@ mod tests {
         let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
         let kept: fn() -> CardScripts = crate::scripts::vainglorious::c150_munion_seed::script_before_8906;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    #[test]
+    fn r9762002_r767000_games_before_it_fold_the_great_wall_under_the_kept_script() {
+        let id = crate::scripts::meditative::c097_7_the_great_wall::ID;
+        let stem = WIDE_WALL_KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, WIDE_WALL_KEY));
+        let kept: fn() -> CardScripts = crate::scripts::meditative::c097_7_the_great_wall::script_before_9762;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         for version in &order[shipped_as..] {
             assert_ne!(
