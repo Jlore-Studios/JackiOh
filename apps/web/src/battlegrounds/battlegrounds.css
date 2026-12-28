@@ -77,6 +77,18 @@
   white-space: nowrap;
 }
 
+.bg-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.bg-clock__label {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
+}
+
 .bg-gold {
   color: var(--pal-gold-300);
 }
