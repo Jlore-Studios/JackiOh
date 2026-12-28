@@ -41017,6 +41017,8 @@
     "9869": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -41024,15 +41026,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9854,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "BATTLE_ANSWER_CALLS = 13 and BATTLE_ANSWER_BEGINS = 5 include a store read made by the test's own `submit` helper, and the comment wrongly attributes it to the handler as 'the next deal's read (`puzzles.get`)'; the handler really makes 12 calls in 4 transactions. Fix: load the solution line before draining the counts and post the answer directly (or otherwise keep the helper's read out of the measured leg), set the constants to 12 and 4, and drop 'the next deal's read' from the comment.",
+          "evidence": "`submit(.., solve = true)` (puzzles_battles.rs:125) runs `q!(app, puzzles_get(..))`, and `q!` (tests/support/store.rs:323) opens its own transaction: 1 call and 1 begin inside the measured leg. In `post_submit` (src/puzzles/rush.rs), `record` returns the dealt row, so `match dealt { Some(row) => (run, Some(row)), None => deal(app, run).await? }` never calls `deal`, and no such read exists. The handler's legs are: caller 1 call; `own_run` 2 (rush.get, puzzles.get); `next_puzzle` 2 (rushBattles.get, puzzles.get); `record` 7 (puzzleProfiles.lock, rush.get, puzzles.get, puzzleAttempts.prior, puzzles.countAttempt, puzzleAttempts.insert, rush.put). That is 12 calls in 4 transactions. The existing Postgres pin RUSH_BATTLE_ANSWER_ROUND_TRIPS (25 = caller 4, run and puzzle 5, next puzzle 5, record 11) also describes four transactions. The issue asks for the path's own round-trip count, and its plan says to measure only the handler call(s).",
+          "severity": "blocking",
+          "where": "crates/server/tests/api/puzzles_battles.rs:1092"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-28T11:00:09Z",
+      "queued_at": "2026-12-28T11:17:35Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52281657445",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T11:04:52Z",
       "stop_requested": false,
       "taken_asks": [],
