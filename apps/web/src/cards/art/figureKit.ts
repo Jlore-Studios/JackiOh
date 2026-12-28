@@ -294,8 +294,8 @@ export type FigureLook = {
 };
 
 /** Where a head's centre stands above its neck. */
-const HEAD_RISE = 5.4;
-const HEAD_R = 4.8;
+export const HEAD_RISE = 5.4;
+export const HEAD_R = 4.8;
 /** An outfit is drawn about the hip, its shoulders this far above it (the neck is 20 above in every pose). */
 const SHOULDER = -17.5;
 /** The ground below the hip, where a long hem ends. */
@@ -4382,7 +4382,7 @@ function flail(at: PartPlace, rng: Rng): KitShape[] {
 /** R5865552: a long flanged mace swung forward and down, its head rimed and throwing frost. */
 function mace(at: PartPlace, rng: Rng): KitShape[] {
   const f = local(at);
-  const tilt = between(rng, 82, 96);
+  const tilt = between(rng, 120, 130);
   const T = (p: Point): Point => turned(p, tilt);
   const poly = (points: readonly Point[]): string => f.poly(points.map(T));
   const [hx, hy] = T([0, -18]);

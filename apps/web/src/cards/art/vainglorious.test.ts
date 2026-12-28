@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "@jackioh/cards";
 import type { CardDef, CardType, Rarity } from "@jackioh/shared";
 
+import { EXTENDED_ART_PICTURE_PCT } from "../constants.ts";
+import { HEAD_R, HEAD_RISE, POSE_ANCHORS } from "./figureKit.ts";
 import { artDataUri } from "./svg.ts";
 import { artSpec } from "./procedural.ts";
 import { ART_DETAIL_MAX_BYTES, ART_DETAIL_MIN, artElements } from "./richness.ts";
@@ -38,6 +40,8 @@ const SET: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.id.
 /** #10012: every Heroic card of every set, found by its tag so a later one is held too. */
 const HEROIC: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.tags.includes("Heroic"));
 const HERO_IDS: readonly string[] = ["038", "044", "069", "096-1", "096-2", "106", "177"].map((n) => `${VAINGLORIOUS_PREFIX}${n}`);
+/** Where the name banner starts over an Extended art picture in hand, in picture units (measured on the hand face). */
+const HAND_NAME_BANNER_Y = 52;
 /** How large a hero stands, so it reads at a card's size in hand and on the field; a low pose is drawn larger. */
 const HERO_MIN_SCALE = 1.1;
 const HERO_MIN_LOW_SCALE = 1.3;
@@ -184,6 +188,20 @@ describe("R5865552 the held Vainglorious set's placeholder art", () => {
         expect(artElements(svgOf(uri)), `${id} ${String(radiant)}`).toBeGreaterThanOrEqual(floor.elements);
         expect(uri.length, `${id} ${String(radiant)}`).toBeLessThanOrEqual(ART_DETAIL_MAX_BYTES);
       }
+    }
+  });
+
+  it("R5865552 each Legendary hero's head is in the band Extended art shows in hand, below the cut and above the name banner", () => {
+    // Extended art stands a square EXTENDED_ART_PICTURE_PCT of the face's height on its foot, so the picture's top is cut.
+    const cut = 100 - 10_000 / EXTENDED_ART_PICTURE_PCT;
+    const legendary = HERO_IDS.filter((id) => SET.some((card) => card.id === id && (card.printedRarity ?? card.rarity) === "Legendary"));
+    expect(legendary).toHaveLength(3);
+    for (const id of legendary) {
+      const { figure } = recipeOf(id);
+      if (figure === undefined) throw new Error(`${id} draws no figure`);
+      const center = figure.y + (POSE_ANCHORS[figure.pose].neck[1] - HEAD_RISE) * figure.scale;
+      expect(center - HEAD_R * figure.scale, `${id}'s crown of the head`).toBeGreaterThanOrEqual(cut);
+      expect(center + HEAD_R * figure.scale, `${id}'s chin`).toBeLessThanOrEqual(HAND_NAME_BANNER_Y);
     }
   });
 

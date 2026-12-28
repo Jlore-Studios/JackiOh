@@ -530,11 +530,13 @@ export const VAINGLORIOUS_HERO_SCENES: Readonly<Record<string, VgHeroScene>> = {
       particles: [{ part: "petals", x: 50, y: 40, scale: 0.9 }],
     },
   },
+  // The three Legendaries (Catherine, Lyra, Malene) stand low, their feet past the picture's foot: in hand their face is
+  // Extended art, which shows the picture from a third of the way down and lays the name banner just past its middle.
   // Catherine: the captain of the guard swings her frost mace under the fortress wall's crimson banners.
   "vainglorious-044": {
     sky: ["blue-900", "slate-700"],
     light: { x: 66, y: 34, r: 30, paint: "cyan-400", opacity: 0.34 },
-    figure: { x: 40, y: 93, scale: 1.2, pose: "pose-strike", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-layered-plate", item: "item-mace", skin: "red-300", cloth: "slate-400" } },
+    figure: { x: 43, y: 103, scale: 1.2, pose: "pose-strike", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-layered-plate", item: "item-mace", skin: "red-300", cloth: "slate-400" } },
     layers: {
       sky: [{ part: "cloud", x: 70, y: 14, scale: 1.4, paint: "slate-700" }],
       far: [
@@ -631,8 +633,8 @@ export const VAINGLORIOUS_HERO_SCENES: Readonly<Record<string, VgHeroScene>> = {
   // Lyra: a silver-haired teacher hovers over a rune diagram in a marble observatory, her books in orbit.
   "vainglorious-106": {
     sky: ["blue-900", "violet-700"],
-    light: { x: 70, y: 36, r: 30, paint: "cyan-400", opacity: 0.36 },
-    figure: { x: 44, y: 79, scale: 1.2, pose: "pose-point", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-academic", item: "item-pointer", skin: "red-300", cloth: "violet-700" } },
+    light: { x: 68, y: 42, r: 30, paint: "cyan-400", opacity: 0.36 },
+    figure: { x: 45, y: 104, scale: 1.2, pose: "pose-point", look: { head: "head-human", hair: "hair-silver", outfit: "outfit-academic", item: "item-pointer", skin: "red-300", cloth: "violet-700" } },
     layers: {
       sky: [
         { part: "stars", x: 30, y: 20, scale: 1.3, count: 3, spread: [24, 12] },
@@ -650,24 +652,24 @@ export const VAINGLORIOUS_HERO_SCENES: Readonly<Record<string, VgHeroScene>> = {
       ],
       subject: [{ part: "orbit-trace", x: 46, y: 52, scale: 2.2, paint: "cyan-400" }],
       near: [
-        { part: "tome", x: 17, y: 58, scale: 1.4, paint: "red-600" },
-        { part: "tome", x: 78, y: 56, scale: 1.3, paint: "green-700" },
+        { part: "tome", x: 29, y: 62, scale: 1.2, paint: "red-600" },
+        { part: "tome", x: 70, y: 60, scale: 1.2, paint: "green-700" },
         { part: "tome", x: 70, y: 92, scale: 1.3, flip: -1, paint: "blue-600" },
       ],
-      light: [{ part: "light-diagram", x: 76, y: 34, scale: 1.1, paint: "cyan-400" }],
-      particles: [{ part: "sparks", x: 72, y: 36, scale: 1, paint: "cyan-400" }],
+      light: [{ part: "light-diagram", x: 68, y: 42, scale: 1.1, paint: "cyan-400" }],
+      particles: [{ part: "sparks", x: 68, y: 42, scale: 1, paint: "cyan-400" }],
     },
   },
   // Malene: a young queen sits on her throne between two lights that disagree, ribbon on one side and shadow on the other.
   "vainglorious-177": {
     sky: ["slate-100", "violet-700"],
     light: { x: 24, y: 36, r: 40, paint: "white", opacity: 0.55 },
-    figure: { x: 45, y: 88, scale: 1.45, pose: "pose-sit", look: { head: "head-human", hair: "king-crown", outfit: "outfit-split-gown", item: "item-orb", skin: "red-300", cloth: "white" } },
+    figure: { x: 46, y: 102, scale: 1.45, pose: "pose-sit", look: { head: "head-human", hair: "king-crown", outfit: "outfit-split-gown", item: "item-orb", skin: "red-300", cloth: "white" } },
     layers: {
       sky: [{ part: "eclipse", x: 82, y: 20, scale: 1.1 }],
       far: [
         { part: "drapes", x: 50, y: 30, scale: 1.5, paint: "violet-700" },
-        { part: "throne", x: 47, y: 80, scale: 3, paint: "red-900" },
+        { part: "throne", x: 48, y: 94, scale: 3, paint: "red-900" },
       ],
       mid: [{ part: "checker-floor", x: 50, y: 88 }],
       subject: [{ part: "shadow-tendril", x: 80, y: 74, scale: 1.8, count: 2, spread: [6, 6], paint: "black" }],
