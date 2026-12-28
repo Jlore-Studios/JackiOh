@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { SPECTATE_DELAY_MS } from "@jackioh/server-config";
 
+import { BoardLinesContext } from "../audio/boardLines.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -16,6 +17,7 @@ import { watchTestid } from "../together/testids.ts";
 import { FinalScreen } from "./FinalScreen.tsx";
 import { Spectator } from "./Spectator.tsx";
 import { useOnlineGame } from "./online.ts";
+import { useFightLines } from "./sound/useBattlegroundsSound.ts";
 import { BattlegroundsContext, NO_SEAT, SpectatorContext } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import "./battlegrounds.css";
@@ -47,6 +49,7 @@ export type BattlegroundsWatchProps = { gameId: string; friendId: string; token:
 export default function BattlegroundsWatch({ gameId, friendId, token }: BattlegroundsWatchProps): ReactElement {
   useLocale();
   const { connection, full, table, store, connect } = useOnlineGame(gameId, token, undefined, friendId);
+  const lines = useFightLines();
   const behind = Math.round(SPECTATE_DELAY_MS / MS_PER_SECOND);
 
   function screen(): ReactElement {
@@ -89,7 +92,9 @@ export default function BattlegroundsWatch({ gameId, friendId, token }: Battlegr
     return (
       <>
         <BattlegroundsContext.Provider value={store}>
-          <Spectator seatless onLeave={toFriends} result={<p>{t("{seconds} s behind", { seconds: formatNumber(behind) })}</p>} />
+          <BoardLinesContext.Provider value={lines}>
+            <Spectator seatless onLeave={toFriends} result={<p>{t("{seconds} s behind", { seconds: formatNumber(behind) })}</p>} />
+          </BoardLinesContext.Provider>
         </BattlegroundsContext.Provider>
         {connection === "open" ? null : <p className="bg-offline">{line}</p>}
       </>

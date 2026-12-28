@@ -18,7 +18,13 @@ export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement
   const { view, fight, watching } = useBattlegrounds();
   const lines = useBattlegroundsSound(view);
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
-  if (out && view.phase !== "over" && watching) return <Spectator {...end} />;
+  if (out && view.phase !== "over" && watching) {
+    return (
+      <BoardLinesContext.Provider value={lines}>
+        <Spectator {...end} />
+      </BoardLinesContext.Provider>
+    );
+  }
   // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
   if (!out && view.phase === "combat") {
     return (
