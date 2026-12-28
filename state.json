@@ -1747,6 +1747,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10020": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T14:56:35Z",
+      "issue": 9939,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
