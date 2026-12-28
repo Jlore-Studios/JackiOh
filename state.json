@@ -62304,41 +62304,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-18T10:02:43Z",
-        "every": 5,
-        "findings": 0,
-        "head": "049224700e9f6d19c8957c022b15598930f321df",
-        "issue": 8217,
-        "merged_at": "2026-12-18T09:52:44Z",
-        "n": 1215,
-        "pr": 8223,
-        "queued_at": "2026-12-18T09:52:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50270530010",
-        "sha": "bb05299d09021f2b960faac5bf50a85cbcbedfc3",
-        "started_at": "2026-12-18T09:53:22Z",
-        "status": "done",
-        "title": "Patch: the last hand-rolled storage string reads share one raw read",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -65820,7 +65785,9 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-28T07:03:54Z",
         "every": 5,
+        "findings": 0,
         "head": "715f04c24f731f34449e0048e826174d413fdacd",
         "issue": 9791,
         "merged_at": "2026-12-28T06:56:35Z",
@@ -65833,12 +65800,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:04cacbb2-1798441191",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52244109850",
         "sha": "5d7c7f321f3892a845f382f6450f3d97953bb789",
         "started_at": "2026-12-28T07:00:27Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a component spec whose page hangs fails by name instead of taking its shard's 40 minutes",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1715
