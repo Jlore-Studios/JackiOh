@@ -43,7 +43,7 @@ export function HeroPick(): ReactElement {
           const name = entryName(hero);
           return [
             <li key={id} className="bg-hero" data-picked={picked === id ? "true" : undefined}>
-              <HeroPortrait hero={id} idle />
+              <HeroPortrait hero={id} moving />
               <h2>{name}</h2>
               <p className="bg-hero__armor">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
               <h3>{t(hero.power.name)}</h3>

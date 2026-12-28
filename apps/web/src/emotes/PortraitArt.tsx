@@ -4,9 +4,9 @@
 // R5389000: only a board hero (`budgeted`) claims its breath and motes on the shared loop budget, and
 // holds them still past it. R5391000: the motes drift in a few groups, one animated layer each.
 
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 
-import type { CardDef, PortraitId } from "@jackioh/shared";
+import type { PortraitId } from "@jackioh/shared";
 
 import { CardArt } from "../cards/art/CardArt.tsx";
 import { MOTION_LOOP_COSTS } from "../cards/constants.ts";
@@ -31,34 +31,36 @@ export function PortraitArt({
   budgeted?: boolean;
 }): ReactElement {
   const moving = useLoopMotion(budgeted, REST_LOOP_RANK, PORTRAIT_LOOPS, "portrait");
+  const { def } = portraitDefs()[portrait];
   return (
     <PortraitFrame
       id={portrait}
-      def={portraitDefs()[portrait].def}
       look={PORTRAIT_LOOKS[portrait]}
       motes={PORTRAIT_MOTES[portrait]}
       className={className}
       motion={budgeted ? (moving ? "on" : "held") : undefined}
-    />
+    >
+      <CardArt defId={def.id} radiant={false} tags={def.tags} type={def.type} shape="oval" name={def.name} />
+    </PortraitFrame>
   );
 }
 
-/** Any card's art in the portraits' frame, a character of the roster's or not. */
+/** Any picture in the portraits' frame, under its light, breath, motes and rim: a card's oval, or a Battlegrounds hero's bust. */
 export function PortraitFrame({
   id,
-  def,
   look,
   motes,
   className,
   motion,
+  children,
 }: {
   id: string;
-  def: CardDef;
   look: PortraitLook;
   motes: readonly PortraitMote[];
   className?: string | undefined;
   /** R5389000: whether the idle plays; left out, it does. */
   motion?: "on" | "held" | undefined;
+  children: ReactNode;
 }): ReactElement {
   const style = {
     "--portrait-ground-1": look.ground[0],
@@ -77,14 +79,7 @@ export function PortraitFrame({
       aria-hidden="true"
       style={style}
     >
-      <CardArt
-        defId={def.id}
-        radiant={false}
-        tags={def.tags}
-        type={def.type}
-        shape="oval"
-        name={def.name}
-      />
+      {children}
       <span className="portrait-art-light" />
       <span className="portrait-art-breath" />
       <span className="portrait-art-motes">

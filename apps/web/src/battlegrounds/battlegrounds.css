@@ -77,6 +77,19 @@
   white-space: nowrap;
 }
 
+.bg-clock {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.bg-clock__label {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
+}
+
 .bg-gold {
   color: var(--pal-gold-300);
 }
@@ -415,10 +428,6 @@
   border-color: var(--pal-lacquer-400);
 }
 
-.bg-standing[data-out="true"] .bg-portrait {
-  opacity: 0.4;
-}
-
 .bg-standing__name {
   display: none;
   max-width: 100%;
@@ -496,6 +505,36 @@
   height: 100%;
 }
 
+/* A hero's bust. Its colors are flat, so the frame's light is thinner over it than over a card's picture. */
+.bg-bust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-bust ~ .portrait-art-light {
+  opacity: 0.3;
+}
+
+.bg-portrait:is([data-state="hurt"], [data-state="won"]) .portrait-art-rim {
+  border: 2px solid var(--pal-lacquer-400);
+}
+
+.bg-portrait[data-state="won"] .portrait-art-rim {
+  border-color: var(--pal-gold-300);
+}
+
+.bg-portrait[data-state="out"] {
+  filter: grayscale(0.9) brightness(0.75);
+}
+
+/* On the fight's board the portrait fills the seat's oval. */
+.hero-portrait-art > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
 /* ---- the picks --------------------------------------------------------------------------------- */
 
 .bg-pick {
@@ -552,7 +591,7 @@
 .bg-hero .bg-portrait {
   flex: 0 1 auto;
   width: auto;
-  height: 160px;
+  height: 200px;
   min-height: 0;
   aspect-ratio: 1;
 }
@@ -860,10 +899,6 @@
   color: var(--text-dim);
 }
 
-.bg-hit[data-out="true"] .bg-portrait {
-  opacity: 0.4;
-}
-
 /* ---- the places ---------------------------------------------------------------------------------- */
 
 .bg-final {
@@ -993,6 +1028,30 @@
     grid-template-rows: auto auto minmax(0, 2fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 
+  /* Six things in one row: the clock's name goes over its value, and all six share what room is left (#9977). */
+  .bg-head {
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .bg-head .page-title {
+    margin: 0;
+  }
+
+  .bg-head .button-primary {
+    padding-inline: var(--space-4);
+  }
+
+  .bg-clock {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .bg-clock__label {
+    font-size: var(--type-xs);
+  }
+
   .bg-tavern {
     grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1015,7 +1074,7 @@
   }
 
   .bg-hero .bg-portrait {
-    height: 96px;
+    height: 120px;
   }
 
   .bg-augments {
@@ -1083,10 +1142,15 @@
   }
 
   .bg-heroes {
-    flex: 0 1 32rem;
+    flex: 0 1 36rem;
     margin-block: auto;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
+  }
+
+  /* As large as a quarter of the window lets it be, past the card's padding. */
+  .bg-hero .bg-portrait {
+    height: min(240px, 25vw - 60px);
   }
 }
 
@@ -1137,13 +1201,16 @@
     text-align: center;
   }
 
+  /* The round and the named clock share the first line: a line more would not fit the strip's height (#9977). */
   .bg-head .page-title {
-    flex-basis: 100%;
     margin: 0;
     font-size: var(--type-xl);
   }
 
   .bg-clock {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-1);
     font-size: var(--type-xl);
   }
 
@@ -1239,8 +1306,8 @@
 
   .bg-hero .bg-portrait {
     flex: none;
-    width: 56px;
-    height: 56px;
+    width: 80px;
+    height: 80px;
   }
 
   .bg-between {

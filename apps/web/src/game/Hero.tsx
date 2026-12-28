@@ -160,7 +160,7 @@ export default function Hero(props: HeroProps): ReactElement {
           are the same `hero-health`/`hero-armor` elements, moved inside the oval. */}
       <HeroPortrait
         portrait={portrait}
-        {...(typeof face === "string" ? {} : { art: <FaceArt card={face.card} /> })}
+        {...(typeof face === "string" ? {} : face)}
         health={hero.health}
         armor={hero.armor}
         reacting={reacting}
@@ -288,12 +288,6 @@ export default function Hero(props: HeroProps): ReactElement {
       )}
     </div>
   );
-}
-
-/** A Battlegrounds hero's own card in the oval. */
-function FaceArt({ card }: { card: string }): ReactElement {
-  const info = useCardInfo(card, false);
-  return <CardArt defId={card} radiant={false} tags={info.def?.tags ?? []} type={info.def?.type ?? "Unit"} shape="oval" name={info.name} />;
 }
 
 /** R8190007: Jade Beauty's art in the portrait's oval, over the seat's own portrait; a look only. */
