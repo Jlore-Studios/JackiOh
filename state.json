@@ -40743,15 +40743,6 @@
       "failures": 0,
       "feedback_since": "2026-12-28T10:12:00Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-28T10:30:13Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nCross-review finding holds (Amplify's backend is the caller). Reworked roblox.ts: per-address allowance counts only\nRoblox's 401/403; per-token allowance keyed by SHA-256; expired keys swept. Tests rewritten to match. Verified (edge 363/363, typecheck, eslint, spec and comments checks). Nothing left.\nRejected: counting every call per address (refuses real sign-ins); dropping the limiter; reserving a refusal before the\nfetch (parallel real sign-ins would hit it); counting 502s (a Roblox outage would lock Amplify out).\n## Log\n- Edited both files; running edge tests, typecheck, eslint, prettier, spec check.\n- All green.\n",
-        "provider": "claude-8",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat apps/edge/src/roblox.ts apps/edge/src/roblox.test.ts; cat .bot-notes.md; sed -n 45,70p infra/cloudflare.json; sed -n 118,130p infra/cloudflare.json; sed -n 85,110p infra/amplify/ampl\u2026\n- tool error: Exit code 2 // R9324004: who a Roblox player is, for Amplify. Amplify wants an address for every account and Roblox names // none, so Amplify asks here instead of Roblox: this asks Roblox, and adds a\u2026\n- Bash: {\"command\": \"git grep -n -i \\\"oauth/roblox\\\\|roblox/profile\\\\|robloxProfile\\\\|ROBLOX_PROFILE\\\" -- . ':!spec/history' | cut -c1-300; cat spec/rulings/R9324004.md; sed -n 575,600p apps/edge/src/index.t\u2026\n- Bash: {\"command\": \"cat .bot-notes.md; sed -n 45,70p infra/cloudflare.json | cut -c1-900; sed -n 50,140p apps/edge/src/roblox.ts | tail -35\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9861/apps/edge/src/roblox.test.ts\"}\n- Bash: {\"command\": \"git diff 5f2a145a9a2f3209477d4dbde572da6c3fd49ec6...HEAD --stat; tail -60 .bot-journal.md | cut -c1-1200\"}\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\np='apps/edge/src/roblox.ts'\\ns=open(p).read()\\na=s.index(\\\"/** How many times one address may\\\"); b=s.index(\\\"/** Keeps this use of the key apart\\\")\\ns=s[:a]+'''/*\u2026\n- Bash: {\"command\": \"sed -i 's/ Left: verify, report\\\\./ Verified (edge 363\\\\/363, typecheck, eslint, spec and comments checks). Nothing left./' .bot-notes.md; echo \\\"- All green.\\\" >> .bot-notes.md; git dif\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Worker's Roblox profile answer limits refused tokens per address and replays per token\"} --> Both findings hold, and both are fixed. Amplify's backend is the only legitimate caller of this route, so a limit on every call from one address would have \u2026"
-      },
       "interruptions": 0,
       "issue": 9855,
       "kind": "review",
