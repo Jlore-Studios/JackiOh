@@ -41981,6 +41981,13 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 9865,
       "stop_requested": false
+    },
+    "9878": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T10:05:30Z",
+      "issue": 9863,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
