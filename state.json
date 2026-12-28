@@ -36961,12 +36961,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "queued_at": "2026-12-28T02:15:43Z",
-      "run_id": "52208357285",
+      "run_id": "pending:72484035-1798426883",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1695,
-      "started_at": "2026-12-28T02:17:17Z",
+      "started_at": "2026-12-28T03:01:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -37684,9 +37685,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T03:01:09Z",
+    "at": "2026-12-28T03:01:58Z",
     "url": "",
-    "what": "review #9770 on claude-1"
+    "what": "spot-check #9769 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-28T02:55:48Z",
@@ -64090,7 +64091,15 @@
         "n": 1695,
         "pr": 9769,
         "queued_at": "2026-12-28T02:51:39Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:72484035-1798426883",
         "sha": "ae7b3e1007036618b32e88975a75b178897d0f21",
+        "started_at": "2026-12-28T03:01:58Z",
         "status": "queued",
         "title": "Patch: a bot is no longer suspended for its account's shared request limit while inside its own",
         "tries": 0
