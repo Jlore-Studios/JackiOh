@@ -18925,8 +18925,8 @@ battlegrounds-001: # Plagiarized: Crash Test Dummy
 battlegrounds-002: # Ravager
   zh:
     name: 掠夺者
-    base: "突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
-    radiant: "突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
+    base: "冲锋\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
+    radiant: "冲锋\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"
 battlegrounds-003: # Human Harbinger
   zh:
     name: 人类先驱
@@ -19000,8 +19000,8 @@ battlegrounds-014: # Nine-Lives Accountant
 battlegrounds-015: # Plagiarized: Spark Plug
   zh:
     name: 抄袭：火花塞
-    base: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得1金币。"
-    radiant: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得2金币。"
+    base: "回合开始时：如果此单位在上一场战斗中攻击过，获得1金币。"
+    radiant: "回合开始时：如果此单位在上一场战斗中攻击过，获得2金币。"
 battlegrounds-016: # Plagiarized: Copycat Drone
   zh:
     name: 抄袭：模仿无人机
@@ -19015,8 +19015,8 @@ battlegrounds-017: # Plagiarized: Model Collapse
 battlegrounds-018: # I'M WILL BE YOUR DOOM
   zh:
     name: 我是将成为你的末日
-    base: "突袭\n战斗开始时：为你的对手召唤一个准备……我是。"
-    radiant: "突袭\n战斗开始时：为你的对手召唤一个准备……我是，并为你自己召唤一个光辉准备……我是。"
+    base: "战斗开始时：为你的对手召唤一个准备……我是。"
+    radiant: "战斗开始时：为你的对手召唤一个准备……我是，并为你自己召唤一个光辉准备……我是。"
 battlegrounds-019: # Midrange Menace
   zh:
     name: 中速恶霸

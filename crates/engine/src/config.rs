@@ -2407,6 +2407,9 @@ pub const SKIRMISH_PIECES_LEAST: usize = 3;
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
+/// R9944000: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 3] =
+    [KeywordKind::Immutable, KeywordKind::Lifesteal, KeywordKind::Rush];
 
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 

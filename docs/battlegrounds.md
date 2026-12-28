@@ -173,6 +173,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
+- **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
+  first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
 - The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
