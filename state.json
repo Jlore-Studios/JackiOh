@@ -36648,6 +36648,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9759": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T00:03:18Z",
+      "issue": 9719,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
