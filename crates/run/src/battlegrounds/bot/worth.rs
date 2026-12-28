@@ -1,6 +1,7 @@
 //! What a bot thinks things are worth, in tenths of a point of Attack or Health, read off the vocabulary the content
 //! is written in and never off a card's id. The effects and passives are matched whole: a new one is given a worth.
 
+use jackioh_engine::effects::buff::{candidates_beside, skirmish_pool_keywords};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
@@ -726,7 +727,14 @@ impl Bot<'_> {
                 };
                 self.touched(to, scene) * (times * (attack + health) * BG_BOT_STAT + gained)
             }
-            BgEffect::RandomKeyword { to } => self.touched(to, scene) * 2 * BG_BOT_STAT,
+            BgEffect::RandomKeyword { to } => {
+                let card = self.named(to, scene);
+                let held = card.map(|card| self.keywords(card)).unwrap_or_default();
+                let lacking = candidates_beside(skirmish_pool_keywords(), &held);
+                let attack = card.map_or(tier + 1, |card| card.attack);
+                let all: i32 = lacking.iter().map(|new| keyword_worth(new, attack)).sum();
+                self.touched(to, scene) * all / (lacking.len() as i32).max(1)
+            }
             BgEffect::Remember { to, n, .. } | BgEffect::Flips { to, n } => {
                 self.touched(to, scene) * n * BG_BOT_STAT
             }

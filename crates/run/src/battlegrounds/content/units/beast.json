@@ -43,8 +43,8 @@
     "attack": 4,
     "health": 2,
     "extraKeywords": [{ "kind": "Charge" }],
-    "text": "Charge, Frenzy, First Strike",
-    "radiantText": "Charge, Frenzy, First Strike"
+    "text": "Charge, First Strike",
+    "radiantText": "Charge, First Strike"
   },
   {
     "id": "bg-the-propagations-wasp",
@@ -179,8 +179,8 @@
     "tribes": ["Beast"],
     "attack": 3,
     "health": 9,
-    "text": "Pierce\nStart of combat: All enemy Units attack this.",
-    "radiantText": "Pierce, Armor 1\nStart of combat: All enemy Units attack this."
+    "text": "Start of combat: All enemy Units attack this.",
+    "radiantText": "Armor 1\nStart of combat: All enemy Units attack this."
   },
   {
     "id": "bg-alphas-understudy",

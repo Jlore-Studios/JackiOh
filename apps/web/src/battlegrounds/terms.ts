@@ -35,8 +35,6 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   "Divine Shield": AS_THE_CARD_GAME,
   Windfury: AS_THE_CARD_GAME,
   Cleave: AS_THE_CARD_GAME,
-  Pierce: AS_THE_CARD_GAME,
-  Frenzy: AS_THE_CARD_GAME,
   Armor: AS_THE_CARD_GAME,
   Crit: AS_THE_CARD_GAME,
   "Can't attack": AS_THE_CARD_GAME,
@@ -48,10 +46,7 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   Crater: AS_THE_CARD_GAME,
   Charge: () => t("Attacks at the start of combat"),
   Flying: () => t("Only Units with Flying or Ranged can attack it, until nothing else is left to attack"),
-  Evasive: () => t("No Unit can attack it until nothing else is left to attack"),
   "Immune to Spells": () => t("In a fight, Spells can't target it or affect it"),
-  Deft: () => t("Does nothing in this mode, where no Unit changes position"),
-  Trample: () => t("Does nothing in this mode, where no hero is in the fight"),
   "Combat keyword": () =>
     t("A keyword Units fight with: {keywords}", { keywords: bgConstants().combatKeywords.map(termWord).join(readerComma()) }),
   Cry: () => t("When you play this from your hand. Never in a fight"),
@@ -84,8 +79,8 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   Discover: () => t("Pick 1 of {options}", { options: formatNumber(bgConstants().findOptions) }),
 };
 
-/** Words of the card game that are only part of a name here, as in Rush Token (R9944000). */
-const NO_TERMS: ReadonlySet<string> = new Set(["Immutable", "Lifesteal", "Rush"]);
+/** Words of the card game that are only part of a name here, as in Rush Token (R9944000, R9968000). */
+const NO_TERMS: ReadonlySet<string> = new Set(["Deft", "Evasive", "Frenzy", "Immutable", "Lifesteal", "Pierce", "Rush", "Trample"]);
 
 /** What the card game has no term for. How to Play lists them too. */
 const OWN: Readonly<Record<string, () => string>> = {

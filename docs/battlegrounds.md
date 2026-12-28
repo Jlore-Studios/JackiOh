@@ -179,7 +179,7 @@ Where a word means something else here, the mode says so in its own (`apps/web/s
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
 - **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
   first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
-- The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
+- The target is a random enemy Unit; a Taunt must be attacked first, and a Flying Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon

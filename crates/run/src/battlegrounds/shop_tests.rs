@@ -1,5 +1,6 @@
 //! BG3 to BG8 in one seat's shop: the pool, prices, Cries, triples, the backrow, spells, powers and augments.
 
+use jackioh_engine::config::SKIRMISH_KEYWORD_POOL;
 use jackioh_engine::wire::{Keyword, KeywordKind};
 
 use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgTrigger};
@@ -1642,27 +1643,49 @@ fn r9252000_no_dormant_unit_is_joined() {
     assert_eq!(lobby.card(0, paragon).worn.len(), 1);
 }
 
+/// What `keywords` of a Unit that prints none are, each of the mode's list and none twice.
+fn rolled(keywords: &[Keyword]) -> Vec<&'static str> {
+    let kinds: Vec<&str> = keywords.iter().map(|keyword| keyword.kind().as_str()).collect();
+    assert!(
+        kinds.iter().all(|kind| SKIRMISH_KEYWORD_POOL.contains(kind)),
+        "{kinds:?}"
+    );
+    let different: std::collections::BTreeSet<&&str> = kinds.iter().collect();
+    assert_eq!(different.len(), kinds.len(), "{kinds:?}");
+    kinds
+}
+
 #[test]
-fn r9944000_plastic_surgery_never_gives_one_of_the_three() {
-    let mut given = std::collections::BTreeSet::new();
+fn r9968000_a_shop_rolls_every_keyword_of_the_list_and_no_other() {
+    let mut surgery = std::collections::BTreeSet::new();
+    let mut keenus = std::collections::BTreeSet::new();
     for seed in 0..60 {
-        let mut lobby = rich(&format!("surgery-{seed}"));
+        let mut lobby = rich(&format!("rolls-{seed}"));
         let unit = lobby.field(0, BODY, 1);
         for _ in 0..3 {
             lobby.cast(0, "bg-plastic-surgery", Some(unit));
         }
-        let keywords = &lobby.card(0, unit).keywords;
-        assert_eq!(keywords.len(), 3);
-        given.extend(keywords.iter().map(|keyword| keyword.kind().as_str()));
+        let gained = rolled(&lobby.card(0, unit).keywords);
+        assert_eq!(gained.len(), 3);
+        surgery.extend(gained);
+        // Keenus joins the Unit that has three, and gives it only others.
+        let equip = lobby.give(0, KEENUS);
+        if seed % 2 == 0 {
+            make_radiant(&mut lobby, equip);
+        }
+        lobby.play(0, equip, 1, None);
+        let gained = rolled(&lobby.card(0, unit).keywords);
+        assert_eq!(gained.len(), if seed % 2 == 0 { 6 } else { 5 });
+        keenus.extend(gained[3..].iter().copied());
+        // With all six, one more gives nothing.
+        for _ in 0..2 {
+            lobby.cast(0, "bg-plastic-surgery", Some(unit));
+        }
+        assert_eq!(rolled(&lobby.card(0, unit).keywords).len(), 6);
     }
-    // Every other keyword of the pool came up.
-    let gone = jackioh_engine::config::SKIRMISH_LACKS.map(KeywordKind::as_str);
-    assert!(gone.iter().all(|kind| !given.contains(kind)), "{given:?}");
-    let pool = jackioh_engine::effects::buff::random_pool_keywords();
-    let kept = pool
-        .iter()
-        .filter(|keyword| !gone.contains(&keyword.kind().as_str()));
-    assert_eq!(given.len(), kept.count(), "{given:?}");
+    let every: std::collections::BTreeSet<&str> = SKIRMISH_KEYWORD_POOL.iter().copied().collect();
+    assert_eq!(surgery, every);
+    assert_eq!(keenus, every);
 }
 
 #[test]
@@ -1730,7 +1753,7 @@ fn r9252000_a_radiant_one_still_gives_its_find() {
 
 #[test]
 fn r9252000_keenus_gives_its_keywords_to_what_it_joins() {
-    for (radiant, given) in [(false, 3), (true, 6)] {
+    for (radiant, given) in [(false, 2), (true, 3)] {
         for seed in 0..8 {
             let mut lobby = rich(&format!("keenus-{seed}"));
             let host = lobby.field(0, BODY, 1);
@@ -1743,9 +1766,7 @@ fn r9252000_keenus_gives_its_keywords_to_what_it_joins() {
                 lobby.play(0, keenus, lane, None);
                 let gained = &lobby.card(0, on).keywords;
                 assert_eq!(gained.len(), given, "{gained:?}");
-                assert!(
-                    !(has(&lobby, on, KeywordKind::Taunt) && has(&lobby, on, KeywordKind::Indestructible))
-                );
+                rolled(gained);
             }
         }
     }

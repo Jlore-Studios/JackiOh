@@ -60,7 +60,9 @@
     "tier": 2,
     "tribes": ["Plagiarized"],
     "attack": 4,
-    "health": 1
+    "health": 1,
+    "text": "First Strike while you have a face-down card.",
+    "radiantText": "First Strike while you have a face-down card."
   },
   {
     "id": "bg-plagiarized-cluster-drone",

@@ -251,8 +251,8 @@
     "def": "vainglorious-078-1",
     "tier": 1,
     "price": 0,
-    "text": "Next combat, your Units have Pierce.",
+    "text": "Next combat, your leftmost Unit has Cleave.",
     "token": true,
-    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "board"}, "keywords": [{"kind": "Pierce"}]}]}]}]
+    "rules": [{"on": "cast", "effects": [{"type": "nextCombat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "Cleave"}]}]}]}]
   }
 ]

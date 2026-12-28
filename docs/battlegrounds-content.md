@@ -9,11 +9,11 @@ The numbers and texts are only right because these hold. Each is decided: the ru
 1. **Combat runs on a copy of the board.** Stat gains, deaths, steals, transforms and Radiants made in combat end with it, and the next round starts at full Health. Exponent, Ravager, Wasp and Miss Mrow would all break otherwise.
 2. **End of turn** runs when the shop closes. **Start of combat** is new wording; the scripts marked "as is, new timing" run their printed Cry, Start of turn or End of turn hook at that point.
 3. **Neither hero is on the combat board.** Many printed scripts hit "a random enemy" or "all enemies", heroes included. Those pools must hold Units only.
-4. **Flying and Evasive mean "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit and nothing can attack an Evasive one, so one of them left alone forces a tie. Here others attack them once nothing else is left.
+4. **Flying means "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit, so one left alone forces a tie. Here others attack it once nothing else is left.
 5. **Charge** is "Attacks at the start of combat.": once, before the first turn to attack, or before the next one for a Unit summoned during combat (R9944001, R9944002).
-6. **Immutable, Lifesteal and Rush** are not in the mode: a card that prints one has it neither in its entry nor in combat (R9944000).
+6. **Immutable, Lifesteal and Rush** (R9944000), and **Deft, Evasive, Frenzy, Pierce and Trample** (R9968000), are not in the mode: a card that prints one has it neither in its entry nor in combat. A random combat keyword is Taunt, Divine Shield, Reborn, Windfury, Cleave or Poisonous.
 7. **Burn** ticks once, after its side's turn to attack (R9253001). **Freeze** costs a Unit its next attack. Nothing in this pool applies Toxic.
-8. **Trample** does nothing here, since there is no hero behind the target: Mulch Muncher has Cleave instead.
+8. **Mulch Muncher** has Cleave in place of Trample, which needs a hero behind the target.
 9. **Starship.** Pieces that die wait off the board at half their Battlegrounds stats (R9264002), without what they gained, and 3 or more launch free as one Unit when your last Unit dies. It works once a combat (R9253000). Prepare For Liftoff launches a copy (R9264003).
 10. **Summoned copies** count toward a triple and sell for 0. So Duplicating Felinors gives a triple in two buys, and is Tier 2 for it (#9942).
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.

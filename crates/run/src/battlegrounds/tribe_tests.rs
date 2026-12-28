@@ -1,7 +1,10 @@
 //! Issue #9253: the Fleet and the Beasts in real combats, each fielded from the shop as a player's is.
 
+use std::collections::BTreeSet;
+
 use jackioh_engine::afflictions::burn_on;
 use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::config::SKIRMISH_KEYWORD_POOL;
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::skirmish::fighters_of;
 use jackioh_engine::state::{CardInstance, StarshipPieceRecord};
@@ -195,14 +198,12 @@ fn paragon_x_base_and_radiant() {
         let view = unit_view(state, fighters_of(state, PlayerId::P1)[0]);
         for kind in [
             KeywordKind::ImmuneToSpells,
-            KeywordKind::Evasive,
             KeywordKind::Flying,
             KeywordKind::Ranged,
             KeywordKind::DivineShield,
         ] {
             assert!(has_keyword(&view.keywords, kind), "{kind:?}");
         }
-        assert_eq!(has_keyword(&view.keywords, KeywordKind::Pierce), radiant);
     }
 }
 
@@ -285,6 +286,28 @@ fn vicious_fledgeling_base_and_radiant() {
         let state = fought.boards.last().expect("a board");
         let unit = fighters_of(state, PlayerId::P1)[0];
         assert_eq!(unit_view(state, unit).keywords.len(), 2 * each, "two kills");
+    }
+}
+
+#[test]
+fn r9968000_a_kill_in_combat_teaches_a_keyword_of_the_list_it_has_not() {
+    let every: BTreeSet<&str> = SKIRMISH_KEYWORD_POOL.iter().copied().collect();
+    for (_, name) in faces("bg-vicious-fledgeling") {
+        let mut learned = BTreeSet::new();
+        for seed in 0..SEEDS {
+            let fought = fight_of(&format!("learns-{seed}"), fielded(&[&name]), weak(5, 1));
+            let state = fought.boards.last().expect("a board");
+            let unit = fighters_of(state, PlayerId::P1)[0];
+            let kinds: Vec<&str> = unit
+                .granted_keywords
+                .iter()
+                .map(|gained| gained.kind().as_str())
+                .collect();
+            let different: BTreeSet<&str> = kinds.iter().copied().collect();
+            assert_eq!(different.len(), kinds.len(), "none twice: {kinds:?}");
+            learned.extend(different);
+        }
+        assert_eq!(learned, every, "{name}");
     }
 }
 

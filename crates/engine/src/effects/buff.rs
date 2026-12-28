@@ -7,7 +7,7 @@
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
-use crate::config::{RANDOM_KEYWORD_POOL, SELF_ECHO_GAIN_CAP};
+use crate::config::{RANDOM_KEYWORD_POOL, SELF_ECHO_GAIN_CAP, SKIRMISH_KEYWORD_POOL};
 use crate::damage::DamageTarget;
 use crate::effects::card_scope::{CardScope, Readers, cards_in_card_scope};
 use crate::effects::radiant::RadiantTarget;
@@ -50,20 +50,33 @@ const POOL_KEYWORDS: &[(&str, Keyword)] = &[
     ("Frenzy", Keyword::Frenzy),
 ];
 
-/// R21's pool in order, which random keywords draw from (B3.4 too).
-pub fn random_pool_keywords() -> Vec<Keyword> {
-    RANDOM_KEYWORD_POOL
+fn pool_of(entries: &[&str]) -> Vec<Keyword> {
+    entries
         .iter()
         .map(|entry| match POOL_KEYWORDS.iter().find(|(key, _)| key == entry) {
             Some((_, keyword)) => keyword.clone(),
-            None => panic!("RANDOM_KEYWORD_POOL entry \"{entry}\" has no keyword (R21)"),
+            None => panic!("pool entry \"{entry}\" has no keyword (R21)"),
         })
         .collect()
 }
 
-/// R21's pool in `state`'s game: a skirmish's leaves out what no card has there (R9944000).
+/// R21's pool in order, which random keywords draw from (B3.4 too).
+pub fn random_pool_keywords() -> Vec<Keyword> {
+    pool_of(RANDOM_KEYWORD_POOL)
+}
+
+/// R9968000: the pool of a skirmish and of the shops around it.
+pub fn skirmish_pool_keywords() -> Vec<Keyword> {
+    pool_of(SKIRMISH_KEYWORD_POOL)
+}
+
+/// The pool of `state`'s game.
 pub fn random_pool_in(state: &GameState) -> Vec<Keyword> {
-    crate::skirmish::had_here(state, random_pool_keywords())
+    if crate::skirmish::is_skirmish(state) {
+        skirmish_pool_keywords()
+    } else {
+        random_pool_keywords()
+    }
 }
 
 fn amount_of(attack: Option<i32>, health: Option<i32>) -> BuffAmount {

@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::SKIRMISH_LACKS;
-use jackioh_engine::effects::buff::random_pool_keywords;
 use jackioh_engine::skirmish::FaceNumbers;
 use jackioh_engine::wire::{
     AttackHealth, CardDef, CardFace, FaceKind, Keyword, KeywordKind, Tag, fill_params,
@@ -329,7 +328,7 @@ pub enum BgEffect {
         #[serde(default)]
         per_card_played: bool,
     },
-    /// One combat keyword it lacks, by the seed.
+    /// One combat keyword it lacks, by the seed (R9968000).
     RandomKeyword {
         to: BgSelect,
     },
@@ -966,13 +965,6 @@ pub(super) const IDLE_KEYWORDS: [&str; 5] = ["Can't Defend", "Stack", "Tradable"
 /// Whether no entry has it: idle, or a keyword no card has in this mode (R9944000).
 pub(super) fn is_unused(kind: KeywordKind) -> bool {
     IDLE_KEYWORDS.contains(&kind.as_str()) || SKIRMISH_LACKS.contains(&kind)
-}
-
-/// What `BgEffect::RandomKeyword` draws from (R9944000).
-pub(super) fn combat_pool() -> Vec<Keyword> {
-    let mut pool = random_pool_keywords();
-    pool.retain(|keyword| !is_unused(keyword.kind()));
-    pool
 }
 
 /// The entries as their files write them.

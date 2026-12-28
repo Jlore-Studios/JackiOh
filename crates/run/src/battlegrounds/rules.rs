@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use jackioh_engine::effects::buff::candidates_beside;
+use jackioh_engine::effects::buff::{candidates_beside, skirmish_pool_keywords};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, has_keyword};
 
@@ -431,7 +431,8 @@ impl<'a> Table<'a> {
                     let Some(card) = card_of(self.seat(seat), uid) else {
                         continue;
                     };
-                    let lacking = candidates_beside(content::combat_pool(), &keywords_of(self.content, card));
+                    let lacking =
+                        candidates_beside(skirmish_pool_keywords(), &keywords_of(self.content, card));
                     if let Some(keyword) = self.rng(Stream::Seat(seat)).pick(&lacking).cloned() {
                         self.change(seat, uid, 0, 0, &[keyword]);
                     }

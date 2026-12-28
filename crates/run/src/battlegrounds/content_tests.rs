@@ -112,7 +112,7 @@ fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
     assert_eq!(cleaver.radiant_keywords.len(), 2, "its card prints Charge there");
     assert_eq!(
         content.units["bg-krul"].radiant_text.lines().next(),
-        Some("Windfury, Frenzy")
+        Some("Windfury")
     );
     assert_eq!(content.units["bg-boulder-fist-ogre"].text, "");
 }

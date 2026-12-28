@@ -83,7 +83,8 @@ describe("R9945000 the mode's own words", () => {
   it("R9945000 a random combat keyword is said to be one the mode can give", () => {
     const rule = ruleOf("bg-keymaster-keenus", "Combat keyword");
     for (const kind of bgConstants().combatKeywords) expect(rule).toContain(kind);
-    expect(rule).not.toMatch(/Rush|Lifesteal/u);
+    expect(bgConstants().combatKeywords).toHaveLength(6);
+    expect(rule).not.toMatch(/Rush|Lifesteal|Deft|Trample|Pierce|Frenzy/u);
   });
 
   it("R9945000 the Rush of a Rush Token is a name: no term of its text or beside it", () => {

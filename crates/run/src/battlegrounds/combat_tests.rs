@@ -43,9 +43,7 @@ const VIRUS: &str = "meditative-049-2";
 
 /// Stinkyscape #68, Stratos: a Flying Ranged Unit with no other text.
 const STRATOS: &str = "stinkyscape-068";
-/// Vainglorious #125, Blackfeather: a 1/6 Evasive.
-const BLACKFEATHER: &str = "vainglorious-125";
-/// Classic+ #51, Jlockeed's J15 Fighter: Flying, Ranged, Evasive.
+/// Classic+ #51, Jlockeed's J15 Fighter: Flying and Ranged here (R9968000).
 const J15: &str = "classicplus-051";
 /// Felinors vs Humans #97, Paltry Felinor: a 1/1, "Death: Summon a random (3) Cost Unit. It is Dormant…"
 const PALTRY: &str = "felinorsvshumans-097";
@@ -625,7 +623,7 @@ fn r9249020_growth_from_earlier_rounds_is_carried_in() {
 
 #[test]
 fn r9249022_a_lone_unit_out_of_reach_is_attacked_and_can_lose() {
-    for card in [STRATOS, BLACKFEATHER, J15] {
+    for card in [STRATOS, J15] {
         let ground = || side(vec![unit(2, 2, 40, &[]), unit(4, 2, 40, &[])]);
         let fought = watch(&input("reach", side(vec![printed(card, 3)]), ground()));
         assert_eq!(fought.result.winner, Winner::P2, "{card}");
@@ -639,7 +637,7 @@ fn r9249022_a_lone_unit_out_of_reach_is_attacked_and_can_lose() {
 
 #[test]
 fn r9249022_a_unit_out_of_reach_is_attacked_after_its_friends_in_reach() {
-    for card in [STRATOS, BLACKFEATHER, J15] {
+    for card in [STRATOS, J15] {
         let guarded = side(vec![printed(card, 1), unit(3, 0, 5, &[]), unit(5, 0, 5, &[])]);
         let fought = watch(&input("friend", guarded, side(vec![unit(3, 1, 300, &[])])));
         let hit: Vec<i32> = fought
