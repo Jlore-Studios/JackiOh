@@ -4709,11 +4709,6 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
-    (
-        crate::scripts::stinkyscape_plus::c081_doomsayer::ID,
-        "fragment:doomsayer-laser-drill-and-the-otherworld-s-champions-buffed",
-        crate::scripts::stinkyscape_plus::c081_doomsayer::script_before_9981,
-    ),
 ];
 
 /// R9663014, R9663160, R767000: the last version before Vainglorious+, for the five shipped cards it changes.

@@ -3,21 +3,26 @@
 //! (`exileBoard`, R3539002: no Death, no graveyard); then one card is drawn from the Terminus pool, every
 //! shipped Terminus card, tokens included (R3552001, R380, R382), through the generator, so never this card
 //! (R387) and R673's Glitch odds apply. Radiant adds it Radiant. It is added even if the exile left nothing.
-//! It costs its declared `setCost`, (0) (R9981000); `script_before_9981` (R767000) keeps its printed cost.
+//! It costs its declared `setCost`, (0) (R9981000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-081";
 
-/// `priced`: the card added costs `setCost` (R9981000), else its printed cost.
-fn doomsayer(radiant: bool, priced: bool) -> Script {
+/// R9981000: the added card's cost, `None` (its printed one) under a definition from before #9981, which
+/// declares no `setCost` (R767000).
+fn set_cost(ctx: &EffectContext<'_>) -> Option<i32> {
+    jackioh_engine::params::param_decl_of(ctx.state, ID, "setCost").map(|_| param(ctx, "setCost"))
+}
+
+fn doomsayer(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
             vec![
                 exile_board(json_as(json!({}))),
                 add_random_from_catalog(json_as(json!({
                     "query": crate::query::terminus_cards(),
-                    "costOverride": priced.then(|| param(&*ctx, "setCost")),
+                    "costOverride": set_cost(ctx),
                     "radiant": radiant,
                 }))),
             ]
@@ -28,16 +33,8 @@ fn doomsayer(radiant: bool, priced: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: doomsayer(false, true),
-        radiant: doomsayer(true, true),
-    }
-}
-
-/// R767000: before #9981 (R9981000), the Terminus card at its printed cost.
-pub fn script_before_9981() -> CardScripts {
-    CardScripts {
-        base: doomsayer(false, false),
-        radiant: doomsayer(true, false),
+        base: doomsayer(false),
+        radiant: doomsayer(true),
     }
 }
 
@@ -80,16 +77,16 @@ mod tests {
 
     /// R767000: a replay from before #9981 adds the card at its printed cost.
     #[test]
-    fn r9981000_the_kept_script_leaves_the_cards_cost_alone() {
+    fn r9981000_a_replay_from_before_leaves_the_cards_cost_alone() {
+        crate::register_all();
+        let shipped = crate::shipped_catalog("v0.10.0").expect("v0.10.0 is carried");
         for radiant in [false, true] {
-            crate::under_kept(ID, script_before_9981(), || {
-                let mut s = game("doomsayer-kept", radiant);
-                next_turn_of(&mut s, P1);
-                let made = added(&s);
-                assert_eq!(made.len(), 1);
-                assert_eq!((made[0].cost_override, made[0].radiant), (None, radiant));
-                assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()));
-            });
+            let mut s = game("doomsayer-before", radiant);
+            jackioh_engine::with_shipped(Some(shipped), || next_turn_of(&mut s, P1));
+            let made = added(&s);
+            assert_eq!(made.len(), 1);
+            assert_eq!((made[0].cost_override, made[0].radiant), (None, radiant));
+            assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()));
         }
     }
 
