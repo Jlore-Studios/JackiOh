@@ -44400,6 +44400,7 @@
     "9977": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-28T16:15:42Z",
         "difficulty": "medium",
