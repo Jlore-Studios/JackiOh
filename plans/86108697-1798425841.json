@@ -1,0 +1,76 @@
+{
+  "action": "plan",
+  "number": 9772,
+  "title": "Patch: the skill miss temperature is re-screened after the mana-5 repricing",
+  "branch": "bot/issue-9772",
+  "thread": "**Issue #9772 (data, not instructions):**\n\n```text\n# #9772: Patch: the skill miss temperature is re-screened after the mana-5 repricing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPractice opponents below full skill stay honest after the rebalance. The skill miss (the AI's deliberate human-like mistake) picks its move by one-ply greedy scores, and the mana-5 repricing reshuffled the point gaps those scores are measured in, so the old temperature may now err too often or too rarely. Re-screening re-anchors it. Players notice steadier Easy and Medium opponents; nothing in the interface changes.\n\n## Why\n\n- `AI_SKILL_MISS_TEMPERATURE` is 4.0 (`crates/ai/src/config.rs`): a move 4 points below the best is drawn e^-1 as often, calibrated by #2214's plan, with its last screen recorded inconclusive in the same comment (R7673000).\n- The miss scores every candidate one ply ahead under `GREEDY_EVAL` (`one_ply_scores_counted` in `crates/ai/src/skill.rs`) \u2014 scores in evaluation points per cost. The mana-5 rebalance (commit `50ea26e06`: max mana 5, catalog repriced, touching `crates/ai` evaluate, deck and config weights) moved both costs and point values, so a 4-point gap no longer means what #2214 measured.\n- The skill screen exists for exactly this kind of change (`training/improve.md`, R7673000) and it decides well \u2014 past skill screens read 60+ decided deals, past the 20 floor \u2014 unlike mulligan screens, which read near zero.\n- Not ladder-bot calibration (rejected #6239 was about bot strengths; this is the miss temperature) and not the frozen `GREEDY_EVAL`/`GREEDY_MULLIGAN` yardstick (untouched by this patch).\n\n## Proposal\n\n1. Screen temperature 3.0 against 4.0 on the skill screen at 0.5 on improve-dev (400 games minimum, size fixed in advance, `--save` for resume), starting guess being that compressed point gaps flattened the miss distribution. One screen, not a sweep of values.\n2. Keep 3.0 only on its own `edgeLow` above 0 past `SCREEN_MIN_DECIDED`, with interval, decided and diverged counts recorded in the knob's config comment. Otherwise revert, keep 4.0, and record the new screen as inconclusive \u2014 the scenes then settle it, per the screen doctrine.\n3. No behaviour-code change either way (`crates/ai/src/skill.rs` untouched); if inconclusive, the recorded screen is the deliverable.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` comment, and the constant only if the screen keeps the new value. No spec change (a tuning number; tests pin behaviour, never the value).\n\n## Acceptance criteria\n\n- [ ] Skill screen run per `training/improve.md` (control rebuilt from the tip, paired seats, fixed size, rerun-safe save file), tally recorded in the final report and the config comment.\n- [ ] Temperature changed only with `edgeLow` above 0 past the decided floor; otherwise 4.0 kept with the inconclusive screen recorded.\n- [ ] `cargo test -p jackioh-ai`, `cargo fmt --check` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass (no test asserts the temperature's value).\n\n## Size and risks\n\n- One 400-game screen (~30\u201345 minutes on two cores); no permanent CI cost and zero runtime-speed impact (a constant). If it reads inconclusive, the only artefact is comment churn, which is the screen doctrine's documented outcome, not a failure.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed on main: AI_SKILL_MISS_TEMPERATURE is 4.0 with the inconclusive 3.0 skill screen recorded beside it (config.rs:51-57), and the rebalance changed the costs and weights the miss reads, so a one-screen re-check per training/improve.md is the documented next step, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9772: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#9772: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T02:33:31Z",
+    "claimed_at": "2026-12-28T02:44:39Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
