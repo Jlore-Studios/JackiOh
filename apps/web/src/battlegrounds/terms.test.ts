@@ -86,6 +86,21 @@ describe("R9945000 the mode's own words", () => {
     expect(rule).not.toMatch(/Rush|Lifesteal/u);
   });
 
+  it("R9945000 the Rush of a Rush Token is a name: no term of its text or beside it", () => {
+    const boss = bgFace({ id: "bg-rush-token-boss", radiant: false });
+    expect(boss?.text.full).toContain("Rush Token");
+    expect(termsIn(boss).filter(({ id }) => id === "Rush")).toEqual([]);
+  });
+
+  it("R9945000 a backrow card or a tavern spell explains no keyword of its card that it does not print", () => {
+    // Core #6, Mana Well, is Tradable, and Tireless Cultivation's card is Temporary.
+    for (const id of ["bg-mana-well", "bg-tireless-cultivation"]) {
+      const face = bgFace({ id, radiant: false });
+      for (const { kind } of face?.keywords ?? []) expect(face?.text.full).toContain(kind);
+      expect(face?.glossary.map((entry) => entry.id)).not.toContain(id === "bg-mana-well" ? "Tradable" : "Temporary");
+    }
+  });
+
   it("R9945000 what the card game has no term for is explained too: a kind of card, a Token, the start of combat", () => {
     const { backrow, units } = bgContent();
     for (const entry of Object.values(backrow)) {

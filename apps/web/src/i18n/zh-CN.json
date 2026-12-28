@@ -5733,6 +5733,8 @@
   "When the Starship this is part of joins the fight": "当它所属的星舰加入战斗时触发",
   "After its side's next turn to attack, it takes that much damage and the Burn is gone": "在其所属一方的下一次攻击回合后，受到等同于数值的伤害，之后燃烧消失",
   "Out of the fight with no Death, and nothing brings it back until the fight is over": "离开战斗，不触发亡语，且在战斗结束前无法被带回",
+  "That Unit leaves your board for good": "该单位永久离开你的场上",
+  "A Unit under another in its lane stays out of the fight until the one over it is gone": "被同一战线上另一个单位压在下面的单位不参与战斗，直到上面的单位消失",
   "It fights for you until the fight is over": "在战斗结束前为你作战",
   "One Unit joins another, which gains its Attack, Health and keywords": "一个单位与另一个单位结合，后者获得其攻击力、生命值和关键词",
   "Pick 1 of {options}": "从{options}个选项中选择1个",

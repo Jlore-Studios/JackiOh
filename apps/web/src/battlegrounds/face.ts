@@ -68,13 +68,18 @@ function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more
   const wordsOf = (text: string): string => [entryText(card, text, locale), ...more].filter((line) => line !== "").join("\n");
   const words = { base: wordsOf(entry.text), radiant: wordsOf(kind === "spell" ? entry.text : entry.radiantText) };
   if (kind !== "unit") {
+    // Its card's keywords are the entry's only where the entry still names them.
+    const keywordsOf = (radiant: boolean): CardDef["base"]["keywords"] => {
+      const text = radiant && kind === "backrow" ? entry.radiantText : entry.text;
+      return (radiant ? card.radiant : card.base).keywords.filter((keyword) => text.includes(keyword.kind));
+    };
     return {
       ...rest,
       id: entry.id,
       name: entryName(entry),
       tags: [],
-      base: { ...card.base, text: words.base },
-      radiant: { ...card.radiant, text: words.radiant },
+      base: { ...card.base, keywords: keywordsOf(false), text: words.base },
+      radiant: { ...card.radiant, keywords: keywordsOf(true), text: words.radiant },
     };
   }
   const factor = bgConstants().radiantFactor;

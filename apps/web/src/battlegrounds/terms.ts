@@ -7,6 +7,7 @@ import { readerComma, readerTerms } from "../cards/chinese.ts";
 import type { FaceModel } from "../cards/model.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { GlossaryEntry } from "../wire/generated/GlossaryEntry.ts";
+import type { Span } from "../wire/generated/Span.ts";
 import { bgConstants, type BgCardEntry } from "./content.ts";
 
 const AS_THE_CARD_GAME = "as the card game";
@@ -44,6 +45,7 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   Transform: AS_THE_CARD_GAME,
   Redirect: AS_THE_CARD_GAME,
   "Trigger a Cry": AS_THE_CARD_GAME,
+  Crater: AS_THE_CARD_GAME,
   Charge: () => t("Attacks at the start of combat"),
   Flying: () => t("Only Units with Flying or Ranged can attack it, until nothing else is left to attack"),
   Evasive: () => t("No Unit can attack it until nothing else is left to attack"),
@@ -76,9 +78,14 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   Burn: () => t("After its side's next turn to attack, it takes that much damage and the Burn is gone"),
   Exile: () => t("Out of the fight with no Death, and nothing brings it back until the fight is over"),
   Steal: () => t("It fights for you until the fight is over"),
+  Tribute: () => t("That Unit leaves your board for good"),
+  Stack: () => t("A Unit under another in its lane stays out of the fight until the one over it is gone"),
   Fuse: () => t("One Unit joins another, which gains its Attack, Health and keywords"),
   Discover: () => t("Pick 1 of {options}", { options: formatNumber(bgConstants().findOptions) }),
 };
+
+/** Words of the card game that are only part of a name here, as in Rush Token (R9944000). */
+const NO_TERMS: ReadonlySet<string> = new Set(["Immutable", "Lifesteal", "Rush"]);
 
 /** What the card game has no term for. How to Play lists them too. */
 const OWN: Readonly<Record<string, () => string>> = {
@@ -127,9 +134,18 @@ function isEntry(value: object): value is GlossaryEntry {
   return "id" in value && "rule" in value && "tip" in value;
 }
 
+/** An item of a list as this mode has it: a word that is no term is plain, and is explained nowhere. */
+function listed(item: unknown): unknown[] {
+  if (typeof item !== "object" || item === null) return [item];
+  if (isEntry(item) && NO_TERMS.has(item.id)) return [];
+  const span = item as Partial<Span>;
+  if (span.kind === "keyword" && span.entry !== undefined && NO_TERMS.has(span.entry.id)) return (span.children ?? []).map(reworded);
+  return [reworded(item)];
+}
+
 /** `value` with this mode's meaning in each term it holds: a tooltip reads the one in the text. */
 function reworded<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(reworded) as T;
+  if (Array.isArray(value)) return value.flatMap(listed) as T;
   if (typeof value !== "object" || value === null) return value;
   if (isEntry(value)) return inMode(value) as T;
   return Object.fromEntries(Object.entries(value).map(([key, held]) => [key, reworded(held)])) as T;
