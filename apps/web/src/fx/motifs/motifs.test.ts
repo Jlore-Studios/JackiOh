@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { animTestid, planEntries, type AnimationEntry } from "../../game/animations.ts";
 import { testid } from "../../game/contract.ts";
 import { fullBoardView, withEvents } from "../../test/fixtures.ts";
-import { endOf, envOf } from "../../test/signatures.ts";
+import { endOf, envOf, run } from "../../test/signatures.ts";
 import { planCardMotif } from "../cardFx.ts";
 import { FX_CARD_TABLE, type FxCardEntry } from "../cards/tables.ts";
 import { FX_INTENSITY_SCALE, FX_MAX_TAIL_MS, FX_MOTIF_BARRAGE_MAX, FX_MOTIF_SCALE_MAX, FX_MOTIF_TRAUMA } from "../constants.ts";
@@ -179,7 +179,7 @@ describe("R2784000 the damage and removal motifs", () => {
     const linked = hit(specOf("bolt"), event, at, 400, land, MOTIF_TUNING.land, cause).find((cue) => cue.kind === "splat");
     expect(linked).toMatchObject({ kind: "splat", tone: "damage", amount: 4, link: { from: testid.card(source), to: testid.card(target) } });
     // With no cause the splat mounts no link, exactly as before.
-    const bare = hit(specOf("bolt"), event, at, 400, land).find((cue) => cue.kind === "splat");
+    const bare = hit(specOf("bolt"), event, at, 400, land, MOTIF_TUNING.land, null).find((cue) => cue.kind === "splat");
     expect(bare).toBeDefined();
     expect(bare).not.toHaveProperty("link");
   });
@@ -234,6 +234,26 @@ describe("R2784000 the damage and removal motifs", () => {
         }
       });
     }
+
+    it("Issue #9800 every card's own recipe or motif that draws a damage number links it to its card, under its play and its hooks", () => {
+      const view = fullBoardView();
+      const target = view.opponent.units[0]?.instanceId ?? "";
+      // The card itself stands on the board as "ex", the id `run` plays or resolves it under.
+      const units = view.you.units.map((unit, k) => (k === 1 && unit !== null ? { ...unit, instanceId: "ex" } : unit));
+      const standing: PlayerView = { ...view, you: { ...view.you, units } };
+      const drew = new Set<string>();
+      for (const defId of FX_CARD_TABLE.keys()) {
+        for (const hook of [undefined, "startOfTurn", "endOfTurn", "whenever", "activate", "death"] as const) {
+          const [one] = run(defId, hitsFrom("ex", [target]), 400, "p1", standing, hook);
+          const splats = (one?.cues ?? []).filter((cue) => cue.kind === "splat" && cue.tone === "damage");
+          if (splats.length === 0) continue;
+          drew.add(defId);
+          expectLinked(splats, testid.card("ex"), splats.length, `${defId} ${hook ?? "play"}`);
+        }
+      }
+      // Both recipes that plan their own damage number are among the ones read.
+      expect([...drew]).toEqual(expect.arrayContaining(["meditative-007", "meditative-049-2"]));
+    });
 
     it("Issue #9800 the damaging Traps the table gives a motif link their zone when an opponent's fires, the shot still flying from the hero", () => {
       for (const defId of ["traininggrounds-013", "traininggrounds-014", "vainglorious-114"]) {
