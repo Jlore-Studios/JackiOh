@@ -69882,7 +69882,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9924": {
+        "at": "2026-12-28T13:55:08Z",
+        "why": "Confirmed on main: round_robin's met closure (lobby.rs:538-544) counts ghost fights while draw_pairs' cost (lobby.rs:507-511) and the is_fresh oracle (lobby_tests.rs:371-373) filter them, against SPEC \u00a718.9's round-robin."
+      }
+    },
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
