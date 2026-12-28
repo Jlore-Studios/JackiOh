@@ -1,0 +1,81 @@
+{
+  "action": "build",
+  "number": 9900,
+  "title": "Patch: the remaining whole-second countdowns repaint once a second",
+  "branch": "bot/issue-9900",
+  "thread": "**Issue #9900 (data, not instructions):**\n\n```text\n# #9900: Patch: the remaining whole-second countdowns repaint once a second\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree screens repaint four times a second to show a number that changes once a second: the co-op round clock and teammate-grace countdown, the lobby's game-starts-in-N-seconds line, and the prompt's sequence countdown. A fourth 250 ms ticker, the shop and Rush deadline alarm, draws nothing at all and only wakes the board. After the change each ticks once a second, exactly like the match, shop, Rush and watch clocks already do since #9844 and #9874. Players see the same numbers; phones do a quarter of the wake-ups.\n\n## Why\n\n- `apps/web/src/duos/config.ts:6` sets `DUOS_CLOCK_TICK_MS = 250`. Two hooks in `apps/web/src/duos/DuosRoute.tsx:57-86` tick at it, and the text they draw is whole seconds (`Math.ceil`, `DuosRoute.tsx:94`, shown at `:105`).\n- `apps/web/src/lobby/config.ts:8` sets `LOBBY_COUNTDOWN_TICK_MS = 250`. `LobbyScreen.tsx:799-811` ticks at it and prints `Math.ceil` seconds (`:803`).\n- `apps/web/src/game/sequenceClock.ts:20` sets `SEQUENCE_TICK_MS = 250`, returns whole seconds (`:56-58`), and is drawn in `Prompt.tsx:1030-1039`.\n- `apps/web/src/game/clockConstants.ts:35` sets `DEADLINE_ALARM_TICK_MS = 250`. `DeadlineAlarm.tsx:32-39` ticks at it, draws nothing, and only feeds `useTurnClockAlarm` and `useRopeBuzz`.\n- Precedent: #9844 (commit `8d795588f`) moved the shop, emote-menu, Rush and watch clocks from 250 to 1000 with Profiler commit tests. The four above are every sub-second whole-second ticker left: the others at that pace are animations (`GLITCH_SETTLE_STEP_MS = 45`, `PACK_CHARGE_TICK_MS = 60`), a 7 s fan rotation, a position measurement (`COACH_TRACK_INTERVAL_MS`), or the fuse's intentional 200 ms urgent stretch.\n- Beats stay accurate at a 1 s cadence: `planClockAlarm` (`apps/web/src/audio/clockAlarm.ts:48-70`) schedules each second exactly once with a delay, and the visible 400 ms lookahead plus 250 ms lateness (`apps/web/src/audio/constants.ts:274-281`; 1000 ms hidden per R506) absorb the slower tick. The 1 s Duos tests already step the alarm beat-by-beat (`DuosRoute.test.tsx:991-993`), so the cadence change is covered by updating them, not by new machinery.\n\n## Proposal\n\n- Set `DUOS_CLOCK_TICK_MS`, `LOBBY_COUNTDOWN_TICK_MS`, `SEQUENCE_TICK_MS` and `DEADLINE_ALARM_TICK_MS` to 1000.\n- Stop the Duos and lobby tickers once the countdown reaches zero instead of ticking while the screen stays mounted.\n- Add Profiler commit tests mirroring `ShopClock.test.tsx` from #9844: at most 10 commits over 10 s, text equal to the whole seconds at each tick, Duos urgency flipping within a second of its threshold, and the alarm driver committing at the same pace with beats unchanged.\n\n## Where it lands\n\n`apps/web/src/duos/config.ts`, `apps/web/src/duos/DuosRoute.tsx` (tests), `apps/web/src/lobby/config.ts`, `apps/web/src/lobby/LobbyScreen.tsx`, `apps/web/src/game/sequenceClock.ts`, `apps/web/src/game/clockConstants.ts`, `apps/web/src/game/DeadlineAlarm.tsx` (tests). SPEC background: R439 (the beats), R506 (hidden-tab pacing); presentation only under CLAUDE.md rule 7, no spec change.\n\n## Acceptance criteria\n\n- [ ] Each of the four tickers fires once a second, and the Duos and lobby tickers stop at zero.\n- [ ] Profiler tests show at most 10 commits over 10 s for each countdown and the alarm driver.\n- [ ] Every repaint shows the whole seconds left at that moment, and Duos urgency flips within a second of its threshold.\n- [ ] Existing `clockAlarm` beat tests and the Duos alarm-beat tests still pass (beats fire once per second, none skipped, none doubled).\n\n## Size and risks\n\nFour constant changes plus tests; no server, bundle or CI cost. What it slows: nothing structural, by the same trade #9844 took: urgency and beats land within a second of the threshold instead of a quarter second, measured by the new tests.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the four 250ms tickers draw whole seconds (DuosRoute.tsx:94, LobbyScreen.tsx:803, sequenceClock.ts:57, DeadlineAlarm.tsx:35) with #9844 as precedent, and the plan measures beats and commits, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9900: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T12:02:03Z",
+    "claimed_at": "2026-12-28T12:05:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
