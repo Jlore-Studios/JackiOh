@@ -38217,7 +38217,7 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
-      "audit_waits": "b87e2f7d9eafa4a1f02489d060a8e914b866a00e",
+      "audit_waits": "0afc79f5f74cad5f654139c6f07c273d23f4298d",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -38255,7 +38255,7 @@
       "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-28T07:20:28Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52247270797",
