@@ -274,8 +274,9 @@ for file in $files; do
     # so the fuzz corpus README keeps the simulations on. `crates/scans/README.md` stays with no group.
     crates/engine/README.md | crates/cards/README.md | crates/ai/README.md | crates/run/README.md | \
       crates/shared/README.md | crates/wasm/README.md) on rust_tools_wasm ;;
-    crates/engine/* | crates/cards/*) on $RUST ;;
-    crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
+    crates/ai/tests/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
+    # The cards take their judge from the AI (R9991000), so its code reaches what theirs does.
+    crates/engine/* | crates/cards/* | crates/ai/*) on $RUST ;;
     # The two migrations the tools' retcon tests read (r2532000, r3631001).
     crates/server/migrations/0068_v0_5_retcon.sql | crates/server/migrations/0087_v0_5_13_retcon.sql) on rust_server rust_tools_wasm ;;
     # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).

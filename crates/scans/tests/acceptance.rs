@@ -8763,7 +8763,7 @@ fn state_numbers(code: &str) -> Vec<String> {
 
 #[test]
 fn r9991000_only_the_judge_says_what_a_position_is_worth() {
-    let root = repo_root();
+    let root = repo();
     let mut files = Vec::new();
     for dir in ["crates/engine/src", "crates/cards/src"] {
         rust_sources(&root.join(dir), &mut files);
@@ -12529,6 +12529,7 @@ fn raw_ai_asks(text: &str) -> Vec<usize> {
 const RANKING_CALLS: &[&str] = &[
     "top_three(",
     "top_three_of(",
+    "offered_three(",
     "rank_perfect_hand(",
     "deal_perfect_hand(",
     "replace_hand_with_perfect(",
