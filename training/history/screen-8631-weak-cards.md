@@ -89,6 +89,10 @@ three are now `airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_eith
 `airblast_drill_is_played_on_hard_with_or_without_the_extra_draw_a_full_hand_burns` and
 `a_hard_seat_attacks_with_the_rocks_tribute_before_it_plays_the_rock`.
 
+Issue #9981 made Doomsayer's Terminus card cost (0), so either tier now exiles a 4/4 of its own for it and
+holds it over a 10/10: its test is now
+`doomsayer_is_played_on_a_poor_board_and_held_over_a_unit_worth_more`.
+
 ## What was not looked at
 
 The plan's other names in that list (Strip Miner mk5, Miner mk5, Thieves Gloves, Comet Crash, Pocket Chaos,

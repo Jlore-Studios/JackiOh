@@ -328,3 +328,98 @@ describe("R7760040 data-mighty follows the engine's heroic view", () => {
     expect(marked).toEqual([testid.card("e1"), testid.card("u1"), testid.handCard("h1")].sort());
   });
 });
+
+/** A board holding the viewer's `hand`, and both rows of units. */
+function mightyView(hand: CardView[], mine: ReturnType<typeof unit>[] = [], theirs: ReturnType<typeof unit>[] = []): PlayerView {
+  const lanes = (units: ReturnType<typeof unit>[]) => [0, 1, 2, 3, 4].map((at) => units[at] ?? null);
+  return baseView({
+    you: emptySide("p1", { hand, units: lanes(mine) }),
+    opponent: emptySide("p2", { hand: { count: 1 }, units: lanes(theirs) }),
+  });
+}
+
+function expectGlows(id: string, glow: "ready" | null, condition: boolean): void {
+  const el = screen.getByTestId(id);
+  expect(el.getAttribute("data-glow"), id).toBe(glow);
+  expect(el.getAttribute("data-condition-active"), id).toBe(condition ? "true" : null);
+}
+
+describe("R7760040 a Mighty card wears the condition-met glow", () => {
+  it("R7760040 a playable Heroic card is green until its Mighty condition is met, then condition-met, and green again if it stops", () => {
+    const at = (unlocked: boolean): PlayerView =>
+      mightyView([
+        card({ instanceId: "h1", defId: "core-002", cost: 1, heroic: unlocked ? { unlocked: true } : { options: ["one"] } }),
+        // A Mighty version that only asks for a premium is not Mighty until it is played for it.
+        card({ instanceId: "h2", defId: "core-019", cost: 3, heroic: { tribute: 1 } }),
+      ]);
+    const legal: ActionBody[] = [
+      { type: "play", instanceId: "h1" },
+      { type: "play", instanceId: "h2" },
+      { type: "endTurn" },
+    ];
+    const { rerender } = render(<Game view={at(false)} legal={legal} onAction={noop} />);
+
+    for (const unlocked of [false, true, false]) {
+      rerender(<Game view={at(unlocked)} legal={legal} onAction={noop} />);
+      expectGlows(testid.handCard("h1"), "ready", unlocked);
+      expectGlows(testid.handCard("h2"), "ready", false);
+    }
+  });
+
+  it("R7760040 a unit that resolved Mighty has the condition-met glow on either side, and one that did not has none", () => {
+    const view = mightyView(
+      [],
+      [unit("p1", { instanceId: "u1", heroic: { mighty: true } }), unit("p1", { instanceId: "u2", heroic: { options: ["one"] } })],
+      [unit("p2", { instanceId: "e1", heroic: { mighty: true } }), unit("p2", { instanceId: "e2" })],
+    );
+    render(<Game view={view} legal={[]} onAction={noop} />);
+
+    expect(conditionTestids()).toEqual([testid.card("e1"), testid.card("u1")].sort());
+  });
+
+  it("R7760040 a Radiant Mighty card has the condition-met glow and keeps its Radiant frame", () => {
+    const view = mightyView(
+      [card({ instanceId: "h1", defId: "core-002", cost: 1, radiant: true, heroic: { unlocked: true } })],
+      [unit("p1", { instanceId: "u1", radiant: true, heroic: { mighty: true } })],
+      [unit("p2", { instanceId: "e1", radiant: true, heroic: { mighty: true } })],
+    );
+    render(<Game view={view} legal={[{ type: "play", instanceId: "h1" }]} onAction={noop} />);
+
+    for (const id of [testid.handCard("h1"), testid.card("u1"), testid.card("e1")]) {
+      const el = screen.getByTestId(id);
+      expect(el, id).toHaveAttribute("data-condition-active", "true");
+      expect(el, id).toHaveAttribute("data-radiant", "true");
+      expect(el, id).toHaveClass("radiant");
+    }
+  });
+
+  it("R7760040 an enemy Mighty unit stays green while it is a target", () => {
+    const view = mightyView(
+      [],
+      [unit("p1", { instanceId: "u1", conditionTargets: ["e2"] })],
+      [
+        unit("p2", { instanceId: "e1", heroic: { mighty: true } }),
+        unit("p2", { instanceId: "e2", heroic: { mighty: true } }),
+        unit("p2", { instanceId: "e3", heroic: { mighty: true } }),
+      ],
+    );
+    const legal: ActionBody[] = [
+      { type: "attack", attackerId: "u1", targetId: "e1" },
+      { type: "attack", attackerId: "u1", targetId: "e2" },
+      { type: "endTurn" },
+    ];
+    render(<Game view={view} legal={legal} onAction={noop} />);
+    expectGlows(testid.card("e1"), null, true);
+
+    fireEvent.click(screen.getByTestId(testid.card("u1")));
+    // Yellow on a target says the attack's own condition holds against it (R1121), so e1 stays green.
+    expectGlows(testid.card("e1"), "ready", false);
+    expect(screen.getByTestId(testid.card("e1"))).toHaveAttribute("data-mighty", "true");
+    expectGlows(testid.card("e2"), "ready", true);
+    // No target of this attack, so nothing to confuse it with.
+    expectGlows(testid.card("e3"), null, true);
+
+    fireEvent.click(screen.getByTestId(testid.card("u1")));
+    expectGlows(testid.card("e1"), null, true);
+  });
+});

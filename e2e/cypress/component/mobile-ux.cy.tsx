@@ -17,7 +17,7 @@ import {
   pendingFor,
   unit,
 } from "../../../apps/web/src/test/fixtures.ts";
-import { evidenceShot } from "../../support/evidence.ts";
+import { evidenceShot, SHOTS } from "../../support/evidence.ts";
 import { ts } from "../../support/testids.ts";
 import { rectOf } from "../../support/layout.ts";
 
@@ -231,6 +231,142 @@ describe("B18 End turn turns green once nothing else is left", () => {
       expect(shadow).not.to.contain(GREEN);
     });
   });
+});
+
+// R7760040: the Mighty look
+
+/** VG #38 Miho, Heroic: short of her Unluckies, or Mighty and open in hand. */
+const SHORT = { unlucky: 3, unluckyNeeded: 5 };
+const OPENED = { unlucky: 5, unluckyNeeded: 5, unlocked: true } as const;
+const HEROIC = "vainglorious-038";
+
+/** A Heroic card before and after its condition, a non-Heroic card with its condition met, and both rows of units. */
+function mightyView(): View {
+  const heroic = { defId: HEROIC, cost: 4 };
+  return baseView({
+    you: emptySide("p1", {
+      hand: [
+        card({ instanceId: "before", ...heroic, heroic: SHORT }),
+        card({ instanceId: "after", ...heroic, heroic: OPENED }),
+        card({ instanceId: "met", defId: "core-010", cost: 0, conditionActive: true }),
+      ],
+      units: [
+        unit("p1", { instanceId: "mu", defId: HEROIC, heroic: { mighty: true } }),
+        unit("p1", { instanceId: "nu", defId: HEROIC }),
+        unit("p1", { instanceId: "mr", defId: HEROIC, radiant: true, heroic: { mighty: true } }),
+        unit("p1", { instanceId: "nr", defId: HEROIC, radiant: true }),
+        null,
+      ],
+    }),
+    opponent: emptySide("p2", {
+      units: [unit("p2", { instanceId: "me", defId: HEROIC, heroic: { mighty: true } }), null, null, null, null],
+    }),
+  });
+}
+
+const MIGHTY_LEGAL: Legal = [
+  { type: "play", instanceId: "before" },
+  { type: "play", instanceId: "after" },
+  { type: "play", instanceId: "met" },
+  { type: "attack", attackerId: "nu", targetId: "me" },
+  { type: "endTurn" },
+];
+
+function styleOf(element: Element, pseudo?: string): CSSStyleDeclaration {
+  const win = element.ownerDocument.defaultView;
+  if (win === null) throw new Error("the card is in no window");
+  return win.getComputedStyle(element, pseudo);
+}
+
+function expectStyle(testid: string, check: (style: CSSStyleDeclaration, element: Element) => void): void {
+  cy.get(ts(testid)).should(($element) => {
+    const element = $element[0] as Element;
+    check(styleOf(element), element);
+  });
+}
+
+function expectOutlineOnly(testid: string): void {
+  expectStyle(testid, (style) => {
+    expect(style.outlineStyle, `${testid}'s outline`).to.equal("solid");
+    expect(style.outlineColor, `${testid}'s outline color`).to.equal(YELLOW);
+    expect(style.boxShadow, `${testid} has no yellow glow`).not.to.contain(YELLOW);
+  });
+}
+
+describe("R7760040 a Mighty card in a real browser", () => {
+  beforeEach(() => {
+    cy.viewport(1280, 720);
+  });
+
+  it("R7760040 a playable Mighty card wears the same glow as a card whose condition is met", () => {
+    mountGame(mightyView(), MIGHTY_LEGAL);
+
+    expectShadow("hand-card-before", (shadow) => {
+      expect(shadow, "green before the condition is met").to.contain(GREEN);
+      expect(shadow).not.to.contain(YELLOW);
+    });
+    cy.get(ts("hand-card-met")).then(($met) => {
+      const met = $met[0] as Element;
+      expectStyle("hand-card-after", (style, after) => {
+        expect(style.boxShadow, "the yellow glow").to.contain(YELLOW);
+        expect(style.boxShadow, "the same halo").to.equal(boxShadowOf(met));
+        expect(styleOf(after, "::before").animationName, "the same breath").to.equal("glow-breathe-condition");
+        expect(styleOf(met, "::before").animationName).to.equal("glow-breathe-condition");
+        expect(style.outlineStyle, "no outline beside the glow").to.equal("none");
+      });
+    });
+  });
+
+  it("R7760040 a Mighty unit glows on either side of the field, and a Radiant one keeps its frame", () => {
+    mountGame(mightyView());
+
+    for (const id of ["card-mu", "card-mr", "card-me"]) {
+      expectStyle(id, (style) => {
+        expect(style.boxShadow, `${id}'s yellow glow`).to.contain(YELLOW);
+        expect(style.outlineStyle, `${id}'s outline`).to.equal("none");
+      });
+    }
+    for (const id of ["card-nu", "card-nr"]) {
+      expectShadow(id, (shadow) => {
+        expect(shadow, `${id} is not Mighty`).not.to.contain(YELLOW);
+      });
+    }
+    cy.get(ts("card-nr")).then(($plain) => {
+      const frame = styleOf($plain[0] as Element).borderTopColor;
+      expectStyle("card-nu", (style) => {
+        expect(style.borderTopColor, "a Radiant frame is its own color").not.to.equal(frame);
+      });
+      expectStyle("card-mr", (style) => {
+        expect(style.borderTopColor, "the Radiant frame stays").to.equal(frame);
+      });
+    });
+  });
+
+  it("R7760040 a Mighty hand card that cannot be played keeps only the thin outline", () => {
+    mountGame(mightyView(), [{ type: "endTurn" }]);
+
+    cy.get(ts("hand-card-after")).should("not.have.attr", "data-glow");
+    expectOutlineOnly("hand-card-after");
+  });
+
+  it("R7760040 an enemy Mighty unit lit as a target stays green, with the thin outline", () => {
+    mountGame(mightyView(), MIGHTY_LEGAL);
+
+    cy.get(ts("card-nu")).click();
+    expectShadow("card-me", (shadow) => {
+      expect(shadow, "lit as a target").to.contain(GREEN);
+    });
+    expectOutlineOnly("card-me");
+  });
+
+  // The pull request's picture: the Heroic card before its condition is met, after, and a non-Heroic card with its.
+  if (SHOTS) {
+    it("R7760040 the pictures of a Mighty card beside the condition-met glow", () => {
+      mountGame(mightyView(), MIGHTY_LEGAL);
+      cy.get(ts("hand-card-after")).should("have.attr", "data-condition-active", "true");
+      evidenceShot("r7760040-mighty-glow", { capture: "viewport" });
+    });
+  }
 });
 
 // B29: touch targets
