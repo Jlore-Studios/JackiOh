@@ -63637,16 +63637,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9771": {
-        "at": "2026-12-28T02:33:01Z",
-        "why": "Confirmed on main: Hard never plays 052 base/Radiant or 053 Radiant despite affordable+playable turns (sweep-2026-12-26.md:514-519) while Easy plays the same faces well, and giga_hand.rs still describes the pre-#9280 (4) Tribute-1 Airblast Drill."
-      },
-      "9772": {
-        "at": "2026-12-28T02:33:11Z",
-        "why": "Confirmed on main: AI_SKILL_MISS_TEMPERATURE is 4.0 with the inconclusive 3.0 skill screen recorded beside it (config.rs:51-57), and the rebalance changed the costs and weights the miss reads, so a one-screen re-check per training/improve.md is the documented next step."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
@@ -63700,7 +63691,9 @@
       "2026-12-28T00:45:10Z",
       "2026-12-28T00:45:10Z",
       "2026-12-28T01:51:04Z",
-      "2026-12-28T01:51:04Z"
+      "2026-12-28T01:51:04Z",
+      "2026-12-28T02:33:13Z",
+      "2026-12-28T02:33:13Z"
     ],
     "decided": [
       {
