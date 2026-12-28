@@ -1621,7 +1621,8 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
-  screen. A fight that comes to another end than the host's is reported once and only its result is shown.
+  screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
+  define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
 - `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
   off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
   if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how
