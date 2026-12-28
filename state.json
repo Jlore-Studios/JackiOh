@@ -66689,6 +66689,10 @@
       "9852": {
         "at": "2026-12-28T09:04:10Z",
         "why": "Its waiver says listing needs its own measurement (crates/ai/src/config.rs:1940-1943) now fatigue counts, and the move keeps the tree.rs held-effects invariant; the pre-declared screen decides."
+      },
+      "9853": {
+        "at": "2026-12-28T09:05:17Z",
+        "why": "MAX_MANA is 5 (crates/engine/src/config.rs:32) with cards repriced under #9280, yet the mulligan keeps carry no post-change screen (crates/ai/src/config.rs:3375,3406,3420); each knob is kept only on its own positive screen."
       }
     },
     "auto_approved": [
