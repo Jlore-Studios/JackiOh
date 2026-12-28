@@ -51,6 +51,11 @@ embiggenCost?: number,
  */
 tribute?: number, 
 /**
+ * R9762003: on the viewer's own hand card that stands wide (R5865215), so a GIGA one's landing is drawn
+ * over its whole side; never `false`.
+ */
+wide?: true, 
+/**
  * R243: the viewer's own Unit hand card's stats: its printed face (radiant or fused) plus permanent
  * buffs gained in hand (§10.4 layers 1, 3 and 4).
  */
