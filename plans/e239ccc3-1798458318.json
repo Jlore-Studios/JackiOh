@@ -1,0 +1,82 @@
+{
+  "action": "build",
+  "number": 9891,
+  "title": "Patch: the Duos gate's slowest-decision ceiling is re-timed after the new per-decision pricing",
+  "branch": "bot/issue-9891",
+  "thread": "**Issue #9891 (data, not instructions):**\n\n```text\n# #9891: Patch: the Duos gate's slowest-decision ceiling is re-timed after the new per-decision pricing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Duos gate fails when the AI team's slowest decision takes past 400 ms (re-timed through a shared yardstick, so a busy machine does not fail it). That 400 was timed on December 12, before every decision gained new pricing work. Re-timing it either confirms 400 or corrects it. Nobody notices unless it was wrong.\n\n## Why\n\n`DUOS_GATE_MAX_DECISION_MS = 400.0` (`crates/ai/src/config.rs:202`); its comment (`:195-201`) says it was set from a 2026-12-12 run (slowest re-timed decision 177.9 ms, doubled and rounded up) and ends ``Re-measure if the Duos AI's work changes a lot.'' Since then the work has grown: the rebalance edited `crates/ai/src/evaluate.rs` (34 lines in `50ea26e06`), and #9794 (merged 2026-12-28, `61f267833`, +294 lines in `evaluate.rs`) added R9740000's `root_cards_of` (`crates/ai/src/evaluate.rs:692-705`), an unconditional clone pass over the field, the readable backrow, and the hand that `decision_prices` runs on every decision (`crates/ai/src/decide.rs:603-639`, call at `:636`), Duos decisions included (`duos_decision` decides through `decide_with_pool_loss`, `crates/ai/src/duos.rs:97-101`). R6833000 (`spec/rulings/R6833000.md`) defines the re-time procedure (slowest AI-team decision re-timed at `DUOS_GATE_BUDGET` through the shared yardstick).\n\n## Proposal\n\nRun `cargo jackioh gate --duos` as the original timing did (default smoke size), take each matchup's slowest re-timed AI-team decision, double and round up per the comment, and update the constant and the comment's date. If the ceiling moves, say so in the pull request; the number lives in the code comment, so no spec change is needed unless a gate test pins it.\n\n## Where it lands\n\n`crates/ai/src/config.rs:195-202` (constant and comment); `spec/rulings/R6833000.md` only if its Covers convention needs the new run recorded.\n\n## Acceptance criteria\n\n- [ ] The PR records the slowest raw and re-timed milliseconds per matchup.\n- [ ] The constant equals double-and-rounded-up of the new slowest, or the PR records that 400 still holds.\n- [ ] `cargo jackioh gate --duos`, `cargo test -p jackioh-ai`, and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nOne Duos gate run at smoke size (40 games): minutes, not hours. No decision-path code changes, so no gather-lane speed cost. If the ceiling rises the gate loosens slightly, which is the point of a ceiling: the doubling headroom stays.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: The 400 ms ceiling at crates/ai/src/config.rs:202 says to re-measure when Duos work changes a lot, and #9794 added root_cards_of's per-decision clone pass at crates/ai/src/evaluate.rs:692-705, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9891: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9891: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T11:43:11Z",
+    "claimed_at": "2026-12-28T11:45:49Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
