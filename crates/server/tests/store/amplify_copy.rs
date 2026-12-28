@@ -351,6 +351,10 @@ async fn r9324008_a_player_not_kept_leaves_what_a_deleted_one_does_and_a_kept_on
             "insert into public.matches (id, status, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
                                          catalog_version, ceiling_at, seed)
                values ('{finished}', 'over', '{ALICE}', '{BOB}', '[\"a\"]', '[\"b\"]', 'core-1', now(), '\\x00');
+             insert into public.match_actions (match_id, seq, player_id, player_seat, nonce, action, at)
+               values ('{MATCH}', 1, '{ALICE}', 'p1', 'n1', '{{}}', now()),
+                      ('{MATCH}', 2, '{BOB}', 'p2', 'n2', '{{}}', now()),
+                      ('{finished}', 1, '{BOB}', 'p2', 'n1', '{{}}', now());
              insert into public.admin_actions (profile_id, route, request, before_value, after_value, at)
                values ('{BOB}', 'GET /api/admin/audit', '{{}}', '{{}}', '{{}}', now());"
         ),
@@ -388,6 +392,8 @@ async fn r9324008_a_player_not_kept_leaves_what_a_deleted_one_does_and_a_kept_on
     let matches = "select string_agg(concat_ws(' ', id, status, p1_profile_id, p2_profile_id), '; ')
                      from public.matches";
     assert_eq!(text(&pair.to, matches).await, format!("{finished} over {ALICE}"));
+    let moves = "select string_agg(concat_ws(' ', match_id, seq, player_seat, player_id), '; ') from public.match_actions";
+    assert_eq!(text(&pair.to, moves).await, format!("{finished} 1 p2"), "the finished game keeps its moves");
     let playing = format!("select current_match_id::text from public.profiles where id = '{ALICE}'");
     assert_eq!(text(&pair.to, &playing).await, "", "her unfinished game left with its other player");
     assert_eq!(text(&pair.to, "select count(*)::text from public.admin_actions").await, "1");

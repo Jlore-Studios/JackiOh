@@ -4197,6 +4197,24 @@ mod tickets {
         assert_eq!(q!(harness, tickets_count_open()), 0);
     }
 
+    /// R9565000: `DELETE /api/queue` answers from this.
+    async fn r9565000_tickets_cancel_says_whether_it_closed_the_ticket(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let open = ticket(harness, &a.id, json!({}));
+        let claimed = ticket(harness, &b.id, json!({}));
+        let partner = ticket(harness, &c.id, json!({}));
+        for row in [&open, &claimed, &partner] {
+            q!(harness, tickets_insert(row));
+        }
+        assert!(q!(harness, tickets_claim_pair(&claimed.id, &partner.id, &id(), harness.now())));
+
+        assert!(q!(harness, tickets_cancel(&open.id, harness.now())), "{}: open", harness.name);
+        assert!(!q!(harness, tickets_cancel(&open.id, harness.now())), "{}: canceled", harness.name);
+        assert!(!q!(harness, tickets_cancel(&claimed.id, harness.now())), "{}: matched", harness.name);
+        assert!(!q!(harness, tickets_cancel(&id(), harness.now())), "{}: missing", harness.name);
+        assert_eq!(j(&must(q!(harness, tickets_get(&claimed.id)), "the ticket"))["status"], "matched");
+    }
+
     /// §9.5.
     async fn claims_a_pair_exactly_once(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
@@ -4595,6 +4613,7 @@ mod tickets {
         r1372_r924000_keeps_an_all_random_ticket_s_lean_until_it_is_paired,
         refuses_a_second_open_ticket_for_one_profile,
         cancels_an_open_ticket_and_canceling_twice_is_harmless,
+        r9565000_tickets_cancel_says_whether_it_closed_the_ticket,
         claims_a_pair_exactly_once,
         refuses_to_pair_a_ticket_with_itself,
         becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created,
@@ -14245,6 +14264,51 @@ mod daily {
         );
     }
 
+    /// R9592000: two seekers at once for one mode and time, neither holding a seek yet. The first
+    /// holds the mode and time's seeks lock as the second begins: the second's lock waits for its
+    /// commit, and its peek then returns the first's seek, so the two never both wait. Shaped like
+    /// `r3727004_two_sends_racing_for_the_last_daily_place_write_one`.
+    async fn r9592000_two_seekers_at_once_the_second_sees_the_firsts_seek(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let (a_id, b_id) = (a.id.as_str(), b.id.as_str());
+
+        let mut first = harness.db.begin(None).await.expect("begin");
+        first
+            .daily_lock_seeks(QueueMode::Bo1, DAYS)
+            .await
+            .unwrap_or_else(|error| panic!("{}: the first's lock: {error}", harness.name));
+        let second = async {
+            let mut t = harness.db.begin(None).await.expect("begin");
+            t.daily_lock_seeks(QueueMode::Bo1, DAYS)
+                .await
+                .unwrap_or_else(|error| panic!("{}: the second's lock: {error}", harness.name));
+            let found = t
+                .daily_seek_peek(QueueMode::Bo1, DAYS, FormatPick::All, b_id, now)
+                .await
+                .unwrap_or_else(|error| panic!("{}: the second's peek: {error}", harness.name));
+            t.commit().await.expect("commit");
+            found.map(|row| row.id)
+        };
+        let rest_of_first = async move {
+            let made = seek(a_id, QueueMode::Bo1, DAYS, now, now + 60_000);
+            let made_id = made.id.clone();
+            assert!(
+                first
+                    .daily_invites_create(&made, now)
+                    .await
+                    .unwrap_or_else(|error| panic!("{}: the first's seek: {error}", harness.name)),
+                "{}: the first's seek is written",
+                harness.name
+            );
+            first.commit().await.expect("commit");
+            made_id
+        };
+        let (found, made_id) = tokio::join!(second, rest_of_first);
+
+        assert_eq!(found, Some(made_id), "{}: the second sees the first's seek", harness.name);
+    }
+
     /// §9.13: one open challenge per sender and friend, one open seek per sender, mode and days; a
     /// lapsed one is expired as the next is sent; closed from open only; the schema's checks refuse
     /// what no invite may be.
@@ -15091,6 +15155,7 @@ mod daily {
         s913_daily_games_due_by_deadline_and_left_out_of_the_live_matches,
         s913_daily_active_count_counts_running_games_and_open_sends,
         r3727004_two_sends_racing_for_the_last_daily_place_write_one,
+        r9592000_two_seekers_at_once_the_second_sees_the_firsts_seek,
         s913_daily_invites_one_open_per_key_close_and_expire,
         s913_daily_seek_claim_takes_the_oldest_fitting_unblocked_seek,
         r5440000_a_seek_claim_by_id_is_refused_the_second_time_and_when_the_seek_no_longer_fits,

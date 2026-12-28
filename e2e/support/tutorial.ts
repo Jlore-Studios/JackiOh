@@ -492,9 +492,9 @@ function finishPlay(play: PlayAction, view: PlayerViewLike, remaining: number): 
 }
 
 /**
- * R384: an ability from its card's control, its targets picked on the board. The client sends the activation once
- * one candidate is left, so an ability with one legal target has gone with the press (#9761): a target is picked
- * only while the control is still selected.
+ * R384: an ability from its card's control, its targets picked on the board. The page sends the ability once one
+ * choice is left, which can be at the press, and its target may then leave the board: a target is picked only
+ * while the control is still selected.
  */
 function activateThroughUi(action: Extract<ActionBody, { type: "activate" }>, view: PlayerViewLike): void {
   cy.get("body", { log: false }).then(($body) => {
@@ -503,12 +503,11 @@ function activateThroughUi(action: Extract<ActionBody, { type: "activate" }>, vi
     const control = $body.find(named).length > 0 ? named : ts(activateId(action.instanceId));
     cy.get(control).should("have.attr", "data-legal", "true").click();
     for (const target of action.targets ?? []) {
-      const where = boardTestidOf(view, target);
-      expect(where, `${JSON.stringify(target)} is on the board`).to.not.eq(null);
-      if (where === null) continue;
       cy.get("body", { log: false }).then(($now) => {
-        if ($now.find(control).attr("data-selected") !== "true") return;
-        cy.get(ts(where)).should("have.attr", "data-legal", "true").click();
+        if ($now.find(`${control}[data-selected="true"]`).length === 0) return;
+        const where = boardTestidOf(view, target);
+        expect(where, `${JSON.stringify(target)} is on the board`).to.not.eq(null);
+        if (where !== null) cy.get(ts(where)).should("have.attr", "data-legal", "true").click();
       });
     }
   });

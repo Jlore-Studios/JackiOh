@@ -1,73 +1,59 @@
-// The end-to-end driver's hands on an ability (support/tutorial.ts, `performThroughUi`), on a board whose legal
-// targets are fixed. The client sends an activation once one candidate is left (R384), so an ability with one legal
-// target is played by the press alone, and its target may be off the board before the driver looks for it: spec 65
-// met that by chance, in a Clear all puzzle (#9761).
-// Run: pnpm --dir e2e test:component --spec cypress/component/activate-driver.cy.tsx
+// #9761: the specs' driver plays an ability as the page takes it (support/tutorial.ts, `performThroughUi`). The page
+// sends an ability at the press when one legal target is left, and that target may be gone from the next view; with two
+// it waits for the pick. The puzzles' spec meets the first only by chance, so both are played here.
 
 import { CATALOG } from "@jackioh/cards";
-import type { ActionBody, ActivationView, PlayerView } from "@jackioh/shared";
-import { useLayoutEffect, useState, type ReactElement } from "react";
-
-import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
+import type { ActionBody, ActivationView, PlayerView, Selection } from "@jackioh/shared";
+import { useState } from "react";
 import Game from "../../../apps/web/src/game/Game.tsx";
+import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
+import { testid } from "../../../apps/web/src/game/contract.ts";
+import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { baseView, emptySide, unit } from "../../../apps/web/src/test/fixtures.ts";
-import { activateId, cardId, ts } from "../../support/testids.ts";
-import { performThroughUi, type PracticeHandleLike } from "../../support/tutorial.ts";
-
-type Activate = Extract<ActionBody, { type: "activate" }>;
-
-const PING: ActivationView = { ability: "ping", label: "Deal {damage} damage.", usesLeft: 1, usable: true };
-const SPENT: ActivationView = { ...PING, usesLeft: 0, usable: false, reason: "that ability has already been used this turn" };
+import { performThroughUi } from "../../support/tutorial.ts";
 
 const lookup = lookupFromDefs(CATALOG);
+const CASTER = "caster";
+const TARGET = "target";
+const OTHER = "other";
+const PING: ActivationView = { ability: "ping", label: "Deal {damage} damage.", usesLeft: 1, usable: true };
 
-const pingAt = (instanceId: string): Activate => ({
-  type: "activate",
-  instanceId: "pinger",
-  ability: "ping",
-  targets: [{ pick: "instance", instanceId }],
-});
+type Ping = Extract<ActionBody, { type: "activate" }>;
 
-/** The pinger facing `foes`. */
-function boardOf(foes: readonly string[], ping: ActivationView): PlayerView {
-  const pinger = unit("p1", { instanceId: "pinger", defId: "classicplus-076-1", params: { damage: 3 }, activations: [ping] });
-  const lanes = Array.from({ length: 5 }, (_, lane) => {
-    const instanceId = foes[lane];
+function ping(instanceId: string): Ping {
+  const target: Selection = { pick: "instance", instanceId };
+  return { type: "activate", instanceId: CASTER, ability: "ping", targets: [target] };
+}
+
+function board(enemies: readonly string[], activation: ActivationView): PlayerView {
+  const lanes = [0, 1, 2, 3, 4].map((lane) => {
+    const instanceId = enemies[lane];
     return instanceId === undefined ? null : unit("p2", { instanceId });
   });
   return baseView({
-    you: emptySide("p1", { units: [pinger, null, null, null, null] }),
+    you: emptySide("p1", {
+      units: [unit("p1", { instanceId: CASTER, defId: "classicplus-076-1", params: { damage: 3 }, activations: [activation] }), null, null, null, null],
+    }),
     opponent: emptySide("p2", { units: lanes }),
   });
 }
 
-/** Stands in for the worker: an action sent spends the ability and takes its target off the board. */
-function Table({ foes, onSent }: { foes: readonly string[]; onSent: (body: ActionBody) => void }): ReactElement {
-  const [gone, setGone] = useState<string | null>(null);
-  const view = boardOf(
-    foes.filter((id) => id !== gone),
-    gone === null ? PING : SPENT,
-  );
-  // No dependency list: the handle holds each render's view, set before the browser paints it.
-  useLayoutEffect(() => {
-    const handle: PracticeHandleLike = {
-      snapshot: () => Promise.reject(new Error("this board has no worker")),
-      aiSeat: "p2",
-      thinking: false,
-      view,
-    };
-    (window as unknown as { __jackiohPractice?: PracticeHandleLike }).__jackiohPractice = handle;
-  });
+/** The board, whose ability kills its target: the next view holds neither the target nor a use left. */
+function Table({ enemies, sent }: { enemies: readonly string[]; sent: ActionBody[] }) {
+  const [killed, setKilled] = useState<string | null>(null);
+  const alive = enemies.filter((id) => id !== killed);
+  const view = board(alive, killed === null ? PING : { ...PING, usesLeft: 0, usable: false });
   return (
     <CatalogContext.Provider value={lookup}>
       <div className="app-shell app-shell--wide">
         <Game
           view={view}
-          legal={gone === null ? foes.map(pingAt) : []}
-          onAction={(body) => {
-            onSent(body);
-            const target = body.type === "activate" ? body.targets?.[0] : undefined;
-            if (target?.pick === "instance") setGone(target.instanceId);
+          legal={killed === null ? alive.map(ping) : []}
+          onAction={(action) => {
+            sent.push(action);
+            if (action.type !== "activate") return;
+            const target = action.targets?.[0];
+            if (target?.pick === "instance") setKilled(target.instanceId);
           }}
         />
       </div>
@@ -75,33 +61,37 @@ function Table({ foes, onSent }: { foes: readonly string[]; onSent: (body: Actio
   );
 }
 
-/** Has the driver ping `target` on a board of `foes`, and checks that this alone was sent. */
-function drives(foes: readonly string[], target: string): void {
+function playsPing(enemies: readonly string[]): void {
   const sent: ActionBody[] = [];
-  cy.mount(<Table foes={foes} onSent={(body) => sent.push(body)} />);
-  // The driver reads the page's view at once, so the board is up first.
-  cy.get(ts(activateId("pinger"))).should("have.attr", "data-legal", "true");
-  performThroughUi(pingAt(target));
-  cy.get(ts(cardId(target))).should("not.exist");
+  cy.window().then((win) => {
+    Object.assign(win, { __jackiohPractice: { view: board(enemies, PING) } });
+  });
+  cy.mount(<Table enemies={enemies} sent={sent} />);
+  cy.get(`[data-testid="${testid.activate(CASTER)}"]`).should("have.attr", "data-legal", "true");
+  performThroughUi(ping(TARGET));
+  cy.get(`[data-testid="${testid.card(TARGET)}"]`).should("not.exist");
   cy.then(() => {
-    expect(sent, "the actions sent").to.deep.eq([pingAt(target)]);
+    expect(sent).to.deep.equal([ping(TARGET)]);
   });
 }
 
-describe("#9761 the end-to-end driver plays an ability from its control", () => {
+describe("#9761 the driver plays an ability as the page takes it", () => {
   beforeEach(() => {
+    __resetSettingsForTests();
     cy.viewport(1280, 720);
   });
 
   afterEach(() => {
-    delete (window as unknown as { __jackiohPractice?: PracticeHandleLike }).__jackiohPractice;
+    cy.window().then((win) => {
+      Reflect.deleteProperty(win, "__jackiohPractice");
+    });
   });
 
   it("plays an ability with one legal target, which the press sends at once", () => {
-    drives(["foe"], "foe");
+    playsPing([TARGET]);
   });
 
   it("picks the target of an ability with two", () => {
-    drives(["other", "foe"], "foe");
+    playsPing([TARGET, OTHER]);
   });
 });

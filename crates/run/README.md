@@ -180,6 +180,7 @@ and rules.
 | `bg_fold(&BgFile, &BgContent)` | a lobby replayed from its setup and steps, the error naming the first step refused |
 | `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment, counted rule and bot strength a saved lobby holds: void the lobby on `false` |
 | `bg_content_version(&BgContent)`, `bg_resumes(&BgState, saved, &BgContent) -> bool` | the content's fingerprint, saved with a lobby, and whether a lobby saved under `saved` may play on (R9256003): this build knows it all, and the content is the same or the lobby counts nothing |
+| `bg_offer_stands(&BgContent, &[String]) -> bool` | whether an augment offer keeps its guard (BG8) |
 | `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
 | `bg_shop_seconds(round, pace)` | how long the round's shop lasts at the lobby's `BgPace`, an augment round's extra time in it (BG2, R9258001) |
 | `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows, until the game is over: then each seat's last warband and augments too (`finish`, R9261002) |
@@ -208,6 +209,13 @@ and rules.
   (`engine::skirmish::launch_waiting`): when its side has no Unit left, when a card there has
   `StaticFlags.launches_starship_at` pieces, or when a script asks (`effects::launch_waiting_starship`). A side may
   start with pieces in it: `Warband.starship`. Burn ticks after its side's turn (R9253001).
+- **A perk** (R9255000) is what a hero power or an augment does inside a combat: `Warband.perks`, plain data a replay
+  and a ghost carry. `combat/perks.rs` acts on them between the engine's steps, each spent once. What is only stats and
+  keywords is a `combat` rule instead, applied to the warband as the shop closes.
+- **Tribes** are asked through `rules::tribes_of`, never read off an entry: augments give some (R9255003).
+- **Finds** (R9255004): `BgFind.to` says where the pick goes. The hand unless told otherwise; `Shop` gives what is
+  passed over back to the shop, and `Cast` casts the pick at once.
+- **An augment offer** holds three categories, never economy beside streak: `bg_offer_stands` asks it of any offer.
 - **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs`, its arm in
   `Table::apply` (`rules.rs`) and its worth to a bot (`bot/worth.rs`, and `BG_BOT_TRIGGERS` for a trigger); `content_tests.rs` holds what an entry may say.
 

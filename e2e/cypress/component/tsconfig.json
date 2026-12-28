@@ -33,7 +33,7 @@
       "@jackioh/server-config": ["../../../apps/web/src/wire/serverConfig.ts"]
     }
   },
-  // support/commands.ts is here for its types alone: it declares the `cy.` commands support/ux.ts calls, which
-  // activate-driver.cy.tsx reaches through support/tutorial.ts. No component spec loads it.
+  // `support/commands.ts` declares the `cy` commands that the e2e driver's helpers call: activate-driver.cy.tsx
+  // plays the driver itself.
   "include": ["**/*.cy.tsx", "../../support/component.tsx", "../../support/commands.ts", "../../../apps/web/src/json5.d.ts"]
 }

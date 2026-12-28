@@ -1891,8 +1891,13 @@ async fn dequeue_route(app: &App, req: Req) -> ApiResult {
     };
     // R9028000: the account's one ticket may be its token's, whose entry is under the token.
     let terms = tx.queue_terms_of(std::slice::from_ref(&ticket.id)).await?;
-    tx.tickets_cancel(&ticket.id, now_ms()).await?;
+    let canceled = tx.tickets_cancel(&ticket.id, now_ms()).await?;
     tx.commit().await?;
+    if !canceled {
+        // R9565000: a pairing claimed the ticket after the read. Its start still reads the holds and the
+        // player is in that match (R167), so nothing of the ticket's is dropped.
+        return Ok(json(200, json!({ "cancelled": false })));
+    }
     forget_e2e_holds(&ticket.id);
     app.queue_presence.forget(presence_key(&ticket, &terms));
     tracing::info!(event = "queue.cancelled", profileId = %profile.id, ticketId = %ticket.id);

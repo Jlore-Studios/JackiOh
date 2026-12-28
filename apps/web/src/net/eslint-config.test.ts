@@ -40,6 +40,7 @@ const SYNTAX_FIXTURES: [string, Fixture][] = [
   ["No innerHTML assignment", { code: 'el.innerHTML = "";\n' }],
   ["No outerHTML assignment", { code: 'el.outerHTML = "";\n' }],
   ["No new Function", { code: 'new Function("");\n' }],
+  ["No regex lookbehind", { code: "export const x = /(?<=a)b/;\n" }],
   ["No real-time wait in a web test", { code: "new Promise((r) => setTimeout(r, 10));\n" }],
   ["No copied deckable filter in a spec", { code: 'x.includes("Token");\n' }],
   ["No focused tests", { code: 'it.only("probe", () => {});\n' }],

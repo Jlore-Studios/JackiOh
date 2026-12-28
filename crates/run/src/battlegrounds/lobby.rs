@@ -6,10 +6,10 @@ use jackioh_engine::wire::Winner;
 
 use super::bot::is_strength;
 use super::content::{BgBackrowKind, BgContent, BgTrigger};
-use super::rules::{Stream, Table, fielded_of};
+use super::rules::{Stream, Table, most_fielded};
 use super::shop::passives;
 use super::{
-    BG_TRIBES, BgAction, BgAugmentTier, BgEntry, BgFielded, BgFile, BgFoe, BgOutcome, BgPair, BgPassive,
+    BgAction, BgAugmentTier, BgEntry, BgFielded, BgFile, BgFindTo, BgFoe, BgOutcome, BgPair, BgPassive,
     BgPhase, BgResult, BgSeat, BgSetup, BgState, BgStep,
 };
 use crate::config::{
@@ -180,7 +180,16 @@ impl Table<'_> {
                 self.swap_augment(seat, id)?;
                 self.seen(seat, id, |seen| seen.offers += 1);
             }
-            BgAction::PickFind { uid } => self.pick_find(seat, *uid)?,
+            BgAction::PickFind { uid } => {
+                let find = own.finds.first().filter(|find| find.to == BgFindTo::Shop);
+                let traded = find.and_then(|find| find.options.iter().find(|card| card.uid == *uid));
+                let traded = traded.map(|card| card.id.clone());
+                self.pick_find(seat, *uid)?;
+                if let Some(id) = traded {
+                    // Shown by the shop, and taken out of it.
+                    self.seen(seat, &id, |seen| seen.picks += 1);
+                }
+            }
         }
         self.fuse_sets(seat);
         let own = self.seat_mut(seat);
@@ -239,16 +248,10 @@ impl Table<'_> {
             }
             self.seat_mut(seat).offer = None;
         }
-        while !self.seat(seat).finds.is_empty() {
-            let options = self.seat_mut(seat).finds.remove(0).options;
-            let room = self.seat(seat).hand.len() < BG_HAND_MAX;
-            for (at, card) in options.into_iter().enumerate() {
-                if at == 0 && room {
-                    self.seat_mut(seat).hand.push(card);
-                } else {
-                    self.give_back(&card);
-                }
-            }
+        while let Some(find) = self.seat(seat).finds.first() {
+            let room = find.to == BgFindTo::Cast || self.seat(seat).hand.len() < BG_HAND_MAX;
+            let first = find.options.first().filter(|_| room).map(|card| card.uid);
+            self.settle_find(seat, first);
             self.fuse_sets(seat);
         }
     }
@@ -271,7 +274,7 @@ impl Table<'_> {
             own.gold = 0;
             own.ready = false;
             let fielded = self.field(seat);
-            let tribe = most_fielded(self.content, self.seat(seat));
+            let tribe = most_fielded(self.content, self.seat(seat)).first().copied();
             let own = self.seat_mut(seat);
             own.fielded = Some(fielded);
             own.next_combat.clear();
@@ -332,6 +335,11 @@ impl Table<'_> {
                         card.attacked = fight.attacked[side].contains(&lane);
                     }
                 }
+                own.fallen = fight.fell[side]
+                    .iter()
+                    .filter_map(|lane| own.board.get(*lane as usize - 1)?.as_ref())
+                    .map(|card| card.uid)
+                    .collect();
             }
         }
         self.place_the_dead();
@@ -444,7 +452,7 @@ impl Table<'_> {
     fn concede(&mut self, seat: usize) {
         if self.state.phase == BgPhase::Shop {
             let fielded = self.field(seat);
-            let tribe = most_fielded(self.content, self.seat(seat));
+            let tribe = most_fielded(self.content, self.seat(seat)).first().copied();
             let own = self.seat_mut(seat);
             (own.fielded, own.tribe) = (Some(fielded), tribe);
         } else if self.seat(seat).fielded.is_none() {
@@ -567,17 +575,4 @@ fn matchings(seats: &[usize], ghost: Option<usize>, made: &mut Vec<BgPair>, out:
         matchings(&left, ghost, made, out);
         made.pop();
     }
-}
-
-fn most_fielded(content: &BgContent, own: &BgSeat) -> Option<super::BgTribe> {
-    let mut best = None;
-    let mut most = 0;
-    for tribe in BG_TRIBES {
-        let fielded = fielded_of(content, own, tribe);
-        if fielded > most {
-            most = fielded;
-            best = Some(tribe);
-        }
-    }
-    best
 }

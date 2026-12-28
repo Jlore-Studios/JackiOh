@@ -3,10 +3,11 @@
 //! places.
 //!
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
-//! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`
+//! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step
+//! a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`, an offer that breaks its guard
 //! and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
-//! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`, which plays the
-//! games one after another and says what a bot's shop costs.
+//! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`,
+//! which plays the games one after another and says what a bot's shop costs.
 //!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
@@ -21,7 +22,7 @@ use anyhow::bail;
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgContent, BgEntry, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_action, bg_bot_step,
-    bg_content, bg_create, bg_fold, bg_step,
+    bg_content, bg_create, bg_fold, bg_offer_stands, bg_step,
 };
 use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
@@ -74,6 +75,8 @@ struct Finish {
     strength: usize,
     hero: String,
     augments: Vec<String>,
+    /// Every hero and augment it was shown.
+    offered: Vec<String>,
     units: Vec<String>,
 }
 
@@ -104,6 +107,9 @@ struct Tally {
 struct Row {
     name: String,
     seats: u32,
+    /// The seats that were offered it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    offered: Option<u32>,
     average_place: f64,
     /// The better half's share: the top 4 of eight.
     top_half: f64,
@@ -132,6 +138,8 @@ struct Report {
     longest_fight: usize,
     capped: Vec<String>,
     faults: Vec<String>,
+    /// The heroes and augments no seat was offered, or none picked.
+    unpicked: Vec<String>,
     strengths: Vec<Row>,
     heroes: Vec<Row>,
     augments: Vec<Row>,
@@ -240,6 +248,16 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         };
         state = bg_step(&state, content, &entry)
             .map_err(|error| named(format!("round {}, {step:?} refused: {error}", state.round)))?;
+        let offers = state.seats.iter().filter_map(|own| own.offer.as_ref());
+        if let Some(offer) = offers
+            .into_iter()
+            .find(|offer| !bg_offer_stands(content, &offer.options))
+        {
+            return Err(named(format!(
+                "round {}, an offer breaks its guard: {:?}",
+                state.round, offer.options
+            )));
+        }
         if step == BgStep::EndPhase {
             shops.extend(open.iter_mut().map(std::mem::take).filter(|nanos| *nanos > 0));
             fights += state.fights.len();
@@ -291,14 +309,18 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
             hero: own
                 .hero
                 .as_ref()
-                .and_then(|id| content.heroes.get(id))
-                .map(|hero| hero.name.clone())
+                .map(|id| offer_name(content, id))
                 .unwrap_or_default(),
             augments: own
                 .augments
                 .iter()
-                .filter_map(|held| content.augments.get(&held.id))
-                .map(|augment| format!("{} ({:?})", augment.name, augment.tier))
+                .map(|held| offer_name(content, &held.id))
+                .collect(),
+            offered: own
+                .hero_offer
+                .iter()
+                .chain(&own.seen_augments)
+                .map(|id| offer_name(content, id))
                 .collect(),
             units: own
                 .fielded
@@ -320,6 +342,15 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     })
 }
 
+/// What the tables call a hero or an augment.
+fn offer_name(content: &BgContent, id: &str) -> String {
+    match (content.heroes.get(id), content.augments.get(id)) {
+        (Some(hero), _) => hero.name.clone(),
+        (_, Some(augment)) => format!("{} ({:?})", augment.name, augment.tier),
+        _ => id.to_string(),
+    }
+}
+
 fn sim(args: &SimArgs, content: &BgContent) -> Report {
     let played: Vec<Result<Game, String>> = if args.time {
         (0..args.games).map(|index| play(args, content, index)).collect()
@@ -335,6 +366,27 @@ fn sim(args: &SimArgs, content: &BgContent) -> Report {
         .collect();
     let games: Vec<&Game> = played.iter().filter_map(|game| game.as_ref().ok()).collect();
     let rows = |names: &dyn Fn(&Finish) -> Vec<String>| tallied(&games, args.seats, names);
+    let mut offers: BTreeMap<&str, u32> = BTreeMap::new();
+    for name in games
+        .iter()
+        .flat_map(|game| &game.seats)
+        .flat_map(|seat| &seat.offered)
+    {
+        *offers.entry(name).or_default() += 1;
+    }
+    let with_offers = |mut rows: Vec<Row>| {
+        for row in &mut rows {
+            row.offered = Some(offers.get(row.name.as_str()).copied().unwrap_or(0));
+        }
+        rows
+    };
+    let heroes = with_offers(rows(&|seat| vec![seat.hero.clone()]));
+    let augments = with_offers(rows(&|seat| seat.augments.clone()));
+    let ids = content.heroes.keys().chain(content.augments.keys());
+    let unpicked = ids
+        .map(|id| offer_name(content, id))
+        .filter(|name| !heroes.iter().chain(&augments).any(|row| row.name == *name))
+        .collect();
     let mean = |total: usize| total as f64 / games.len().max(1) as f64;
     let fights: usize = games.iter().map(|game| game.fights).sum();
     let ties: usize = games.iter().map(|game| game.ties).sum();
@@ -355,9 +407,10 @@ fn sim(args: &SimArgs, content: &BgContent) -> Report {
         longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults,
+        unpicked,
         strengths: rows(&|seat| vec![format!("strength {}", seat.strength)]),
-        heroes: rows(&|seat| vec![seat.hero.clone()]),
-        augments: rows(&|seat| seat.augments.clone()),
+        heroes,
+        augments,
         units: rows(&|seat| {
             let mut units = seat.units.clone();
             units.sort();
@@ -388,6 +441,7 @@ fn tallied(games: &[&Game], seats: usize, names: &dyn Fn(&Finish) -> Vec<String>
             Row {
                 name,
                 seats: tally.seats,
+                offered: None,
                 average_place: f64::from(tally.places) / f64::from(tally.seats),
                 top_half: of(tally.top),
                 first: of(tally.first),
@@ -426,19 +480,23 @@ fn print(report: &Report) {
         ("Unit in the last warband", &report.units),
     ] {
         println!(
-            "\n{title:<44}{:>7}{:>8}{:>8}{:>7}",
-            "seats", "place", "top", "1st"
+            "\n{title:<44}{:>8}{:>7}{:>8}{:>8}{:>7}",
+            "offered", "seats", "place", "top", "1st"
         );
         for row in rows.iter().take(ROWS_MAX) {
             println!(
-                "{:<44}{:>7}{:>8.2}{:>7.0}%{:>6.0}%",
+                "{:<44}{:>8}{:>7}{:>8.2}{:>7.0}%{:>6.0}%",
                 row.name,
+                row.offered.map(|offered| offered.to_string()).unwrap_or_default(),
                 row.seats,
                 row.average_place,
                 100.0 * row.top_half,
                 100.0 * row.first
             );
         }
+    }
+    if !report.unpicked.is_empty() {
+        println!("\nNever picked: {}", report.unpicked.join(", "));
     }
     for fault in &report.faults {
         println!("FAULT {fault}");
@@ -448,6 +506,7 @@ fn print(report: &Report) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use jackioh_run::config::BG_HERO_OPTIONS;
 
     fn args(seats: usize) -> SimArgs {
         SimArgs {
@@ -473,6 +532,26 @@ mod tests {
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
         }
+    }
+
+    #[test]
+    fn a_sim_counts_what_was_offered_and_picked() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let report = sim(&args(8), &content);
+        let offered = |rows: &[Row]| rows.iter().map(|row| row.offered.unwrap_or(0)).sum::<u32>();
+        assert!(
+            report
+                .heroes
+                .iter()
+                .chain(&report.augments)
+                .all(|row| row.offered >= Some(row.seats))
+        );
+        assert!(offered(&report.heroes) <= 2 * 8 * BG_HERO_OPTIONS as u32);
+        assert_eq!(
+            report.unpicked.len() + report.heroes.len() + report.augments.len(),
+            16 + 36
+        );
     }
 
     fn place(report: &Report, strength: usize) -> f64 {

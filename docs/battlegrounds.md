@@ -160,7 +160,7 @@ shop. Four jobs: lasting buffs, economy, finding cards, and **next combat only**
   whole lobby, so nobody loses to luck of the tier; the options differ per player.
 - Strawman weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
-- No offer is all economy or all tribe. From round 6, a tribe augment is offered only for a tribe you field.
+- An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 
@@ -231,7 +231,9 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - A page of its own, `/battlegrounds/stats`, public: heroes, Units, backrow, tavern spells, augments and tribes, each with its average
   place, top 4 rate, 1st rate, pick rate when offered and games counted, by patch. A row with too few games says so and shows no rate.
-- And yours: your places, average place, top 4 rate, best heroes and last games.
+  Filtered by patch, tier and tribe.
+- And yours: your average place, top 4 rate, 1sts, best heroes and last games, each with its place, hero, last warband, augments and rating
+  change.
 - **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
 - Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. What the page
   shows of them moves only every so many games and seats, so it never tells which seats of a game were bots'. No game keeps its full record past 7 days.

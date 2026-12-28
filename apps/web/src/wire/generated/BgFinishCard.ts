@@ -12,4 +12,8 @@ attack: number, health: number,
 /**
  * The keywords it gained; its face's are its entry's.
  */
-keywords: Array<Keyword>, };
+keywords: Array<Keyword>, 
+/**
+ * As `BgCardView::vanilla`.
+ */
+vanilla?: boolean, };

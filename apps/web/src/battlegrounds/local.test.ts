@@ -7,7 +7,7 @@ import type { BgAction } from "@jackioh/run";
 import { WATCH_ROUND_MS } from "./config.ts";
 import { battlegrounds } from "../wasm/index.ts";
 import { LOCAL_BOT_STRENGTHS } from "./config.ts";
-import { bgConstants } from "./content.ts";
+import { bgConstants, bgContent } from "./content.ts";
 import { createLocalGame } from "./local.ts";
 import type { BgStore } from "./store.ts";
 
@@ -25,8 +25,10 @@ function game(skip?: number): BgStore {
 
 const view = (store: BgStore) => store.table().view;
 
+/** The first whose power is used, not always on: such a one can change a price. */
 function pickHero(store: BgStore): void {
-  store.act({ type: "pickHero", id: view(store).own.heroOffer[0] ?? "" });
+  const id = view(store).own.heroOffer.find((hero) => bgContent().heroes[hero]?.power.passives === undefined);
+  store.act({ type: "pickHero", id: id ?? "" });
 }
 
 const ready = (store: BgStore): BgAction => ({ type: "ready", round: view(store).round, phase: view(store).phase });

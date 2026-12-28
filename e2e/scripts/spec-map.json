@@ -840,6 +840,7 @@
     "activate-driver.cy.tsx": [
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/settings/",
       "apps/web/src/test/",
       "apps/web/src/tutorial/",
       "apps/web/src/wire/",

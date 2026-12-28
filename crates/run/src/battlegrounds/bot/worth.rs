@@ -4,6 +4,7 @@
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
+use super::super::combat::WarbandPerk;
 use super::super::content::{
     BgBackrow, BgBackrowKind, BgCondition, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick, BgRule,
     BgSelect, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho,
@@ -59,11 +60,12 @@ impl Bot<'_> {
     }
 
     pub(super) fn rules(&self, card: &BgCardView) -> &[BgRule] {
-        self.unit(card).map_or(&[], |unit| unit.rules_of(card.radiant))
+        let unit = self.unit(card).filter(|_| !card.vanilla);
+        unit.map_or(&[], |unit| unit.rules_of(card.radiant))
     }
 
     fn keywords(&self, card: &BgCardView) -> Vec<Keyword> {
-        let face = self.unit(card).map(|unit| {
+        let face = self.unit(card).filter(|_| !card.vanilla).map(|unit| {
             if card.radiant {
                 &unit.radiant_keywords
             } else {
@@ -83,8 +85,33 @@ impl Bot<'_> {
 
     fn fits(&self, card: &BgCardView, filter: &BgFilter) -> bool {
         self.unit(card).is_some_and(|unit| {
-            entry_fits(unit, &card.tribes, &self.keywords(card), filter) && !(filter.plain && card.radiant)
+            entry_fits(unit, &card.tribes, &self.keywords(card), filter)
+                && !(filter.plain && card.radiant)
+                && !(filter.text && (card.vanilla || unit.text_of(card.radiant).is_empty()))
+                && filter
+                    .lane
+                    .is_none_or(|lane| self.lane(card) == Some(lane as usize - 1))
+                && filter.right.is_none_or(|tribe| {
+                    self.right_of(card)
+                        .is_some_and(|right| right.tribes.contains(&tribe))
+                })
+                && !(filter.in_shop && self.traded_for(unit.tier).next().is_none())
         })
+    }
+
+    /// 0-based.
+    fn lane(&self, card: &BgCardView) -> Option<usize> {
+        let on = |held: &Option<BgCardView>| held.as_ref().is_some_and(|held| held.uid == card.uid);
+        self.own.board.iter().position(on)
+    }
+
+    fn right_of(&self, card: &BgCardView) -> Option<&BgCardView> {
+        self.own.board.get(self.lane(card)? + 1)?.as_ref()
+    }
+
+    fn traded_for(&self, tier: i32) -> impl Iterator<Item = &BgCardView> {
+        let up_to = move |card: &&BgCardView| self.unit(card).is_some_and(|unit| unit.tier <= tier);
+        self.own.shop.units.iter().filter(up_to)
     }
 
     pub(super) fn fielded(&self, tribe: BgTribe) -> i32 {
@@ -125,31 +152,35 @@ impl Bot<'_> {
             return 0;
         };
         let plain = (card.attack + card.health) * BG_BOT_STAT + unit.tier * BG_BOT_TIER_WORTH;
-        let keywords: i32 = self
-            .keywords(card)
-            .iter()
-            .map(|keyword| keyword_worth(keyword, card.attack))
-            .sum();
-        let fed = unit.per_spell.map_or(0, |each| each.attack + each.health);
-        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY)
-            + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
         let others = self.units().filter(|other| other.uid != card.uid);
         let kin = others
             .filter(|other| other.tribes.iter().any(|tribe| card.tribes.contains(tribe)))
             .count() as i32;
-        let mut worth = keywords
-            + words(unit, card.radiant)
-            + launched(unit, card.radiant)
-            + growth
-            + kin * BG_BOT_KIN_WORTH;
+        let mut worth = self.said(card) + kin * BG_BOT_KIN_WORTH;
         // Not played yet, it still has its whole sleep to come.
-        let asleep = if self.units().any(|held| held.uid == card.uid) {
+        let asleep = if card.vanilla || self.lane(card).is_some() {
             card.dormant
         } else {
             unit.dormant
         };
         worth -= (plain + worth) * asleep / (asleep + BG_BOT_STAY);
         plain + percent(worth, self.care()) + self.noise(&format!("{} {}", card.uid, unit.id))
+    }
+
+    /// What its keywords and its text do.
+    fn said(&self, card: &BgCardView) -> i32 {
+        let keywords: i32 = self
+            .keywords(card)
+            .iter()
+            .map(|keyword| keyword_worth(keyword, card.attack))
+            .sum();
+        let Some(unit) = self.unit(card).filter(|_| !card.vanilla) else {
+            return keywords;
+        };
+        let fed = unit.per_spell.map_or(0, |each| each.attack + each.health);
+        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY)
+            + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
+        keywords + words(unit, card.radiant) + launched(unit, card.radiant) + growth
     }
 
     /// A Unit as it is played: what it is on the board, its Cry and a Radiant copy's find.
@@ -435,6 +466,33 @@ impl Bot<'_> {
                 let near = if self.seat.streak + 1 >= *from { 1 } else { 2 };
                 (attack + health) * BG_BOT_STAT / near
             }
+            BgPassive::Perk { perk } => self.perk(perk),
+            BgPassive::StartDamage { n, from, later } => {
+                let n = if self.view.round < *from { n } else { later };
+                self.perk(&WarbandPerk::StartDamage { n: *n })
+            }
+            BgPassive::Starship { .. } => {
+                percent(2 * self.seat.tier * BG_BOT_STAT, BG_BOT_PIECE.0) + BG_BOT_BODY / 2
+            }
+            // One that fights late, as `WarbandPerk::SummonAgain`'s does: half of one that fights from the start.
+            BgPassive::Bunk => typical(self.seat.tier) / 2,
+            BgPassive::EveryTribe { leftmost: true } => 2 * BG_BOT_KIN_WORTH,
+            BgPassive::EveryTribe { leftmost: false } => BG_LANES as i32 * BG_BOT_KIN_WORTH,
+            BgPassive::SharedTribes => 3 * BG_BOT_KIN_WORTH,
+        }
+    }
+
+    fn perk(&self, perk: &WarbandPerk) -> i32 {
+        let attack = (self.seat.tier + 1) * BG_BOT_STAT;
+        match perk {
+            WarbandPerk::AttackFirst => attack / 2,
+            WarbandPerk::StartDamage { n } => n * BG_LANES as i32 * BG_BOT_STAT / 2,
+            WarbandPerk::StartSummon { .. } => BG_BOT_BODY,
+            WarbandPerk::FirstStrikes => 2 * keyword_worth(&Keyword::FirstStrike, self.seat.tier + 1),
+            WarbandPerk::AttackAgain => attack,
+            WarbandPerk::ResetTrap => BG_BOT_TRAP,
+            WarbandPerk::SummonAgain => typical(self.seat.tier) / 2,
+            WarbandPerk::DeathAgain { times } => *times as i32 * self.seat.tier * BG_BOT_WORDS_WORTH,
         }
     }
 
@@ -542,9 +600,9 @@ impl Bot<'_> {
     fn touched(&self, to: &BgSelect, scene: Scene<'_>) -> i32 {
         let board = self.units().filter(|card| self.fits(card, &to.filter)).count() as i32;
         let all = match to.who {
-            BgWho::Target | BgWho::This | BgWho::Event => 1,
+            BgWho::Target | BgWho::This | BgWho::Event | BgWho::FirstFallen => 1,
             BgWho::Left | BgWho::Right => board.min(1),
-            BgWho::Adjacent => board.min(2),
+            BgWho::Adjacent | BgWho::BesideFallen => board.min(2),
             BgWho::Board => board.max(i32::from(scene.this.is_none())),
             BgWho::Others => {
                 let own = |card: &BgCardView| scene.this.is_some_and(|this| this.uid == card.uid);
@@ -552,28 +610,34 @@ impl Bot<'_> {
                 board - i32::from(itself)
             }
             BgWho::Hand => 2,
+            BgWho::Leftmost => board.clamp(i32::from(scene.this.is_none()), 1),
+            BgWho::TargetRight => 1,
         };
         to.random.map_or(all, |n| all.min(n as i32))
     }
 
     /// The one Unit an effect names, when it is known which.
-    fn named<'s>(to: &BgSelect, scene: Scene<'s>) -> Option<&'s BgCardView> {
+    fn named<'s>(&'s self, to: &BgSelect, scene: Scene<'s>) -> Option<&'s BgCardView> {
         match to.who {
             BgWho::Target => scene.target,
             BgWho::This => scene.this,
+            BgWho::TargetRight => self.right_of(scene.target?),
+            BgWho::Leftmost => self.units().find(|card| card.dormant == 0),
             BgWho::Event
             | BgWho::Left
             | BgWho::Right
             | BgWho::Adjacent
             | BgWho::Board
             | BgWho::Others
-            | BgWho::Hand => None,
+            | BgWho::Hand
+            | BgWho::FirstFallen
+            | BgWho::BesideFallen => None,
         }
     }
 
     fn effect(&self, effect: &BgEffect, scene: Scene<'_>) -> i32 {
         let tier = self.seat.tier;
-        let face = |to: &BgSelect| Self::named(to, scene).and_then(|card| self.unit(card));
+        let face = |to: &BgSelect| self.named(to, scene).and_then(|card| self.unit(card));
         match effect {
             BgEffect::Buff {
                 to,
@@ -583,7 +647,7 @@ impl Bot<'_> {
                 per_card_played,
             } => {
                 let times = if *per_card_played { BG_BOT_PLAYS } else { 1 };
-                let gained: i32 = match Self::named(to, scene) {
+                let gained: i32 = match self.named(to, scene) {
                     Some(card) => {
                         let held = self.keywords(card);
                         let new = keywords.iter().filter(|new| !has_keyword(&held, new.kind()));
@@ -623,7 +687,7 @@ impl Bot<'_> {
             BgEffect::AddRandom { pick, n, radiant } => {
                 n * self.pick_worth(pick) * if *radiant { 5 } else { 2 } / 3
             }
-            BgEffect::AddCopy { to } => match Self::named(to, scene) {
+            BgEffect::AddCopy { to } => match self.named(to, scene) {
                 Some(card) => {
                     let copy = BgCardView {
                         uid: 0,
@@ -638,7 +702,7 @@ impl Bot<'_> {
             BgEffect::SummonCopy { to } => {
                 // `this` still has its own lane to take.
                 let room = self.empty_lanes() > usize::from(scene.this.is_some());
-                let stats = Self::named(to, scene).map_or(0, |card| card.attack + card.health);
+                let stats = self.named(to, scene).map_or(0, |card| card.attack + card.health);
                 if room {
                     stats * BG_BOT_STAT + BG_BOT_BODY
                 } else {
@@ -665,7 +729,7 @@ impl Bot<'_> {
                 lane - face(to).map_or(0, |unit| words(unit, false) + unit.tier * BG_BOT_TIER_WORTH)
             }
             // Two of it come back, later and without what it gained, and until then its lane is free.
-            BgEffect::Eat { to } => match Self::named(to, scene) {
+            BgEffect::Eat { to } => match self.named(to, scene) {
                 Some(card) => {
                     let (attack, health) = self.unit(card).map_or((0, 0), |unit| unit.stats(card.radiant));
                     let gained = card.attack + card.health - attack - health;
@@ -683,7 +747,10 @@ impl Bot<'_> {
                     return 0;
                 }
                 let cry = |card| self.cry(card, scene.nested + 1);
-                times * Self::named(to, scene).map_or(self.touched(to, scene) * BG_BOT_BODY, cry)
+                times
+                    * self
+                        .named(to, scene)
+                        .map_or(self.touched(to, scene) * BG_BOT_BODY, cry)
             }
             BgEffect::CastRandom { n } => n * typical(1),
             BgEffect::ArmTrap => {
@@ -696,6 +763,38 @@ impl Bot<'_> {
             BgEffect::Letter { word, effects } => self.effects(effects, scene) / word.len().max(1) as i32 / 2,
             BgEffect::Later { effects, .. } => self.effects(effects, scene) * 2 / 3,
             BgEffect::CloseShop { rounds } => -rounds * (BG_UNIT_PRICE * 2) * BG_BOT_GOLD,
+            BgEffect::Vanilla { to } => match self.named(to, scene) {
+                Some(card) => {
+                    let bare = BgCardView {
+                        vanilla: true,
+                        ..card.clone()
+                    };
+                    self.said(&bare) - self.said(card)
+                }
+                None => -BG_BOT_WORDS_WORTH,
+            },
+            BgEffect::Trade { to } => {
+                let Some((card, tier)) = self
+                    .named(to, scene)
+                    .and_then(|card| Some((card, self.unit(card)?.tier)))
+                else {
+                    return BG_BOT_LOOK;
+                };
+                let shown = self
+                    .traded_for(tier)
+                    .map(|other| (self.played(other) + self.matched(other), ()));
+                let gain = best(shown).map_or(0, |(worth, ())| worth);
+                gain - self.kept(card) - self.matched(card)
+            }
+            BgEffect::CastOne { cards } => {
+                let rules = cards
+                    .iter()
+                    .filter_map(|id| self.content.spells.get(id))
+                    .map(|spell| &spell.rules);
+                let cast =
+                    rules.map(|rules| (self.aimed(rules, BgTrigger::Cast, Scene::default(), None).0, ()));
+                best(cast).map_or(0, |(worth, ())| worth)
+            }
         }
     }
 
