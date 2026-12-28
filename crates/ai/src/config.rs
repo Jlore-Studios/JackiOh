@@ -2603,7 +2603,7 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
     ("vainglorious-218", DISCOUNT_OFF_PLAY),
-    // VG+ #20 Counter Spell+ prices the copy its reveal adds; #21 Go Big or Go Home its cash-out's prize.
+    // Its reveal's copy; its cash-out's prize.
     ("vaingloriousplus-020", DISCOUNT_OFF_PLAY),
     ("vaingloriousplus-021", DISCOUNT_UNFOUND),
 ];

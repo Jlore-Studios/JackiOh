@@ -1657,8 +1657,7 @@ mod r1390_the_ai_decks_soft_gate {
         }
     }
 
-    /// R9663000, R1390: the AI's decks deal no Vainglorious+ card, a lean on it leans on Vainglorious, and a
-    /// player's random deck deals it.
+    /// R1390: a lean on it leans on Vainglorious; a player's random deck deals it.
     #[test]
     fn r9663000_r1390_the_ai_is_dealt_no_vainglorious_plus_card_until_its_sweep() {
         register_cards();

@@ -29,8 +29,7 @@ const VAINGLORIOUS: &str = include_str!("../fixtures/pinned-vg-1v1-t10.json");
 /// The Vainglorious card the position deals p2, and the hand card it stands as.
 const ANGRY_ALEX: &str = "vainglorious-068";
 const ANGRY_ALEX_ID: &str = "c40";
-/// R9663000: the same position with that hand card dealt as Vainglorious+ #17 Itembin Oomen, a (1) 1/2, once
-/// Vainglorious+ is the newest shipped set.
+/// R9663000: the same position with VG+ #17 Itembin Oomen for that card.
 const VAINGLORIOUS_PLUS: &str = include_str!("../fixtures/pinned-vgp-1v1-t10.json");
 const ITEMBIN_OOMEN: &str = "vaingloriousplus-017";
 
@@ -379,8 +378,7 @@ fn the_stinkyscape_plus_plus_fixture_is_p2_to_act_on_turn_10() {
     assert_eq!(seat_to_act(&at.state), Some(at.seat));
 }
 
-/// R8144000, R9663000: the Vainglorious fixtures are the Stinkyscape++ one, p2 to act on turn 10, with their card
-/// in p2's hand where its Precision Miner mk4 was, and the only change between them.
+/// R8144000, R9663000: the Vainglorious fixtures are the Stinkyscape++ one with p2's Precision Miner mk4 swapped.
 #[test]
 fn the_vainglorious_fixtures_are_p2_to_act_on_turn_10_holding_their_card() {
     for (fixture, dealt) in [(VAINGLORIOUS, ANGRY_ALEX), (VAINGLORIOUS_PLUS, ITEMBIN_OOMEN)] {
