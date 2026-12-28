@@ -170,8 +170,8 @@ impl Seats {
             .is_some_and(|held| held.lease.is_none() && same_game(&held.seat, seat))
         {
             inner.held.swap_remove(profile);
+            inner.touch(profile);
         }
-        inner.touch(profile);
     }
 
     /// A 1v1 seat in `match_id` is freed; a series on it goes back to between games.
@@ -194,13 +194,14 @@ impl Seats {
         match between {
             Some(Some(seat)) => {
                 inner.held.insert(profile.to_string(), Held { seat, lease: None });
+                inner.touch(profile);
             }
             Some(None) => {
                 inner.held.swap_remove(profile);
+                inner.touch(profile);
             }
             None => {}
         }
-        inner.touch(profile);
     }
 
     pub fn epoch(&self) -> i64 {
@@ -942,5 +943,142 @@ mod tests {
         .map(|(profile, seat)| (profile.to_string(), seat))
         .collect();
         assert_eq!(record, expected);
+    }
+
+    #[test]
+    fn r1523000_a_release_or_ending_that_changes_nothing_stamps_nothing() {
+        let seats = Seats::default();
+        held(&seats, &["a"], game("m1"));
+        held(&seats, &["between"], series("s2", None));
+        held(&seats, &["e"], game("me"));
+        held(&seats, &["es"], series("s3", Some("g3")));
+        held(&seats, &["f"], game("mf"));
+        let _pending = seats.reserve(&["p"], game("mp")).expect("free");
+        // Stamps from the setup go once no read needs them.
+        drop(seats.mark());
+        assert!(seats.lock().changed.is_empty());
+        let clock = seats.lock().clock;
+
+        // Each no-op below frees nothing, so it stamps nothing either.
+        seats.release("ghost", &game("m1"));
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+        seats.release("a", &game("other"));
+        assert_eq!(seats.of("a"), Some(game("m1")));
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+        seats.release("p", &game("mp"));
+        assert_eq!(seats.of("p"), Some(game("mp")));
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+
+        seats.end_game("ghost", "m1");
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+        seats.end_game("a", "other");
+        assert_eq!(seats.of("a"), Some(game("m1")));
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+        seats.end_game("between", "g9");
+        assert_eq!(seats.of("between"), Some(series("s2", None)));
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+        seats.end_game("p", "mp");
+        assert_eq!(seats.of("p"), Some(game("mp")));
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.lock().clock, clock);
+
+        // A call that frees still stamps exactly its own profile.
+        seats.release("e", &game("me"));
+        assert_eq!(seats.of("e"), None);
+        {
+            let inner = seats.lock();
+            assert_eq!(inner.changed.len(), 1);
+            assert_eq!(inner.changed.get("e"), Some(&(clock + 1)));
+            assert_eq!(inner.clock, clock + 1);
+        }
+        drop(seats.mark());
+        let clock = seats.lock().clock;
+        seats.end_game("f", "mf");
+        assert_eq!(seats.of("f"), None);
+        {
+            let inner = seats.lock();
+            assert_eq!(inner.changed.len(), 1);
+            assert_eq!(inner.changed.get("f"), Some(&(clock + 1)));
+            assert_eq!(inner.clock, clock + 1);
+        }
+        drop(seats.mark());
+        let clock = seats.lock().clock;
+        seats.end_game("es", "g3");
+        assert_eq!(seats.of("es"), Some(series("s3", None)));
+        {
+            let inner = seats.lock();
+            assert_eq!(inner.changed.len(), 1);
+            assert_eq!(inner.changed.get("es"), Some(&(clock + 1)));
+            assert_eq!(inner.clock, clock + 1);
+        }
+    }
+
+    #[test]
+    fn r1523000_a_call_that_changes_nothing_leaves_drift_to_the_read_in_flight() {
+        let seats = Seats::default();
+        held(&seats, &["extra"], game("m_extra"));
+        // "absent" drifts the other way: the record holds it, the ledger lacks it.
+        let reading = seats.mark();
+        seats.release("extra", &game("other"));
+        seats.end_game("absent", "m_absent");
+        assert_eq!(seats.of("extra"), Some(game("m_extra")));
+        assert_eq!(seats.of("absent"), None);
+        let record: IndexMap<String, Seat> = [("absent".to_string(), game("m_absent"))].into_iter().collect();
+        assert_eq!(
+            reading.settle(&record),
+            vec![
+                Drift {
+                    profile: "absent".to_string(),
+                    ledger: None,
+                    record: Some(game("m_absent")),
+                },
+                Drift {
+                    profile: "extra".to_string(),
+                    ledger: Some(game("m_extra")),
+                    record: None,
+                },
+            ]
+        );
+        assert_eq!(seats.of("extra"), None);
+        assert_eq!(seats.of("absent"), Some(game("m_absent")));
+    }
+
+    #[test]
+    fn r1523000_an_ending_of_a_seat_the_ledger_lacked_is_freed_by_the_next_tick() {
+        let seats = Seats::default();
+        drop(seats.mark());
+        let reading = seats.mark();
+        // The game ended after the read: the record it read still names the seat,
+        // but the ledger never held it, so the ending frees nothing.
+        seats.end_game("late", "m1");
+        assert!(seats.lock().changed.is_empty());
+        assert_eq!(seats.of("late"), None);
+        let stale: IndexMap<String, Seat> = [("late".to_string(), game("m1"))].into_iter().collect();
+        assert_eq!(
+            reading.settle(&stale),
+            vec![Drift {
+                profile: "late".to_string(),
+                ledger: None,
+                record: Some(game("m1")),
+            }]
+        );
+        assert_eq!(seats.of("late"), Some(game("m1")));
+        // The next tick sees the cleared record and frees the adopted seat.
+        let fresh = seats.mark();
+        assert_eq!(
+            fresh.settle(&IndexMap::new()),
+            vec![Drift {
+                profile: "late".to_string(),
+                ledger: Some(game("m1")),
+                record: None,
+            }]
+        );
+        assert_eq!(seats.of("late"), None);
     }
 }

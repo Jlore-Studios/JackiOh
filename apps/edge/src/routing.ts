@@ -468,6 +468,7 @@ export function withWake(stored: unknown, wake: Wake): Wake[] {
 export function notFound(): Response {
   const headers = new Headers();
   withSecurityHeaders(headers);
+  headers.set("Cache-Control", "no-store");
   return new Response("Not found", { status: 404, headers });
 }
 

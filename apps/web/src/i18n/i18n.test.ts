@@ -12,7 +12,7 @@ import ts from "typescript";
 import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { faceModel } from "../cards/model.ts";
-import { drawnInChinese } from "../cards/chinese.ts";
+import { drawnName } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
@@ -46,11 +46,15 @@ import {
   LOCALE_LOAD_TIMEOUT_MS,
   LOCALE_STORAGE_KEY,
   LOCALE_VISITS_STORAGE_KEY,
+  SHOWN_LOCALES,
+  bestLocale,
   getLocale,
   getLocaleSwitch,
   initLocale,
   isLocaleUnsaved,
   nameCollator,
+  nextLocale,
+  parseLocale,
   resetLocale,
   resetLocaleForTests,
   retryLocalePersist,
@@ -61,7 +65,7 @@ import {
   words,
 } from "./i18n.ts";
 import LanguageButton from "./LanguageButton.tsx";
-import type { Dictionary } from "./i18n.ts";
+import type { Dictionary, Locale } from "./i18n.ts";
 import zhCN from "./zh-CN.json";
 import { files } from "../test/sourceFiles.ts";
 
@@ -109,9 +113,10 @@ function sentencesIn(path: string, text: string): { at: string; key: string }[] 
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: { at: string; key: string }[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
-      const first = node.arguments[0];
-      for (const literal of first === undefined ? [] : literals(first)) {
+    // `t()` takes one sentence, `together()` nothing but sentences.
+    const caller = ts.isCallExpression(node) && ts.isIdentifier(node.expression) ? node.expression.text : "";
+    if (ts.isCallExpression(node) && (caller === "t" || caller === "together")) {
+      for (const literal of (caller === "t" ? node.arguments.slice(0, 1) : [...node.arguments]).flatMap(literals)) {
         // The empty string reads the same in every language, so a `??`/`||` fallback of nothing needs no entry.
         if (literal.text.length === 0) continue;
         const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
@@ -474,8 +479,9 @@ describe("R711000 internationalisation and reader language", () => {
     const sampleDef = CATALOG[sampleDefId]!;
 
     expect(getLocale()).toBe("en");
-    expect(drawnInChinese(false)).toBe(false);
-    expect(drawnInChinese(true)).toBe(true);
+    const chineseOwn = (chineseJson as unknown as Record<string, { name: string }>)[sampleDefId]!.name;
+    expect(drawnName(false, sampleDefId, sampleDef.name)).toBe(sampleDef.name);
+    expect(drawnName(true, sampleDefId, sampleDef.name)).toBe(chineseOwn);
 
     const enFaceNormal = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false });
     expect(enFaceNormal.chinese).toBeUndefined();
@@ -489,8 +495,8 @@ describe("R711000 internationalisation and reader language", () => {
 
     await setLocale("zh-CN");
     expect(getLocale()).toBe("zh-CN");
-    expect(drawnInChinese(false)).toBe(true);
-    expect(drawnInChinese(true)).toBe(true);
+    expect(drawnName(false, sampleDefId, sampleDef.name)).toBe(chineseOwn);
+    expect(drawnName(true, sampleDefId, sampleDef.name)).toBe(chineseOwn);
 
     const zhFaceNormal = faceModel({ defId: sampleDefId, def: sampleDef, radiant: false });
     expect(zhFaceNormal.chinese).toBe(true);
@@ -787,10 +793,10 @@ describe("R711000 internationalisation and reader language", () => {
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
     const files = sources(SRC);
     expect(files.length).toBeGreaterThan(100);
-    // A file with neither the word `t` nor a `\` escape has no call and is not parsed: most card art data, whose parse outgrew the test's time (#3403).
+    // A file with none of the words `t` and `together` nor a `\` escape has no call and is not parsed: most card art data, whose parse outgrew the test's time (#3403).
     const sentences = files.flatMap((path) => {
       const text = readFileSync(path, "utf8");
-      return text.includes("\\") || /\bt\b/u.test(text) ? sentencesIn(path, text) : [];
+      return text.includes("\\") || /\b(?:t|together)\b/u.test(text) ? sentencesIn(path, text) : [];
     });
     expect(sentences.length).toBeGreaterThan(1000);
     expect(untranslated(sentences)).toEqual([]);
@@ -955,6 +961,7 @@ describe("R711000 internationalisation and reader language", () => {
       'const e = other("Not wrapped in t");',
       'const f = t(field?.label ?? "Some board label");',
       'const g = t(cached || "Some art label");',
+      'const h = together(one ? "Your turn" : "Some {link} sentence", "Some link");',
     ].join("\n");
     expect(sentencesIn(probe, text).map(({ key }) => key)).toEqual([
       "Your turn",
@@ -963,12 +970,17 @@ describe("R711000 internationalisation and reader language", () => {
       "Another new sentence",
       "Some board label",
       "Some art label",
+      "Your turn",
+      "Some {link} sentence",
+      "Some link",
     ]);
     expect(untranslated(sentencesIn(probe, text))).toEqual([
       'probe.tsx:2: "Some new sentence"',
       'probe.tsx:3: "Another new sentence"',
       'probe.tsx:6: "Some board label"',
       'probe.tsx:7: "Some art label"',
+      'probe.tsx:8: "Some {link} sentence"',
+      'probe.tsx:8: "Some link"',
     ]);
     const walked = sources(SRC).map((path) => relative(SRC, path));
     expect(walked).toContain(join("i18n", "i18n.ts"));
@@ -1153,7 +1165,7 @@ describe("R711000 grouped amounts", () => {
     // A memo that reads the reader's language must rebuild on a switch (#6312): without the locale in its deps it keeps the old language's words
     // until the screen is left. Only direct calls are seen: a memo calling a helper that translates inside it (as `dayDeckChoice` did) passes,
     // and `useCallback` bodies run when called, out of scope.
-    const TRANSLATING = new Set(["t", "readerName", "readerTerms", "chineseName", "drawnInChinese"]);
+    const TRANSLATING = new Set(["t", "readerName", "readerNameOf", "readerTerms", "readerDef", "readerComma", "listSeparator", "chineseName", "drawnName"]);
     const translatingName = (node: ts.Node): string | null => {
       if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return null;
       const name = node.expression.text;
@@ -1775,5 +1787,58 @@ describe("R7681000 another tab's storage events", () => {
     } finally {
       stop();
     }
+  });
+});
+
+describe("R9596000 a language that is not finished", () => {
+  const HIDDEN = (Object.keys(LOCALES) as Locale[]).filter((tag) => !SHOWN_LOCALES.includes(tag));
+
+  beforeEach(() => {
+    resetLocaleForTests();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetLocaleForTests();
+  });
+
+  it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN"]);
+    expect(HIDDEN).toEqual(["es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
+    expect([nextLocale("en"), nextLocale("zh-CN")]).toEqual(["zh-CN", "en"]);
+    for (const tag of HIDDEN) {
+      const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
+      expect(parseLocale(tag), tag).toBeNull();
+      expect(bestLocale([tag]), tag).toBe(tag === "zh-TW" ? "zh-CN" : "en");
+
+      await expect(setLocale(tag), tag).resolves.toBe("en");
+      expect(getLocaleSwitch(), tag).toEqual({ switching: null, failed: null });
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), tag).toBeNull();
+
+      // One an older build or a hand left in storage: the boot and another tab's event both pass it over.
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
+      await initLocale();
+      expect(getLocale(), tag).toBe("en");
+      const stop = subscribeLocale(() => undefined);
+      window.dispatchEvent(new StorageEvent("storage", { key: LOCALE_STORAGE_KEY }));
+      expect(getLocaleSwitch().switching, tag).toBeNull();
+      stop();
+      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+      expect(document.documentElement.lang, tag).toBe("en");
+      expect(load, tag).not.toHaveBeenCalled();
+    }
+  });
+
+  it("R9596000 the browser's tags match their language once it is on", () => {
+    const all = Object.keys(LOCALES) as Locale[];
+    const best = (tag: string): Locale => bestLocale([tag], all);
+    for (const tag of ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-HK", "ZH-hant-tw"]) expect(best(tag), tag).toBe("zh-TW");
+    for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans", "zh-Hans-HK"]) expect(best(tag), tag).toBe("zh-CN");
+    expect(["es", "es-419", "es-MX", "pt", "pt-PT", "pt-BR", "in", "in-ID", "id"].map(best)).toEqual(["es", "es", "es", "pt-BR", "pt-BR", "pt-BR", "id", "id", "id"]);
+    expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
+    expect(best("est"), "a tag is matched by its parts").toBe("en");
+    expect(bestLocale(["fr", "vi", "en"], all), "the browser's order holds").toBe("vi");
+    // Until Traditional is on, its readers get Simplified, as they do today.
+    expect(bestLocale(["zh-TW"])).toBe("zh-CN");
   });
 });

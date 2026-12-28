@@ -97,4 +97,32 @@ describe("R3548004 infinite mana", () => {
     expect(tray?.querySelector(".mana-text")?.textContent).toBe("∞");
     expect(tray?.getAttribute("title")).toBe("Mana: infinite");
   });
+
+  it("R3548004 infinite mana shows no crystals", () => {
+    const board = renderBoard(baseView({ you: emptySide("p1", { infiniteMana: true }) }));
+    const tray = board.querySelector('[data-testid="mana-you"]');
+    expect(tray?.getAttribute("data-infinite")).toBe("true");
+    expect(tray?.querySelector(".mana-text")?.textContent).toBe("∞");
+    expect(tray?.getAttribute("title")).toBe("Mana: infinite");
+    expect(tray?.querySelectorAll(".mana-crystal")).toHaveLength(0);
+    expect(tray?.querySelector(".crystals")).toBeNull();
+  });
+
+  it("R3548004 infinite mana hides the locked and hindered marks and names no counts", () => {
+    const board = renderBoard(
+      baseView({
+        you: emptySide("p1", {
+          infiniteMana: true,
+          mana: { current: 3, max: 4 },
+          credit: { available: 3, owed: [1, 1, 1], locked: 1, used: true },
+          modifiers: [{ id: "nextTurnMana", label: "Next refresh −2 mana" }],
+        }),
+      }),
+    );
+    const tray = board.querySelector('[data-testid="mana-you"]');
+    expect(tray?.getAttribute("data-infinite")).toBe("true");
+    expect(tray?.querySelector(".mana-text")?.textContent).toBe("∞");
+    expect(tray?.getAttribute("title")).toBe("Mana: infinite");
+    expect(tray?.querySelectorAll(".mana-crystal")).toHaveLength(0);
+  });
 });

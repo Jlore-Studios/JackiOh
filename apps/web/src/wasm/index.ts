@@ -998,6 +998,20 @@ export function battlegrounds(request: BgCall): BgAnswer {
 // what a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)
 
 /**
+ * R9596000: gives the module a language that is not compiled in, now or as it arrives, before its first face. One the
+ * module refuses (its data is from another build) leaves that language's cards in English.
+ */
+export function loadLanguage(language: string): void {
+  whenWasmLoaded(() => {
+    try {
+      normal.load_language(language);
+    } catch (cause) {
+      console.error("the engine refused a language's card words", cause);
+    }
+  });
+}
+
+/**
  * One call of the face model (`crates/shared/src/face`): the locale is an argument, so the answer is final text
  * for the reader's language. It runs on the normal module whichever the engine calls use: a face holds no custom card.
  */

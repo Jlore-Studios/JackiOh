@@ -17,16 +17,19 @@ pub mod lines;
 pub mod names;
 pub mod say;
 
+use std::cell::Cell;
+
 use indexmap::IndexMap;
 use jackioh_engine::wire::PlayerView;
 use serde::{Deserialize, Serialize};
 
+use crate::face::language::Language;
 use crate::face::live::NamedCard;
 use crate::face::types::{DefMap, Locale, RichText, Span};
 use crate::face::words::Words;
 
 use names::{Names, announced_aims};
-use say::rich;
+use say::{opening_capital, plain_words, rich};
 
 pub const GAP_EVENT: &str = "gap";
 
@@ -88,13 +91,26 @@ pub enum LogAnswer {
 pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
     let no_defs: DefMap = IndexMap::new();
     let defs = view.defs.as_ref().unwrap_or(&no_defs);
-    let names = Names::new(view, words, defs);
+    let missed = Cell::new(false);
+    let names = Names::new(view, words.noting(&missed), defs);
+    // R9596000: a line one of whose sentences the reader's `Language` lacks is in English whole.
+    let english = words
+        .language
+        .map(|_| Names::new(view, Words::new(Locale::En), defs));
     let aims = announced_aims(&view.events);
     view.events
         .iter()
         .zip(aims)
         .map(|(event, aims)| {
-            let spans: Vec<Span> = lines::describe(&names, event, aims)?;
+            missed.set(false);
+            let own: Vec<Span> = lines::describe(&names, event, aims)?;
+            let spans = match &english {
+                Some(english) if missed.get() => lines::describe(english, event, aims)?,
+                Some(_) if !names.opens_with_card(event, &plain_words(&own)) => {
+                    opening_capital(words.locale, own)
+                }
+                _ => own,
+            };
             Some(LogLine {
                 event: event.event_type().as_str().to_string(),
                 text: rich(spans),
@@ -114,14 +130,29 @@ pub fn gap_line(words: Words) -> LogLine {
     }
 }
 
-/// Answers one call. The one function behind the `log` body (`crates/wasm/core`).
+impl LogCall {
+    pub fn locale(&self) -> Locale {
+        match self {
+            LogCall::View { locale, .. } | LogCall::Gap { locale } => *locale,
+        }
+    }
+}
+
+/// `apply_in` with no `Language`: English and Chinese, which are compiled in.
 pub fn apply(call: &LogCall) -> LogAnswer {
+    apply_in(call, None)
+}
+
+/// Answers one call, in `language` where it is the call's locale's (R9596000). The one function behind the
+/// `log` body (`crates/wasm/core`).
+pub fn apply_in(call: &LogCall, language: Option<&Language>) -> LogAnswer {
+    let words = Words::of(call.locale(), language);
     match call {
-        LogCall::View { view, locale } => LogAnswer::Lines {
-            lines: view_lines(Words::new(*locale), view),
+        LogCall::View { view, .. } => LogAnswer::Lines {
+            lines: view_lines(words, view),
         },
-        LogCall::Gap { locale } => LogAnswer::Line {
-            line: gap_line(Words::new(*locale)),
+        LogCall::Gap { .. } => LogAnswer::Line {
+            line: gap_line(words),
         },
     }
 }

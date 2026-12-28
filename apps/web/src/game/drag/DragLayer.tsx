@@ -18,7 +18,7 @@ import { costDigits } from "../../cards/CardFace.tsx";
 import { CatalogContext, MatchCardsProvider, useCardInfo, useCopiedDef, type CardLookup } from "../catalog.ts";
 import { byTestid, sideOf, testid, type ClickTarget } from "../contract.ts";
 import { useLiveFace } from "../faces.ts";
-import { anchorOfTargetTestid, anchorOfTestid, gigaFootprintTestids, gigaTargetTestid, isGigaHandCard } from "../giga.ts";
+import { anchorOfTargetTestid, anchorOfTestid, gigaFootprintTestids, gigaHandLanes, gigaTargetTestid } from "../giga.ts";
 import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
@@ -140,14 +140,14 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
       height: rect.height,
     };
   }
-  // #4995: a dragged GIGA hand card's pad spans the hovered anchor's whole 2×2 block.
+  // #4995: a dragged GIGA hand card's pad spans the hovered anchor's whole block.
   const rects: DOMRect[] = [];
   for (const id of footprint) {
     const zone = byTestid(id);
     if (zone === null) return null;
     rects.push(zone.getBoundingClientRect());
   }
-  // `gigaFootprintTestids` always names four zones, so `rects` is never empty here.
+  // `gigaFootprintTestids` always names a zone, so `rects` is never empty here.
   const left = Math.min(...rects.map((zone) => zone.left));
   const top = Math.min(...rects.map((zone) => zone.top));
   const right = Math.max(...rects.map((zone) => zone.right));
@@ -172,8 +172,8 @@ function reticleFor(spot: DropSpot, footprint: readonly string[] | null): Box | 
  * anchor zone target, and the anchor's own cell takes no drop. Every other plan comes back as is.
  */
 function withGigaPads(view: PlayerView, lookup: CardLookup | null, plan: DragPlan): DragPlan {
-  // Stryker disable next-line ConditionalExpression,LogicalOperator: a play is always lifted from the hand (`planPlay`, `planContinue`) and every other plan from the field or a control, so either of the first two tests alone (or both with &&) answers the same, and no field or control id is a hand card's (`isGigaHandCard`); the tests hold the whole condition through its operators
-  if (plan.kind !== "play" || plan.source.on !== "hand" || !isGigaHandCard(view, lookup, plan.source.instanceId)) return plan;
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: a play is always lifted from the hand (`planPlay`, `planContinue`) and every other plan from the field or a control, so either of the first two tests alone (or both with &&) answers the same, and no field or control id is a hand card's (`gigaHandLanes`); the tests hold the whole condition through its operators
+  if (plan.kind !== "play" || plan.source.on !== "hand" || gigaHandLanes(view, lookup, plan.source.instanceId) === null) return plan;
   const dropTestids = new Set<string>();
   for (const id of plan.dropTestids) {
     const anchor = anchorOfTestid(id);
@@ -183,7 +183,7 @@ function withGigaPads(view: PlayerView, lookup: CardLookup | null, plan: DragPla
 }
 
 /**
- * #4995: the 2×2 footprint a dragged GIGA hand card's pad spans over this spot, or null for
+ * #4995: the footprint a dragged GIGA hand card's pad spans over this spot, or null for
  * every other drag (CLAUDE.md rule 7: the anchors come from the offered drop set, never from
  * re-deciding legality — the spot is already one the plan offers). #6904: the spot is the
  * anchor's target pad now.
@@ -193,8 +193,8 @@ function gigaPadFor(view: PlayerView, lookup: CardLookup | null, plan: DragPlan,
   if (plan.kind !== "play" || plan.source.on !== "hand" || spot.at !== "target") return null;
   const anchor = anchorOfTargetTestid(spot.testid);
   if (anchor === null) return null;
-  if (!isGigaHandCard(view, lookup, plan.source.instanceId)) return null;
-  return gigaFootprintTestids("you", anchor);
+  const lanes = gigaHandLanes(view, lookup, plan.source.instanceId);
+  return lanes === null ? null : gigaFootprintTestids("you", { ...anchor, lanes });
 }
 
 const PILE_TESTIDS: Readonly<Record<PileSpot, string>> = { deck: TRADE_DROP_TESTID, graveyard: DISENCHANT_DROP_TESTID };

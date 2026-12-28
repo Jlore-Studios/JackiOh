@@ -9,7 +9,10 @@ use super::support::{AI, act, det, register_cards, trace};
 
 const STRIP: &str = "stinkyscapeplusplus-016";
 const ICE: &str = "stinkyscapeplusplus-018";
-const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
+/// Eight cards: as many as a Hard seat's coming turn draws, so neither side is about to fatigue (R9738000).
+const DECK: [&str; 8] = [
+    "core-008", "core-011", "core-020", "core-008", "core-011", "core-020", "core-008", "core-011",
+];
 /// The record's Mr. Small (FvH #13) as it was, a (5) vanilla: uncastable on 4 crystals, with no cost text to
 /// compete.
 const SMALL: &str = "stand-in (5) 20/20";

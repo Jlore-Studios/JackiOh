@@ -11,7 +11,7 @@
 import { useSyncExternalStore } from "react";
 
 import { tokenClaim } from "../auth/claims.ts";
-import { t } from "../i18n/i18n.ts";
+import { alike, t } from "../i18n/i18n.ts";
 import { attempt } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
@@ -165,8 +165,12 @@ export function isAboutDailyGame(row: FeedNotification, matchId: string): boolea
   return DAILY_BOARD_KINDS.some((kind) => feedIsAbout(row, kind, matchId));
 }
 
-export function feedName(row: FeedNotification): string {
-  return row.actor?.username ?? t("Someone");
+/** A row's sentence, `{name}` still in it, and the name to draw there; "Someone" reads in the sentence's language (R9596000). */
+export function feedWords(row: FeedNotification): { text: string; name: string } {
+  const text = feedSentence(row);
+  if (row.actor !== null) return { text, name: row.actor.username };
+  const [sentence = "", name = ""] = alike(text, t("Someone"));
+  return { text: sentence, name };
 }
 
 /**
@@ -234,8 +238,9 @@ export function feedSentence(row: FeedNotification): string {
 }
 
 export function feedLine(row: FeedNotification): string {
-  const sentence = feedSentence(row);
-  return feedHasActor(row) ? sentence.split("{name}").join(feedName(row)) : sentence;
+  if (!feedHasActor(row)) return feedSentence(row);
+  const { text, name } = feedWords(row);
+  return text.split("{name}").join(name);
 }
 
 export function feedPath(row: FeedNotification): string | null {

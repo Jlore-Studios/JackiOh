@@ -9,11 +9,11 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 
 import { fillParams, type ActivationView, type CardDef, type CardView } from "@jackioh/shared";
 
-import { chineseName } from "../cards/chinese.ts";
+import { readerNameOf } from "../cards/chinese.ts";
 import { useCardInfo, type CardInfo } from "./catalog.ts";
 import { NO_HIGHLIGHT, NOT_NOW, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
-import { formatNumber, isZhCn, t } from "../i18n/i18n.ts";
+import { formatNumber, joined, openingCapital, reworded, t } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { cooldownTurnsWord, usesLeftWord } from "./countWords.ts";
 
@@ -58,11 +58,7 @@ function stripTrailingStops(text: string): string {
 
 /** The words as one sentence, ending in a single full stop however the label ended ("。" for a Chinese reader). */
 function sentence(text: string): string {
-  return `${stripTrailingStops(text)}${t(".")}`;
-}
-
-function capitalised(text: string): string {
-  return text.length === 0 ? text : `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return joined([reworded(text, stripTrailingStops), t(".")], "");
 }
 
 /** R3291000: the ingredient that prints a fused card's ability: its definition, and the face it runs on. */
@@ -123,7 +119,7 @@ export default function ActivateControls(props: ActivateControlsProps): ReactEle
       <span className="activate-controls" data-count={1}>
         <ActivateButton
           card={card}
-          name={isZhCn() ? chineseName(card.defId, info.name, info.def) : info.name}
+          name={readerNameOf(card.defId, info.name, info.def)}
           label={t(
             abilityLabel(
               info,
@@ -161,7 +157,7 @@ export default function ActivateControls(props: ActivateControlsProps): ReactEle
     <span className="activate-controls" data-count={1}>
       <ActivateButton
         card={card}
-        name={isZhCn() ? chineseName(card.defId, info.name, info.def) : info.name}
+        name={readerNameOf(card.defId, info.name, info.def)}
         label={t("Activate")}
         activation={combinedActivation}
         ability={undefined}
@@ -187,7 +183,7 @@ function ActivateButton(props: {
   const testId = testid.activate(card.instanceId, ability);
   const legal = props.highlight.legal.has(testId);
   const selected = props.highlight.selected.has(testId);
-  const why = legal ? null : capitalised(t(activation.reason ?? NOT_NOW));
+  const why = legal ? null : openingCapital(t(activation.reason ?? NOT_NOW));
   const target: ClickTarget =
     ability === undefined ? { on: "activate", instanceId: card.instanceId } : { on: "activate", instanceId: card.instanceId, ability };
 
@@ -232,7 +228,7 @@ function ActivateButton(props: {
       data-uses={activation.usesLeft ?? "unlimited"}
       data-flash={props.flashing ? ACTIVATED_EVENT : undefined}
       aria-disabled={legal ? undefined : "true"}
-      aria-label={`${t("Activate {name}: {ability} {uses}", { name: props.name, ability: sentence(props.label), uses: sentence(cooling !== undefined ? uses : capitalised(uses)) })}${why === null ? "" : ` ${sentence(why)}`}`}
+      aria-label={`${t("Activate {name}: {ability} {uses}", { name: props.name, ability: sentence(props.label), uses: sentence(cooling !== undefined ? uses : openingCapital(uses)) })}${why === null ? "" : ` ${sentence(why)}`}`}
       title={
         // R3550003: a cooling-down ability's title names its turns left, greyed or not.
         why === null || cooling !== undefined

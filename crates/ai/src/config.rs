@@ -1740,8 +1740,8 @@ pub struct EvalWeights {
     /// its worth. Brittle n crumbles at the same stage, so the smaller of this share and its Brittle share
     /// (`brittle_discount`) counts.
     pub unit_doomed: f64,
-    /// R3822000: the share of what the hero's coming Burn and Toxic ticks (`evaluate::coming_hero_ticks`)
-    /// cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
+    /// R3822000, R9738000: the share of what the hero's coming Burn and Toxic ticks and the fatigue of its
+    /// coming draws past its deck (`evaluate::coming_hero_ticks`) cost on `hero_value`'s curve that its side loses. For the enemy hero, the same share of that life
     /// also counts at `enemy_health`.
     pub hero_affliction: f64,
     /// An unseen hand card is valued as if it cost this (a seen one too with `seen_hand_read` off).
@@ -1939,8 +1939,9 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-151", HELD_EFFECT_ONE_ROLL),
     (
         "stinkyscapeplus-080",
-        "it exiles its caster's own deck and the search counts the fatigue after at nothing, so its price made \
-         Hard cast it over a winning board (R9127000's scenes); priced once held",
+        "it exiles its caster's own deck, and when it was measured the search counted the fatigue after at \
+         nothing, so its price made Hard cast it over a winning board (R9127000's scenes); that fatigue counts \
+         since R9738000, and listing it needs its own measurement; priced once held",
     ),
     (
         "stinkyscapeplus-t-tears-of-the-kwzki-tree",
@@ -2353,7 +2354,8 @@ pub const AI_FRAGILE_KEPT_HEALTH: i32 = 1;
 
 /// R3822000: the ticks over which the evaluation reads Burn and Toxic (`evaluate::afflicted`,
 /// `evaluate::coming_hero_ticks`): Toxic, which never fades, over its controller's next four turn starts;
-/// a Burn, which hits once at the end of the turn and is gone (R4154000), on the first alone.
+/// a Burn, which hits once at the end of the turn and is gone (R4154000), on the first alone. A hero's
+/// fatigue (R9738000) is read over the same turn starts' draws.
 pub const AI_AFFLICTION_TICKS: i32 = 4;
 const _: () = assert!(AI_AFFLICTION_TICKS >= 1);
 const _: () = assert!(AI_EVAL.unit_affliction >= 0.0 && AI_EVAL.unit_affliction <= 1.0);
@@ -2817,8 +2819,8 @@ pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
 
 /// R4783040: the cards the AI keeps for a last resort (issue #4783): Classic #37 Last Hurrah, which draws its
 /// whole deck, the hand cap burning the rest, and Stinkyscape+ #79 A Glimpse into the Endless Sea, which
-/// exiles its deck and every permanent for a countdown to a win. The search prices either far above its
-/// cost (a fatigue draw counts nothing, `AI_EVAL.fatigue_draw`; a countdown to a win, a share of the win,
+/// exiles its deck and every permanent for a countdown to a win. The search priced either far above its
+/// cost (a fatigue draw counted nothing until R9738000; a countdown to a win counts a share of the win,
 /// R3696000), so one is a candidate only while the seat's times are dire or it has no other play
 /// (`candidates::hold_last_resorts`).
 /// Test-pinned: Spells; every card of its shape is listed or waived (#7209).
@@ -2830,8 +2832,8 @@ pub const AI_LAST_RESORT: &[&str] = &["classic-037", "stinkyscapeplus-079"];
 pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
     (
         "classic-028",
-        "listing candidate: its Cry empties the deck, and the search counts the fatigue after at nothing \
-         (AI_EVAL.fatigue_draw), but it is played for an Aura that gives the cards in its graveyard \
+        "listing candidate: its Cry empties the deck, and the search counts only the next few turns' fatigue \
+         after (R9738000), but it is played for an Aura that gives the cards in its graveyard \
          Flashback and more mana each turn, so whether to hold it is a ruling of its own",
     ),
     (
@@ -2852,28 +2854,28 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
     (
         "stinkyscape-004-1",
         "a token of S #4 Olivian Expanse's Terminus Discover whose Radiant face exiles both hands and both \
-         decks alike: the fatigue after, which the search counts at nothing (AI_EVAL.fatigue_draw), falls on \
+         decks alike: the fatigue after, which the search counts for the next few turns (R9738000), falls on \
          both seats, and it starts no countdown to a win (R3696000), so R4783040's one-sided mispricing does \
          not reach it",
     ),
     (
         "stinkyscapeplus-080",
-        "listing candidate: it exiles its caster's hand, deck, graveyard and board, and the search counts the \
-         fatigue after at nothing (AI_EVAL.fatigue_draw), but it starts no countdown to a win (R3696000): it \
+        "listing candidate: it exiles its caster's hand, deck, graveyard and board, and the search counts only \
+         the next few turns' fatigue after (R9738000), but it starts no countdown to a win (R3696000): it \
          is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
          ruling of its own",
     ),
     (
         "vainglorious-054",
-        "listing candidate: only its Mighty play discards the deck, and the search counts the fatigue after at \
-         nothing (AI_EVAL.fatigue_draw), but it is played for all four Heroic options at once, a play \
+        "listing candidate: only its Mighty play discards the deck, and the search counts only the next few \
+         turns' fatigue after (R9738000), but it is played for all four Heroic options at once, a play \
          `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it is a ruling \
          of its own",
     ),
     (
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
-         the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
+         only the next few turns' fatigue after (R9738000), but it is played for the Heroic option it summons or \
          adds, a play `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it \
          is a ruling of its own",
     ),

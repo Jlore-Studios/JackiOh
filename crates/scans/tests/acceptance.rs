@@ -99,6 +99,8 @@
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
 //!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
 //!    Nor does the AI's ask one of a constant or a constant list.
+//!  - Mutants halves (#9720): no simulation module reaches a file whose tools shards skip the
+//!    simulations, and `scripts/mutants.sh` reads those files from `scripts/ci-scope.sh`; the shard split and the `--in-diff` skips behave.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -2111,6 +2113,295 @@ pub fn after() {
 }
 "#;
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
+}
+
+/// The modules scripts/mutants.sh skips the simulations for: the files its first tools shard hands
+/// cargo-mutants with `-f`, so the list the script itself read.
+fn tools_no_sim_modules() -> BTreeSet<String> {
+    let (tmp, script, log) = mutants_script_harness();
+    let out = run_harness_script(&tmp, &script, &log, &["tools", "0"]);
+    assert!(
+        out.status.success(),
+        "tools 0: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let run = logged_calls(&log, "--output");
+    assert_eq!(run.len(), 1, "tools 0 ran no single shard: {run:?}");
+    run[0]
+        .windows(2)
+        .filter(|pair| pair[0] == "-f")
+        .map(|pair| {
+            pair[1]
+                .strip_prefix("crates/tools/src/")
+                .and_then(|file| file.strip_suffix(".rs"))
+                .unwrap_or_else(|| panic!("{} is no file of crates/tools/src", pair[1]))
+                .to_string()
+        })
+        .collect()
+}
+
+#[test]
+fn mutants_no_simulation_reaches_a_file_the_tools_shards_skip_them_for() {
+    let list = tools_no_sim_modules();
+    let source = |name: &str| fs::read_to_string(repo().join(format!("crates/tools/src/{name}.rs"))).ok();
+    let valid = sim_module_names(&source("main").expect("crates/tools/src/main.rs"));
+    let off: BTreeSet<String> = valid
+        .iter()
+        .filter(|name| {
+            let path = format!("crates/tools/src/{name}.rs");
+            !line_is(&scope_lines(&[(path.as_str(), "x\n")]), "rust_sims")
+        })
+        .cloned()
+        .collect();
+    assert_eq!(
+        list, off,
+        "scripts/mutants.sh's tools_no_sim (left) reads another list than the modules scripts/ci-scope.sh leaves rust_sims off for (right)"
+    );
+    let skipped_yet_reached = |get: &dyn Fn(&str) -> Option<String>| -> Vec<String> {
+        let (reached, _) = sims_reachable(get, &valid);
+        list.intersection(&reached).cloned().collect()
+    };
+    let bad = skipped_yet_reached(&source);
+    assert!(
+        bad.is_empty(),
+        "a simulation reaches {bad:?}, which the tools shards skip the simulations for: take them out of scripts/ci-scope.sh's arm, or stop the reach"
+    );
+    // The same scan fails on a path planted in a simulation, or in a module (`gate`) one reaches.
+    for host in ["fuzz", "gate"] {
+        let planted = |name: &str| {
+            let text = source(name)?;
+            Some(if name == host {
+                format!("{text}\nfn planted() {{\n    crate::spec::check();\n}}\n")
+            } else {
+                text
+            })
+        };
+        let bad = skipped_yet_reached(&planted);
+        assert!(
+            bad.contains(&"spec".to_string()),
+            "crate::spec:: planted in {host}.rs passes: {bad:?}"
+        );
+    }
+}
+
+#[test]
+fn mutants_stops_when_ci_scope_lists_no_unreached_module() {
+    let (tmp, script, log) = mutants_script_harness();
+    tmp.write("scripts/ci-scope.sh", "#!/bin/sh\n");
+    let out = run_harness_script(&tmp, &script, &log, &["tools", "0"]);
+    assert!(!out.status.success(), "an empty list ran a shard");
+    assert!(
+        logged_calls(&log, "--output").is_empty(),
+        "an empty list ran cargo-mutants"
+    );
+}
+
+/// scripts/mutants.sh in a scratch repository with a stub `cargo` first on `PATH`: canned
+/// `--list` answers (twelve `-f`, ten `-e`, twenty-two whole) and every call's args in the log.
+fn mutants_script_harness() -> (TempRepo, PathBuf, PathBuf) {
+    let tmp = TempRepo::new();
+    tmp.write(
+        "scripts/mutants.sh",
+        &fs::read_to_string(repo().join("scripts/mutants.sh")).expect("scripts/mutants.sh reads"),
+    );
+    tmp.write(
+        "scripts/ci-scope.sh",
+        &fs::read_to_string(repo().join("scripts/ci-scope.sh")).expect("scripts/ci-scope.sh reads"),
+    );
+    tmp.write(
+        ".cargo/mutants.toml",
+        &fs::read_to_string(repo().join(".cargo/mutants.toml")).expect(".cargo/mutants.toml reads"),
+    );
+    let bin = tmp.path().join("bin");
+    fs::create_dir_all(&bin).expect("a bin dir");
+    tmp.write(
+        "bin/cargo",
+        "#!/bin/sh\nlog=\"$STUB_LOG\"\necho \"$@\" >>\"$log\"\ncase \" $* \" in\n*\" --list \"*)\ncase \" $* \" in\n*\" -f \"*) base=spec; count=12 ;;\n*\" -e \"*) base=fuzz; count=10 ;; \n*) base=whole; count=22 ;; \nesac\ni=1\nwhile [ \"$i\" -le \"$count\" ]; do\necho \"crates/tools/src/$base.rs:$i:1: replace + with - in run\"\ni=$((i + 1))\ndone\n;;\nesac\nexit 0\n",
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(tmp.path().join("bin/cargo"), fs::Permissions::from_mode(0o755))
+            .expect("the stub cargo runs");
+    }
+    let log = tmp.path().join("stub.log");
+    fs::write(&log, "").expect("a stub log");
+    let script = tmp.path().join("scripts/mutants.sh");
+    (tmp, script, log)
+}
+
+/// The lines of `log` holding `needle`, each as its words.
+fn logged_calls(log: &Path, needle: &str) -> Vec<Vec<String>> {
+    fs::read_to_string(log)
+        .expect("the stub log reads")
+        .lines()
+        .filter(|line| line.contains(needle))
+        .map(|line| line.split_whitespace().map(str::to_string).collect())
+        .collect()
+}
+
+/// Runs `sh script tools…` with the stub `cargo` first on `PATH`; the log holds every call.
+fn run_harness_script(tmp: &TempRepo, script: &Path, log: &Path, args: &[&str]) -> std::process::Output {
+    fs::write(log, "").expect("a fresh stub log");
+    let path = format!(
+        "{}:{}",
+        tmp.path().join("bin").display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    Command::new("sh")
+        .arg(script)
+        .args(args)
+        .env("PATH", path)
+        .env("STUB_LOG", log)
+        .env("MUTANTS_SHARD_SIZE", "5")
+        .current_dir(tmp.path())
+        .output()
+        .expect("sh runs")
+}
+
+#[test]
+fn mutants_tools_shards_split_by_what_a_simulation_reaches() {
+    let (tmp, script, log) = mutants_script_harness();
+    let expected = [
+        ("0/3", true),
+        ("1/3", true),
+        ("2/3", true),
+        ("0/2", false),
+        ("1/2", false),
+    ];
+    for (k, (shard, first)) in expected.iter().enumerate() {
+        let out = run_harness_script(&tmp, &script, &log, &["tools", &k.to_string()]);
+        assert!(
+            out.status.success(),
+            "tools {k}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let shard_calls = logged_calls(&log, &format!("--shard {shard}"));
+        assert_eq!(
+            shard_calls.len(),
+            2,
+            "tools {k} logged no half of its own (--shard {shard}): {}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
+        let run = logged_calls(&log, "--output");
+        assert_eq!(
+            run.len(),
+            1,
+            "tools {k} ran no single shard: {}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
+        let has = |word: &str| run[0].iter().any(|found| found == word);
+        assert!(
+            has("--shard") && has(shard),
+            "tools {k}'s run carries no --shard {shard}: {:?}",
+            run[0]
+        );
+        if *first {
+            assert!(
+                has("-f"),
+                "tools {k}'s run is not the listed files' half: {:?}",
+                run[0]
+            );
+            for skip in ["fuzz::", "selfplay::", "assault_sim::"] {
+                assert!(has(skip), "tools {k}'s run skips no {skip}: {:?}", run[0]);
+            }
+        } else {
+            assert!(has("-e"), "tools {k}'s run is not the rest's half: {:?}", run[0]);
+            assert!(
+                !has("--cargo-test-arg"),
+                "tools {k}'s run skips the simulations outside the first half: {:?}",
+                run[0]
+            );
+        }
+    }
+    drop(tmp);
+}
+
+#[test]
+fn mutants_tools_run_without_a_shard_runs_whole_with_the_whole_suite() {
+    let (tmp, script, log) = mutants_script_harness();
+    let out = run_harness_script(&tmp, &script, &log, &["tools"]);
+    assert!(
+        out.status.success(),
+        "tools without a k: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let text = fs::read_to_string(&log).unwrap_or_default();
+    assert!(
+        !text.contains("--shard"),
+        "tools without a k shards its run: {text}"
+    );
+    assert!(
+        !text.contains("--cargo-test-arg"),
+        "tools without a k skips the simulations: {text}"
+    );
+    assert_eq!(
+        logged_calls(&log, "--output").len(),
+        1,
+        "tools without a k runs no single whole run: {text}"
+    );
+    drop(tmp);
+}
+
+#[test]
+fn mutants_in_diff_skips_the_simulations_only_for_unreached_files() {
+    let (tmp, script, log) = mutants_script_harness();
+    tmp.write("crates/tools/src/spec.rs", "pub fn check() {}\n");
+    tmp.write("crates/tools/src/fuzz.rs", "pub fn run() {}\n");
+    tmp.write("crates/tools/src/gate.rs", "pub fn run() {}\n");
+    tmp.git(&["add", "-A"]);
+    tmp.git(&["commit", "-q", "-m", "start"]);
+    tmp.git(&["tag", "base"]);
+    let in_diff = |message: &str| {
+        let out = run_harness_script(&tmp, &script, &log, &["--in-diff", "base"]);
+        assert!(
+            out.status.success(),
+            "{message}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let run = logged_calls(&log, "--in-diff");
+        assert_eq!(
+            run.len(),
+            1,
+            "{message} ran no single --in-diff: {}",
+            fs::read_to_string(&log).unwrap_or_default()
+        );
+        run.into_iter().next().expect("one --in-diff run")
+    };
+    fs::write(
+        tmp.path().join("crates/tools/src/spec.rs"),
+        "pub fn check() -> bool {\n    true\n}\n",
+    )
+    .expect("a changed spec.rs");
+    tmp.git(&["add", "-A"]);
+    tmp.git(&["commit", "-q", "-m", "spec"]);
+    let run = in_diff("spec.rs alone");
+    let has = |word: &str| run.iter().any(|found| found == word);
+    for skip in ["fuzz::", "selfplay::", "assault_sim::"] {
+        assert!(has(skip), "spec.rs alone skips no {skip}: {run:?}");
+    }
+    fs::write(
+        tmp.path().join("crates/tools/src/fuzz.rs"),
+        "pub fn run() -> bool {\n    true\n}\n",
+    )
+    .expect("a changed fuzz.rs");
+    tmp.git(&["add", "-A"]);
+    tmp.git(&["commit", "-q", "-m", "fuzz"]);
+    let run = in_diff("spec.rs with fuzz.rs");
+    assert!(
+        !run.iter().any(|word| word == "--cargo-test-arg"),
+        "spec.rs with fuzz.rs skips the simulations: {run:?}"
+    );
+    let gate = tmp.path().join("crates/tools/src/gate.rs");
+    fs::remove_file(&gate).expect("gate.rs deletes");
+    tmp.git(&["rm", "-q", "crates/tools/src/gate.rs"]);
+    tmp.git(&["commit", "-q", "-m", "drop gate"]);
+    let run = in_diff("spec.rs with a deleted gate.rs");
+    assert!(
+        !run.iter().any(|word| word == "--cargo-test-arg"),
+        "spec.rs with a deleted gate.rs skips the simulations: {run:?}"
+    );
+    drop(tmp);
 }
 
 /// Simulation roots (#9719): what `jackioh fuzz` and the other simulations run.
@@ -4596,7 +4887,7 @@ fn fn_item_name(code: &str) -> Option<String> {
 /// reading a single open zone instead of the GIGA fit, as `path:line`. A call naming
 /// `Row::Backrow` is no unit gate; a `row` variable counts when its function reads
 /// `row_for_card` or `Row::Units` beside it. A gate is fit-aware when its function is a
-/// `FIT_HELPERS` entry, the `UNIT_ROOM_EXCEPTION`, or checks `enters_giga` and takes the fit
+/// `FIT_HELPERS` entry, the `UNIT_ROOM_EXCEPTION`, or reads the `entry_size` and takes the fit
 /// (`first_anchor`) before falling to the single-zone read. `//` comments never count, `use`
 /// lines never count, and a call split across lines counts once, at its opening line.
 fn bare_unit_room_gates(path: &str, text: &str) -> Vec<String> {
@@ -4692,7 +4983,7 @@ fn bare_unit_room_gates(path: &str, text: &str) -> Vec<String> {
                     let before = &code[first..index];
                     before
                         .iter()
-                        .rposition(|line| line.contains("enters_giga"))
+                        .rposition(|line| line.contains("entry_size"))
                         .is_some_and(|check| before[check..].iter().any(|line| line.contains("first_anchor")))
                 });
                 if !guarded {
@@ -4796,10 +5087,10 @@ fn giga_fit_the_scan_names_each_bare_gate() {
         bare_unit_room_gates("crates/engine/src/discard_cast.rs", bare),
         ["crates/engine/src/discard_cast.rs:3"]
     );
-    let guarded = "fn default_zone_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {\n    let row = row_for_card(state, card);\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot));\n    }\n    crate::zones::first_free_zone(state, player, row)\n}\n";
+    let guarded = "fn default_zone_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Option<ZoneSlot> {\n    let row = row_for_card(state, card);\n    let size = crate::giga::entry_size(state, card, row);\n    if size != Size::One {\n        return size.first_anchor(player, row, |slot| crate::zones::is_open(state, slot));\n    }\n    crate::zones::first_free_zone(state, player, row)\n}\n";
     assert!(
         bare_unit_room_gates("crates/engine/src/play_choices.rs", guarded).is_empty(),
-        "an enters_giga else-branch with the fit is no bare gate"
+        "an entry_size else-branch with the fit is no bare gate"
     );
     let scorer = "fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> bool {\n    if crate::zones::first_free_zone(state, viewer, Row::Units).is_some() {\n        return true;\n    }\n    false\n}\n";
     assert!(
@@ -4837,7 +5128,7 @@ fn giga_fit_the_check_refuses_a_planted_bare_gate() {
     .expect("the planted file");
     fs::write(
         dir.join("clean.rs"),
-        "fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {\n    if crate::giga::enters_giga(state, card) {\n        return crate::giga::first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot)).is_some();\n    }\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
+        "fn room_to_cast(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {\n    let size = crate::giga::entry_size(state, card, Row::Units);\n    if size != Size::One {\n        return size.first_anchor(player, Row::Units, |slot| crate::zones::is_open(state, slot)).is_some();\n    }\n    crate::zones::first_free_zone(state, player, Row::Units).is_some()\n}\n",
     )
     .expect("a clean file");
     assert_eq!(

@@ -18,6 +18,7 @@ import { CardFace } from "./CardFace.tsx";
 import {
   CHINESE,
   CHINESE_TERMS,
+  addCardTable,
   cardTablesReady,
   chineseDef,
   chineseName,
@@ -27,7 +28,7 @@ import {
   readerTerms,
   resetCardTablesForTests,
 } from "./chinese.ts";
-import { LOCALE_STORAGE_KEY, getLocale, initLocale, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { LOCALE_STORAGE_KEY, getLocale, inLanguage, initLocale, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { resetCosmeticsForTests, writeCardLevel } from "./cosmetics.ts";
 import { DORMANT_STARSHIP_ID } from "./fused.ts";
 import { Glossary } from "./inspect/Glossary.tsx";
@@ -174,6 +175,15 @@ describe("R711000 a keyword in a tuning change", () => {
   it("R711000 a text that names no term comes back as given, one that only starts with a term's letters among them", async () => {
     await setLocale("zh-CN");
     for (const text of ["Nonesuch 2", "Rushing", "2 Armor"]) expect(readerKeyword(text)).toBe(text);
+  });
+
+  it("R9596000 a language whose glossary lacks a keyword reads it from its keywords, the number spaced as in English", () => {
+    addCardTable("pt-BR", { terms: { keywords: { Armor: "Armaĵo" }, glossary: { Discover: "Malkovri" } } });
+    inLanguage("pt-BR", {}, () => {
+      expect(readerKeyword("Armor 2")).toBe("Armaĵo 2");
+      expect(readerKeyword("Discover")).toBe("Malkovri");
+      expect(readerKeyword("Taunt"), "a keyword it lacks").toBe("Taunt");
+    });
   });
 
   it("R711000 a reader of English reads the English", () => {
