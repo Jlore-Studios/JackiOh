@@ -134,12 +134,14 @@
   align-items: center;
   border-bottom: 1px solid currentcolor;
   padding: var(--space-1) 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .craft-stepper {
   display: inline-flex;
   gap: var(--space-2);
   align-items: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .craft-stepper button {
@@ -197,6 +199,7 @@
   flex-wrap: wrap;
   cursor: var(--cursor-glove-grab, grab);
   touch-action: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .craft-placed > span:first-child {

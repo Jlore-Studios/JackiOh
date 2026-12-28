@@ -159,5 +159,6 @@ describe("BUILD M8 11 — Glowy Jelly Bean on a hand card, Knockoff Temu on a da
         });
       });
     });
+    cy.replayCheck("11-radiant");
   });
 });

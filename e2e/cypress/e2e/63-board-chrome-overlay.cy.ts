@@ -402,6 +402,7 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
           });
           expect(BOX_KEYS.length).to.eq(6);
         });
+        cy.replayCheck(`63-board-chrome-overlay-${viewport.label}`);
       });
     });
   }

@@ -155,6 +155,7 @@ describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
           cy.then(() => expectPass(report));
         });
     });
+    cy.replayCheck("50-busy-board-frames");
   });
 
   it("expensive loop: a deliberately busy board fails the p95 budget, naming it", () => {
