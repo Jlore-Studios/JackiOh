@@ -38999,10 +38999,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T06:32:17Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-7` (claude, opus) rejected it: `crates/server/src/actor/telemetry.rs:265`: `replay` delegates to `replay_with_bots`, so a whole-log rebuild of a live match with no bot seat runs the walk with "
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
