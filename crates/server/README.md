@@ -798,8 +798,9 @@ account may read:
 - `social {incoming, outgoing, unread, dailyWaiting, notificationsUnread, rush}`: exactly what that account's `GET
   /api/social` answers (`reads::social_snapshot`; `dailyWaiting` is how many daily games wait on its move, #3727,
   `notificationsUnread` how many of its feed's rows are unread, R4039000), first as it opens, then after each
-  change to its challenges, unread counts, daily games, feed or Rush battle, a lapse among them, and in answer
-  to a `hello`;
+  change to its challenges, unread counts, daily games, feed or Rush battle, a lapse among them (told again by
+  the sweep that deletes the challenge, and a friend battle's settling past its grace, R9756000), and in
+  answer to a `hello`;
 - `chat {friendId}`: a message between it and that friend was sent, either way; no body rides it, and the tab
   reads the conversation itself;
 - `friends`: its friends list changed; the tab reads `GET /api/friends` itself. A friend's status is not pushed:

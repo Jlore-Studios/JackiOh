@@ -5210,10 +5210,18 @@ pub fn challenges_accept_room(
     Ok(accepted)
 }
 
-pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<i64, StoreError> {
+pub fn challenges_purge(f: &mut FakeTx<'_>, now: i64) -> Result<Vec<ChallengeRow>, StoreError> {
     call(f, "challenges.purge")?;
-    let gone = keep_only(&mut f.tables().social.challenges, |row| row.expires_at > now);
-    Ok(gone as i64)
+    let mut gone = Vec::new();
+    f.tables().social.challenges.retain(|row| {
+        if row.expires_at > now {
+            true
+        } else {
+            gone.push(row.clone());
+            false
+        }
+    });
+    Ok(gone)
 }
 
 // rooms
