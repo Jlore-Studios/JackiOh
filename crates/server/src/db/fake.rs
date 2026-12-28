@@ -5803,6 +5803,13 @@ pub fn daily_lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), S
     Ok(())
 }
 
+/// R9592000: a fake transaction runs alone, so it holds the mode and days' seeks lock already; charged
+/// like every call, under its own name so a test can hook each lock.
+pub fn daily_lock_seeks(f: &mut FakeTx<'_>, _mode: QueueMode, _per_move_days: i32) -> Result<(), StoreError> {
+    call(f, "daily.lockSeeks")?;
+    Ok(())
+}
+
 // daily invites
 
 /// A lapsed open row of the key is marked expired first, as `pg::daily_invites_create` does.
