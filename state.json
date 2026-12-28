@@ -43252,6 +43252,8 @@
       }
     },
     "9921": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T12:05:57Z",
@@ -43265,8 +43267,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remaining whole-second countdowns repaint once a second\"} -->\n- ## What changed and why\n- Pass 1 slowed all four 250 ms tickers to 1 s, which turned the web gate red (`ShopAlarm.test.tsx`: 3 failures, beats `[]` vs `TEN_TICKS`). I checked the finding against `planClockAlarm` (`apps/web/src/audio/clockAlarm.ts:48-70`) and it holds: a visible-tab beat is scheduled only when a read lands i\u2026\n- The fix keeps the task's goal where it is safe and the beats where they are not:\n- - **Display-only tickers stay at 1 s** (unchanged from pass 1): `LOBBY_COUNTDOWN_TICK_MS`, `SEQUENCE_TICK_MS`, `DUOS_CLOCK_TICK_MS`, all with stop-at-zero. Their phases are mount-aligned by construction, and they schedule no beats.\n- - **Beat-feeding reads go adaptive** (this pass): `DeadlineAlarm` reads at 1 s outside its warning (`from + TURN_CLOCK_LEAD_MS`) and 250 ms inside it, and stops at zero (restart via `earliest` still re-arms, covered by the re-tell tests). The Duos `RoundAlarm` does the same through a new `useRoundA\u2026\n- - **Two regression tests**: `DeadlineAlarm` repaints 1 s and silent outside its warning; Duos beats all 30 seconds on a 30.5 s (off-second) deadline. The Duos test steps one tick per `act` because batching four 250 ms ticks into one `act` collapses them into a single read \u2014 the harness artifact tha\u2026\n- ## How it was tested\n- - `DeadlineAlarm` + `ShopAlarm` + `sequenceClock`: 26/26, including the 3 previously red `ShopAlarm` tests with no edits to that file.\n- - `DuosRoute`: 60/60, including the new off-phase beat test and the 1 s Profiler pace test (at 60 s everything ticks slowly, so it holds).\n- - `LobbyScreen` + `Prompt`: green in the combined run (its only failure was my new test before the stepping fix).\n- - Neighbors (`clockAlarm`, `Clock`, `Clock.tick`, `Clock.spark`, `ShopClock`, `RushAlarm`, `RushClock`, `WatchClock`, `ropeBuzz`, `hidden-tab-ticks`): 113/113.\n- - `eslint` on all touched files, `tsc`, `cargo jackioh spec check` (4569 rulings ok), `cargo fmt --check`: all clean. No Rust touched; no new ruling (R439/R506 already govern, presentation-only per rule 7).\n- ## Decisions made\n- - Rejected keeping all four tickers at a flat 1 s: it drops every beat for roughly a third of real join phases, against R439/R506. The task's \"alarm driver commits at most 10 over 10 s\" criterion is therefore kept only where no beat is scheduled (outside the warning); inside the warning the driver \u2026\n- - Rejected touching `planClockAlarm` or audio constants: heavier and unneeded \u2014 the adaptive pace fixes the cause where it lives (the two beat-feeding readers), and every other reader at 1 s is display-only.\n- - No spec change: the beats are R439's and hidden-tab pacing is R506's; everything touched is presentation-only under CLAUDE.md rule 7.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9900 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9900/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9900,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T13:29:52Z",
         "from_run": "52291331126",
         "gates": [
           {
@@ -43385,7 +43390,14 @@
         "source": "build",
         "until": "2026-12-28T13:58:48Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-28T13:28:48Z",
+      "run_id": "pending:ae669d6c-1798464565",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T13:29:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43399,9 +43411,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T13:26:58Z",
+    "at": "2026-12-28T13:29:52Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #9921 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T13:18:22Z",
