@@ -530,6 +530,61 @@ describe("actions", () => {
   });
 });
 
+describe("R9862000 an offline tap keeps a settled line", () => {
+  it("R9862000 a tap with no live socket while refused keeps the refusal's message and forbidden code", () => {
+    const h = connected();
+    h.socket().drop(4403, "not your match");
+    expect(h.client.snapshot().connection).toBe("refused");
+    const sent = h.socket().sent.length;
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().connection).toBe("refused");
+    expect(h.client.snapshot().error).toBe("not your match");
+    expect(h.client.snapshot().errorCode).toBe("forbidden");
+    expect(h.socket().sent).toHaveLength(sent);
+  });
+
+  it("R9862000 a tap while elsewhere adds no not-connected error", () => {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: baseView({ turn: 4 }) });
+    h.socket().drop(SEAT_TAKEN_CLOSE_CODE, "this game is open somewhere else");
+    expect(h.client.snapshot().connection).toBe("elsewhere");
+    const sent = h.socket().sent.length;
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().connection).toBe("elsewhere");
+    expect(h.client.snapshot().error).toBeNull();
+    expect(h.client.snapshot().errorCode).toBeNull();
+    expect(h.socket().sent).toHaveLength(sent);
+  });
+
+  it("R9862000 a tap while connecting/reconnecting with nothing settled writes the not-connected line", () => {
+    const idle = harness();
+    idle.client.connect();
+    idle.client.send({ type: "endTurn" });
+    expect(idle.client.snapshot().error).toBe(NOT_CONNECTED_ERROR);
+    expect(idle.client.snapshot().errorCode).toBe("offline");
+
+    const h = connected();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().connection).toBe("reconnecting");
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBe(NOT_CONNECTED_ERROR);
+    expect(h.client.snapshot().errorCode).toBe("offline");
+  });
+
+  it("R9862000 a tap while reconnecting keeps a settled server refusal instead of the not-connected line", () => {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: baseView() });
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "it is not your turn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().connection).toBe("reconnecting");
+    const sent = h.socket().sent.length;
+    h.client.send({ type: "endTurn" });
+    expect(h.client.snapshot().error).toBe("it is not your turn");
+    expect(h.client.snapshot().errorCode).toBe("illegal_action");
+    expect(h.socket().sent).toHaveLength(sent);
+  });
+});
+
 // Portraits and emotes (R642, R643)
 describe("portraits and emotes", () => {
   it("R642 a `portraits` frame names both seats' heroes, on join and again on reconnect", () => {

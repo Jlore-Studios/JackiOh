@@ -1285,6 +1285,61 @@ describe("R6914000 co-op action sent as the socket drops", () => {
   });
 });
 
+describe("R9862000 a co-op offline tap keeps a settled line", () => {
+  it("R9862000 a tap with no live socket while refused keeps the refusal's message and forbidden code", () => {
+    const h = connected();
+    h.socket().drop(4403, "not your match");
+    expect(h.client.snapshot().connection).toBe("refused");
+    const sent = h.socket().sent.length;
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().connection).toBe("refused");
+    expect(h.client.snapshot().error).toBe("not your match");
+    expect(h.client.snapshot().errorCode).toBe("forbidden");
+    expect(h.socket().sent).toHaveLength(sent);
+  });
+
+  it("R9862000 a tap while elsewhere adds no not-connected error", () => {
+    const h = connected();
+    h.socket().deliver(view(4));
+    h.socket().drop(SEAT_TAKEN_CLOSE_CODE, "this game is open somewhere else");
+    expect(h.client.snapshot().connection).toBe("elsewhere");
+    const sent = h.socket().sent.length;
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().connection).toBe("elsewhere");
+    expect(h.client.snapshot().error).toBeNull();
+    expect(h.client.snapshot().errorCode).toBeNull();
+    expect(h.socket().sent).toHaveLength(sent);
+  });
+
+  it("R9862000 a tap while connecting/reconnecting with nothing settled writes the not-connected line", () => {
+    const idle = harness();
+    idle.client.connect();
+    idle.client.send({ kind: "concede" });
+    expect(idle.client.snapshot().error).toBe(NOT_CONNECTED_ERROR);
+    expect(idle.client.snapshot().errorCode).toBe("offline");
+
+    const h = connected();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().connection).toBe("reconnecting");
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBe(NOT_CONNECTED_ERROR);
+    expect(h.client.snapshot().errorCode).toBe("offline");
+  });
+
+  it("R9862000 a tap while reconnecting keeps a settled server refusal instead of the not-connected line", () => {
+    const h = connected();
+    h.socket().deliver(view(1));
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "not your turn" });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().connection).toBe("reconnecting");
+    const sent = h.socket().sent.length;
+    h.client.send({ kind: "concede" });
+    expect(h.client.snapshot().error).toBe("not your turn");
+    expect(h.client.snapshot().errorCode).toBe("illegal_action");
+    expect(h.socket().sent).toHaveLength(sent);
+  });
+});
+
 describe("R9561000 a co-op move nothing answers", () => {
   /** An open socket that has delivered a view and just sent `concede`. */
   function moved(): Harness {
