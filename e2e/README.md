@@ -14,6 +14,10 @@ everywhere in here:
   (`cy.clock()`/`cy.tick()` for its timers, `realTimePasses(ms)` for `performance.now` and the animation timeline);
 - each spec asserts what BUILD's "Key assertions" column says for its row, quoted verbatim in the
   spec's header comment.
+- a spec that seeds a hotseat game, by `cy.seedGame` or a support helper that calls it, ends one of its
+  games with `cy.replayCheck("<file stem>")`, so the native engine folds the log the browser's WASM game
+  recorded and both reach one hash; `crates/scans` holds it (#9846). In a loop, the label adds what tells
+  the runs apart, since each call writes `artifacts/<label>.json`.
 
 `e2e/` is a member of the root pnpm workspace, so the root `pnpm install` installs it as CI does, and
 it also carries its own `pnpm-workspace.yaml` and lockfile, so `cd e2e && pnpm install` works alone.

@@ -101,6 +101,9 @@
 //!    Nor does the AI's ask one of a constant or a constant list.
 //!  - Mutants halves (#9720): no simulation module reaches a file whose tools shards skip the
 //!    simulations, and `scripts/mutants.sh` reads those files from `scripts/ci-scope.sh`; the shard split and the `--in-diff` skips behave.
+//!  - Seeded folds (#9846): every end-to-end spec that seeds a hotseat game, by `seedGame` or by a
+//!    `SEEDING_HELPERS` helper, folds one with `replayCheck` or is in `SPECS_WITH_NO_FOLD` with its
+//!    reason (CLAUDE.md rule 15).
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6378,12 +6381,12 @@ fn readme_e2e_spec_hold_catches_missing_and_unused_specs() {
     let unused_spec_readme = "\
 | Command | Module | Does |
 | --- | --- | --- |
-| `replay` | `replay.rs` | e2e spec 02 checks the browser's hash with it. |
+| `replay` | `replay.rs` | e2e spec 05 checks the browser's hash with it. |
 ";
     let problems_unused = table_e2e_citation_problems(unused_spec_readme, &e2e_dir);
     assert_eq!(
         problems_unused,
-        ["row `replay` cites e2e spec 02, but `02-prompts.cy.ts` does not invoke the command or its task"]
+        ["row `replay` cites e2e spec 05, but `05-reconnect.cy.ts` does not invoke the command or its task"]
     );
 
     let comment_only_code = "/* cy.replayCheck(\"01\"); */\n// jackioh replay\nconst x = 1;";
@@ -12371,4 +12374,129 @@ fn r9455000_the_scan_finds_each_raw_comparison() {
         let script = format!("fn f() -> bool {{\n    {ask}\n}}\n");
         assert!(raw_card_asks(&script).is_empty(), "{ask}");
     }
+}
+
+/// The `e2e/support` helpers that call `cy.seedGame`, so a spec calling one plays a seeded game.
+const SEEDING_HELPERS: &[(&str, &str)] = &[("e2e/support/busyBoard.ts", "setupBusyBoard")];
+
+/// The seeded specs that may end no game with `cy.replayCheck`, each with its reason.
+const SPECS_WITH_NO_FOLD: &[(&str, &str)] = &[];
+
+/// Whether a spec's code, comments aside, seeds a hotseat game, and whether it folds one.
+fn seeds_and_folds(spec: &str) -> (bool, bool) {
+    let code = strip_ts_comments(spec);
+    let seeds = code.contains(".seedGame(")
+        || SEEDING_HELPERS
+            .iter()
+            .any(|(_, helper)| code.contains(&format!("{helper}(")));
+    (seeds, code.contains(".replayCheck("))
+}
+
+/// One line for each `(name, source)` spec that seeds a game and neither folds one nor is in
+/// `exempt`, and for each `exempt` entry whose spec is gone, seeds none or folds one (#9846).
+fn seeded_fold_gaps(specs: &[(String, String)], exempt: &[(&str, &str)]) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for (name, source) in specs {
+        let (seeds, folds) = seeds_and_folds(source);
+        if seeds && !folds && !exempt.iter().any(|(file, _)| file == name) {
+            gaps.push(format!("{name}: seeds a game and folds none"));
+        }
+    }
+    for (file, _) in exempt {
+        let needs_it = specs
+            .iter()
+            .any(|(name, source)| name == file && seeds_and_folds(source) == (true, false));
+        if !needs_it {
+            gaps.push(format!("{file}: stale exemption"));
+        }
+    }
+    gaps
+}
+
+#[test]
+fn e2e_seeded_specs_fold_a_game() {
+    let mut files = Vec::new();
+    ts_sources(&repo().join(E2E_SPECS), &mut files);
+    files.sort();
+    let specs: Vec<(String, String)> = files
+        .iter()
+        .map(|path| {
+            let name = path.file_name().and_then(|name| name.to_str()).expect("a name");
+            let source = fs::read_to_string(path).expect("a readable spec");
+            (name.to_string(), source)
+        })
+        .collect();
+    let seeded = specs
+        .iter()
+        .filter(|(_, source)| seeds_and_folds(source).0)
+        .count();
+    assert!(seeded >= 25, "only {seeded} seeded specs found under {E2E_SPECS}");
+
+    let gaps = seeded_fold_gaps(&specs, SPECS_WITH_NO_FOLD);
+    assert!(
+        gaps.is_empty(),
+        "end one of the spec's games with `cy.replayCheck(\"<file stem>\")`, so the native engine folds what the browser's played, or give it its reason in SPECS_WITH_NO_FOLD: {gaps:?}"
+    );
+
+    let mut support = Vec::new();
+    ts_sources(&repo().join("e2e/support"), &mut support);
+    let mut helpers: Vec<String> = support
+        .iter()
+        .filter(|path| {
+            let source = fs::read_to_string(path).expect("a readable support file");
+            strip_ts_comments(&source).contains(".seedGame(")
+        })
+        .map(|path| {
+            let under = path.strip_prefix(repo()).expect("under the repository");
+            under.to_string_lossy().replace('\\', "/")
+        })
+        .collect();
+    helpers.sort();
+    let known: Vec<&str> = SEEDING_HELPERS.iter().map(|(file, _)| *file).collect();
+    assert_eq!(
+        helpers, known,
+        "name each e2e/support helper that calls `cy.seedGame` in SEEDING_HELPERS, so its specs are held to a fold"
+    );
+}
+
+#[test]
+fn e2e_seeded_spec_scan_finds_a_missing_fold() {
+    let spec = |name: &str, source: &str| (name.to_string(), source.to_string());
+    let specs = [
+        spec("bare.cy.ts", "cy.seedGame({ seed });\n"),
+        spec(
+            "comment.cy.ts",
+            "cy.seedGame({ seed });\n// cy.replayCheck(\"comment\");\n",
+        ),
+        spec("helper.cy.ts", "setupBusyBoard();\n"),
+        spec(
+            "folded.cy.ts",
+            "cy\n  .seedGame({ seed });\ncy.replayCheck(\"folded\");\n",
+        ),
+        spec("unseeded.cy.ts", "// cy.seedGame({ seed });\ncy.visit(\"/\");\n"),
+    ];
+    assert_eq!(
+        seeded_fold_gaps(&specs, &[]),
+        [
+            "bare.cy.ts: seeds a game and folds none",
+            "comment.cy.ts: seeds a game and folds none",
+            "helper.cy.ts: seeds a game and folds none",
+        ]
+    );
+    let exempt = [
+        ("bare.cy.ts", "a reason"),
+        ("comment.cy.ts", "a reason"),
+        ("helper.cy.ts", "a reason"),
+        ("folded.cy.ts", "it folds now"),
+        ("unseeded.cy.ts", "it seeds none"),
+        ("gone.cy.ts", "no such spec"),
+    ];
+    assert_eq!(
+        seeded_fold_gaps(&specs, &exempt),
+        [
+            "folded.cy.ts: stale exemption",
+            "unseeded.cy.ts: stale exemption",
+            "gone.cy.ts: stale exemption",
+        ]
+    );
 }

@@ -111,6 +111,7 @@ describe("Polish 7 B40 — drag to play in a seeded hotseat game", () => {
       expectNoDrag();
       cy.get(hero).find(healthIs(constants.HERO_HEALTH - TIMMY_ATTACK)).should("exist");
     });
+    cy.replayCheck("16-drag-to-play");
   });
 
   it("B40 releasing a lifted card outside the board cancels it", () => {
