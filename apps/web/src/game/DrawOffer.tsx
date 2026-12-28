@@ -3,9 +3,10 @@
 // Only the active player offers, once per turn, and the other seat answers. The offer stands, on
 // both seats' views, as `PlayerView.drawOffer` until it is answered or lapses at the end of the
 // offerer's turn; what became of it is in the view's event window (`drawAnswered`). The other
-// seat's Accept and Decline are a notice beside the board rather than a modal. The buttons are live
-// exactly when `legal` lists the matching `answerDraw`, and each sends that listed body: no rule is
-// applied here (CLAUDE.md rule 7).
+// seat's Accept and Decline are a notice beside the board rather than a modal. The buttons render
+// only once the board shows the view they answer (`answerable`), are live exactly when `legal`
+// lists the matching `answerDraw`, and each sends that listed body: no rule is applied here
+// (CLAUDE.md rule 7).
 //
 // All of it sits in one element, `draw-toast`, which the animation table's `drawOffered` and
 // `drawAnswered` rows play on (animations.ts). It is drawn from the NEWEST view, not the one the
@@ -111,12 +112,17 @@ export type DrawOfferNoticeProps = {
   view: PlayerView;
   /** The moves the board may make now; the answers are live only when they are listed here. */
   legal: readonly ActionBody[];
+  /**
+   * True once the board shows `view`. While it still lags, the offered line renders with no
+   * actions, so the toast's words and its answers always belong to the same board.
+   */
+  answerable: boolean;
   /** The animation runner's mark for `draw-toast`, if it is animating. */
   animating?: string;
   onAction(body: ActionBody): void;
 };
 
-export default function DrawOfferNotice({ view, legal, animating, onAction }: DrawOfferNoticeProps): ReactElement {
+export default function DrawOfferNotice({ view, legal, answerable, animating, onAction }: DrawOfferNoticeProps): ReactElement {
   useLocale();
   const titleId = useId();
   const notice = drawNoticeFor(view);
@@ -143,30 +149,32 @@ export default function DrawOfferNotice({ view, legal, animating, onAction }: Dr
               <p className="draw-toast__line" id={titleId}>
                 {t(text)}
               </p>
-              <div className="draw-offer__actions">
-                <button
-                  type="button"
-                  className="draw-offer__accept button-primary"
-                  data-testid={testid.drawAccept}
-                  disabled={accept === undefined}
-                  onClick={() => {
-                    if (accept !== undefined) onAction(accept);
-                  }}
-                >
-                  {t("Accept")}
-                </button>
-                <button
-                  type="button"
-                  className="draw-offer__decline"
-                  data-testid={testid.drawDecline}
-                  disabled={decline === undefined}
-                  onClick={() => {
-                    if (decline !== undefined) onAction(decline);
-                  }}
-                >
-                  {t("Decline")}
-                </button>
-              </div>
+              {answerable ? (
+                <div className="draw-offer__actions">
+                  <button
+                    type="button"
+                    className="draw-offer__accept button-primary"
+                    data-testid={testid.drawAccept}
+                    disabled={accept === undefined}
+                    onClick={() => {
+                      if (accept !== undefined) onAction(accept);
+                    }}
+                  >
+                    {t("Accept")}
+                  </button>
+                  <button
+                    type="button"
+                    className="draw-offer__decline"
+                    data-testid={testid.drawDecline}
+                    disabled={decline === undefined}
+                    onClick={() => {
+                      if (decline !== undefined) onAction(decline);
+                    }}
+                  >
+                    {t("Decline")}
+                  </button>
+                </div>
+              ) : null}
             </section>
           ) : (
             <p className="draw-toast__line" data-testid={testid.drawOutcome} data-outcome={notice.kind}>

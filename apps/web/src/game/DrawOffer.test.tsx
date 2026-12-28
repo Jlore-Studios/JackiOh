@@ -1,8 +1,8 @@
 // The draw offer on the table (DrawOffer.tsx, §2.5, R36, R269), read off the view alone. All of it
 // is the `draw-toast` element the animation table's `drawOffered` / `drawAnswered` rows play on.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
@@ -153,6 +153,46 @@ describe("the seat that answers", () => {
     renderGame(view({ viewer: "p1", active: "p2", events: [OFFER_BY_P2, { type: "drawAnswered", player: "p1", accept: false }] }));
     expect(screen.getByTestId("draw-outcome")).toHaveTextContent("You declined the draw");
     expect(screen.queryByTestId("draw-offer")).toBeNull();
+  });
+});
+
+describe("the answers while the board catches up", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("R36 an offered draw hides its answers while the board lags, then answers once caught up", () => {
+    const start: GameEvent = { type: "turnStarted", player: "p1", turn: 3 };
+    // A hit on the viewer's hero: an event the runner animates, so it holds the new view back.
+    const hit: GameEvent = { type: "damage", sourceId: null, targetId: "hero-p1", amount: 3, combat: false };
+    const before = view({ events: [start] });
+    const after = view({ by: "p2", events: [start, hit, OFFER_BY_P2] });
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    const { rerender } = render(<Game view={before} legal={[]} onAction={onAction} />);
+    rerender(<Game view={after} legal={ANSWER} onAction={onAction} />);
+
+    // The newest view offers a draw while the board still plays the hit: the line shows, with no dead answers.
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    expect(screen.getByTestId("draw-offer")).toHaveTextContent("Your opponent offers a draw");
+    expect(screen.queryByTestId("draw-accept")).toBeNull();
+    expect(screen.queryByTestId("draw-decline")).toBeNull();
+
+    // The runner drains; the board shows the offered view, and both answers go live.
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(screen.queryByTestId("animation-queue")).toBeNull();
+    expect(screen.getByTestId("draw-accept")).not.toBeDisabled();
+    expect(screen.getByTestId("draw-decline")).not.toBeDisabled();
+    fireEvent.click(screen.getByTestId("draw-accept"));
+    expect(onAction).toHaveBeenLastCalledWith({ type: "answerDraw", accept: true });
+    fireEvent.click(screen.getByTestId("draw-decline"));
+    expect(onAction).toHaveBeenLastCalledWith({ type: "answerDraw", accept: false });
+    expect(onAction).toHaveBeenCalledTimes(2);
   });
 });
 
