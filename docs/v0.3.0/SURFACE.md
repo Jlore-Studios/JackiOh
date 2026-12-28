@@ -177,7 +177,7 @@ on this list during Waves 1–3.
 | Crate | Version | Features | Used by |
 |---|---|---|---|
 | serde | 1.0.229 | derive | engine, cards, ai, wasm, server, tools |
-| serde_json | 1.0.151 | — (no `preserve_order`) | engine, cards, ai, wasm, server, tools |
+| serde_json | 1.0.151 | — (no `preserve_order`, but for `crates/cards/build.rs`: its `[build-dependencies]` alone turn it on) | engine, cards, ai, wasm, server, tools |
 | indexmap | 2.14.2 | serde | engine, cards, ai |
 | ts-rs | 12.0.1 | serde-compat, no-serde-warnings | engine (feature `ts`, off by default) |
 | wasm-bindgen | =0.2.129 | — | wasm |
