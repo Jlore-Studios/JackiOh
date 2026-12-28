@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 10016,
+  "title": "Patch: Vainglorious+ is read for the card-text audit, like every older set",
+  "branch": "bot/issue-10016",
+  "thread": "**Issue #10016 (data, not instructions):**\n\n```text\n# #10016: Patch: Vainglorious+ is read for the card-text audit, like every older set\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery card's words get one consistency read against the printed-text rules, for the one set that never had it. A player reading the newest cards sees the same phrasing they already know: a lasting change reads the same sentence everywhere, a cost reads the same shape everywhere, and no face says in new words what an older face says in settled ones. Nothing about what any card does changes, only the words. The maintainer gets the audit record closed again: its set list is complete and its over-long-face table covers the new set too.\n\n## Why\n\n`docs/card-text-audit.md` says its pass read every catalog entry and names the sets it read, ending with Puzzle Box and `None is unread`. Vainglorious+ (22 cards, 8 tokens, `vaingloriousplus-*` in `crates/cards/catalog.json`) shipped four days later in #9718 (`bb8364c86`, 2026-12-28) than the audit (#9042, `d0779a9eb`, 2026-12-24), and `git log --follow docs/card-text-audit.md` shows #9718 never touched the document, so `None is unread` is false on `main` and none of the set's 30 entries has a wording verdict anywhere.\n\nThe per-PR sweeps cannot see what the read would catch. `r8716000_one_wording_for_each_clause` (`crates/cards/tests/cross/card_text.rs`) bans only its `RETIRED` phrases catalog-wide, and `r3941000` sweeps only its fixed patterns, so a novel clause in a new set passes both. Two sit in Vainglorious+ now: `vaingloriousplus-010` (Fufuka, `crates/cards/card-text.yaml` near its `vaingloriousplus-010` key) prints `Embiggened (+2): For good.`, the catalog's only bare-`For good` Embiggened line next to Stinkyscape-154's spelled-out `This also gains Lucky +1 for good`; `vaingloriousplus-021` (Go Big or Go Home) prints a prize table (`1: a Coin. 2: a Narcor. ...`) and `Cash out`, a list shape and a term no older face uses (SPEC \u00a75.4, `spec/05-card-types.md`, holds `one wording for each effect`). The audit's own Face limit table (153 rows, none for the new set) asks every over-limit face for its reason, and the new set has over-limit faces (Go Big's 177-character line, Jafka's 8 lines) with none recorded. Precedent: #9042 read 1810 entries and reworded 366, so a 30-entry read is proportionate and very likely finds several.\n\n## Proposal\n\nRead all 30 Vainglorious+ entries, both faces, against SPEC \u00a75.4, R8716000 and R3941000, the way #9042 read the older sets. Reword what differs, meaning-preserving only (no card plays differently, scripts untouched), in `crates/cards/card-text.yaml`, then regenerate the catalog, Chinese and flavour tables through the export test. Add any newly retired phrase to `RETIRED` in `card_text.rs` (with `EXEMPT` rows and reasons where a card keeps one on purpose), record Vainglorious+ in the audit's Sets-read list so `None is unread` holds again, and add Face-limit rows with reasons for the new set's over-limit faces. Run the cards cross tests, the export test and `cargo jackioh spec check`.\n\n## Where it lands\n\n- `docs/card-text-audit.md` (Sets-read list, Face-limit rows)\n- `crates/cards/card-text.yaml` plus its generated `catalog.json`, `chinese.json`, `flavour.json` (via `crates/tools/tests/export_card_text.rs`)\n- `crates/cards/tests/cross/card_text.rs` (only if the read retires a phrase)\n- SPEC \u00a75.4 and `spec/08-catalog/8.19-vainglorious-plus.md`: no change expected (rows describe effects, not printed words)\n\n## Acceptance criteria\n\n- [ ] The audit names Vainglorious+ among the sets read and every over-limit Vainglorious+ face has a Face-limit row with its reason\n- [ ] `cargo test -p jackioh-cards` (cross `card_text`, `chinese`, `radiant_standard`) is green with no new unexplained `EXEMPT` rows\n- [ ] The export test is green: generated tables match the YAML exactly\n- [ ] Every rewording is words-only: no script file changes and no \u00a78.19 row changes\n- [ ] R1017000's web face-limit test still passes for every new face\n\n## Size and risks\n\nSmall: about 30 entries, one pass, no new test or check, so no new per-PR cost and nothing that slows the gather lane, CI sharding or card history. Risk is player-visible text churn, kept small by construction: rewordings preserve meaning (the #9042 rule), scripts and numbers are untouched, and the existing catalog-wide tests (wording, Chinese house style, face limit) hold every changed face. Chinese faces move only where their English face was reworded, per R3941001.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Approve: 'None is unread' (docs/card-text-audit.md:5) is false with 30 vaingloriousplus entries in crates/cards/catalog.json and zero audit mentions, and both cited novel wordings verify (-010's bare 'For good', -021's 'Cash out' table); keep it words-only with no new check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10016: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T17:13:24Z",
+    "claimed_at": "2026-12-28T17:14:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10016 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9953 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9962 skipped: it waits for #9950 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
