@@ -44140,7 +44140,9 @@
     "9955": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-28T15:05:59Z",
@@ -44150,12 +44152,16 @@
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_tier": "strong",
+      "pr": 9992,
       "provider": "claude-6",
+      "question": "",
+      "round_tier": "strong",
       "run_id": "52322019148",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T15:05:59Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "9959": {
       "action": "build",
