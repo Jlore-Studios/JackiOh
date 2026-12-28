@@ -104,6 +104,7 @@ const ROWS: &[Row] = &[
     row("vainglorious-116", Way::Activate("tinker"), YES, false),
     // The first Discover picks which card; its version alone is given.
     row(KYS_ARCHIVE, Way::Play, &[false, true], true),
+    row("vaingloriousplus-002", Way::Play, YES, true),
 ];
 
 /// The faces that give a normal card, and Bob, whose option is the normal card he then makes Radiant.
@@ -141,6 +142,7 @@ const PLAIN_ROWS: &[Row] = &[
     at_base("vainglorious-097-2", Way::Activate("buildACompanion"), NO_TWICE, false),
     at_base("vainglorious-116", Way::Activate("tinker"), NO, false),
     at_base(KYS_ARCHIVE, Way::Play, NO_TWICE, true),
+    at_base("vaingloriousplus-002", Way::Play, NO, true),
 ];
 
 /// Faces whose text has "Discover" and then "Radiant" in one sentence but offers the normal card, with why.

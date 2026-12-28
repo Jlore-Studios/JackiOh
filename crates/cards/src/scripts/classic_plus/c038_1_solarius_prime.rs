@@ -41,6 +41,9 @@ mod tests {
 
     const PRIME: &str = "classicplus-038-1";
 
+    /// Enough Spells for the smallest set, Vainglorious+, to be among them.
+    const SET_SEEDS: usize = 48;
+
     fn seeds() -> Vec<String> {
         (1..=12).map(|i| format!("prime-{i}")).collect()
     }
@@ -203,7 +206,7 @@ mod tests {
             // The seeds' picks as the catalog orders the pools (#6646).
             let sets = jackioh_engine::testkit::with_pool_shift(0, || {
                 let mut sets: BTreeSet<String> = BTreeSet::new();
-                for seed in seeds() {
+                for seed in (1..=SET_SEEDS).map(|i| format!("prime-{i}")) {
                     let (s, prime) = play_prime(&seed, PrimeOptions::default());
                     for Cast { event, .. } in casts_during(&s, &prime) {
                         assert_ne!(text(&event, "defId"), PRIME);
@@ -226,7 +229,8 @@ mod tests {
                     "Stinkyscape+",
                     "Stinkyscape++",
                     "Training Grounds",
-                    "Vainglorious"
+                    "Vainglorious",
+                    "Vainglorious+"
                 ]
             );
         }

@@ -228,11 +228,12 @@ fn r9251001_a_fiender_and_a_chamber_are_felinors_in_combat() {
         1,
     );
     let stats: Vec<(i32, i32)> = fought.at(0).into_iter().map(|unit| (unit.2, unit.3)).collect();
-    // The Fiender is a 5/7 with the Chamber's 2/2, the Flagbearer's 3/3 and its aura's +1/+1.
-    assert_eq!(stats, [(11, 13), (3, 3), (3, 3)]);
-    // The Chamber dies as a Starship Piece, and its Starship launches at the entry's 2/2 (R9251000, R9253000).
-    let fought = against(&["bg-felinor-containment-chamber", STEVEN], 900);
-    assert_eq!(fought.ship(), Some((2, 2)));
+    // The Fiender is a 5/7 with the Chamber's 2/2, the Flagbearer's 3/4 and its aura's +1/+1.
+    assert_eq!(stats, [(11, 14), (3, 3), (3, 4)]);
+    // The Chamber dies as a Starship Piece, and brings half the entry's 2/2 (R9251000, R9264002).
+    let tug = "bg-salvage-tug";
+    let fought = against(&["bg-felinor-containment-chamber", tug, tug], 900);
+    assert_eq!(fought.ship(), Some((3, 3)));
     // The tag lies in the graveyard with the card, for the Reanimator to find.
     let fought = against(&["bg-felinor-fiender", REANIMATOR], 900);
     assert_eq!(fought.summoned("core-092"), 1);
@@ -336,8 +337,8 @@ fn bg_felinor_forager_in_combat() {
 fn bg_recurring_felinor_in_combat() {
     let me = "battlegrounds-007";
     for (name, stats) in [
-        ("bg-recurring-felinor", (3, 2)),
-        ("*bg-recurring-felinor", (6, 4)),
+        ("bg-recurring-felinor", (3, 3)),
+        ("*bg-recurring-felinor", (6, 6)),
     ] {
         let mut back = 0;
         for seed in 0..SEEDS {
@@ -439,7 +440,7 @@ fn bg_paltry_felinor_in_combat() {
 
 #[test]
 fn bg_felinor_commander_in_combat() {
-    for (name, own, token) in [("bg-felinor-commander", 9, 3), ("*bg-felinor-commander", 18, 5)] {
+    for (name, own, token) in [("bg-felinor-commander", 10, 3), ("*bg-felinor-commander", 20, 5)] {
         let fought = against(&[name], 1);
         let opened = fought.opened();
         assert_eq!(opened.len(), BG_LANES);
@@ -454,8 +455,8 @@ fn bg_felinor_commander_in_combat() {
 #[test]
 fn bg_nine_lives_accountant_in_combat() {
     for (name, stats) in [
-        ("bg-nine-lives-accountant", (4, 5)),
-        ("*bg-nine-lives-accountant", (8, 10)),
+        ("bg-nine-lives-accountant", (5, 6)),
+        ("*bg-nine-lives-accountant", (10, 12)),
     ] {
         let fought = against(&[name, CAT], 9);
         let stood = fought.stood("battlegrounds-014");
@@ -496,6 +497,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Felinor Fiender",
         "Neighborhood Watch",
         "Starfleet Commander",
+        "Tatches the Totem",
         "Duplicating Felinors",
         "𓃠",
         "Felinor Forager",

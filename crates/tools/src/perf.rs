@@ -62,7 +62,7 @@ use crate::golden::{STEP_CAP, Start, spec_for_seed, spec_for_start_from};
 /// The first golden seed whose game the corpus pins (§13.1: 1–200 are the plain fuzz's games).
 pub const PERF_SEED_FIRST: u32 = 1;
 /// The last golden seed whose game the corpus pins.
-pub const PERF_SEED_LAST: u32 = 52;
+pub const PERF_SEED_LAST: u32 = 55;
 /// The first golden seed whose game the handicapped wave sample pins (§13.1: 201–240 are handicapped).
 pub const PERF_HANDICAP_SEED_FIRST: u32 = 201;
 /// Twelve seeds keep the sample bounded.
@@ -2040,10 +2040,21 @@ mod tests {
     #[test]
     fn endings_records_play_the_channel() {
         register_all();
-        // Twins share all but the steps stream, so a new hash proves the channel acted.
-        let off = dealt(PerfKind::Plain, PERF_SEED_FIRST, false);
-        let on = dealt(PerfKind::Plain, PERF_SEED_FIRST, true);
-        assert_eq!(on.decks, off.decks);
+        let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+        // Twins share all but the steps stream.
+        let twins = |kind: PerfKind| {
+            let mut records = pinned.games.iter().map(|(_, record)| record);
+            let on = records
+                .find(|record| record.kind == kind && record.endings)
+                .unwrap_or_else(|| panic!("{kind:?}: an endings record"))
+                .clone();
+            let off = PerfRecord {
+                endings: false,
+                ..on.clone()
+            };
+            (on, off)
+        };
+        let (on, off) = twins(PerfKind::Plain);
         let off_played = play_seed(&off).unwrap_or_else(|error| panic!("{error:#}"));
         let played = play_seed(&on).unwrap_or_else(|error| panic!("{error:#}"));
         assert!(!played.input.log.is_empty());
@@ -2063,11 +2074,7 @@ mod tests {
         assert!(folded.errors.is_empty(), "{:?}", folded.errors.first());
         assert_eq!(hash_state(&folded.state), played.hash);
 
-        let on = dealt(PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true);
-        let off = PerfRecord {
-            duos_decks: on.duos_decks.clone(),
-            ..unpinned(PerfKind::Coop, PERF_COOP_ENDINGS_SEED, false)
-        };
+        let (on, off) = twins(PerfKind::Coop);
         let played = play_coop_game(&on).unwrap_or_else(|error| panic!("{error:#}"));
         let off_played = play_coop_game(&off).unwrap_or_else(|error| panic!("{error:#}"));
         assert!(

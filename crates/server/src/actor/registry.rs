@@ -23,8 +23,7 @@ use crate::actor::checkpoint;
 use crate::actor::contracts::one_tx;
 use crate::actor::engine;
 use crate::actor::match_actor::{
-    LiveSummary, MatchActor, MatchActorInput, bot_moved_turns, bot_moved_turns_from, create_match_actor,
-    last_boards_of,
+    LiveSummary, MatchActor, MatchActorInput, create_match_actor, last_boards_of,
 };
 use crate::actor::starts::{Starting, Starts, Waited};
 use crate::actor::telemetry;
@@ -510,7 +509,7 @@ impl Registry {
         let has_bot = bots.p1.is_some() || bots.p2.is_some();
         let saved_seq = saved.as_ref().map(|saved| saved.seq);
         let (row, rows) = (match_row.clone(), log.clone());
-        // #1035: the three folds in one job off the runtime. A panic in the first is the internal error.
+        // #1035: the fold and the replay in one job off the runtime. A panic in the first is the internal error.
         let (folded, replayed, bot_turns, from, dealt_cards) =
             engine::off_runtime(app.engine_thread, move || {
                 let dealt_cards = opening
@@ -521,18 +520,34 @@ impl Registry {
                 let resume = |seq: i64, body: checkpoint::CheckpointBody| {
                     let tail = checkpoint::tail_after(&rows, seq);
                     let folded = checkpoint::fold_tail(pinned, body.state.clone(), tail);
-                    let replayed = live.then(|| {
-                        std::panic::catch_unwind(AssertUnwindSafe(|| {
-                            telemetry::replay_from(pinned, body.telemetry, body.state.clone(), tail).0
+                    // A live bot match replays the recorder and the bot-move turns in the one fused
+                    // walk; any other live match replays the recorder alone.
+                    let (replayed, bot_turns) = if has_bot && live {
+                        match std::panic::catch_unwind(AssertUnwindSafe(|| {
+                            telemetry::replay_from_with_bots(
+                                pinned,
+                                body.telemetry,
+                                body.state.clone(),
+                                tail,
+                                body.bot_moved_turn,
+                            )
                         }))
                         .map_err(panic_text)
-                    });
-                    let bot_turns = (has_bot && live).then(|| {
-                        std::panic::catch_unwind(AssertUnwindSafe(|| {
-                            bot_moved_turns_from(pinned, body.state, tail, body.bot_moved_turn)
-                        }))
-                        .map_err(panic_text)
-                    });
+                        {
+                            Ok((recorder, moved, _)) => (Some(Ok(recorder)), Some(Ok::<_, String>(moved))),
+                            Err(message) => (Some(Err(message)), None),
+                        }
+                    } else {
+                        (
+                            live.then(|| {
+                                std::panic::catch_unwind(AssertUnwindSafe(|| {
+                                    telemetry::replay_from(pinned, body.telemetry, body.state, tail).0
+                                }))
+                                .map_err(panic_text)
+                            }),
+                            None,
+                        )
+                    };
                     (folded, replayed, bot_turns)
                 };
                 let refusal = match saved.as_ref().map(|saved| checkpoint::verify(saved, &row, &rows)) {
@@ -572,16 +587,27 @@ impl Registry {
                         dealt_cards,
                     );
                 }
-                let replayed = live.then(|| {
-                    std::panic::catch_unwind(AssertUnwindSafe(|| {
-                        telemetry::replay(pinned, &row, &rows, dealt.clone()).0
+                // As above: one fused walk for a live bot match, the recorder alone otherwise.
+                let (replayed, bot_turns) = if has_bot && live {
+                    match std::panic::catch_unwind(AssertUnwindSafe(|| {
+                        telemetry::replay_with_bots(pinned, &row, &rows, dealt)
                     }))
                     .map_err(panic_text)
-                });
-                let bot_turns = (has_bot && live).then(|| {
-                    std::panic::catch_unwind(AssertUnwindSafe(|| bot_moved_turns(pinned, &row, &rows, dealt)))
-                        .map_err(panic_text)
-                });
+                    {
+                        Ok((recorder, moved, _)) => (Some(Ok(recorder)), Some(Ok::<_, String>(moved))),
+                        Err(message) => (Some(Err(message)), None),
+                    }
+                } else {
+                    (
+                        live.then(|| {
+                            std::panic::catch_unwind(AssertUnwindSafe(|| {
+                                telemetry::replay(pinned, &row, &rows, dealt.clone()).0
+                            }))
+                            .map_err(panic_text)
+                        }),
+                        None,
+                    )
+                };
                 (folded, replayed, bot_turns, FoldedFrom::Log(refusal), dealt_cards)
             })
             .await

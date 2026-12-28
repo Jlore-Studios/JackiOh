@@ -63,7 +63,7 @@ use std::collections::BTreeMap;
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
-pub use bot::{bg_bot_action, bg_bot_step};
+pub use bot::{bg_bot_action, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_bot_step};
 pub use call::{BgAnswer, BgCall, bg_call};
 use combat::{CombatInput, CombatResult, Warband, WarbandCast};
 pub use content::{
@@ -71,6 +71,7 @@ pub use content::{
     BgDiscount, BgEffect, BgFilter, BgHero, BgKind, BgOnce, BgPassive, BgPick, BgPower, BgRule, BgSelect,
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
+pub use fights::bg_survivor_tiers;
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
 pub use offers::bg_offer_stands;
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};

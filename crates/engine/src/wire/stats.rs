@@ -3013,10 +3013,38 @@ fn variant_parts(label: &str) -> Vec<(VariantKind, String, String)> {
         });
         rest = head;
     }
-    if !rest.is_empty() {
+    if crafted_field_group(rest).is_some() {
+        // R9663076: three answers to three questions, a row each.
+        parts.extend(
+            rest.split(VARIANT_MODE_JOIN)
+                .map(|option| (VariantKind::Mode, option.to_string(), option.to_string())),
+        );
+    } else if !rest.is_empty() {
         parts.push((VariantKind::Mode, rest.to_string(), rest.to_string()));
     }
     parts
+}
+
+/// R9663076: which question of VG+ #14's craft a `mode` row answers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CraftedFieldGroup {
+    Cost,
+    Effect,
+}
+
+/// R9663076: the question the first of `options` (joined as a label's) answers, when every one of them is a name
+/// or an effect of a crafted Field Spell (R9663071), a plain Choose one's options being none.
+fn crafted_field_group(options: &str) -> Option<CraftedFieldGroup> {
+    let mut groups = options.split(VARIANT_MODE_JOIN).map(|option| {
+        if crate::subsystems::field_craft::field_cost_named(option).is_some() {
+            Some(CraftedFieldGroup::Cost)
+        } else {
+            let effect = option.parse::<crate::wire::CraftFieldOption>().ok();
+            effect.map(|_| CraftedFieldGroup::Effect)
+        }
+    });
+    let first = groups.next()??;
+    groups.all(|group| group.is_some()).then_some(first)
 }
 
 /// R4676000: Extended stats' rows: `variant_parts` summed by kind and key, sorted by `VariantKind`, X, key;
@@ -3069,6 +3097,7 @@ pub fn variant_rows(choices: &CardChoices) -> Vec<VariantRow> {
 /// R4676000, R5695000: each of `rows` on `face` with its siblings, `(seen, siblings)`: the seats that played
 /// the card with another choice of the row's kind, every row of the kind added less its own, as `output_sides`
 /// reads an output. R9123001: the seats that never activated the card are no row's siblings and have none.
+/// R9663076: a crafted Field Spell's Costs are read against its Costs, its effects against its effects.
 pub fn variant_sides(rows: &[VariantRow], face: StatsFace) -> Vec<(Tally, Tally)> {
     rows.iter()
         .map(|row| {
@@ -3080,6 +3109,10 @@ pub fn variant_sides(rows: &[VariantRow], face: StatsFace) -> Vec<(Tally, Tally)
             for kin in rows
                 .iter()
                 .filter(|kin| kin.kind == row.kind && !kin.is_never_activated())
+                .filter(|kin| {
+                    row.kind != VariantKind::Mode
+                        || crafted_field_group(&kin.key) == crafted_field_group(&row.key)
+                })
             {
                 add_tally(&mut total, &kin.games.on(face));
             }
@@ -7795,6 +7828,59 @@ mod tests {
             }
             .label();
             assert_eq!(label, "deal + heal, X=1, Embiggened");
+        }
+
+        /// R9663076: VG+ #14's three answers are a row each, summed over every craft that holds one, and a Cost is
+        /// read against the other Costs, an effect against the other effects.
+        #[test]
+        fn r9663076_a_crafted_field_spells_cost_and_effects_are_counted_apart() {
+            let normal = Tally::default();
+            let card = choices(&[
+                ("The River + Bursting Geyser + Lava Stream", normal, won(10, 0.5)),
+                ("The River + Lava Stream + Nesting Grounds", normal, won(20, 0.5)),
+                (
+                    "The Fountain + Mysterious Portal + Bursting Geyser",
+                    won(40, 1.0),
+                    normal,
+                ),
+            ]);
+            let rows = variant_rows(&card);
+            let games: IndexMap<&str, i32> = rows
+                .iter()
+                .map(|row| (row.key.as_str(), row.games.on(StatsFace::All).games))
+                .collect();
+            assert_eq!(
+                games,
+                IndexMap::from([
+                    ("Bursting Geyser", 50),
+                    ("Lava Stream", 30),
+                    ("Mysterious Portal", 40),
+                    ("Nesting Grounds", 20),
+                    ("The Fountain", 40),
+                    ("The River", 30),
+                ])
+            );
+            assert!(rows.iter().all(|row| row.options() == [row.key.clone()]));
+            let sides = variant_sides(&rows, StatsFace::All);
+            let siblings = |key: &str| sides[rows.iter().position(|row| row.key == key).unwrap()].1.games;
+            assert_eq!(siblings("The River"), 40, "The Fountain's alone");
+            assert_eq!(siblings("Nesting Grounds"), 50 + 30 + 40, "the other effects'");
+            // Every name and effect there is reads so; another card's pair stays one row.
+            for name in crate::subsystems::field_craft::field_names() {
+                assert_eq!(
+                    crafted_field_group(&name),
+                    Some(CraftedFieldGroup::Cost),
+                    "{name}"
+                );
+            }
+            for option in crate::wire::CraftFieldOption::ALL {
+                assert_eq!(
+                    crafted_field_group(option.as_str()),
+                    Some(CraftedFieldGroup::Effect)
+                );
+            }
+            assert_eq!(crafted_field_group("deal + heal"), None);
+            assert_eq!(crafted_field_group("Lava Stream + heal"), None);
         }
 
         #[test]

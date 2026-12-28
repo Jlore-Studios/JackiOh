@@ -10,7 +10,7 @@ import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
-import { bgContent } from "./content.ts";
+import { bgConstants, bgContent } from "./content.ts";
 import { BattlegroundsContext } from "./store.ts";
 import { card, fightWhere, shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
@@ -75,7 +75,8 @@ describe("the hero pick", () => {
     const pick = at(bgTestid.heroPick);
     expect(within(pick).getByText(hero?.power.name ?? "?")).toBeTruthy();
     expect(within(pick).getByText(hero?.power.text ?? "?")).toBeTruthy();
-    expect(within(pick).getByText(`${String(hero?.armor)} Armor`)).toBeTruthy();
+    const offer = at(bgTestid.hero("bg-hero-gary")).closest("li");
+    expect(offer?.textContent).toContain(`${String(hero?.armor)} Armor`);
     expect(within(pick).getByText("1 gold")).toBeTruthy();
     expect(within(pick).getByText("Passive")).toBeTruthy();
     tap(bgTestid.hero("bg-hero-gary"));
@@ -309,6 +310,15 @@ describe("the shop, by drag and by tap", () => {
     expect(at(bgTestid.hint).textContent).toBe("Your next combat starts with Freeze Ray, Hit Job.");
     tap(bgTestid.card(own.uid));
     expect(at(bgTestid.hint).textContent).not.toContain("Freeze Ray");
+  });
+
+  it("R9264002 counts the Starship Pieces on the board against those a Starship needs", () => {
+    show(shopView({ board: lanes(card(STEVEN), card("bg-more-padding"), card("bg-salvage-tug")) }));
+    const { starshipPieces } = bgConstants();
+    expect(at(bgTestid.hint).textContent).toBe(`Starship Pieces on your board: 2. Your Starship needs ${String(starshipPieces)} to launch.`);
+    cleanup();
+    show(shopView({ board: lanes(card(STEVEN)) }));
+    expect(at(bgTestid.hint).textContent).not.toContain("Starship");
   });
 
   it("a Unit let go on a card for sale is sold, and a card for sale let go on the hand is bought", () => {

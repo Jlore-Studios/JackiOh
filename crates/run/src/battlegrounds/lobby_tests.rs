@@ -13,8 +13,8 @@ use super::{
     bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
 use crate::config::{
-    BG_ACTIONS_MAX, BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_RIVAL_RESULTS,
-    BG_ROUNDS_MAX, BG_TOKEN_TIER,
+    BG_ACTIONS_MAX, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HERO_HEALTH, BG_HERO_OPTIONS,
+    BG_HERO_SECONDS, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_TOKEN_TIER,
 };
 
 /// Health enough to outlast a test's rounds, and the most a fight takes.
@@ -71,7 +71,10 @@ fn bg2_gold_grows_a_round_and_is_not_kept() {
     let mut lobby = Lobby::new("gold", 2);
     for round in 1..=12 {
         assert_eq!(lobby.state.round, round);
-        assert_eq!(lobby.seat(0).gold, (2 + round).min(BG_GOLD_MAX));
+        assert_eq!(
+            lobby.seat(0).gold,
+            (BG_GOLD_START + BG_GOLD_STEP * (round - 1)).min(BG_GOLD_MAX)
+        );
         lobby.next_shop();
     }
 }
@@ -173,6 +176,18 @@ fn r9249007_the_loser_takes_the_tavern_and_the_survivors_up_to_the_rounds_cap() 
         assert_eq!(lobby.seat(seat).health, BG_HERO_HEALTH);
         assert_eq!(lobby.seat(seat).results[0].outcome, BgOutcome::Tied);
     }
+}
+
+#[test]
+fn r9264001_a_starship_left_standing_counts_as_its_owners_tavern_tier() {
+    let mut lobby = Lobby::new("ship", 6);
+    let BgPair { a, .. } = lobby.state.pairs[0];
+    lobby.seat_mut(a).tier = 3;
+    // The hero who starts a combat with a Starship; nobody is there to stop it.
+    lobby.seat_mut(a).hero = Some("bg-hero-xxfreshjack".into());
+    lobby.end();
+    let parts = lobby.state.fights[0].parts.clone().expect("a won fight");
+    assert_eq!((parts.tier, parts.survivors), (3, vec![3]));
 }
 
 #[test]

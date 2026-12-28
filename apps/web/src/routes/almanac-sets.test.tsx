@@ -51,6 +51,7 @@ const ROWS: Partial<Record<SetName, Row>> = {
   "Felinors vs Humans": { sample: "felinorsvshumans-001", mark: "felinors-vs-humans", token: "felinorsvshumans-016-1" },
   "Stinkyscape++": { sample: "stinkyscapeplusplus-001", mark: "stinkyscape-plus-plus", token: "stinkyscapeplusplus-006-1" },
   Vainglorious: { sample: "vainglorious-001", mark: "vainglorious", token: "vainglorious-004-1" },
+  "Vainglorious+": { sample: "vaingloriousplus-001", mark: "vainglorious-plus", token: "vaingloriousplus-004-1" },
 };
 
 // Only the cards whose art is checked are painted: painting every face is slow (#6162).

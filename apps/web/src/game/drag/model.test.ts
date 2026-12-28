@@ -128,6 +128,31 @@ describe("B34 a hand card's lift", () => {
   });
 });
 
+describe("R9663030 a returned Unit's drag from the hand", () => {
+  const board = baseView({
+    you: emptySide("p1", { hand: [card({ instanceId: "h1", attacksFromHand: true })] }),
+    opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+  });
+  const attack: ActionBody = { type: "attack", attackerId: "h1", targetId: "e1" };
+  const enemy = {
+    at: "target",
+    target: { on: "unit", instanceId: "e1", side: "opponent", lane: 1 },
+    testid: testid.card("e1"),
+  } as const;
+
+  it("is an attack's arrow when it can't be played, and a card's ghost that may land on an enemy when it can", () => {
+    const alone = planDrag(board, [attack], IDLE, { on: "hand", instanceId: "h1" });
+    expect(alone).toMatchObject({ kind: "attack", sourceTestid: testid.handCard("h1"), arrow: true });
+    const legal: ActionBody[] = [{ type: "play", instanceId: "h1", zone: { row: "units", lane: 3 } }, attack];
+    const either = planDrag(board, legal, IDLE, { on: "hand", instanceId: "h1" });
+    expect(either).toMatchObject({ kind: "play", arrow: false });
+    for (const plan of [alone, either]) {
+      expect(plan).not.toBeNull();
+      if (plan !== null) expect(resolveDrop(board, legal, plan, enemy).action).toEqual(attack);
+    }
+  });
+});
+
 describe("R1200 an attack that names no target", () => {
   const random: ActionBody = { type: "attack", attackerId: "u1", targetId: RANDOM_ATTACK_TARGET };
 

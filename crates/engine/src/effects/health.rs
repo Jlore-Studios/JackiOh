@@ -48,21 +48,30 @@ fn set_stats_on(ctx: &mut crate::script::EffectContext<'_>, id: &str, stats: Att
     let Some(mut set) = find_instance(ctx.state, id).cloned() else {
         return;
     };
+    write_set_stats(ctx.state, &mut set, stats);
+    if let Some(live) = find_instance_mut(ctx.state, id) {
+        *live = set;
+    }
+}
+
+/// R1185002's write on `set`, wherever it is (R9663073: a copy not on the field yet).
+pub(crate) fn write_set_stats(
+    state: &crate::state::GameState,
+    set: &mut crate::state::CardInstance,
+    stats: AttackHealth,
+) {
     // R175, R444: reset ends Set Stats, but an X/X token keeps its summoned face for Reborn or Flicker.
-    crate::zones::remember_summoned_token_face(ctx.state, &mut set);
-    crate::effects::transform::to_printed_stats(&mut set);
+    crate::zones::remember_summoned_token_face(state, set);
+    crate::effects::transform::to_printed_stats(set);
     set.stats_override = Some(stats);
     set.damage = 0;
-    let def = crate::catalog::def_of(Some(&*ctx.state), &set.def_id);
-    if let Some(worn) = worn_stats_override(def, &set)
+    let def = crate::catalog::def_of(Some(state), &set.def_id);
+    if let Some(worn) = worn_stats_override(def, set)
         && worn != stats
     {
         let tuning = set.tuning.get_or_insert_with(Tuning::default);
         tuning.attack = Some(stats.attack - worn.attack);
         tuning.health = Some(stats.health - worn.health);
-    }
-    if let Some(live) = find_instance_mut(ctx.state, id) {
-        *live = set;
     }
 }
 

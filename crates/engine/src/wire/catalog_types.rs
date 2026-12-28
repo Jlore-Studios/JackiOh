@@ -470,6 +470,7 @@ set_table![
     Vainglorious = "Vainglorious" { stage: Shipped, segment: "vainglorious", abbreviation: Some("VG"), shadow_ban_share: Some((1, 5)) },
     PuzzleBox = "Puzzle Box" { stage: HeldSinglePlayer, segment: "puzzlebox", abbreviation: Some("PB"), shadow_ban_share: None },
     Battlegrounds = "Battlegrounds" { stage: HeldSinglePlayer, segment: "battlegrounds", abbreviation: Some("BG"), shadow_ban_share: None },
+    VaingloriousPlus = "Vainglorious+" { stage: Shipped, segment: "vaingloriousplus", abbreviation: Some("VG+"), shadow_ban_share: Some((1, 5)) },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved

@@ -232,28 +232,79 @@ fn r9253000_a_piece_outside_a_skirmish_still_builds_its_ship_on_the_board() {
     assert_eq!(state.skirmish.as_ref().expect("one").starships.p1.pieces.len(), 1);
     assert!(!launch_waiting(&mut state, P1), "a Unit still stands");
 
-    // Unless a card asks.
-    run_as_p1(&mut state, launch_waiting_starship());
-    assert!(launch_waiting(&mut state, P1));
-    let ship = launched_starship_of(&state, P1).expect("launched").id.clone();
-    assert_eq!(stats(&state, &ship), (2, 5));
-    assert_eq!(active_units_of(&state, P1).len(), 2);
-
     // Once a skirmish.
+    state.skirmish.as_mut().expect("one").starships.p1.ready = true;
+    launched_with_nobody_left(&mut state, &other.id);
     piece_dies(&mut state);
     run_as_p1(&mut state, launch_waiting_starship());
     assert!(!launch_waiting(&mut state, P1) && !launch_waiting(&mut state, P2));
+    assert!(pieces_waiting(&state).is_empty());
+}
+
+fn kill(state: &mut GameState, id: &str) {
+    let target = json!({ "of": "instance", "instanceId": id });
+    run_as_p1(state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(state, state_check);
+}
+
+fn pieces_waiting(state: &GameState) -> &[StarshipPieceRecord] {
+    &state.skirmish.as_ref().expect("one").starships.p1.pieces
+}
+
+/// p1's own Starship, launched as its Unit `last` falls: its Attack and Health.
+fn launched_with_nobody_left(state: &mut GameState, last: &str) -> (i32, i32) {
+    kill(state, last);
+    assert!(launch_waiting(state, P1));
+    let ship = active_units_of(state, P1).last().expect("launched").id.clone();
+    stats(state, &ship)
+}
+
+#[test]
+fn r9264002_a_piece_brings_half_its_stats_rounded_up() {
+    let mut state = fleet_board("r9264002");
+    state.skirmish = Some(Skirmish {
+        numbers: [(grunt().id, GRUNT)].into(),
+        ..Skirmish::default()
+    });
+    let last = put_at(&mut state, &grunt().id, unit_slot(P1, 2));
+    piece_dies(&mut state);
+    piece_dies(&mut state);
+    let mut two = state.clone();
+    kill(&mut two, &last.id);
+    assert!(!launch_waiting(&mut two, P1), "two pieces are too few");
+    two.skirmish.as_mut().expect("one").starships.p1.ready = true;
     assert!(
-        state
-            .skirmish
-            .as_ref()
-            .expect("one")
-            .starships
-            .p1
-            .pieces
-            .is_empty()
+        launch_waiting(&mut two, P1),
+        "but for one that waited from the start"
     );
-    assert!(find_instance(&state, &other.id).is_some());
+    piece_dies(&mut state);
+    // Three 2/5s, each a 1/3 in the Starship.
+    assert_eq!(launched_with_nobody_left(&mut state, &last.id), (3, 9));
+}
+
+#[test]
+fn r9264003_a_starship_a_card_asks_for_is_a_copy_and_the_pieces_wait_on() {
+    let mut state = fleet_board("r9264003");
+    state.skirmish = Some(Skirmish {
+        numbers: [(grunt().id, GRUNT)].into(),
+        ..Skirmish::default()
+    });
+    let last = put_at(&mut state, &grunt().id, unit_slot(P1, 2));
+    piece_dies(&mut state);
+    run_as_p1(&mut state, launch_waiting_starship());
+    assert!(launch_waiting(&mut state, P1));
+    let copy = launched_starship_of(&state, P1).expect("launched").id.clone();
+    assert_eq!(stats(&state, &copy), (1, 3));
+    assert_eq!(active_units_of(&state, P1).len(), 2);
+    assert!(!launch_waiting(&mut state, P1), "it was asked for once");
+    assert_eq!(pieces_waiting(&state).len(), 1);
+
+    // The side's own still comes, with that piece and the next two.
+    piece_dies(&mut state);
+    piece_dies(&mut state);
+    kill(&mut state, &copy);
+    assert_eq!(launched_with_nobody_left(&mut state, &last.id), (3, 9));
+    assert!(pieces_waiting(&state).is_empty());
 }
 
 #[test]

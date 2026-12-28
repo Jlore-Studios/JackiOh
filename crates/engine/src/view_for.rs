@@ -57,6 +57,7 @@ use crate::subsystems::copied_text::{copied_text_of, text_face_of};
 use crate::subsystems::feng_shui::Judging;
 use crate::subsystems::hero_power::{power_of, power_price, power_title_of, used_this_turn};
 use crate::subsystems::pareto::pareto_hint_ids;
+use crate::subsystems::perfect_target::perfect_target_of;
 use crate::subsystems::quests::quest_view_of;
 use crate::turn::standing_draw_offer;
 use crate::wire::{
@@ -494,9 +495,11 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         condition_active: None,
         countered_on_play: None,
         pareto_optimal: None,
+        perfect_target: None,
         play_reason: None,
         trade_reason: None,
         tradable: None,
+        attacks_from_hand: None,
         disenchant_reason: None,
         disenchantable: None,
         once_per_game_spent: None,
@@ -819,6 +822,26 @@ fn hidden_targets_of(state: &GameState, viewer: PlayerId) -> Option<Vec<HiddenTa
 fn with_tradable(mut view: CardView, state: &GameState, card: &CardInstance) -> CardView {
     if state.result.is_none() && crate::trade::is_tradable(state, card) {
         view.tradable = Some(true);
+    }
+    view
+}
+
+/// R9663030: an own hand card may attack from the hand now; `true` or absent.
+fn with_hand_attack(
+    mut view: CardView,
+    state: &GameState,
+    card: &CardInstance,
+    viewer: PlayerId,
+) -> CardView {
+    let may_act = state.result.is_none()
+        && state.phase == crate::wire::Phase::Main
+        && state.pending.is_none()
+        && state.active == viewer;
+    if may_act
+        && crate::hand_attack::holds_hand_attack(state, card)
+        && !crate::combat::attack_targets(state, card).is_empty()
+    {
+        view.attacks_from_hand = Some(true);
     }
     view
 }
@@ -1721,9 +1744,11 @@ fn side_view(
                     );
                     let view = CardView {
                         spell_damage: spell_damage_shown(state, card, viewer),
+                        perfect_target: perfect_target_of(state, card, viewer),
                         ..view
                     };
                     let view = with_mode_cards(view, state, card, viewer);
+                    let view = with_hand_attack(view, state, card, viewer);
                     with_mode_preview(
                         with_disenchant(
                             with_tradable(

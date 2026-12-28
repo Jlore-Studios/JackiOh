@@ -11,7 +11,7 @@
     "name": "Big D-fender",
     "def": "core-001",
     "armor": 5,
-    "power": {"name": "Hold the Line", "text": "Your Taunt Units have +1 Attack and Armor 1 in combat.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"keyword": "Taunt"}}, "attack": 1, "keywords": [{"kind": "Armor", "n": 1}]}]}]}
+    "power": {"name": "Hold the Line", "text": "Your Taunt Units have +2 Attack and Armor 1 in combat.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"keyword": "Taunt"}}, "attack": 2, "keywords": [{"kind": "Armor", "n": 1}]}]}]}
   },
   {
     "id": "bg-hero-the-felinors",
@@ -24,8 +24,8 @@
     "id": "bg-hero-ky",
     "name": "KY",
     "def": "core-051",
-    "armor": 6,
-    "power": {"name": "Powers of Two", "text": "On rounds 2, 4, 8 and 16, Discover a Unit one tier above your tavern.", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [2, 4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}]}
+    "armor": 4,
+    "power": {"name": "Powers of Two", "text": "On rounds 4, 8 and 16, Discover a Unit one tier above your tavern.", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}]}
   },
   {
     "id": "bg-hero-yile",
@@ -38,14 +38,14 @@
     "id": "bg-hero-jlease",
     "name": "J-lease",
     "def": "classicplus-075",
-    "armor": 6,
-    "power": {"name": "EX-pedition", "text": "After every 4th refresh, add a random Beast of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}]}
+    "armor": 10,
+    "power": {"name": "EX-pedition", "text": "After every 3rd refresh, add a random Beast of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}]}
   },
   {
     "id": "bg-hero-zoomerbin",
     "name": "Zoomerbin Oomen",
     "def": "core-067",
-    "armor": 7,
+    "armor": 9,
     "power": {"name": "Under the Ramp", "text": "Arm a random Trap of your tavern tier or lower. It is hidden from you too.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}]}
   },
   {
@@ -53,7 +53,7 @@
     "name": "Zephrys",
     "def": "core-097",
     "armor": 2,
-    "power": {"name": "Three Wishes", "text": "3 times a game: Discover the perfect Unit. (One you own a copy of or that shares a tribe with your board.)", "price": 0, "uses": 3, "rules": [{"on": "power", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}]}
+    "power": {"name": "Three Wishes", "text": "3 times a game: Discover the perfect Unit. (One you own a copy of or that shares a tribe with your board.)", "price": 1, "uses": 3, "rules": [{"on": "power", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}]}
   },
   {
     "id": "bg-hero-yates",
@@ -87,8 +87,8 @@
     "id": "bg-hero-silly-silas",
     "name": "Silly Silas",
     "def": "core-052",
-    "armor": 4,
-    "power": {"name": "Change Places", "text": "Put a friendly Unit in your shop, then Discover a Unit of its tier or lower that was there.", "price": 1, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}]}
+    "armor": 9,
+    "power": {"name": "Change Places", "text": "Put a friendly Unit in your shop, then Discover a Unit of its tier or lower that was there.", "price": 0, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}]}
   },
   {
     "id": "bg-hero-jazakus",
@@ -101,14 +101,14 @@
     "id": "bg-hero-xxfreshjack",
     "name": "xxFreshJack",
     "def": "stinkyscape-109",
-    "armor": 3,
+    "armor": 0,
     "power": {"name": "Own Ship", "text": "You start every combat with a Starship holding an X/X More Padding. X is your tavern's tier.", "passives": [{"type": "starship", "card": "bg-more-padding"}]}
   },
   {
     "id": "bg-hero-drake-breeder",
     "name": "Drake Breeder",
     "def": "vainglorious-049",
-    "armor": 8,
+    "armor": 10,
     "power": {"name": "Crossbreed", "text": "Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}]}
   }
 ]

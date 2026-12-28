@@ -6,7 +6,7 @@
 // Felinors vs Humans set a roundel split down a lightning seam, a Felinor's head on its orange half and
 // a Human's on its blue (R5235000), the Stinkyscape++ set Stinkyscape's planet with two pluses
 // (#5689, shipped by R5677000), the Vainglorious set (shipped by R8144000) a crimson heater shield under a gold crown with an item
-// shop's cyan crystal on it (R5865552), the Puzzle Box set a closed wooden box with a jigsaw seam (R8363000), the Battlegrounds
+// shop's cyan crystal on it (R5865552; Vainglorious+ the same with a plus, #9663), the Puzzle Box set a closed wooden box with a jigsaw seam (R8363000), the Battlegrounds
 // set eight seats around a gold table (R9249052); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
 // every card shows one.
 //
@@ -35,6 +35,7 @@ export type SetMarkKind =
   | "vainglorious"
   | "puzzle-box"
   | "battlegrounds"
+  | "vainglorious-plus"
   | "unknown";
 
 /** A set mark that is a set's own, not the fallback diamond: the sets that have a watermark (R2718000). */
@@ -138,6 +139,14 @@ function plusPlusMark(parent: string): string {
   return `<g transform='translate(0 6.2) scale(0.74)'>${parent}</g>${PLUS_PLUS}`;
 }
 
+/** R5865552: Vainglorious's mark, the item shop's champion: a crimson heater shield, a gold rim, a cut cyan crystal on it and a crown above; Vainglorious+'s is this with the plus (#9663). */
+const VAIN_SHIELD =
+  `<path d='M12 3.4L20.2 6.2V12.2C20.2 16.9 16.8 20.4 12 22.4C7.2 20.4 3.8 16.9 3.8 12.2V6.2Z' fill='${VAIN_CRIMSON}' stroke='${VAIN_INK}' stroke-width='1.3' stroke-linejoin='round'/>` +
+  `<path d='M12 5.4L18.4 7.6V12.2C18.4 15.8 15.9 18.6 12 20.3C8.1 18.6 5.6 15.8 5.6 12.2V7.6Z' fill='none' stroke='${VAIN_GOLD}' stroke-width='0.8' stroke-linejoin='round'/>` +
+  `<path d='M12 8.4L15.2 12.6L12 17.6L8.8 12.6Z' fill='${VAIN_CRYSTAL}' stroke='${VAIN_CRYSTAL_INK}' stroke-width='0.8' stroke-linejoin='round'/>` +
+  `<path d='M8.8 12.6H15.2M12 8.4V17.6' fill='none' stroke='#e8fbff' stroke-width='0.4'/>` +
+  `<path d='M6.8 5.6L8.4 1.4L10.6 4L12 0.8L13.4 4L15.6 1.4L17.2 5.6Z' fill='${VAIN_GOLD}' stroke='${VAIN_GOLD_INK}' stroke-width='0.9' stroke-linejoin='round'/>`;
+
 const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
   core:
     `<circle cx='12' cy='12' r='9.6' fill='#d3dae6' stroke='#1b1f27' stroke-width='1.6'/>` +
@@ -168,13 +177,7 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<path d='M13.4 18.2Q13.4 13.4 16.6 13.4Q19.8 13.4 19.8 18.2Z' fill='${VERSUS_INK}'/>` +
     `<path d='M12.9 2.4L11.2 9.8L13 10.6L11.1 21.6' fill='none' stroke='${VERSUS_SEAM}' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/>`,
   "stinkyscape-plus-plus": plusPlusMark(STINKY_PLANET),
-  // R5865552: the item shop's champion: a crimson heater shield, a gold rim, a cut cyan crystal on it and a crown above.
-  vainglorious:
-    `<path d='M12 3.4L20.2 6.2V12.2C20.2 16.9 16.8 20.4 12 22.4C7.2 20.4 3.8 16.9 3.8 12.2V6.2Z' fill='${VAIN_CRIMSON}' stroke='${VAIN_INK}' stroke-width='1.3' stroke-linejoin='round'/>` +
-    `<path d='M12 5.4L18.4 7.6V12.2C18.4 15.8 15.9 18.6 12 20.3C8.1 18.6 5.6 15.8 5.6 12.2V7.6Z' fill='none' stroke='${VAIN_GOLD}' stroke-width='0.8' stroke-linejoin='round'/>` +
-    `<path d='M12 8.4L15.2 12.6L12 17.6L8.8 12.6Z' fill='${VAIN_CRYSTAL}' stroke='${VAIN_CRYSTAL_INK}' stroke-width='0.8' stroke-linejoin='round'/>` +
-    `<path d='M8.8 12.6H15.2M12 8.4V17.6' fill='none' stroke='#e8fbff' stroke-width='0.4'/>` +
-    `<path d='M6.8 5.6L8.4 1.4L10.6 4L12 0.8L13.4 4L15.6 1.4L17.2 5.6Z' fill='${VAIN_GOLD}' stroke='${VAIN_GOLD_INK}' stroke-width='0.9' stroke-linejoin='round'/>`,
+  vainglorious: VAIN_SHIELD,
   // R8363000: a closed wooden puzzle box, its lid a jigsaw seam.
   "puzzle-box":
     `<path d='M12 1.8L21.4 6.6V17.4L12 22.2L2.6 17.4V6.6Z' fill='#8a5a2b' stroke='#2a1a0c' stroke-width='1.4' stroke-linejoin='round'/>` +
@@ -185,6 +188,7 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<circle cx='12' cy='12' r='10.4' fill='#3a2417' stroke='#1c100a' stroke-width='1.4'/>` +
     `<g fill='#e2683c' stroke='#1c100a' stroke-width='0.6'><circle cx='12' cy='4.2' r='1.9'/><circle cx='17.5' cy='6.5' r='1.9'/><circle cx='19.8' cy='12' r='1.9'/><circle cx='17.5' cy='17.5' r='1.9'/><circle cx='12' cy='19.8' r='1.9'/><circle cx='6.5' cy='17.5' r='1.9'/><circle cx='4.2' cy='12' r='1.9'/><circle cx='6.5' cy='6.5' r='1.9'/></g>` +
     `<circle cx='12' cy='12' r='4.4' fill='#f0c255' stroke='#1c100a' stroke-width='1.1'/>`,
+  "vainglorious-plus": plusMark(VAIN_SHIELD),
   unknown: `<path d='M12 1.6L22.4 12L12 22.4L1.6 12Z' fill='#bba8dc' stroke='#1d1530' stroke-width='1.6' stroke-linejoin='round'/><path d='M12 7.4L16.6 12L12 16.6L7.4 12Z' fill='#1d1530'/>`,
 };
 
@@ -208,6 +212,7 @@ const SRC: Readonly<Record<SetMarkKind, string>> = {
   vainglorious: glyphUri(GLYPHS.vainglorious),
   "puzzle-box": glyphUri(GLYPHS["puzzle-box"]),
   battlegrounds: glyphUri(GLYPHS.battlegrounds),
+  "vainglorious-plus": glyphUri(GLYPHS["vainglorious-plus"]),
   unknown: glyphUri(GLYPHS.unknown),
 };
 
@@ -226,6 +231,7 @@ const KINDS: Readonly<Record<string, WatermarkKind>> = {
   Vainglorious: "vainglorious",
   "Puzzle Box": "puzzle-box",
   Battlegrounds: "battlegrounds",
+  "Vainglorious+": "vainglorious-plus",
 };
 
 /** The mark a card of `set` wears, the diamond for a set with no glyph. */
@@ -271,6 +277,7 @@ const WATERMARKS: Readonly<Record<WatermarkKind, Watermark>> = {
   vainglorious: watermark("vainglorious"),
   "puzzle-box": watermark("puzzle-box"),
   battlegrounds: watermark("battlegrounds"),
+  "vainglorious-plus": watermark("vainglorious-plus"),
 };
 
 /** R2718000: the watermark behind a card of `set`'s rules text; none for no set or a set with no symbol. */

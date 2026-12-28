@@ -194,6 +194,8 @@ fn sourced_abilities_of(
     // The i-th ability is the i-th source's; R5865992's pile rotor after them.
     let sources = &script.activation_sources;
     let rotor = crate::effects::rotate_pile_decl(state, card).filter(|_| wakes_by.is_none());
+    // R9663035: and the way back of a card that moved under it.
+    let raise = crate::effects::raise_from_pile_decl(state, card).filter(|_| wakes_by.is_none());
     activation_decls(&script)
         .into_iter()
         .enumerate()
@@ -208,7 +210,7 @@ fn sourced_abilities_of(
                 })
             })
         })
-        .chain(rotor.map(|decl| (decl, None)))
+        .chain(rotor.into_iter().chain(raise).map(|decl| (decl, None)))
         .collect()
 }
 
@@ -460,9 +462,11 @@ pub fn spend_durability_by(sink: &mut EngineSink<'_>, card_id: &str, per_use: i3
 }
 
 /// R5236000: the engine's abilities, which Durability ignores: the Cloaked Reveal (R783006), the launch
-/// (R1852003).
+/// (R1852003); R9663035: and the one a card lends the card above it.
 fn is_engine_ability(card: &CardInstance, decl: &ActivationDecl) -> bool {
-    decl.id == crate::alt_play::CLOAKED_REVEAL || crate::starship::is_launch(card, &decl.id)
+    decl.id == crate::alt_play::CLOAKED_REVEAL
+        || decl.id == crate::effects::RAISE_FROM_PILE_ABILITY
+        || crate::starship::is_launch(card, &decl.id)
 }
 
 /// R5236031: `keywords` with the Durability entries as one, showing the count left (as Brittle does, B3.3
@@ -1383,8 +1387,8 @@ pub fn activate_ability(
         def_id: card.def_id.clone(),
         ability: decl.id.clone(),
     });
-    // R5236000: before any pause or counter (R5236003); the launch spends none.
-    if !crate::starship::is_launch(&card, &decl.id) {
+    // R5236000: before any pause or counter (R5236003); the engine's own spend none.
+    if !is_engine_ability(&card, &decl) {
         spend_durability_by(sink, &card.id, durability_per_use(&decl));
     }
     pay_costs(

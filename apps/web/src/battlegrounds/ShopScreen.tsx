@@ -23,7 +23,7 @@ import { Standings } from "./Standings.tsx";
 import { WayOut } from "./WayOut.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgConstants, bgContent, bgEntry } from "./content.ts";
-import { bgFace, entryName } from "./face.ts";
+import { bgFace, entryName, isStarshipPiece } from "./face.ts";
 import {
   aimedAction,
   castMove,
@@ -95,6 +95,13 @@ export function spellNames(ids: readonly string[]): string {
   return entries.map(entryName).join(readerComma());
 }
 
+/** Whether the viewer's hero starts each combat with a Starship, which needs no more pieces (R9264002). */
+function startsWithShip(view: BgView): boolean {
+  const hero = view.seats[view.seat]?.hero;
+  const passives = hero === undefined ? undefined : bgContent().heroes[hero]?.power.passives;
+  return passives?.some(({ type }) => type === "starship") === true;
+}
+
 /** The one line that says what a press does now. */
 function hintOf(view: BgView, source: BgSource | null, aim: BgAim | null): string {
   const { shop, opening } = view.own;
@@ -104,6 +111,13 @@ function hintOf(view: BgView, source: BgSource | null, aim: BgAim | null): strin
   }
   if (source === null || source.on === "power") {
     if (opening !== undefined) return t("Your next combat starts with {names}.", { names: spellNames(opening) });
+    const pieces = view.own.board.filter((card) => card !== null && isStarshipPiece(card)).length;
+    if (!shop.closed && pieces > 0 && !startsWithShip(view)) {
+      return t("Starship Pieces on your board: {count}. Your Starship needs {least} to launch.", {
+        count: formatNumber(pieces),
+        least: formatNumber(bgConstants().starshipPieces),
+      });
+    }
     return shop.closed ? t("The tavern is closed this round.") : t("Drag a card, or tap it to see what you can do.");
   }
   const name = cardName(source.card);

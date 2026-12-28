@@ -46,11 +46,13 @@ const UNFILLED: [(&str, Row, &str); 9] = [
 ];
 
 /// Rows a game fills that nothing on the card declares, and why they belong to it.
-const UNDECLARED: [(&str, Row, &str); 4] = [
+const UNDECLARED: [(&str, Row, &str); 6] = [
     ("classicplus-042", Row::Choice, "the problem taken of the three offered"),
     ("stinkyscape-086", Row::X, "the X of its Tribute X"),
     ("stinkyscapeplus-078", Row::Choice, "Radiant: the lane the slash runs through"),
     ("vainglorious-124", Row::Choice, "the Note it adds and Viola starts with"),
+    ("vaingloriousplus-012", Row::Choice, "the mana its Cry spends"),
+    ("vaingloriousplus-021", Row::Choice, "cashing out or flipping again"),
 ];
 
 const ROWS: [Row; 4] = [Row::X, Row::Embiggen, Row::Choice, Row::Outcome];

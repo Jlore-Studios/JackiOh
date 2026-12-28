@@ -73,7 +73,7 @@ Read into those, and open to a veto:
 | --- | --- |
 | Hero pick | 30 s |
 | Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
-| Gold | 3 on round 1, 1 more each round, 10 at most; unspent gold is lost |
+| Gold | 4 on round 1, 1 more each round, 10 at most; unspent gold is lost |
 | Combat | played back in at most 25 s; the shop's clock starts after it |
 
 A shop ends early when every person alive has pressed Ready. **The shop's clock starts when the playback ends**,
@@ -103,7 +103,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 - Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between
   lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
 
-All of the above are strawmen.
+The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battlegrounds/targets.rs` holds what they are tuned to, and a daily check keeps them there.
 
 ## BG4. Units, tribes and Radiant copies
 
@@ -129,9 +129,9 @@ spells, hero powers and augments all use the same vocabulary.
 
 The backrow is what makes this mode JackiOh's rather than a copy.
 
-- **Traps** cost 1 or 2 gold. Placed face down, one is armed for **the next combat only**: it is discarded after
+- **Traps** cost 1 to 3 gold. Placed face down, one is armed for **the next combat only**: it is discarded after
   it, sprung or not. Opponents see a face-down card in the fight and nothing before it.
-- **Field Spells and Field Traps** cost 3 to 5 gold and are permanent. Field Spells are face up; Field Traps stay
+- **Field Spells and Field Traps** cost 2 to 7 gold and are permanent. Field Spells are face up; Field Traps stay
   hidden until they spring, and are hidden again in the next combat.
 - **Slots open with your tier** (the table above), so a slot spent on a permanent card is a slot you no longer bluff
   with. A placed card can be replaced; it is lost.
@@ -178,12 +178,13 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon
   with no empty lane does nothing.
-- **A Starship** waits off the board: the Starship Pieces a side loses are set aside, and launch free as one Unit when
-  that side's last Unit dies, before the next attack, once a combat.
+- **A Starship** waits off the board: the Starship Pieces a side loses are set aside at half their Attack and Health,
+  and 3 or more launch free as one Unit when that side's last Unit dies, before the next attack, once a combat. A
+  Starship that waited before the combat needs no 3, and a card that asks for a launch gets a copy.
 - Burn ticks once after its side's turn to attack.
 - Combat ends when a side has no Units and no Starship waiting, when no one can attack, or at `BG_ATTACK_CAP`
-  attacks or `BG_OTHER_STEP_CAP` other steps; the last
-  two are ties.
+  attacks or `BG_OTHER_STEP_CAP` other steps, or once `BG_QUIET_ATTACKS` attacks in a row changed no Unit; the last
+  three are ties.
 - Nothing a fight does lasts: both warbands are as they were when the shop closed.
 - **The server decides, the client replays.** The server folds the fight from both warbands and a seed. It sends the
   fight's input, and the client's own engine plays the same fight for the board to draw. The server's result is the one that
@@ -191,7 +192,7 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 ## BG10. Damage, pairing and places
 
-- **Damage** to the loser: the winner's tavern tier plus the tiers of its surviving Units (a token is 1), at most 5 on
+- **Damage** to the loser: the winner's tavern tier plus the tiers of its surviving Units (a token is 1, a Starship the winner's tavern tier), at most 5 on
   rounds 1 to 3, 10 on rounds 4 to 7 and 15 after, and without a cap once 4 or fewer are alive. A tie hurts nobody.
 - **Pairing**: never one of your last 3 opponents while that is possible (2 with 4 alive, 1 with 3); while everyone is
   alive, everyone before anyone twice. The next opponent is shown in the shop.

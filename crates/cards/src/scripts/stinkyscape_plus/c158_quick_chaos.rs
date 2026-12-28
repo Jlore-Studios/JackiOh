@@ -92,13 +92,22 @@ mod tests {
             .collect()
     }
 
+    /// The hand less what the turn's draw added after `ID` resolved: its Spell may leave none to discard.
+    fn held_as_it_resolved(s: &Scenario) -> Vec<String> {
+        let events: Vec<Value> = s.events().iter().map(crate::js).collect();
+        let resolved = |event: &Value| event["type"] == "cardResolved" && event["defId"] == ID;
+        let after = events.iter().rposition(resolved).map_or(&[][..], |at| &events[at..]);
+        let drawn = |id: &str| after.iter().any(|event| event["type"] == "addedToHand" && event["instanceId"] == id);
+        s.hand(P1).iter().map(|card| card.id.clone()).filter(|id| !drawn(id)).collect()
+    }
+
     /// The draw of `seed` on today's script and on the one kept for v0.6.13h: each run's discards, and the kept
     /// run's hand.
     fn both_runs(seed: &str, radiant: bool) -> (Vec<String>, Vec<String>, Option<Vec<String>>) {
         let (kept, held) = crate::under_kept(ID, script_v0_6_13h(), || {
             let s = drawn(seed, radiant);
-            let going = s.state().active == P1 && !s.hand(P1).is_empty();
-            let held: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
+            let held = held_as_it_resolved(&s);
+            let going = s.state().active == P1 && !held.is_empty();
             (discards(&s), going.then_some(held))
         });
         (discards(&drawn(seed, radiant)), kept, held)

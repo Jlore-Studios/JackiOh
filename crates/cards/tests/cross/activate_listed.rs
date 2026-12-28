@@ -61,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 189] = [
+const ACTIVATE_CARDS: [&str; 192] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -253,6 +253,9 @@ const ACTIVATE_CARDS: [&str; 189] = [
     "vainglorious-202",
     "vainglorious-215-7",
     "vainglorious-216",
+    "vaingloriousplus-001",
+    "vaingloriousplus-003",
+    "vaingloriousplus-t-smoke",
 ];
 
 const SPELL: &str = "stand-in (1) Spell"; // a spare that keeps R82's auto-end away

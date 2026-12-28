@@ -4,7 +4,8 @@ The catalog entries of every set, Core (spec §8.1–§8.5), Classic (§8.6, and
 hidden token), Classic+ (§8.7), Meditative (§8.8), Meditative+ (§8.9, shipped in v0.3.15 by #1187),
 Stinkyscape (§8.10, the Dormant Starship among its cards, shipped by #1884, R1857000), Training
 Grounds (§8.11, shipped by #2204, R2194000), Stinkyscape+ (§8.12, shipped by #3573, R3535000), Felinors vs
-Humans (§8.14, shipped by #5222, R5222000) and Stinkyscape++ (§8.15, shipped by #5677, R5677000), and the
+Humans (§8.14, shipped by #5222, R5222000), Stinkyscape++ (§8.15, shipped by #5677, R5677000), Vainglorious
+(§8.16, R8144000) and Vainglorious+ (§8.19, shipped by #9663, R9663000), and the
 single-player Infinite Assault (§8.13, 240 cards, held on a stage of its own by R4577000 and open since #4597:
 in no deck and no pool that names no set, though an `everySet` pool does reach it, R1846001, and in no census
 total or tag count), each set's counts written once in `src/census.rs` (#2581).
@@ -72,6 +73,7 @@ crates/cards
 │   ├── stinkyscape_plus/ one Stinkyscape+ card or token per file (shipped by #3573, R3535000)
 │   ├── felinors_vs_humans/ one Felinors vs Humans card or token per file (shipped by #5222, R5222000)
 │   ├── stinkyscape_plus_plus/ one Stinkyscape++ card or token per file (shipped by #5677, R5677000)
+│   ├── vainglorious_plus/ one Vainglorious+ card or token per file (shipped by #9663, R9663000)
 │   ├── series/         one shared body per file for the cards of a series, no card itself (R8784000)
 │   └── infinite_assault/ one Infinite Assault card or token per file (R4577000; the single-player set, 255 files)
 └── tests/cards.rs      the cross-card tests: tests/cross/<x>.rs (catalog, query, references, radiant

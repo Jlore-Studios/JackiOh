@@ -74,7 +74,7 @@ features! {
         cast_on_draw, cast_on_discard, discard_cast_rolls_modes, hand_growth, hand_growth_printed,
         unplayable, exiles_costing_at_most, quickdraw, starts_at_bottom, pays_credits, infinite_reserves,
         warhero_draws, never_defense, echo, echo_grant, quickstriker, gifted_program, tribute,
-        tribute_worth, tributed_like_a_unit, tribute_enemies, enemy_tribute_hands_over,
+        tribute_worth, tributed_like_a_unit, tribute_enemies, tribute_backrow, enemy_tribute_hands_over,
         summon_for_opponent, plays_on_either_side, anti_oneshot, hero_armor, counts_plays,
         return_keeps_price, carrier, fuses_carried, radiant_plays_tagged, copies_last_spell, copy_fallback,
         cant_be_attacked, attacked_only_from_lane, cant_attack_or_be_attacked, opponent_attack_limit,
@@ -91,15 +91,16 @@ features! {
         pilots_turn, hints_plays, scouts_plays, lends_equip, burns_on_damage, toxic_on_damage,
         infinite_mana, damage_burns, damage_is_toxic, damage_also_burns, damage_also_toxic,
         flashback_without_cry, attacks_per_turn, attacks_only_across, freezes_damaged, counts_subdued,
-        counts_launches, counts_summons,
+        counts_launches, counts_hits, counts_summons,
         damage_pool, counters_ranged, counters_ranged_all, graveyard_price, ignores_taunt, spell_echo_aura,
         activate_uses_aura, disenchants_unit_tokens, endless_evolve, reads_play_discounts,
+        reads_played_costs,
         reads_play_before, x_can_be_zero, tribute_x, hit_cap_percent, hero_damage_cut_percent,
         hero_health_aura, hero_immune_to_spells, heal_bonus_percent, attackable_only_by,
         reads_damage_turns, chains_enemies, spreads_enemies, chains_allies, delays_attack_damage,
         chains_attack_damage, first_attack_rider, crits_freeze, affected_by_spell_damage, stands_wide,
         mighty, credit_bonus_percent, market_shape, holds_at_half, lane_ward, indestructible_is_immutable,
-        near_attack_armor, replaces_plays, cant_be_frozen, cant_be_exiled, death_name,
+        near_attack_armor, takes_friendly_damage, replaces_plays, cant_be_frozen, cant_be_exiled, death_name,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

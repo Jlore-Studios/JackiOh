@@ -547,10 +547,10 @@
     },
     "meditative-021": {
       "base": {
-        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, add a new API Key Fishing to your hand; this one stays in your graveyard."
+        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
       },
       "radiant": {
-        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, add a new Radiant API Key Fishing to your hand; this one stays in your graveyard."
+        "en": "{chance}% chance: steal your opponent's hand. Every card in it moves to your hand and becomes yours; with a full hand, the extra cards burn.\nEmbiggened (+1): Lucky 2.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns."
       }
     },
     "meditative-026": {
@@ -1022,10 +1022,10 @@
     },
     "stinkyscape-154": {
       "base": {
-        "en": "Roll a 100-sided die. If it lands on 67, add one of every Terminus card to your hand. They cost (0).\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
+        "en": "Roll a 100-sided die. If it lands on 67, the rest of your hand goes to your graveyard, which is no discard, and one of every Terminus card is added to it. They cost (0); with a full hand, the rest burn.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
       },
       "radiant": {
-        "en": "Roll an 80-sided die twice. If either lands on 67, add one of every Terminus card to your hand. They cost (0).\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
+        "en": "Roll an 80-sided die twice. If either lands on 67, the rest of your hand goes to your graveyard, which is no discard, and one of every Terminus card is added to it. They cost (0); with a full hand, the rest burn.\nAt the end of the turn you cast this, it returns from your graveyard to your hand; with a full hand, it burns.\nEmbiggened (+1): This also gains Lucky +1 for good, counted in that roll."
       }
     },
     "stinkyscape-169": {
@@ -2314,6 +2314,168 @@
       },
       "radiant": {
         "en": "At the end of each of your shops, give 4 random Units on your board +2/+2 for the rest of the game."
+      }
+    },
+    "vaingloriousplus-001": {
+      "base": {
+        "en": "Flexible, Durability 3.\nActivate 2: While this is in your Unit row, deal {damage} damage to an enemy Unit in its lane or one lane beside it.\nActivate, spending 2 Durability: Choose an enemy Unit with an open Unit zone of yours across from it or one lane beside that. This moves to that zone, then deals {damage} damage to each enemy Unit on its line to the target, the target included, and Freezes each."
+      },
+      "radiant": {
+        "en": "Flexible, Durability 5.\nActivate 2: While this is in your Unit row, deal {damage} damage to an enemy Unit in its lane or one lane beside it.\nActivate, spending 2 Durability: Choose an enemy Unit with an open Unit zone of yours across from it or one lane beside that. This moves to that zone, then deals {damage} damage to each enemy Unit on its line to the target, the target included, and Freezes each."
+      }
+    },
+    "vaingloriousplus-002": {
+      "base": {
+        "en": "Cry: Discover a Vainglorious card, from options picked for the board as it stands. Each option shows the target it would be best played on."
+      },
+      "radiant": {
+        "en": "Cry: Discover a Radiant Vainglorious card, from options picked for the board as it stands. Each option shows the target it would be best played on."
+      }
+    },
+    "vaingloriousplus-004-1": {
+      "base": {
+        "en": "Cry: Flip a coin. On heads, give each other Unit you control +{buff}/+{buff}. On tails, each other Unit you control attacks this one."
+      },
+      "radiant": {
+        "en": "Lucky 1: the coin is flipped twice, keeping the better.\nCry: Flip a coin. On heads, give each other Unit you control +{buff}/+{buff}. On tails, each other Unit you control attacks this one."
+      }
+    },
+    "vaingloriousplus-005": {
+      "base": {
+        "en": "Cry: Summon a Vamos Machine to your backrow.\nWhen a Vamos Machine you control is destroyed, this gains every combat keyword until the end of your next turn."
+      },
+      "radiant": {
+        "en": "Cry: Summon a Radiant Vamos Machine to your backrow.\nWhen a Vamos Machine you control is destroyed, this gains every combat keyword until the end of your next turn."
+      }
+    },
+    "vaingloriousplus-006": {
+      "base": {
+        "en": "This is set face-down and reveals on your opponent's turn, when a Unit you control would die: that Unit returns from the field to your hand instead, with its damage healed.\nWhile it is in your hand it has Ranged and can attack once on your turn. After that attack it is summoned from your hand to one of your open zones; with none open, it stays in your hand."
+      },
+      "radiant": {
+        "en": "This is set face-down and reveals on your opponent's turn, when a Unit you control would die: that Unit returns from the field to your hand Radiant instead, with its damage healed.\nWhile it is in your hand it has Ranged and can attack once on your turn. After that attack it is summoned from your hand to one of your open zones; with none open, it stays in your hand."
+      }
+    },
+    "vaingloriousplus-007": {
+      "base": {
+        "en": "Flashback, Ranged.\nCry: Place {smokes|Smoke|Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On an occupied zone it covers the card there."
+      },
+      "radiant": {
+        "en": "Flashback, Ranged, Lifesteal.\nCry: Place {smokes|Radiant Smoke|Radiant Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On an occupied zone it covers the card there."
+      }
+    },
+    "vaingloriousplus-008": {
+      "base": {
+        "en": "Cry: Place {smokes|Smoke|Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On an occupied zone it covers the card there.\nAura: While a Smoke is on your side, your Units have Frenzy.\nAt the end of each of your turns, each Smoke on your opponent's side Burns {burn} the enemy Unit in its lane, or the enemy hero if that lane has none."
+      }
+    },
+    "vaingloriousplus-010": {
+      "base": {
+        "en": "Choose a Unit. It gains \"Death: Resummon this,\" which summons it again as it dies: the Unit that comes back no longer has it.\nEmbiggened (+2): The Unit that comes back has it again, every time."
+      },
+      "radiant": {
+        "en": "Cleave: the Units beside the target gain it too.\nChoose a Unit. It gains \"Death: Resummon this,\" which summons it again as it dies: the Unit that comes back no longer has it.\nEmbiggened (+2): The Unit that comes back has it again, every time."
+      }
+    },
+    "vaingloriousplus-011": {
+      "base": {
+        "en": "Ranged.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nHeroic: As you play this, choose one of the four effects below. Once your cards have dealt damage {instances|time|times} this game, counting each target of each hit, this is Mighty and has all four.\nMercy Is Not Forgiveness: Give every enemy, the Units and the hero, Toxic {toxic}.\nCaressing Moonlight: Deal {damage} damage with Cleave to a Unit you choose: the Units beside it are hit too.\nTwilight Trill: The Toxic on every enemy deals its damage {times|time|times}, now.\nGentle but Cruel: After another Unit you control attacks, this attacks the same target {attacks|time|times}, if it is still there."
+      }
+    },
+    "vaingloriousplus-012": {
+      "base": {
+        "en": "Pierce.\nCry: Add a new Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2, 3, 4 or 5 deals 1, 2, 4, 7, 11 or 16 damage, split at random among all enemy Units."
+      },
+      "radiant": {
+        "en": "Pierce.\nCry: Add a new Radiant Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2, 3, 4 or 5 deals 2, 4, 8, 14, 22 or 32 damage, split at random among all enemy Units."
+      }
+    },
+    "vaingloriousplus-013": {
+      "base": {
+        "en": "For each Unit your opponent controls, summon a copy of it on your side, while you have open zones. Then each copy attacks the Unit it copies."
+      },
+      "radiant": {
+        "en": "For each Unit your opponent controls, summon a Radiant copy of it on your side, while you have open zones. Then each copy attacks the Unit it copies."
+      }
+    },
+    "vaingloriousplus-014": {
+      "base": {
+        "en": "Cry: Count the different Costs you've paid for cards this game, this one's among them. With {cards} or more, craft a Field Spell: choose its Cost, then Discover its two effects, and add it to your hand."
+      },
+      "radiant": {
+        "en": "Cry: Count the different Costs you've paid for cards this game, this one's among them. With {cards} or more, craft a Field Spell: choose its Cost, then Discover its two effects, and add it to your hand. Your options include secret ones only a Radiant J-lease is shown."
+      }
+    },
+    "vaingloriousplus-015": {
+      "base": {
+        "en": "Tribute 1, Flashback.\nCry: Shuffle {cards|random BUSTED card|random BUSTED cards} into your deck."
+      },
+      "radiant": {
+        "en": "Tribute 1, Flashback.\nCry: Shuffle {cards|random Radiant BUSTED card|random Radiant BUSTED cards} into your deck."
+      }
+    },
+    "vaingloriousplus-016": {
+      "base": {
+        "en": "Tribute 2: To play this, destroy 2 of your cards on the field. They can be Units or backrow cards.\nCry and whenever this attacks: Summon the first card of your deck, from the top, that goes in the backrow (a Field Spell, a Trap or a Field Trap)."
+      },
+      "radiant": {
+        "en": "Tribute 1: To play this, destroy 1 of your cards on the field. They can be Units or backrow cards.\nCry and whenever this attacks: Summon the first card of your deck, from the top, that goes in the backrow (a Field Spell, a Trap or a Field Trap)."
+      }
+    },
+    "vaingloriousplus-019": {
+      "base": {
+        "en": "Cry, and Death: Cast a random ({cost}) Cost card. If it needs targets or choices, they are picked at random, so it can hit you."
+      },
+      "radiant": {
+        "en": "Cry, and Death: Cast a random Radiant ({cost}) Cost card. If it needs targets or choices, they are picked at random, so it can hit you."
+      }
+    },
+    "vaingloriousplus-020": {
+      "base": {
+        "en": "This is set face-down and reveals when your opponent plays a Spell: that Spell has no effect. Then you cast a copy of it, with random targets where its own aren't yours to choose."
+      },
+      "radiant": {
+        "en": "This is set face-down and reveals when your opponent plays a Spell: that Spell has no effect. Then you cast a copy of it, with random targets where its own aren't yours to choose. Add a Radiant copy of it to your hand, which costs ({setCost})."
+      }
+    },
+    "vaingloriousplus-021": {
+      "base": {
+        "en": "Flip a coin. On heads, either cash out, taking the prize for your heads in a row, or flip again for the next one, which replaces it. On tails, you get nothing.\n1 heads: add a Coin to your hand. 2: add a Narcor. 3: draw 3 cards. 4: a Jogg's Box is cast, which can hurt you. 5: add 3 Radiant Narcors. 6: add a random Terminus card. 7: add one that costs (0). 8: add a Radiant one that costs (0), paid out at once.\nIf you cash out with 6 heads or more, Exile this. Otherwise, at the end of this turn, return it from your graveyard to your hand."
+      },
+      "radiant": {
+        "en": "Lucky 1: each coin is flipped twice, keeping the better.\nFlip a coin. On heads, either cash out, taking the prize for your heads in a row, or flip again for the next one, which replaces it. On tails, you get nothing.\n1 heads: add a Coin to your hand. 2: add a Narcor. 3: draw 3 cards. 4: a Jogg's Box is cast, which can hurt you. 5: add 3 Radiant Narcors. 6: add a random Terminus card. 7: add one that costs (0). 8: add a Radiant one that costs (0), paid out at once.\nIf you cash out with 6 heads or more, Exile this. Otherwise, at the end of this turn, return it from your graveyard to your hand."
+      }
+    },
+    "vaingloriousplus-022-1": {
+      "base": {
+        "en": "Trample.\nDeath: Summon {units|Green Wurm|Green Wurms}.\nAt the end of each of your turns while this is in your hand, it costs ({step}) less."
+      },
+      "radiant": {
+        "en": "Frenzy, Trample.\nDeath: Summon {units|Radiant Green Wurm|Radiant Green Wurms}.\nAt the end of each of your turns while this is in your hand, it costs ({step}) less."
+      }
+    },
+    "vaingloriousplus-022-3": {
+      "base": {
+        "en": "Trample.\nAura: When another Unit you control would take damage, it takes none, and this gains that much Attack and Health.\nAt the end of each of your turns while this is in your hand, it costs ({step}) less."
+      },
+      "radiant": {
+        "en": "Trample, Lifesteal.\nAura: When another Unit you control would take damage, it takes none, and this gains {multiple|time|times} that much Attack and Health.\nAt the end of each of your turns while this is in your hand, it costs ({step}) less."
+      }
+    },
+    "vaingloriousplus-022-4": {
+      "base": {
+        "en": "When this attacks, before its damage, take control of {steals|random permanent|random permanents} of your opponent's on the field: Units, Field Spells or Traps.\nAt the end of each of your turns while this is in your hand, it costs ({step}) less."
+      },
+      "radiant": {
+        "en": "Rush.\nWhen this attacks, before its damage, take control of {steals|random permanent|random permanents} of your opponent's on the field: Units, Field Spells or Traps.\nAt the end of each of your turns while this is in your hand, it costs ({step}) less."
+      }
+    },
+    "vaingloriousplus-t-smoke": {
+      "base": {
+        "en": "Stack, Brittle 3.\nActivate: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
+      },
+      "radiant": {
+        "en": "Stack, Brittle 3.\nActivate 2: Move this under every other card in its zone, so the next one is on top. While it is under them, the top card has the same Activate, which brings this back to the top."
       }
     }
   }

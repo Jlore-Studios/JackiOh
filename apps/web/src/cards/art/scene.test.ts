@@ -244,6 +244,7 @@ describe("R3331000 the five proof cards", () => {
       id.startsWith("felinorsvshumans-") ||
       id.startsWith("stinkyscapeplusplus-") ||
       id.startsWith("vainglorious-") ||
+      id.startsWith("vaingloriousplus-") ||
       id.startsWith("puzzlebox-") ||
       id.startsWith("battlegrounds-");
     expect(Object.keys(SCENE_RECIPES).filter((id) => !checkedElsewhere(id) && !Object.hasOwn(STINKYSCAPE_91_RECIPES, id)).sort()).toEqual(

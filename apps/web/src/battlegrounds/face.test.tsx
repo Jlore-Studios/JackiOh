@@ -87,6 +87,14 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
   });
 
+  it("R9264002 a Starship Piece is explained as the mode plays it, in both languages", async () => {
+    const rule = (): string | undefined => face("bg-more-padding").glossary.find((entry) => entry.id === "Starship Piece")?.rule;
+    expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more of them launch`);
+    expect(rule()).not.toContain("Dormant");
+    await setLocale("zh-CN");
+    expect(rule()).toContain("一半的攻击力和生命值");
+  });
+
   it("R9260002 a tribe the card game has no tag for is a chip like any other", () => {
     const [fleet] = Object.values(bgContent().units).filter((unit) => unit.tribes?.includes("Fleet"));
     expect(face(fleet?.id ?? "").tagChips.map((chip) => chip.full)).toEqual(fleet?.tribes);
