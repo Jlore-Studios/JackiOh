@@ -39166,17 +39166,9 @@
     "what": "review #9818 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-28T06:26:31Z",
+    "at": "2026-12-28T06:39:37Z",
     "notes": [
-      "delivered review #9807 on claude-4 (run 52238407917): reviewed",
-      "delivered suggest on muse-2 (run 52236816715): suggested",
-      "delivered review #9792 on claude-6 (run 52235462705): approved",
-      "started review #9814 on claude-4 (run 52239955703)",
-      "started build #9820 on muse-2 (run 52240108715)",
-      "started build #9821 on muse-1 (run 52240211267)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9816 behind #9599 (being built now) and #9793 (`crates/ai/README.md`, `crates/tools/src/main.rs`, `crates/tools/README.md`), until 02:31 at most",
-      "#9821: typed it Task",
-      "#9820: typed it Task"
+      "#9792: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -39896,7 +39888,7 @@
     "52240969836": "2026-12-28T06:37:56Z",
     "52241961915": "2026-12-28T06:45:10Z"
   },
-  "loop_tick": "2026-12-28T06:26:31Z",
+  "loop_tick": "2026-12-28T06:39:37Z",
   "machine_disk": {
     "issue": null,
     "reading": {
