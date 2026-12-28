@@ -21,11 +21,15 @@ import {
   resetTestid,
 } from "../../../apps/web/src/auth/testids.ts";
 import LandingRoute from "../../../apps/web/src/routes/landing.tsx";
+import { FAN_CARD_MAX_PX } from "../../../apps/web/src/routes/landingFan.ts";
+import { bgFanFace, bgFanPool, fitsTheBgFan } from "../../../apps/web/src/battlegrounds/landingFan.ts";
+import { CardFace } from "../../../apps/web/src/cards/CardFace.tsx";
 import { resetCardPicksSyncForTests } from "../../../apps/web/src/cards/cardPicksSync.ts";
 import { resetProficiencySyncForTests } from "../../../apps/web/src/cards/proficiencySync.ts";
 import { clearReadCache } from "../../../apps/web/src/net/readCache.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
-import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../../../apps/web/src/stats/config.ts";
+import { noteBattlegroundsOpen } from "../../../apps/web/src/net/battlegroundsOpen.ts";
+import { BATTLEGROUNDS_TALLY_KEY, BATTLEGROUNDS_TALLY_VERSION, PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../../../apps/web/src/stats/config.ts";
 import { MenuShell } from "../../../apps/web/src/shell/MenuShell.tsx";
 import { seeded } from "../../../apps/web/src/test/random.ts";
 import { dropPlayerStatsCache } from "../../../apps/web/src/stats/store.ts";
@@ -318,6 +322,73 @@ if (SHOTS) {
     }
   });
 }
+
+// R9961000: a device whose finished games were all Battlegrounds, on a server with the mode on. Pictures of the hand
+// for the pull request (issue #9961) with `--expose shots=1`.
+describe("R9961000 the Battlegrounds fan", () => {
+  afterEach(() => {
+    noteBattlegroundsOpen(null);
+  });
+  for (const viewport of [VIEWPORTS[1], VIEWPORTS[3]]) {
+    it(`R9961000 the Battlegrounds fan at ${where(viewport)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      cy.window({ log: false }).then((win) => {
+        win.localStorage.setItem(BATTLEGROUNDS_TALLY_KEY, JSON.stringify({ v: BATTLEGROUNDS_TALLY_VERSION, games: 7, open: [] }));
+        dropPlayerStatsCache();
+        noteBattlegroundsOpen(true);
+      });
+      cy.mount(<LandingRoute random={seeded(5)} />);
+      cy.get(byTestid(landingTestid.fan)).should("have.attr", "data-kind", "battlegrounds");
+      cy.get(byTestid(landingTestid.fan)).find(".cf").should("have.length", 4);
+      expectNoHorizontalOverflow(viewport);
+      if (SHOTS) {
+        // Cypress jumps the deal's animation to its end for the capture.
+        evidenceShot(`landing-fan-battlegrounds-${String(viewport.width)}x${String(viewport.height)}`, { capture: "viewport", overwrite: true });
+      }
+    });
+  }
+});
+
+// R9961000, R1017002: every face the Battlegrounds hand can deal prints whole at the widest fan card. Its words are the
+// mode's, and a tribe's chip takes room the card game's faces do not.
+describe("R9961000: every Unit the Battlegrounds hand can deal prints whole on a fan card", () => {
+  for (const radiant of [false, true]) {
+    it(`R9961000 every ${radiant ? "radiant" : "base"} face, at ${String(FAN_CARD_MAX_PX)}px wide`, () => {
+      // Asked inside the test: a face is worked out by the module, which the support file loads first.
+      cy.wrap(null, { log: false }).then(() => {
+        const ids = bgFanPool().filter(fitsTheBgFan);
+        // Control: an empty pool fits trivially.
+        expect(ids.length, "faces to measure").to.be.greaterThan(0);
+        cy.mount(
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 8 }}>
+            {ids.map((id) => (
+              <div key={id} data-fit-box={id} style={{ width: FAN_CARD_MAX_PX, aspectRatio: "5 / 7", flex: "none" }}>
+                <CardFace face={bgFanFace({ id, radiant })} layout="full" />
+              </div>
+            ))}
+          </div>,
+        );
+        cy.get("[data-fit-box] > .cf").should("have.length", ids.length);
+        cy.document({ log: false }).should((doc) => {
+          const problems = ids.flatMap((id) => {
+            const cf = doc.querySelector(`[data-fit-box="${id}"] > .cf`)!;
+            // A Unit with no words has no rules box.
+            const boxes = bgFanFace({ id, radiant }).text.full === "" ? [".card-name"] : [".card-name", ".card-text"];
+            const cut = boxes.flatMap((selector) => {
+              const el = cf.querySelector<HTMLElement>(selector);
+              if (el === null) return [`${id}: no ${selector}`];
+              const over = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+              return over ? [`${id}: ${selector} overflows`] : [];
+            });
+            const shrunk = cf.hasAttribute("data-long") || cf.querySelector("[data-clamped]") !== null;
+            return shrunk ? [...cut, `${id}: takes the long layout or clamps`] : cut;
+          });
+          expect(problems.join("; ")).to.equal("");
+        });
+      });
+    });
+  }
+});
 
 // R2122000: the narrowest label a language gives the footer's links is two Chinese characters, so each link's band has
 // to widen it to --hit-min. The text is set here: the geometry is what is held. Spec 47 measures the English.
