@@ -1433,6 +1433,8 @@
       "stop_requested": false
     },
     "10008": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T16:10:34Z",
@@ -1446,8 +1448,11 @@
         "trail": "- Bash: {\"command\": \"head -c 1500 .bot-notes.md; cat crates/server/src/api/game_records.rs | head -420; cat spec/rulings/R8481000.md spec/rulings/R1596000.md; ls spec/pending; grep -n \\\"FinishedLog\\\" -r crat\u2026\n- Bash: {\"command\": \"cat crates/server/tests/api/game_records.rs; grep -n \\\"R8433000\\\" -r spec/09-architecture crates/server/README.md; grep -n -A45 \\\"does not reproduce\\\" crates/server/README.md\"}\n- Bash: {\"command\": \"grep -n \\\"^async fn\\\\|^fn\\\\|^use\\\\|^mod\\\" crates/server/tests/api/daily.rs; grep -n -A110 \\\"r3727005_\\\" crates/server/tests/api/daily.rs; grep -n -A40 \\\"fn plant_refused_row\\\" crates/ser\u2026\n- Bash: {\"command\": \"sed -n 60,330p crates/server/tests/api/game_records.rs; grep -n \\\"async fn r376_alerts\\\\|fn r388\\\\|STARTED_ON\\\\|refile_live_game\\\\|unfinished\\\" crates/server/tests/api/game_records.rs\"}\n- Bash: {\"command\": \"sed -n 790,892p crates/server/tests/api/daily.rs; sed -n 30,110p crates/server/src/bug_reports.rs; grep -n \\\"R8433000\\\" -r spec/09-architecture crates/server/README.md; grep -n -A45 \\\"do\u2026\n- Bash: {\"command\": \"sed -n 340,440p crates/server/tests/api/game_records.rs; sed -n 844,892p crates/server/tests/api/daily.rs; sed -n 1,125p crates/server/src/bug_reports.rs\"}\n- Bash: {\"command\": \"grep -n -A28 \\\"A match its log does not reproduce\\\" crates/server/README.md | cut -c1-1200 | tail -60; cat spec/pending/9899.md; grep -n \\\"R8433000\\\\|R8481000\\\" -r spec/09-architecture |\u2026\n- Bash: {\"command\": \"grep -rln \\\"R8481000\\\" spec crates docs; grep -rn \\\"unfinished\\\" crates/server/src crates/server/README.md docs infra spec/09-architecture | cut -c1-200| head; grep -n -A40 \\\"Adding a ru\u2026\n- Bash: {\"command\": \"grep -n \\\"R8481000\\\\|game.record\\\\|FinishedLog\\\" docs/*.md infra/*.md spec/history/8481.md| cut -c1-900; grep -rn \\\"game.record.unfinished\\\\|game\\\\.record\\\" --include=*.json --include=*.\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,s.count(a),a[:50]); open(p,'w').write(s.replace(a,b))\\ng='crates/server/src/api/game_records.rs'\\n\u2026\n- Bash: {\"command\": \"while pgrep -f \\\"cargo\\\" >/dev/null; do sleep 5; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9985/*/tasks/btnpsveln.output; git diff crates/server/tests/api/daily.rs cra\u2026\n- said: The change and its tests are in and passing. Now running lint, formatting, the repository scans and the wider server suite.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT ok; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -4; for c in \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do cargo ja\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|failed|panicked|error\\\"; cargo test -p jackioh-server 2>&1 | grep -E \\\"test result|FAILED|failed|panicked|^error\\\"; git st\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ns=open('.bot-notes.md').read()\\ns=s.replace(\\\"All edits of the plan are in the tree; next: run the plan's test commands, clippy, fmt, spec check.\\\",\\\"Done: every edit of\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a finished match from an earlier catalog version that no longer folds to its result files no bug report\"} --> ## What changed and why The likely cause of this report is neither log order nor a nondeterministic `reduce`. The match started on catalog `v0.\u2026"
       },
       "issue": 9985,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T17:00:06Z",
         "from_run": "52333729608",
         "gates": [
           {
@@ -1566,7 +1571,14 @@
         "source": "build",
         "until": "2026-12-28T17:27:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-28T16:57:08Z",
+      "run_id": "pending:c8a50500-1798477171",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T17:00:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45796,9 +45808,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T16:51:32Z",
+    "at": "2026-12-28T17:00:06Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #10008 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T16:30:33Z",
