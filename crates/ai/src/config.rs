@@ -686,8 +686,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-197", NO_RANKING),
 ];
 
-const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), after the last sweep (sweep-2026-12-26.md), so no sweep has dealt it yet";
-
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
 /// plays it and its worth is its Activate's use on the turn it lands; each listing so far (R6340000,
@@ -1258,8 +1256,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-216",
         "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
     ),
-    ("vaingloriousplus-001", UNJUDGED_VGP),
-    ("vaingloriousplus-003", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-001",
+        "Hard plays it: sweep-2026-12-28.md pass 1, its Activate used 5 times in 4 plays (Radiant)",
+    ),
+    (
+        "vaingloriousplus-003",
+        "Hard plays it: sweep-2026-12-28.md pass 1, 2 plays in 4 playable turns (Radiant 5 in 5, its Activate used once)",
+    ),
     (
         "vaingloriousplus-t-smoke",
         "token placed onto the backrow only (VG+ #7, #8), never played from a hand",
@@ -2796,7 +2800,10 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-168",
         "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
-    ("vaingloriousplus-002", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-002",
+        "its Cry ranks the 219 Vainglorious cards alone (R9663090); sweep-2026-12-28.md: 14 plays, no timeout",
+    ),
 ];
 
 /// #7155: an answer that plays out no turn.
@@ -3456,8 +3463,8 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
 /// R5223002, R5678002). R8144000: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
-/// lifted it (#8000, R8000000). R9663000: Vainglorious+ ships gated until its own.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::VaingloriousPlus];
+/// lifted it (#8000, R8000000), and Vainglorious+ (R9663000) until its own (R9664000).
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's
