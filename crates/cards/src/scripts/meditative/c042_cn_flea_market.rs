@@ -317,7 +317,7 @@ mod tests {
 
         #[test]
         fn r113_each_buy_adds_its_card_at_its_printed_cost_and_reopens_the_prompt() {
-            // The Radiant face's 55 yuan, so two Rocks leave enough for another lot on any stall.
+            // Radiant yuan, so two buys still afford a third.
             let mut s = opened("market-buys", true, &[]);
             for budget in [RADIANT_YUAN - 10, RADIANT_YUAN - 20] {
                 s.answer(json!([format!("mode:{ROCK}")]));
