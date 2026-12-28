@@ -40046,7 +40046,7 @@
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-28T08:12:48Z",
+      "queued_at": "2026-12-28T09:37:04Z",
       "review_floor": "strong",
       "run_id": "52254687318",
       "runs_on": "ubuntu-latest",
