@@ -762,6 +762,48 @@ describe("Board", () => {
     expect(chip).toHaveAttribute("data-used", "true");
   });
 
+  it("R1224 the locked tray names its instalment count", () => {
+    const view = fullBoardView();
+    render(
+      <Board
+        view={{
+          ...view,
+          you: {
+            ...view.you,
+            mana: { current: 3, max: 4 },
+            credit: { available: 3, owed: [1, 1, 1], locked: 1, used: true },
+          },
+        }}
+      />,
+    );
+
+    // The crystals render as today; the title names the lock beside the base.
+    const tray = screen.getByTestId("mana-you");
+    expect(tray.querySelectorAll(".mana-crystal")).toHaveLength(4);
+    expect(tray.querySelectorAll('.mana-crystal[data-locked="true"]')).toHaveLength(1);
+    expect(tray).toHaveAttribute("title", "Mana 3/4; 1 locked");
+  });
+
+  it("R5389000 the hindered tray names its hindered count", () => {
+    const view = fullBoardView();
+    render(
+      <Board
+        view={{
+          ...view,
+          you: {
+            ...view.you,
+            modifiers: [...view.you.modifiers, { id: "nextTurnMana", label: "Next refresh −2 mana" }],
+          },
+        }}
+      />,
+    );
+
+    // The crystals render as today; the title names the hinder beside the base.
+    const tray = screen.getByTestId("mana-you");
+    expect(tray.querySelectorAll(".mana-crystal")).toHaveLength(4);
+    expect(tray).toHaveAttribute("title", "Mana 2/4; 2 hindered");
+  });
+
   it("#6937 the mana text and the credit chip write the reader's digits", () => {
     const restore = writeArabicDigits();
     try {
