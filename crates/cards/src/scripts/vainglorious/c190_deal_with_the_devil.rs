@@ -86,12 +86,8 @@ fn made_radiant_as_played(ctx: &EffectContext<'_>, instance_id: &str) -> bool {
 }
 
 /// R9067000: each later play Radiant as it is played, added once however often the deal is taken.
-fn radiant_plays(ctx: &EffectContext<'_>) -> Option<Effect> {
-    let held = ctx.state.players[ctx.controller]
-        .mods
-        .iter()
-        .any(|modifier| matches!(modifier.kind, ModifierKind::RadiantPlays));
-    (!held).then(|| {
+fn add_radiant_plays(ctx: &EffectContext<'_>) -> Option<Effect> {
+    (!jackioh_engine::play_choices::radiant_plays(&*ctx.state, ctx.controller)).then(|| {
         add_player_modifier(json_as(json!({
             "mod": { "expiry": { "until": "never" }, "kind": "radiantPlays" },
         })))
@@ -154,7 +150,7 @@ fn midas(ctx: &EffectContext<'_>, radiant: bool, since: Since, brittle: Option<i
         }));
     }
     if radiant && since >= Since::Issue9067 {
-        effects.extend(radiant_plays(ctx));
+        effects.extend(add_radiant_plays(ctx));
     }
     effects
 }
