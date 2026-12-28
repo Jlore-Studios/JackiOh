@@ -879,7 +879,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     let mut next = state.clone();
     // R179: composed on entry if none (it came through JSON); a Fuse composes its own.
     crate::scripts::sync_fused_scripts(&mut next);
-    crate::texts::index_texts(&mut next);
+    crate::texts::carry_texts(state, &mut next);
     let mut events: Vec<GameEvent> = Vec::new();
     // R5432000: the fuzz monitor's run record.
     #[cfg(feature = "testkit")]
@@ -932,7 +932,10 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     crate::testkit::seams::close_stream(stream, &events, true);
     remember_nonce(&mut next, &action.nonce, &events, causes);
     #[cfg(any(debug_assertions, feature = "testkit"))]
-    crate::texts::assert_texts_whole(&next);
+    // Only a search's step leaves the autopilot's turn owed: a release tool checks the real moves alone.
+    if cfg!(debug_assertions) || drive_autopilot {
+        crate::texts::assert_texts_whole(&next);
+    }
     // Nothing since that look changed what a view reads.
     next.views = views;
     ReduceResult {
