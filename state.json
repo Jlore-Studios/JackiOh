@@ -36980,12 +36980,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-1",
       "queued_at": "2026-12-28T02:34:38Z",
-      "run_id": "52211228498",
+      "run_id": "pending:9485b408-1798433816",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1705,
-      "started_at": "2026-12-28T02:40:32Z",
+      "started_at": "2026-12-28T04:57:28Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -38234,9 +38235,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T04:56:43Z",
+    "at": "2026-12-28T04:57:28Z",
     "url": "",
-    "what": "revise #9794 on claude-3"
+    "what": "spot-check #9773 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T04:41:38Z",
@@ -64644,7 +64645,15 @@
         "n": 1705,
         "pr": 9773,
         "queued_at": "2026-12-28T04:56:03Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:9485b408-1798433816",
         "sha": "a7aa5fb5fcc01e1b049333b44e44abafc73767d6",
+        "started_at": "2026-12-28T04:57:28Z",
         "status": "queued",
         "title": "Patch: the AI counts the damage an empty deck is about to deal it, so it stops emptying its own deck while it is winning",
         "tries": 0
