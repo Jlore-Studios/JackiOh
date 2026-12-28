@@ -35,9 +35,9 @@
     ["Somebody's evening is about to be ruined.", "有人今晚要倒霉了。"]
   ],
   "field": [
-    ["A bit to the left. There. Perfect.", "往左一点。好，完美。"],
+    ["A bit to the left. That's it. Lovely.", "往左一点。好，漂亮。"],
     ["That brightens the place up.", "屋里一下亮堂多了。"],
-    ["Well, it covers the damp.", "嗯，正好遮住那块霉斑。"]
+    ["Well, it covers the damp patch.", "嗯，正好遮住那块霉斑。"]
   ],
   "three": [
     ["Three matching. I do love a set.", "三张一样的。我就喜欢成套的。"],
@@ -63,7 +63,7 @@
   "felinor": [
     ["Paws off the butter, you.", "爪子别碰黄油，说你呢。"],
     ["There's hair on everything. Everything.", "到处都是毛。到处都是。"],
-    ["Oh, stop your purring. Fine, one saucer.", "好了别呼噜了。行吧，就一碟牛奶。"],
+    ["Off the table, puss. Oh, go on, one saucer.", "从桌上下来，猫咪。好吧，就一碟牛奶。"],
     ["It's been fed. Don't believe a word it says.", "它吃过了，它说什么都别信。"]
   ],
   "plagiarized": [
@@ -127,12 +127,12 @@
     ["I've had worse mornings than that.", "我有的早晨比这糟多了。"]
   ],
   "tied": [
-    ["A draw. How tidy.", "平局。真整齐。"],
+    ["A draw, is it? How tidy.", "平局。真整齐。"],
     ["Both flat on your backs. Honestly.", "两边都躺平了，真是的。"]
   ],
   "streak": [
     ["Another? I'll need a bigger mantelpiece.", "又赢了？我的壁炉台都不够摆了。"],
-    ["You're flying, love. Keep your feet dry.", "你势不可挡，亲爱的。脚别弄湿就行。"]
+    ["You're flying, dear. Keep your feet dry.", "你势不可挡，亲爱的。脚别弄湿就行。"]
   ],
   "skid": [
     ["Bad run. We've all burned the toast.", "这阵子不顺。谁没烤糊过面包呢。"],
@@ -148,7 +148,7 @@
     ["Last one, dear. Make me proud.", "最后一场，亲爱的，给我争口气。"]
   ],
   "first": [
-    ["You won. Oh, come here, you.", "你赢了。哎呀，快过来。"],
+    ["You won. Oh, come here, love.", "你赢了。哎呀，快过来。"],
     ["First. I'm putting the bunting up.", "第一名。我去挂彩旗。"],
     ["I knew it. I've had the cake ready since six.", "我就知道。蛋糕六点就做好了。"]
   ],

@@ -63,7 +63,7 @@
   "felinor": [
     ["No cats on the bar. Read the sign.", "猫不许上吧台，看牌子。"],
     ["At least it'll keep the mice down.", "至少能治治老鼠。"],
-    ["Fur in the stew again. Marvellous.", "炖菜里又有猫毛。真行。"],
+    ["Cat hair in the stew again. Marvellous.", "炖菜里又有猫毛。真行。"],
     ["It can stay. I never said that.", "它可以留下。我可没说过。"]
   ],
   "plagiarized": [
@@ -73,7 +73,7 @@
     ["Somebody switch it off at closing.", "打烊时谁去把它关了。"]
   ],
   "fleet": [
-    ["That's dripping oil on my good floor.", "那东西往我的好地板上滴油。"],
+    ["It's dripping oil on my good floor.", "那东西往我的好地板上滴油。"],
     ["Boats go on water. It's not hard.", "船该在水里。这不难懂。"],
     ["Loud. Everything's loud these days.", "真吵。如今什么都吵。"],
     ["Move it before the brewer comes.", "酿酒的来之前把它挪走。"]
@@ -87,7 +87,7 @@
   "spell": [
     ["No magic near the beer.", "啤酒旁边不许用魔法。"],
     ["That singed my eyebrow. My last one.", "烧着我眉毛了。最后一条。"],
-    ["Parlour tricks. Good ones, mind.", "小把戏。不过挺好。"],
+    ["Party tricks. Good ones, mind.", "小把戏。不过挺好。"],
     ["What did that even do? Never mind.", "那到底有什么用？算了。"]
   ],
   "play": [
@@ -166,7 +166,7 @@
     ["The roof's leaking. Don't look up.", "屋顶漏水。别抬头。"],
     ["Stew's on. Don't ask what's in it.", "炖菜好了。别问里面是什么。"],
     ["Quiet in here. I like it quiet.", "真安静。我喜欢安静。"],
-    ["Somebody's pinched my good mop.", "有人偷了我的好拖把。"],
+    ["Somebody's pinched my good broom.", "有人偷了我的好扫帚。"],
     ["My back says rain.", "我的背说要下雨。"],
     ["Forty years behind this bar. Forty.", "在这吧台后站了四十年。四十年。"]
   ],
