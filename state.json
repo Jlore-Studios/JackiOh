@@ -39932,7 +39932,7 @@
         "provider": "claude-7",
         "round_tier": "strong",
         "rounds_on": 9843,
-        "rounds_used": 0,
+        "rounds_used": 3,
         "since": "2026-12-28T11:19:36Z",
         "source": "cross-review",
         "until": "2026-12-28T16:33:13Z"
