@@ -43273,14 +43273,15 @@
     "what": "build #9722 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-27T23:44:32Z",
+    "at": "2026-12-28T00:04:28Z",
     "notes": [
-      "delivered review #9742 on claude-3 (run 52189106608): approved",
-      "delivered build #9589 on claude-8 (run 52186682456): built",
-      "started review #9745 on claude-8 (run 52191260618)",
-      "started build #9591 on claude-3 (run 52191359745)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9723 behind #9648 (`crates/shared/src/face/long.rs`, `crates/shared/tests/face.rs`, `docs/ADDING_CARDS.md`), until 18:16 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (70 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#9747 is held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
+      "delivered review #9741 on claude-1 (run 52191908268): reviewed",
+      "delivered build #9564 on claude-8 (run 52181236735): built",
+      "started review #9749 on claude-8 (run 52192719093)",
+      "started build #9722 on claude-1 (run 52192846890)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-28T02:20:00Z; it takes reviews only; it can start a build or a plan again in 1h 09m; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9747 held for `claude-7` until 19:20 (5-hour usage is 46%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #9723 behind #9648 (`crates/shared/src/face/long.rs`, `crates/shared/tests/face.rs`, `docs/ADDING_CARDS.md`), until 18:16 at most",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (67 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43999,7 +44000,7 @@
     "52192719093": "2026-12-28T00:08:49Z",
     "52192846890": "2026-12-28T00:09:55Z"
   },
-  "loop_tick": "2026-12-27T23:44:32Z",
+  "loop_tick": "2026-12-28T00:04:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
