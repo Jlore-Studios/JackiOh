@@ -3491,6 +3491,22 @@
         "why": "No hard line holds: a presentation-only change in one web component, its CSS, tests and one ruling note (5 files), with no engine, AI, cross-crate or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10068,
+          10048,
+          10041
+        ],
+        "building": [
+          10041
+        ],
+        "ends": "2026-12-29T00:04:15Z",
+        "paths": [
+          "apps/web/src/game/Prompt.tsx",
+          "apps/web/src/test/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-28T22:04:15Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-28T21:10:00Z",
