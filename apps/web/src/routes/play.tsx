@@ -1,7 +1,7 @@
 // Play hub (SPEC §9.5; R253, R257, R258, R259, R264, R330, R505, R612, R661, R765, R1372, R640002, R3207000,
 // R3207003, R3729000, R3729001, R3792000). Verdicts are UX only (CLAUDE.md rule 7); the server owns validation and
 // matchmaking. Rank never exposes its hidden rating. R1578000, R3729000: /play is the hub every play mode starts
-// from, four groups of cards (`PlayHub.tsx`, the words `playModes.ts`'s); an Online card opens one panel
+// from, its cards in three groups (`PlayHub.tsx`, the words `playModes.ts`'s); an Online card opens one panel
 // (`QueuePanel.tsx`) with the deck or trio and Find a match, and the Private lobby card the private lobby's panels
 // (`lobby/LobbyPanel.tsx`, R3730000). R3729001: while queued, the search shows in the shell's banner.
 
@@ -71,8 +71,9 @@ import { useMenuShell } from "../shell/context.ts";
 import { BackLink, followInApp } from "./nav.tsx";
 import { ArrowIcon } from "./ArrowIcon.tsx";
 import { OpponentLine } from "./GameBanner.tsx";
+import { PlayAbout, PlayDetailSheet, useWideHub } from "./PlayDetail.tsx";
 import { PlayHub } from "./PlayHub.tsx";
-import { playCards } from "./playModes.ts";
+import { playCards, type PlayCard } from "./playModes.ts";
 import { QueuePanel, Verdict, type QueuePicks } from "./QueuePanel.tsx";
 import { playTestid, playWaitTestid } from "./playTestids.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -522,6 +523,7 @@ function Refusal({ error }: { error: LobbyError }): ReactElement {
 
 function SignedOutPlay(): ReactElement {
   useLocale();
+  const [details, setDetails] = useState<PlayCard | null>(null);
   return (
     <div className="app-shell tavern lobby play-screen play-hub" data-testid={playTestid.screen}>
       <BackLink title={t("Play")} />
@@ -553,14 +555,27 @@ function SignedOutPlay(): ReactElement {
           locked={false}
           onPick={() => undefined}
           onLobby={() => undefined}
+          onDetails={setDetails}
         />
       </div>
+      <PlayDetailSheet
+        card={details}
+        onClose={() => {
+          setDetails(null);
+        }}
+      />
     </div>
   );
 }
 
 export default function PlayRoute({ token, me }: PlayRouteProps): ReactElement {
   return token === null ? <SignedOutPlay /> : <OnlinePlay token={token} me={me} />;
+}
+
+/** R9987000: `mode`'s words and facts, as the hub's panel says them; the rank is the dialog's own line. */
+function AboutMode({ cards, mode, wait }: { cards: readonly PlayCard[]; mode: QueueMode; wait: number | null }): ReactElement | null {
+  const card = cards.find(({ action }) => action.kind === "queue" && action.mode === mode);
+  return card === undefined ? null : <PlayAbout card={{ ...card, needs: null }} standing={{ mode, rank: null, wait }} />;
 }
 
 /** R3729000: what the hub has open over it: an Online card's panel (by mode), the Private lobby's, or nothing. */
@@ -578,6 +593,8 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   /** R3729000: the card marked "Last used": the mode the player queued or picked last, none for a player with no choice kept. */
   const [lastMode, setLastMode] = useState<QueueMode | null>(rejoined ?? stored.mode ?? null);
   const [panel, setPanel] = useState<Panel>(null);
+  /** R9987000: the link card whose details a tap opened, on a window with no panel for them. */
+  const [details, setDetails] = useState<PlayCard | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status | null>(() =>
     rejoined === null ? null : { kind: "queued", mode: rejoined },
@@ -591,6 +608,9 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   // #3727: the social read's count of the daily games waiting on the player (none signed out).
   const { dailyWaiting } = useSocialReads();
   const battlegroundsOpen = useBattlegroundsOpen() === true;
+  const cards = playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen });
+  // R9987000: with no panel beside the cards, the queue's dialog says what the mode is.
+  const wide = useWideHub();
 
   const [deckId, setDeckId] = useState<string | null>(stored.deckId ?? null);
   const [trioId, setTrioId] = useState<string | null>(stored.trioId ?? null);
@@ -855,7 +875,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           </p>
         )}
         <PlayHub
-          cards={playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen })}
+          cards={cards}
           lastMode={lastMode}
           ranks={ranks}
           expectedWait={expectedWait}
@@ -866,8 +886,15 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
             setError(null);
             setPanel("lobby");
           }}
+          onDetails={setDetails}
         />
       </div>
+      <PlayDetailSheet
+        card={details}
+        onClose={() => {
+          setDetails(null);
+        }}
+      />
 
       {panel === "lobby" ? (
         <Dialog
@@ -896,6 +923,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           busy={busy}
           noChoice={noChoice}
           notice={refusal}
+          about={wide ? null : <AboutMode cards={cards} mode={panel} wait={expectedWait?.[panel] ?? null} />}
           onDeck={(id) => {
             setDeckId(id);
             setError(null);

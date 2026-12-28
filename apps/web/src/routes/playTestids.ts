@@ -14,7 +14,7 @@ export const playTestid = {
   puzzles: "play-puzzles",
   screen: "play-screen",
   online: "play-online",
-  /** #3729, R3729000: the hub, the four groups of cards inside it. */
+  /** #3729, R3729000: the hub, the groups of cards inside it. */
   hub: "play-hub",
   /** R3729000: Replays and Friends, under the groups. */
   more: "play-more",
@@ -58,6 +58,10 @@ export const playTestid = {
   lobbyDialog: "play-lobby-dialog",
   /** R3729000: the mark on the card of the mode the player used last. */
   lastUsed: "play-last-used",
+  /** R9987000: what the picked card is: a panel beside the cards, or on a phone the sheet a tap opens. */
+  detail: "play-detail",
+  /** R9987000: the panel's button, which does the picked card's action. */
+  detailGo: "play-detail-go",
 } as const;
 
 /** R3729000: a group's section of the hub. */
@@ -65,12 +69,12 @@ export function playGroupTestid(group: string): string {
   return `play-group-${group}`;
 }
 
-/** R3729000: the rank an Online card shows for its ladder. */
+/** R3729000: the rank an Online card's panel shows for its ladder. */
 export function playCardRankTestid(mode: string): string {
   return `play-card-rank-${mode}`;
 }
 
-/** R640002: an Online card's expected wait. */
+/** R640002: the expected wait an Online card's panel shows. */
 export function playWaitTestid(mode: string): string {
   return `play-wait-${mode}`;
 }

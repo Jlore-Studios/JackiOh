@@ -11,7 +11,7 @@ import { cssFiles, tokenLines } from "./test/sourceFiles.ts";
 const SRC = dirname(fileURLToPath(import.meta.url));
 
 /** A new color raises this in the same change, in plain sight. */
-const PALETTE_MAX = 43;
+const PALETTE_MAX = 44;
 /** WCAG 2.2 AA's contrast for text (1.4.3). */
 const AA_TEXT_CONTRAST = 4.5;
 /** R5012000: the Tailwind defaults palette.css held before #5012; none comes back. */

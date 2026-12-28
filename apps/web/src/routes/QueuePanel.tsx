@@ -121,6 +121,8 @@ export type QueuePanelProps = {
   noChoice: boolean;
   /** The server's refusal, drawn above the picks. */
   notice: ReactNode;
+  /** R9987000: what the mode is, on a window with no panel beside the hub to say it; null where there is one. */
+  about: ReactNode;
   onDeck(id: string): void;
   onTrio(id: string): void;
   onLean(pick: LeanPick | null): void;
@@ -141,6 +143,7 @@ export function QueuePanel({
   busy,
   noChoice,
   notice,
+  about,
   onDeck,
   onTrio,
   onLean,
@@ -169,6 +172,7 @@ export function QueuePanel({
         },
       ]}
     >
+      {about}
       <RankPanel rank={rank} ladder={ladder} />
       <h3 className="play-panel__heading play-panel__heading--sub">
         {mode === "bo3" ? t("Bring a trio") : mode === "bo1" ? t("Bring a deck") : t("No deck to bring")}
