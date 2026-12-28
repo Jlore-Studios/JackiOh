@@ -1407,10 +1407,10 @@
     },
     "stinkyscapeplus-081": {
       "base": {
-        "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Terminus card to your hand."
+        "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Terminus card to your hand. It costs ({setCost})."
       },
       "radiant": {
-        "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Radiant Terminus card to your hand."
+        "en": "At the start of each of your turns, before you draw, exile your entire board, this card and Dormant cards included. Then add a random Radiant Terminus card to your hand. It costs ({setCost})."
       }
     },
     "stinkyscapeplus-086": {
