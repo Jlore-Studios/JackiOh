@@ -4,6 +4,7 @@ package tests
 
 import (
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/status"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 )
 
@@ -120,14 +122,17 @@ func lanesReading(provider string, at time.Time, used float64, resets, week time
 }
 
 // Each Claude account's lanes are decided when a run starts, from the 5-hour cap in force then,
-// by `lanes_by_cap` in providers.json (#2748): above 50% up to 2, 50% or under 1, no 5-hour cap
-// 2, and a session's last hour (while `last_hour` lifts the cap) above 50%. Muse keeps its own
+// by `lanes_by_cap` in providers.json (#2748, #9822): above 45% up to 2, 45% or under 1, no 5-hour cap
+// 2, and a session's last hour (while `last_hour` lifts the cap) above 45%; and up to 3 above 65%, that last
+// hour included, on the four accounts `top` names. Muse keeps its own
 // four, and agy and gpt their one.
 func TestLanes_EachClaudeAccountsLanesFollowItsCapInForce(t *testing.T) {
 	cfg := testsupport.MakeConfig(testsupport.Config{CommittedHours: true, Machine: testsupport.Machine})
 	pool, zone := cfg.Pool, cfg.Timezone
 	assertEqual(t, []any{pool.LanesByCap.CLI, pool.LanesByCap.Line, pool.LanesByCap.Low, pool.LanesByCap.High},
-		[]any{"claude", 0.5, 1, 2})
+		[]any{"claude", 0.45, 1, 2})
+	assertEqual(t, *pool.LanesByCap.Top, providers.TopLanes{Line: 0.65, Lanes: 3,
+		Accounts: []string{"claude-4", "claude-6", "claude-7", "claude-8"}})
 	none := pyjson.New()
 	night, noon, early := lanesCentral(22, 0), lanesCentral(12, 0), lanesCentral(5, 0)
 	for _, c := range []struct {
@@ -141,15 +146,15 @@ func TestLanes_EachClaudeAccountsLanesFollowItsCapInForce(t *testing.T) {
 		{"claude-2", noon, 2, "90%"},
 		{"claude-2", night, 2, "90%"},
 		{"claude-3", noon, 2, "no cap"},
-		{"claude-4", noon, 2, "70% in its 03:00-15:00 window"},
-		{"claude-4", night, 1, "50% outside it"},
-		{"claude-6", noon, 2, "70% in its 03:00-15:00 window"},
-		{"claude-6", night, 1, "50% outside it"},
+		{"claude-4", noon, 3, "70% in its 03:00-15:00 window"},
+		{"claude-4", night, 2, "50% outside it"},
+		{"claude-6", noon, 3, "70% in its 03:00-15:00 window"},
+		{"claude-6", night, 2, "50% outside it"},
 		{"claude-5", noon, 1, "40%"},
 		{"claude-5", night, 1, "40%"},
-		{"claude-7", early, 2, "70% in its 01:00-10:00 window"},
-		{"claude-7", noon, 1, "50% outside it"},
-		{"claude-8", night, 2, "85%"},
+		{"claude-7", early, 3, "70% in its 01:00-10:00 window"},
+		{"claude-7", noon, 2, "50% outside it"},
+		{"claude-8", night, 3, "85%"},
 		{"muse", noon, 4, "its own lanes"},
 		{"agy", noon, 1, "its own lanes"},
 		{"gpt", noon, 1, "its own lanes"},
@@ -162,15 +167,29 @@ func TestLanes_EachClaudeAccountsLanesFollowItsCapInForce(t *testing.T) {
 	assertEqual(t, pool.LanesAt(pool.Get("claude-5"), late, sunday.Add(-4*time.Hour), zone), 1)
 	resets := night.Add(30 * time.Minute)
 	last := lanesReading("claude-4", night, 0.45, resets, time.Time{})
-	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), last, night, zone), 2)
-	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), last, night.Add(-time.Hour), zone), 1)
+	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), last, night, zone), 3)
+	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), last, night.Add(-time.Hour), zone), 2)
 	spent := lanesReading("claude-4", night, 0.7, resets, time.Time{})
-	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), spent, night, zone), 1)
+	assertEqual(t, pool.LanesAt(pool.Get("claude-4"), spent, night, zone), 2)
 	for _, p := range pool.Ordered() {
 		if p.CLI == "claude" {
-			assertEqual(t, p.Lanes, 2, p.ID)
+			most := 2
+			if slices.Contains(pool.LanesByCap.Top.Accounts, p.ID) {
+				most = 3
+			}
+			assertEqual(t, p.Lanes, most, p.ID)
 		}
 	}
+}
+
+// The status issue says the rule behind an account's lanes, its third lane's line included (#9822).
+func TestLanes_TheStatusSaysTheRule(t *testing.T) {
+	ctx := testsupport.MakeCtx(nil, testsupport.Ctx{At: testsupport.Night})
+	pool := ctx.Cfg.Pool
+	assertEqual(t, status.LanesText(ctx, pyjson.New(), pool.Get("claude-8")),
+		"3 lanes now (its 5-hour cap in force: up to 3 above 65%, up to 2 above 45%, 1 at or under it)")
+	assertEqual(t, status.LanesText(ctx, pyjson.New(), pool.Get("claude-1")),
+		"2 lanes now (its 5-hour cap in force: up to 2 above 45%, 1 at or under it)")
 }
 
 // The rule is the night bot's alone: Squishy's providers.json has none, so its account keeps its
@@ -204,34 +223,50 @@ func TestLanes_TheRuleIsTheNightBotsAndItsOwn(t *testing.T) {
 	assertIn(t, "lanes_by_cap.line: 1.5 is outside (0, 1]", refused(func(raw *pyjson.Object) {
 		raw.Obj("lanes_by_cap").Set("line", 1.5)
 	}))
+	top := func(key string, value any) string {
+		return refused(func(raw *pyjson.Object) { raw.Obj("lanes_by_cap").Obj("top").Set(key, value) })
+	}
+	assertIn(t, "lanes_by_cap.top: missing accounts", refused(func(raw *pyjson.Object) {
+		raw.Obj("lanes_by_cap").Obj("top").Delete("accounts")
+	}))
+	assertIn(t, "lanes_by_cap.top: unknown keys", top("high", 4))
+	assertIn(t, "lanes_by_cap.top.line: needs a share of the 5-hour window, at least the rule's own line (45%)", top("line", 0.3))
+	assertIn(t, "lanes_by_cap.top.lanes: 2 is not over high (2)", top("lanes", 2))
+	assertIn(t, "lanes_by_cap.top.accounts: names no subscription", top("accounts", []any{}))
+	assertIn(t, "lanes_by_cap.top.accounts: 'gpt' is no claude subscription", top("accounts", []any{"gpt"}))
+	assertIn(t, "lanes_by_cap.top.accounts: 'claude-9' is no claude subscription", top("accounts", []any{"claude-9"}))
+	// With no `top`, every account stops at `high`.
+	raw = testsupport.RawProviders()
+	raw.Obj("lanes_by_cap").Delete("top")
+	assertEqual(t, providers.Parse(raw).Get("claude-8").Lanes, 2)
 }
 
-// Losing a lane never stops a run already going (#2748): claude-4 holds two runs in its window
-// (70%, two lanes); at 15:00 its cap drops to 50% outside it, one lane, and both runs go on: no
-// run is requeued or relabelled, and it starts nothing more until its runs fit the one lane.
+// Losing a lane never stops a run already going (#2748): claude-4 holds three runs in its
+// window (70%, three lanes); at 15:00 its cap drops to 50% outside it, two lanes, and all three go on: no
+// run is requeued or relabelled, and it starts nothing more until its runs fit the two lanes.
 func TestLanes_ARunGoingIsNeverStoppedWhenTheLanesDrop(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := providersCtxFor(gh, providersCtx{At: lanesCentral(14, 30), Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_4"),
 		Machine: []string{}, CommittedHours: true})
-	for _, n := range []int{80, 81, 82} {
+	for _, n := range []int{80, 81, 82, 83} {
 		difficultyQueue(gh, ctx, n, true, "difficulty:hard")
 	}
-	for _, want := range []int{80, 81} {
+	for _, want := range []int{80, 81, 82} {
 		planned := flowMake(ctx)
 		assertEqual(t, []any{planned.Get("action"), planned.Get("number"), planned.Get("provider")},
 			[]any{"build", want, "claude-4"})
 		providersRun(gh, strconv.Itoa(want), "in_progress")
 		flowUpdateItem(ctx, want, pyjson.New("run_id", strconv.Itoa(want)))
 	}
-	assertEqual(t, flowMake(ctx).Get("action"), "none") // both lanes held
+	assertEqual(t, flowMake(ctx).Get("action"), "none") // all three lanes held
 	testsupport.ClockOf(ctx).At = lanesCentral(15, 30)
 	lanes := plan.ReadLanes(ctx, ctx.Store.Load())
 	claude4 := ctx.Cfg.Pool.Get("claude-4")
-	assertEqual(t, []any{lanes.LanesOf(claude4), lanes.Used(claude4)}, []any{1, 2})
+	assertEqual(t, []any{lanes.LanesOf(claude4), lanes.Used(claude4)}, []any{2, 3})
 	planned := flowMake(ctx)
 	assertEqual(t, planned.Get("action"), "none")
 	assertIn(t, "`claude-4` is busy", planned.Get("reason"))
-	for _, n := range []int{80, 81} {
+	for _, n := range []int{80, 81, 82} {
 		assertEqual(t, gh.LabelNames(n), setOf(config.LabelBuilding, config.LabelPlanned, "difficulty:hard"), n)
 	}
 	assertEqual(t, plan.HousekeepingDue(ctx, ctx.Store.Load()), "")
@@ -242,5 +277,5 @@ func TestLanes_ARunGoingIsNeverStoppedWhenTheLanesDrop(t *testing.T) {
 	gh.Runs.Delete("81")
 	planned = flowMake(ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("number"), planned.Get("provider")},
-		[]any{"build", 82, "claude-4"})
+		[]any{"build", 83, "claude-4"})
 }

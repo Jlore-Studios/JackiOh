@@ -115,6 +115,7 @@
   color: var(--pal-slate-100);
   font-size: var(--type-xs-em);
   font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
   line-height: 1.3;
   white-space: nowrap;
 }

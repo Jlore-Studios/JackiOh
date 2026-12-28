@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { bgConstants } from "../../battlegrounds/content.ts";
 import { bgTestid } from "../../battlegrounds/testids.ts";
 import BattlegroundsDevRoute from "./battlegrounds.tsx";
 
@@ -19,6 +20,12 @@ describe("the Battlegrounds dev route", () => {
     fireEvent.click(card);
     fireEvent.click(screen.getByTestId(bgTestid.buy));
     expect(screen.getByTestId(bgTestid.hand).querySelectorAll(".bg-card")).toHaveLength(1);
+    // What is left after the Unit pays for one refresh each.
+    const { goldStart, unitPrice, refreshPrice } = bgConstants();
+    for (let gold = goldStart - unitPrice; gold > 0; gold -= refreshPrice) {
+      expect(screen.getByTestId(bgTestid.gold).textContent).toBe(`${String(gold)} gold`);
+      fireEvent.click(screen.getByTestId(bgTestid.refresh));
+    }
     expect(screen.getByTestId(bgTestid.gold).textContent).toBe("0 gold");
     fireEvent.click(screen.getByTestId(bgTestid.refresh));
     expect(screen.getByTestId(bgTestid.refusal).textContent).toBe("Not enough gold: this costs 1.");

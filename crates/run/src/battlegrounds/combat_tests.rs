@@ -14,7 +14,7 @@ use jackioh_engine::wire::{
 };
 
 use super::combat::*;
-use crate::config::{BG_ATTACK_CAP, BG_OTHER_STEP_CAP};
+use crate::config::{BG_ATTACK_CAP, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
 
 /// Core #8, Mr. Vanilla: a 4/4 with no text, whose stats the tests set.
 const VANILLA: &str = "core-008";
@@ -503,19 +503,42 @@ fn r9249020_no_hero_dies_and_nothing_draws_or_fatigues() {
 }
 
 #[test]
-fn r9249023_units_that_cannot_attack_stand_off_and_units_that_cannot_die_reach_the_cap() {
+fn r9249023_units_that_cannot_attack_stand_off() {
     let still = || side(vec![unit(3, 0, 1, &[])]);
     let result = run_combat(&input("still", still(), still())).expect("a fight");
     assert_eq!(
         (result.winner, result.end, result.attacks),
         (Winner::Draw, CombatEnd::Standoff, 0)
     );
+}
+
+#[test]
+fn r9264005_attacks_that_change_nothing_end_a_fight_and_one_that_hurts_starts_the_count_again() {
     let rock = || side(vec![printed(ROCK, 3)]);
     let result = run_combat(&input("rock", rock(), rock())).expect("a fight");
     assert_eq!(
         (result.winner, result.end, result.attacks),
+        (Winner::Draw, CombatEnd::Standoff, 1 + BG_QUIET_ATTACKS)
+    );
+    // A point of damage an attack is slow, and still a fight.
+    let wall = || side(vec![unit(3, 1, 999, &[])]);
+    let result = run_combat(&input("wall", wall(), wall())).expect("a fight");
+    assert_eq!(
+        (result.winner, result.end, result.attacks),
         (Winner::Draw, CombatEnd::AttackCap, BG_ATTACK_CAP)
     );
+}
+
+#[test]
+fn r9264002_fewer_than_three_pieces_launch_nothing_unless_the_ship_was_there_before() {
+    let foe = || side(vec![unit(3, 99, 999, &[])]);
+    let fallen = |count, held: usize| {
+        let mut fleet = side((1..=count).map(|lane| piece(lane, 2, 4)).collect());
+        fleet.starship = vec![kept(TUG); held];
+        watch(&input("least", fleet, foe())).launches(PlayerId::P1)
+    };
+    assert_eq!([fallen(1, 0), fallen(2, 0), fallen(3, 0)], [0, 0, 1]);
+    assert_eq!([fallen(0, 1), fallen(1, 1)], [1, 1]);
 }
 
 #[test]
@@ -911,25 +934,25 @@ impl Watched {
 #[test]
 fn r9253000_a_starship_launches_when_the_last_unit_dies_and_can_win() {
     let fleet = || side(vec![piece(1, 3, 1), piece(2, 2, 6), piece(3, 2, 4)]);
-    let foe = || side(vec![unit(3, 6, 12, &[])]);
+    let foe = || side(vec![unit(3, 4, 13, &[])]);
     let fought = watch(&input("ship", fleet(), foe()));
     assert_eq!(
         (fought.result.winner, fought.result.end),
         (Winner::P1, CombatEnd::Wiped)
     );
-    // Every piece at the stats it fought with, and all of them gone before it.
+    // Every piece at half the stats it fought with (R9264002), and all of them gone before it.
     let ships = fought.ships(PlayerId::P1);
     let launched = ships
         .iter()
         .position(|ships| !ships.is_empty())
         .expect("it launched");
-    assert_eq!(ships[launched], [(7, 11)]);
+    assert_eq!(ships[launched], [(4, 6)]);
     assert_eq!(
         jackioh_engine::skirmish::fighters_of(&fought.boards[launched], PlayerId::P1).len(),
         1
     );
     let survivor = &fought.result.survivors.p1[0];
-    assert_eq!((survivor.max_health, survivor.from), (11, None));
+    assert_eq!((survivor.max_health, survivor.from), (6, None));
     // The same Units with no pieces among them lose.
     let mut plain = fleet();
     for unit in &mut plain.units {
@@ -941,16 +964,16 @@ fn r9253000_a_starship_launches_when_the_last_unit_dies_and_can_win() {
 
 #[test]
 fn r9253000_both_sides_launch_and_the_fight_goes_on() {
-    let fought = watch(&input(
-        "both",
-        side(vec![piece(1, 5, 5)]),
-        side(vec![piece(1, 5, 4)]),
-    ));
+    let fleet = |health| Warband {
+        starship: vec![kept(TUG)],
+        ..side(vec![piece(1, 5, health)])
+    };
+    let fought = watch(&input("both", fleet(3), fleet(4)));
     let first = fought
         .ships(PlayerId::P1)
         .iter()
         .zip(fought.ships(PlayerId::P2))
-        .any(|(ours, theirs)| ours == &[(5, 5)] && theirs == [(5, 4)]);
+        .any(|(ours, theirs)| ours == &[(5, 5)] && theirs == [(5, 5)]);
     assert!(first, "both stand at once");
     assert_eq!(
         (fought.launches(PlayerId::P1), fought.launches(PlayerId::P2)),
@@ -1044,11 +1067,9 @@ fn r9253000_a_reborn_starship_returns_awake() {
     // Overdrive Module, whose Reborn is printed and so fuses in.
     let mut overdrive = printed("stinkyscape-101", 1);
     overdrive.stats = Some(AttackHealth { attack: 4, health: 2 });
-    let fought = watch(&input(
-        "reborn-ship",
-        side(vec![overdrive]),
-        side(vec![unit(3, 9, 99, &[])]),
-    ));
+    let mut fleet = side(vec![overdrive]);
+    fleet.starship = vec![kept(TUG)];
+    let fought = watch(&input("reborn-ship", fleet, side(vec![unit(3, 9, 99, &[])])));
     let ships = fought.ships(PlayerId::P1);
     let stood: usize = ships.iter().filter(|ships| !ships.is_empty()).count();
     assert!(stood >= 2, "launched, and back after its Death: {ships:?}");
@@ -1075,14 +1096,14 @@ fn r9253000_an_immutable_first_piece_refuses_none_after_it() {
 
 #[test]
 fn r9253000_a_copied_starship_has_the_modes_stats() {
-    // The Matrix is a 4/4 in the mode, and so is the copy's.
+    // The Matrix is a 9/7 here, and brings a 5/4 to the Starship and to its copy.
     let mut matrix = printed(MATRIX, 1);
     matrix.stats = Some(AttackHealth { attack: 9, health: 7 });
     let mut fleet = side(vec![matrix]);
     fleet.starship = vec![kept(TUG)];
     let fought = watch(&input("copied", fleet, side(vec![unit(3, 99, 999, &[])])));
     let ships = fought.ships(PlayerId::P1);
-    assert!(ships.iter().any(|ships| ships == &[(11, 10); 2]), "{ships:?}");
+    assert!(ships.iter().any(|ships| ships == &[(7, 7); 2]), "{ships:?}");
 }
 
 #[test]

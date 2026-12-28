@@ -181,11 +181,30 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
 
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
-  "game/board.css": [".power-x", ".hero-tray .hero-counter .hero-counter-n", ".turn-plate-number", ".counter"],
+  "game/board.css": [
+    ".power-x",
+    ".hero-tray .hero-counter .hero-counter-n",
+    ".turn-plate-number",
+    ".counter",
+    // #9858: the last numbers that change in place.
+    ".black-hole-count",
+    ".pile-cap",
+    ".pile-marked",
+    ".damage-pop",
+    ".heal-pop",
+    ".loss-pop",
+    ".hero-tray .tray-more",
+    ".control",
+  ],
+  "game/bound.css": [".bound-chains-lock"],
+  "game/modifierList.css": [".modifier-list .modifier-list__chip"],
+  "game/showcase/showcase.css": [".showcase-ordinal"],
+  "game/craft/craft.css": [".craft-placed", ".craft-chosen", ".craft-stepper"],
+  "game/deckbuilder/deckbuilder.css": [".deckbuilder.app-shell .db-filter-toggle"],
   "game/prompt.css": [".prompt-count", ".prompt > .prompt-streak", ".prompt > .prompt-sequence-clock", ".prompt > .prompt-budget"],
   "game/cardBarButton.css": [".card-bar-button__meta"],
   "game/market.css": [".market-purse", ".market-price", ".marketplace-left"],
-  "game/overflow.css": [".pile-notice-tag"],
+  "game/overflow.css": [".pile-notice-tag", ".pile > .pile-fatigue"],
   "shop/shop.css": [".shop-wallet"],
   "shop/cosmetics-tokens.css": [".token-held", ".cosmetic-packs-held"],
   "shop/pack-grid.css": [

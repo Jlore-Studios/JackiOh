@@ -25,6 +25,8 @@ export type ClockAlarmInput = {
   audible: boolean;
   /** True while the page is hidden: schedule for a 1 s repaint gap. */
   hidden?: boolean;
+  /** The stretch it beats through, for a clock that warns later than the last CLOCK_ALARM_FROM_MS (#9823). */
+  fromMs?: number;
 };
 
 export type ClockAlarmBeat = {
@@ -35,7 +37,6 @@ export type ClockAlarmBeat = {
   delayMs: number;
 };
 
-const FROM_SECONDS = CLOCK_ALARM_FROM_MS / CLOCK_ALARM_BEAT_MS;
 const SHARP_SECONDS = CLOCK_ALARM_SHARP_FROM_MS / CLOCK_ALARM_BEAT_MS;
 
 /** The sound at `second` left: the heartbeat, or in the last ten a tick, `amount` 1 (ten left) to 10. */
@@ -48,14 +49,14 @@ export function planClockAlarm(
   memory: ClockAlarmMemory,
   input: ClockAlarmInput,
 ): { memory: ClockAlarmMemory; beats: ClockAlarmBeat[] } {
-  const { remainingMs, own, audible } = input;
+  const { remainingMs, own, audible, fromMs = CLOCK_ALARM_FROM_MS } = input;
   if (!own || remainingMs === null || !Number.isFinite(remainingMs)) return { memory: CLOCK_ALARM_IDLE, beats: [] };
   const lookahead = input.hidden === true ? CLOCK_ALARM_HIDDEN_LOOKAHEAD_MS : CLOCK_ALARM_LOOKAHEAD_MS;
 
   let last = memory.lastSecond;
   if (last !== null && remainingMs > last * CLOCK_ALARM_BEAT_MS + lookahead) last = null;
 
-  const top = Math.min(FROM_SECONDS, Math.floor((remainingMs + CLOCK_ALARM_LATE_MS) / CLOCK_ALARM_BEAT_MS));
+  const top = Math.min(Math.floor(fromMs / CLOCK_ALARM_BEAT_MS), Math.floor((remainingMs + CLOCK_ALARM_LATE_MS) / CLOCK_ALARM_BEAT_MS));
   const bottom = Math.max(1, Math.ceil((remainingMs - lookahead) / CLOCK_ALARM_BEAT_MS));
   const beats: ClockAlarmBeat[] = [];
   for (let second = top; second >= bottom; second -= 1) {
@@ -80,8 +81,9 @@ export function stepClockAlarm(
   remainingMs: number | null,
   own: boolean,
   hidden: boolean = false,
+  fromMs: number = CLOCK_ALARM_FROM_MS,
 ): ClockAlarmMemory {
-  const plan = planClockAlarm(memory, { remainingMs, own, audible: alarmAudible(engine, settings), hidden });
+  const plan = planClockAlarm(memory, { remainingMs, own, audible: alarmAudible(engine, settings), hidden, fromMs });
   // #4682: the alarm's own beats carry the caller-scoped hidden-tab exemption; nothing else does.
   for (const beat of plan.beats) engine.playSfx(beat.id, beat.params, beat.delayMs, { alarm: true });
   return plan.memory;

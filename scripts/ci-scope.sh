@@ -236,7 +236,8 @@ for file in $files; do
     # The store's SQL outside src/db/ (#8554): acceptance.rs holds every server source that runs
     # SQL to db_store (ci_scope_runs_the_store_suite_for_every_server_source_with_sql).
     crates/server/src/cli/seed_catalog.rs) on db_store db_deploy ;;
-    crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/daily.rs | \
+    crates/server/src/*/store.rs | crates/server/src/*_store.rs | crates/server/src/admin/accounts.rs | \
+      crates/server/src/admin/daily.rs | \
       crates/server/src/runs.rs | crates/server/src/cli/seed_accounts.rs) on db_store ;;
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \

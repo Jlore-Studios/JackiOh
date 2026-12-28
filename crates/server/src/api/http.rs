@@ -76,6 +76,8 @@ pub enum ApiErrorCode {
     PatchDevOnly,
     /// R7858002: a bot token on a person's route, or without the route's scope.
     BotForbidden,
+    /// §9.13 (#3727): a rematch of a daily game.
+    Daily,
 }
 
 impl ApiErrorCode {
@@ -108,6 +110,7 @@ impl ApiErrorCode {
             ApiErrorCode::IdempotencyKeyReused => 422,
             ApiErrorCode::PatchDevOnly => 403,
             ApiErrorCode::BotForbidden => 403,
+            ApiErrorCode::Daily => 409,
         }
     }
 
@@ -141,6 +144,7 @@ impl ApiErrorCode {
             ApiErrorCode::IdempotencyKeyReused => "idempotency_key_reused",
             ApiErrorCode::PatchDevOnly => "patch_dev_only",
             ApiErrorCode::BotForbidden => "bot_forbidden",
+            ApiErrorCode::Daily => "daily",
         }
     }
 }

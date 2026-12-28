@@ -231,7 +231,7 @@ func settleWaiting(t *testing.T, h *flowHarness) (int, *pyjson.Object) {
 
 // A draft that conflicts once a pull request ahead of it lands waits its turn: approved, still a
 // draft, auto-merge off, `bot:waiting-turn`, its lane's subscription and model on record, up to
-// `hold_minutes`; no lane is held meanwhile.
+// `overlap_minutes`; no lane is held meanwhile.
 func TestSettle_AConflictWithAPullRequestAheadWaitsItsTurn(t *testing.T) {
 	h := ownReviewHarness(t, nil)
 	pr, result := settleWaiting(t, h)
@@ -247,8 +247,8 @@ func TestSettle_AConflictWithAPullRequestAheadWaitsItsTurn(t *testing.T) {
 	assertEqual(t, []any{waiting.Get("provider"), waiting.Get("model"), waiting.Get("behind"), waiting.Get("head")},
 		[]any{"muse", "muse-spark-1.3-contributor", []any{40}, result.Get("head")})
 	ends := clock.ParseISOValue(waiting.Get("ends")).Sub(clock.ParseISOValue(waiting.Get("since")))
-	assertEqual(t, ends, time.Duration(h.cfg.HoldMinutes)*time.Minute)
-	assertEqual(t, h.cfg.HoldMinutes, 120)
+	assertEqual(t, ends, time.Duration(h.cfg.OverlapMinutes)*time.Minute)
+	assertEqual(t, h.cfg.OverlapMinutes, 120)
 	assertEqual(t, dig(t, record, "cleared", "sha"), result.Get("head")) // approved, on record
 	said := lastOf(t, h.gh.BotComments(pr))
 	assertIn(t, "it conflicts once #40 land(s)", said)
@@ -313,7 +313,7 @@ func TestSettle_ItsTurnComesWhenThePullRequestAheadMergesAndTheClearanceCarries(
 	assertIn(t, "the clearance carries over", lastOf(t, h.gh.BotComments(pr)))
 }
 
-// A pull request ahead that does not merge within `hold_minutes` holds it no longer: the draft
+// A pull request ahead that does not merge within `overlap_minutes` holds it no longer: the draft
 // is taken up anyway, merges `main` cleanly, and goes ready with no builder session, its
 // reviewer's approval of the clean merge carrying the clearance.
 func TestSettle_ItGoesAheadAfterTheBound(t *testing.T) {
@@ -322,7 +322,7 @@ func TestSettle_ItGoesAheadAfterTheBound(t *testing.T) {
 	assertEqual(t, plan.SyncTurns(h.ctx, 0), []string{})
 	fakes.PushBranch(h.origin, h.root, "main", map[string]string{"README.md": "news\n"})
 	sweep.Sweep(h.ctx) // the first sweep only starts the record
-	testsupport.ClockOf(h.ctx).At = h.ctx.Now().Add(time.Duration(h.cfg.HoldMinutes) * time.Minute)
+	testsupport.ClockOf(h.ctx).At = h.ctx.Now().Add(time.Duration(h.cfg.OverlapMinutes) * time.Minute)
 	notes := sweep.Sweep(h.ctx)
 	assertIn(t, fmt.Sprintf("#%d: its turn came (it waited 120 minutes for #40", pr), strings.Join(notes, "\n"))
 	assertIn(t, config.LabelRevise, h.gh.LabelNames(pr))

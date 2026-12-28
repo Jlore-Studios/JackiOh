@@ -253,25 +253,58 @@ describe("#3619 a crash reaches the owners", () => {
 
   it("route buckets match the route table", () => {
     const sentinel = "jackiohsentinelabc123";
-    const expectedByFirst = new Map<string, string>();
+    const prefixes = new Set<string>();
     for (const [key, value] of Object.entries(paths)) {
       if (typeof value !== "function") continue;
       const built = (value as unknown as (id: string) => string)(sentinel);
       const pathname = built.split("?")[0]?.split("#")[0] ?? built;
-      const match = pathname.match(/^\/([^/]+)\/([^/]+)$/);
-      if (match?.[1] === undefined || match[2] !== sentinel) continue;
-      if (!expectedByFirst.has(match[1])) expectedByFirst.set(match[1], key);
+      // An id in the query alone never reaches the reporter.
+      if (!pathname.includes(sentinel)) continue;
+      // At any depth: a route this skipped would report as `unknown` unnoticed (#9864).
+      expect(routeOf(pathname), `paths.${key} is not bucketed by ID_ROUTES`).toBe(pathname.replace(sentinel, ":id"));
+      prefixes.add(pathname.slice(1, pathname.indexOf(sentinel) - 1));
     }
-    const expected = [...expectedByFirst.keys()].sort();
-    const actual = [...ID_ROUTES].sort();
-    const missing = expected
-      .filter((first) => !actual.includes(first))
-      .map((first) => `first segment "${first}" from paths.${expectedByFirst.get(first)} is not bucketed by ID_ROUTES`);
-    expect(missing).toEqual([]);
-    const extra = actual
-      .filter((first) => !expected.includes(first))
-      .map((first) => `ID_ROUTES buckets "${first}" but no id-bearing path route in paths uses it`);
-    expect(extra).toEqual([]);
-    expect(actual).toEqual(expected);
+    // And no entry of `ID_ROUTES` that no id-bearing route in `paths` uses.
+    expect([...ID_ROUTES].sort()).toEqual([...prefixes].sort());
+  });
+
+  it("#9864 every parameterized route reports its pattern", () => {
+    const patterns: [string, string][] = [
+      [paths.almanacCard("core-001"), "/almanac/:id"],
+      [paths.match("abc123"), "/match/:id"],
+      [paths.series("abc123"), "/series/:id"],
+      [paths.watch("abc123"), "/watch/:id"],
+      [paths.duos("abc123"), "/duos/:id"],
+      [paths.lobby("ABCD"), "/lobby/:id"],
+      [paths.dailyGame("abc123"), "/daily/:id"],
+      [paths.battlegroundsLobby("ABCD"), "/battlegrounds/lobby/:id"],
+      [paths.battlegroundsGame("abc123"), "/battlegrounds/game/:id"],
+    ];
+    for (const [path, pattern] of patterns) expect(routeOf(path), path).toBe(pattern);
+  });
+
+  it("#9864 a Battlegrounds report never carries the lobby code or game id", () => {
+    const screens: [string, string, string][] = [
+      [paths.battlegroundsLobby("ZQXJKV"), "ZQXJKV", "/battlegrounds/lobby/:id"],
+      [paths.battlegroundsGame("game-7f3a9c"), "game-7f3a9c", "/battlegrounds/game/:id"],
+    ];
+    for (const [at, [path, secret, pattern]] of screens.entries()) {
+      window.history.replaceState(null, "", path);
+      reportClientError("boundary", failure(`battlegrounds ${String(at)}`));
+      expect(sentBodies()[at]?.route).toBe(pattern);
+      expect((fetchMock.mock.calls[at]?.[1] as { body: string }).body).not.toContain(secret);
+    }
+  });
+
+  it("#9864 a path near a Battlegrounds route stays unknown", () => {
+    for (const path of [
+      "/battlegrounds/lobby",
+      "/battlegrounds/game",
+      "/battlegrounds/other/x",
+      "/battlegrounds/game/x/y",
+      "/lobby/x/y",
+    ])
+      expect(routeOf(path), path).toBe("unknown");
+    expect(routeOf(paths.battlegroundsStats)).toBe("/battlegrounds/stats");
   });
 });

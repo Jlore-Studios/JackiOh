@@ -174,5 +174,6 @@ describe("BUILD M8 07 — My Pawn cancels the lethal swing and an AI plays out t
         });
       });
     });
+    cy.replayCheck("07-my-pawn-ai");
   });
 });

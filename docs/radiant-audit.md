@@ -2164,7 +2164,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
 | battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
 | battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
-| battlegrounds-045 | Prepare For Liftoff | Meets | It launches the Starship as the base does and deals 3 damage to every enemy Unit as well. |
+| battlegrounds-045 | Prepare For Liftoff | Meets | It launches a copy of the Starship as the base does and deals 3 damage to every enemy Unit as well. |
 | battlegrounds-048 | Sheepish | Meets | Up to 3 Units become Sheep Tokens where the base takes 1. |
 | battlegrounds-049 | Final Gambit | Meets | Up to 3 Units die where the base destroys 1. |
 | battlegrounds-051 | Shadowstep | Meets | It adds 2 copies where the base adds 1. |

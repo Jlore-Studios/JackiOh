@@ -41,12 +41,16 @@ for (let i = 0; i < argv.length; i++) {
 st.log.push(argv.join(" "));
 const save = () => fs.writeFileSync(file, JSON.stringify(st));
 save();
+// A transient read failure: every run list and issue list whose arguments hold one of
+// these fails, as GitHub's API does when it hiccups. Writes and api reads are unaffected.
+const failRead = (st.failReads || []).some((s) => argv.join(" ").includes(s));
 function out(data) {
   const r = cp.spawnSync("jq", ["-r", flag["--jq"]], { input: JSON.stringify(data), encoding: "utf8" });
   if (r.status !== 0) { process.stderr.write(r.stderr); process.exit(1); }
   process.stdout.write(r.stdout);
 }
 if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
+  if (failRead) { process.stderr.write("transient read failure\n"); process.exit(1); }
   // A push run is on main; a merge-queue build is on the queue's own branch, so it is listed by its
   // event alone (#6039).
   const queue = flag["--event"] === "merge_group";
@@ -60,13 +64,16 @@ if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "ci.yml") {
     .filter((sha) => since === "" || st.created[sha] >= since);
   out(runs.map((headSha) => ({ headSha, ...(any ? (st.pushRuns || {})[headSha] || { status: "completed", conclusion: "success" } : {}) })));
 } else if (pos[0] === "run" && pos[1] === "list" && flag["--workflow"] === "super.yml") {
+  if (failRead) { process.stderr.write("transient read failure\n"); process.exit(1); }
   if (flag["--branch"] !== "_staging") { process.stderr.write("unexpected super run list\n"); process.exit(2); }
   out(st.super);
 } else if (pos[0] === "issue" && pos[1] === "list" && flag["--search"] === 'in:title "CI: staging deploy rolled back"') {
+  if (failRead) { process.stderr.write("transient read failure\n"); process.exit(1); }
   // The hold (#6018): the open issues, which the script reads by their exact title.
   if (flag["--state"] !== "open") { process.stderr.write("unexpected issue list\n"); process.exit(2); }
   out(st.issues.filter((i) => i.state === "OPEN"));
 } else if (pos[0] === "issue" && pos[1] === "list") {
+  if (failRead) { process.stderr.write("transient read failure\n"); process.exit(1); }
   if (flag["--state"] !== "all" || !flag["--search"].includes('in:title "CI: daily super run failed"')) { process.stderr.write("unexpected issue list\n"); process.exit(2); }
   out(st.issues);
 } else if (pos[0] === "issue" && pos[1] === "create") {
@@ -102,6 +109,8 @@ interface Gh {
   pushRuns?: Record<string, { status: string; conclusion: string | null }>;
   pushedAt: string;
   activityFails: boolean;
+  /** Substrings of a `run list` or `issue list` invocation that fail it (a transient read failure). */
+  failReads: string[];
   /** The super runs on staging, newest first. */
   super: SuperRun[];
   issues: Issue[];
@@ -172,7 +181,7 @@ function world(): World {
   chmodSync(join(w.bin, "gh"), 0o755);
   writeFileSync(
     stateFile(w),
-    JSON.stringify({ green: [], created: {}, pushedAt: "", activityFails: false, super: [], issues: [], edits: [], started: [], startFails: false, log: [] } satisfies Gh),
+    JSON.stringify({ green: [], created: {}, pushedAt: "", activityFails: false, failReads: [], super: [], issues: [], edits: [], started: [], startFails: false, log: [] } satisfies Gh),
   );
   git(root, "init", "-q", "--bare", "-b", "main", w.origin);
   git(root, "init", "-q", "-b", "main", w.work);
@@ -757,6 +766,84 @@ describe("what it refuses", () => {
     const r = run(w, "pull_request");
     expect(r.status).not.toBe(0);
     expect(r.text).toContain("does not handle the pull_request event");
+  });
+
+  it("a refused fast-forward fails loudly with the push's own error and moves nothing", () => {
+    // The `staging` ruleset, or a token without the workflow scope, refuses the push: the job
+    // fails with the push's own error, and staging and the super run are untouched.
+    const w = world();
+    writeFileSync(join(w.origin, "hooks", "pre-receive"), "#!/bin/sh\necho refusing to update >&2\nexit 1\n");
+    chmodSync(join(w.origin, "hooks", "pre-receive"), 0o755);
+    const r = run(w, "schedule");
+    expect(r.status).not.toBe(0);
+    expect(r.text).toContain("Could not push");
+    expect(r.text).toContain("refusing to update");
+    expect(r.output).toBe("");
+    expect(staging(w)).toBe(w.sha.c1);
+    expect(gh(w).started).toEqual([]);
+  });
+
+  it("a transient read failure fails the job naming the lookup, never a silent hold", () => {
+    // The freeze's super-run list fails: the job fails naming it, and staging neither moves
+    // nor claims to hold still.
+    const w = world();
+    edit(w, (s) => {
+      s.super = [{ status: "completed", conclusion: "failure", headSha: w.sha.c1 as string, updatedAt: ago(55), url: "https://github.com/acme/game/actions/runs/9" }];
+      s.issues = [{ number: 7, title: "CI: daily super run failed", state: "OPEN", closedAt: null }];
+      s.failReads = ["--workflow super.yml"];
+    });
+    const held = run(w, "schedule");
+    expect(held.status).not.toBe(0);
+    expect(held.text).toContain("Could not list super runs on _staging");
+    expect(held.output).toBe("");
+    expect(held.text).not.toContain("holds still");
+    expect(staging(w)).toBe(w.sha.c1);
+    expect(gh(w).started).toEqual([]);
+
+    // pushed_since fails on the #4284 branch: the job names the check instead of holding or moving.
+    const v = world();
+    edit(v, (s) => {
+      s.super = [{ status: "completed", conclusion: "failure", headSha: v.sha.c1 as string, updatedAt: ago(10), url: "https://github.com/acme/game/actions/runs/9" }];
+      s.issues = [
+        { number: 7, title: "CI: daily super run failed", state: "CLOSED", closedAt: ago(45) },
+        { number: 8, title: "CI: daily super run failed", state: "OPEN", closedAt: null },
+      ];
+      s.failReads = ["--commit"];
+    });
+    const stale = run(v, "workflow_run");
+    expect(stale.status).not.toBe(0);
+    expect(stale.text).toContain("Could not check whether");
+    expect(stale.output).toBe("");
+    expect(staging(v)).toBe(v.sha.c1);
+    expect(gh(v).started).toEqual([]);
+
+    // The same lookup fails on the #6011 branch (no issue open). Read as "not pushed since", it would
+    // move staging to c3. Only pushed_since asks for one run of a commit, so only it fails here.
+    const u = world();
+    edit(u, (s) => {
+      s.super = [{ status: "completed", conclusion: "failure", headSha: u.sha.c1 as string, updatedAt: ago(10), url: "https://github.com/acme/game/actions/runs/9" }];
+      s.issues = [{ number: 7, title: "CI: daily super run failed", state: "CLOSED", closedAt: ago(45) }];
+      s.failReads = ["--limit 1 --commit"];
+    });
+    const unread = run(u, "workflow_run");
+    expect(unread.status).not.toBe(0);
+    expect(unread.text).toContain("Could not check whether");
+    expect(unread.output).toBe("");
+    expect(staging(u)).toBe(u.sha.c1);
+    expect(gh(u).started).toEqual([]);
+
+    // The green-commit list fails with nothing frozen: the job names it instead of reporting
+    // that no commit has a passing CI run.
+    const g = world();
+    edit(g, (s) => {
+      s.failReads = ["--workflow ci.yml"];
+    });
+    const cand = run(g, "schedule");
+    expect(cand.status).not.toBe(0);
+    expect(cand.text).toContain("Could not list green CI runs");
+    expect(cand.text).not.toContain("No commit of main has a passing CI run");
+    expect(cand.output).toBe("");
+    expect(staging(g)).toBe(g.sha.c1);
   });
 });
 

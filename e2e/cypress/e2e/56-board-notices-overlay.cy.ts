@@ -178,6 +178,7 @@ describe("56 — board notices draw in an overlay over the board (#3868)", () =>
           cy.get(`[data-testid="${gameTestid.drawAccept}"]`).should("be.visible").click();
           cy.get(ts(gameTestid.result)).should("be.visible");
         });
+        cy.replayCheck(`56-board-notices-overlay-${vp.label}`);
       });
     });
   }

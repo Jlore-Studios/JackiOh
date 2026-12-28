@@ -40,7 +40,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { ApiRequestError } from "../net/api.ts";
 import { getDuosReplay } from "../net/duos.ts";
-import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS, REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
+import { REPLAY_OPEN_ATTEMPTS, REPLAY_PLAY_GAP_MS } from "../replay/config.ts";
 import { replayTestid } from "../replay/ReplayPlayer.tsx";
 import { REPLAY_FAILURE_TEXT } from "../replay/source.ts";
 import { onlineFailure } from "../replay/sources.ts";
@@ -545,13 +545,13 @@ describe("opening a co-op replay", () => {
     vi.mocked(getDuosReplay).mockRejectedValueOnce(notYet).mockRejectedValueOnce(notYet);
     const opened = await openDuosReplay(MATCH, wait);
     expect(opened).toEqual(STEPS);
-    expect(waits).toEqual([REPLAY_OPEN_RETRY_MS, REPLAY_OPEN_RETRY_MS]);
+    expect(waits).toEqual([1000, 2000]);
 
     vi.mocked(getDuosReplay).mockReset().mockRejectedValue(notYet);
     waits.length = 0;
     await expect(openDuosReplay(MATCH, wait)).rejects.toMatchObject({ reason: "error" });
     expect(getDuosReplay).toHaveBeenCalledTimes(REPLAY_OPEN_ATTEMPTS);
-    expect(waits).toHaveLength(REPLAY_OPEN_ATTEMPTS - 1);
+    expect(waits).toEqual([1000, 2000, 4000, 4000, 4000, 4000, 4000, 4000, 4000]);
   });
 
   it("B41 any other refusal rejects after one call, and an empty answer is an error", async () => {

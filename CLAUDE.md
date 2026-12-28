@@ -81,10 +81,10 @@ trap backrow. This file binds every agent, not only Claude.
      `serverConfig.ts`, and the AI's, the run's and the shared logic's from the WebAssembly module.
 10. Before any card work (adding, changing or removing a card), read `docs/ADDING_CARDS.md`: its §1 lists
     the files a card change touches, in order, and which gate fails without each.
-11. An agent that opens an issue gives it one `difficulty:*` label by `docs/issues-and-patches.md` (How hard
-    it is): **hard** for engine rules, the AI, design across crates, a migration, or about 40 files or more,
-    **medium** for the rest. Torn between two, take the harder; when you cannot judge it, leave it off and
-    the planner rates it.
+11. To open an issue, load the `file-issue` skill (`.claude/skills/file-issue/SKILL.md`) and read nothing else
+    first: rules 1 and 10 bind whoever builds it. An agent gives its issue one `difficulty:*` label: **hard**
+    for engine rules, the AI, design across crates, a migration, or about 40 files or more, **medium** for the
+    rest. Torn between two, take the harder; when you cannot judge it, leave it off and the planner rates it.
 12. No agent merges a pull request, or reports one green or done, while a required check on its head is red
     or has not run (#950), and none gets a check green by skipping, ignoring or weakening a test, or calls a
     failure pre-existing or environmental without a link to the same check failing on `main`. A report names

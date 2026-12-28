@@ -796,19 +796,21 @@ function DecksFailed({ failure, retry }: { failure: ReadFailure; retry: () => vo
 }
 
 /** R3730002: the countdown from the moment this screen saw the Start, then the board. */
-function Countdown({ view }: { view: LobbyView }): ReactElement {
+export function Countdown({ view }: { view: LobbyView }): ReactElement {
   const [seenAt] = useState(() => Date.now());
   const [now, setNow] = useState(seenAt);
   const board = boardOf(view);
   const left = Math.max(0, Math.ceil((seenAt + LOBBY_START_COUNTDOWN_SECONDS * MS_PER_SECOND - now) / MS_PER_SECOND));
+  const done = left <= 0;
   useEffect(() => {
+    if (done) return undefined;
     const timer = window.setInterval(() => {
       setNow(Date.now());
     }, LOBBY_COUNTDOWN_TICK_MS);
     return () => {
       window.clearInterval(timer);
     };
-  }, []);
+  }, [done]);
   // Replaced, not pushed: a started lobby stays readable to its members, so Back from the board to it
   // would count down and open the board again.
   useEffect(() => {

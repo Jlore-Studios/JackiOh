@@ -290,6 +290,11 @@ export function readyBackWord(back: number): string {
     : t("You're ready. {count} cards go back and are redrawn once your opponent is ready too.", n);
 }
 
+/** The pick budget's running total ("(0) of (5) spent"), both numbers in the reader's digits. */
+export function budgetWord(spent: number, limit: number): string {
+  return t("({spent}) of ({limit}) spent", { spent: formatNumber(spent), limit: formatNumber(limit) });
+}
+
 export function placementPlayersWord(count: number): string {
   const n = { n: formatNumber(count) };
   return count === 1

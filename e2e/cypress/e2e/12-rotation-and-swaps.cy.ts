@@ -341,5 +341,6 @@ describe("BUILD M8 12 — Silly Silas rotates one step around the ring and Pocke
         expectFitsViewport(viewport, onScreen);
       }
     });
+    cy.replayCheck("12-rotation-and-swaps");
   });
 });

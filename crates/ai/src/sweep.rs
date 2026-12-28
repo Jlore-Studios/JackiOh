@@ -1122,6 +1122,37 @@ pub fn sweep_card(def_id: &str, options: &SweepOptions) -> SweepResult {
     }
 }
 
+/// R390: pass 2's filler: every at-risk card's weight times `at_risk_boost`, `keep_out` never dealt.
+fn pass2_filler(at_risk: &[String], keep_out: &[String]) -> Filler {
+    Filler {
+        banned: keep_out.to_vec(),
+        boost: Some(AiDeckBoost {
+            ids: at_risk.to_vec(),
+            by: f64::from(AI_SWEEP.at_risk_boost),
+        }),
+    }
+}
+
+fn pass2_seed(def_id: &str, tier: Difficulty, face: SweepFace, n: i32) -> String {
+    sweep_seed("sweep2", tier, def_id, face, n)
+}
+
+/// Game `n` as `sweep_at_risk` deals it, for a tool that watches its positions (`cargo jackioh declined`),
+/// and the AI's seat in it. Panics as that dealing does: a card no deck may hold, or too small a pool.
+pub fn pass2_game(
+    def_id: &str,
+    at_risk: &[String],
+    keep_out: &[String],
+    tier: Difficulty,
+    face: SweepFace,
+    n: i32,
+) -> (MatchConfig, PlayerId) {
+    let seed = pass2_seed(def_id, tier, face, n);
+    let filler = pass2_filler(at_risk, keep_out);
+    let setup = sweep_config(&seed, def_id, n, tier, &filler, face);
+    (setup.config, setup.ai_seat)
+}
+
 /// Pass 2 (R390): `seeds` games (default seedsPerCardAtRisk) of `defId`, an `atRisk` card, on `face`
 /// (default base), on seeds `sweep2:<tier>:<id>:<n>` (Radiant: `sweep2:<tier>:<id>:radiant:<n>`), `n` from
 /// `first` (default 1). Every at-risk card's filler weight is multiplied by atRiskBoost, `keepOut`
@@ -1135,13 +1166,7 @@ pub fn sweep_at_risk(
     let seeds = options.seeds.unwrap_or(AI_SWEEP.seeds_per_card_at_risk);
     let tier = options.tier.unwrap_or(Difficulty::Easy);
     let face = options.face.unwrap_or_default();
-    let filler = Filler {
-        banned: keep_out.to_vec(),
-        boost: Some(AiDeckBoost {
-            ids: at_risk.to_vec(),
-            by: f64::from(AI_SWEEP.at_risk_boost),
-        }),
-    };
+    let filler = pass2_filler(at_risk, keep_out);
     let tracked: Vec<String> = std::iter::once(def_id.to_string())
         .chain(at_risk.iter().filter(|id| id.as_str() != def_id).cloned())
         .collect();
@@ -1152,7 +1177,7 @@ pub fn sweep_at_risk(
 
     let first = options.first.unwrap_or(1);
     for n in first..first + seeds {
-        let seed = sweep_seed("sweep2", tier, def_id, face, n);
+        let seed = pass2_seed(def_id, tier, face, n);
         let game = play_sweep_game(&seed, def_id, n, tier, &filler, &tracked, options);
         failure.note(&seed, &game);
         for card in &game.cards {
@@ -1566,6 +1591,54 @@ mod tests {
             sweep_seed("sweep2", Difficulty::Hard, id, SweepFace::Radiant, 3),
             "sweep2:hard:core-011:radiant:3"
         );
+    }
+
+    #[test]
+    fn pass2_game_deals_the_game_sweep_at_risk_names() {
+        jackioh_cards::register_all();
+        let at_risk = ["core-011".to_string(), "core-012".to_string()];
+        // What the AI's deck holds with nothing kept out: kept out next, so the ban is seen to bite.
+        let deck = |keep_out: &[String], face: SweepFace, n: i32| {
+            let (config, ai_seat) = pass2_game(PORTAL, &at_risk, keep_out, Difficulty::Hard, face, n);
+            ai_deck_of(&SweepSetup { config, ai_seat }).clone()
+        };
+        for (face, seed) in [
+            (SweepFace::Base, "sweep2:hard:classicplus-029:2"),
+            (SweepFace::Radiant, "sweep2:hard:classicplus-029:radiant:2"),
+        ] {
+            let mut keep_out = deck(&[], face, 2);
+            keep_out.retain(|id| id != PORTAL);
+            keep_out.truncate(3);
+            assert_eq!(keep_out.len(), 3);
+            let (config, ai_seat) = pass2_game(PORTAL, &at_risk, &keep_out, Difficulty::Hard, face, 2);
+            assert_eq!(config.seed, seed);
+            assert_eq!(ai_seat, subject_seat_of(2));
+
+            let dealt = deck(&keep_out, face, 2);
+            assert!(dealt.iter().all(|id| !keep_out.contains(id)), "{face}: {dealt:?}");
+            let index = dealt
+                .iter()
+                .position(|id| id == PORTAL)
+                .expect("the forced card is dealt");
+            let marks = config.setup.deck_marks.unwrap_or_default();
+            assert_eq!(marks.get(opponent_of(ai_seat)), None);
+            let radiant = DeckMark {
+                index,
+                radiant: true,
+                upgrades: 0,
+            };
+            let want = (face == SweepFace::Radiant).then(|| vec![radiant]);
+            assert_eq!(marks.get(ai_seat), want.as_ref(), "{face}");
+
+            // The boost and the ban are pass 2's filler, on the seed it names.
+            let filler = pass2_filler(&at_risk, &keep_out);
+            assert_eq!(filler.banned, keep_out);
+            let boost = filler.boost.expect("pass 2 boosts the at-risk cards");
+            assert_eq!(
+                (boost.ids, boost.by),
+                (at_risk.to_vec(), f64::from(AI_SWEEP.at_risk_boost))
+            );
+        }
     }
 
     fn game(errors: i32, timeouts: i32, error: Option<ThrownError>) -> SweepGame {

@@ -262,6 +262,16 @@ pub fn replay(
     log: &[MatchActionRow],
     dealt: Option<Vec<PlayerId>>,
 ) -> (Recorder, usize) {
+    let (recorder, state) = opening_recorder(pinned, match_row, dealt);
+    replay_from(pinned, recorder, state, log)
+}
+
+/// The recorder and the state a whole-log walk starts from.
+fn opening_recorder(
+    pinned: Pinned,
+    match_row: &MatchRow,
+    dealt: Option<Vec<PlayerId>>,
+) -> (Recorder, EngineState) {
     let state = opening_state(pinned, match_row, dealt);
     let recorder = Recorder::new(
         pinned,
@@ -269,23 +279,71 @@ pub fn replay(
         match_row.created_at,
         &engine::snapshot(&state),
     );
-    replay_from(pinned, recorder, state, log)
+    (recorder, state)
 }
 
 /// Resumes a checkpoint's recorder (#1169) over remaining log rows.
 pub fn replay_from(
     pinned: Pinned,
+    recorder: Recorder,
+    state: EngineState,
+    log: &[MatchActionRow],
+) -> (Recorder, usize) {
+    let (recorder, _, refused) = replay_core(pinned, recorder, state, log, PerPlayer::new(None, None), false);
+    (recorder, refused)
+}
+
+/// Builds the recorder and each bot's last move's turn (R1452, R639000) from the action log
+/// alone, in the one walk `replay` makes: a row whose nonce the bot minted records its
+/// pre-reduce turn, mapped to the account's home seat (R677) exactly as `home_of` maps it.
+/// Skipped rows mirror `fold`. Returns the recorder, the bot-move turns and the refused row
+/// count.
+pub fn replay_with_bots(
+    pinned: Pinned,
+    match_row: &MatchRow,
+    log: &[MatchActionRow],
+    dealt: Option<Vec<PlayerId>>,
+) -> (Recorder, PerPlayer<Option<i32>>, usize) {
+    let (recorder, state) = opening_recorder(pinned, match_row, dealt);
+    replay_core(pinned, recorder, state, log, PerPlayer::new(None, None), true)
+}
+
+/// Resumes a checkpoint's recorder and bot-move turns (#1169) over remaining log rows, carrying
+/// the moved turns on from the checkpoint's body.
+pub fn replay_from_with_bots(
+    pinned: Pinned,
+    recorder: Recorder,
+    state: EngineState,
+    log: &[MatchActionRow],
+    moved: PerPlayer<Option<i32>>,
+) -> (Recorder, PerPlayer<Option<i32>>, usize) {
+    replay_core(pinned, recorder, state, log, moved, true)
+}
+
+/// The one walk behind `replay`/`replay_from` and the bot-turn fusion: one `reduce` per row,
+/// feeding the recorder, and — when `track_bots` — each bot-minted row's pre-reduce turn.
+/// A refused row advances neither the recorder nor the moved turns, without advancing state.
+fn replay_core(
+    pinned: Pinned,
     mut recorder: Recorder,
     mut state: EngineState,
     log: &[MatchActionRow],
-) -> (Recorder, usize) {
+    mut moved: PerPlayer<Option<i32>>,
+    track_bots: bool,
+) -> (Recorder, PerPlayer<Option<i32>>, usize) {
     recorder.pinned = pinned;
+    let bot_prefix = format!("{SERVER_NONCE_PREFIX}bot-");
     let mut refused = 0;
     for row in log {
         let result = engine::reduce(pinned, &state, &row.action);
         if result.error.is_some() {
             refused += 1;
             continue;
+        }
+        if track_bots && row.action.nonce.starts_with(&bot_prefix) {
+            // R677: the account that began in the other seat plays this one after a swap.
+            let home = home_of(&engine::snapshot(&state), row.action.player_id);
+            moved[home] = Some(state.turn);
         }
         recorder.on_action(
             &state,
@@ -298,7 +356,7 @@ pub fn replay_from(
         state = result.state;
         recorder.on_pushed(&engine::snapshot(&state), row.at);
     }
-    (recorder, refused)
+    (recorder, moved, refused)
 }
 
 /// R1442: writes one match's telemetry; a failure is logged and dropped.

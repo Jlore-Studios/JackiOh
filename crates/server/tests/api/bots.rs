@@ -250,6 +250,54 @@ async fn pass(ms: i64) {
     }
 }
 
+/// #9854: the bot-fallback sweep keeps its one-query shape. Three waiting tickets past their
+/// fallback, a free bot at each rating and no two tickets pairable with each other, so every ticket
+/// reaches the fallback: one `results.recentOpponentsMany` serves all three and the per-ticket
+/// `results.recentOpponents` never runs. Today's 59 calls in 17 transactions are the sweep's listing
+/// (`tickets.listOpen` 1), the roster (`bots.list` 1, `presence.inSeries` 2, `battlegrounds.playing` 2,
+/// `presence.inDuos` 1, `botPeople.termsOf` 1), the one batched opponent read, then three bot-match
+/// starts (`matches.create`, `matches.modeOf`, `bots.getMany`, `botArena.matchesGet`,
+/// `economy.cardPicks.get`, `economy.cardProficiency.get`, `economy.cosmetics.get`,
+/// `lastBoards.sampleOthers`, `playerSettings.get`, `profiles.getMany`, `profiles.setInMatch`,
+/// `tickets.claimForBot` 3 each, `lastBoards.get` and `seats.fence` 6 each, `profiles.inMatch` and the
+/// kept `statsAnswers.get` once). A per-ticket opponent lookup adds three calls and fails the totals;
+/// a change that needs a genuinely new read here updates the numbers with a line saying why.
+const BOT_FALLBACK_SWEEP_CALLS: usize = 59;
+const BOT_FALLBACK_SWEEP_BEGINS: usize = 17;
+
+#[tokio::test(start_paused = true)]
+async fn pins_the_bot_fallback_sweep_to_one_opponent_read() {
+    let app = app_with_bots(true).await;
+    // Ratings sit further than the fair gap apart, so no two waiting tickets pair with each other
+    // and every ticket reaches the bot fallback.
+    for rating in [1000.0, 2000.0, 3000.0] {
+        new_bot(&app, BotSpec::rated(rating)).await;
+        let (person, _) = new_person(&app, rating).await;
+        ticket(&app, &person, rating, past_any_fallback(), "bo1").await;
+    }
+    fake_lock(&app).await.take_counts();
+    let report = try_pair(&app).await.expect("a sweep pairs every waiting ticket");
+    let (calls, begins) = fake_lock(&app).await.take_counts();
+    assert_eq!(report.made, 3, "every waiting ticket met its bot");
+    assert!(report.failed.is_empty(), "no start failed");
+    assert_eq!(
+        calls.values().sum::<usize>(),
+        BOT_FALLBACK_SWEEP_CALLS,
+        "store calls of a three-ticket bot-fallback sweep: {calls:?}"
+    );
+    assert_eq!(begins, BOT_FALLBACK_SWEEP_BEGINS, "transactions of a three-ticket bot-fallback sweep");
+    assert_eq!(
+        calls.get("results.recentOpponentsMany").copied().unwrap_or(0),
+        1,
+        "one batched opponent read serves the whole sweep: {calls:?}"
+    );
+    assert_eq!(
+        calls.get("results.recentOpponents").copied().unwrap_or(0),
+        0,
+        "no per-ticket opponent read: {calls:?}"
+    );
+}
+
 /// R639000: a seed whose bot, in p2, draws a rematch plan `wanted` holds.
 fn seed_where(wanted: impl Fn(&RematchPlan) -> bool) -> String {
     (0..10_000)

@@ -193,9 +193,9 @@
     "name": "Closed for Renovation",
     "tier": "prismatic",
     "category": "quest",
-    "text": "You have no shop next round and the round after. Then add 3 random Tier 6 Units to your hand.",
+    "text": "You have no shop next round. Then add 2 random Tier 6 Units to your hand.",
     "rounds": [6],
-    "rules": [{"on": "picked", "effects": [{"type": "closeShop", "rounds": 2}, {"type": "later", "rounds": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 6}}, "n": 3}]}]}]
+    "rules": [{"on": "picked", "effects": [{"type": "closeShop", "rounds": 1}, {"type": "later", "rounds": 2, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 6}}, "n": 2}]}]}]
   },
   {
     "id": "bg-aug-main-character",

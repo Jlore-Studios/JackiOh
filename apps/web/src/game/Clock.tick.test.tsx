@@ -1,6 +1,7 @@
 // The clock's repaint pace: once a second until a running turn clock reaches its last 35 seconds (the
-// final stretch of R439 plus a lead-in), and five times a second there, while the fuse or any prompt
-// or mulligan line shows. Presentation only: the text, urgency, fuse and alarms read the same.
+// final stretch of R439 plus a lead-in), and five times a second there, while the fuse, any prompt
+// or an unanswered mulligan line shows. An answered mulligan (R268) renders its shared countdown
+// once a second. Presentation only: the text, urgency, fuse and alarms read the same.
 // Commits are counted with a Profiler, never `monotonic` calls, so what is counted is the repaint.
 
 import { Profiler } from "react";
@@ -147,5 +148,28 @@ describe("tickMsFor", () => {
     expect(tickMsFor(readoutAt(edge + 1), 1_000)).toBe(CLOCK_FAST_TICK_MS);
     const prompt = readoutAt(edge + 1, { promptHolder: "p2", frame: frame({ promptDeadline: NOW + 100 * MS_PER_SECOND }) });
     expect(tickMsFor(prompt, null)).toBe(CLOCK_FAST_TICK_MS);
+  });
+
+  it("R268 answered mulligan ticks slow, unanswered stays fast", () => {
+    const far = NOW + 100 * MS_PER_SECOND;
+    const mulligan = readClock(props({ mulligan: true, frame: frame({ promptDeadline: far }) }), 0);
+    expect(mulligan.prompt?.kind).toBe("mulligan");
+    expect(tickMsFor(mulligan, null)).toBe(CLOCK_FAST_TICK_MS);
+    expect(tickMsFor(mulligan, null, false)).toBe(CLOCK_FAST_TICK_MS);
+    expect(tickMsFor(mulligan, null, true)).toBe(CLOCK_SLOW_TICK_MS);
+    // A real prompt, the fuse and the turn lead-in stay fast even when answered is somehow true.
+    const prompt = readoutAt(edge + 1, { promptHolder: "p2", frame: frame({ promptDeadline: far }) });
+    expect(tickMsFor(prompt, null, true)).toBe(CLOCK_FAST_TICK_MS);
+    expect(tickMsFor(mulligan, 1_000, true)).toBe(CLOCK_FAST_TICK_MS);
+    expect(tickMsFor(readoutAt(TURN_CLOCK_FINAL_MS, { mulligan: false }), null, true)).toBe(CLOCK_FAST_TICK_MS);
+  });
+
+  it("R268 answered mulligan renders once a second", () => {
+    const far = NOW + 100 * MS_PER_SECOND;
+    expect(commitsOver(props({ mulligan: true, frame: frame({ promptDeadline: far }) }), WINDOW_MS)).toBe(FAST_RENDERS);
+    cleanup();
+    expect(
+      commitsOver(props({ mulligan: true, mulliganAnswered: true, frame: frame({ promptDeadline: far }) }), WINDOW_MS),
+    ).toBe(SLOW_RENDERS);
   });
 });

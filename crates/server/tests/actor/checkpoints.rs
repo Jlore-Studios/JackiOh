@@ -8,9 +8,11 @@ use jackioh_engine::{Action, ActionBody, PerPlayer, PlayerId, Rng, fnv1a32_utf16
 use jackioh_server::actor::checkpoint::{CheckpointBody, RULES_FINGERPRINT, checkpoint_row, verify};
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::engine::{EngineState, Pinned, create_game_args, fold, fold_args, hash_state};
-use jackioh_server::actor::match_actor::{MatchActor, bot_moved_turns, bot_moved_turns_from};
+use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::actor::protocol::SERVER_NONCE_PREFIX;
-use jackioh_server::actor::telemetry::{LIVE_PILOTS, Recorder, replay, replay_from};
+use jackioh_server::actor::telemetry::{
+    LIVE_PILOTS, Recorder, replay, replay_from, replay_from_with_bots, replay_with_bots,
+};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{MATCH_CHECKPOINT_MIN_ACTIONS, MATCH_CHECKPOINT_VERSION};
 use jackioh_server::db::store::{MatchActionRow, MatchCheckpointRow, MatchRow};
@@ -866,14 +868,52 @@ async fn bot_turns_carried_on_from_a_checkpoint_equal_the_whole_logs() {
             PlayerId::P1 => action,
         })
         .collect();
-    let rows = rows_of(&row, 1, &actions);
+    let mut rows = rows_of(&row, 1, &actions);
     let at = 20;
+    // A refused row inserted in the tail: an attack by no unit, which `reduce` refuses. Inserting
+    // rather than replacing keeps every later row applying as generated, so exactly one row refuses.
+    rows.insert(
+        at + 2,
+        MatchActionRow {
+            match_id: row.id.clone(),
+            seq: 0,
+            action: from(json!({
+                "type": "attack", "attackerId": "no-such-card", "targetId": "hero-p2",
+                "playerId": "p1", "nonce": "cp-refused",
+            })),
+            at: row.created_at,
+        },
+    );
+    for (n, row) in rows.iter_mut().enumerate() {
+        row.seq = i64::try_from(n + 1).expect("a small seq");
+    }
 
-    let saved = bot_moved_turns(Pinned::default(), &row, &rows[..at], None);
-    let resumed = bot_moved_turns_from(Pinned::default(), folded(&row, &actions[..at]), &rows[at..], saved);
-    let whole = bot_moved_turns(Pinned::default(), &row, &rows, None);
-    assert_eq!(resumed, whole);
-    assert!(whole.p2.is_some());
+    let (saved_recorder, saved_moved, saved_refused) =
+        replay_with_bots(Pinned::default(), &row, &rows[..at], None);
+    let whole = replay_with_bots(Pinned::default(), &row, &rows, None);
+    let resumed = replay_from_with_bots(
+        Pinned::default(),
+        saved_recorder,
+        folded(&row, &actions[..at]),
+        &rows[at..],
+        saved_moved,
+    );
+    assert_eq!(saved_refused, 0, "the prefix is clean");
+    assert_eq!(whole.2, 1, "the tail's refused row");
+    assert_eq!(resumed.2, whole.2, "refused count");
+    assert_eq!(resumed.1, whole.1, "per-seat bot-move turns");
+    assert!(whole.1.p2.is_some(), "the bot moved");
+    assert_eq!(resumed.0.finish(&LIVE_PILOTS, None), whole.0.finish(&LIVE_PILOTS, None), "recorder");
+    assert!(!whole.0.finish(&LIVE_PILOTS, None).action_timings.is_empty());
+
+    // R677: after a seat swap the bot's moves land on the other home.
+    let mut swapped = folded(&row, &actions[..at]);
+    swapped.seat_swaps = Some(1);
+    let opening = replay(Pinned::default(), &row, &[], None).0;
+    let (_, moved, _) =
+        replay_from_with_bots(Pinned::default(), opening, swapped, &rows[at..], PerPlayer::new(None, None));
+    assert_eq!(moved.p1, whole.1.p2, "the bot's turn reads on the swapped home");
+    assert_eq!(moved.p2, whole.1.p1, "nothing reads on the bot's old home");
 }
 
 #[tokio::test(start_paused = true)]

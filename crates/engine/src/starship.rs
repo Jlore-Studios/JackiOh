@@ -21,8 +21,8 @@
 //! (D14).
 
 use crate::config::{
-    DORMANT_STARSHIP_DEF_ID, STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER, STARSHIP_LAUNCH_USES,
-    STARSHIP_NAMES,
+    DORMANT_STARSHIP_DEF_ID, PERCENT, SKIRMISH_PIECE_SHARE, STARSHIP_FULL_ROW_LANE, STARSHIP_LANE_ORDER,
+    STARSHIP_LAUNCH_USES, STARSHIP_NAMES,
 };
 use crate::script::{ActivationCost, ActivationDecl, ActivationUses, EngineSink, TriggerDef, hook};
 use crate::state::{
@@ -309,6 +309,11 @@ fn record_of(state: &GameState, copy: &CardInstance) -> StarshipPieceRecord {
     }
 }
 
+/// R9264002: rounded up.
+fn piece_share(stat: i32) -> i32 {
+    (stat * SKIRMISH_PIECE_SHARE + PERCENT - 1).div_euclid(PERCENT)
+}
+
 /// R9253000: in a skirmish a piece waits off the board, until its side has launched.
 fn set_piece_aside(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
     let player = snapshot.controller;
@@ -321,15 +326,12 @@ fn set_piece_aside(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
         attack: snapshot.buffs.attack.max(0),
         health: snapshot.buffs.health.max(0),
     };
-    if let Some(times) = kept
-        && gained != AttackHealth::default()
-    {
-        let face = crate::layers::face_of(sink.state, &copy);
-        copy.stats_override = Some(AttackHealth {
-            attack: face.attack + times * gained.attack,
-            health: face.health + times * gained.health,
-        });
-    }
+    let face = crate::layers::face_of(sink.state, &copy);
+    let times = kept.unwrap_or(0);
+    copy.stats_override = Some(AttackHealth {
+        attack: piece_share(face.attack) + times * gained.attack,
+        health: piece_share(face.health) + times * gained.health,
+    });
     let record = record_of(sink.state, &copy);
     if let Some(skirmish) = sink.state.skirmish.as_mut()
         && !skirmish.starships[player].launched
@@ -338,14 +340,19 @@ fn set_piece_aside(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
     }
 }
 
-/// R9253000: `player`'s waiting pieces as one Starship, launched free.
+/// R9253000: `player`'s waiting pieces as one Starship, launched free. One a card asked for is a copy, and the pieces
+/// go on waiting (R9264003).
 pub(crate) fn launch_waiting(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(skirmish) = sink.state.skirmish.as_mut() else {
         return;
     };
     let waiting = &mut skirmish.starships[player];
-    waiting.launched = true;
-    let pieces = std::mem::take(&mut waiting.pieces);
+    let pieces = if std::mem::take(&mut waiting.asked) {
+        waiting.pieces.clone()
+    } else {
+        waiting.launched = true;
+        std::mem::take(&mut waiting.pieces)
+    };
     let Some(ship) = summon_dormant_starship(sink, player) else {
         return;
     };

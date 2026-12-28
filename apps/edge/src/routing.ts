@@ -1,6 +1,7 @@
 // What the Worker decides without the Workers runtime, so vitest can hold it: which paths are the
 // server's, what the server is told about the caller, and which settings reach the container.
 
+import type { ActivityCause } from "./activity.ts";
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 /** The paths the Worker hands to the server; wrangler.jsonc's `assets.run_worker_first` names them, with `KEPT_ROUTES`. */
@@ -212,8 +213,11 @@ const MS_PER_SECOND = 1000;
 export interface StatsEdge {
   /** `DEPLOYED_COMMIT`, which keys every copy. */
   commit: string | undefined;
-  /** The server's answer if awake, else undefined. */
-  loadIfAwake: () => Promise<Response | undefined>;
+  /**
+   * #9892: the server's answer if awake, else undefined. The stale branch passes the Worker's own
+   * refresh cause, so the refresh never counts as a person's visit.
+   */
+  loadIfAwake: (cause: ActivityCause) => Promise<Response | undefined>;
 }
 
 /** A sleeping server and commit-less keys. */
@@ -346,7 +350,8 @@ export async function edgeCachedRead(
     if (!isFresh(kept, url.pathname, Date.now())) {
       keepIn(
         waitUntil,
-        stats.loadIfAwake().then(async (answer) => {
+        // #9892: the Worker's own refresh cause, never a person's visit.
+        stats.loadIfAwake("refresh").then(async (answer) => {
           if (answer === undefined) return;
           if (keepable(answer)) await cache.put(key, statsCopy(answer, Date.now()));
           // #6076: an answer it does not keep is ended, never dropped unread.

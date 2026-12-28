@@ -8,6 +8,7 @@ import { RUSH_DURATION_MS, RUSH_STRIKES } from "@jackioh/server-config";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { minuteSecondText } from "../game/countWords.ts";
+import { DeadlineAlarm } from "../game/DeadlineAlarm.tsx";
 import { useScreenAwake } from "../game/screenAwake.ts";
 import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
@@ -16,7 +17,7 @@ import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind,
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { useWhenPlayable } from "./boardChunk.ts";
-import { RUSH_KINDS } from "./config.ts";
+import { RUSH_KINDS, RUSH_URGENT_MS } from "./config.ts";
 import { LeaveQuestion } from "./LeaveQuestion.tsx";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { RushPlay } from "./RushPlay.tsx";
@@ -222,6 +223,8 @@ function Run({
   return (
     <>
       {screen}
+      {/* Above the board, which each puzzle dealt remounts, so one run warns once. */}
+      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} from={RUSH_URGENT_MS} /> : null}
       <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this Rush?")} body={t("The clock keeps running. What you solved so far still counts.")} />
     </>
   );

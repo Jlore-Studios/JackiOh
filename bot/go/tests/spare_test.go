@@ -46,19 +46,19 @@ func spareNight(maxParallel, machineParallel int, machine ...string) *hctx.Conte
 		Cfg: testsupport.WithLanes(cfg, maxParallel, machineParallel)})
 }
 
-// GitHub's runners have room for 8 of the bots' runs, so the 15 lanes the Claude accounts have
+// GitHub's runners have room for 8 of the bots' runs, so the 19 lanes the Claude accounts have
 // at night count 8, in the pool's order; with room for all, each counts its lanes in force
 // (`lanes_by_cap`), and a strong seat (Opus) takes hard work.
 func TestSpare_TheRunnersRoomCapsTheSpareLanes(t *testing.T) {
 	assertEqual(t, spareOf(spareNight(8, 6), pyjson.New()),
-		[]string{"claude-3 2 +hard", "claude-7 2 +hard", "claude-8 2 +hard", "claude-1 2 +hard"})
+		[]string{"claude-3 2 +hard", "claude-7 3 +hard", "claude-8 3 +hard"})
 	ctx := spareNight(20, 6)
 	assertEqual(t, spareOf(ctx, pyjson.New()),
-		[]string{"claude-3 2 +hard", "claude-7 2 +hard", "claude-8 2 +hard", "claude-1 2 +hard",
-			"claude-4 2 +hard", "claude-6 2 +hard", "claude-5 1 +hard", "claude-2 2 +hard"})
+		[]string{"claude-3 2 +hard", "claude-7 3 +hard", "claude-8 3 +hard", "claude-1 2 +hard",
+			"claude-4 3 +hard", "claude-6 3 +hard", "claude-5 1 +hard", "claude-2 2 +hard"})
 	assertEqual(t, spareOf(ctx, pyjson.New("37", "claude-8")),
-		[]string{"claude-3 2 +hard", "claude-7 2 +hard", "claude-8 1 +hard", "claude-1 2 +hard",
-			"claude-4 2 +hard", "claude-6 2 +hard", "claude-5 1 +hard", "claude-2 2 +hard"})
+		[]string{"claude-3 2 +hard", "claude-7 3 +hard", "claude-8 2 +hard", "claude-1 2 +hard",
+			"claude-4 3 +hard", "claude-6 3 +hard", "claude-5 1 +hard", "claude-2 2 +hard"})
 }
 
 // The 5% line: an account under its 40% cap (claude-5's) but inside its `start_headroom` of it
@@ -175,25 +175,25 @@ func TestSpare_TheStatusIssueOpensWithTheExcessCompute(t *testing.T) {
 	assertTrue(t, strIndex(t, body, "# 🤖 "+dashboard.Title) < excess, "under the title")
 	assertTrue(t, excess < strIndex(t, body, "## ⚡ Working now"), "above what the lanes are doing")
 	section := body[excess:strIndex(t, body, "## ⚡ Working now")]
-	// 8 on GitHub's runners less claude-8's two runs and Squishy's one: 5, claude-3's two, claude-7's
-	// two and claude-1's one; Muse's three on the night box and the Muse box and the two it fills
+	// 8 on GitHub's runners less claude-8's two runs and Squishy's one: 5, claude-3's two and claude-7's
+	// three; Muse's three on the night box and the Muse box and the two it fills
 	// for gpt and agy, which are off. The verdict says why they stand idle and whether a survey may
 	// fill them (#5841); how many issues of each difficulty to queue is the top line's.
-	assertIn(t, "> ❌ **10 lanes idle for want of work** on `claude-3`, `claude-7`, `claude-1`, `muse`: "+
+	assertIn(t, "> ❌ **10 lanes idle for want of work** on `claude-3`, `claude-7`, `muse`: "+
 		"nothing queued can start on them (📭 nothing is queued). 🔍 **A survey may use them** at the "+
-		"next run, on `claude-3`, `claude-7`, `claude-1`, `muse`: its suggestions are new work to fill "+
-		"them.\n>\n> ⏸️ **Free but may not start**: 🚫 7 lanes (the table says why).\n", section)
+		"next run, on `claude-3`, `claude-7`, `muse`: its suggestions are new work to fill "+
+		"them.\n>\n> ⏸️ **Free but may not start**: 🚫 12 lanes (the table says why).\n", section)
 	// Every subscription with a lane free, spare or not, and exactly why it is not working (#3675,
 	// #5731): the accounts past GitHub's room have none. The ones switched off share one line.
 	assertIn(t, "| Subscription | Free lanes | Why it is not working | What is queued, as it falls for it |\n"+
 		"|---|---|---|---|\n"+
 		"| `claude-3` | 2 | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or 🟡 medium; 🔍 a "+
 		"survey may run here, of 4 suggestions | 📭 nothing queued |\n"+
-		"| `claude-7` | 2 | 📭 **No issue it can pick up**: queue 2 more, 🔴 hard or 🟡 medium; 🔍 a "+
+		"| `claude-7` | 3 | 📭 **No issue it can pick up**: queue 3 more, 🔴 hard or 🟡 medium; 🔍 a "+
 		"survey may run here, of 4 suggestions | 📭 nothing queued |\n"+
-		"| `claude-1` | 2 | 📭 **No issue it can pick up**: queue 1 more, 🔴 hard or 🟡 medium; 🚫 no "+
-		"runner room for its other 1; 🔍 a survey may run here, of 4 suggestions | 📭 nothing queued |\n"+
-		"| `claude-4` | 2 | 🚫 **no runner room**: GitHub's runners have no room for it | — |\n", section)
+		"| `claude-8` | 1 | 🚫 **no runner room**: GitHub's runners have no room for it | — |\n"+
+		"| `claude-1` | 2 | 🚫 **no runner room**: GitHub's runners have no room for it | — |\n"+
+		"| `claude-4` | 3 | 🚫 **no runner room**: GitHub's runners have no room for it | — |\n", section)
 	assertIn(t, "| `muse` | 5 | 📭 **No issue it can pick up**: queue 5 more, 🟡 medium; 🔍 a survey may "+
 		"run here, of 4 suggestions | 📭 nothing queued |\n", section)
 	// The tests' own subscription is a machine one this test leaves off.
@@ -233,14 +233,14 @@ func TestSpare_AFreeLaneThatIsNotSpareSaysWhyItMayNotStart(t *testing.T) {
 		waiting.Explain(ctx, state, pyjson.New(), nil, ""), nil, nil), "\n")
 	assertIn(t, "| `claude-5` | 1 | 🪫 **near a cap**: 5-hour 36% of its 40% cap", section)
 	// Backing off says what its last run failed on, how many times, and when it tries again.
-	assertIn(t, "| `claude-7` | 2 | ⛔ **backing off**: its last run could not work, 2 times in a row "+
+	assertIn(t, "| `claude-7` | 3 | ⛔ **backing off**: its last run could not work, 2 times in a row "+
 		"(401); tries again 23:50 | — |", section)
 	assertIn(t, "⚫ **off**: `muse`, `agy`, `gpt`, `lite` (switched off).", section)
-	assertIn(t, "| `claude-8` | 2 | 📭 **No issue it can pick up**: queue 1 more, 🔴 hard "+
-		"or 🟡 medium; 🚫 no runner room for its other 1; 🔍 a survey may run here, of 4 suggestions "+
+	assertIn(t, "| `claude-8` | 3 | 📭 **No issue it can pick up**: queue 1 more, 🔴 hard "+
+		"or 🟡 medium; 🚫 no runner room for its other 2; 🔍 a survey may run here, of 4 suggestions "+
 		"| 📭 nothing queued |", section)
-	assertIn(t, "| `claude-4` | 2 | 🚫 **no runner room**: GitHub's runners have no room for it | — |", section)
-	assertIn(t, "> ⏸️ **Free but may not start**: ⛔ 2 lanes · 🚫 8 lanes · 🪫 1 lane (the table says why).", section)
+	assertIn(t, "| `claude-4` | 3 | 🚫 **no runner room**: GitHub's runners have no room for it | — |", section)
+	assertIn(t, "> ⏸️ **Free but may not start**: ⛔ 3 lanes · 🚫 10 lanes · 🪫 1 lane (the table says why).", section)
 }
 
 // #3675: a spare lane's subscription counts how the queued items fall for it, each in the first

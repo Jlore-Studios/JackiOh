@@ -62,6 +62,7 @@
   font-weight: var(--weight-heavy);
   line-height: 1;
   pointer-events: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The shackle. */

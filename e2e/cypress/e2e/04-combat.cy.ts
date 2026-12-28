@@ -164,5 +164,6 @@ describe("BUILD M8 04 — Taunt, Defense Position, First Strike and Divine Shiel
         });
       });
     });
+    cy.replayCheck("04-combat");
   });
 });

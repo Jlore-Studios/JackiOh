@@ -41,5 +41,6 @@ describe("43 — the board rings the permanents a hand card's preview counts", (
         cy.get(COUNTED).should("not.exist");
       });
     });
+    cy.replayCheck("43-preview-counted");
   });
 });

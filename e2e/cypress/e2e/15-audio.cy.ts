@@ -152,6 +152,7 @@ describe("polish 2 — audio on the hotseat board", () => {
         `one voice request for ${played.defId}'s play line (log: ${JSON.stringify(audio.log())})`,
       ).to.have.length(1);
     });
+    cy.replayCheck("15-audio");
   });
 
   it("B39 a mute survives a reload, and a unit played while muted logs nothing", () => {

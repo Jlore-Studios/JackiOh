@@ -14,6 +14,10 @@ everywhere in here:
   (`cy.clock()`/`cy.tick()` for its timers, `realTimePasses(ms)` for `performance.now` and the animation timeline);
 - each spec asserts what BUILD's "Key assertions" column says for its row, quoted verbatim in the
   spec's header comment.
+- a spec that seeds a hotseat game, by `cy.seedGame` or a support helper that calls it, ends one of its
+  games with `cy.replayCheck("<file stem>")`, so the native engine folds the log the browser's WASM game
+  recorded and both reach one hash; `crates/scans` holds it (#9846). In a loop, the label adds what tells
+  the runs apart, since each call writes `artifacts/<label>.json`.
 
 `e2e/` is a member of the root pnpm workspace, so the root `pnpm install` installs it as CI does, and
 it also carries its own `pnpm-workspace.yaml` and lockfile, so `cd e2e && pnpm install` works alone.
@@ -38,7 +42,7 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 68
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
 
 # 3. the suite
@@ -145,9 +149,10 @@ That is how a pull request says whether the component job needs another shard; t
 `.github/workflows/super.yml` and `ci.yml`, a person's to change. After `--write`, bring the two tables' comments
 up to date with the runs it read.
 
-A component spec whose page never returns (a blocked main thread, an endless loop) outlives every Cypress timeout, since
-those run in the page. `support/stallWatch.ts` (#9791) watches from Node: past `STALL_FLOOR_MS` (5 minutes), or
-`STALL_WEIGHT_FACTOR` (2) times its weight in `COMPONENT_WEIGHTS` when that is longer, it prints
+A spec whose page never returns (a blocked main thread, an endless loop) outlives every Cypress timeout, since
+those run in the page. `support/stallWatch.ts` (#9791, #9845) watches from Node in both runs: past `STALL_FLOOR_MS` (5 minutes), or
+`STALL_WEIGHT_FACTOR` (2) times its weight when that is longer — in `WEIGHTS` for an e2e spec, in `COMPONENT_WEIGHTS`
+for a component one — it prints
 `[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait) and kills
 the page. Cypress then fails that spec as a crashed renderer, plays the next one and exits non-zero. Nothing is retried.
 
@@ -402,8 +407,12 @@ R5390000: the spec's loop phase keeps its injected busy loop on after its window
 director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
 
+The `input` phase ends on `cy.replayCheck`, which folds its game with `target/release/jackioh`, so the
+command builds that binary before the client, into the repository root's `target/` even where
+`CARGO_TARGET_DIR` names another directory: the specs read it nowhere else.
+
 ```
-pnpm --dir e2e probe:frames                 # build the e2e client, serve it on :4173, run spec 50
+pnpm --dir e2e probe:frames                 # build jackioh and the e2e client, serve it on :4173, run spec 50
 PORT=<port> pnpm --dir e2e probe:frames      # the same on another port (default :4173), so two probes can run side by side
 pnpm --dir e2e probe:frames -- --json       # the same report as one JSON object per phase
 ```

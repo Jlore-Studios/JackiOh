@@ -130,45 +130,6 @@ pub fn opening_state(pinned: Pinned, match_row: &MatchRow, dealt: Option<Vec<Pla
     .state
 }
 
-/// R1452, R639000: each bot's last move's turn, so an actor rebuilt mid-turn draws no second think time.
-/// Folded under the pinned catalog (R388, R767000).
-pub fn bot_moved_turns(
-    pinned: Pinned,
-    match_row: &MatchRow,
-    log: &[MatchActionRow],
-    dealt: Option<Vec<PlayerId>>,
-) -> PerPlayer<Option<i32>> {
-    let state = opening_state(pinned, match_row, dealt);
-    bot_moved_turns_from(pinned, state, log, PerPlayer::new(None, None))
-}
-
-pub fn bot_moved_turns_from(
-    pinned: Pinned,
-    mut state: EngineState,
-    log: &[MatchActionRow],
-    mut moved: PerPlayer<Option<i32>>,
-) -> PerPlayer<Option<i32>> {
-    let bot_nonce = format!("{SERVER_NONCE_PREFIX}bot-");
-    for row in log {
-        let result = engine::reduce(pinned, &state, &row.action);
-        if result.error.is_some() {
-            continue;
-        }
-        if row.action.nonce.starts_with(&bot_nonce) {
-            // R677: the account that began in the other seat plays this one after a swap.
-            let player = row.action.player_id;
-            let home = if engine::snapshot(&state).seats_swapped {
-                player.opponent()
-            } else {
-                player
-            };
-            moved[home] = Some(state.turn);
-        }
-        state = result.state;
-    }
-    moved
-}
-
 enum Task {
     Arm,
     Hello {
