@@ -32,10 +32,12 @@ pub(crate) fn doctrine_text(radiant: bool) -> &'static str {
 }
 
 /// The text, the Discover asking `prompt` and answering at `PICKED` (R1852006, R1859006); `every`
-/// offers all four War Doctrines (R5382011), else three. With no Dormant Starship, nothing.
+/// offers all four War Doctrines (R5382011), else three, `radiant` drawn Radiant (R9722000). With no
+/// Dormant Starship, nothing.
 pub(crate) fn launch_then_discover(
     ctx: &EffectContext<'_>,
     prompt: String,
+    radiant: bool,
     read: Read,
     every: bool,
 ) -> Vec<Effect> {
@@ -51,13 +53,13 @@ pub(crate) fn launch_then_discover(
                 let ship = ship.to_string();
                 let prompt = prompt.clone();
                 jackioh_engine::lazy_part("launchThenDiscover", move |_ctx, _memo| EffectPart {
-                    effects: launch_and_discover(&ship, &prompt, every),
+                    effects: launch_and_discover(&ship, &prompt, radiant, every),
                     memo: None,
                 })
             }),
         })],
         Read::EachBuild => match dormant_starship_of(&*ctx.state, ctx.controller) {
-            Some(ship) => launch_and_discover(&ship.id, &prompt, every),
+            Some(ship) => launch_and_discover(&ship.id, &prompt, radiant, every),
             None => vec![],
         },
     }
@@ -65,11 +67,12 @@ pub(crate) fn launch_then_discover(
 
 /// `awaken` the Starship `ship`, launching it for nothing (R1839002, R1852003, R1852006), then the
 /// Discover of the War Doctrine pool (R1857002, R3869001): all four with `every` (R5382011), else three.
-fn launch_and_discover(ship: &str, prompt: &str, every: bool) -> Vec<Effect> {
+fn launch_and_discover(ship: &str, prompt: &str, radiant: bool, every: bool) -> Vec<Effect> {
     let mut discover = json!({
         "step": PICKED,
         "query": crate::query::war_doctrines(),
         "prompt": prompt,
+        "radiant": radiant,
     });
     if every {
         discover["count"] = json!(WAR_DOCTRINES);
