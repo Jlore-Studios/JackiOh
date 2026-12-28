@@ -37687,9 +37687,11 @@
     "9792": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T03:24:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T04:03:38Z",
         "family": "muse",
@@ -37699,6 +37701,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the bot-fallback sweep reads every waiting ticket's recent opponents in one query\"} -->\n- Changed `pair_with_bots` in [queue.rs](/home/runner/work/_temp/work/item-9780/crates/server/src/api/queue.rs) so each sweep pre-checks every due ticket with `choose_bot(&[])`, then runs a single `results_recent_opponents_many` in one transaction and zips the recents back onto the surviving candidat\u2026\n- Round-trip count per sweep with three due tickets, measured on the fake's call log: before, three `results.recentOpponents` reads in three transactions; after, zero singular reads and exactly one `results.recentOpponentsMany`.\n- How it was tested:\n- - New `bot_fallback_batches_recent_opponents_into_one_read` in [queue.rs tests](/home/runner/work/_temp/work/item-9780/crates/server/tests/api/queue.rs) seeds three due tickets (ratings 1000/2000/3000, past fallback) with three matching bots, runs one sweep, and asserts `made == 3`, every ticket se\u2026\n- - `cargo test -p jackioh-server --test server api::bots::` \u2014 64 passed, 0 failed.\n- - `cargo test -p jackioh-server --test server api::queue::` \u2014 113 passed, 0 failed.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` (4497 rulings) all clean. No spec or ruling change.\n- Decisions the issue left open:\n- - The plan expected the existing `r9573000_no_recent_opponents_are_read_when_no_bot_is_free` test to stay green untouched, but it counted the singular call this change intentionally removes, so it failed on the second phase. I updated it in [bots.rs tests](/home/runner/work/_temp/work/item-9780/cra\u2026\n- - Ratings 1000/2000/3000 sit beyond `MAX_FAIR_GAP` (400) so no two waiting tickets pair with each other and all three reach the fallback; a same-rating setup would have paired two tickets as people and measured only one bot read.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9780 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9780/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9780,
       "kind": "review",
       "live": "reviewing",
