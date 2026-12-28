@@ -126,8 +126,8 @@ mod tests {
     const FUSER: &str = "classicplus-030";
     /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside (Meditative's, §8.8).
     /// Training Grounds' snapshots #44 and #51 are listed, though a Discover never offers them beside
-    /// their Core card (R2204001). Vainglorious' three join since it shipped (R8144000).
-    const FELINOR_UNITS: [&str; 39] = [
+    /// their Core card (R2204001). Vainglorious' three join since it shipped (R8144000), Vainglorious+'s two since it did (R9663000).
+    const FELINOR_UNITS: [&str; 41] = [
         "core-012",
         "core-043",
         "core-086",
@@ -167,6 +167,8 @@ mod tests {
         "vainglorious-033",
         "vainglorious-052",
         "vainglorious-083",
+        "vaingloriousplus-009",
+        "vaingloriousplus-018",
     ];
     /// The six of `FELINOR_UNITS` that cost (4), which the faces' cost limits leave out.
     const COSTING_4: [&str; 6] = [

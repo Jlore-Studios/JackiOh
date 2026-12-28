@@ -465,7 +465,8 @@ pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
             ctx.events.push(crate::wire::GameEvent::UnitMoved {
                 instance_id: card.id.clone(),
                 player: from.player,
-                row: from.row,
+                // R9663012: the row it stands in now, for a Unit that stood in its backrow.
+                row: to.row,
                 from_lane: from.lane,
                 to_lane: to.lane,
             });

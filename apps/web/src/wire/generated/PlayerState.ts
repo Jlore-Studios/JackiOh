@@ -279,4 +279,8 @@ subdued?: number,
 /**
  * R9652003: Starships launched, in a game that counts them.
  */
-launches?: number, };
+launches?: number, 
+/**
+ * R9663050: `heroic::hits_dealt`.
+ */
+hitsDealt?: number, };

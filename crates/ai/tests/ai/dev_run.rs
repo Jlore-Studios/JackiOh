@@ -364,9 +364,11 @@ mod the_ais_development_run_9_11 {
 mod r9133000_an_even_run {
     use std::collections::BTreeMap;
 
-    use jackioh_ai::{DEV_NEW_CARD_WEIGHT, EvenDeal, dev_run_config, even_dev_game_config};
+    use jackioh_ai::{
+        AI_DECK_GATED_SETS, DEV_NEW_CARD_WEIGHT, EvenDeal, dev_run_config, even_dev_game_config,
+    };
     use jackioh_engine::testkit::{
-        CardDef, CardType, CatalogQueryArgs, newest_shipped_set, query, query_cost, validate_deck,
+        CardDef, CardType, CatalogQueryArgs, SHIPPED_SETS, query, query_cost, validate_deck,
     };
 
     use super::*;
@@ -401,7 +403,13 @@ mod r9133000_an_even_run {
     #[test]
     fn r9133000_deals_every_kind_of_card_about_as_often_and_a_new_one_twice_as_often() {
         register_cards();
-        let new = |def: &CardDef| def.set == newest_shipped_set();
+        // R1390: a gated set is dealt to no deck.
+        let gated = |def: &CardDef| AI_DECK_GATED_SETS.contains(&def.set);
+        let newest = SHIPPED_SETS
+            .into_iter()
+            .rfind(|set| !AI_DECK_GATED_SETS.contains(set))
+            .expect("a set is dealt");
+        let new = |def: &CardDef| def.set == newest;
         let even = EvenDeal {
             new_cards: query(&CatalogQueryArgs::default())
                 .into_iter()
@@ -410,7 +418,7 @@ mod r9133000_an_even_run {
                 .collect(),
         };
         let counts = dealt(&even);
-        let old = mean(&counts, |def| !new(def));
+        let old = mean(&counts, |def| !new(def) && !gated(def));
         let near = |name: &str, got: f64, want: f64| {
             assert!(
                 (got / want - 1.0).abs() < TOLERANCE,
@@ -419,22 +427,33 @@ mod r9133000_an_even_run {
         };
         near("a new card", mean(&counts, new), old * DEV_NEW_CARD_WEIGHT);
         let unit = |def: &CardDef| def.type_ == CardType::Unit;
-        near("a Unit", mean(&counts, |def| !new(def) && unit(def)), old);
-        near("any other", mean(&counts, |def| !new(def) && !unit(def)), old);
+        near(
+            "a Unit",
+            mean(&counts, |def| !new(def) && !gated(def) && unit(def)),
+            old,
+        );
+        near(
+            "any other",
+            mean(&counts, |def| !new(def) && !gated(def) && !unit(def)),
+            old,
+        );
         for cost in 0..=4 {
             near(
                 &format!("a ({cost})"),
-                mean(&counts, |def| !new(def) && query_cost(def) == cost),
+                mean(&counts, |def| !new(def) && !gated(def) && query_cost(def) == cost),
                 old,
             );
         }
         near(
             "a (6) or more",
-            mean(&counts, |def| !new(def) && query_cost(def) >= 6),
+            mean(&counts, |def| !new(def) && !gated(def) && query_cost(def) >= 6),
             old,
         );
         // No card is left far behind, the few games of a test allowed for.
-        for def in query(&CatalogQueryArgs::default()) {
+        for def in query(&CatalogQueryArgs::default())
+            .into_iter()
+            .filter(|def| !gated(def))
+        {
             let count = f64::from(counts.get(&def.id).copied().unwrap_or(0));
             assert!(
                 count > old / 4.0,

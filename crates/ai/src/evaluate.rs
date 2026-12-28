@@ -22,6 +22,7 @@ use jackioh_engine::config::{
     DURABILITY_SPENT_OUT, FATIGUE_DAMAGE, FIRST_GRADE, HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT,
     JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
 };
+use jackioh_engine::damage_rules::friendly_damage_taker;
 use jackioh_engine::discard_cast::casts_on_discard;
 use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
 use jackioh_engine::effects::turn_buff::{timed_buffs_of, turn_buff_of};
@@ -4690,6 +4691,7 @@ fn splashed(state: &GameState, stand: &TauntStand, pool: i32) -> Side {
         exiles: false,
         converts: None,
         pool,
+        covered: friendly_damage_taker(state, &stand.unit).is_some(),
         riders: Riders::default(),
     }
 }

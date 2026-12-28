@@ -126,6 +126,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub pareto_optimal: Option<bool>,
+    /// R9663091, §10.8: the perfect target (VG+ #2) of the viewer's own hand card now, an instance id or
+    /// `hero-<player>`; the client lights it while the card is played.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub perfect_target: Option<String>,
     /// R979000, §10.8: why the viewer's own hand card (R1571000: or a graveyard card a permission admits)
     /// cannot be played now, like `UnitView.attack_reason` (R849000). Only while they may act and
     /// `legal_actions` lists no play of it; never empty, so other views are unchanged.
@@ -142,6 +147,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub tradable: Option<bool>,
+    /// R9663030, §10.8: the viewer's own hand Unit may attack from the hand now, `legal_actions` listing the
+    /// attacks; never `false`. The client draws an aura around it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub attacks_from_hand: Option<bool>,
     /// R7760020, §10.8: why the viewer's own hand card with Disenchant cannot be Disenchanted now, like
     /// `trade_reason`; only while they may act and `legal_actions` lists no `disenchant` of it. Never empty.
     #[serde(default, skip_serializing_if = "Option::is_none")]

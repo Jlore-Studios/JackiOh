@@ -59,6 +59,14 @@ const ENGINE_MODES: readonly { id: string; faces: readonly Face[]; options: read
     faces: ["base", "radiant"],
     options: ["recruit", "draw", "ping", "burn", "rush", "felinor", "discover", "stitching", "armor", "insect", "brainstorm", "pluck", "tricks", "endTimes"],
   },
+  // crates/engine/src/subsystems/field_craft.rs: field_names, then two Discovers of CraftFieldOption, the last four the Radiant face's (R9663071, R9663072).
+  { id: "vaingloriousplus-014", faces: ["base", "radiant"], options: ["The River", "Base Walls", "The Fountain"] },
+  {
+    id: "vaingloriousplus-014",
+    faces: ["base", "radiant"],
+    options: ["Bursting Geyser", "Lava Stream", "Nesting Grounds", "Radiant Crystals", "Runic Inscriptions", "Shining Moonlight", "Snapping Plants"],
+  },
+  { id: "vaingloriousplus-014", faces: ["radiant"], options: ["Edge of the World", "Unending Stampede", "Treasure Trove", "Mysterious Portal"] },
   // crates/cards/src/scripts/meditative/c054_money_machine.rs: the Cry's declared print (R3551001).
   { id: "meditative-054", faces: ["base", "radiant"], options: ["coin", "warhero"] },
   // crates/cards/src/scripts/core/c065_masochism_mask.rs: base_options, radiant_options ("lose" and its `loss`).

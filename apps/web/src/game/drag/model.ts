@@ -146,6 +146,11 @@ function planPlay(
   );
   const trade = tradeDropFor(view, legal, source.instanceId);
   const disenchant = disenchantDropFor(view, legal, source.instanceId);
+  // R9663030: a returned Unit that can't be played is lifted to attack, as a Unit on the field is.
+  if (candidates.length === 0 && !isBuilding(interaction)) {
+    const attack = attackPlan(view, legal, source, testid.handCard(source.instanceId));
+    if (attack !== null) return { ...attack, ...(trade === undefined ? {} : { trade }), ...(disenchant === undefined ? {} : { disenchant }) };
+  }
   if (candidates.length === 0 && trade === undefined && disenchant === undefined) return null;
   // R5705000, R7760023: the card's Trade and Disenchant ride along on its plan, each only when it has one.
   const extras = { ...(trade === undefined ? {} : { trade }), ...(disenchant === undefined ? {} : { disenchant }) };
@@ -205,13 +210,24 @@ function planAttack(
   if (source.side !== "you") return null;
   // While a play or an activation is in flight a press on your own unit is a tribute or target click.
   if (isBuilding(interaction)) return null;
+  // R384: a unit with nothing to attack with lifts its Activate ability instead, when it has one.
+  if (!legal.some((body) => body.type === "attack" && body.attackerId === source.instanceId)) return planCardActivation(view, legal, source);
+  return attackPlan(view, legal, source, testid.card(source.instanceId));
+}
+
+/** The attack drag of `source`, a Unit on the field or one in the hand (R9663030), or null with none to aim. */
+function attackPlan(
+  view: PlayerView,
+  legal: readonly ActionBody[],
+  source: Extract<ClickTarget, { on: "unit" } | { on: "hand" }>,
+  sourceTestid: string,
+): DragPlan | null {
   const candidates = legal.filter(
     (body): body is Extract<ActionBody, { type: "attack" }> =>
       // Stryker disable next-line ConditionalExpression: TypeScript's narrowing; only an attack names an attackerId, so any other body fails the second test all the same
       body.type === "attack" && body.attackerId === source.instanceId,
   );
-  // R384: a unit with nothing to attack with lifts its Activate ability instead, when it has one.
-  if (candidates.length === 0) return planCardActivation(view, legal, source);
+  if (candidates.length === 0) return null;
   // R1200: while a Mayor acts the attack names no target, so there is nothing to drag it to.
   // Stryker disable next-line OptionalChaining: past `candidates.length === 1` the first candidate is there
   if (candidates.length === 1 && candidates[0]?.targetId === RANDOM_ATTACK_TARGET) return null;
@@ -220,7 +236,7 @@ function planAttack(
   return {
     kind: "attack",
     source,
-    sourceTestid: testid.card(source.instanceId),
+    sourceTestid,
     lifted,
     dropTestids: dropSetFor(view, legal, lifted),
     freeDrop: false,

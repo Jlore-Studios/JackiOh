@@ -1772,6 +1772,8 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             costs.push(run.cost_paid);
             side.turn_log.costs_paid = Some(costs);
         }
+        // R9663070: and for the game's different Costs.
+        crate::play_counts::record_played_cost(sink.state, run.player, run.cost_paid);
         sink.state.counters.played += 1;
         // R429: its own play count.
         crate::times_played::count_play(sink.state, &card);

@@ -187,6 +187,8 @@ function Hand(props: HandProps): ReactElement {
           style={{ "--i": index } as CSSProperties}
           data-lifted={lifted ? "true" : undefined}
           data-landing={yours && landing === card.instanceId ? "true" : undefined}
+          // R9663030: a returned Unit that can attack from here wears a gold aura.
+          data-attacks-from-hand={yours && card.attacksFromHand === true ? "true" : undefined}
           // R3893000: a click that reaches here through a React portal (the inspect sheet a touch hold
           // opened, its Close among it) is no tap on the card.
           onClickCapture={

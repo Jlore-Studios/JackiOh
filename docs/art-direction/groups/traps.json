@@ -38,6 +38,7 @@
     "vainglorious-114": {"name": "Scout Trap", "status": "todo", "brief": "A small three-legged lantern buried to its eye in river grass quietly watches a boot come down; the eye turns red. Low camera, night brush."},
     "vainglorious-115": {"name": "Scout Mine", "status": "todo", "brief": "A round brass mine wearing a tuft of turf like a hat sits exactly in the middle of the shop path, one lens glinting, a crate about to be set on it."},
     "vainglorious-116": {"name": "Contraption", "status": "todo", "brief": "A brass contraption of springs, jaws, funnels and a teacup sits armed on a workbench; its engineer consults the plans upside down. Workshop clutter."},
-    "vainglorious-195": {"name": "Black Hands", "status": "todo", "brief": "Two enormous black-gloved hands reach out of an unlit alley and gently push two arriving soldiers face to face. River fog, held breath."}
+    "vainglorious-195": {"name": "Black Hands", "status": "todo", "brief": "Two enormous black-gloved hands reach out of an unlit alley and gently push two arriving soldiers face to face. River fog, held breath."},
+    "vaingloriousplus-020": {"name": "Counter Spell+", "status": "todo", "brief": "A spell bolt meets a floating hexagon of teal light and splits in two: the bolt fizzles on one side, and its exact twin is already turning back toward the wizard who cast it. Night brush."}
   }
 }

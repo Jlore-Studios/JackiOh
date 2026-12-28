@@ -248,6 +248,35 @@ export function attackTargetTestid(view: PlayerView, targetId: string): string {
   return player === null ? testid.card(targetId) : testid.hero(sideOf(view, player));
 }
 
+/** R9663030: whether this id is a card in the viewer's hand; a Unit there may attack (`CardView.attacksFromHand`). */
+function inOwnHand(view: PlayerView, instanceId: string): boolean {
+  return Array.isArray(view.you.hand) && view.you.hand.some((card) => card.instanceId === instanceId);
+}
+
+/** The element an attack is made from: the Unit on the field, or the hand card (R9663030). */
+export function attackerTestid(view: PlayerView, attackerId: string): string {
+  return inOwnHand(view, attackerId) ? testid.handCard(attackerId) : testid.card(attackerId);
+}
+
+/** R9663030: where an attack from the hand is aimed; R1200's target the engine draws stands at the enemy hero. */
+function handAttackTestid(view: PlayerView, body: AttackBody): string {
+  return body.targetId === RANDOM_ATTACK_TARGET ? testid.hero("opponent") : attackTargetTestid(view, body.targetId);
+}
+
+/**
+ * R9663030: the attack a hand card being played makes at `where`, while nothing of the play is picked yet: the
+ * card is lifted to be played or to attack, and the first place it goes says which.
+ */
+function handAttackAt(
+  view: PlayerView,
+  legal: readonly ActionBody[],
+  interaction: Interaction,
+  where: string,
+): AttackBody | undefined {
+  if (interaction.stage !== "playing" || Object.keys(interaction.picked).length > 0) return undefined;
+  return attacksBy(legal, interaction.instanceId).find((body) => handAttackTestid(view, body) === where);
+}
+
 /**
  * R3777001: the zone whose back is a declared target the viewer may not read (an enemy face-down
  * backrow card), by the id `legalActions` names it by, or null when the view names no such target.
@@ -777,6 +806,13 @@ function buildingSources(view: PlayerView, interaction: Building): string[] {
   return [...new Set(bodies.flatMap((body) => activationControlTestids(view, body)))];
 }
 
+/** R9663091: where the engine's perfect target (`CardView.perfectTarget`) for the hand card being played stands. */
+function perfectTargetTestid(view: PlayerView, instanceId: string): string | null {
+  const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
+  const target = hand.find((card) => card.instanceId === instanceId)?.perfectTarget;
+  return target === undefined ? null : attackTargetTestid(view, target);
+}
+
 /**
  * Every `data-testid` the board may light up, plus the selected set. `glow` is the green (Hearthstone's "can
  * act") and is narrower than `legal`: `switchPosition`, `offerDraw` and `concede` are clickable but never glow.
@@ -841,19 +877,31 @@ export function highlightFor(
     for (const id of laneZonesOf(needLaneOptions(outstandingNeed(interaction)) ?? [])) legalIds.add(id);
     for (const id of sources) glow.delete(id);
     const picked = interaction.picked;
+    // R9663030: a returned Unit's attacks light beside its zones, until a pick makes this a play.
+    if (interaction.stage === "playing" && Object.keys(picked).length === 0) {
+      for (const body of attacksBy(legal, interaction.instanceId)) {
+        const where = handAttackTestid(view, body);
+        legalIds.add(where);
+        glow.add(where);
+      }
+    }
     if (picked.zone !== undefined) selected.add(testid.zone(zoneSide(view, picked.zone), picked.zone.row, picked.zone.lane));
     for (const id of picked.tributes ?? []) selected.add(testid.card(id));
     for (const selection of picked.targets ?? []) {
       const where = selectionTestid(view, selection);
       if (where !== null) selected.add(where);
     }
-    return { legal: legalIds, selected, glow: withinLegal(glow, legalIds) };
+    const lit = withinLegal(glow, legalIds);
+    const perfect = perfectTargetTestid(view, interaction.instanceId);
+    // R9663091: the perfect target reads yellow inside the glow, as an attacker's `conditionTargets` do.
+    if (perfect === null || !lit.has(perfect)) return { legal: legalIds, selected, glow: lit };
+    return { legal: legalIds, selected, glow: lit, condition: new Set([perfect]) };
   }
 
   if (interaction.stage === "attacking") {
-    selected.add(testid.card(interaction.attackerId));
-    for (const body of legal) if (body.type === "attack") legalIds.add(testid.card(body.attackerId));
-    legalIds.add(testid.card(interaction.attackerId));
+    selected.add(attackerTestid(view, interaction.attackerId));
+    for (const body of legal) if (body.type === "attack") legalIds.add(attackerTestid(view, body.attackerId));
+    legalIds.add(attackerTestid(view, interaction.attackerId));
     for (const candidate of interaction.candidates.filter(isAttack)) {
       if (candidate.attackerId !== interaction.attackerId) continue;
       const where = attackTargetTestid(view, candidate.targetId);
@@ -889,8 +937,8 @@ export function highlightFor(
         break;
       }
       case "attack":
-        legalIds.add(testid.card(body.attackerId));
-        glow.add(testid.card(body.attackerId));
+        legalIds.add(attackerTestid(view, body.attackerId));
+        glow.add(attackerTestid(view, body.attackerId));
         canAct = true;
         break;
       case "activate":
@@ -940,13 +988,18 @@ function startPlay(
   view: PlayerView,
 ): ClickResult {
   const candidates = playsFor(legal, instanceId);
+  const attacks = attacksBy(legal, instanceId).length > 0;
   if (candidates.length === 0) {
+    const attack = attacks ? startAttack(legal, instanceId) : null;
+    if (attack !== null) return attack;
     const reason = Array.isArray(view.you.hand)
       ? view.you.hand.find((card) => card.instanceId === instanceId)?.playReason
       : undefined;
     return reason === undefined ? { interaction } : { interaction, notice: reason };
   }
   const playing: Playing = { stage: "playing", instanceId, candidates, picked: {} };
+  // R9663030: a card that may also attack waits for the place it goes to, which says whether it is played.
+  if (attacks) return { interaction: playing };
   const ready = readyAction(playing);
   return ready !== undefined && asksFirst(view, legal, ready) ? { interaction: playing } : settle(playing);
 }
@@ -1059,6 +1112,7 @@ export function onClickTarget(
         const asTarget = narrowByTarget(interaction, { pick: "instance", instanceId: target.instanceId });
         if (asTarget !== null) return settle(asTarget);
       }
+      if (interaction.stage === "attacking" && interaction.attackerId === target.instanceId) return { interaction: IDLE };
       return startPlay(legal, interaction, target.instanceId, view);
     }
 
@@ -1107,6 +1161,8 @@ export function onClickTarget(
         // A click on another attacker switches the attack to it, as dragging it does (`planAttack`).
         return startAttack(legal, target.instanceId) ?? { interaction };
       }
+      const fromHand = handAttackAt(view, legal, interaction, testid.card(target.instanceId));
+      if (fromHand !== undefined) return { interaction: IDLE, action: fromHand };
       if (isBuilding(interaction)) {
         // R3864000, R391, R446: a Tribute may pay for its own zone, so once the play asks only its zone, a click on your
         // unit is a click on its zone (e2e spec 48, #4079: the tribute was appended again and the play never finished).
@@ -1161,6 +1217,8 @@ export function onClickTarget(
           );
         return action === undefined ? { interaction } : { interaction: IDLE, action };
       }
+      const fromHand = handAttackAt(view, legal, interaction, testid.hero(target.side));
+      if (fromHand !== undefined) return { interaction: IDLE, action: fromHand };
       if (isBuilding(interaction)) {
         const asTarget = narrowByTarget(interaction, { pick: "hero", player });
         return asTarget === null ? { interaction } : settle(asTarget);

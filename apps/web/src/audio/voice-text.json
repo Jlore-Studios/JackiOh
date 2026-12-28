@@ -10077,6 +10077,142 @@
     },
     "battlegrounds-065": {
       "cast": "Hold that one for me."
+    },
+    "vaingloriousplus-001": {
+      "play": "Catch me? Cute.",
+      "attack": "Ring around you!",
+      "death": "Dropped my ring..."
+    },
+    "vaingloriousplus-002": {
+      "play": "Bo knows this one.",
+      "attack": "Bo knows where!",
+      "death": "Bo knew that, too."
+    },
+    "vaingloriousplus-003": {
+      "play": "Boots on, engines hot!",
+      "attack": "Strafing run!",
+      "death": "Mayday, mayday..."
+    },
+    "vaingloriousplus-004": {
+      "cast": "We live in the river."
+    },
+    "vaingloriousplus-004-1": {
+      "play": "River is a role!",
+      "attack": "Splash damage!",
+      "death": "My own team..."
+    },
+    "vaingloriousplus-004-2": {
+      "play": "Lagging. Still winning.",
+      "attack": "Thumbs of fury!",
+      "death": "Phone got wet..."
+    },
+    "vaingloriousplus-005": {
+      "play": "After you. Vamos.",
+      "attack": "Try to be elegant.",
+      "death": "This suit was custom..."
+    },
+    "vaingloriousplus-006": {
+      "cast": "Recall complete. Vamos."
+    },
+    "vaingloriousplus-007": {
+      "play": "Miss me? I didn't.",
+      "attack": "Lights out, lovely.",
+      "death": "Back in a tick."
+    },
+    "vaingloriousplus-008": {
+      "play": "Big sky today, man.",
+      "attack": "Light 'em up.",
+      "death": "Totally... burnt out."
+    },
+    "vaingloriousplus-009": {
+      "play": "Hii, gift me something?",
+      "attack": "You're so banned!",
+      "death": "Leaving the call..."
+    },
+    "vaingloriousplus-010": {
+      "cast": "Once more, from the grave."
+    },
+    "vaingloriousplus-011": {
+      "play": "Shh. I'll conduct.",
+      "attack": "Goodnight, darling.",
+      "death": "As the script said."
+    },
+    "vaingloriousplus-012": {
+      "play": "The grave is ready.",
+      "attack": "Rest now.",
+      "death": "My own shovel..."
+    },
+    "vaingloriousplus-013": {
+      "cast": "Look closer. It's swinging."
+    },
+    "vaingloriousplus-014": {
+      "play": "I remember this place well.",
+      "attack": "Mark the map!",
+      "death": "Lost... on familiar ground."
+    },
+    "vaingloriousplus-015": {
+      "play": "Nothing to declare!",
+      "attack": "Express delivery!",
+      "death": "They found the tunnel."
+    },
+    "vaingloriousplus-016": {
+      "play": "WASTE NOTHING.",
+      "attack": "CRUSH. REUSE.",
+      "death": "Back to the dust..."
+    },
+    "vaingloriousplus-017": {
+      "play": "Fell off a wagon.",
+      "attack": "No refunds!",
+      "death": "Everything must go..."
+    },
+    "vaingloriousplus-018": {
+      "play": "Round and ready!",
+      "attack": "Tiger ball!",
+      "death": "Rolled over..."
+    },
+    "vaingloriousplus-019": {
+      "play": "Free is a strategy.",
+      "attack": "Skill, not wallet!",
+      "death": "Uninstalling. For real."
+    },
+    "vaingloriousplus-020": {
+      "cast": "No. Mine now."
+    },
+    "vaingloriousplus-021": {
+      "cast": [
+        "One more flip!",
+        "Let it ride!",
+        "Go home? Never."
+      ]
+    },
+    "vaingloriousplus-022": {
+      "cast": "Champions, cross over!"
+    },
+    "vaingloriousplus-022-1": {
+      "play": "THE EARTH UNCOILS.",
+      "attack": "MOUNTAIN, MEET WALL.",
+      "death": "I am... many..."
+    },
+    "vaingloriousplus-022-2": {
+      "play": "Up from the mud!",
+      "attack": "Nom the wall!",
+      "death": "Back underground..."
+    },
+    "vaingloriousplus-022-3": {
+      "play": "THE HERD STANDS.",
+      "attack": "GROW THROUGH THEM.",
+      "death": "Bloom without me."
+    },
+    "vaingloriousplus-022-4": {
+      "play": "What is yours, wavers.",
+      "attack": "Kneel. Then follow.",
+      "death": "They remember... you."
+    },
+    "vaingloriousplus-t-smoke": {
+      "cast": "Smoke's up."
+    },
+    "vaingloriousplus-t-false-vacuum": {
+      "cast": "Vacuum decay confirmed."
     }
   },
   "emotes": {

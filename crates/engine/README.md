@@ -182,7 +182,8 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward
   (`laneWard`, read by `firewall::units_immune_now`, R7772001), near-attack Armor (`nearAttackArmor`, step 2;
   `damage::project_strike` projects an attacker's strike with it, R7772002) and `TrampleOnto::Right`
-  (R7772003), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
+  (R7772003), and the taker of its friends' damage (`takesFriendlyDamage`, step 4, R9663010; `damage::covered`
+  forecasts it), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
   `conditional_keywords`. `play_rules.rs` is its play rules (E31, E32): `pit_first_two_units`, a Field Trap's
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
   an aura form of C #23's step-3 replacement (`PlayReplacement`, R7772005).
@@ -282,6 +283,14 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   (`buffThisTurn`) writes `CardInstance.turn_buff`, which layer 4 reads only while its `turn` is now.
   It is absent until set, so old games hash the same. `grant_for_turns` (`grantForTurns`, R5237001)
   pushes a `CardInstance.timed_buffs` entry that holds until its caster has started `turns` more turns.
+  `grant_combat_keywords_next_turn` (R9663032) pushes one with `through` set, which holds through the
+  turn it names, not to its start.
+- `hand_attack.rs` is a Unit's attack from the hand (Vainglorious+ #6, R9663030): `return_to_attack`
+  (`effects/hand_attack.rs`) marks the card, `legal_actions` lists and the reducer takes its `attack`, and
+  `attack_summon.rs` summons it once the combat has closed; `view_for` marks it `attacksFromHand`.
+- `effects/stack_place.rs` asks for a backrow zone of either side for a Stack card (`ask_stack_zone`,
+  `place_on_chosen_zone`, R9663034), and `effects/pile_move.rs` is an Activate that moves a card in its pile
+  (`pile_move_decl`), whose way back the card above it holds (R9663035).
 - The Felinors vs Humans keywords (§6.1, R5236000–R5236021, R5236031) are three more kinds,
   `KeywordKind::{Durability, Fragile, Unlucky}` (`Durability { n }` and `Unlucky { n }` numbered). Durability X
   is `subsystems/activate.rs`: `durability_left` (its X less `CardInstance.durability_spent`, which R78's

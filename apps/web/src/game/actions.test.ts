@@ -14,6 +14,7 @@ import {
   heroTargetId,
   hiddenTargetZone,
   highlightFor,
+  isBuilding,
   isPlaguePlacementPrompt,
   matchTargetOption,
   onClickTarget,
@@ -90,6 +91,55 @@ describe("highlightFor: every lit testid came out of the legal array (M5-T2)", (
     expect(lit.has(testid.offerDraw)).toBe(false);
     expect(lit.has(testid.power)).toBe(false);
     expect(selected.size).toBe(0);
+  });
+
+  it("R9663091 lights the played card's perfect target as a condition, and only a target the engine listed", () => {
+    const seen = (perfectTarget: string | undefined) => {
+      const view = seatedView({
+        you: emptySide("p1", { hand: [card({ instanceId: "h1", ...(perfectTarget === undefined ? {} : { perfectTarget }) })] }),
+        opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), unit("p2", { instanceId: "e2" }), null, null, null] }),
+      });
+      const legal: ActionBody[] = ["e1", "e2"].map((instanceId) => ({
+        type: "play",
+        instanceId: "h1",
+        targets: [{ pick: "instance", instanceId }],
+      }));
+      const { interaction } = onClickTarget(view, legal, IDLE, { on: "hand", instanceId: "h1" });
+      expect(isBuilding(interaction)).toBe(true);
+      const { glow, condition } = highlightFor(view, legal, interaction);
+      expect(glow?.has(testid.card("e1")) && glow.has(testid.card("e2"))).toBe(true);
+      return [...(condition ?? [])];
+    };
+    expect(seen("e2")).toEqual([testid.card("e2")]);
+    expect(seen("elsewhere")).toEqual([]);
+    expect(seen(undefined)).toEqual([]);
+  });
+
+  it("R9663030 a returned Unit is played or attacks by the place it goes to, and attacks alone when it can't be played", () => {
+    const view = seatedView({
+      you: emptySide("p1", { hand: [card({ instanceId: "h1", attacksFromHand: true })] }),
+      opponent: emptySide("p2", { units: [unit("p2", { instanceId: "e1" }), null, null, null, null] }),
+    });
+    const attack: ActionBody = { type: "attack", attackerId: "h1", targetId: "e1" };
+    const both: ActionBody[] = [playZone("h1", 3), attack];
+    expect(highlightFor(view, both, IDLE).glow?.has(testid.handCard("h1"))).toBe(true);
+
+    // The one play listed is not sent by the click that lifts the card: it may be meant to attack.
+    const lifted = onClickTarget(view, both, IDLE, { on: "hand", instanceId: "h1" });
+    expect(lifted.action).toBeUndefined();
+    const { glow } = highlightFor(view, both, lifted.interaction);
+    expect(glow?.has(testid.card("e1")) && glow.has(testid.zone("you", "units", 3))).toBe(true);
+    const enemy = { on: "unit", instanceId: "e1", side: "opponent", lane: 1 } as const;
+    expect(onClickTarget(view, both, lifted.interaction, enemy)).toEqual({ interaction: IDLE, action: attack });
+    const zone = { on: "zone", side: "you", row: "units", lane: 3 } as const;
+    expect(onClickTarget(view, both, lifted.interaction, zone).action).toEqual(playZone("h1", 3));
+
+    // Too dear to play: the click picks it up as an attacker, and a second click puts it down.
+    const aimed = onClickTarget(view, [attack], IDLE, { on: "hand", instanceId: "h1" });
+    expect(aimed.interaction.stage).toBe("attacking");
+    expect(highlightFor(view, [attack], aimed.interaction).selected).toEqual(new Set([testid.handCard("h1")]));
+    expect(onClickTarget(view, [attack], aimed.interaction, enemy).action).toEqual(attack);
+    expect(onClickTarget(view, [attack], aimed.interaction, { on: "hand", instanceId: "h1" }).interaction).toBe(IDLE);
   });
 
   it("greys out a card the player cannot afford, because the engine did not list it", () => {

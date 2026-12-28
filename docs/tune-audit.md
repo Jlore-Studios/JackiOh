@@ -52,6 +52,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | vainglorious-191 | Vain Crystal | 50, 4, 8, 6, 14, 20, twice, 16, 12, 28, 40 |
 | vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
+| vaingloriousplus-021 | Go Big or Go Home | 1, 2, 3, 4, 5, 6, 7, 8, 0 |
 
 ### An AI generated card
 
@@ -151,6 +152,7 @@ number.
 | felinorsvshumans-091 | KY's Log Exp of the FFT | 2 |
 | stinkyscapeplusplus-023 | Probe Swarm | 1 |
 | vainglorious-062-1 | Second Jolt | twice |
+| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 2, 4, 7, 11, 16, 8, 14, 22, 32 |
 
 ### Double, triple and half
 
@@ -240,6 +242,8 @@ around the number, and moving it would break the card.
 | vainglorious-211 | Unbalanced 5-Stack | 1 |
 | vainglorious-217 | KY's Archive | 3 |
 | infiniteassault-085 | Merge Conflict | two |
+| vaingloriousplus-001 | Ozo | 2 |
+| vaingloriousplus-004-2 | River Mobile Loser | 0, 1, 2, 3 |
 | infiniteassault-184 | Pattern Recognition | two |
 | infiniteassault-185 | Deep Crawler | twice |
 
@@ -428,6 +432,7 @@ for the reason its row gives.
 | stinkyscapeplusplus-003 | Starpiece Assembler mk5 | `cost` | No card the pool can give costs more. |
 | stinkyscapeplusplus-025 | Jelly Bean Crumb | `costLimit` | 0 is a cost a card can have, so 0 is the least it can name. |
 | vainglorious-097-1 | MOUSE | `theirCost` | 0 is a cost a card can have, so 0 is the least it can name. |
+| vaingloriousplus-019 | F2Per | `cost` | 0 is a cost a card can have, so 0 is the least it can name. |
 | infiniteassault-021 | Endless Production Line | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-024 | Mass Deployment | `costLimit` | No card the pool can give costs more. |
 | infiniteassault-197 | Long Context | `handSize` | It holds a hand size between the game's own limit and what the table can show, one card at a time. |

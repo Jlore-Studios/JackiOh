@@ -152,6 +152,7 @@ What was drawn shows as an Output, a play or a board change; no outcome has a na
 | stinkyscapeplus-121 | Toxopid |
 | stinkyscapeplus-137 | The Perfect Pair |
 | stinkyscapeplus-141 | Stinky 1x Engineer |
+| vaingloriousplus-022-4 | It That Betrays |
 | vainglorious-038 | Miho |
 | vainglorious-054 | Viola |
 | vainglorious-059 | Frostburn |

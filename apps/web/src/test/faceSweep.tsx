@@ -159,9 +159,11 @@ function drawFace(card: CardDef, radiant: boolean): void {
   expect(whole.querySelector(".cf-ref[tabindex]"), at).toBeNull();
   if (radiant) {
     // A mark a reference's end splits ("Rush Tokens. Each": the mark runs out of the name) is one stretch of marked
-    // text still, so the stretches are read off the text nodes in order.
-    const base = fillParams(card, "base");
-    expect(markedStretches(whole).join("|"), at).toBe(markedText(printed, radiantMarks(base, printed)).join("|"));
+    // text still, so the stretches are read off the text nodes in order. A Heroic card's marks are the ones on the
+    // lines its face prints: its options' numbers are in its detail view (`withoutHeroicOptions`).
+    const base = withoutHeroicOptions(fillParams(card, "base"));
+    const face = withoutHeroicOptions(printed);
+    expect(markedStretches(whole).join("|"), at).toBe(markedText(face, radiantMarks(base, face)).join("|"));
   } else {
     expect(cf.querySelector(".cf-mark"), at).toBeNull();
   }

@@ -2043,6 +2043,8 @@ mod tests {
 
     /// The stub-won runs the economy bands read (a prefix is `BAND_SEEDS`'); a won run costs no AI.
     const ECONOMY_RUNS: u32 = 24;
+    /// The AI runs scored: six runs' mean swings between 305 and 1111.
+    const ECONOMY_AI_RUNS: u32 = 24;
     /// The fights each AI run plays before it stops (the first mini-boss ends act 1's route).
     const ECONOMY_AI_FIGHTS: usize = 6;
     /// The fewest Coins, on average, a won run earns (§15.7) before shops are decoration.
@@ -2081,8 +2083,7 @@ mod tests {
         embers: Vec<i64>,
     }
 
-    /// The stub-won runs' Coins, Tickets and first shops, and `BAND_SEEDS` whole AI runs at `TEST_BUDGET`
-    /// and full skill for score and Embers.
+    /// The stub-won runs' Coins, Tickets and first shops, and the AI runs' score and Embers.
     fn play_economy(content: &RunContent) -> Result<EconomySample, String> {
         let mut sample = EconomySample {
             runs: ECONOMY_RUNS as usize,
@@ -2099,7 +2100,7 @@ mod tests {
                 .first_shops
                 .extend(shop_visits(&run.file, content).first().copied());
         }
-        let ai: Vec<(u32, Result<RunOutcome, String>)> = (0..BAND_SEEDS)
+        let ai: Vec<(u32, Result<RunOutcome, String>)> = (0..ECONOMY_AI_RUNS)
             .into_par_iter()
             .map(|n| {
                 let fight = |state: &RunState| play_fight(state, content, AI_SKILL_MAX, TEST_BUDGET);

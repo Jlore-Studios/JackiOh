@@ -890,6 +890,12 @@ button.modifier-badge[data-open="true"] {
   visibility: hidden;
 }
 
+/* R9663030: a Unit a Vamos Machine returned, while it can attack from the hand: a gold aura round the card,
+   beside whatever glow says it can be played. */
+.hand-you .hand-slot[data-attacks-from-hand="true"] > .card {
+  filter: drop-shadow(0 0 5px var(--glow-condition)) drop-shadow(0 0 12px var(--glow-condition));
+}
+
 /* Your hero glowing as a target sits above a lifted card, so the lift can never hide it. Only the
    hero: raising its whole seat hid the name of a card lifted over the seat's empty lower half. */
 .board .hero[data-glow="ready"] {

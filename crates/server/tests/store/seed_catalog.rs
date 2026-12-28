@@ -477,9 +477,9 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         }
         assert_eq!(tagged("Plague"), 19 + meditative(2) + stinkyscape(1));
         // Meditative #49 is a Catalyst and #49.1 a Prime, beside #45 and #91 and their tokens; R8144000:
-        // Vainglorious #79 and #80 and their Primes.
+        // Vainglorious #79 and #80 and their Primes; R9663000: Vainglorious+ #2 is Acclaimed.
         for (tag, theirs, plus, stinky, stinky_plus, fvh, vg) in
-            [("Catalyst", 3, 1, 1, 1, 3, 2), ("Prime", 3, 1, 1, 1, 3, 3), ("Acclaimed", 2, 0, 9, 4, 3, 7)]
+            [("Catalyst", 3, 1, 1, 1, 3, 2), ("Prime", 3, 1, 1, 1, 3, 3), ("Acclaimed", 2, 0, 9, 4, 3, 7 + 1)]
         {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -508,12 +508,12 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         assert_eq!(rows_tagged("Potion"), tagged("Potion"));
         assert_eq!(tagged("Potion"), meditative_plus(3) + felinors_vs_humans(2) + vainglorious(4 + 3));
         // R1837000: Training Grounds' Jelly Beans are Legacy cards (R2195003); Stinkyscape+ #69.1 lost the
-        // tag (R5691005).
+        // tag (R5691005). R9663000: Vainglorious+ #22, its three champions and False Vacuum.
         for (tag, count, stinky, grounds, stinky_plus, fvh, stinky_plus_plus, vg) in [
-            ("Terminus", 1, 6, 0, 9, 1, 1, 1),
+            ("Terminus", 1, 6, 0, 9, 1, 1, 1 + 1),
             ("Quest", 1, 2, 0, 0, 0, 0, 5),
-            ("Otherworldly", 1, 3, 0, 0, 2, 0, 2),
-            ("Other-Origins", 3, 9, 0, 0, 9, 0, 9),
+            ("Otherworldly", 1, 3, 0, 0, 2, 0, 2 + 1),
+            ("Other-Origins", 3, 9, 0, 0, 9, 0, 9 + 3),
             ("Jelly Bean", 4, 0, 2, 1, 0, 1, 2),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");

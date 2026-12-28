@@ -6,7 +6,8 @@
 //! (R1563008); Scratch Pad's from-scratch mode (R1182002). Other prompts draw an offer from the match rng
 //! (R1563007); hero Armor is retired (R1563009); the mode keys an unframed recipe's points (R3043000).
 //!
-//! Vainglorious #95 Craft an Item (R7768004): Item recipes framed by `CRAFT_ITEM_ROWS`.
+//! Vainglorious #95 Craft an Item (R7768004): Item recipes framed by `CRAFT_ITEM_ROWS`. Vainglorious+ #14's Field
+//! Spells (R9663071) are `field_craft`'s, reached through the same three doors here.
 //!
 //! Pure (rule 4): the presets read only the match rng; the id hashes fixed-order JSON.
 
@@ -178,8 +179,11 @@ fn is_reveal_hat(hat: CraftHatKind) -> bool {
 
 /// Empty is valid. `cost` is the `number` prompt's choice; `mode` keys an unframed recipe's points
 /// (R3043000). A framed recipe (R1182000, R1182001, R1563008) is a When cast Spell at its frame's cost; a
-/// retired verb (R1563009) is no block.
+/// retired verb (R1563009) is no block. R9663071: a crafted Field Spell is `field_craft`'s to judge.
 pub fn validate_recipe(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>) -> Result<(), Vec<String>> {
+    if recipe.field.is_some() {
+        return super::field_craft::validate_field(recipe);
+    }
     let mut reasons: Vec<String> = Vec::new();
     if !(0..=CRAFT_MAX_COST).contains(&cost) {
         reasons.push(format!("the cost is {cost}, outside 0 to {CRAFT_MAX_COST}"));
@@ -427,6 +431,10 @@ pub fn validate_answer(
     if recipe.item.is_some() {
         reasons.push("this prompt crafts no Item".to_string());
     }
+    // R9663071: only VG+ #14 makes a Field Spell of chosen effects.
+    if recipe.field.is_some() {
+        reasons.push("this prompt crafts no Field Spell of chosen effects".to_string());
+    }
     if let Some(offer) = offer {
         reasons.extend(outside_offer(recipe, offer));
     }
@@ -487,7 +495,7 @@ fn verb_name(verb: CraftVerb) -> &'static str {
 }
 
 /// `CardDef.refs` (R279).
-fn summon_token(verb: CraftVerb) -> Option<&'static str> {
+pub(super) fn summon_token(verb: CraftVerb) -> Option<&'static str> {
     match verb {
         CraftVerb::SummonRush => Some("core-t-rush"),
         CraftVerb::SummonFelinor => Some("core-t-felinor"),
@@ -698,6 +706,9 @@ fn face_text(recipe: &CraftRecipe, radiant: bool) -> String {
 
 /// R882: total, so preview and reducer agree on every recipe (saturating, #4827).
 pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
+    if let Some(options) = &recipe.field {
+        return super::field_craft::compile_field_def(recipe, options);
+    }
     let id = craft_id(recipe);
     let numbered = numbered(recipe);
     let mut refs: Vec<String> = Vec::new();
@@ -1058,6 +1069,9 @@ fn compile_face(recipe: &CraftRecipe, numbered: &[(usize, usize, String)], radia
 
 /// Rebuilt from the definition (R882).
 pub fn compile_crafted_scripts(recipe: &CraftRecipe) -> CardScripts {
+    if let Some(options) = &recipe.field {
+        return super::field_craft::compile_field_scripts(recipe, options);
+    }
     let numbered = numbered(recipe);
     CardScripts {
         base: compile_face(recipe, &numbered, false),
@@ -1131,6 +1145,7 @@ fn preset_recipe(
         hats,
         frame: None,
         item: None,
+        field: None,
     }
 }
 
@@ -1299,6 +1314,7 @@ pub fn craft_potion_presets(rng: &mut Rng, frame: CraftFrame, offer: &CraftOffer
             }],
             frame: Some(frame),
             item: None,
+            field: None,
         });
     }
     out

@@ -85,6 +85,11 @@ counteredOnPlay?: true,
  */
 paretoOptimal?: true, 
 /**
+ * R9663091, §10.8: the perfect target (VG+ #2) of the viewer's own hand card now, an instance id or
+ * `hero-<player>`; the client lights it while the card is played.
+ */
+perfectTarget?: string, 
+/**
  * R979000, §10.8: why the viewer's own hand card (R1571000: or a graveyard card a permission admits)
  * cannot be played now, like `UnitView.attack_reason` (R849000). Only while they may act and
  * `legal_actions` lists no play of it; never empty, so other views are unchanged.
@@ -100,6 +105,11 @@ tradeReason?: string,
  * live game, never `false`.
  */
 tradable?: true, 
+/**
+ * R9663030, §10.8: the viewer's own hand Unit may attack from the hand now, `legal_actions` listing the
+ * attacks; never `false`. The client draws an aura around it.
+ */
+attacksFromHand?: true, 
 /**
  * R7760020, §10.8: why the viewer's own hand card with Disenchant cannot be Disenchanted now, like
  * `trade_reason`; only while they may act and `legal_actions` lists no `disenchant` of it. Never empty.

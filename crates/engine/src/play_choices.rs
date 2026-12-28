@@ -1068,6 +1068,19 @@ pub fn legal_tribute_units<'a>(
                 .filter(|c| c.id != card.id),
         );
     }
+    // R9663143: its player's own backrow, face-down cards among it.
+    if crate::scripts::script_of(state, card).flags().tribute_backrow == Some(true) {
+        for slot in crate::zones::slots_of(player, Row::Backrow) {
+            if let Some(c) = crate::zones::card_at(state, slot)
+                && c.id != card.id
+                && !crate::slumber::is_slumbering(c)
+                && !out.iter().any(|existing| existing.id == c.id)
+                && !crate::query::is_untributable(state, c)
+            {
+                out.push(c);
+            }
+        }
+    }
     // R1282's wide Tribute; R1220 again.
     if let Some(printed) = crate::scripts::script_of(state, card).flags().tribute_cheap {
         let cheap = crate::params::declared_or(state, card, "cheap", printed);

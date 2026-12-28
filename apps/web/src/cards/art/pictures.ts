@@ -46,6 +46,8 @@ export const SHOWCASE_FAMILIES: Readonly<Record<string, ShowcaseFamily>> = {
   "Stinkyscape++": "stinkyscape",
   // Since its release (#8144, R8144000): its shields, crowns and Items drawn in Classic's carved stone.
   Vainglorious: "classic",
+  // #9663: drawn in Vainglorious's look.
+  "Vainglorious+": "classic",
 };
 
 /** R2943001: the Set showcase look of a card of `set`, or null for a set with none (no set, a boss's). */

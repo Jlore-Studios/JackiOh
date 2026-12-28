@@ -77,6 +77,13 @@ mod tests {
         "vainglorious-097-2",
     ];
 
+    /// Vainglorious+'s three, VG+ #22's champions (R9663000).
+    const VG_PLUS_TOKENS: [&str; 3] = [
+        "vaingloriousplus-022-1",
+        "vaingloriousplus-022-3",
+        "vaingloriousplus-022-4",
+    ];
+
     fn added_def(seed: &str, radiant: bool) -> String {
         let mut s = scenario(json!({
             "seed": seed,
@@ -106,7 +113,7 @@ mod tests {
 
         #[test]
         fn r1867007_adds_an_other_origins_token_each_of_c_32_1_to_32_3_and_the_sets_nine_seen_over_the_seeds() {
-            // 300 seeds over 30 leave one unseen about one time in 870.
+            // 300 seeds over 33 leave one unseen about one time in 310.
             let mut seen: IndexSet<String> = IndexSet::new();
             for seed in 0..300 {
                 let def = added_def(&format!("moonberry-{seed}"), false);
@@ -114,7 +121,8 @@ mod tests {
                     SHIPPED_TOKENS.contains(&def.as_str())
                         || STINKYSCAPE_TOKENS.contains(&def.as_str())
                         || FVH_TOKENS.contains(&def.as_str())
-                        || VG_TOKENS.contains(&def.as_str()),
+                        || VG_TOKENS.contains(&def.as_str())
+                        || VG_PLUS_TOKENS.contains(&def.as_str()),
                     "only an Other-Origins token of a set that ships: {def}"
                 );
                 seen.insert(def);
@@ -124,6 +132,7 @@ mod tests {
                 .chain(STINKYSCAPE_TOKENS)
                 .chain(FVH_TOKENS)
                 .chain(VG_TOKENS)
+                .chain(VG_PLUS_TOKENS)
                 .map(str::to_string)
                 .collect();
             let mut seen: Vec<String> = seen.into_iter().collect();
@@ -152,7 +161,8 @@ mod tests {
                     SHIPPED_TOKENS.contains(&added.def_id.as_str())
                         || STINKYSCAPE_TOKENS.contains(&added.def_id.as_str())
                         || FVH_TOKENS.contains(&added.def_id.as_str())
-                        || VG_TOKENS.contains(&added.def_id.as_str()),
+                        || VG_TOKENS.contains(&added.def_id.as_str())
+                        || VG_PLUS_TOKENS.contains(&added.def_id.as_str()),
                     "an Other-Origins token: {}",
                     added.def_id
                 );
