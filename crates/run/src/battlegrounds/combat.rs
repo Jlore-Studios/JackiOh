@@ -600,8 +600,10 @@ pub(super) fn fight_out(
     if let Some(skirmish) = state.skirmish.as_mut() {
         for player in PLAYER_IDS {
             // After those of a piece that died as the board was made.
-            let held = &mut skirmish.starships[player].pieces;
-            held.splice(0..0, input.side(player).starship.iter().cloned());
+            let held = &input.side(player).starship;
+            let waiting = &mut skirmish.starships[player];
+            waiting.ready = !held.is_empty();
+            waiting.pieces.splice(0..0, held.iter().cloned());
         }
     }
     let mut ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));

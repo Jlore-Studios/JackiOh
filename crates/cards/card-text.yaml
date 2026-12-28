@@ -19213,8 +19213,8 @@ battlegrounds-044: # Explosive Trap
 battlegrounds-045: # Prepare For Liftoff
   zh:
     name: "准备升空"
-    base: "当你的一个星舰部件死亡时揭示：发射你的星舰。"
-    radiant: "当你的一个星舰部件死亡时揭示：发射你的星舰。对所有敌方单位造成{damage}点伤害。"
+    base: "当你的一个星舰部件死亡时揭示：发射你的星舰的一个复制。"
+    radiant: "当你的一个星舰部件死亡时揭示：发射你的星舰的一个复制。对所有敌方单位造成{damage}点伤害。"
 battlegrounds-046: # Plagiarized: Overflow Error
   zh:
     previews:

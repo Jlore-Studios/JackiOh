@@ -290,7 +290,7 @@ pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
     })
 }
 
-/// R9253000: in a skirmish, the controller's waiting Starship launches at the next step, whatever still
+/// R9264003: in a skirmish, a copy of the controller's waiting Starship launches at the next step, whatever still
 /// stands; with no piece in it, nothing.
 pub fn launch_waiting_starship() -> Effect {
     Effect::new("launchWaitingStarship", |ctx| {
