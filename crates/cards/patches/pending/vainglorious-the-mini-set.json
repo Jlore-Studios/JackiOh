@@ -28,7 +28,18 @@
   },
   "plays": [
     "classicplus-019",
+    "classicplus-031",
+    "classicplus-043",
     "classicplus-047",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "felinorsvshumans-114",
+    "stinkyscapeplusplus-042",
     "vainglorious-171"
   ],
   "cards": [
@@ -65,5 +76,6 @@
     "vaingloriousplus-022-4",
     "vaingloriousplus-t-smoke",
     "vaingloriousplus-t-false-vacuum"
-  ]
+  ],
+  "visual": true
 }
