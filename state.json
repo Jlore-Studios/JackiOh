@@ -39196,18 +39196,26 @@
       "taken_asks": []
     },
     "9823": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-28T06:56:01Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-28T06:56:16Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:26d87e6f-1798441240",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T07:01:19Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "9824": {
       "failures": 0,
@@ -39410,9 +39418,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T07:00:27Z",
+    "at": "2026-12-28T07:01:19Z",
     "url": "",
-    "what": "spot-check #9814 on claude-7"
+    "what": "build #9823 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-28T06:52:28Z",
