@@ -515,10 +515,10 @@ pub(crate) fn summon_fresh(
     let size = fresh_size(ctx.state, &probe, row, at);
     let found = zone_and_stance_for(ctx, player, row, at, flies, size);
     // R8190003: a fresh Rush Token rolls to be GIGA only while a four-zone fit is open (none drawn without
-    // one); a hit takes that fit.
+    // one); a hit takes that fit. R9455000: one with a card fused into it too.
     if size == Size::One
         && found.is_some()
-        && def_id == RUSH_TOKEN_DEF_ID
+        && crate::catalog::is_card(def_id, RUSH_TOKEN_DEF_ID)
         && crate::catalog::rare_rolls_open(ctx.state)
         && let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, at, flies, Size::Giga)
         && crate::rng::rare_side_roll(

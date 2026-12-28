@@ -286,7 +286,7 @@ describe("e2e-smoke-selection", () => {
     expect(res.specs.slice(0, 2)).toEqual(res.edited.sort((a, b) => script.componentWeight(a) - script.componentWeight(b) || (a < b ? -1 : 1)));
     expect(res.load).toBeLessThanOrEqual(script.COMPONENT_CHANGED_BUDGET_S);
     expect(res.load).toBe(res.specs.reduce((sum, spec) => sum + script.componentWeight(spec), 0));
-    expect(res.left).toContain("card-faces.cy.tsx");
+    expect(res.left).toEqual(expect.arrayContaining(["card-faces.cy.tsx", "card-faces-1.cy.tsx"]));
     expect(script.componentSelection(component, ["crates/engine/src/reduce.rs"], new Map()).specs).toEqual([]);
   });
 
@@ -325,9 +325,11 @@ describe("e2e-smoke-selection", () => {
     expect(components(BOARD).res.specs).toContain("board-layout.cy.tsx");
   });
 
-  it("#9226 replaying #8669 leaves card-faces and plays the specs after it", () => {
+  it("#9226 replaying #8669 leaves both card-faces and both card-diorama specs and plays the specs after them", () => {
     const { res } = components(P8669);
-    expect(res.left).toContain("card-faces.cy.tsx");
+    // #9918: each part of a split sweep stays over the budget on its own.
+    const sweeps = ["card-faces.cy.tsx", "card-faces-1.cy.tsx", "card-diorama.cy.tsx", "card-diorama-1.cy.tsx"];
+    expect(res.left).toEqual(expect.arrayContaining(sweeps));
     expect(res.specs[0]).toBe("board-layout.cy.tsx");
     expect(res.specs.length).toBeGreaterThan(1);
   });

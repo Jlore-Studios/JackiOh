@@ -119,8 +119,8 @@ fn roll_rare_swaps(sink: &mut EngineSink, instance: &mut CardInstance) {
             WARHERO_TAG_ODDS_DENOMINATOR,
         );
     }
-    // R8566018.
-    if instance.def_id != DRONE_CORE_XXX_DEF_ID
+    // R8566018: nor Drone Core XXX itself, a card fused into it or not (R9455000).
+    if !crate::catalog::is_card(&instance.def_id, DRONE_CORE_XXX_DEF_ID)
         && crate::catalog::find_def(Some(&*sink.state), &instance.def_id)
             .is_some_and(|def| def.tags.contains(&crate::wire::Tag::DroneCore))
     {

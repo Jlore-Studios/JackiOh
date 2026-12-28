@@ -195,11 +195,12 @@ pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
 
 /// R6833000: the most the Duos gate's slowest AI-team decision may take, in development-machine ms
 /// through the 1v1 perf gate's yardstick normalization (`time_with_yardstick` in `crates/tools`,
-/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-12): the
-/// slowest re-timed decision over both matchups was 177.9 ms (the greedy matchup's; the random-policy
-/// one re-timed 146.2 ms), doubled and rounded up, so a runaway seat fails the gate while machine
-/// variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work changes a lot.
-pub const DUOS_GATE_MAX_DECISION_MS: f64 = 400.0;
+/// R977000's path). Set from a measured `cargo jackioh gate --duos` run on `main` (2026-12-28): the
+/// slowest re-timed decision over both matchups was 285.1 ms (the random-policy matchup's; the greedy
+/// one re-timed 131.1 ms), doubled and rounded up to the next hundred, so a runaway seat fails the gate
+/// while machine variance (which the yardstick absorbs) does not. Re-measure if the Duos AI's work
+/// changes a lot: a passing run prints no re-timed time, so build with 0.0 here to make it print both.
+pub const DUOS_GATE_MAX_DECISION_MS: f64 = 600.0;
 
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
@@ -399,9 +400,10 @@ pub struct AiSearch {
     pub fat_budget_nodes: i32,
     /// The cards whose simulated Play `simulate` charges `expensive_def_nodes` (its `surcharge_nodes`):
     /// resolving one ranks every shipped card for the state (the §10.7 scorer, R29's Zephyrs faces), about
-    /// a hundred ordinary reduces. A fused card holding one is charged the same (`stands_for_any`, #1240),
+    /// a hundred ordinary reduces in a search's world (R9665000). A fused card holding one is charged the same (`stands_for_any`, #1240),
     /// and one a step casts without playing it once the step has run (`announced_surcharge_nodes`, #1347).
-    /// Test-pinned: Spells; and each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155).
+    /// Test-pinned: a Cry; each card of the shape is here or in `EXPENSIVE_WAIVED` (#7155), and each whose
+    /// script calls the scorer is here or in `turn_scorer_def_ids` (R9665001).
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
@@ -548,7 +550,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_min_nodes: 150,
     fat_min_lethal: 60,
     fat_budget_nodes: 600,
-    expensive_def_ids: &["core-097", "classicplus-027"],
+    expensive_def_ids: &["core-097", "classicplus-027", "vaingloriousplus-002"],
     expensive_def_nodes: 100,
     playable_first_def_ids: &["classicplus-027"],
     playable_first_nodes: 100,
@@ -685,8 +687,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-150", NO_RANKING),
     ("vainglorious-197", NO_RANKING),
 ];
-
-const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), after the last sweep (sweep-2026-12-26.md), so no sweep has dealt it yet";
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
@@ -1258,8 +1258,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-216",
         "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
     ),
-    ("vaingloriousplus-001", UNJUDGED_VGP),
-    ("vaingloriousplus-003", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-001",
+        "Hard plays it: sweep-2026-12-28.md pass 1, its Activate used 5 times in 4 plays (Radiant)",
+    ),
+    (
+        "vaingloriousplus-003",
+        "Hard plays it: sweep-2026-12-28.md pass 1, 2 plays in 4 playable turns (Radiant 5 in 5, its Activate used once)",
+    ),
     (
         "vaingloriousplus-t-smoke",
         "token placed onto the backrow only (VG+ #7, #8), never played from a hand",
@@ -2796,7 +2802,6 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-168",
         "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
-    ("vaingloriousplus-002", UNJUDGED_VGP),
 ];
 
 /// #7155: an answer that plays out no turn.
@@ -3456,8 +3461,8 @@ pub const AI_DETERMINIZE: AiDeterminize = AiDeterminize {
 /// (`gated_sets: Some(vec![])`) is dealt from every set. A lean on a gated set leans on the newest
 /// ungated set instead. A set stays gated until a sweep measures the AI on it (#732, R1885000, R3574000,
 /// R5223002, R5678002). R8144000: Vainglorious shipped gated (#8144) until its wave 2's sweep of record
-/// lifted it (#8000, R8000000). R9663000: Vainglorious+ ships gated until its own.
-pub const AI_DECK_GATED_SETS: &[SetName] = &[SetName::VaingloriousPlus];
+/// lifted it (#8000, R8000000), and Vainglorious+ (R9663000) until its own (R9664000).
+pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 
 /// The most times the AI plays one card instance in a turn; past it the card is no candidate until the
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's
@@ -5365,7 +5370,13 @@ mod tests {
             has_launch_trigger,
         );
         of_type("clear_def_ids", AI_SEARCH.clear_def_ids, CardType::Spell);
-        of_type("expensive_def_ids", AI_SEARCH.expensive_def_ids, CardType::Spell);
+        // R9665001: a Unit ranks as its Cry resolves, in its play's own step as a Spell does.
+        on_both_faces(
+            "expensive_def_ids",
+            AI_SEARCH.expensive_def_ids,
+            "a Cry",
+            |script| script.cry.is_some(),
+        );
         on_both_faces(
             "turn_scorer_def_ids",
             AI_SEARCH.turn_scorer_def_ids,

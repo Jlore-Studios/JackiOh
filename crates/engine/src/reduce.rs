@@ -884,6 +884,7 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     }
 
     let mut next = state.clone();
+    next.searched.0 = !drive_autopilot;
     // R179: composed on entry if none (it came through JSON); a Fuse composes its own.
     crate::scripts::sync_fused_scripts(&mut next);
     crate::texts::carry_texts(state, &mut next);

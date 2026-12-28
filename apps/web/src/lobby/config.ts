@@ -5,4 +5,4 @@
 export const LOBBY_POLL_MS = 2_000;
 
 /** How often the Start's countdown redraws. */
-export const LOBBY_COUNTDOWN_TICK_MS = 250;
+export const LOBBY_COUNTDOWN_TICK_MS = 1_000;

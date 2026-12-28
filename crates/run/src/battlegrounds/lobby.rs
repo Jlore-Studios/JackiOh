@@ -539,7 +539,7 @@ impl Table<'_> {
                         self.seat(a)
                             .results
                             .iter()
-                            .rposition(|result| result.foe.seat == other)
+                            .rposition(|result| !result.foe.ghost && result.foe.seat == other)
                             .map_or(0, |at| at + 1)
                     };
                     let others: Vec<usize> = self.living().into_iter().filter(|other| *other != a).collect();

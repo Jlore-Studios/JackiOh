@@ -89,6 +89,10 @@ trigger's queuing event, an Activate's `activated`, a trap's `trapFired`); `caus
 redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds it to the run record.
 A dry run keeps none.
 
+`GameState.searched` marks a world the AI's search stepped (`reduce_unpiloted`, `reduce_searching`; never
+serialized): there the §10.7 scorer dry-runs an even sample of the pool it ranks (`scorer::dry_runs_in`,
+R9665000). `reduce` clears it, so a game and a replay try every card.
+
 ## Purity (CLAUDE.md rule 4)
 
 No clock, no I/O, no environment, no threads, no OS randomness, no hash-ordered collection, no
