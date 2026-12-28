@@ -38239,7 +38239,8 @@
     "9799": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T04:54:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64702,13 +64703,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -66098,6 +66092,13 @@
         "at": "2026-12-28T04:54:24Z",
         "number": 9798,
         "title": "Patch: replay and GIF downloads save on browsers that ignore detached-anchor clicks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T04:54:33Z",
+        "number": 9799,
+        "title": "Patch: a card's sting stops on result and hand-over like its intro",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
