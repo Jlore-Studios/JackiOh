@@ -238,7 +238,7 @@ pub fn paid_at_most(state: &GameState, player: PlayerId, limit: i32) -> bool {
     earlier.unwrap_or(&[]).iter().any(|paid| *paid <= limit)
 }
 
-/// R214: the face the choices answer: §10.5 step 3 may make it Radiant (#64) after step 1 reads them, and
+/// R214: the face a play's (no cast's) choices answer: §10.5 step 3 may make it Radiant (#64) after step 1 reads them, and
 /// Radiant faces may declare others (#87, #48), so step 1 and `legal_actions` read step 5's face.
 pub fn resolving_face(
     state: &GameState,
@@ -246,7 +246,7 @@ pub fn resolving_face(
     card: &CardInstance,
     cost_paid: i32,
 ) -> CardInstance {
-    let face = if card.radiant || !play_made_radiant(state, player, card, cost_paid) {
+    let face = if card.radiant || !play_made_radiant(state, player, card, cost_paid, false) {
         card.clone()
     } else {
         CardInstance {
@@ -279,13 +279,20 @@ pub fn tagged_play_radiant(state: &GameState, player: PlayerId, card: &CardInsta
 }
 
 /// §10.5 step 3: Radiant by #64 (R213), a tag rule (Classic+ #68), Meditative #40 (R983), #53's next play
-/// (R831005) or Meditative+ #22's dearer price (R1181002, embiggen-stamped). Step 1 reads it for the face
-/// (R214), step 3 applies it.
-pub fn play_made_radiant(state: &GameState, player: PlayerId, card: &CardInstance, cost_paid: i32) -> bool {
+/// (R831005), VG #190's every play (R9067000, no `cast`) or Meditative+ #22's dearer price (R1181002,
+/// embiggen-stamped). Step 1 reads it for the face (R214), step 3 applies it.
+pub fn play_made_radiant(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    cost_paid: i32,
+    cast: bool,
+) -> bool {
     gifted_makes_radiant(state, player, cost_paid)
         || tagged_play_radiant(state, player, card)
         || crate::subsystems::feng_shui::rewards(state, player, card)
         || radiant_next_play(state, player)
+        || (!cast && radiant_plays(state, player))
         || crate::mana::garden_dearer_premium(state, card).is_some()
         // R7771005: VG #212's memory.
         || crate::ranks::memory_makes_radiant(state, player, card)
@@ -296,6 +303,13 @@ pub fn radiant_next_play(state: &GameState, player: PlayerId) -> bool {
     state.players[player].mods.iter().any(|modifier| {
         matches!(modifier.kind, ModifierKind::RadiantNextPlay)
             && crate::mana::modifier_is_live(state, modifier)
+    })
+}
+
+/// R9067000: whether a live `radiantPlays` modifier makes each of the player's plays Radiant.
+pub fn radiant_plays(state: &GameState, player: PlayerId) -> bool {
+    state.players[player].mods.iter().any(|modifier| {
+        matches!(modifier.kind, ModifierKind::RadiantPlays) && crate::mana::modifier_is_live(state, modifier)
     })
 }
 

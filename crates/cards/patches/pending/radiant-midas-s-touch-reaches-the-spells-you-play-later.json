@@ -1,0 +1,19 @@
+{
+  "title": "Patch: Radiant Midas's Touch reaches the Spells you play later",
+  "sources": "#9067",
+  "notes": "The Radiant Midas's Touch of Deal with the Devil adds a lasting modifier that makes each card its caster plays Radiant as it is played (R9067000, R7784010 and R8566016 amended). No printed text or number changes.",
+  "player": {
+    "title": "Midas's Touch reaches your later Spells",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "After Radiant Midas's Touch, each card you play later is Radiant as you play it, Spells included, for the rest of the game."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "vainglorious-190"
+  ]
+}
