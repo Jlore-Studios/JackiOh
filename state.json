@@ -37481,6 +37481,8 @@
       }
     },
     "9786": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T03:25:00Z",
@@ -37494,8 +37496,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; grep -n \\\"notFound\\\\|Cache-Control\\\\|ownAnswer\\\" apps/edge/src/*.ts apps/edge/README.md\"}\n- Bash: {\"command\": \"sed -n 385,480p apps/edge/src/routing.ts; sed -n 505,565p apps/edge/src/index.ts; sed -n 80,125p apps/edge/README.md; grep -n \\\"notFound\\\\|404\\\\|405\\\" apps/edge/README.md; sed -n 1,40p a\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old,\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old, new))\\nsub\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old, new))\\np=\\\u2026\n- Bash: {\"command\": \"for f in routing.ts index.ts; do\\ncp apps/edge/src/$f /tmp/$f.keep\\nF=apps/edge/src/$f python3 - <<'EOF'\\nimport os\\np=os.environ[\\\"F\\\"]; s=open(p).read()\\ntail = 'return new Response(\\\"\u2026\n- Bash: {\"command\": \"pnpm --dir apps/edge typecheck; echo \\\"typecheck exit $?\\\"; pnpm exec eslint apps/edge; echo \\\"eslint exit $?\\\"\\ncat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: plan implemented as writt\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Worker's own 404 and 405 answers say not to cache them\"} --> The site Worker's own 404 (`notFound()`) and 405 (`ownAnswer()`) now set `Cache-Control: no-store`, so a browser won't keep a \"not found\" after a later deploy adds the route. Status, body,\u2026"
       },
       "issue": 9781,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T03:59:21Z",
         "from_run": "52216692473",
         "gates": [
           {
@@ -37614,7 +37619,11 @@
         "source": "build",
         "until": "2026-12-28T04:25:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-28T03:55:34Z",
+      "run_id": "pending:caca64b5-1798430328",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18020430475,
@@ -37632,6 +37641,9 @@
         "provider": "claude-1",
         "run": "52216692473"
       },
+      "started_at": "2026-12-28T03:59:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -37790,9 +37802,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T03:51:33Z",
+    "at": "2026-12-28T03:59:21Z",
     "url": "",
-    "what": "build #9600 on claude-4"
+    "what": "review #9786 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T03:44:28Z",
