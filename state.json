@@ -40574,6 +40574,13 @@
     "9857": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T10:40:49Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "UI-only repaint pace in two web files: none of the hard lines (engine rules, AI, cross-crate, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
