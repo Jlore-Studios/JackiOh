@@ -1,7 +1,7 @@
 // The music director (SPEC §10.11, R631; musicPlan.ts) follows one board, the viewer's screen (R203),
 // switching stations at readable cards' R204 moments; a hidden card counts as it reveals (R2722002). No
 // themes (R822000): a Legendary's or Mythic's intro (R1350) is its music; R1351 stops it on result,
-// hand-over, dynamic off or exit. R3332002: with dynamic music off or at zero, its opening stings instead.
+// hand-over, dynamic off or exit. R3332002: off or at zero its opening stings; R9799000: end, hand-over cut it.
 
 import type { GameEvent, PlayerId, PlayerView } from "@jackioh/shared";
 import { HERO_HEALTH } from "@jackioh/engine/config";
@@ -29,7 +29,7 @@ export type MusicSink = {
   playIntro(id: string): void;
   /** R3332002: a card's intro cut to its opening, the card's sting, on the effects bus. */
   playSting(id: string): void;
-  /** R3332002: the sting playing, or loading, is cut (the board leaving). */
+  /** The sting playing, or loading, is cut: the board leaving (R3332002), end or hand-over (R9799000). */
   stopSting(): void;
   /** R1351: the intro playing is cut short. */
   stopIntro(): void;
@@ -159,7 +159,10 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
     const ended = view.result !== null && view.result.reason !== "puzzle-submitted" ? view.result : null;
     const outcome = ended === null ? null : seatOutcome(ended.winner, ended.reason, view.viewer);
     result = outcome === null ? null : outcome === "draw" ? "draw" : outcome === "win" ? "victory" : "defeat";
-    if (result !== null) sink.stopIntro();
+    if (result !== null) {
+      sink.stopIntro();
+      sink.stopSting();
+    }
   }
 
   /** R1350: the viewer's hand's intros, fetched ahead once; R3332002: also with dynamic music off (stings). */
@@ -200,6 +203,7 @@ export function createMusicDirector(options: MusicDirectorOptions): MusicDirecto
       if (view.viewer !== viewer) {
         // A hotseat hand-over: the arriving seat's own music, at once, and nothing of the last seat's.
         sink.stopIntro();
+        sink.stopSting();
         playedUnits.clear();
         read(view);
         push();
