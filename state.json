@@ -42477,6 +42477,13 @@
     "9905": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T12:57:10Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "none of the hard lines holds: one-prop UI change in one app reusing the existing pool window math, no engine/AI/cross-crate/migration/big change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
