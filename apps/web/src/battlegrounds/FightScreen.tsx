@@ -130,7 +130,12 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
     return own === null || theirs === null ? null : fight.side === "p1" ? { p1: own, p2: theirs } : { p1: theirs, p2: own };
   }, [seats, hit, lost, left, fight.side]);
   const aside = useMemo(() => {
-    const tier = (seat: typeof seats.you): ReactElement | undefined => (seat === undefined ? undefined : <TierStar tier={seat.tier} className="bg-seat-tier" />);
+    const tier = (seat: typeof seats.you): ReactElement | undefined =>
+      seat === undefined ? undefined : (
+        <span className="bg-seat-spot">
+          <TierStar tier={seat.tier} className="bg-seat-tier" />
+        </span>
+      );
     const own = (
       <>
         {tier(seats.you)}

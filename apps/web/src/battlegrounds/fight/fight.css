@@ -19,7 +19,7 @@
   grid-template-rows: auto minmax(0, 1fr);
 
   /* A hero on the board, and what the lanes have left of its height, shared by their four rows. */
-  --face: clamp(72px, 11.4dvh, 150px);
+  --face: clamp(92px, 11.4dvh, 150px);
   --row-share: calc((100cqh - 2 * var(--face) - var(--hit-min) - 40px) / 4);
 }
 
@@ -49,6 +49,7 @@
 }
 
 .bg-battle .board {
+  position: relative;
   padding: 0;
   gap: var(--space-3);
   border: 0;
@@ -211,6 +212,12 @@
   pointer-events: none;
 }
 
+.bg-seat-spot {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
 .bg-seat-tier {
   position: absolute;
   inset-block-end: -4%;
@@ -230,15 +237,15 @@
   inset-inline-start: calc(100% + var(--space-6));
   align-content: center;
   padding: 0;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
   grid-auto-flow: column;
   grid-template-rows: repeat(2, auto);
   pointer-events: auto;
 }
 
 .bg-battle .bg-fight-augments > :is(.bg-augicon, .bg-powericon) {
-  width: calc(var(--face) * 0.46);
-  height: calc(var(--face) * 0.46);
+  width: max(var(--hit-min), var(--face) * 0.44);
+  height: max(var(--hit-min), var(--face) * 0.44);
 }
 
 .bg-fight-augments > .bg-augicon {
@@ -282,7 +289,7 @@ body:has(.bg-battle:not([data-stage="board"])) .showcase {
     grid-template-columns: var(--stand) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
 
-    --face: clamp(84px, 14.5dvh, 200px);
+    --face: clamp(92px, 14.5dvh, 200px);
     --row-share: calc((100cqh - 2 * var(--face) - 24px) / 4);
   }
 
@@ -364,18 +371,15 @@ body:has(.bg-battle:not([data-stage="board"])) .showcase {
     text-align: center;
   }
 
-  .bg-battle .bg-fight-augments {
-    display: flex;
-    inset-block: 100% auto;
-    inset-inline: calc(-1 * var(--space-4));
-    justify-content: center;
-    padding-block-start: var(--space-2);
-    gap: var(--space-1);
+  /* The free corner under the buttons, across the board from the hero, who has no room beside them. */
+  .bg-battle .board > .seat-you,
+  .bg-battle .seat-you > .hero-aside {
+    position: static;
   }
 
-  .bg-battle .bg-fight-augments > :is(.bg-augicon, .bg-powericon) {
-    width: calc(var(--face) * 0.27);
-    height: calc(var(--face) * 0.27);
+  .bg-battle .bg-fight-augments {
+    inset-block: auto 0;
+    inset-inline: auto 0;
   }
 
   .bg-battle__round {
