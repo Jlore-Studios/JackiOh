@@ -716,6 +716,8 @@
       "apps/web/src/assault/fight/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "crates/run/src/assault.json",
+      "crates/run/src/assault/",
       "e2e/support/config.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
@@ -797,6 +799,8 @@
       "apps/web/src/puzzles/",
       "apps/web/src/tutorial/",
       "apps/web/src/wire/",
+      "crates/run/src/puzzle/",
+      "crates/run/src/puzzle/lab/",
       "e2e/support/config.ts",
       "e2e/support/daily.ts",
       "e2e/support/noFixedWait.ts",
@@ -812,6 +816,8 @@
       "apps/web/src/battlegrounds/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "crates/run/src/battlegrounds/content/",
+      "crates/run/src/battlegrounds/content/units/",
       "e2e/support/a11y.ts",
       "e2e/support/axe-exceptions.ts",
       "e2e/support/config.ts",
@@ -957,13 +963,25 @@
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
     ],
+    "card-diorama-1.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/cards/art/dioramas/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/dioramaSweep.tsx",
+      "e2e/support/evidence.ts",
+      "e2e/support/pixels.ts",
+      "e2e/support/sweepParts.ts"
+    ],
     "card-diorama.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/cards/art/dioramas/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/dioramaSweep.tsx",
       "e2e/support/evidence.ts",
-      "e2e/support/pixels.ts"
+      "e2e/support/pixels.ts",
+      "e2e/support/sweepParts.ts"
     ],
     "card-faces-board.cy.tsx": [
       "apps/web/src/cards/",
@@ -974,13 +992,25 @@
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
     ],
+    "card-faces-1.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/routes/",
+      "apps/web/src/settings/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/faceSweep.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts",
+      "e2e/support/sweepParts.ts"
+    ],
     "card-faces.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/routes/",
       "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
+      "e2e/support/faceSweep.tsx",
       "e2e/support/layout.ts",
-      "e2e/support/pixels.ts"
+      "e2e/support/pixels.ts",
+      "e2e/support/sweepParts.ts"
     ],
     "card-fullscreen.cy.tsx": [
       "apps/web/src/cards/",
@@ -1404,6 +1434,7 @@
     "landing-and-code-field.cy.tsx": [
       "apps/web/index.html",
       "apps/web/src/auth/",
+      "apps/web/src/battlegrounds/",
       "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
