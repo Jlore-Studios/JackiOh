@@ -15,6 +15,7 @@ use anyhow::anyhow;
 use axum::Router;
 use axum::extract::Request;
 use axum::response::Response;
+use axum::serve::ListenerExt;
 use indexmap::IndexMap;
 use jackioh_shared::bot_api::BotScope;
 use tokio::task::JoinHandle;
@@ -2222,6 +2223,12 @@ where
     F: Future<Output = ()> + Send + 'static,
 {
     let running = spawn_loops(&app);
+    // An answer is two frames, and the kernel would hold the second for the reader's delayed ACK, some 40 ms.
+    let listener = listener.tap_io(|stream| {
+        if let Err(error) = stream.set_nodelay(true) {
+            tracing::debug!(event = "server.nodelay_failed", reason = %error);
+        }
+    });
     let (stop_accepting, stopping) = tokio::sync::oneshot::channel::<()>();
     let server = tokio::spawn(
         axum::serve(
