@@ -42428,6 +42428,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "9909": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T11:51:12Z",
@@ -42441,8 +42443,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the edge's own stats refresh stops counting as a player visit\"} -->\n- ## What changed and why\n- The Worker's background stale-stats refresh (`edgeCachedRead` \u2192 `stats.loadIfAwake()` \u2192 `fetchIfAwake`) kept its `/api` path through `forServer`, so `containerFetch` filed it as person cause `api`: it stamped `lastRequestAt`, reset the idle timer, and could talk the hourly sweep out of stopping a s\u2026\n- - [activity.ts](/home/runner/work/_temp/work/item-9892/apps/edge/src/activity.ts): new non-person `ActivityCause` member `\"refresh\"` (exported as `REFRESH_CAUSE`) plus an exported `isPersonCause()` helper that `Activity.isPerson` delegates to, so the cause is excluded from `personSince`/`personArri\u2026\n- - [index.ts](/home/runner/work/_temp/work/item-9892/apps/edge/src/index.ts): `fetchIfAwake`/`ask` take an optional cause; `containerFetch` opens the explicitly passed cause and falls back to pathname derivation; `fetch` stamps `lastRequestAt` and pends/settles person bookkeeping only for person cau\u2026\n- - [routing.ts](/home/runner/work/_temp/work/item-9892/apps/edge/src/routing.ts): `StatsEdge.loadIfAwake` takes the cause and the stale branch passes `\"refresh\"` (type-only import, no runtime cycle with `activity.ts`).\n- No SPEC change and no ruling: operational Worker behavior with no SPEC row, per the issue.\n- ## How tested\n- - `pnpm exec vitest run --project edge`: 362 passed across 9 files, including the 5 new `#9892` tests (verified separately via `-t \"#9892\"`: 5 passed).\n- - `pnpm --dir apps/edge typecheck`, `pnpm exec eslint apps/edge`, and `cargo fmt --check`: all clean.\n- - Updated the two tests that encoded the old behavior honestly rather than weakening them: the `#6076` activity test now passes `\"refresh\"` to `fetchIfAwake` and expects `refresh` (instead of `api`) in the renewal causes and the expiry's `last` cause. The rule-15 structural test (\"no call to the co\u2026\n- ## Decisions the issue left open\n- - Named the cause `refresh` and exported `REFRESH_CAUSE`/`isPersonCause()`; rejected reusing `other` (conflates unknown inbound paths in renewal logs) or `summary`/`next-due` (those name sleep/sweep bookkeeping).\n- - Carried the cause through a `WeakMap` keyed by `Request` identity rather than a header (headers reach the server and `forServer` preserves them) or an instance field (racy under concurrent requests).\n- - A side effect worth a second look from the reviewer: the sweep's own `cron` ask and the image-check/`next-due`/`summary` asks no longer stamp `lastRequestAt` either, since only person causes stamp it now. That matches the intent (the dashboard's \"last request\" reflects the last inbound request), \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9892 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9892/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9892,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T12:33:47Z",
         "from_run": "52289041419",
         "gates": [
           {
@@ -42561,7 +42566,14 @@
         "source": "build",
         "until": "2026-12-28T13:02:36Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T12:32:36Z",
+      "run_id": "pending:60a4b29c-1798461197",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T12:33:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -42575,9 +42587,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:26:36Z",
+    "at": "2026-12-28T12:33:47Z",
     "url": "",
-    "what": "review #9861 on claude-4"
+    "what": "review #9909 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T12:19:05Z",
