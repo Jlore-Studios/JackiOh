@@ -43411,6 +43411,7 @@
     "9923": {
       "action": "review",
       "asks": [],
+      "audit_waits": "501c26ac82d3ad65d0976dadb930070c0212d6e7",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -43442,6 +43443,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-28T13:44:18Z",
+      "review_floor": "strong",
       "run_id": "52307814892",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T13:45:23Z",
