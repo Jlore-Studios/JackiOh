@@ -1931,7 +1931,11 @@ ladder bot with its rating, the season's games and top 4 places; `battlegrounds_
 whether a game is ranked, which ladder bot has a seat (one live seat a bot) and each seat's rating before and after. Server-only, as
 0132's. `tests/sql/81_battlegrounds_ranked.sql` checks what each row may hold and what a deletion takes.
 
-Migration 0138 adds what ranked Battlegrounds adds up to (R9259000 to R9259005): `battlegrounds_card_totals`, a row a patch, kind and
+Migration 0138 (R9689006, #9689) retires every generated puzzle made before generator version 8, as `rules_changed`,
+so the pool fills again with the lab's. It rewrites `retired_at` and `retired_reason` alone, and touches no Daily puzzle
+and none of the Hall of Fame's.
+
+Migration 0139 adds what ranked Battlegrounds adds up to (R9259000 to R9259005): `battlegrounds_card_totals`, a row a patch, kind and
 id; `battlegrounds_published_stats`, a row a patch, what the public route shows of them; `battlegrounds_histories`, a row a person and game, whose key keeps a game from counting or paying twice;
 `battlegrounds_player_heroes`, those by hero; and an index on 0132's games for their purge. Server-only, as 0132's.
 `tests/sql/82_battlegrounds_stats.sql` checks what each row may hold and what a deletion takes and leaves.

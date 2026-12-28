@@ -1,4 +1,4 @@
--- §18.14, migration 0138 (R9259000, R9259001, R9259004, R9259005, #9259): a game once a history, what a row of the
+-- §18.14, migration 0139 (R9259000, R9259001, R9259004, R9259005, #9259): a game once a history, what a row of the
 -- totals may hold, and what the purge and an account's deletion take. The block that writes is rolled back. The
 -- client's refusal on the tables is 02_rls_as_client.sql's CHECK 3; their RLS is 01's.
 \set ON_ERROR_STOP on

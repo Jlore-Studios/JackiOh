@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex};
 
 use jackioh_engine::wire::Action;
 use jackioh_run::config::SOLVER_NODES_EASY;
-use jackioh_run::puzzle::{Generated, GoalFamily, Puzzle, RatingFeatures, Refused, Tier, band, solve_puzzle};
+use jackioh_run::puzzle::{
+    Generated, GoalFamily, Proof, Puzzle, RatingFeatures, Refused, Tier, band, solve_puzzle,
+};
 use jackioh_server::app::App;
 use jackioh_server::config::PUZZLE_POOL_BUCKET_WIDTH;
 use jackioh_server::puzzles::daily::DailyGenerator;
@@ -111,8 +113,9 @@ pub type Asked = Arc<Mutex<Vec<(String, Tier, GoalFamily)>>>;
 pub fn stub_generated(seed: &str, tier: Tier) -> Result<Generated, Refused> {
     let mut puzzle = solved_puzzle(&format!("puzzle-{seed}"), tier);
     puzzle.rating = band(tier).0;
-    let report = solve_puzzle(&puzzle, SOLVER_NODES_EASY).expect("the position builds");
-    Ok(Generated { puzzle, report, features: RatingFeatures::default(), candidates: 1, nodes: 1 })
+    let report = Box::new(solve_puzzle(&puzzle, SOLVER_NODES_EASY).expect("the position builds"));
+    let proof = Proof::Solver { report, features: RatingFeatures::default() };
+    Ok(Generated { puzzle, proof, candidates: 1, nodes: 1 })
 }
 
 /// A daily generator that makes a puzzle of every seed `keep` takes and refuses the rest, noting each.

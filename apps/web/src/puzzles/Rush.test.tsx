@@ -34,7 +34,7 @@ import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./tes
 import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { nextReadIn } from "./useRushRun.ts";
-import { goalLine } from "./words.ts";
+import { goalWords } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
 // jsdom's `location.reload` cannot be replaced, so R9308000's reload is watched through this seam.
@@ -953,7 +953,7 @@ describe("between two puzzles", () => {
     const release = await betweenPuzzles(host);
     expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
     expect(board).toHaveAttribute("data-puzzle", "rush-0");
-    expect(screen.getByTestId(puzzlesTestid.goal)).toHaveTextContent(goalLine({ kind: "lethal" }));
+    expect(screen.getByTestId(puzzlesTestid.goal)).toHaveTextContent(goalWords({ kind: "lethal" }).title);
     expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
     expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 1 of 3");
     expect(screen.getByTestId(puzzlesTestid.rushClock)).toBeInTheDocument();
@@ -963,7 +963,7 @@ describe("between two puzzles", () => {
       expect(board).toHaveAttribute("data-puzzle", "rush-1");
     });
     expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
-    expect(screen.getByTestId(puzzlesTestid.goal)).toHaveTextContent(goalLine({ kind: "win" }));
+    expect(screen.getByTestId(puzzlesTestid.goal)).toHaveTextContent(goalWords({ kind: "win" }).title);
     await submit();
     await waitFor(() => {
       expect(submits(host)).toBe(2);

@@ -177,7 +177,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0130_puzzle_log_retention \
   0131_retire_old_hard_puzzles 0132_battlegrounds 0133_battlegrounds_lobbies \
   0134_redeem_ip_counts_failures 0135_practice_answers 0136_username_number_locks 0137_battlegrounds_ranked \
-  0138_battlegrounds_stats"
+  0138_retire_short_puzzles 0139_battlegrounds_stats"
 
 if [ "$DB_KIND" = amplify ]; then
   echo "--- the stand-in for auth.users ---"
@@ -203,7 +203,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0138 ---"
+      echo "--- migrations 0028-0139 ---"
       ;;
   esac
 done

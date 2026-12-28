@@ -72,7 +72,7 @@ async fn r9259003_the_totals_are_read_by_patch_and_kept() {
     let now = stats_patch(&app.catalog.version).to_string();
     let empty = read(&app, "").await;
     assert_eq!((empty.patch.as_str(), empty.rows.len()), (now.as_str(), 0));
-    assert_eq!(empty.patches, [now.clone()]);
+    assert_eq!(empty.patches, [now.as_str()]);
 
     let many = vec![2; usize::try_from(CARD_STATS_MIN_SAMPLE).expect("a count")];
     let rows = [

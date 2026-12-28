@@ -1,5 +1,5 @@
 //! `public.battlegrounds_card_totals`, `public.battlegrounds_published_stats`, `public.battlegrounds_histories` and
-//! `public.battlegrounds_player_heroes` (migration 0138), on Postgres and in the fake: the totals (R9259001), what of
+//! `public.battlegrounds_player_heroes` (migration 0139), on Postgres and in the fake: the totals (R9259001), what of
 //! them is public (R9259003) and a person's own games (R9259004).
 
 use jackioh_run::battlegrounds::BgFinish;

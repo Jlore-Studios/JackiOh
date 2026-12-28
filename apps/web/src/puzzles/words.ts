@@ -21,21 +21,35 @@ export function tierName(tier: PuzzleTier): string {
   }
 }
 
-/** §17.2: what the player must do this turn, whole. Survive says how the enemy plays its turn (§17.3). A hero lost is a try lost. */
-export function goalLine(goal: PuzzleGoal): string {
+/** R9689005: a goal as its placard says it: the whole of it in a few words, then the rule under them. */
+export interface GoalWords {
+  title: string;
+  rule: string;
+}
+
+/** §17.2: what the player must do this turn. Survive says how the enemy plays its turn (§17.3). A hero lost is a try lost. */
+export function goalWords(goal: PuzzleGoal): GoalWords {
   switch (goal.kind) {
     case "lethal":
-      return `${t("Defeat the enemy hero this turn.")} ${t("If your hero dies, you lose.")}`;
+      return { title: t("Defeat the enemy hero"), rule: `${t("You have this turn.")} ${t("If your hero dies, you lose.")}` };
     case "win":
-      return t("Win the game this turn, any way you can.");
+      return { title: t("Win the game"), rule: t("You have this turn, and any way to win counts.") };
     case "clearBoard":
-      return `${t("Destroy every enemy Unit this turn.")} ${t("If your hero dies, you lose.")}`;
+      return { title: t("Destroy every enemy Unit"), rule: `${t("You have this turn.")} ${t("If your hero dies, you lose.")}` };
+    case "clearAll":
+      return {
+        title: t("Total destruction"),
+        rule: `${t("Leave no Unit, Field Spell or Trap on either side this turn, yours too.")} ${t("If your hero dies, you lose.")}`,
+      };
     case "mirror":
-      return t("Submit with your Units matching the enemy's, lane by lane.");
+      return { title: t("Match the enemy's board"), rule: t("Submit with your Units matching the enemy's, lane by lane.") };
     case "reachHealth":
-      return t("Submit with your hero at {health} Health or more.", { health: formatNumber(goal.n) });
+      return { title: t("Reach {health} Health", { health: formatNumber(goal.n) }), rule: t("Submit with your hero at {health} Health or more.", { health: formatNumber(goal.n) }) };
     case "survive":
-      return `${t("Survive the enemy's next turn.")} ${t("It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.")}`;
+      return {
+        title: t("Survive the enemy's next turn"),
+        rule: t("It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them."),
+      };
   }
 }
 

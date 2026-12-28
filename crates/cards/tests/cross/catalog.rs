@@ -3876,6 +3876,12 @@ const PUZZLE_BOX: &[SpecRow] = &[
     row("18", "Pressure Vessel", c(2), T::Unit, &[G::Ai], R::Rare, st(1, 3), st(2, 6)),
     row("19", "Blood Idol", c(1), T::Unit, &[G::Ai], R::Common, st(3, 2), st(6, 4)),
     row("20", "Short Fuse", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("21", "Fault Line", c(2), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("22", "Guillotine", c(1), T::FieldSpell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("23", "Death Toll", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("24", "Live Wire", c(1), T::Unit, &[G::Ai], R::Rare, st(2, 1), st(4, 2)),
+    row("25", "Trapdoor", c(1), T::Unit, &[G::Ai], R::Rare, st(1, 2), st(2, 4)),
+    row("26", "War Drum", c(1), T::Unit, &[G::Ai], R::Epic, st(1, 3), st(2, 6)),
 ];
 
 /// §8.18.

@@ -750,25 +750,19 @@ fn read(value: &Value, keys: &mut BTreeSet<String>) {
 /// `r9257001_a_ranked_game_rates_every_seat_once`'s.
 /// A person's own statistics and the public ones, with a game in each.
 async fn statistics(app: &Arc<App>, who: &Account) -> (Value, Value) {
-    let hero = Some("bg-hero-gary".to_string());
+    let hero = "bg-hero-gary".to_string();
     let game = BgHistoryRow {
         profile_id: who.id.clone(),
         game_id: uuid(9),
         ended_at: now_ms(),
         patch: "v0.0.2".to_string(),
         place: 3,
-        hero: hero.clone(),
+        hero: Some(hero.clone()),
         finish: BgFinish::default(),
         rated: Some((1050.0, 1060.0)),
     };
     q!(app, battlegrounds_histories_add(&[game]));
-    let row = BgCardTotal {
-        kind: BgStatKind::Hero,
-        id: hero.expect("a hero"),
-        tally: BgTally::of(3),
-        offers: 1,
-        picks: 1,
-    };
+    let row = BgCardTotal { kind: BgStatKind::Hero, id: hero, tally: BgTally::of(3), offers: 1, picks: 1 };
     q!(app, battlegrounds_game_counted("v0.0.2"));
     q!(app, battlegrounds_publish("v0.0.2", &[row]));
     let mine = ask(app, "GET", "/api/battlegrounds/me/stats", who).await.1;

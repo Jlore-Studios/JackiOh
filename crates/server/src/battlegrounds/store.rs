@@ -157,7 +157,7 @@ pub fn refuse_live_seat(tables: &BgTables, profile_id: &str) -> StoreResult<()> 
 }
 
 /// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat), 0137 (its rating and its
-/// ticket) and 0138 (its games and its heroes).
+/// ticket) and 0139 (its games and its heroes).
 pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
     tables.ratings.retain(|row| row.profile_id != profile_id);
     tables.tickets.retain(|row| row.profile_id != profile_id);

@@ -856,6 +856,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 21 plays in 37 playable turns",
     ),
     (
+        "puzzlebox-022",
+        "played in puzzles alone (R9689002): its set is held from every deck and pack, so no AI game deals it",
+    ),
+    (
         "stinkyscape-018-1",
         "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
     ),

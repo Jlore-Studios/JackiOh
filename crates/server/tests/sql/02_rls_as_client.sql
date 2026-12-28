@@ -436,7 +436,7 @@ declare
   -- `battlegrounds_lobbies` and `battlegrounds_lobby_seats` (0133, #9258): a custom lobby's code and who is in it.
   -- `battlegrounds_ratings` and `battlegrounds_tickets` (0137, #9257): unrounded ratings, and who waits.
   -- `battlegrounds_card_totals`, `battlegrounds_published_stats`, `battlegrounds_histories` and
-  -- `battlegrounds_player_heroes` (0138, #9259): the public totals before they are published, which would tell a
+  -- `battlegrounds_player_heroes` (0139, #9259): the public totals before they are published, which would tell a
   -- bot's seat, and each person's own games.
   -- `practice_seeds` (0047, #1303): the seeds a practice claim pays on, and each game's setup.
   -- `game_record_batches` (0060, R1976000): the files folded as totals only, which the server alone

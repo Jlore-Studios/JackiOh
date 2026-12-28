@@ -35,6 +35,12 @@ class Site(unittest.TestCase):
         self.runner = Runner()
         self.runner.stub("psql", PSQL)
         self.remote = self.runner.data_branch()
+        self.sites("", "")
+
+    def sites(self, production, staging):
+        """The sites' settings: which database kind each is on, in the file's order."""
+        self.settings = self.runner.root / "wrangler.jsonc"
+        self.settings.write_text(f'"DATABASE_KIND": "{production}",\n"DATABASE_KIND": "{staging}",\n')
 
     def tearDown(self):
         self.runner.close()
@@ -48,7 +54,8 @@ class Site(unittest.TestCase):
 class SizeTests(Site):
     def measure(self, megabytes, site="staging", **env):
         base = {**ENV, "SITE": site, "SECRET": "STATS_IMPORT_DATABASE_URL", "DATABASE_URL": "postgres://stub",
-                "STUB_BYTES": str(megabytes * 1048576), "TEST_ALERT_PERCENT": "", "PIPELINE_DATA_REMOTE": self.remote, **env}
+                "STUB_BYTES": str(megabytes * 1048576), "TEST_ALERT_PERCENT": "", "PIPELINE_DATA_REMOTE": self.remote,
+                "SITES": str(self.settings), **env}
         measured = self.runner.run(MEASURE, base)
         recorded = self.runner.run(RECORD, base)
         return measured, recorded
@@ -79,6 +86,15 @@ class SizeTests(Site):
         self.assertEqual([issue["title"] for issue in self.runner.created()],
                          ["Supabase: staging's database is over 10% of its 8192 MB plan"])
 
+    def test_a_site_on_amplify_has_no_database_here_and_the_other_is_still_measured(self):
+        self.sites("", "amplify")
+        (code, out, _), _ = self.measure(7400)
+        self.assertEqual(code, 0, out)
+        self.assertIn("::notice::staging is on AWS Amplify", out)
+        self.assertEqual((self.data(), self.runner.created()), ([], []))
+        (code, out, _), _ = self.measure(2544, site="production")
+        self.assertEqual((code, len(self.data())), (0, 1), out)
+
     def test_a_site_whose_secret_is_unset_is_skipped_and_records_nothing(self):
         (code, out, _), (recorded, record_out, _) = self.measure(1, DATABASE_URL="")
         self.assertEqual((code, recorded), (0, 0))
@@ -87,11 +103,19 @@ class SizeTests(Site):
         self.assertEqual(self.data(), [])
 
 
+class SettingsTests(unittest.TestCase):
+    def test_the_sites_settings_name_production_first_and_staging_second(self):
+        text = (REPO_ROOT / ENV["SITES"]).read_text(encoding="utf-8")
+        kinds = [match.start() for match in re.finditer(r'"DATABASE_KIND": "[a-z]*"', text)]
+        self.assertEqual(len(kinds), 2)
+        self.assertTrue(kinds[0] < text.index('"staging": {') < kinds[1])
+
+
 class UsageTests(Site):
     def usage(self, egress="", production="", staging="", **env):
         return self.runner.run(USAGE, {**ENV, "EGRESS_GB": egress, "PRODUCTION_DISK_IO": production,
                                        "STAGING_DISK_IO": staging, "TEST_ALERT_PERCENT": "",
-                                       "PIPELINE_DATA_REMOTE": self.remote, **env})
+                                       "PIPELINE_DATA_REMOTE": self.remote, "SITES": str(self.settings), **env})
 
     def seed(self, rows):
         subprocess.run([sys.executable, str(SCRIPT), "rows", "hosts/usage.json"], input=json.dumps(rows), text=True,
@@ -129,6 +153,11 @@ class UsageTests(Site):
             self.assertEqual(code, 0, out)
         self.assertEqual([issue["title"] for issue in self.runner.created()],
                          ["Supabase: the organization's egress is over 10% of its 250 GB plan"])
+
+    def test_no_check_is_due_once_both_sites_are_on_amplify(self):
+        self.sites("amplify", "amplify")
+        code, out, _ = self.usage()
+        self.assertEqual((code, self.runner.created()), (0, []), out)
 
     def test_with_no_figure_ever_given_it_asks_for_the_check_once(self):
         for _ in range(2):
@@ -168,7 +197,7 @@ class WorkflowTests(unittest.TestCase):
     def test_the_jobs_may_write_the_data_branch_and_issues_and_nothing_else(self):
         self.assertIn("\npermissions:\n  contents: write\n  issues: write\n\n", TEXT)
         self.assertEqual(len(re.findall(r"(?m)^\s*permissions:", TEXT)), 1)
-        self.assertEqual(TEXT.count("          sparse-checkout: .github/ci\n"), 2)
+        self.assertEqual(TEXT.count("          sparse-checkout: |\n            .github/ci\n            wrangler.jsonc\n"), 2)
 
     def test_the_usage_job_reads_no_database_and_no_supabase_api(self):
         job = TEXT[TEXT.index("\n  usage:\n"):]

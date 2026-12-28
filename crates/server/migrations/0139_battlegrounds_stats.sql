@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0138: what ranked Battlegrounds games add up to
+-- Migration 0139: what ranked Battlegrounds games add up to
 -- (SPEC §18.14; R9259000, R9259001, R9259003, R9259004; issue #9259)
 -- ============================================================================
 -- 1. public.battlegrounds_card_totals: people's games added up, one row a
@@ -19,7 +19,7 @@
 -- before it adds to the totals, last in its transaction, so two games ending
 -- at once add one after the other and never deadlock.
 --
--- Apply order: 0001 (profiles) -> ... -> 0132 (games) -> 0137 -> 0138 (this file).
+-- Apply order: 0001 (profiles) -> ... -> 0132 (games) -> 0137 -> 0139 (this file).
 -- Safe to re-apply: `if not exists` throughout.
 -- ============================================================================
 

@@ -5,9 +5,9 @@
 
 import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
 import type { BgPace } from "../wire/generated/BgPace.ts";
-import { ApiRequestError, apiRequest } from "./api.ts";
+import { ApiRequestError, apiRequest, keptGet } from "./api.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
-import { sessionRequest } from "./gate.ts";
+import { sessionRequest, withSession } from "./gate.ts";
 
 export type { BgLobbySeatView } from "../wire/generated/BgLobbySeatView.ts";
 export type { BgLobbyView, BgPace };
@@ -43,8 +43,33 @@ export type BgOwnRating = {
   needed: number;
 };
 
+export type BgBoardRow = {
+  rank: number;
+  profileId: string;
+  username: string;
+  rating: number;
+  games: number;
+  top4Rate: number | null;
+  you: boolean;
+};
+
+/** A page of the leaderboard; `nextAfter` asks for the next, and is null on the last. */
+export type BgBoard = { rows: BgBoardRow[]; nextAfter: string | null; you: BgOwnRating };
+
+const LEADERBOARD = "/api/battlegrounds/leaderboard";
+
 export async function getBattlegroundsRating(): Promise<BgOwnRating> {
-  return (await sessionRequest<{ you: BgOwnRating }>("/api/battlegrounds/leaderboard")).you;
+  return (await sessionRequest<BgBoard>(LEADERBOARD)).you;
+}
+
+function asked(path: string, query: Record<string, string | null>): string {
+  const given = Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== null);
+  return given.length === 0 ? path : `${path}?${new URLSearchParams(given).toString()}`;
+}
+
+/** R2125000: keeps its last answer, so a page read lately is drawn at once. */
+export function getBattlegroundsBoard(after: string | null): Promise<BgBoard> {
+  return withSession((token) => keptGet<BgBoard>(asked(LEADERBOARD, { after }), token));
 }
 
 /** R9262001: the caller's own part in a game. `rating` is there once a ranked one is over. */

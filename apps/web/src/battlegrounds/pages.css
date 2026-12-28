@@ -1,0 +1,19 @@
+/* Battlegrounds' leaderboard (#9263), on the tavern's shell. Its rows are rank/ladderRow.css's. */
+
+.bg-pages .one-screen__body > * {
+  margin-block: 0;
+}
+
+.bg-board__own .ladder {
+  margin: 0;
+}
+
+.bg-board__own p {
+  padding: var(--space-3);
+}
+
+.bg-board__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
