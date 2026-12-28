@@ -67255,15 +67255,6 @@
         "rejudge": [],
         "run_id": "52230237702",
         "taken_asks": []
-      },
-      "3": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-28T04:49:01Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "52226912905",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-28T05:16:19Z",
