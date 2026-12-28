@@ -104,7 +104,7 @@ import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, cardsPerRow, sideOf, testid } from "./contract.ts";
-import { plagueCounterWord, readyBackWord } from "./countWords.ts";
+import { budgetWord, plagueCounterWord, readyBackWord } from "./countWords.ts";
 import {
   backrowPlace,
   exilePlace,
@@ -1398,7 +1398,7 @@ function CardChoice(props: {
     <>
       {budget === undefined ? null : (
         <p className="prompt-budget" data-testid="prompt-budget" role="status">
-          {t("({spent}) of ({limit}) spent", { spent: formatNumber(props.spent), limit: formatNumber(budget.limit) })}
+          {budgetWord(props.spent, budget.limit)}
         </p>
       )}
       <div
