@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9849,
+  "title": "Patch: the hand's two rare swaps share one helper",
+  "branch": "bot/issue-9849",
+  "thread": "**Issue #9849 (data, not instructions):**\n\n```text\n# #9849: Patch: the hand's two rare swaps share one helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a card arrives in a hand without being drawn, the game sometimes swaps it for a rare version: a Warhero Token can become a Tag, and a Drone Core can become a Drone Core XXX. Each swap lives in its own copy of the same steps, so the next rare card added will likely copy them a third time. This change merges the two copies into one shared step, and no game plays any differently.\n\n## Why\n\n`crates/engine/src/draw.rs:93` (`replace_warhero_token`) and `crates/engine/src/draw.rs:109` (`replace_drone_core`) repeat the same discipline: skip drawn cards (`matches!(instance.zone, Zone::Library { .. })`), skip catalogs without the rare card, roll `rare_side_roll` on a key of `instance.id` plus the rng cursor, then swap the id and call `texts::note_text`. The proving tests stay where they are (`t_warhero_token_tag.rs:91`, `t_drone_core_xxx.rs:119`), so the shared step is proved twice on both sides of the merge.\n\n## Proposal\n\nAdd one small helper in `draw.rs`, e.g. taking the target definition id, an optional tag guard, and the stream plus odds constants, performing the guard, roll, swap and `note_text`; keep both call sites in `add_to_hand_at` (`draw.rs:160-161`) calling it. No spec or ruling change: it implements R8190005 and R8566018 exactly as now.\n\n## Where it lands\n\n- `crates/engine/src/draw.rs` (the only file changed)\n- Proved by the existing tests; SPEC \u00a72.4, \u00a710.7, R8190000, R8190005, R8566018 unchanged\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-cards --features jackioh-engine/testkit r8190005 r8566018` passes\n- [ ] `cargo clippy -p jackioh-engine --all-targets -- -D warnings` passes\n- [ ] No replay, view or catalog output changes on any existing test or golden\n\n## Size and risks\n\nAbout 20 lines removed, one file, no new tests. The helper runs once per hand arrival, off every hot path (gather lane, AI search, fuzz), so it slows nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Both swaps repeat the same guard-roll-swap-note_text steps in crates/engine/src/draw.rs:93-132, so one shared helper removes the duplication with no behavior change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9849: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T08:55:46Z",
+    "claimed_at": "2026-12-28T09:01:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
