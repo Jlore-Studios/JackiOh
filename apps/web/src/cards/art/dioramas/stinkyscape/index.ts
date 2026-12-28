@@ -27,6 +27,7 @@ import { DIORAMA as ANOMALY_FOUND } from "./anomalyFound.ts";
 import { DIORAMA as DRONE_BATTLESHIP_MELTDOWN_LAYER } from "./droneBattleshipMeltdownLayer.ts";
 import { DIORAMA as DRONE_BATTLESHIP_PROPAGATION_LAYER } from "./droneBattleshipPropagationLayer.ts";
 import { DIORAMA as DRONE_BATTLESHIP_SHIELD_LAYER } from "./droneBattleshipShieldLayer.ts";
+import { DIORAMA as DRONE_CORE_XXX } from "./droneCoreXxx.ts";
 
 export const STINKYSCAPE_DIORAMAS: readonly Diorama[] = [
   // The scene cards':
@@ -55,4 +56,5 @@ export const STINKYSCAPE_DIORAMAS: readonly Diorama[] = [
   DRONE_BATTLESHIP_MELTDOWN_LAYER,
   DRONE_BATTLESHIP_PROPAGATION_LAYER,
   DRONE_BATTLESHIP_SHIELD_LAYER,
+  DRONE_CORE_XXX,
 ];
