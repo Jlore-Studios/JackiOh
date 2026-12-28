@@ -40047,23 +40047,20 @@
     "what": "build #9824 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-28T06:59:37Z",
+    "at": "2026-12-28T07:18:18Z",
     "notes": [
-      "delivered review #9814 on claude-7 (run 52244109850): reviewed",
-      "delivered suggest on muse-3 (run 52240850794): suggested",
-      "delivered build #9820 on muse-2 (run 52240108715): built",
-      "delivered revise #9747 on claude-7 (run 52232406735): approved",
-      "started review #9830 on muse-2 (run 52245227476)",
-      "started build #9831 on muse-3 (run 52245328736)",
-      "started build #9827 on claude-7 (run 52245452924)",
-      "started build #9828 on claude-7 (run 52245593746)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9815 behind #9793 and #9813 (`crates/ai/src/config.rs`, `crates/ai/README.md`), until 02:45 at most; #9816 behind #9599 (being built now) and #9793 (`crates/ai/README.md`, `crates/tools/src/main.rs`, `crates/tools/README.md`), until 02:31 at most",
-      "pruned 3 plan file(s) older than 7 days",
-      "#9831: typed it Bug",
-      "#9828: typed it Task",
-      "#9827: typed it Task",
-      "#9824: typed it Task",
-      "#9823: typed it Task"
+      "#9747: `web (unit 4/6)` red in CI run 52245034079; its other early jobs have until 2026-12-28T07:20:53Z to report",
+      "delivered review #9747 on claude-6 (run 52246261067): reviewed",
+      "delivered review #9830 on muse-2 (run 52245227476): approved",
+      "delivered revise #9813 on claude-3 (run 52243978912): built",
+      "delivered revise #9818 on claude-4 (run 52242870988): built",
+      "started review #9813 on claude-3 (run 52248159612)",
+      "started review #9818 on claude-4 (run 52248281073)",
+      "started review #9830 on claude-6 (run 52248423797)",
+      "started build #9824 on muse-2 (run 52248553814)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9815 behind #9793 and #9813 (`crates/ai/src/config.rs`, `crates/ai/README.md`), until 02:45 at most; #9816 behind #9793 and #9834 (`crates/tools/src/main.rs`, `crates/tools/README.md`, `crates/ai/README.md`), until 02:31 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (71 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -40783,7 +40780,7 @@
     "52248423797": "2026-12-28T07:30:50Z",
     "52248553814": "2026-12-28T07:31:41Z"
   },
-  "loop_tick": "2026-12-28T06:59:37Z",
+  "loop_tick": "2026-12-28T07:18:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
