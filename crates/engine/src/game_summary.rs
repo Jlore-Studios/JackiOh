@@ -19,12 +19,13 @@
 //!
 //! R4707000: a play's variant keeps its public rolls (`chaosRolled` places, `rolled` coins, dice by checked
 //! face or by face up to `ROLL_SPLIT_MAX_SIDES`) whenever they come; a Recursion's Call to Chaos joins its
-//! chain's first play (R28). R8850001: an effect's summon keeps its rolls too; a copied, fused or stolen
-//! card's join none.
+//! chain's first play (R28). R8850001: an effect's summon keeps its rolls too; a copied or stolen
+//! card's, or one's fused in play, join none.
 //!
 //! R9123000: a play's variant keeps the side it was played on, if its card may go on either (off the `play`
 //! action), and each use of its Activates by the seat that played it (off the `activate` action), with the
-//! options answered while the use resolves.
+//! options answered while the use resolves. R9809000: a card played fused or crafted has its composed
+//! script's Activates.
 
 use indexmap::{IndexMap, IndexSet};
 
@@ -32,7 +33,7 @@ use crate::config::ROLL_SPLIT_MAX_SIDES;
 use crate::reduce::{begin_game, reduce};
 use crate::replay::FoldArgs;
 use crate::script::activation_decls;
-use crate::scripts::registered_entry;
+use crate::scripts::face_ref;
 use crate::state::{CardInstance, CreateGameOptions, GameState, create_recorded_game, find_instance};
 use crate::wire::{
     AbilityUse, Action, ActionBody, CardPick, CounteredTo, CreatedUse, GameEvent, GameSummary, MadeBy,
@@ -298,12 +299,19 @@ fn variant_mut(reading: &mut Reading, slot: Slot) -> Option<&mut Option<PlayVari
 /// R4672000: opens a play that listed entries; R4707000: its card's rolls join its last entry while it keeps
 /// its id.
 /// R8850001: a copier's (Classic #57 Echo) choices and rolls are another card's, so extend none.
-fn open(reading: &mut Reading, instance_id: &str, player: PlayerId, def_id: &str, mut slots: Vec<Slot>) {
+fn open(
+    reading: &mut Reading,
+    state: &GameState,
+    instance_id: &str,
+    player: PlayerId,
+    def_id: &str,
+    mut slots: Vec<Slot>,
+) {
     if crate::subsystems::copies_text_by_id(def_id) {
         slots.clear();
     }
     match slots.last().copied() {
-        Some(slot) => rolls_for(reading, instance_id, slot),
+        Some(slot) => rolls_for(reading, state, instance_id, slot),
         None => {
             reading.rollers.shift_remove(instance_id);
         }
@@ -404,10 +412,11 @@ fn credit_roll(reading: &mut Reading, player: PlayerId, instance_id: &str, roll:
 }
 
 /// R8850001: a card an effect summoned or set rolls for its entry; R9123000: so do its Activates, none used
-/// yet.
-fn rolls_for(reading: &mut Reading, instance_id: &str, slot: Slot) {
+/// yet. `state` is the step's end: a card fused or crafted in the step has its definition there alone.
+fn rolls_for(reading: &mut Reading, state: &GameState, instance_id: &str, slot: Slot) {
     reading.rollers.insert(instance_id.to_string(), slot);
-    if slot_card(reading, slot).is_some_and(|(_, card)| has_activates(card, slot_radiant(reading, slot)))
+    if slot_card(reading, slot)
+        .is_some_and(|(_, card)| has_activates(state, card, slot_radiant(reading, slot)))
         && let Some(variant) = variant_mut(reading, slot)
     {
         variant
@@ -429,21 +438,18 @@ fn slot_radiant(reading: &Reading, slot: Slot) -> bool {
     radiant == Some(true)
 }
 
-/// R9123000: whether the card's own script on that face has an Activate ability.
-fn has_activates(def_id: &str, radiant: bool) -> bool {
-    registered_entry(def_id).is_some_and(|entry| {
-        let face = if radiant { &entry.radiant } else { &entry.base };
-        !face.activations.is_empty()
-    })
+/// R9123000: whether the card's own script on that face has an Activate ability; R9809000: a fused or crafted
+/// card's is the one `state` composes.
+fn has_activates(state: &GameState, def_id: &str, radiant: bool) -> bool {
+    !face_ref(state, def_id, radiant).activations.is_empty()
 }
 
-/// R9123000: whether `ability` is one the card's own script has, on either face: not the engine's (a Cloaked
-/// Reveal, a Starship's launch, a pile's rotor).
-fn is_own_ability(def_id: &str, ability: &str) -> bool {
-    registered_entry(def_id).is_some_and(|entry| {
-        [&entry.base, &entry.radiant]
+/// R9123000: whether `ability` is one the card's own script has (R9809000: as `has_activates`), on either
+/// face: not the engine's (a Cloaked Reveal, a Starship's launch, a pile's rotor).
+fn is_own_ability(state: &GameState, def_id: &str, ability: &str) -> bool {
+    [false, true].into_iter().any(|radiant| {
+        activation_decls(&face_ref(state, def_id, radiant))
             .iter()
-            .flat_map(|face| activation_decls(face))
             .any(|decl| decl.id == ability)
     })
 }
@@ -463,7 +469,10 @@ fn credit_use(
     };
     let copied = find_instance(before, instance_id)
         .is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).0 != def_id);
-    if copied || slot_card(reading, slot) != Some((player, def_id)) || !is_own_ability(def_id, ability) {
+    if copied
+        || slot_card(reading, slot) != Some((player, def_id))
+        || !is_own_ability(before, def_id, ability)
+    {
         return;
     }
     let modes = std::mem::take(&mut reading.activating);
@@ -855,7 +864,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                         use_created(reading, &ids, maker, def_id, radiant, source, None)
                         && creator == *player
                     {
-                        rolls_for(reading, instance_id, Slot::CreatedUsed(creator, at));
+                        rolls_for(reading, after, instance_id, Slot::CreatedUsed(creator, at));
                     }
                 } else if !ids.iter().any(|id| announced.contains(*id)) {
                     // R4279000: from its deck or hand by its own trigger (M #87) or another's effect (a
@@ -864,7 +873,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     if reading.decks[*player].contains(id) || reading.hands[*player].contains_key(id) {
                         let radiant = is_radiant(before, after, &ids);
                         let at = cast_or_summon(reading, *player, def_id, radiant, None);
-                        rolls_for(reading, instance_id, Slot::Cast(*player, at));
+                        rolls_for(reading, after, instance_id, Slot::Cast(*player, at));
                     }
                 }
             }
@@ -967,12 +976,12 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     {
                         reading.chains.insert(instance_id.clone(), root);
                     }
-                    open(reading, instance_id, *player, def_id, slots);
+                    open(reading, after, instance_id, *player, def_id, slots);
                     continue;
                 }
                 if stolen.iter().any(|countered| countered == id) {
                     leave(&mut reading.hands, id);
-                    open(reading, instance_id, *player, def_id, slots);
+                    open(reading, after, instance_id, *player, def_id, slots);
                     continue;
                 }
                 let turn = reading.current_turn;
@@ -999,7 +1008,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     reading.traps_set[*player] += 1;
                 }
                 reading.hands[*player].shift_remove(id);
-                open(reading, instance_id, *player, def_id, slots);
+                open(reading, after, instance_id, *player, def_id, slots);
             }
             // R9123000: a countered use (R3550005) is one too: it was chosen and paid.
             GameEvent::Activated {
@@ -1110,7 +1119,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                             use_created(reading, &new, maker, to_def_id, radiant, source, None)
                             && creator == controller
                         {
-                            rolls_for(reading, new_instance_id, Slot::CreatedUsed(creator, at));
+                            rolls_for(reading, after, new_instance_id, Slot::CreatedUsed(creator, at));
                         }
                     } else {
                         make(reading, new_instance_id, maker, to_def_id, source);
