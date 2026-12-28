@@ -1989,7 +1989,7 @@
       "started_at": "2026-12-28T17:38:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "10025": {
       "action": "review",
