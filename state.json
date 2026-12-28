@@ -41670,12 +41670,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-28T11:01:47Z",
-      "run_id": "52281536314",
+      "run_id": "pending:bf47e710-1798458272",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1740,
-      "started_at": "2026-12-28T11:04:07Z",
+      "started_at": "2026-12-28T11:45:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41893,9 +41894,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T11:44:16Z",
+    "at": "2026-12-28T11:45:04Z",
     "url": "",
-    "what": "build #9890 on muse-4"
+    "what": "spot-check #9881 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T11:32:04Z",
@@ -68306,7 +68307,15 @@
         "n": 1740,
         "pr": 9881,
         "queued_at": "2026-12-28T11:44:13Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:bf47e710-1798458272",
         "sha": "e916330bfc8832432d234100341980b3e5eb1977",
+        "started_at": "2026-12-28T11:45:04Z",
         "status": "queued",
         "title": "Patch: No Turning Back's waiver from the AI's cast-time price is measured again, and it stands",
         "tries": 0
