@@ -2886,12 +2886,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-28T19:07:10Z",
-      "run_id": "52365297274",
+      "run_id": "pending:7661e91f-1798502296",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1775,
-      "started_at": "2026-12-28T19:08:31Z",
+      "started_at": "2026-12-28T23:58:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48232,9 +48233,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T23:55:30Z",
+    "at": "2026-12-28T23:58:59Z",
     "url": "",
-    "what": "revise #10010 on claude-8"
+    "what": "spot-check #10050 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T23:46:28Z",
@@ -74640,7 +74641,15 @@
         "n": 1775,
         "pr": 10050,
         "queued_at": "2026-12-28T23:31:08Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:7661e91f-1798502296",
         "sha": "4d3f6af5494dd6b13e8fa3e15a2b21b3d093ae22",
+        "started_at": "2026-12-28T23:58:59Z",
         "status": "queued",
         "title": "Patch: a finished daily game from an older catalog version files no bug report, and a game's record folds with its dealt seats",
         "tries": 0
