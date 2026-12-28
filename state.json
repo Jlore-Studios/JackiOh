@@ -40289,7 +40289,16 @@
       "failures": 0,
       "feedback_since": "2026-12-28T07:10:56Z",
       "issue": 9828,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9bf854c9e9977d3cbb4f8c111b9bceaacc650f32",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
