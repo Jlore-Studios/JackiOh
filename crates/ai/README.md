@@ -971,9 +971,9 @@ needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC 
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
 | --- | --- | --- | --- | --- |
-| `ai-vs-random` | the AI on Easy | random policy on Easy | 94 of 100 | 18 of 20 |
+| `ai-vs-random` | the AI on Easy | random policy on Easy | 95 of 100 | 18 of 20 |
 | `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 37 of 50 | 14 of 20 |
-| `hard-vs-easy` | the AI on Hard | the AI on Easy | 37 of 50 | 14 of 20 |
+| `hard-vs-easy` | the AI on Hard | the AI on Easy | 39 of 50 | 15 of 20 |
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
