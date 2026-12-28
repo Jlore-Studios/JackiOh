@@ -41575,6 +41575,8 @@
     "9879": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -41582,15 +41584,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9862,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "In the Battlegrounds shop, a move made while the socket is reconnecting is now dropped with no message if an earlier refusal was already dismissed, because the guard keeps any server code held in state even when that line is no longer on screen. Suggested fix: while `connecting`/`reconnecting`/`open`, keep only a `forbidden` error (the issue's own words, 'settled (refusal/`forbidden`)') and write the not-connected line over a stale per-move refusal such as `illegal_action`. Update the fourth R9862000 test in both files, the ruling note and the guard's comment to match, and add an R9862000 test in apps/web/src/battlegrounds/online.test.ts: refused move, drop, act, expect the table's refusal text to be NOT_CONNECTED_ERROR with a new count. If the wider rule is kept instead, the tap must still produce a new visible refusal on the Battlegrounds board.",
+          "evidence": "ShopScreen.tsx hides a refusal once read: `choose()` calls `put()`, which runs `setHeard(refusal)`, and `refused = refusal !== null && refusal !== heard ? refusal : null`. The socket's `errorCode` stays `illegal_action`, because only an ack, a live send, a new error or a new socket's first view clears it. Sequence: the server answers `illegal_action`; the player taps another card to buy, which dismisses the line; the socket drops, and since `patch({connection:'reconnecting'})` carries no `error`, `refusalAfter` in online.ts returns the same object and it stays dismissed; the player taps Buy. `sendAction` calls `shouldKeepSettledError('reconnecting', text, 'illegal_action')`, gets true and returns without a patch, so the shop still shows its plain hint. On the base, the same tap patched NOT_CONNECTED_ERROR, `refusalAfter` made a new BgRefusal, and the shop read it out. Selecting a card is the first step of every tapped buy or play, so the dismissal is the normal path. This also breaks R9862000's own rule that the line is written when 'nothing settled is showing', and its claim that the Battlegrounds board keeps the line 'the same way'. The existing online.test.ts test covers an offline tap only with no earlier refusal, so CI stays green.",
+          "severity": "blocking",
+          "where": "apps/web/src/game/net.ts:764"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-28T11:18:33Z",
+      "queued_at": "2026-12-28T11:33:46Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52284555502",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T11:22:26Z",
       "stop_requested": false,
       "taken_asks": [],
