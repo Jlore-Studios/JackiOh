@@ -1,0 +1,88 @@
+{
+  "action": "build",
+  "number": 9988,
+  "title": "Patch: match 1b22589e-1a40-4971-a24a-c43dbc64f2d0 does not fold from its log to its result (FinishedLog/7aab0de50cb592f5a105a343cf8dff3a5a99b4ae/v0.8.8e/attack)",
+  "branch": "bot/issue-9988",
+  "thread": "**Issue #9988 (data, not instructions):**\n\n```text\n# #9988: Patch: match 1b22589e-1a40-4971-a24a-c43dbc64f2d0 does not fold from its log to its result (FinishedLog/7aab0de50cb592f5a105a343cf8dff3a5a99b4ae/v0.8.8e/attack)\nOpened by @jgoetzmann.\n\nThe server found a match its own log does not reproduce (SPEC \u00a79.3), in folding the finished match's log for its game record; the result stands as the match recorded it.\n\n- Signature: `FinishedLog/7aab0de50cb592f5a105a343cf8dff3a5a99b4ae/v0.8.8e/attack`\n- Build: `7aab0de50cb592f5a105a343cf8dff3a5a99b4ae`, catalog `v0.8.8e`\n- Matches: 1\n\n### Match `1b22589e-1a40-4971-a24a-c43dbc64f2d0`\n\n- Log: 85 actions read; the fold refused 1\n\n| seq | seat | action |\n|---|---|---|\n| 59 | p2 | `attack` |\n\nA refused action is one the engine accepted live and refuses on the fold: either the log was read or written out of order, or `reduce` is not deterministic. This report holds no hidden information; export the match with `jackioh-server match-export <match id>` as crates/server/README.md (\"A match its log does not reproduce\") says, and fold it with `cargo jackioh replay`: the file keeps the catalog version, the win-rate snapshot and an All Random deal the server folded with.\n\nFiled by the server (`crates/server/src/bug_reports.rs`), one issue per signature, listing each match a process saw with it up to 20; the server's `bug.found` log lines name every one.\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9988: needs a plan; `claude-1` (claude, `opus`, strong) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T15:54:49Z",
+    "claimed_at": "2026-12-28T16:11:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#9953 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9962 skipped: it waits for #9950 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
