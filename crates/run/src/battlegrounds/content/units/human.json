@@ -88,6 +88,17 @@
     "health": 2
   },
   {
+    "id": "bg-tatches-the-totem",
+    "name": "Tatches the Totem",
+    "def": "meditative-087",
+    "tier": 2,
+    "tribes": ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"],
+    "attack": 2,
+    "health": 2,
+    "text": "Counts as every tribe.",
+    "radiantText": "Counts as every tribe."
+  },
+  {
     "id": "bg-group-leader",
     "name": "Group leader",
     "def": "traininggrounds-003",

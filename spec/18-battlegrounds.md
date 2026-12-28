@@ -182,7 +182,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
 - The Humans and Felinors (issue #9251).
-- The Plagiarized Units, the Units of no tribe, and Equip (issue #9252), but for Tatches the Totem, which counts as every tribe.
+- The Plagiarized Units, the Units of no tribe, and Equip (issue #9252). Tatches the Totem, which counts as every tribe, came with issue #9264.
 - The Fleet and the Beasts, and the Starship in combat (issue #9253).
 - The rest of the backrow and the tavern spells (issue #9254).
 - All 16 heroes and 36 augments (issue #9255).

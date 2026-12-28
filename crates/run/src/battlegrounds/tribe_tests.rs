@@ -1,15 +1,18 @@
 //! Issue #9253: the Fleet and the Beasts in real combats, each fielded from the shop as a player's is.
 
 use jackioh_engine::afflictions::burn_on;
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::layers::unit_view;
 use jackioh_engine::skirmish::fighters_of;
 use jackioh_engine::state::{CardInstance, StarshipPieceRecord};
-use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, KeywordKind, PlayerId, has_keyword};
+use jackioh_engine::wire::{AttackHealth, GameEvent, Keyword, KeywordKind, PlayerId, Tag, has_keyword};
 
+use super::BgStanding;
 use super::combat::{CombatEnd, Warband};
-use super::content::{BgTribe, bg_content};
+use super::content::{BG_TRIBES, BgTribe, bg_content};
 use super::human_felinor_tests::{Fought, against, fielded, fight_of};
-use super::testing::STRONG;
+use super::rules::fielded_of;
+use super::testing::{Lobby, STRONG};
 
 const STEVEN: &str = "bg-spikey-steven";
 /// A 2/3 Starship Piece whose only other text is a Cry.
@@ -434,4 +437,61 @@ fn no_fleet_or_beast_unit_reaches_the_attack_cap() {
         }
     }
     assert!(read >= 45, "{read}");
+}
+
+/// The one Unit of every tribe.
+const TATCHES: &str = "bg-tatches-the-totem";
+
+#[test]
+fn tatches_the_totem_counts_once_for_each_tribe_in_the_shop() {
+    let mut lobby = Lobby::new("totem", 2);
+    let totem = lobby.field(0, TATCHES, 1);
+    for tribe in BG_TRIBES {
+        assert_eq!(
+            lobby.with(|table| fielded_of(table.content, table.seat(0), tribe)),
+            1
+        );
+    }
+    let (mut attack, mut health) = lobby.stats(0, totem);
+    assert_eq!((attack, health), (2, 2));
+    // What a shop's words give the Units of one tribe reaches it for each of the five.
+    for (tribe, gain) in BG_TRIBES.into_iter().zip(1..) {
+        lobby.seat_mut(0).standing.push(BgStanding {
+            tribe,
+            attack: gain,
+            health: gain,
+        });
+        (attack, health) = (attack + gain, health + gain);
+        assert_eq!(lobby.stats(0, totem), (attack, health), "{tribe:?}");
+    }
+}
+
+#[test]
+fn tatches_the_totem_counts_once_for_each_tribe_in_a_fight() {
+    for ((radiant, name), own) in faces(TATCHES).into_iter().zip([2, 4]) {
+        // The Felinors' Flagbearer reaches it once, and each tag the scripts read is on it once.
+        let fought = against(&["bg-felinor-flagbearer", &name], 1);
+        assert_eq!(stats(&fought, 0)[1], (own + 1, own + 1), "{radiant}");
+        let warband = fielded(&[&name]);
+        let printed = &registered_catalog()["meditative-087"].tags;
+        for tag in [Tag::Human, Tag::Felinor, Tag::Plagiarized] {
+            let tags = printed.iter().chain(&warband.units[0].tags);
+            assert_eq!(tags.filter(|has| **has == tag).count(), 1, "{tag:?}");
+        }
+        // A Beast: a Corpse Eater grows once as it falls.
+        let mut warband = taunting(&[&name, "bg-corpse-eater"], 0);
+        warband.units[1].keywords.push(Keyword::CantAttack);
+        let mut foes = weak(1, WALL);
+        foes.units[0].stats = Some(AttackHealth {
+            attack: WALL,
+            health: WALL,
+        });
+        let fought = fight_of("totem", warband, foes);
+        let stood: Vec<_> = fought
+            .stood("battlegrounds-033")
+            .iter()
+            .map(|unit| (unit.2, unit.3))
+            .collect();
+        assert_eq!(stood, [(2, 3), (4, 5)]);
+    }
 }
