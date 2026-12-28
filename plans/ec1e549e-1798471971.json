@@ -1,0 +1,88 @@
+{
+  "action": "build",
+  "number": 9976,
+  "title": "Patch: run-crate mode changes play their e2e spec in the smoke run",
+  "branch": "bot/issue-9976",
+  "thread": "**Issue #9976 (data, not instructions):**\n\n```text\n# #9976: Patch: run-crate mode changes play their e2e spec in the smoke run\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen someone changes the files behind a newer game mode -- Battlegrounds heroes and augments, the Puzzles server code, or Infinite Assault doctrines -- the pull request's browser tests still play only the six generic smoke specs. None of them opens the changed mode, so a broken portrait, a misspelled name, or a shop that cannot show a new entry sits until the next day's full run. After this lands, the smoke run adds the one spec that opens that mode, so the job that already starts checks what the change touches.\n\n## Why\n\n- e2e/scripts/spec-map.json routes changed paths to specs, but no crates/run/* path appears in it. The only non-client entries in the whole file are crates/server/src/battlegrounds/ for spec 68 (line 837), e2e/fixtures/legibility/ for spec 64, and apps/web/index.html for one component spec.\n- changed-cards cannot see these changes: it yields card ids from scripts, catalog entries and fragments (crates/tools/src/changed.rs), while Battlegrounds units, heroes and augments are not catalog cards at all (none of the 1,917 catalog ids starts with bg-).\n- ci-scope still runs e2e for these paths (the e2e case in scripts/ci-scope.sh ends in a catch-all, line 418), so the job boots a client and a server and plays six unrelated specs: minutes spent, nothing the change touches.\n- Concrete case: patch #9715 added 16 heroes and 36 augments, touching crates/run/src/battlegrounds/content/heroes.json and augments.json; no per-PR browser spec could name it.\n- Rust coverage already catches malformed data (content.rs compiles the JSON in through include_str!, and jackioh-run's unit tests run per-PR in the tools,wasm group), so the open gap is exactly what a browser renders. Spec 66 renders the seeded hero offer with portraits, the shop, augments and a full game; specs 59 and 65 do the same for their modes.\n- Cost is capped by the existing machinery: smokeSelection spills overweight extras to the daily run (SMOKE_EXTRA_BUDGET_S, shard-specs.mjs line 49), and the web hold tests accept entries beyond the imports.\n\n## Proposal\n\nAdd SPEC_MAP entries, one row each (folder entries cover direct children, so subfolders are named separately):\n\n- 59-assault.cy.ts: crates/run/src/assault.json and crates/run/src/assault/\n- 65-puzzles.cy.ts: crates/run/src/puzzle/ and crates/run/src/puzzle/lab/\n- 66-battlegrounds.cy.ts: crates/run/src/battlegrounds/content/ and crates/run/src/battlegrounds/content/units/\n\nThen run the web spec-map hold tests and a smoke-selection dry run with those paths set, and confirm each new entry maps exactly its spec and nothing else moves.\n\n## Where it lands\n\n- e2e/scripts/spec-map.json (new rows only; the key-shape, existence and import-coverage holds already cover new rows, so no test file changes).\n- No SPEC section changes: this routes existing tests, it changes no rule.\n\n## Acceptance criteria\n\n- [ ] The web spec-map hold tests pass with the new entries (each spec listed once, every entry exists, import coverage kept).\n- [ ] A smoke-selection dry run with each new path in the changed set maps exactly its spec as mapped and leaves every other spec's selection unchanged.\n- [ ] cargo test -p jackioh-scans passes (ci-scope map untouched, tree stays green).\n- [ ] A pull request touching only crates/run/src/battlegrounds/content/heroes.json plays spec 66 in smoke, not just the six SMOKE specs.\n\n## Size and risks\n\n- Small: one JSON file, about seven rows; verification is two test runs. No new job, no new build, no .github change.\n- What it slows: pull requests touching those run-crate paths gain one e2e spec (59 weighs 4 s; 65 and 66 have no measured weight yet and count the 30 s default). The per-shard budget spills anything heavier to the daily run, so a slow mode spec cannot stall a pull request.\n- Considered and left out: the rest of crates/run/src/battlegrounds/ (a large, hot logic dir whose spec weight is unmeasured, so attaching 66 to it now would price blindly), the dungeon spec 60 (its content is catalog cards, already routed, plus shared map code with no separable home), and spec 68 (its server path is already mapped and 66 renders the same content).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: spec-map.json has no crates/run row (only crates/server/src/battlegrounds/:837), SMOKE is six specs (shard-specs.mjs:43) while ci-scope.sh:418 already boots e2e, so run-mode content changes test nothing they touch; seven rows route existing specs within the 120s spill budget, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9976: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9976: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T15:13:23Z",
+    "claimed_at": "2026-12-28T15:33:31Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9962 skipped: it waits for #9950 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
