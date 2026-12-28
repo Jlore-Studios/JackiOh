@@ -735,10 +735,14 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
             Some(&dear().id),
             "the scorer ranks the 9-cost body first"
         );
-        let dealt = ranked_def_ids(&deal_perfect_hand(&state, P1, asked()));
+        let dealt = ranked_def_ids(&deal_perfect_hand(&state, P1, asked(), usize::MAX));
         assert_eq!(sorted(dealt.clone()), sorted(ranked));
         assert_eq!(dealt.first(), Some(&big_body().id));
         assert_eq!(dealt.last(), Some(&dear().id), "every other card is playable");
+        for count in 0..=dealt.len() {
+            let top = ranked_def_ids(&deal_perfect_hand(&state, P1, asked(), count));
+            assert_eq!(top, dealt[..count], "the top {count} are the whole deal's first");
+        }
         let after = cast(&state, &zealot_id).state;
         let hand = p1_hand_def_ids(&after);
         assert_eq!(hand, dealt.into_iter().take(2).collect::<Vec<_>>());
@@ -762,7 +766,7 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
         state.active = P2;
         let asked = || json_as(json!({ "selfDefId": zealot().id }));
         assert_eq!(
-            ranked_def_ids(&deal_perfect_hand(&state, P1, asked())),
+            ranked_def_ids(&deal_perfect_hand(&state, P1, asked(), usize::MAX)),
             ranked_def_ids(&rank_perfect_hand(&state, P1, asked()))
         );
     }
