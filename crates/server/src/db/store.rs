@@ -2418,7 +2418,9 @@ impl Tx<'_> {
         dispatch!(self, tickets_claim_pair(a_id, b_id, match_id, at))
     }
 
-    pub async fn tickets_cancel(&mut self, ticket_id: &str, at: i64) -> StoreResult<()> {
+    /// Cancels the ticket if it is still open. R9565000: false when it was not (claimed, canceled or
+    /// missing), so a caller learns that nothing was canceled.
+    pub async fn tickets_cancel(&mut self, ticket_id: &str, at: i64) -> StoreResult<bool> {
         dispatch!(self, tickets_cancel(ticket_id, at))
     }
 
@@ -3712,6 +3714,15 @@ impl Tx<'_> {
     /// requests at once count and write in turn (Postgres: an advisory lock; the fake runs one at a time).
     pub async fn daily_lock_account(&mut self, profile_id: &str) -> StoreResult<()> {
         dispatch!(self, daily_lock_account(profile_id))
+    }
+
+    /// R9592000: locks the mode and days per move's seeks to the transaction's end, so two seeks at once
+    /// open in turn: the second's peek, a statement of its own after the lock, sees what the first's
+    /// opening transaction committed (Postgres: an advisory lock; the fake runs one at a time). The key
+    /// names no format pick, since different picks can pair (R6370000). Taken after
+    /// [`Tx::daily_lock_account`], never across `prepare_between`.
+    pub async fn daily_lock_seeks(&mut self, mode: QueueMode, per_move_days: i32) -> StoreResult<()> {
+        dispatch!(self, daily_lock_seeks(mode, per_move_days))
     }
 
     // daily invites

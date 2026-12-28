@@ -1,4 +1,5 @@
-/* Battlegrounds' leaderboard (#9263), on the tavern's shell. Its rows are rank/ladderRow.css's. */
+/* Battlegrounds' leaderboard and statistics (#9263), on the tavern's shell. The leaderboard's rows are rank/ladderRow.css's,
+   a game's warband battlegrounds.css's; only what neither has is here, in tokens. */
 
 .bg-pages .one-screen__body > * {
   margin-block: 0;
@@ -16,4 +17,233 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+/* ---- the statistics ----------------------------------------------------------------------------- */
+
+/* Every tab in sight on a phone: a row that scrolls would hide the last ones. */
+.bg-stats__tabs {
+  flex-wrap: wrap;
+}
+
+.bg-stats__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+}
+
+.bg-stats__panel > * {
+  flex-shrink: 0;
+}
+
+.bg-stats__filters,
+.bg-stats__patch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.bg-pages .stats-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.bg-pages .stats-table-wrapper:focus-visible {
+  outline: 2px solid var(--selected);
+  outline-offset: 2px;
+}
+
+.bg-stats__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-stats__table :is(th, td) {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+}
+
+.bg-stats__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.bg-stats__table :is(th, td):first-child {
+  /* The name stays while the figures scroll beside it. */
+  position: sticky;
+  z-index: var(--z-raised);
+  inset-inline-start: 0;
+  background: var(--bg-raised);
+  text-align: start;
+}
+
+.bg-pages .bg-stats__table thead th {
+  padding-block: 0;
+  background: var(--bg-sunken);
+}
+
+.bg-pages .bg-stats__sort {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: var(--type-sm);
+  font-weight: var(--weight-semibold);
+  text-align: inherit;
+}
+
+.bg-pages .bg-stats__sort:hover,
+.bg-pages [aria-sort] > .bg-stats__sort {
+  color: var(--text);
+}
+
+.bg-stats__way {
+  min-width: 1em;
+}
+
+.bg-stats__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+:is(.bg-stats__who, .bg-yours__heroes > li) > .bg-portrait {
+  flex: none;
+}
+
+.bg-stats__name {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  font-weight: var(--weight-semibold);
+}
+
+/* A name of two words keeps its line on a phone, where the figures scroll. */
+.bg-stats__table .bg-portrait + .bg-stats__name {
+  min-width: 6.5rem;
+}
+
+.bg-stats__name .link-button {
+  text-align: start;
+}
+
+.bg-stats__more,
+.bg-stats__few {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
+}
+
+/* From the start, so a phone shows the words whole with the figures scrolled away. */
+.bg-stats__table .bg-stats__few {
+  text-align: start;
+}
+
+@media (max-width: 600px) {
+  /* Two rows of tabs, not three; written to outweigh the tavern's button size. */
+  .tavern.app-shell.bg-pages .tabs .bg-stats__tabs .tabs__tab[role="tab"] {
+    padding-inline: var(--space-4);
+  }
+
+  .bg-stats__filters {
+    gap: var(--space-3);
+  }
+
+  .bg-stats__filters select {
+    padding-inline: var(--space-2);
+  }
+
+  .bg-stats__table :is(th, td) {
+    min-width: 3.5rem;
+    padding-inline: var(--space-3);
+  }
+}
+
+/* ---- yours --------------------------------------------------------------------------------------- */
+
+.bg-yours,
+.bg-yours section {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.bg-yours__total,
+.bg-yours__heroes {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  list-style: none;
+}
+
+.bg-yours__total > div,
+.bg-yours__heroes > li {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+}
+
+.bg-yours__total dt {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+.bg-yours__total dd {
+  margin: 0;
+  color: var(--tavern-gold-pale);
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.bg-yours__heroes {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.bg-yours__heroes > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.bg-yours__games {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-yours__games :is(h3, p, ul) {
+  margin: 0;
+}
+
+.bg-yours__games :is(ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.bg-yours__games .bg-placed__who p {
+  font-size: var(--type-sm);
+}
+
+.bg-yours__games h3 {
+  font-size: var(--type-md);
+}
+
+.bg-yours section > button {
+  justify-self: start;
 }

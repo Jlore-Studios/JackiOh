@@ -2119,7 +2119,7 @@ pub fn tickets_claim_pair(
     Ok(true)
 }
 
-pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<(), StoreError> {
+pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<bool, StoreError> {
     call(f, "tickets.cancel")?;
     let Some(row) = f
         .tables()
@@ -2127,13 +2127,13 @@ pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<(
         .iter_mut()
         .find(|ticket| ticket.id == ticket_id)
     else {
-        return Ok(());
+        return Ok(false);
     };
     if row.status != TicketStatus::Open {
-        return Ok(());
+        return Ok(false);
     }
     row.status = TicketStatus::Canceled;
-    Ok(())
+    Ok(true)
 }
 
 /// R4446000: as `Tx::tickets_purge`.
@@ -5800,6 +5800,13 @@ pub fn daily_active_count(f: &mut FakeTx<'_>, profile_id: &str, now: i64) -> Res
 /// A fake transaction runs alone, so it holds the account's daily lock already; charged like every call.
 pub fn daily_lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), StoreError> {
     call(f, "daily.lock")?;
+    Ok(())
+}
+
+/// R9592000: a fake transaction runs alone, so it holds the mode and days' seeks lock already; charged
+/// like every call, under its own name so a test can hook each lock.
+pub fn daily_lock_seeks(f: &mut FakeTx<'_>, _mode: QueueMode, _per_move_days: i32) -> Result<(), StoreError> {
+    call(f, "daily.lockSeeks")?;
     Ok(())
 }
 
