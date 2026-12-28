@@ -39959,20 +39959,13 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-8",
-        "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "52254687318",
-            "tier": "strong"
-          }
+        "rejections": [
+          "claude"
         ],
+        "reviews": [],
         "sha": "7b194a2f85e31728e232b02fec79ee46c77d78e6",
         "tiers": {
           "claude": "strong"
