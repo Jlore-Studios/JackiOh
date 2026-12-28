@@ -6787,11 +6787,12 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
-                // R5865943, R9663035: a rotation or a raise covers its pile's top, which the step may uncover.
+                // R5865943, R9663035: a rotation, a raise or a sink covers a card of its pile, which the step may uncover.
                 GameEvent::Activated {
                     instance_id, ability, ..
                 } if ability == crate::effects::ROTATE_PILE_ABILITY
-                    || ability == crate::effects::RAISE_FROM_PILE_ABILITY =>
+                    || ability == crate::effects::RAISE_FROM_PILE_ABILITY
+                    || ability == crate::effects::PILE_MOVE_ABILITY =>
                 {
                     if let Some(Zone::Field { player, row, lane }) =
                         find_instance(state, instance_id).map(|card| card.zone.clone())

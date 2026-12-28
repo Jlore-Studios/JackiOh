@@ -2200,9 +2200,10 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         }
     }
 
-    /// R9663035: the card above raises a Smoke, whose crumbling inside the same action uncovers it again.
+    /// R9663035: the card above raises a Smoke, or a Smoke sinks itself, and what then lies on top crumbles inside
+    /// the same action, uncovering the card again.
     #[test]
-    fn r9663035_i4_takes_the_turn_of_a_card_a_raised_smoke_covered_and_uncovered_inside_one_action() {
+    fn r9663035_i4_takes_the_turn_of_a_card_a_moved_smoke_covered_and_uncovered_inside_one_action() {
         let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
         let now = g.state().turn;
         find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
@@ -2213,8 +2214,10 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
             }))
         };
 
-        let raised = activated(jackioh_engine::effects::RAISE_FROM_PILE_ABILITY);
-        assert_eq!(monitor.clone().after(&[raised], g.state()), no_violations());
+        use jackioh_engine::effects::{PILE_MOVE_ABILITY, RAISE_FROM_PILE_ABILITY};
+        for ability in [RAISE_FROM_PILE_ABILITY, PILE_MOVE_ABILITY] {
+            assert_eq!(monitor.clone().after(&[activated(ability)], g.state()), no_violations(), "{ability}");
+        }
         let found = monitor.clone().after(&[activated("another")], g.state());
         assert_eq!(entry_mismatches(&found).len(), 1, "{found:?}");
     }
