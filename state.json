@@ -39329,6 +39329,13 @@
       "owner": "muse-1",
       "owner_since": "2026-12-28T06:08:47Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "9818": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T05:01:50Z",
+      "issue": 9800,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
