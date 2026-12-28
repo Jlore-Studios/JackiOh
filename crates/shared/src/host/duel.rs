@@ -1141,6 +1141,8 @@ impl DuelHost {
             self.emit(DuelOutput::Refused { home });
             return Some(ActionAnswer::Illegal { reason });
         }
+        // R9991001: the row keeps what the judge decided, which a fold after a deploy reads back.
+        let action = jackioh_engine::subsystems::recorded(action, &result.state);
         // §9.3: row before state, so a failed write never leaves the state ahead of the log.
         self.emit(DuelOutput::Append {
             seq,

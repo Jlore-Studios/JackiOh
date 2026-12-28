@@ -420,6 +420,7 @@ mod tests {
                     seat,
                     nonce: format!("coop-{}", log.len()),
                     body,
+                    judged: Vec::new(),
                 };
                 let result = duos_reduce(&state, &action);
                 assert!(result.error.is_none(), "{:?}", result.error);

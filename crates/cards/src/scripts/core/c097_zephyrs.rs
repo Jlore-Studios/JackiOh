@@ -27,16 +27,8 @@ fn zephyrs(radiant: bool) -> Script {
             // ranking is not redone when the hook is rebuilt to resume "exile this" (§10.7's dry run
             // plays every candidate).
             discover.query_fn = Some(Arc::new(move |at| {
-                let ids: Vec<String> = subsystems::top_three(
-                    at.state,
-                    at.controller,
-                    &subsystems::ScorerOptions {
-                        radiant: Some(radiant),
-                    },
-                )
-                .iter()
-                .map(|scored| scored.def.id.clone())
-                .collect();
+                let options = subsystems::ScorerOptions { radiant: Some(radiant) };
+                let ids = subsystems::offered_three(at.sink.state, at.controller, &options, None);
                 json_as::<CatalogQueryArgs>(json!({ "defId": ids }))
             }));
             vec![

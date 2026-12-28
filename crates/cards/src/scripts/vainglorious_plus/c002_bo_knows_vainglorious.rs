@@ -29,8 +29,8 @@ fn bo(radiant: bool) -> Script {
             // A function, as Core #97's: ranked for the state the Discover meets.
             discover.query_fn = Some(Arc::new(move |at| {
                 let options = subsystems::ScorerOptions { radiant: Some(radiant) };
-                let top = subsystems::top_three_of(at.state, at.controller, &options, SetName::Vainglorious);
-                let ids: Vec<&str> = top.iter().map(|scored| scored.def.id.as_str()).collect();
+                let set = Some(SetName::Vainglorious);
+                let ids = subsystems::offered_three(at.sink.state, at.controller, &options, set);
                 json_as::<CatalogQueryArgs>(json!({ "defId": ids }))
             }));
             vec![discover_from_catalog(discover)]

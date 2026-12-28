@@ -235,6 +235,7 @@ pub(crate) fn duos_record() -> DuosReplayInput {
                     instance_id: (*id).to_string(),
                 },
             },
+            judged: Vec::new(),
         })
         .collect();
     DuosReplayInput {

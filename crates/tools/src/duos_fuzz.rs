@@ -579,6 +579,7 @@ pub(crate) fn play_duos_policy(
             seat,
             nonce: format!("{nonce_prefix}{}", log.len()),
             body,
+            judged: Vec::new(),
         };
         let result = duos_reduce(&state, &action);
         if let Some(error) = result.error {
@@ -682,6 +683,7 @@ fn probe_duos_state(
             seat: other,
             nonce: format!("duos-fuzz-probe-{step}"),
             body: action.body.clone(),
+            judged: Vec::new(),
         };
         if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
             return Some(format!(
@@ -699,6 +701,7 @@ fn probe_duos_state(
                 seat,
                 nonce: format!("duos-fuzz-probe-{step}"),
                 body: DuosActionBody::Duel { body: malformed },
+                judged: Vec::new(),
             };
             if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
                 return Some(format!(
@@ -718,6 +721,7 @@ fn probe_duos_state(
                 seat,
                 nonce: format!("duos-fuzz-probe-{step}"),
                 body: DuosActionBody::Duel { body: blocked },
+                judged: Vec::new(),
             };
             if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
                 return Some(format!(
@@ -732,6 +736,7 @@ fn probe_duos_state(
                 seat,
                 nonce: format!("duos-fuzz-probe-{step}"),
                 body: DuosActionBody::Duel { body: malformed },
+                judged: Vec::new(),
             };
             if let Some(wrong) = judge_duos_refusal(state, &probe(state, &forged)) {
                 return Some(format!(
@@ -747,6 +752,7 @@ fn probe_duos_state(
         seat: action.seat,
         nonce: format!("duos-fuzz-probe-{step}"),
         body: DuosActionBody::Duel { body: body.clone() },
+        judged: Vec::new(),
     };
     judge_duos_refusal(state, &probe(state, &forged)).map(|wrong| {
         format!(
@@ -896,6 +902,7 @@ where
             seat,
             nonce: format!("duos-fuzz-{}", log.len()),
             body,
+            judged: Vec::new(),
         };
 
         tamper(log.len(), &mut state, &mut action, &mut monitor);
@@ -2786,6 +2793,7 @@ mod tests {
                         selection: Vec::new(),
                     },
                 },
+                judged: Vec::new(),
             };
             let planted = |first: bool, last: bool| {
                 let mut run = seed_one();
@@ -3325,6 +3333,7 @@ mod tests {
                             seat,
                             nonce: "wrapper-refused-test".to_string(),
                             body: DuosActionBody::Duel { body: body.clone() },
+                            judged: Vec::new(),
                         };
                         assert_eq!(
                             judge_duos_refusal(&state, &duos_reduce(&state, &forged)),

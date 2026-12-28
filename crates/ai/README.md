@@ -20,7 +20,12 @@ through the search to the scorers that read them. `decide` takes them from `deci
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
 
-`src/` never depends on `jackioh-cards`. Callers call `jackioh_cards::register_all()` first: the WASM
+`src/judge.rs` hands the engine §10.7's judge (R9991000): `evaluate`, asked by every card that ranks, picks or
+plays for a player (Zephrys, Pareto Optimality, the Scouts, the autopilot and the rest). A change to `evaluate`
+or `AI_EVAL` changes those cards with it, so its pull request says so in its patch fragment. Verdicts already
+given stay as they were (R9991001).
+
+`src/` never depends on `jackioh-cards`, which depends on it to register that judge. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
@@ -801,7 +806,7 @@ not hold below its printed cost (`added_below_printed`) ranks at the better of h
 at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
 Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
-(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
+(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's judge inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives

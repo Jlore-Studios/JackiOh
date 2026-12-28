@@ -218,8 +218,8 @@ Crate edges (path dependencies; every crate also takes the third-party crates it
 
 | Crate | `[dependencies]` | `[dev-dependencies]` |
 |---|---|---|
-| `jackioh-engine` | — (features: `testkit`, `ts` = `dep:ts-rs`) | `jackioh-cards` (golden traces, hotseat fixture) |
-| `jackioh-cards` | `jackioh-engine` | `jackioh-engine` with `features = ["testkit"]` |
+| `jackioh-engine` | — (features: `testkit`, `ts` = `dep:ts-rs`) | `jackioh-cards` (golden traces, hotseat fixture), `jackioh-ai` (the fixtures' judge, R9991000) |
+| `jackioh-cards` | `jackioh-engine`, `jackioh-ai` (whose judge `register_all` hands the engine, R9991000) | `jackioh-engine` with `features = ["testkit"]` |
 | `jackioh-ai` | `jackioh-engine` | `jackioh-cards`, `jackioh-engine` with `testkit` |
 | `jackioh-wasm` | `jackioh-cards`, `jackioh-wasm-core` | `jackioh-wasm-core` with `duos` (#4542) |
 | `jackioh-server` | `jackioh-engine`, `jackioh-cards`, `jackioh-ai`, `jackioh-shared` | `jackioh-engine` with `testkit` |

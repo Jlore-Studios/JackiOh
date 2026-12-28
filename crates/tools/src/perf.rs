@@ -1137,6 +1137,7 @@ fn play_coop_game(record: &PerfRecord) -> Result<PlayedDuos> {
             seat,
             nonce: format!("perf-duos-{seed}-{}", log.len()),
             body,
+            judged: Vec::new(),
         };
         let result = duos_reduce(&state, &action);
         if let Some(error) = result.error {
@@ -1726,6 +1727,7 @@ fn measure(smoke: bool) -> Result<Report> {
                             seat,
                             nonce: format!("perf-duos-timed-{seat}-{i}"),
                             body: listed[i].clone(),
+                            judged: Vec::new(),
                         })
                         .collect::<Vec<_>>()
                 })
