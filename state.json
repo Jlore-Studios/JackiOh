@@ -43459,6 +43459,7 @@
         "tier": "strong",
         "why": "no line of the rule holds: alert 1206 looks like a false positive, so no code changes and a person dismisses it"
       },
+      "last_findings": [],
       "live": "building",
       "owner": "",
       "planned_at": "2026-12-28T14:34:39Z",
