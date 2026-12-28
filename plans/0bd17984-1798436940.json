@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9809,
+  "title": "Patch: the game record credits a fused or crafted card's own Activates",
+  "branch": "bot/issue-9809",
+  "thread": "**Issue #9809 (data, not instructions):**\n\n```text\n# #9809: Patch: the game record credits a fused or crafted card's own Activates\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen two cards are fused into one and the fused card is played, its Activate abilities work in the game but vanish from the record: the post-game record lists the play with no ability uses, and the card stats count it as never activated. A crafted card's Activates vanish the same way. After the fix, using a fused or crafted card's Activate shows up in the game record exactly like any other card's. A player notices it in match records and per-card ability tallies; the stats pipeline stops mis-tallying these plays.\n\n## Why\n\nA fused card records its play under its own fused id (R102; `play_record_of` in `crates/engine/src/play_counts.rs`), and fused scripts compose the ingredients' activations (a fused Twinspell provably has two Activates in `crates/cards/tests/cross/fused_hooks.rs`). But the summary attributes ability uses by looking the recorded id up in the static script registry (`has_activates`/`is_own_ability` in `crates/engine/src/game_summary.rs` via `registered_entry`), which knows no fused or crafted id and answers None. So no `activated` entry is ever opened for such a play (`rolls_for`) and no use is ever credited (`credit_use`), and `crates/engine/src/wire/stats.rs` tallies the use under nothing (`ACTIVATED_NEVER_LABEL`). Concrete case: play a fused Twinspell-on-Twinspell, use either Activate; the record shows the play with no uses. This is the R9455000 bug class a third time, each earlier instance found by reading code (#9163, #9501, which fixed the engine and twelve card scripts plus the card-side scan). No test covers summary attribution for fused or crafted plays: grepping `crates/cards/tests/cross/fused*.rs` and `cross/game_summary.rs` finds only behavior tests (damage, hooks, `can_be_activated`), never `summarize_game` over a fused play. The remaining `registered_entry` call sites in the engine were audited one by one and are safe (def-keyed lookups, self-comparisons, or explicitly fused-exempt like copiers under R77); these two summary lookups are the hole.\n\n## Proposal\n\nResolve the recorded id the way the engine does everywhere else (registry, then the state's fused scripts, then crafted) instead of the static registry alone. The state needed is already in hand: `SummaryReader::step` passes `before`/`after` to every `rolls_for` path, and `credit_use` already takes `before`. File the ruling note in the issue's block (`cargo jackioh spec next`) with a proving test named for it (CLAUDE.md rule 3): a fused Twinspell play plus an Activate use yields a variant whose `activated` holds the use, and likewise for a crafted card's Activate.\n\n## Where it lands\n\n`crates/engine/src/game_summary.rs` (`has_activates`, `is_own_ability`, and their `rolls_for`/`credit_use` call sites); one note in `spec/rulings/` (+ `spec/pending/` paragraph); one proving test in `crates/cards/tests/cross/` (`game_summary.rs` or `fused_hooks.rs`). SPEC: \u00a79.11/R376 (the summary), R102, R9455000.\n\n## Acceptance criteria\n\n- [ ] A fused card with Activates, played with an Activate used, gets a play variant whose `activated` lists the use; stats tally the use rather than `Never activated`\n- [ ] A crafted card's Activate is credited the same way\n- [ ] Ordinary cards are unchanged: the existing `cross/game_summary` oracle and the engine's rules tests pass unmodified\n- [ ] `cargo jackioh spec check` passes for the new ruling note, test, and code cites\n\n## Size and risks\n\nSmall: two lookup functions plus one proving test. The summary folds offline from states it already borrows, adding no `GameState` copies and no per-step work, so none of the gather-lane, card-history, or CI speed wins are touched. No new lint surface and no new per-PR test burden beyond the one proving test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed game_summary.rs:433-448 uses registered_entry only, which never holds fused ids (scripts.rs:105), so a fused Twinspell's two Activates (fused_hooks.rs:421) never credit, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9809: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T05:47:35Z",
+    "claimed_at": "2026-12-28T05:49:30Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
