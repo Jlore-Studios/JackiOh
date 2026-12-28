@@ -40212,7 +40212,7 @@
       "taken_asks": []
     },
     "9851": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 1,
@@ -40232,10 +40232,12 @@
       },
       "interruptions": 0,
       "issue": 9845,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "revising",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T10:02:56Z",
         "from_run": "52266420955",
         "gates": [
           {
@@ -40361,7 +40363,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52266420955",
+      "run_id": "pending:84248a0b-1798452139",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -40381,7 +40383,7 @@
         "run": "52266420955"
       },
       "source": "",
-      "started_at": "2026-12-28T09:29:24Z",
+      "started_at": "2026-12-28T10:02:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -40927,9 +40929,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T09:56:24Z",
+    "at": "2026-12-28T10:02:56Z",
     "url": "",
-    "what": "build #9860 on muse-1"
+    "what": "review #9851 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T09:40:05Z",
