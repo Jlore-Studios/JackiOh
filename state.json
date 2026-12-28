@@ -40320,11 +40320,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T09:16:58Z",
+        "at": "2026-12-28T11:01:13Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "The AI line: the change edits crates/ai/src/config.rs to alter AI cast-time decisions"
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: listing the card in crates/ai/src/config.rs changes how Hard prices and casts it, and a paired screen has to decide whether it stays"
       },
       "failures": 0,
       "forced": false,
