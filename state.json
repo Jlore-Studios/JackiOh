@@ -40241,6 +40241,7 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "audit_waits": "1bec40c36cb94d295cb5ffa939bcbf3945454ac8",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -40278,7 +40279,7 @@
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-28T10:01:38Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52271828952",
