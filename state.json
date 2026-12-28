@@ -3742,9 +3742,11 @@
     "10068": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T21:02:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T21:52:54Z",
         "family": "muse",
@@ -3754,6 +3756,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt's board preview and highlight note read as one line\"} -->\n- This merges the prompt's two adjacent helper lines into one status line, as the issue asks.\n- What changed and why:\n- - [Prompt.tsx](/home/runner/work/_temp/work/item-10063/apps/web/src/game/Prompt.tsx) (`PromptModal`): the preview and highlight note are now a three-branch render. Both present \u2192 one `<p>` reading `The board this leaves: {board}, highlighted on the board.` with `data-testid=\"prompt-board-preview\"` \u2026\n- - `zh-CN.json` / `es.json`: one entry each for the new combined key, built from the two existing translations' wording.\n- - Tests: `Prompt.test.tsx` gains a combined-line case plus preview-absent pins on the two highlight-only tests; `rollbackPreview.test.tsx` pins note-absent beside the preview; `PromptBare.test.tsx` pins preview-absent beside both note-absent checks.\n- How I tested it (commands I ran, what they printed):\n- - `pnpm --dir apps/web test Prompt rollbackPreview PromptBare` \u2192 14 files, 279 tests passed.\n- - `pnpm --dir apps/web test src/i18n` \u2192 7 files, 108 passed, so the R711000 translation-coverage test holds for the new key.\n- - `tsc -p tsconfig.json` clean (it needs `NODE_OPTIONS=--max-old-space-size=8192` in this checkout; the default ~2GB heap OOMs with or without this change).\n- - `eslint` on the four touched TS/TSX files clean.\n- Decisions the task left open, with rejected alternatives:\n- - The overlap is currently unreachable (only `pickerForNeed`'s `mode` case sets `boards`, never on `target`/`cell` chrome), so the combined branch is defensive. I rendered it anyway per the plan rather than restructuring pickers to force the overlap.\n- - The combined case is tested by rendering `PromptModal` directly, which meant exporting it (one word; precedent: `PROMPT_CELL_MARK`). Rejected: leaving the new branch without a render test.\n- - No `prompt.css` change (both classes on one node), no spec edit or ruling (presentation-only wording; \u00a710.8/\u00a710.10 never name these lines), no `bare`/`folded`/`readOnly` guards (replay stays silent because `readOnly` already empties `boardTestids`).\n- - Replay behavior (R2211000) is untouched: `readOnly` still yields neither line, covered by the existing suites.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10063 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10063/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10063,
       "kind": "review",
       "live": "reviewing",
