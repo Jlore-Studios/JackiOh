@@ -10,6 +10,7 @@ import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
+import "./tierGem.css";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
 export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "vanilla" | "eaten" | "tribes" | "worn" | "grown" | "will">>;
@@ -95,13 +96,17 @@ function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more
 /** The keyword of the Units a Starship is made of. */
 const PIECE = "Starship Piece";
 
+/** The one whose rule in this mode is its own (R9944001). */
+const CHARGE = "Charge";
+
 /** Whether a Unit of the board is one. */
 export function isStarshipPiece(card: BgCardView): boolean {
   return bgFace(card)?.keywords.some(({ kind }) => kind === PIECE) === true;
 }
 
-/** R9264002: what a term means in this mode, where a Starship waits off the board and nobody Activates it. */
+/** R9264002, R9944001: what a term means in this mode, where a Starship waits off the board and nobody Activates it, and any Unit may attack on arrival. */
 function modeRule(entry: FaceModel["glossary"][number]): FaceModel["glossary"][number] {
+  if (entry.id === CHARGE) return { ...entry, rule: t("Attacks at the start of combat") };
   if (entry.id !== PIECE) return entry;
   const pieces = formatNumber(bgConstants().starshipPieces);
   return {
@@ -139,6 +144,8 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     ...face,
     defId: drawn.id,
     tier: found.entry.tier,
+    // A Unit's portrait prints its cost alone.
+    cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
     // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
     glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),

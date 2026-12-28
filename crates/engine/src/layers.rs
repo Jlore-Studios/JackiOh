@@ -144,12 +144,15 @@ pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Ke
             })
             .collect(),
     };
-    crate::luck::net_print(printed)
+    crate::skirmish::had_here(state, crate::luck::net_print(printed))
 }
 
 /// B3.4: the running face's keywords as tuning leaves them, before Lucky and Unlucky cancel (R6554000).
 pub fn tuned_face_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
-    tuned_keywords(printed_keywords_of(state, instance), instance)
+    crate::skirmish::had_here(
+        state,
+        tuned_keywords(printed_keywords_of(state, instance), instance),
+    )
 }
 
 /// B3.3 rule 5, R385: a Brittle count in force replaces the Brittle entries with one `Brittle n`.
@@ -175,7 +178,7 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
     all.extend(lasting_giga(state, instance));
     // R2179001: one Temporary, written as the count it has left.
     let all = crate::temporary::with_temporary_count(&all, instance);
-    as_set(with_brittle_count(all, instance))
+    crate::skirmish::had_here(state, as_set(with_brittle_count(all, instance)))
 }
 
 /// R5700060.
@@ -939,7 +942,7 @@ fn compute_layers_on(
             && !(reborn_spent && kind == KeywordKind::Reborn)
             && !(flashback_spent && kind == KeywordKind::Flashback)
     });
-    let final_keywords = as_set(keywords);
+    let final_keywords = crate::skirmish::had_here(state, as_set(keywords));
 
     // R7203001: a Unit's Burn lowers its Attack by the count until the Burn ticks.
     attack -= crate::afflictions::burn_on(instance);
@@ -981,7 +984,7 @@ fn keywords_listed(state: &GameState, instance: &CardInstance, printed: &[Keywor
     for held in crate::effects::turn_buff::timed_buffs_of(state, instance) {
         listed.extend(held.keywords.iter().cloned());
     }
-    listed
+    crate::skirmish::had_here(state, listed)
 }
 
 /// R7773001 (VG #103): a Unit's keywords through §10.4's layers 1 to 4, before layer 5's auras, for an aura
@@ -1048,10 +1051,36 @@ pub fn grants_flexible(kind: KeywordKind) -> bool {
     matches!(kind, KeywordKind::Flexible | KeywordKind::Flying)
 }
 
+/// R3543000: prints Flexible (Flying has it innately), so the Unit may stand in the backrow.
+pub fn prints_flexible(def: &CardDef) -> bool {
+    [&def.base, &def.radiant].iter().any(|face| {
+        face.keywords
+            .iter()
+            .any(|keyword| grants_flexible(keyword.kind()))
+    })
+}
+
 /// R3543000: whether `instance`, layered where it is (§10.4), is Flexible.
 pub fn is_flexible(state: &GameState, instance: &CardInstance) -> bool {
     read_view(state, instance)
         .keywords
         .iter()
         .any(|keyword| grants_flexible(keyword.kind()))
+}
+
+/// R10014000: whether `def` prints the Flexible keyword itself. Flying, which makes a Unit Flexible (R3543000),
+/// gives a Field Spell nothing: S++ #43 flies only once Animated.
+pub fn prints_flexible_itself(def: &CardDef) -> bool {
+    [&def.base, &def.radiant]
+        .iter()
+        .any(|face| has_keyword(&face.keywords, KeywordKind::Flexible))
+}
+
+/// R10014000: whether `instance` is a Field Spell that prints Flexible and still has it: any zone of its side
+/// takes it, and on a unit zone it lies, no Unit (R4665000).
+pub fn is_flexible_field_spell(state: &GameState, instance: &CardInstance) -> bool {
+    crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::FieldSpell
+        && instance.set_as.is_none()
+        && crate::catalog::find_def(Some(state), &instance.def_id).is_some_and(prints_flexible_itself)
+        && has_keyword(&read_view(state, instance).keywords, KeywordKind::Flexible)
 }

@@ -32,6 +32,8 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made).toMatchObject({ defId: entry?.def, tier: entry?.tier, radiant: false });
     expect(made.text.full).toBe(entry?.text);
     expect(made.stats).toMatchObject({ attack: 2, health: 2 });
+    // A Unit's portrait on the table prints the cost, so the tier is that too (tierGem.css).
+    expect(made.cost).toEqual({ value: String(entry?.tier), text: String(entry?.tier), tone: "base", alt: null });
     expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
     const { container } = render(<CardFace face={made} />);
     const gem = container.querySelector(".cost-gem");
@@ -85,6 +87,13 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(false)).not.toContain("now");
     expect(words(false, 3)).toMatch(/\nIts damage is now 4\.$/u);
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
+  });
+
+  it("R9944001 Charge says what it does in this mode, in both languages", async () => {
+    const rule = (): string | undefined => face("bg-ravager").glossary.find((entry) => entry.id === "Charge")?.rule;
+    expect(rule()).toBe("Attacks at the start of combat");
+    await setLocale("zh-CN");
+    expect(rule()).toBe("在战斗开始时攻击");
   });
 
   it("R9264002 a Starship Piece is explained as the mode plays it, in both languages", async () => {

@@ -160,12 +160,13 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
 ## BG8. Augments
 
 - Offered at the start of rounds **3, 6 and 9**: pick 1 of 3. Each option can be swapped once, free. An option
-  you have seen never comes back in that game.
+  you have picked never comes back in that game, and one you have seen only when its tier has nothing new left.
 - Three tiers, **Silver, Gold, Prismatic**. One sequence of three tiers is drawn a game and is the same for the
-  whole lobby, so nobody loses to luck of the tier; the options differ per player.
+  whole lobby, so nobody loses to luck of the tier; the options differ per player. A swap keeps the tier: Gold for Gold, always.
 - Weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
-- An offer's three options are of three different categories, and economy never stands beside streak. From round 6, a tribe augment is offered only for a tribe you field.
+- An offer's three options are of three different categories, and economy never stands beside streak, unless that leaves
+  its tier with nothing new to show ([R9249008](../spec/rulings/R9249008.md) has the order). From round 6, a tribe augment is offered only for a tribe you field.
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 
@@ -175,6 +176,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
+- **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
+  first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
 - The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.

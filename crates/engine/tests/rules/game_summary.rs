@@ -6,7 +6,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::catalog::vanilla_deck;
-use crate::rules::fixtures::harness::{ids, new_game, play_random_game};
+use crate::rules::fixtures::harness::{ids, new_game, play_random_game, setup_catalog};
 
 fn p1_deck() -> Vec<String> {
     let mut deck = vec!["fx-hinder".to_string(), "fx-going-long".to_string()];
@@ -473,5 +473,31 @@ mod summarize_game_s9_11 {
                 live.log.clone()
             ))
         );
+    }
+
+    /// R9988001: a dealt seat's library is unseen (R433) and a built seat's is known, as the fold has them.
+    #[test]
+    fn r9988001_a_summary_starts_from_the_dealt_seats_the_fold_starts_from() {
+        setup_catalog();
+        for dealt in [None, Some(vec![P1]), Some(vec![P1, P2])] {
+            let args = FoldArgs {
+                dealt: dealt.clone(),
+                ..fold_args("summary-dealt", decks(), Vec::new())
+            };
+            let start = recorded_start(&args);
+            for player in [P1, P2] {
+                let unseen = dealt.as_ref().is_some_and(|seats| seats.contains(&player));
+                let library = &start.players[player].library;
+                assert!(!library.is_empty());
+                assert!(
+                    library.iter().all(|card| card.known_as.is_none() == unseen),
+                    "{player:?} of {dealt:?}"
+                );
+            }
+            assert_eq!(
+                hash_state(&begin_game(&start).state),
+                hash_state(&fold(&args).state)
+            );
+        }
     }
 }
