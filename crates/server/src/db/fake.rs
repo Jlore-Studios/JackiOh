@@ -197,6 +197,8 @@ pub struct FakeTables {
     pub age_checks: Vec<AgeCheckTableRow>,
     pub terms_acceptances: Vec<TermsAcceptanceTableRow>,
     pub social: SocialTables,
+    /// R9898000: the profiles whose `synthetic` is set (migration 0140).
+    pub synthetic: IndexSet<String>,
     // Shared replays; friendships and blocks are `social`'s.
     pub replay_shares: Vec<ReplayShare>,
     /// Duos co-op (Fullsend SPEC S6); store methods in `crate::duos::store`.
@@ -4689,8 +4691,10 @@ fn joins(from: &str, to: &str, x: &str, y: &str) -> bool {
     (from == x && to == y) || (from == y && to == x)
 }
 
-/// Every social row naming the profile (`on delete cascade`), a deleted message's reports with it.
+/// Every social row naming the profile (`on delete cascade`), a deleted message's reports with it, and the
+/// profile's own synthetic mark (R9898000).
 pub fn remove_social_rows(tables: &mut FakeTables, profile_id: &str) {
+    tables.synthetic.shift_remove(profile_id);
     let social = &mut tables.social;
     keep_only(&mut social.friend_requests, |row| {
         row.from_profile != profile_id && row.to_profile != profile_id

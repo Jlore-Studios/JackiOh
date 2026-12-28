@@ -34,7 +34,8 @@ use crate::app::{App, now_ms};
 use crate::config::{
     ADMIN_DAILY_BACKFILL_MAX, ADMIN_DAILY_BUILD_INTERVAL_SECONDS, ADMIN_DAILY_COHORT_DAYS,
     ADMIN_DAILY_DAYS_MAX, ADMIN_DAILY_HIGH_PERCENT, ADMIN_DAILY_MEDIAN_PERCENT, ADMIN_DAILY_OPEN_DAYS,
-    ADMIN_PEAKS_SAMPLE_MINUTES, MS_PER_DAY, MS_PER_SECOND, NANOS_PER_MS, SECONDS_PER_MINUTE,
+    ADMIN_PEAKS_SAMPLE_MINUTES, DASHBOARD_ACCOUNTS_MAX, MS_PER_DAY, MS_PER_SECOND, NANOS_PER_MS,
+    SECONDS_PER_MINUTE,
 };
 use crate::db::store::{StoreResult, Tx};
 use crate::loops::FailingStreak;
@@ -400,7 +401,8 @@ pub struct SeenWithin {
     pub people: i64,
 }
 
-/// `GET /dashboard-summary`: `{ asOf, accounts, rows }`, `rows` as `GET /api/admin/stats/daily` has them.
+/// `GET /dashboard-summary`: `{ asOf, accounts, people, rows }`, `rows` as `GET /api/admin/stats/daily` has them;
+/// `people` the newest accounts (R9898000), each with whether it is a dev account.
 /// Builds the open days first, so what was just played counts; a failed build answers what is stored.
 pub async fn summary_route(app: &Arc<App>, _req: Req) -> ApiResult {
     let now = now_ms();
@@ -413,6 +415,7 @@ pub async fn summary_route(app: &Arc<App>, _req: Req) -> ApiResult {
     let today = utc_day_bounds(now).0;
     let mut tx = app.db.begin(None).await?;
     let accounts = tx.account_counts(now).await?;
+    let newest = tx.accounts_newest(DASHBOARD_ACCOUNTS_MAX).await?;
     let rows = tx
         .admin_daily_range(
             &day_of(today - (ADMIN_DAILY_DAYS_MAX - 1) * MS_PER_DAY),
@@ -425,7 +428,22 @@ pub async fn summary_route(app: &Arc<App>, _req: Req) -> ApiResult {
         .iter()
         .map(|row| json!({ "day": row.day, "figures": row.figures, "builtAt": row.built_at }))
         .collect();
-    Ok(ok(json!({ "asOf": now, "accounts": accounts, "rows": rows })))
+    let people: Vec<Value> = newest
+        .iter()
+        .map(|account| {
+            json!({
+                "username": account.username,
+                "createdAt": account.created_at,
+                "lastSeenAt": account.last_seen_at,
+                "games": account.games,
+                "admin": app.env.dev_profile_ids.contains(&account.profile_id),
+                "synthetic": account.synthetic,
+            })
+        })
+        .collect();
+    Ok(ok(
+        json!({ "asOf": now, "accounts": accounts, "people": people, "rows": rows }),
+    ))
 }
 
 /// The build's loop: a sample every `ADMIN_PEAKS_SAMPLE_MINUTES` (R6081000), and a pass at once, since the
