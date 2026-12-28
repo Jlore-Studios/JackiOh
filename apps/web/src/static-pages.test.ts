@@ -620,7 +620,9 @@ describe("R9229000 what each page tells a search engine", () => {
       .flatMap((ending) => files(HERE, ending, { excludeTests: true }))
       .filter((path) => readFileSync(path, "utf8").includes(PHRASE))
       .map((path) => relative(HERE, path).replaceAll("\\", "/"));
-    expect(holders.sort()).toEqual(["i18n/zh-CN.json", "net/head.ts"]);
+    // Every language's table holds the English sentence as its key (R9596000), so any of them may.
+    expect(holders).toContain("i18n/zh-CN.json");
+    expect(holders.filter((path) => !/^i18n\/[\w-]+\.json$/.test(path))).toEqual(["net/head.ts"]);
   });
 
   it("R9229000 writes a page for each public screen: its own title, description, canonical, one heading and text", () => {
