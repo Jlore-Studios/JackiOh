@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::content::BgTribe;
-use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP};
+use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
 
 mod perks;
 use perks::Perks;
@@ -212,7 +212,7 @@ impl CombatInput {
 pub enum CombatEnd {
     /// A side has no Unit left; both, a tie.
     Wiped,
-    /// Units stand on both sides and none can attack.
+    /// Units stand on both sides and none can attack, or `BG_QUIET_ATTACKS` in a row changed nothing.
     Standoff,
     /// `BG_ATTACK_CAP` attacks and thaws were made, or `BG_OTHER_STEP_CAP` steps that are no attack.
     AttackCap,
@@ -419,6 +419,9 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
     order
 }
 
+/// A Unit's id, the damage on it and what it has gained.
+type Seen = (String, i32, AttackHealth);
+
 struct Fight<'a> {
     state: GameState,
     first: PlayerId,
@@ -427,6 +430,9 @@ struct Fight<'a> {
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
+    /// The attacks since one last changed anything, and the Units as they were then (R9264005).
+    quiet: usize,
+    seen: Vec<Seen>,
     /// Every step that is no attack, a thaw among them.
     others: usize,
     /// Those of them that are a side's start of combat.
@@ -446,6 +452,8 @@ impl Fight<'_> {
             Some(CombatEnd::Stuck)
         } else if self.capped() {
             Some(CombatEnd::AttackCap)
+        } else if self.quiet >= BG_QUIET_ATTACKS {
+            Some(CombatEnd::Standoff)
         } else {
             None
         }
@@ -499,6 +507,7 @@ impl Fight<'_> {
         if struck {
             self.attacks += 1;
             self.shown();
+            self.look_for_change();
         }
         if lent {
             take_back(&mut self.state, id, KeywordKind::FirstStrike);
@@ -507,6 +516,17 @@ impl Fight<'_> {
             self.launch_due();
         }
         struck
+    }
+
+    /// R9264005: counts the attack just made as quiet when it left every Unit as it was.
+    fn look_for_change(&mut self) {
+        let now: Vec<Seen> = PLAYER_IDS
+            .into_iter()
+            .flat_map(|player| fighters_of(&self.state, player))
+            .map(|unit| (unit.id.clone(), unit.damage, unit.buffs))
+            .collect();
+        self.quiet = if now == self.seen { self.quiet + 1 } else { 0 };
+        self.seen = now;
     }
 
     /// Launches each Starship that is due (R9253000), then has each side with nobody left try its perk for that
@@ -629,6 +649,8 @@ pub(super) fn fight_out(
         watch: &mut watch,
         attacks: 0,
         thaws: 0,
+        quiet: 0,
+        seen: Vec::new(),
         others: 0,
         starts: 0,
     };
