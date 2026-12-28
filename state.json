@@ -1432,6 +1432,13 @@
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
     },
+    "10008": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T16:10:34Z",
+      "issue": 9985,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
