@@ -1,6 +1,7 @@
 {
   "title": "every token prints a rarity",
   "sources": "issue #9997",
+  "visual": true,
   "notes": "Every token prints a rarity on its face: 76 that printed none get one, and the ten older Terminus Starships move from Legendary to Mythic (R9997000).",
   "player": {
     "title": "Every token gets a rarity",
