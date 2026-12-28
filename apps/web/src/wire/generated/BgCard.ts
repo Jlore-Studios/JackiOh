@@ -16,7 +16,7 @@ uid: number,
  */
 id: string, radiant?: boolean, 
 /**
- * Summoned in the shop: it never fuses and sells for 0.
+ * Summoned in the shop: it never fuses and sells for 1 (R9941000).
  */
 created?: boolean, 
 /**
