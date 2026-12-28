@@ -39957,16 +39957,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-3",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
         "reviews": [],
-        "sha": "c4811c17903faab3031dccbfc15288e2df76206b",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "c619e5988d35bb3e5c2351d2b0a819bfa53feabb",
+        "tiers": {}
       }
     },
     "9843": {
