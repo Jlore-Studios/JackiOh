@@ -68263,7 +68263,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9890": {
+        "at": "2026-12-28T11:41:52Z",
+        "why": "R8719000 invites a later measurement whichever way it moves, and AI_GATE.measured still holds the pre-rebalance 300/267/266 wins at crates/ai/src/gate.rs:121-134 after max mana moved 4 to 5."
+      }
+    },
     "auto_approved": [
       "2026-12-27T20:49:58Z",
       "2026-12-27T20:49:58Z",
