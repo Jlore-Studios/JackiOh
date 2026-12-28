@@ -1104,6 +1104,20 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
     expect(engine.playSfx.mock.calls.filter((call) => call[3]?.alarm === true)).toHaveLength(0);
   });
 
+  it("R6224000 beats every second on an off-second deadline, as a mid-round join reads", () => {
+    start(a1(3, {}), TURN_CLOCK_FINAL_MS + 500);
+    // A tick a step, as the page reads them: one `act` per step, so no two ticks batch into one read.
+    for (let spent = 0; spent < TURN_CLOCK_FINAL_MS + MS_PER_SECOND; spent += 250) {
+      act(() => {
+        vi.advanceTimersByTime(250);
+      });
+    }
+    const ids = alarmBeats().map((beat) => beat.id);
+    expect(ids).toHaveLength(30);
+    expect(ids.slice(0, 20).every((id) => id === "heartbeat")).toBe(true);
+    expect(ids.slice(20).every((id) => id === "clockTick")).toBe(true);
+  });
+
   it("R6224000 plans no beat once the seat ends its turn, nor for a seat that had ended", () => {
     start(a1(3, {}), TURN_CLOCK_FINAL_MS + MS_PER_SECOND);
     run(11 * MS_PER_SECOND);
