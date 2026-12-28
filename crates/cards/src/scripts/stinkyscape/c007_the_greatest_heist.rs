@@ -338,6 +338,7 @@ mod tests {
     #[test]
     fn r9722000_the_kept_scripts_discover_shows_the_face_it_gives() {
         for kept in [script_before_5382, script_v0_6_9i, script_v0_6_9c] {
+            let mut offers = Vec::new();
             for (radiant, prompt) in [
                 (false, "Discover an Acclaimed Unit or a Jelly Bean"),
                 (true, "Discover a Radiant Acclaimed Unit or a Radiant Jelly Bean"),
@@ -354,6 +355,7 @@ mod tests {
                     for option in &shown.options {
                         assert_eq!(option.radiant, radiant.then_some(true), "{}", option.key);
                     }
+                    offers.push(s.prompt_modes());
                     let first = s.prompt_modes()[0].clone();
                     s.answer(json!(first));
                     let cards = added(&s);
@@ -361,6 +363,7 @@ mod tests {
                     assert_eq!((&cards[0].def_id, cards[0].radiant), (&first, radiant));
                 });
             }
+            assert_eq!(offers[0], offers[1], "the mark changes no draw and no order");
         }
     }
 
