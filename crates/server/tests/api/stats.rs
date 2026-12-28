@@ -5326,6 +5326,34 @@ mod r4676000_extended_stats {
     }
 
     #[tokio::test]
+    async fn r4676000_a_choice_on_a_face_with_no_games_of_its_own_has_no_share() {
+        let app = test_app().await;
+        // Each game plays Flood on both faces: the card's game counts as Radiant (R1147000), its normal play's
+        // choice on Normal, where the card then has no game to be a share of.
+        let mut records = choosing(FLOOD, "both", Value::Null, 2, 3);
+        for record in &mut records {
+            let seat = &mut record["game"]["seats"]["p1"];
+            seat["played"] = json!([FLOOD, FLOOD]);
+            seat["playedTurns"] = json!([1, 2]);
+            seat["playedRadiant"] = json!([false, true]);
+            seat["heldRadiant"] = json!([FLOOD]);
+            seat["playedVariants"] =
+                json!([{ "modes": ["bounce all enemy units"] }, { "modes": ["bounce all units"] }]);
+        }
+        insert_records(&app, records).await;
+        for (face, key, share) in
+            [("normal", "bounce all enemy units", 0.0), ("radiant", "bounce all units", 1.0)]
+        {
+            let (_, _, drill) =
+                get_public(&app, &format!("/api/stats/cards/{FLOOD}?mode=bo1&face={face}")).await;
+            let modes = rows(&drill, "mode");
+            assert_eq!(keys(modes), [key], "{face}");
+            assert_eq!(modes[0]["games"], json!(3), "{face}");
+            assert_eq!(modes[0]["share"], json!(share), "{face}");
+        }
+    }
+
+    #[tokio::test]
     async fn r4676000_the_face_and_the_patch_scope_the_variants() {
         let app = seeded().await;
         // Flood was played Radiant only with its first option: on Radiant that is its one row.
