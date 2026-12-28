@@ -1,0 +1,188 @@
+// `public/old-browser.js` (#9591, R9591000): the one line an old browser reads. The file's own text runs against the
+// jsdom page, with a `window` of this test's making, so a browser that lacks something can be told apart.
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { Linter } from "eslint";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LOCALE_STORAGE_KEY } from "../i18n/i18n.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SOURCE = readFileSync(join(HERE, "../../public/old-browser.js"), "utf8");
+const WAIT_MS = Number(/var WAIT_MS = (\d+);/u.exec(SOURCE)?.[1]);
+const TEN_MINUTES_MS = 600_000;
+
+const ORIGIN = "https://jackioh.test";
+const PAGE_URL = `${ORIGIN}/play?from=link`;
+const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
+const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
+const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
+
+/** What the browser under the script has: all of it, or one thing missing. */
+type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string };
+
+const listeners: [string, EventListenerOrEventListenerObject, boolean][] = [];
+
+function load({ lookbehind = true, findLast = true, modules = true, language = "en-US" }: Browser = {}): void {
+  function OldRegExp(pattern: string): RegExp {
+    if (pattern.includes("(?<")) throw new SyntaxError("Invalid regular expression: invalid group specifier name");
+    return new RegExp(pattern);
+  }
+  class Script {}
+  if (modules) Object.defineProperty(Script.prototype, "noModule", { value: false });
+  const fake = {
+    document,
+    location: new URL(PAGE_URL),
+    navigator: { language },
+    localStorage: window.localStorage,
+    HTMLScriptElement: Script,
+    MutationObserver: window.MutationObserver,
+    RegExp: lookbehind ? RegExp : OldRegExp,
+    Array: findLast ? Array : { prototype: {} },
+    setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
+    addEventListener: (type: string, listener: EventListenerOrEventListenerObject, capture: boolean) => {
+      listeners.push([type, listener, capture]);
+      window.addEventListener(type, listener, capture);
+    },
+  };
+  // The file is a plain script with no export: a browser runs its text, and so does this.
+  new Function("window", SOURCE)(fake);
+}
+
+/** An uncaught error as `window` hears it: a parse error names the file that would not parse. */
+function uncaught(error: Error, filename: string): void {
+  window.dispatchEvent(new ErrorEvent("error", { error, filename, message: error.message }));
+}
+
+/** A script element's own `error` event: a download that failed. */
+function elementError(tag: string, type?: string): void {
+  const element = document.createElement(tag);
+  if (type !== undefined) element.setAttribute("type", type);
+  document.body.appendChild(element);
+  element.dispatchEvent(new Event("error"));
+  element.remove();
+}
+
+const lines = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="alert"]')];
+const root = (): HTMLElement => document.getElementById("root") as HTMLElement;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  window.localStorage.clear();
+  document.documentElement.setAttribute("lang", "en");
+  document.body.innerHTML = '<div id="root"><div class="menu-shell">the static frame</div></div>';
+});
+
+afterEach(() => {
+  for (const [type, listener, capture] of listeners.splice(0)) window.removeEventListener(type, listener, capture);
+  vi.useRealTimers();
+  document.body.innerHTML = "";
+});
+
+describe("public/old-browser.js (#9591)", () => {
+  it("R9591000 shows the message once the wait is over when a script of the site fails to parse", async () => {
+    expect(WAIT_MS).toBeGreaterThan(0);
+    load();
+    uncaught(new SyntaxError("Invalid regular expression"), ENTRY_URL);
+    uncaught(new SyntaxError("Unexpected token"), `${ORIGIN}/assets/chunk-test.js`);
+    await vi.advanceTimersByTimeAsync(WAIT_MS - 1);
+    expect(lines()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(lines().map((line) => line.textContent)).toEqual([ENGLISH]);
+    expect(lines()[0]?.parentElement).toBe(document.body);
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+    expect(lines()).toHaveLength(1);
+  });
+
+  it("R9591000 shows nothing while the app is only slow", async () => {
+    for (const browser of [{}, { lookbehind: false }, { findLast: false }]) load(browser);
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+    expect(lines()).toHaveLength(0);
+  });
+
+  it("R9591000 shows nothing once the app has started", async () => {
+    load();
+    uncaught(new SyntaxError("Unexpected token"), ENTRY_URL);
+    root().replaceChildren(document.createElement("main"));
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+    expect(lines()).toHaveLength(0);
+  });
+
+  it("R9591000 still shows the message over an emptied #root, and takes it down if the app starts after all", async () => {
+    load({ lookbehind: false });
+    uncaught(new Error("an extension's"), "");
+    root().replaceChildren();
+    await vi.advanceTimersByTimeAsync(WAIT_MS);
+    expect(lines()).toHaveLength(1);
+    root().replaceChildren(document.createElement("main"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lines()).toHaveLength(0);
+  });
+
+  it("R9591000 shows nothing in a current browser for a failed download, another error, or another origin's or the page's own SyntaxError", async () => {
+    load();
+    elementError("script", "module");
+    elementError("script");
+    elementError("img");
+    uncaught(new TypeError("a bug of ours"), ENTRY_URL);
+    uncaught(new SyntaxError("an extension's file"), "chrome-extension://abc/content.js");
+    uncaught(new SyntaxError("another site's file"), "https://jackioh.test.example/x.js");
+    uncaught(new SyntaxError("an inline script"), PAGE_URL);
+    uncaught(new SyntaxError("an inline script, past a #"), `${PAGE_URL}#top`);
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+    expect(lines()).toHaveLength(0);
+  });
+
+  it("R9591000 shows the message for a failed entry or an uncaught error in a browser without lookbehind or findLast, and at once counts one without modules", async () => {
+    const cases: [string, Browser, () => void][] = [
+      ["no lookbehind, the entry's error", { lookbehind: false }, () => elementError("script", "module")],
+      ["no findLast, the entry's error", { findLast: false }, () => elementError("script", "module")],
+      ["no lookbehind, an uncaught error", { lookbehind: false }, () => uncaught(new SyntaxError("old"), PAGE_URL)],
+      ["no findLast, an uncaught error", { findLast: false }, () => uncaught(new TypeError("no findLast"), ENTRY_URL)],
+      ["no modules, no event at all", { modules: false }, () => undefined],
+    ];
+    for (const [name, browser, fail] of cases) {
+      load(browser);
+      fail();
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines(), name).toHaveLength(1);
+      for (const [type, listener, capture] of listeners.splice(0)) window.removeEventListener(type, listener, capture);
+      lines()[0]?.remove();
+    }
+    // Another element's error never counts, whatever the browser.
+    load({ lookbehind: false });
+    elementError("img");
+    elementError("script");
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS);
+    expect(lines()).toHaveLength(0);
+  });
+
+  it("R9591000 says it in Chinese on a Chinese page, for a saved choice and for a Chinese browser", async () => {
+    const cases: [string, string, string | null, string, string][] = [
+      ["a Chinese page", "zh-CN", "en", "en-US", CHINESE],
+      ["a saved choice of Chinese", "en", "zh-CN", "en-US", CHINESE],
+      ["a saved choice of English", "en", "en", "zh-CN", ENGLISH],
+      ["a Chinese browser with nothing saved", "en", null, "zh-TW", CHINESE],
+      ["another browser with nothing saved", "en", null, "fr-FR", ENGLISH],
+    ];
+    for (const [name, page, saved, language, expected] of cases) {
+      document.documentElement.setAttribute("lang", page);
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, language });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 is written in ES5", () => {
+    const problems = new Linter().verify(SOURCE, {
+      languageOptions: { ecmaVersion: 5, sourceType: "script" },
+    });
+    expect(problems).toEqual([]);
+  });
+});

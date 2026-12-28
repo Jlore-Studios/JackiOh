@@ -882,7 +882,7 @@ export function App(): ReactElement {
 }
 
 /**
- * `index.html` loads this module as its only script, so the mount is a module side effect. The engine is WebAssembly (docs/v0.3.0/SURFACE.md §10.3).
+ * `index.html` loads this module as its only module script, so the mount is a module side effect. The engine is WebAssembly (docs/v0.3.0/SURFACE.md §10.3).
  * `MODE` is `"test"` only under vitest, which imports the module to reach `App`: a second React root would duplicate every `/api/auth/me` round trip.
  */
 if (import.meta.env.MODE !== "test") {
