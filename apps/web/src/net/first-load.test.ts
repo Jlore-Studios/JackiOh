@@ -314,6 +314,17 @@ it("R9337000 no Puzzles menu reaches the board or game/Game.tsx through static i
   }
 });
 
+it("R9961000 the landing reaches Battlegrounds' code only through a dynamic import", () => {
+  // A player with no Battlegrounds games downloads none of it (routes/landing.tsx asks only when a visit's roll says so).
+  const landing = new Set([...staticGraph(join(SRC, "routes/landing.tsx"))].map((path) => relative(SRC, path)));
+  expect(landing).toContain("stats/battlegroundsTally.ts");
+  const entry = [...entryStaticGraph()].map((path) => relative(SRC, path));
+  for (const path of [...landing, ...entry]) {
+    expect(path.startsWith("battlegrounds/") || path === "net/battlegrounds.ts", path).toBe(false);
+  }
+  expect(readFileSync(join(SRC, "routes/landing.tsx"), "utf8")).toMatch(/import\(\s*"\.\.\/battlegrounds\/landingFan\.ts"\s*\)/u);
+});
+
 it("#9059 the entry's static graph holds neither the inbox panel nor the match result", () => {
   const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
   expect(reachable.size).toBeGreaterThan(100);

@@ -236,6 +236,30 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
     );
 }
 
+/// R9249002: the last copy of a set is worth its Radiant Unit and its find, whatever the others came from.
+#[test]
+fn a_bot_counts_a_created_copy_towards_a_set() {
+    for (held, wanted) in [("bg-spikey-steven", true), ("bg-the-trickster", false)] {
+        let mut lobby = bare("set", 4, 3);
+        for lane in [1, 2] {
+            lobby.field(0, held, lane);
+            lobby.seat_mut(0).board[lane as usize - 1]
+                .as_mut()
+                .expect("fielded")
+                .created = true;
+        }
+        let third = lobby.show(0, "bg-spikey-steven");
+        lobby.show(0, "bg-4-mana-7-7");
+        let bought = plays(&mut lobby, BEST)
+            .into_iter()
+            .find_map(|action| match action {
+                BgAction::Buy { uid } => Some(uid),
+                _ => None,
+            });
+        assert_eq!(bought == Some(third), wanted, "beside {held}");
+    }
+}
+
 /// R9253000: a piece fights again in its Starship, so of two bodies as big it is worth the more.
 #[test]
 fn a_bot_sells_a_field_spell_it_replaces() {

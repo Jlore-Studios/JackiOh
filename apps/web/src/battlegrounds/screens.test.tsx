@@ -625,4 +625,17 @@ describe("between shops", () => {
     show({ ...view, phase: "combat" });
     expect(marks()).toEqual([undefined, undefined, undefined, undefined]);
   });
+
+  it("R9951000 a hero in the standings is hurt by the last fight's damage, not before its result is shown, and out with a place", () => {
+    const base = shopView();
+    const lost = [{ round: 2, foe: { seat: 1, ghost: false }, outcome: "lost" as const, damage: 4 }];
+    // The last seat conceded: out, with Health left.
+    const view = { ...base, round: 3, seats: base.seats.map((seat) => ({ ...seat, results: seat.seat === 1 ? lost : [], place: seat.seat === 7 ? 8 : null })) };
+    const face = (seat: number): string | undefined => at(bgTestid.standing(seat)).querySelector<HTMLElement>(".bg-portrait")?.dataset["state"];
+    show(view);
+    expect([0, 1, 7].map(face)).toEqual(["idle", "hurt", "out"]);
+    cleanup();
+    show({ ...view, phase: "combat" });
+    expect([0, 1, 7].map(face)).toEqual(["idle", "idle", "out"]);
+  });
 });
