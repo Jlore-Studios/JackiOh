@@ -43634,12 +43634,22 @@
     "what": "revise #9925 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-28T14:11:02Z",
+    "at": "2026-12-28T14:20:12Z",
     "notes": [
-      "delivered suggest on muse-1 (run 52308560072): suggested",
-      "started build #9927 on muse-1 (run 52312597131)",
+      "delivered build #9933 on claude-7 (run 52315327272): blocked",
+      "delivered build #9932 on claude-6 (run 52315207420): blocked",
+      "delivered build #9931 on claude-7 (run 52315078137): blocked",
+      "delivered review #9925 on claude-3 (run 52314706425): reviewed",
+      "started revise #9925 on claude-3 (run 52316891113)",
       "nothing more to start: nothing is queued",
-      "#9927: typed it Task"
+      "pruned 1 plan file(s) older than 7 days",
+      "#9935: typed it Task",
+      "#9934: typed it Task",
+      "#9933: typed it Task",
+      "#9932: typed it Task",
+      "#9931: typed it Task",
+      "#9930: typed it Task",
+      "#9929: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44356,7 +44366,7 @@
     "52315711054": "2026-12-28T14:30:31Z",
     "52316891113": "2026-12-28T14:37:02Z"
   },
-  "loop_tick": "2026-12-28T14:11:02Z",
+  "loop_tick": "2026-12-28T14:20:12Z",
   "machine_disk": {
     "issue": null,
     "reading": {
