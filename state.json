@@ -36148,6 +36148,28 @@
         "why": "no hard line holds: one crate (crates/server) plus its spec and docs, about 15 files, no migration, no engine or AI change, and no contract another app must agree on"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9752,
+          9744,
+          9592
+        ],
+        "building": [
+          9592
+        ],
+        "ends": "2026-12-28T03:14:38Z",
+        "paths": [
+          "spec/17-puzzles.md",
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/db/fake.rs",
+          "crates/server/tests/store/contract.rs",
+          "crates/server/README.md",
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
+          "docs/implicit-states.md"
+        ],
+        "since": "2026-12-28T01:14:38Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-28T01:00:07Z",
