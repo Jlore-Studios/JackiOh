@@ -1,7 +1,7 @@
 // R9324004: who a Roblox player is, for Amplify. Amplify wants an address for every account and Roblox names
 // none, so Amplify asks here instead of Roblox: this asks Roblox, and adds an address that can get no mail.
 
-import { AUTH_PLACEHOLDER_EMAIL_DOMAIN } from "../../web/src/wire/serverConfig.ts";
+import { AUTH_PLACEHOLDER_EMAIL_DOMAIN, IPV6_RATE_LIMIT_PREFIX_BITS } from "../../web/src/wire/serverConfig.ts";
 import { SECURITY_HEADERS, type ServerSettings } from "./routing.ts";
 
 /** `infra/amplify/amplify.jsonc`'s `userInfoUrl`. Staging's Access lets this one path through (`infra/cloudflare.json`). */
@@ -26,6 +26,34 @@ type Hits = Map<string, number[]>;
 const refusalsByAddress: Hits = new Map();
 /** Keyed by the token's hash, never the token. It holds counts alone, never an answer. */
 const callsByToken: Hits = new Map();
+
+const IPV6_GROUPS = 8;
+const IPV6_BITS = 128n;
+/** What an IPv4-mapped IPv6 address (`::ffff:192.0.2.1`) holds above its IPv4 address's 32 bits. */
+const IPV4_MAPPED_PREFIX = 0xffffn;
+
+/**
+ * R190: the key an address is counted under, as the server's `rate_limit_address`. An IPv6 host holds a whole
+ * network, so it counts by its first `IPV6_RATE_LIMIT_PREFIX_BITS` bits, or each request could be a new address.
+ */
+function addressKey(address: string): string {
+  if (!address.includes(":")) return address;
+  let host: string;
+  try {
+    // The parser writes every spelling of an address one way: lower-case hex groups, one `::` at most.
+    host = new URL(`http://[${address}]/`).hostname.slice(1, -1);
+  } catch {
+    return address;
+  }
+  const [head = [], tail = []] = host.split("::").map((side) => side.split(":").filter((group) => group !== ""));
+  const zeros = Array<string>(IPV6_GROUPS - head.length - tail.length).fill("0");
+  const bits = [...head, ...zeros, ...tail].reduce((read, group) => (read << 16n) | BigInt(`0x${group}`), 0n);
+  if (bits >> 32n === IPV4_MAPPED_PREFIX) {
+    return [24n, 16n, 8n, 0n].map((shift) => `${(bits >> shift) & 0xffn}`).join(".");
+  }
+  const network = bits >> (IPV6_BITS - BigInt(IPV6_RATE_LIMIT_PREFIX_BITS));
+  return `${network.toString(16)}/${IPV6_RATE_LIMIT_PREFIX_BITS}`;
+}
 
 function hit(hits: Hits, key: string, now: number): void {
   const cutoff = now - ROBLOX_PROFILE_WINDOW_MS;
@@ -94,7 +122,7 @@ export async function robloxProfile(request: Request, env: ServerSettings): Prom
   const token = new TextEncoder().encode(authorization.slice("Bearer ".length));
   const tokenHash = hex(await crypto.subtle.digest("SHA-256", token));
   // The address Cloudflare saw, which a caller cannot choose. Without one (tests), all share one allowance.
-  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const address = addressKey(request.headers.get("CF-Connecting-IP") ?? "unknown");
   const now = Date.now();
   const wait = Math.max(
     waitMs(refusalsByAddress, address, ROBLOX_PROFILE_REFUSALS_PER_ADDRESS, now),

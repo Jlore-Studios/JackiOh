@@ -146,6 +146,30 @@ describe("R9324004 a Roblox player's profile, for Amplify", () => {
     expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS + 1);
   });
 
+  it("R190: counts an IPv6 address by its /56, however it is written, and another /56 apart", async () => {
+    const fetched = robloxKnowing();
+    for (let n = 0; n < ROBLOX_PROFILE_REFUSALS_PER_ADDRESS; n += 1) {
+      // A new /64 of the one /56 each time.
+      expect((await askWith(`junk-d${n}`, `2001:db8:1:${(0x200 + n).toString(16)}::${n + 1}`)).status).toBe(401);
+    }
+    for (const same of ["2001:db8:1:2ff:ffff:ffff:ffff:ffff", "2001:0DB8:0001:0200:0:0:0:0"]) {
+      await expectLimited(await askWith("junk-d-last", same));
+    }
+    expect(fetched).toHaveBeenCalledTimes(ROBLOX_PROFILE_REFUSALS_PER_ADDRESS);
+    for (const other of ["2001:db8:1:300::1", "2001:db8:1:1ff::1", "2001:db8:2:200::1"]) {
+      expect((await askWith(`junk-d-${other}`, other)).status).toBe(401);
+    }
+  });
+
+  it("R190: counts an IPv4-mapped IPv6 address as its IPv4 address, and an IPv4 address whole", async () => {
+    robloxKnowing();
+    for (let n = 0; n < ROBLOX_PROFILE_REFUSALS_PER_ADDRESS; n += 1) {
+      expect((await askWith(`junk-e${n}`, n % 2 === 0 ? "::ffff:203.0.113.27" : "::ffff:cb00:711b")).status).toBe(401);
+    }
+    await expectLimited(await askWith("junk-e-last", "203.0.113.27"));
+    expect((await askWith("junk-e-last", "::ffff:203.0.113.28")).status).toBe(401);
+  });
+
   it("limits one token whatever address or scheme case it comes with, and caches no answer", async () => {
     const fetched = robloxKnowing();
     for (let n = 0; n < ROBLOX_PROFILE_CALLS_PER_TOKEN; n += 1) {
