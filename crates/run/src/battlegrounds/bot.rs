@@ -1,13 +1,16 @@
 //! BG11's bots: one policy over the actions a person has, by rules of thumb and without search. It is a function of
 //! `BgView`, so it knows what a person in its seat knows and no more; `worth` is what it thinks things are worth.
 
-use super::content::{BgBackrowKind, BgContent, BgEffect, BgRule, BgTrigger, BgWho};
+use jackioh_engine::rng::Rng;
+
+use super::content::{BG_TRIBES, BgBackrowKind, BgContent, BgEffect, BgRule, BgTribe, BgTrigger, BgWho};
 use super::view::{BgCardView, BgOwnView, BgRivalView, BgView, bg_view};
 use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
     BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL, BG_BOT_LANE_STEP, BG_BOT_LOOK,
     BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT, BG_BOT_REPLACE_MARGIN, BG_BOT_SHOP_BUDGET,
-    BG_BOT_STAT, BG_BOT_TIER_LAG, BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_UNIT_PRICE,
+    BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO, BG_BOT_TIER_LAG, BG_BOT_TIER_ROUNDS, BG_HAND_MAX,
+    BG_LANES, BG_UNIT_PRICE,
 };
 
 mod worth;
@@ -35,6 +38,7 @@ pub(super) fn chosen(view: &BgView, content: &BgContent, strength: usize) -> Opt
         own: &view.own,
         seat: view.seats.get(view.seat)?,
         strength: is_strength(strength).then_some(strength)?,
+        lean: leaning(view.seat, view.seats.iter().map(|seat| seat.hero.as_deref())),
     };
     let action = match view.phase {
         BgPhase::Hero if bot.seat.hero.is_none() => bot.hero(),
@@ -45,6 +49,18 @@ pub(super) fn chosen(view: &BgView, content: &BgContent, strength: usize) -> Opt
         round: view.round,
         phase: view.phase,
     }))
+}
+
+/// The tribe a bot in `seat` leans to all game (R9264000). It is drawn from what the table shows, so a seat's is
+/// another in each lobby.
+pub fn bg_bot_lean(state: &BgState, seat: usize) -> BgTribe {
+    leaning(seat, state.seats.iter().map(|own| own.hero.as_deref()))
+}
+
+fn leaning<'a>(seat: usize, heroes: impl Iterator<Item = Option<&'a str>>) -> BgTribe {
+    let heroes: Vec<&str> = heroes.flatten().collect();
+    let mut rng = Rng::new(&format!("lean{seat}-{}", heroes.join(" ")), 0);
+    BG_TRIBES[rng.int(BG_TRIBES.len() as i32) as usize]
 }
 
 /// The step a lobby takes on its own: a bot seat's next action, else the phase's end once everyone is ready.
@@ -71,6 +87,7 @@ struct Bot<'a> {
     /// Its own seat as the table shows it.
     seat: &'a BgRivalView,
     strength: usize,
+    lean: BgTribe,
 }
 
 /// The entry with the highest score, the first of equals.
@@ -106,7 +123,8 @@ impl Bot<'_> {
     fn hero(&self) -> Option<BgAction> {
         let offered = self.own.hero_offer.join(" ");
         best(self.own.hero_offer.iter().map(|id| {
-            let worth = self.hero_worth(id) + self.noise(&format!("{offered} {id}"));
+            let key = format!("{offered} {id}");
+            let worth = self.hero_worth(id) + self.noise(&key) + self.taste(&key, BG_BOT_TASTE_HERO);
             (worth, BgAction::PickHero { id: id.clone() })
         }))
         .map(|(_, action)| action)
@@ -128,7 +146,7 @@ impl Bot<'_> {
         let offer = self.own.offer.as_ref()?;
         let scored = |index: usize| {
             let id = &offer.options[index];
-            self.augment_worth(id) + self.noise(id)
+            self.augment_worth(id) + self.noise(id) + self.taste(id, BG_BOT_TASTE_AUGMENT)
         };
         let (_, liked) = best((0..offer.options.len()).map(|index| (scored(index), index)))?;
         let swap = (0..offer.options.len())

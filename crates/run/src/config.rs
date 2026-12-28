@@ -956,6 +956,11 @@ pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
 
 /// BG11: by strength from 1, how much a card's worth is misjudged by at most.
 pub const BG_BOT_NOISE: [i32; 5] = [115, 95, 70, 50, 0];
+/// R9264000: what a bot of any strength likes for its own sake, at most: a hero, an augment, and a Unit of the tribe
+/// it leans to.
+pub const BG_BOT_TASTE_HERO: i32 = 40;
+pub const BG_BOT_TASTE_AUGMENT: i32 = 40;
+pub const BG_BOT_TASTE_TRIBE: i32 = 20;
 /// By strength, the percent it sees of what a card does beyond its stats, tier and copies.
 pub const BG_BOT_CARE: [i32; 5] = [25, 40, 55, 70, 100];
 /// By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them.

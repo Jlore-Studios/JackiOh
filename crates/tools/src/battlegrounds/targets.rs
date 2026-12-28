@@ -7,8 +7,10 @@ use super::tables::{Report, Row};
 pub struct Targets {
     /// Rounds a game.
     pub rounds: (f64, f64),
-    /// How far from the middle a tribe's average place is as a warband's main tribe.
+    /// How far from the middle the average place is of the seats that lean to a tribe.
     pub tribe: f64,
+    /// The least share of the last warbands with a main tribe that are of each.
+    pub met: f64,
     /// A hero's.
     pub hero: f64,
     /// An augment's, from the middle of those of its tier picked on its round.
@@ -33,6 +35,7 @@ pub const SEATS_MIN: u32 = 200;
 pub const TARGETS: Targets = Targets {
     rounds: (11.0, 15.0),
     tribe: 0.4,
+    met: 0.1,
     hero: 0.6,
     augment: 0.7,
     unit: 0.5,
@@ -109,7 +112,18 @@ pub fn missed(report: &Report, targets: &Targets) -> Vec<String> {
     ] {
         hold(stands, miss);
     }
-    misses.extend(astray("tribe", &report.tribes, middle, targets.tribe));
+    let told: u32 = report.tribes.iter().map(|row| row.seats).sum();
+    for row in &report.tribes {
+        let (stands, miss) = least_of(
+            &format!("last warbands of {}", row.name),
+            f64::from(row.seats) / f64::from(told.max(1)),
+            targets.met,
+        );
+        if !stands {
+            misses.push(miss);
+        }
+    }
+    misses.extend(astray("tribe", &report.leans, middle, targets.tribe));
     misses.extend(astray("hero", &report.heroes, middle, targets.hero));
     misses.extend(astray("augment", &report.augments, middle, targets.augment));
     let common = report.units.iter().filter_map(|row| Some((row, row.on_winners?)));

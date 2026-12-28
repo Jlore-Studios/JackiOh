@@ -72,6 +72,8 @@ pub struct RoundRow {
     /// Fights with no attack at all.
     pub silent: f64,
     pub damage: f64,
+    /// The steps of a fight.
+    pub steps: f64,
     pub combat_seconds: f64,
     pub out: f64,
 }
@@ -123,10 +125,13 @@ pub struct Pace {
     /// The round the first seat goes out in, and the share of games where that is before round 7.
     pub first_out: f64,
     pub out_early: f64,
-    /// Every phase to its last second.
+    /// Every phase to its last second, and with the shops at `SHOP_LIKELY` of theirs.
     pub minutes_at_most: f64,
-    /// The share of combats that would play longer than their time.
+    pub minutes_likely: f64,
+    /// The share of rounds whose longest fight would play longer than a combat's time.
     pub combats_cut: f64,
+    /// The share of fights whose steps are shown for less than `STEP_SECONDS` each.
+    pub hurried: f64,
     /// Of the seats in the lower half by Health as round `COMEBACK_ROUND` starts, those that reach the top half; and
     /// the share of winners they are.
     pub comebacks: f64,
@@ -155,6 +160,9 @@ pub struct Report {
     pub rounds: Vec<RoundRow>,
     pub strengths: Vec<Row>,
     pub heroes: Vec<Row>,
+    /// By the tribe a seat leaned to, which says what a tribe is worth: the one it ends with also says how long it
+    /// lived.
+    pub leans: Vec<Row>,
     pub tribes: Vec<Row>,
     pub augments: Vec<Row>,
     pub units: Vec<Row>,
@@ -300,6 +308,17 @@ fn variety(games: &[&Game]) -> Variety {
     }
 }
 
+/// Below this a step of a fight is too fast to follow (R9262005).
+pub const STEP_SECONDS: f64 = 1.0;
+/// What a person takes of a shop's time, or so.
+const SHOP_LIKELY: f64 = 0.6;
+
+/// How long each step of a fight of `steps` is shown, in the most time a combat has.
+pub fn step_seconds(steps: usize) -> f64 {
+    let time = f64::from(BG_COMBAT_SECONDS_MAX) - BG_PLAYBACK_LEAD_MS as f64 / 1000.0;
+    (time / steps.max(1) as f64).min(BG_PLAYBACK_ATTACK_MS as f64 / 1000.0)
+}
+
 /// A round's combat on the clock, in seconds, and whether it was cut to the most it may take.
 fn combat_seconds(steps: usize) -> (f64, bool) {
     let whole = (BG_PLAYBACK_LEAD_MS + steps as i64 * BG_PLAYBACK_ATTACK_MS) as f64 / 1000.0;
@@ -313,15 +332,17 @@ fn pace(games: &[&Game]) -> Pace {
         .filter_map(|game| game.rounds.iter().position(|note| note.out > 0))
         .map(|at| at + 1)
         .collect();
-    let minutes = games.iter().map(|game| {
-        let rounds = (1..).zip(&game.rounds);
-        let seconds: f64 = rounds
-            .map(|(round, note)| {
-                f64::from(bg_shop_seconds(round, BgPace::Normal)) + combat_seconds(note.steps).0
-            })
-            .sum();
-        seconds / 60.0
-    });
+    let minutes = |shop: f64| {
+        mean(games.iter().map(|game| {
+            let rounds = (1..).zip(&game.rounds);
+            let seconds: f64 = rounds
+                .map(|(round, note)| {
+                    shop * f64::from(bg_shop_seconds(round, BgPace::Normal)) + combat_seconds(note.steps).0
+                })
+                .sum();
+            seconds / 60.0
+        }))
+    };
     let combats = || games.iter().flat_map(|game| &game.rounds);
     let (mut behind, mut back, mut won, mut counted) = (0, 0, 0, 0);
     for game in games {
@@ -345,10 +366,15 @@ fn pace(games: &[&Game]) -> Pace {
             first_out.iter().filter(|round| **round < COMEBACK_ROUND).count(),
             games.len(),
         ),
-        minutes_at_most: mean(minutes),
+        minutes_at_most: minutes(1.0),
+        minutes_likely: minutes(SHOP_LIKELY),
         combats_cut: share(
             combats().filter(|note| combat_seconds(note.steps).1).count(),
             combats().count(),
+        ),
+        hurried: share(
+            combats().map(|note| note.hurried).sum(),
+            combats().map(|note| note.fights).sum(),
         ),
         comebacks: share(back, behind),
         winners_from_behind: share(won, counted),
@@ -375,6 +401,7 @@ fn by_round(games: &[&Game]) -> Vec<RoundRow> {
                 ties: sum(&|note| note.ties as f64) / fights,
                 silent: sum(&|note| note.silent as f64) / fights,
                 damage: sum(&|note| f64::from(note.damage)) / fights,
+                steps: sum(&|note| note.all_steps as f64) / fights,
                 combat_seconds: sum(&|note| combat_seconds(note.steps).0) / n,
                 out: sum(&|note| note.out as f64) / n,
             }
@@ -512,6 +539,7 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         rounds: by_round(&games),
         strengths: table(&|seat| vec![format!("strength {}", seat.strength)]),
         heroes,
+        leans: table(&|seat| seat.lean.iter().map(|tribe| format!("{tribe:?}")).collect()),
         tribes: table(&|seat| main_tribe(seat).into_iter().collect()),
         augments,
         units,
@@ -547,11 +575,14 @@ pub fn print(report: &Report) {
     }
     let pace = &report.pace;
     println!(
-        "The first seat is out in round {:.1}, before round {COMEBACK_ROUND} in {:.0}% of games; {:.0} minutes a game at most; {:.0}% of combats cut to {BG_COMBAT_SECONDS_MAX} s",
+        "The first seat is out in round {:.1}, before round {COMEBACK_ROUND} in {:.0}% of games; {:.0} minutes a game at most, {:.0} with shops at {:.0}% of their time; {:.0}% of combats cut to {BG_COMBAT_SECONDS_MAX} s, {:.0}% of fights at under {STEP_SECONDS} s a step",
         pace.first_out,
         100.0 * pace.out_early,
         pace.minutes_at_most,
-        100.0 * pace.combats_cut
+        pace.minutes_likely,
+        100.0 * SHOP_LIKELY,
+        100.0 * pace.combats_cut,
+        100.0 * pace.hurried
     );
     println!(
         "{:.0}% of the lower half at round {COMEBACK_ROUND} reach the top half, and {:.0}% of winners come from it",
@@ -586,12 +617,23 @@ pub fn print(report: &Report) {
         );
     }
     println!(
-        "\n{:<6}{:>8}{:>7}{:>7}{:>7}{:>8}{:>7}{:>8}{:>8}{:>7}{:>6}",
-        "Round", "reached", "alive", "tier", "Units", "stats", "ties", "silent", "damage", "secs", "out"
+        "\n{:<6}{:>8}{:>7}{:>7}{:>7}{:>8}{:>7}{:>8}{:>8}{:>7}{:>7}{:>6}",
+        "Round",
+        "reached",
+        "alive",
+        "tier",
+        "Units",
+        "stats",
+        "ties",
+        "silent",
+        "damage",
+        "steps",
+        "secs",
+        "out"
     );
     for row in &report.rounds {
         println!(
-            "{:<6}{:>7.0}%{:>7.1}{:>7.2}{:>7.2}{:>8.1}{:>6.1}%{:>7.1}%{:>8.1}{:>7.1}{:>6.2}",
+            "{:<6}{:>7.0}%{:>7.1}{:>7.2}{:>7.2}{:>8.1}{:>6.1}%{:>7.1}%{:>8.1}{:>7.1}{:>7.1}{:>6.2}",
             row.round,
             100.0 * row.reached,
             row.alive,
@@ -601,6 +643,7 @@ pub fn print(report: &Report) {
             100.0 * row.ties,
             100.0 * row.silent,
             row.damage,
+            row.steps,
             row.combat_seconds,
             row.out
         );
@@ -608,6 +651,7 @@ pub fn print(report: &Report) {
     for (title, rows) in [
         ("Strength", &report.strengths),
         ("Hero", &report.heroes),
+        ("Tribe leaned to", &report.leans),
         ("Main tribe of the last warband", &report.tribes),
         ("Augment", &report.augments),
         ("Unit in the last warband", &report.units),

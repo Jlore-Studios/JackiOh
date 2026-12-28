@@ -55,6 +55,24 @@ impl Bot<'_> {
         Rng::new(&seed, 0).int(most + 1)
     }
 
+    /// How much this bot likes `key` for its own sake, up to `most`: the same at every strength, so that the best do
+    /// not all choose alike (R9264000).
+    pub(super) fn taste(&self, key: &str, most: i32) -> i32 {
+        let heroes: Vec<&str> = self
+            .view
+            .seats
+            .iter()
+            .filter_map(|seat| seat.hero.as_deref())
+            .collect();
+        let seed = format!(
+            "taste{}-{}-{}-{key}",
+            self.view.seat,
+            self.view.round,
+            heroes.join(" ")
+        );
+        Rng::new(&seed, 0).int(most + 1)
+    }
+
     fn unit(&self, card: &BgCardView) -> Option<&BgUnit> {
         self.content.units.get(id(card))
     }
@@ -164,7 +182,12 @@ impl Bot<'_> {
             unit.dormant
         };
         worth -= (plain + worth) * asleep / (asleep + BG_BOT_STAY);
-        plain + percent(worth, self.care()) + self.noise(&format!("{} {}", card.uid, unit.id))
+        let liked = if card.tribes.contains(&self.lean) {
+            BG_BOT_TASTE_TRIBE
+        } else {
+            0
+        };
+        plain + liked + percent(worth, self.care()) + self.noise(&format!("{} {}", card.uid, unit.id))
     }
 
     /// What its keywords and its text do.
@@ -833,14 +856,14 @@ impl Bot<'_> {
                     };
                     self.said(&bare) - self.said(card)
                 }
-                None => -BG_BOT_WORDS_WORTH,
+                None => -BG_BOT_BODY,
             },
             BgEffect::Trade { to } => {
                 let Some((card, tier)) = self
                     .named(to, scene)
                     .and_then(|card| Some((card, self.unit(card)?.tier)))
                 else {
-                    return BG_BOT_LOOK;
+                    return BG_BOT_LOOK / 2;
                 };
                 let shown = self
                     .traded_for(tier)

@@ -31,8 +31,8 @@ use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgAction, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgPhase, BgSeat, BgSeatSetup, BgSetup,
-    BgState, BgStep, BgTribe, bg_bot_action, bg_bot_step, bg_content, bg_create, bg_fold, bg_offer_stands,
-    bg_step,
+    BgState, BgStep, BgTribe, bg_bot_action, bg_bot_lean, bg_bot_step, bg_content, bg_create, bg_fold,
+    bg_offer_stands, bg_step,
 };
 use jackioh_run::config::{BG_BOT_NOISE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
@@ -43,7 +43,7 @@ mod tables;
 mod targets;
 mod weigh;
 
-use tables::{print, report};
+use tables::{STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
 /// Far more steps than a lobby of eight takes to end: past it a bot is stuck.
@@ -132,6 +132,8 @@ struct Finish {
     units: Vec<(String, bool, i32)>,
     /// The backrow of that warband.
     backrow: Vec<String>,
+    /// The tribe it leaned to, whatever it ended with.
+    lean: Option<BgTribe>,
     /// How many of its Units are of each tribe.
     tribes: BTreeMap<BgTribe, usize>,
     traps_bought: u32,
@@ -152,6 +154,10 @@ struct RoundNote {
     silent: usize,
     /// The steps of its longest fight, which its time is made of.
     steps: usize,
+    /// The steps of all its fights.
+    all_steps: usize,
+    /// Fights whose steps are shown for less than `STEP_SECONDS` each.
+    hurried: usize,
     damage: i32,
     /// The living seats and, over them, their tavern tiers, Units and those Units' Attack and Health.
     alive: usize,
@@ -344,7 +350,10 @@ fn note_round(state: &BgState, note: &mut RoundNote) {
         note.fights += 1;
         note.ties += usize::from(fight.damage == 0);
         note.silent += usize::from(result.attacks == 0);
-        note.steps = note.steps.max(result.attacks + result.others);
+        let steps = result.attacks + result.others;
+        note.steps = note.steps.max(steps);
+        note.all_steps += steps;
+        note.hurried += usize::from(step_seconds(steps) < STEP_SECONDS);
         note.damage += fight.damage;
     }
     for own in state.seats.iter().filter(|own| own.alive()) {
@@ -501,6 +510,9 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     for ((seat, own), dealt) in seats.iter_mut().zip(&state.seats).zip(&setup.seats) {
         finish(seat, content, own);
         (seat.game, seat.strength) = (index, dealt.bot.unwrap_or(0));
+    }
+    for (at, seat) in seats.iter_mut().enumerate() {
+        seat.lean = Some(bg_bot_lean(&state, at));
     }
     Ok(Game {
         seats,

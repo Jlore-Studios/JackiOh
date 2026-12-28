@@ -496,6 +496,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Felinor Fiender",
         "Neighborhood Watch",
         "Starfleet Commander",
+        "Tatches the Totem",
         "Duplicating Felinors",
         "𓃠",
         "Felinor Forager",
