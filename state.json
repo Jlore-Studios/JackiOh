@@ -41237,6 +41237,8 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-28T10:56:50Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52280002094",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T10:58:46Z",
