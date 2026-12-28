@@ -37869,11 +37869,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-28T04:27:26Z",
+        "at": "2026-12-28T05:38:11Z",
         "difficulty": "hard",
-        "provider": "claude-3",
+        "provider": "claude-1",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #9783, a hard change"
+        "why": "the bot already rated it difficulty:hard and a planner may not lower it; on its own no line of the rule holds (one kept card script, one zh-CN entry, one ruling note)"
       },
       "failures": 0,
       "forced": false,
