@@ -67200,7 +67200,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9862": {
+        "at": "2026-12-28T09:51:10Z",
+        "why": "Confirmed both send paths overwrite any settled error with NOT_CONNECTED_ERROR (gameSocket.ts:251, net.ts:1247) while refused and elsewhere keep the stale legal list, so keeping settled refusal and seat-taken states is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:50:44Z",
       "2026-12-27T09:50:44Z",
