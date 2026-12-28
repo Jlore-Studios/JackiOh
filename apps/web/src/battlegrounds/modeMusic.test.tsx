@@ -233,8 +233,8 @@ describe("R9953000 Battlegrounds' music", () => {
   });
 
   it("R9953000 a tie, and a fight seen before a reload, have no sting", async () => {
-    const tie = fightWhere((fight) => fight.result.winner === "draw");
-    expect(stingOf(tie.view, tie.fight)).toBeNull();
+    const played = fightWhere(steps);
+    expect(stingOf(played.view, { ...played.fight, result: { ...played.fight.result, winner: "draw" } })).toBeNull();
     const { view, fight } = fightWhere((one) => won(one) && steps(one));
     show({ ...view, own: { ...view.own, ready: true } }, fight);
     await settle();

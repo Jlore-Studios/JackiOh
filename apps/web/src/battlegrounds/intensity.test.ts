@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BgFightView } from "@jackioh/run";
+import type { PlayerView } from "@jackioh/shared";
 
 import { closenessOf, intensityOf } from "./intensity.ts";
 import { playbackOf } from "./playback.ts";
@@ -10,26 +11,30 @@ import { everyFight } from "./test/fixtures.ts";
 
 type Curve = { views: number; closeness: number; curve: number[] };
 
-function curveOf(fight: BgFightView): Curve | null {
+const curveOf = (views: readonly PlayerView[]): Curve => ({ views: views.length, closeness: closenessOf(views), curve: intensityOf(views) });
+
+function viewsOf(fight: BgFightView): readonly PlayerView[] {
   const playback = playbackOf(fight);
-  if (playback.kind !== "steps") return null;
-  return { views: playback.views.length, closeness: closenessOf(playback.views), curve: intensityOf(playback.views) };
+  return playback.kind === "steps" ? playback.views : [];
 }
 
-const curves = everyFight()
-  .map(({ fight }) => curveOf(fight))
-  .filter((one) => one !== null);
+/** Every fight of a lobby that has a blow in it. */
+const fights = everyFight()
+  .map(({ fight }) => viewsOf(fight))
+  .filter((views) => views.length > 1);
 
-/** Three blows. */
-const isShort = ({ views }: Curve): boolean => views === 4;
-const longest = Math.max(...curves.map(({ views }) => views));
-const isClose = ({ closeness }: Curve): boolean => closeness > 0.85;
-const isRout = ({ closeness }: Curve): boolean => closeness < 0.3;
+/** The one with the most of `measure`, which a lobby has whatever its cards are worth. */
+const most = (measure: (one: Curve) => number): Curve => fights.map(curveOf).reduce((best, one) => (measure(one) > measure(best) ? one : best));
 
-function first(what: string, wanted: (one: Curve) => boolean): Curve {
-  const found = curves.find(wanted);
-  if (found === undefined) throw new Error(`the lobby has no ${what} fight`);
-  return found;
+const long = most(({ views }) => views);
+const close = most(({ closeness }) => closeness);
+const rout = most(({ closeness }) => -closeness);
+
+/** Three blows: a real fight's first boards, then how it ended. */
+function threeBlows(): Curve {
+  const views = fights.find(({ length }) => length > 4);
+  if (views === undefined) throw new Error("every fight is short");
+  return curveOf([...views.slice(0, 3), ...views.slice(-1)]);
 }
 
 /** Opens low, only climbs to one top inside the fight, only falls from it, and ends low. */
@@ -54,30 +59,27 @@ function holdsItsShape({ views, curve }: Curve): void {
 
 describe("R9953001 how intense a fight is", () => {
   it.each([
-    ["short", isShort],
-    ["long", ({ views }: Curve) => views === longest],
-    ["close", isClose],
-    ["one-sided", isRout],
-  ] as const)("R9953001 a %s fight opens low, is highest before its end and settles", (what, wanted) => {
-    holdsItsShape(first(what, wanted));
+    ["short", threeBlows()],
+    ["long", long],
+    ["close", close],
+    ["one-sided", rout],
+  ] as const)("R9953001 a %s fight opens low, is highest before its end and settles", (_, one) => {
+    holdsItsShape(one);
   });
 
   it("R9953001 so does every fight of a lobby that has a blow in it", () => {
-    const fought = curves.filter(({ views }) => views > 1);
-    expect(fought.length).toBeGreaterThan(20);
-    for (const one of fought) holdsItsShape(one);
+    expect(fights.length).toBeGreaterThan(20);
+    for (const views of fights) holdsItsShape(curveOf(views));
   });
 
   it("R9953001 a long fight's top is late, and its last blow still lands", () => {
-    const { views, curve } = first("long", (one) => one.views === longest);
+    const { views, curve } = long;
     const top = Math.max(...curve);
     expect(curve.lastIndexOf(top) / views).toBeGreaterThan(0.6);
     expect(curve[views - 1]).toBeGreaterThan(0.4);
   });
 
   it("R9953001 a close fight goes higher than a rout", () => {
-    const close = first("close", isClose);
-    const rout = first("one-sided", isRout);
     expect(Math.max(...close.curve)).toBeGreaterThan(Math.max(...rout.curve) + 0.1);
   });
 

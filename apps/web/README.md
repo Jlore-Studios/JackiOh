@@ -1636,14 +1636,14 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`
   define the fight's cards at `input.numbers`, so its stats are marked against the Battlegrounds card (R10022000).
-- `HeroPortrait.tsx` draws a hero everywhere: a bust of their own (`portraits/`, by hero id) in the card game's portrait frame, never
-  their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
-  `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
-  `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
 - `BattlegroundsMusic.tsx` holds the mode's music for as long as a game is on screen (R9953000). `modeMusic.ts` reads the moment
   off the store, and a fight's step off the page (`bg-battle`'s `data-step`, and `bg-fight` once it is over), so keep those three
   if you change `FightScreen.tsx`. `fightMusic.ts` turns the moment into a request, pure. `intensity.ts` is the one number for how
   intense a fight is at each step (R9953001): anything that follows a fight's shape reads it, and computes none of its own.
+- `HeroPortrait.tsx` draws a hero everywhere: a bust of their own (`portraits/`, by hero id) in the card game's portrait frame, never
+  their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
+  `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
+  `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
 - `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
