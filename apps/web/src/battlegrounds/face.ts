@@ -10,6 +10,7 @@ import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
+import "./tierGem.css";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
 export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "vanilla" | "eaten" | "tribes" | "worn" | "grown" | "will">>;
@@ -143,6 +144,8 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     ...face,
     defId: drawn.id,
     tier: found.entry.tier,
+    // A Unit's portrait prints its cost alone.
+    cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
     // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
     glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),

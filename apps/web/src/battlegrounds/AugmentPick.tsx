@@ -8,6 +8,7 @@ import type { BgAugmentTier, BgOfferView } from "@jackioh/run";
 import { Dialog } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { bgContent } from "./content.ts";
+import { markOf } from "./shop/mark.ts";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -42,6 +43,9 @@ export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
           return [
             // By its place, so a swap changes the option under the pointer and keeps the focus there.
             <li key={index} className="bg-augment" data-tier={augment.tier}>
+              <span className="bg-mark" data-tier={augment.tier} aria-hidden="true">
+                {markOf(name)}
+              </span>
               <p className="bg-augment__tier">{augmentTierWord(augment.tier)}</p>
               <h3>{name}</h3>
               <p className="bg-augment__text">{t(augment.text)}</p>

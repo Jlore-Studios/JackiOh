@@ -15,7 +15,7 @@ use crate::battlegrounds::stats_store::BgHistoryRow;
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::config::{BG_STATS_PUBLISH_GAMES, BG_STATS_PUBLISH_SEATS};
 use crate::db::store::{StoreResult, Tx};
-use crate::economy::rewards::{GameMode, GameSummary, pay_game_rewards};
+use crate::economy::rewards::{GameMode, GameSummary, pay_table_rewards};
 
 /// What the end of a ranked game needs beside its save.
 pub struct RankedEnd<'a> {
@@ -37,7 +37,7 @@ pub async fn end_ranked(t: &mut Tx<'_>, save: &BgSave, end: &RankedEnd<'_>) -> S
         .filter_map(|seat| seat.profile_id.clone())
         .collect();
     let accounts = t.battlegrounds_accounts_hold(&people).await?;
-    if !t.battlegrounds_save(save).await? {
+    if !t.battlegrounds_save_ranked(save).await? {
         return Ok(false);
     }
     let moved = rate_game(t, end.seats, save).await?;
@@ -107,12 +107,13 @@ pub async fn record_game(t: &mut Tx<'_>, game: &Ended<'_>, accounts: &[String]) 
     let added = t.battlegrounds_histories_add(&rows).await?;
     let new = |person: &&Finisher<'_>| added.iter().any(|id| id == person.profile_id);
     if game.pays {
-        for person in people.iter().filter(new) {
-            // R9259002: nothing for a seat its person never played a round of.
-            if person.record.rounds > 0 {
-                pay_game_rewards(t, &summary_of(game, person)).await?;
-            }
-        }
+        // R9259002: nothing for a seat its person never played a round of.
+        let played = people
+            .iter()
+            .filter(new)
+            .filter(|person| person.record.rounds > 0);
+        let paid: Vec<GameSummary> = played.map(|person| summary_of(game, person)).collect();
+        pay_table_rewards(t, &paid).await?;
     }
     if added.is_empty() {
         return Ok(());
@@ -125,8 +126,7 @@ pub async fn record_game(t: &mut Tx<'_>, game: &Ended<'_>, accounts: &[String]) 
     let totals = totals_of(public);
     // Last: every game that ends takes the patch's row, then adds to its totals. The game counts whoever finished
     // it, so when the statistics move says nothing of its bots (R9259003).
-    let shown = t.battlegrounds_game_counted(game.patch).await?;
-    t.battlegrounds_totals_add(game.patch, &totals).await?;
+    let shown = t.battlegrounds_game_counted(game.patch, &totals).await?;
     if publish_due(shown.counted, shown.published, BG_STATS_PUBLISH_GAMES) {
         let live = t.battlegrounds_totals(game.patch).await?;
         let rows = publish(&shown.rows, live, BG_STATS_PUBLISH_SEATS);
