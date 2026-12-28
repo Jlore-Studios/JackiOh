@@ -44363,13 +44363,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "52324206703",
+            "tier": "medium"
+          }
+        ],
         "sha": "60fc5b794a0855ca3feac7b0760f5fc398fd30ce",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "9980": {
