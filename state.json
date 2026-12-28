@@ -43091,6 +43091,8 @@
       "waiting_comment": 8133765361
     },
     "9749": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T22:28:12Z",
@@ -43104,8 +43106,11 @@
         "trail": "\"Browser:\\\\|passing\\\\|failing\\\\|\\u2713\\\\|Error\\\\|R9564\u2026\n- said: Firefox 162 passes too. Now a unit test for the new loader, so its fallback is checked without a browser.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9564 && cat > apps/web/src/i18n/importOrFetch.test.ts <<'EOF'\\n// R9564000: a language's file is asked for again after a failed load, at its own addr\u2026\n- said: The loader's three tests pass, and R9564000 is the lowest free ruling number. Now the docs: the ruling, links from R7681000 and R9232000, \u00a710.10, the pending paragraph and the web README.\n- Bash: {\"command\": \"sed -n 1855,1878p apps/web/README.md; sed -n '/^Each public page whose screen reads in Chinese/p' spec/10-engine-guide/10.10-client-rendering.md; grep -rn \\\"R7681000\\\" spec/10-engine-gui\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R9564000.md <<'EOF'\\n---\\nid: R9564000\\ntitle: A start whose language did not load tries again behind the English page\\ncards: \\\"\\u00a710.10, R711000, R1916000, R76810\u2026\n- Bash: {\"command\": \"ls spec/rulings/*.md | wc -l; echo \\\"${CARGO_TARGET_DIR:-unset}\\\"; cat .cargo/config.toml 2>/dev/null | head; grep -n \\\"fn repo_root\\\\|CARGO_MANIFEST_DIR\\\\|current_dir\\\" crates/tools/src\u2026\n- said: `spec check` passes (4456 rulings, links ok) and so does the comments check. Next is the web test gate the harness will run.\n- Bash: {\"command\": \"sed -n 1,60p bot/web-gate.mjs\"}\n- Bash: {\"command\": \"echo \\\"- docs/ruling done, spec check ok. running web-gate\\\" >> .bot-notes.md && git add -N apps/web/src spec e2e && NODE_OPTIONS=--max-old-space-size=8192 timeout 590 node bot/web-gate.\u2026\n- said: The gate hit my 590 s foreground limit, but it had already found one real failure: my spec-map entry is missing a path the new spec imports. Checking which.\n- Bash: {\"command\": \"grep -A6 \\\"#6013 each spec's list holds\\\" /tmp/webgate-9564.log | head -30; grep -E \\\"\\u2713|\\u276f|\\u00d7\\\" /tmp/webgate-9564.log | grep -c \\\"tests\\\"; grep -E \\\"\\u00d7\\\" /tmp/webgate-95\u2026\n- Bash: {\"command\": \"timeout 500 pnpm --dir apps/web exec vitest run src/net/e2e-smoke-selection.test.ts 2>&1 | grep -B5 -A20 \\\"each spec's list\\\" | head -60\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"e2e/scripts/spec-map.json\\\")\\ns = p.read_text()\\nold = ''' \\\"67-language-retry.cy.ts\\\": [\\n \\\"apps/web/src/auth/\\\",\\n \\\"apps/web/\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 node bot/web-gate.mjs origin/main > /tmp/webgate-9564.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"Test Files|Tests |took\\\" /tmp/webgate-9564.log | tail; \u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/i18n apps/web/src/net/addressLanguage.ts apps/web/src/net/addressLanguage.test.ts apps/web/src/cards/chinese.ts apps/web/src/routes/zh-cn.test.tsx e2e/cypre\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir e2e typecheck 2>&1 | tail -15; echo \\\"rc ${PIPESTATUS[0]}\\\"; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/edge typecheck 2>&1 \u2026\n- said: All three typechecks and eslint pass. While the gate runs, I'm checking for any other caller of `setLocale` or `resetLocale`, since an automatic one at start-up would silently end the tries.\n- Bash: {\"command\": \"grep -rn \\\"setLocale(\\\\|resetLocale()\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\\|i18n/i18n.ts\\\"; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-95\u2026\n- said: Only user actions call them, so nothing ends the tries on its own. Reading the source diff once through while the gate runs.\n- Bash: {\"command\": \"git diff apps/web/src/i18n/i18n.ts apps/web/src/cards/chinese.ts; git status --short\"}\n- said: The diff reads as intended. One deploy-time risk is left: a script that inspects the built bundle might object to the new `.json` assets, so I'm checking what those scripts look for.\n- Bash: {\"command\": \"grep -rln \\\"check-production-bundle\\\\|check-assets\\\" .github scripts apps/web/package.json apps/web/scripts 2>/dev/null | head; ls apps/web/scripts; grep -n \\\"\\\\.json\\\\|extname\\\\|endsWit\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAIL|panicked|failed\\\" | head -20; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -2; cargo \u2026\n- said: The scans (185 passed), patches, catalog and rustfmt checks are all clean. No Rust changed. Updating my notes while the web gate runs.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\".bot-notes.md\\\")\\ns = p.read_text()\\ni = s.find(\\\"\\\\n## State\\\\n\\\")\\nhead = s[:i] if i >= 0 else s\\nlog = s[s.find(\\\"## Log\\\"):] \u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9564/564b48a4-06a2-4968-9fa4-8a486da3cd3c/tasks/bmim86xlw.output; grep -cE \\\"\\u2713 \\\\|\\\" /tmp/webgate-9564.log; grep -E\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9564/564b48a4-06a2-4968-9fa4-8a486da3cd3c/tasks/bmim86xlw.output; wc -l /tmp/webgate-9564.log; grep -E \\\"^ +\\u00d7|\\u276\u2026\n- said: The gate found a second real failure: `storageReads.test.ts` requires every `JSON.parse` outside tests to be listed, and my new loader has one. Reading how that list is meant to be used.\n- Bash: {\"command\": \"cat apps/web/src/net/storageReads.test.ts\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/net/storageReads.test.ts\\\")\\ns = p.read_text()\\nold = ''' \\\"game/Card.tsx\\\": \\\"drag MIME decoding\\\",\\n'''\\nnew = '''\u2026\n- Bash: {\"command\": \"pkill -f \\\"vite preview --port 5173\\\"; pnpm exec eslint apps/web/src/net/storageReads.test.ts && echo eslint ok; git status --short; sed -i 's/^- NEXT: web-gate (background) result, then\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Chinese reader whose translation fails to download as the page opens gets it moments later, instead of an English site for the whole visit\"} --> A Chinese reader whose translation fails to download as the page opens still gets the English page at once\u2026"
       },
       "issue": 9564,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T00:08:39Z",
         "from_run": "52181236735",
         "gates": [
           {
@@ -43224,7 +43229,11 @@
         "source": "build",
         "until": "2026-12-28T00:36:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T00:06:56Z",
+      "run_id": "pending:a5f1257a-1798416469",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18009125514,
@@ -43242,6 +43251,9 @@
         "provider": "claude-8",
         "run": "52181236735"
       },
+      "started_at": "2026-12-28T00:08:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43255,9 +43267,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T00:04:05Z",
+    "at": "2026-12-28T00:08:39Z",
     "url": "",
-    "what": "build #9720 on muse-4"
+    "what": "review #9749 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T23:44:32Z",
