@@ -167,7 +167,7 @@ export const testid = {
   matchMenuPanel: "match-menu-panel",
   /** R1853003: "Buy" under the Marketplace's lot `offer` (its index, which `marketBuy` names). */
   marketBuy: (offer: number): string => `market-buy-${offer}`,
-  /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
+  /** R3768000: the line a press on a greyed "Buy" shows above it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
   /** R8190007: the Jade Beauty portrait over the `side` hero's own. */
   jadeBeauty: (side: Side): string => `jade-beauty-${side}`,

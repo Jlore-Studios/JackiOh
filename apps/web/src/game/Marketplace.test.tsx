@@ -161,6 +161,20 @@ describe("R1853003 the Marketplace's shop", () => {
     expect(screen.getByTestId(testid.marketReason(1))).toHaveTextContent(REASON);
   });
 
+  it("R3768000 showing and clearing the reason moves no focus", () => {
+    const onAction = vi.fn<(body: ActionBody) => void>();
+    const { rerender } = render(gameTree(marketView(MARKET), [BUY_0, END_TURN], onAction));
+    openShop();
+    const refused = button(testid.marketBuy(1));
+    refused.focus();
+    fireEvent.click(refused);
+    expect(screen.getByTestId(testid.marketReason(1))).toHaveTextContent(REASON);
+    expect(document.activeElement).toBe(refused);
+    rerender(gameTree(marketView(MARKET), [BUY_0, END_TURN], onAction));
+    expect(screen.queryByTestId(testid.marketReason(1))).toBeNull();
+    expect(document.activeElement).toBe(refused);
+  });
+
   it("R1853003 a greyed Buy the view gives no reason for says nothing when pressed", () => {
     // The words are the view's, never `legal`'s: with nothing listed, Buy 1 still reads its own reason.
     const onAction = renderGame(marketView(MARKET), []);
