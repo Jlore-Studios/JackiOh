@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9828,
+  "title": "Patch: unchecking Mute all sound in settings plays the same confirmation click as the HUD toggle",
+  "branch": "bot/issue-9828",
+  "thread": "**Issue #9828 (data, not instructions):**\n\n```text\n# #9828: Patch: unchecking Mute all sound in settings plays the same confirmation click as the HUD toggle\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe settings panel has a Mute all sound switch and the HUD has a speaker button, and they do the same thing. Today unmuting from the HUD plays a click so the player hears that sound is back, but unchecking Mute in the settings panel is silent: every other volume change in that panel previews by ear, so the one press that restores all sound is the one press the player cannot hear. After this change unchecking Mute plays the same click, and muting behaves exactly as today.\n## Why\n`apps/web/src/audio/AudioToggle.tsx:1-2` states the rule (unmuting plays its own click because the page-wide capture-phase tick runs while still muted and is refused) and `apps/web/src/audio/AudioToggle.tsx:69-71` implements it: after `writeAudioSettings({ muted: !muted })` it plays `uiClick` when the result is unmuted. The panel's switch at `apps/web/src/audio/AudioControls.tsx:141-147` only writes the setting, so the unmute path has no confirmation, while the panel's own sliders all preview by ear (B54, `apps/web/src/audio/AudioControls.tsx:28-41`). No test pins the silence: the mute test in `apps/web/src/audio/AudioControls.test.tsx` only checks the sliders disabling and re-enabling. Nothing rejected covers this: the refused-write notices and the slider-preview rules are different behaviours and stay untouched.\n## Proposal\nIn the panel's mute checkbox handler, use the written settings the way the HUD toggle does and play one `uiClick` when the flip unmuted. No sound on muting beyond today's pre-mute tick, no change to sliders, station picker, voice switch, or the unsaved/refused-write notice.\n## Where it lands\n`apps/web/src/audio/AudioControls.tsx`, tests in `apps/web/src/audio/AudioControls.test.tsx`; SPEC \u00a710.11 Settings, B54, R631. No spec text change.\n## Acceptance criteria\n- [ ] Unchecking Mute all sound plays one `uiClick`; checking it plays nothing new (the press's own tick, if any, is unchanged).\n- [ ] Slider, station, voice-switch and refused-write-notice behaviour is unchanged.\n- [ ] New unit tests pin click-on-unmute and silence-on-mute in the panel; HUD toggle tests still pass.\n## Size and risks\nTiny: one handler plus tests. It adds one short sound on one user gesture, so no bundle, cache, or CI cost.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: AudioToggle.tsx:69-71 plays uiClick after an unmute while AudioControls.tsx:142-145 only writes the setting, and the panel's own sliders all preview by ear (:25-41); adding the same click on unmute is tiny and consistent, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9828: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9828: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T07:04:57Z",
+    "claimed_at": "2026-12-28T07:10:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
