@@ -47539,9 +47539,13 @@
     "what": "build #10041 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-28T21:23:21Z",
+    "at": "2026-12-28T21:28:49Z",
     "notes": [
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (89 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered revise #10034 on claude-1 (run 52384866934): built",
+      "started build #10041 on claude-1 (run 52389984407)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 70%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-28T22:00:00Z; it can start a build or a plan again in 27m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 3 plan file(s) older than 7 days",
+      "runner gate: started 0 of 10 waiting run(s); 10 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48264,7 +48268,7 @@
     "52385007525": "2026-12-28T21:03:04Z",
     "52389984407": "2026-12-28T21:32:20Z"
   },
-  "loop_tick": "2026-12-28T21:21:23Z",
+  "loop_tick": "2026-12-28T21:28:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
