@@ -40241,27 +40241,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "52261622183",
-            "tier": "medium"
-          }
-        ],
-        "sha": "ae77cf6c8222bfb508008a0e924519903d9ec82c",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1bec40c36cb94d295cb5ffa939bcbf3945454ac8",
+        "tiers": {}
       }
     },
     "9852": {
