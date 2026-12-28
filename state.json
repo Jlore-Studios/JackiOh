@@ -2963,6 +2963,16 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10042": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-28T18:43:16Z",
+      "requested_by": "jgoetzmann",
+      "stop_requested": false
+    },
     "10043": {
       "failures": 0,
       "forced": false,
