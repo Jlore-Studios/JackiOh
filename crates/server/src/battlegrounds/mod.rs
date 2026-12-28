@@ -262,11 +262,10 @@ async fn run_start(
     if let Some(held) = &held {
         lobby::written(tx.bg_lobbies_write(held).await?)?;
     }
-    for person in &people {
-        if let Some(stale) = tx.tickets_open_for_profile(person).await? {
-            tx.tickets_cancel(&stale.id, now).await?;
-            forget_e2e_holds(&stale.id);
-        }
+    let waiting: Vec<&str> = people.iter().map(String::as_str).collect();
+    for stale in tx.tickets_open_for_many(&waiting).await?.into_iter().flatten() {
+        tx.tickets_cancel(&stale.id, now).await?;
+        forget_e2e_holds(&stale.id);
     }
     tx.battlegrounds_tickets_drop(&people).await?;
     tx.commit().await?;

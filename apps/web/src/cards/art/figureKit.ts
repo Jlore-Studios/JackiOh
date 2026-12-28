@@ -137,7 +137,8 @@ export type HairId =
   | "cat-hood"
   | "beak-mask"
   | "king-crown"
-  | "jagged-crown";
+  | "jagged-crown"
+  | "hair-mane";
 export type OutfitId =
   | "outfit-tunic"
   | "outfit-armor"
@@ -198,7 +199,8 @@ export type OutfitId =
   | "outfit-wreck"
   | "outfit-harlequin"
   | "outfit-travel-cloak"
-  | "outfit-spider";
+  | "outfit-spider"
+  | "outfit-split-gown";
 export type ItemId =
   | "item-sword"
   | "item-shield"
@@ -274,7 +276,11 @@ export type ItemId =
   | "item-cleaver"
   | "item-cookie"
   | "item-grapple"
-  | "item-abacus";
+  | "item-abacus"
+  | "item-flail"
+  | "item-mace"
+  | "item-planted-sword"
+  | "item-longsword";
 export type FigurePartId = PoseId | HeadId | HairId | OutfitId | ItemId;
 
 /** The parts a figure wears, and the two paints its look lays on them. */
@@ -288,8 +294,8 @@ export type FigureLook = {
 };
 
 /** Where a head's centre stands above its neck. */
-const HEAD_RISE = 5.4;
-const HEAD_R = 4.8;
+export const HEAD_RISE = 5.4;
+export const HEAD_R = 4.8;
 /** An outfit is drawn about the hip, its shoulders this far above it (the neck is 20 above in every pose). */
 const SHOULDER = -17.5;
 /** The ground below the hip, where a long hem ends. */
@@ -4301,6 +4307,123 @@ function abacus(at: PartPlace, rng: Rng): KitShape[] {
   ];
 }
 
+/** R5865552: a lion's mane streaked gray, ringing the face out to the shoulders, with two tufted cat ears on its crown. */
+function hairMane(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const c = -HEAD_RISE;
+  const ruff = between(rng, -0.5, 0.5);
+  // Twelve locks about the head, long at the sides and under the chin, short over the brow.
+  const ring: Point[] = [];
+  for (let k = 0; k < 24; k += 1) {
+    const angle = (k / 24) * Math.PI * 2;
+    const reach = k % 2 === 0 ? 10.2 + (Math.sin(angle) > 0 ? 1.6 : 0) + ruff : 7.4;
+    ring.push([Math.cos(angle) * reach, c + 0.8 + Math.sin(angle) * reach]);
+  }
+  // The face shows through: the hole runs against the ring's winding.
+  const face: Point[] = [];
+  for (let k = 12; k > 0; k -= 1) {
+    const angle = (k / 12) * Math.PI * 2;
+    face.push([Math.cos(angle) * 3.9, c + 0.7 + Math.sin(angle) * 4.3]);
+  }
+  const ear = (side: number): string => f.poly([[side * 2.6, c - 7.6], [side * 7.4, c - 13.2], [side * 7.6, c - 5.4]]);
+  const inner = (side: number): string => f.poly([[side * 4.2, c - 7.8], [side * 6.6, c - 10.8], [side * 6.6, c - 6.8]]);
+  return [
+    shape(ear(-1) + ear(1), "wood-700", 1, INKED),
+    shape(inner(-1) + inner(1), "red-300", 0.8),
+    shape(f.poly(ring) + f.poly(face), "wood-600", 1, INKED),
+    shape(f.band([[-8.6, c - 3], [-5, c - 5.4]], 0.7) + f.band([[8.8, c - 1], [5.2, c - 4.6]], 0.7) + f.band([[-7.6, c + 6.6], [-4.4, c + 4.2]], 0.7) + f.band([[7.4, c + 7], [4.6, c + 4.4]], 0.7), "slate-400", 0.9),
+    shape(f.band([[-3.8, c - 2.4], [-1, c - 1.6]], 0.6) + f.band([[3.8, c - 2.4], [1, c - 1.6]], 0.6), "wood-900", 1),
+  ];
+}
+
+/** R5865552: a gown divided down the middle, a pale half trailing a ribbon and a black half of living shadow. */
+function outfitSplitGown(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const sway = between(rng, -0.8, 0.8);
+  const foot = 13.6;
+  return [
+    shape(f.poly([[0, SHOULDER], [-7, SHOULDER], [-8.2, 4], [-12.4, foot], [0, foot]]), "white", 1, MAIN_INKED),
+    shape(f.poly([[0, SHOULDER], [7, SHOULDER], [8.2, 4], [13, foot - 2], [9.4, foot - 3], [8.6, foot + 1], [5.6, foot - 2.6], [3.4, foot + 1], [0, foot]]), "slate-900", 1, INKED),
+    shape(f.band([[-6.4, SHOULDER + 2], [-11.8, -4 + sway], [-9.6, 4], [-16, 8 - sway]], 1.3), "sky-300", 0.95, INKED),
+    shape(f.band([[6.4, SHOULDER + 2], [11.6, -6 - sway], [9.8, 1], [16.4, 4 + sway]], 1.5) + f.band([[7.6, 2], [13.4, 8], [17, 14]], 1), "violet-700", 0.95, INKED),
+    shape(f.band([[0, SHOULDER], [0, foot]], 0.6), "slate-400", 0.9),
+    shape(f.poly([[-7.4, -5], [7.4, -5], [7.2, -2.6], [-7.2, -2.6]]), "violet-500", 1, INKED),
+    shape(f.circle(0, -3.8, 1.3), "cyan-400", 1, INKED),
+  ];
+}
+
+/** R5865552: a flail of three spiked iron heads, each on its own chain from a short haft held upright. */
+function flail(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const swing = between(rng, -1.2, 1.2);
+  const top: Point = [1.6, -8];
+  const heads: readonly Point[] = [[-5.4 + swing, 4], [4 + swing, 10], [12 + swing, 2]];
+  const spikes = heads
+    .map(([x, y]) => {
+      const points: Point[] = [];
+      for (let k = 0; k < 16; k += 1) {
+        const angle = (k / 16) * Math.PI * 2;
+        const reach = k % 2 === 0 ? 5 : 2.8;
+        points.push([x + Math.cos(angle) * reach, y + Math.sin(angle) * reach]);
+      }
+      return f.poly(points);
+    })
+    .join("");
+  return [
+    shape(f.band([[-0.6, 3], top], 1.8), "wood-700", 1, INKED),
+    shape(heads.map(([x, y]) => f.band([top, [(top[0] + x) / 2 + 1, (top[1] + y) / 2 - 2], [x, y]], 0.8)).join(""), "slate-400", 1, INKED),
+    shape(spikes, "slate-400", 1, INKED),
+    shape(heads.map(([x, y]) => f.circle(x, y, 2.4)).join(""), "slate-700", 1),
+    shape(heads.map(([x, y]) => f.circle(x - 0.8, y - 0.9, 0.8)).join(""), "white", 0.8),
+    shape(f.circle(top[0], top[1], 1.3), "red-600", 1, INKED),
+  ];
+}
+
+/** R5865552: a long flanged mace swung forward and down, its head rimed and throwing frost. */
+function mace(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const tilt = between(rng, 120, 130);
+  const T = (p: Point): Point => turned(p, tilt);
+  const poly = (points: readonly Point[]): string => f.poly(points.map(T));
+  const [hx, hy] = T([0, -18]);
+  return [
+    shape(f.circle(hx, hy, 8.6), "cyan-400", 0.28),
+    shape(f.band([T([0, 4]), T([0, -15])], 1.4), "wood-700", 1, INKED),
+    shape(poly([[-2.2, -14], [-5.6, -16.4], [-3.4, -18], [-5.6, -20.6], [-2.2, -22], [0, -25.4], [2.2, -22], [5.6, -20.6], [3.4, -18], [5.6, -16.4], [2.2, -14]]), "slate-400", 1, INKED),
+    shape(poly([[-1.2, -15], [1.2, -15], [1.2, -22], [-1.2, -22]]), "slate-700", 1),
+    shape(poly([[-5.6, -20.6], [-9.4, -24], [-4.2, -22]]) + poly([[0, -25.4], [1, -30], [2.2, -23]]) + poly([[5.6, -16.4], [9.8, -15], [4.4, -18]]), "sky-300", 1, INKED),
+    shape(f.circle(...T([-2.6, -21]), 0.8) + f.circle(...T([3, -16]), 0.6) + f.circle(...T([7.4, -23]), 0.7), "white", 0.95),
+  ];
+}
+
+/** R5865552: a long sword planted point down, the hand resting on its pommel, its tip in the ground 30 below. */
+function plantedSword(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const lean = between(rng, -0.4, 0.4);
+  return [
+    shape(f.poly([[-2, 4.4], [2, 4.4], [1.6 + lean, 27], [lean, 30.4], [-1.6 + lean, 27]]), "slate-400", 1, INKED),
+    shape(f.band([[0, 5.6], [lean, 26]], 0.5), "white", 0.9),
+    shape(f.poly([[-6.4, 2], [6.4, 2], [5.6, 4.6], [-5.6, 4.6]]), "slate-400", 1, INKED),
+    shape(f.band([[0, -1], [0, 2]], 1.4), "wood-700", 1, INKED),
+    shape(f.circle(0, -1.6, 1.4), "red-600", 1, INKED),
+  ];
+}
+
+/** A long plain sword held upright, leaning a little forward: a broad blade about 20 long, wide enough to read on a board face. */
+function longsword(at: PartPlace, rng: Rng): KitShape[] {
+  const f = local(at);
+  const tilt = between(rng, 6, 12) * DEGREES;
+  const T = ([dx, dy]: Point): Point => [dx * Math.cos(tilt) - dy * Math.sin(tilt), dx * Math.sin(tilt) + dy * Math.cos(tilt)];
+  const poly = (points: readonly Point[]): string => f.poly(points.map(T));
+  return [
+    shape(poly([[-1.8, -2], [-1.8, -18], [0, -21.5], [1.8, -18], [1.8, -2]]), "slate-100", 1, INKED),
+    shape(f.band([T([0, -3]), T([0, -18])], 0.5), "slate-400", 1),
+    shape(poly([[-4.4, -2.4], [4.4, -2.4], [4.4, -0.6], [-4.4, -0.6]]), "brass-600", 1, INKED),
+    shape(f.band([T([0, -0.6]), T([0, 3.4])], 1.3), "wood-700", 1, INKED),
+    shape(f.circle(...T([0, 4.2]), 1.2), "brass-600", 1, INKED),
+  ];
+}
+
 /** R3331000: the figure parts, by id, each with its kind. */
 export const FIGURE_KIT: Readonly<Record<FigurePartId, KitPart>> = {
   "pose-stand": { category: "pose", draw: poseStand },
@@ -4542,6 +4665,13 @@ export const FIGURE_KIT: Readonly<Record<FigurePartId, KitPart>> = {
   "item-cookie": { category: "item", draw: sealedCookie },
   "item-grapple": { category: "item", draw: magnetGrapple },
   "item-abacus": { category: "item", draw: abacus },
+  // R5865552: the Heroic cards' parts (#10012), after the others so their order holds.
+  "hair-mane": { category: "hair", draw: hairMane },
+  "outfit-split-gown": { category: "outfit", draw: outfitSplitGown },
+  "item-flail": { category: "item", draw: flail },
+  "item-mace": { category: "item", draw: mace },
+  "item-planted-sword": { category: "item", draw: plantedSword },
+  "item-longsword": { category: "item", draw: longsword },
 };
 
 /** The look of a card with none of `FIGURE_LOOKS`' tags: a hooded traveller in a plain tunic. */
