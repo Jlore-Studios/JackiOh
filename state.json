@@ -63965,6 +63965,10 @@
       "9781": {
         "at": "2026-12-28T03:16:48Z",
         "why": "Confirmed notFound (routing.ts:468) and ownAnswer (index.ts:522) omit Cache-Control while every sibling sets no-store."
+      },
+      "9782": {
+        "at": "2026-12-28T03:16:54Z",
+        "why": "Confirmed release/end_game stamp changed even when nothing changes (seats.rs:174,203), delaying drift repair a tick R1523000 only tolerates."
       }
     },
     "auto_approved": [
