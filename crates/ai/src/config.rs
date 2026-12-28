@@ -283,10 +283,10 @@ pub struct AiSearch {
     /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
-    /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
-    /// beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers (3 × 3 on its base
-    /// face) reaches the play of the card it makes; the end-of-turn score still judges it. An unlisted
-    /// card's answer is a step like any other (#5651).
+    /// listed card (the identity of the prompt's `resume.def_id`, R9157000) the beam keeps past its width at
+    /// each depth, best first, beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers
+    /// (3 × 3 on its base face) reaches the play of the card it makes; the end-of-turn score still judges it.
+    /// An unlisted card's answer is a step like any other (#5651).
     pub discount_answer_lines: i32,
     /// R5858000: how many lines that cast a `clear_def_ids` card the beam keeps past its width per depth,
     /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
@@ -595,6 +595,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-018", NO_RANKING),
     ("battlegrounds-020", NO_RANKING),
     ("battlegrounds-024", NO_RANKING),
+    ("battlegrounds-035", NO_RANKING),
+    ("battlegrounds-037", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -723,7 +725,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 19 plays in 62 playable turns",
     ),
     ("classic-081", CLEARED_2026_10_07),
-    ("classic-084", CLEARED_2026_10_07),
     (
         "classicplus-007",
         "unjudged: its Activate came in #1724 (2026-10-23), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
@@ -853,6 +854,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "meditativeplus-013",
         "Hard plays it: sweep-2026-12-08.md pass 2, 21 plays in 37 playable turns",
+    ),
+    (
+        "puzzlebox-022",
+        "played in puzzles alone (R9689002): its set is held from every deck and pack, so no AI game deals it",
     ),
     (
         "stinkyscape-018-1",
@@ -1033,7 +1038,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-004-4",
         "a token VG #4 Mobile Losers and VG #166 Roll Lock: Support summon onto the field without Rush, so its \
-         Activate Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
+         Alt-Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
          reads; Hard casts Mobile Losers by its text: vg_r_losers_shop.rs's scene (R7995000)",
     ),
     (
@@ -1166,7 +1171,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-097-2",
-        "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it (R7997005)",
     ),
     (
         "vainglorious-109",
@@ -1207,7 +1212,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-172",
-        "an Activate Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
+        "an Alt-Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
     ),
     (
         "vainglorious-180",
@@ -1256,6 +1261,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
+    (
+        "battlegrounds-029",
+        "a Battlegrounds card: the AI plays no game that holds one (R9249052)",
+    ),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (
@@ -1498,8 +1507,8 @@ pub struct EvalWeights {
     /// it, as `falls_to_first_strike` reads a First Strike one. An attacker the strike back destroys still
     /// lands that hit (R59) but none of its later swings (R636), and the wounds and popped shield a strike
     /// back leaves carry to its next swing; a Ranged attacker takes none from a non-Ranged Taunt (R783000).
-    /// A Frenzy attacker that destroys the Taunt it attacked and survives has its swings back to
-    /// `attacks_per_turn` (R3543003); an exiling hit's removal and a Cleave splash's kill free none. Off,
+    /// A Frenzy attacker that destroys the Taunt it attacked and survives has one swing back, never past
+    /// `attacks_per_turn` (R3543003, R9659000); an exiling hit's removal and a Cleave splash's kill free none. Off,
     /// every swing counts and Frenzy frees none.
     pub strike_back_survival_read: bool,
     /// R4805000, #4805: whether the Taunt walk of `damage_past_taunts_with` (so `face_threat`, `ready_gap`
@@ -1543,6 +1552,10 @@ pub struct EvalWeights {
     pub health: f64,
     /// Per point of unitView.armor.
     pub armor_point: f64,
+    /// R9570000: the share of its Health and Armor a Unit Frozen forever without Taunt still counts in
+    /// `unit_worth`: it never acts again, but a Tribute, a Bounce or a Vanilla can still use or free it. At 1
+    /// it counts whole.
+    pub frozen_forever_share: f64,
     /// Per keyword (`KeywordWeights`).
     pub keyword: KeywordWeights,
     /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more), or a
@@ -1626,8 +1639,8 @@ pub struct EvalWeights {
     pub market_credit: f64,
     /// R458: per rest-of-game start-of-turn effect a side holds (`ModifierKind::StartOfTurnEffect`:
     /// Classic+ #52's card each turn, Call to Chaos's eternal cast, R1241), an annuity paid at each of
-    /// its holder's turn starts. Each pays its holder but VG #97's hunt, a MOUSE a turn for the enemy. In a
-    /// decision its turns left count instead (R9020000, `evaluate::held_effects_worth`).
+    /// its holder's turn starts, and each pays its holder. In a decision its turns left count instead
+    /// (R9020000, `evaluate::held_effects_worth`).
     pub start_of_turn_effect: f64,
     /// R848, R849: what a side's closest held alternative win (`ModifierKind::AltWin`) is worth at its
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
@@ -1793,6 +1806,10 @@ pub struct EvalWeights {
     /// R5353000: per play the seat's opponent's coming turn loses to Locks on its empty unit zones
     /// (`evaluate::locked_unit_plays`), in crystals, scaled by `next_turn_mana`. The seat's own side is never read.
     pub enemy_zone_lock: f64,
+    /// R9571000: the crystals a turn the seat's opponent loses with its whole unit row Locked for good
+    /// (`evaluate::lasting_locks`), scaled by `next_turn_mana` and the turns the decision expects, each at
+    /// `stay_turn_share` of the one before. The seat's own side is never read.
+    pub enemy_lasting_lock: f64,
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
@@ -1873,9 +1890,6 @@ pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
 /// a firing without a root price counts (R9127000).
 pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
-/// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
-pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
-
 /// R9131020: VG #190 Deal with the Devil, whose deals taken `EvalWeights::deal_taken` prices.
 pub const AI_DEAL_CARD: &str = "vainglorious-190";
 
@@ -1937,10 +1951,6 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
         "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
     ),
     ("traininggrounds-039", HELD_EFFECT_ONE_ROLL),
-    (
-        "vainglorious-097",
-        "its hunt keeps its flat worth (AI_FLAT_HELD_EFFECTS, R7997002)",
-    ),
 ];
 
 /// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
@@ -1999,6 +2009,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     lasting_player_mods_read: true,
     health: 1.0,
     armor_point: 0.8,
+    // R9570000 (issue #9570): 0.1, a 25/25 at 2.5 and an own 14/14 at 1.4, under a live 1/1's 2.2.
+    // Forced pairs (stats --force stinkyscape-002, games 1-120), the holder 41.7% -> 43.3%, paired +0.017
+    // (-0.023 to +0.057), 6 decided (4–2), 47 diverged vs control b275633fe: inconclusive (R4319000), so
+    // freeze.rs's r9570000_ scenes settle it. 1 counts the body whole (GREEDY_EVAL).
+    frozen_forever_share: 0.1,
     keyword: KeywordWeights {
         taunt: 1.5,
         divine_shield: 2.0,
@@ -2236,6 +2251,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R5353000 (issue #5353): 2.0, about a two-crystal play, untuned (Meditative #98 Showdown, IA #125
     // Zone Lock, S #3 Meteor). Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     enemy_zone_lock: 2.0,
+    // R9571000 (issue #9571): 0.5, the lowest tried whose half passes zone_lock.rs's scenes too (0.25 to 4.0
+    // all pass, 0 fails). Forced pairs (stats --force classicplus-034, games 1-40), the holder 65.0% -> 70.0%,
+    // paired +0.050 (-0.048 to +0.148), 4 decided (3-1), 23 diverged vs control 5f70d301c: inconclusive
+    // (R4319000), so the scenes settle it. 0 turns it off (GREEDY_EVAL).
+    enemy_lasting_lock: 0.5,
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
@@ -2278,12 +2298,31 @@ const _: () = assert!(AI_AURA_PLAYS >= 1);
 /// R9125000: the share of an unseen hand a price rule limited by type, cost or origin is read to reach.
 pub const AI_LIMITED_PRICE_SHARE: f64 = 0.5;
 const _: () = assert!(AI_LIMITED_PRICE_SHARE >= 0.0 && AI_LIMITED_PRICE_SHARE <= 1.0);
+
+/// R9686000: the share of its worth an own hand card loses for each turn it is still Bound, never below 0.
+pub const AI_BOUND_TURN_DISCOUNT: f64 = 0.2;
+const _: () = assert!(AI_BOUND_TURN_DISCOUNT > 0.0 && AI_BOUND_TURN_DISCOUNT < 1.0);
 const _: () = assert!(AI_EVAL.price_aura >= 0.0 && AI_EVAL.waiting_discount >= 0.0);
 
 /// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
 /// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
 pub const AI_LOCKED_PLAYS: i32 = 2;
 const _: () = assert!(AI_LOCKED_PLAYS >= 1);
+
+/// R9571000 (issue #9571): the share of an empty zone's lasting Lock that one on a filled zone counts
+/// (`evaluate::lasting_locks`), since it binds only once what stands there leaves. Start at 0.5.
+pub const AI_FILLED_LOCK_SHARE: f64 = 0.5;
+const _: () = assert!(AI_FILLED_LOCK_SHARE >= 0.0 && AI_FILLED_LOCK_SHARE <= 1.0);
+const _: () = assert!(AI_EVAL.enemy_lasting_lock >= 0.0);
+
+/// R945, R9571000: the resume step of the delay that lifts Meditative #98 Showdown's Locks, and the key of
+/// its data listing their zones (`UNLOCK_STEP` in `scripts/meditative/`'s card file).
+pub const AI_LIFT_STEP: &str = "unlock";
+pub const AI_LIFT_ZONES_KEY: &str = "zones";
+
+/// R7777001, R9571000: the memory key under which VG #126 Entrench lists the unit lanes its Death Unlocks
+/// (`LOCKED_KEY` in its card file); a fused ingredient's is this, `@` and its path (R102).
+pub const AI_ENTRENCH_LOCKED_KEY: &str = "entrenchLocked";
 
 /// R5413000 (issue #5413): the fewest crystals an infinite-mana card is read to free a side
 /// (`evaluate::infinite_mana_freed`), one unseen card's price (`AI_EVAL.opponent_hand_cost`): an empty
@@ -2536,7 +2575,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
          the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
-    ("vainglorious-124", DISCOUNT_UNFOUND),
     ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
@@ -2631,7 +2669,6 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-100", CLEAR_UNLISTED),
     ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
-    ("felinorsvshumans-154", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-169", CLEAR_UNLISTED),
     ("felinorsvshumans-187", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-188", LISTING_CANDIDATE),
@@ -3073,9 +3110,10 @@ pub const AI_TRAP_PROBE_ENEMY_UNIT_PLAYS: usize = 2;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
-/// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
-/// flag that opts into a later reading is off. The skill miss reads it too, so a change here (or to
-/// GREEDY_MULLIGAN) gets the skill screen (R7673000).
+/// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here (a share of
+/// what it already counted, `frozen_forever_share`, is 1), and every flag that opts into a later reading
+/// is off. The skill miss reads it too, so a change here (or to GREEDY_MULLIGAN) gets the skill screen
+/// (R7673000).
 pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
     drawn: 0.0,
@@ -3108,6 +3146,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     lasting_player_mods_read: false,
     health: 1.0,
     armor_point: 0.8,
+    frozen_forever_share: 1.0,
     keyword: KeywordWeights {
         taunt: 1.5,
         divine_shield: 2.0,
@@ -3211,6 +3250,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
+    enemy_lasting_lock: 0.0,
     max_mana_upkeep: 0.0,
     deal_taken: 0.0,
     lasting_max_mana: 0.0,
@@ -3830,6 +3870,7 @@ mod tests {
             lasting_player_mods_read,
             health,
             armor_point,
+            frozen_forever_share,
             keyword,
             spell_damage,
             brittle_discount,
@@ -3906,6 +3947,7 @@ mod tests {
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
+            enemy_lasting_lock,
             max_mana_upkeep,
             deal_taken,
             lasting_max_mana,
@@ -3951,6 +3993,7 @@ mod tests {
         assert!(!lasting_player_mods_read, "lasting_player_mods_read");
         assert_eq!(health, 1.0, "health");
         assert_eq!(armor_point, 0.8, "armor_point");
+        assert_eq!(frozen_forever_share, 1.0, "frozen_forever_share");
         assert_eq!(spell_damage, 0.0, "spell_damage");
         assert_eq!(brittle_discount, 0.0, "brittle_discount");
         assert_eq!(animated_share, 0.0, "animated_share");
@@ -4026,6 +4069,7 @@ mod tests {
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
+        assert_eq!(enemy_lasting_lock, 0.0, "enemy_lasting_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
         assert_eq!(deal_taken, 0.0, "deal_taken");
         assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
@@ -5479,8 +5523,8 @@ mod tests {
         assert_eq!(reason(CLEAR_WAIVED, "vainglorious-193"), Some(CLEAR_VG_193));
         assert!(
             reason(ACTIVATION_LINE_WAIVED, "vainglorious-097-2")
-                .is_some_and(|reason| reason.starts_with("token summoned onto the field only")),
-            "build-a-companion is waived as the token the eternal hunt summons"
+                .is_some_and(|reason| reason.starts_with("token that reaches a hand only from VG #81")),
+            "Mimicked Deathstalker is waived as the Otherworld's other tokens are"
         );
     }
 

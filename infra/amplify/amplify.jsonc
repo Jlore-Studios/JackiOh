@@ -1,0 +1,127 @@
+{
+  // The AWS Amplify backend behind each site: Postgres and sign-in (#8149). A person deploys it from
+  // CloudShell with `aws amplifygen3 deploy --env staging`. apps/edge/src/amplify.test.ts holds it to the
+  // server's and the pages' settings.
+  //
+  // The root `backend` says the app has one, and holds no `auth` on purpose: an environment without a block of
+  // its own would take the root's, and so trust whatever pages the root trusts. An `auth` block replaces every
+  // default.
+  "name": "jackioh",
+  // `deploy` refuses a backend with no site beside it, so public/ holds a placeholder page. The site itself is
+  // Cloudflare's.
+  "deploy": { "install": "true", "build": "true", "output_directory": "public" },
+  "backend": {},
+  "env": {
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "JackiOh",
+          "trustedOrigins": ["https://jackioh.com"],
+          // 72 is AUTH_PASSWORD_MAX_LENGTH, 12 AUTH_PASSWORD_MIN_LENGTH.
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true,
+            "minPasswordLength": 12,
+            "maxPasswordLength": 72
+          },
+          // R9324004: no mail at sign-up, since a Roblox player's sign-up would send one to an address that
+          // does not exist. The page asks for the confirmation itself after a sign-up by email.
+          "emailVerification": { "sendOnSignUp": false, "sendOnSignIn": true },
+          // One more use of a session a day keeps a player signed in; 30 days away signs them out.
+          "session": { "expiresIn": 2592000, "updateAge": 86400 },
+          // A Google sign-in joins the account with the same address when both sides have confirmed it. No
+          // provider is trusted to say so without that.
+          "account": { "accountLinking": { "enabled": true } },
+          "user": { "changeEmail": { "enabled": true } },
+          "plugins": {
+            // The emailed code (R664) signs in accounts that exist and never makes one.
+            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true }
+            // No Roblox until production has a client secret for it.
+            // No `twoFactor`: Amplify asks for its code after a password alone, so our server keeps the
+            // authenticator apps (R9324002).
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "93902541672-9ucch37f5sil9sjvd0im3uff6hcb77u1.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          },
+          "platform": {
+            "customEmail": {
+              "smtp": {
+                "host": "smtp.resend.com",
+                "port": 465,
+                "username": "${env:SMTP_USERNAME}",
+                "password": "${env:SMTP_PASSWORD}",
+                "from": "JackiOh <no-reply@jackioh.com>"
+              }
+            }
+          }
+        }
+      }
+    },
+    "preview": {},
+    "staging": {
+      "backend": {
+        "auth": {
+          "appName": "JackiOh",
+          "trustedOrigins": ["https://staging.jackioh.com"],
+          // 72 is AUTH_PASSWORD_MAX_LENGTH, 12 AUTH_PASSWORD_MIN_LENGTH.
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true,
+            "minPasswordLength": 12,
+            "maxPasswordLength": 72
+          },
+          // R9324004: no mail at sign-up, since a Roblox player's sign-up would send one to an address that
+          // does not exist. The page asks for the confirmation itself after a sign-up by email.
+          "emailVerification": { "sendOnSignUp": false, "sendOnSignIn": true },
+          // One more use of a session a day keeps a player signed in; 30 days away signs them out.
+          "session": { "expiresIn": 2592000, "updateAge": 86400 },
+          // A Google sign-in joins the account with the same address when both sides have confirmed it. No
+          // provider is trusted to say so without that.
+          "account": { "accountLinking": { "enabled": true } },
+          "user": { "changeEmail": { "enabled": true } },
+          "plugins": {
+            // The emailed code (R664) signs in accounts that exist and never makes one.
+            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true },
+            // Never the `email` scope: our Worker answers for Roblox's profile (R9324004).
+            "genericOAuth": {
+              "providers": [
+                {
+                  "providerId": "roblox",
+                  "name": "Roblox",
+                  "clientId": "8516697895454711891",
+                  "clientSecret": "${env:ROBLOX_CLIENT_SECRET}",
+                  "authorizationUrl": "https://apis.roblox.com/oauth/v1/authorize",
+                  "tokenUrl": "https://apis.roblox.com/oauth/v1/token",
+                  "userInfoUrl": "https://staging.jackioh.com/api/auth/roblox-profile",
+                  "scopes": ["openid", "profile"]
+                }
+              ]
+            }
+            // No `twoFactor`: Amplify asks for its code after a password alone, so our server keeps the
+            // authenticator apps (R9324002).
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "93902541672-9ucch37f5sil9sjvd0im3uff6hcb77u1.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          },
+          "platform": {
+            "customEmail": {
+              "smtp": {
+                "host": "smtp.resend.com",
+                "port": 465,
+                "username": "${env:SMTP_USERNAME}",
+                "password": "${env:SMTP_PASSWORD}",
+                "from": "JackiOh <no-reply@jackioh.com>"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

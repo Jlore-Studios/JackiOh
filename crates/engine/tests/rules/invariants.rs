@@ -630,7 +630,7 @@ fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack(
 }
 
 /// Fuzz seed 19828 (#7619): a Windfury Frenzy unit's first forced attack kills and refreshes it, its second
-/// spends the fresh exertion again, and the attack it then declares is its second of two, not a third.
+/// spends it again, and the attack it then declares is its second of two, not a third.
 #[test]
 fn r7619007_i2_a_forced_kills_refresh_spent_again_by_a_later_forced_attack_still_counts() {
     for (seed, refreshed, extra) in [
@@ -957,6 +957,133 @@ fn i12_a_confirmed_refresh_used_by_an_r1202_substitute_is_clean() {
         ),
     );
     assert_eq!(found, Vec::<String>::new());
+}
+
+/// `def_id`'s Death lets its controller's Units attack again, as PB #26 War Drum's does.
+fn register_drum(def_id: &str) {
+    let mut scripts = registered_scripts().clone();
+    scripts.insert(
+        def_id.to_string(),
+        both(Script {
+            death: Some(hook(|ctx| {
+                active_units_of(ctx.state, ctx.controller)
+                    .iter()
+                    .map(|unit| {
+                        effects::may_attack_again(json_as(
+                            json!({ "target": { "of": "instance", "instanceId": unit.id } }),
+                        ))
+                    })
+                    .collect()
+            })),
+            ..Script::default()
+        }),
+    );
+    register_scripts(scripts);
+}
+
+/// `def_id`'s Death runs `other`'s where it stands, as PB #24 Live Wire's does its neighbor's.
+fn register_wire(def_id: &str, other: &str) {
+    let mut scripts = registered_scripts().clone();
+    let other = other.to_string();
+    scripts.insert(
+        def_id.to_string(),
+        both(Script {
+            death: Some(hook(move |_ctx| {
+                vec![effects::trigger_death(json_as(json!({ "instanceId": other })))]
+            })),
+            ..Script::default()
+        }),
+    );
+    register_scripts(scripts);
+}
+
+/// Plays `body` for P1 under the monitor: the board it left and what I2 and I12 found.
+fn judged(state: &GameState, monitor: &mut InvariantMonitor, body: ActionBody) -> (GameState, Vec<String>) {
+    let _ = monitor.before(state, P1, &body);
+    let mut input = serde_json::to_value(&body).expect("an action");
+    input["playerId"] = json!("p1");
+    let result = act_ok(state, input);
+    let found = monitor
+        .after(&result.events, &result.state)
+        .into_iter()
+        .filter(|finding| finding.starts_with("I2 ") || finding.starts_with("I12"))
+        .collect();
+    (result.state, found)
+}
+
+/// R9689002: a Unit another card's Death refreshed has its switch and one attack back, and I2 and I12 know it.
+#[test]
+fn r9689002_a_refresh_from_another_cards_death_is_credited_once() {
+    let (mut state, spent, wall) = exertion_state("r9689002-refresh", "fx-1");
+    let drum = put_at(&mut state, "fx-2", unit_slot(P1, 2)).id;
+    let attack = |attacker_id: &str, target_id: &str| ActionBody::Attack {
+        attacker_id: attacker_id.to_string(),
+        target_id: target_id.to_string(),
+    };
+    let switch = || ActionBody::SwitchPosition {
+        instance_id: spent.clone(),
+    };
+    register_drum("fx-2");
+    for (first, then) in [
+        (switch(), switch()),
+        (switch(), attack(&spent, "hero-p2")),
+        (attack(&spent, "hero-p2"), attack(&spent, "hero-p2")),
+    ] {
+        let mut monitor = create_invariant_monitor(&state);
+        let mut board = state.clone();
+        if matches!(
+            (&first, &then),
+            (ActionBody::SwitchPosition { .. }, ActionBody::Attack { .. })
+        ) {
+            // Its one switch takes it out of Defense Position, so it may attack once refreshed.
+            live_mut(&mut board, &spent).position = Some(Position::Def);
+        }
+        for body in [first, attack(&drum, &wall), then.clone()] {
+            let (left, found) = judged(&board, &mut monitor, body);
+            assert_eq!(found, Vec::<String>::new());
+            board = left;
+        }
+        // The refresh is spent: the same again breaks the rule.
+        let _ = monitor.before(&board, P1, &then);
+        let again = match &then {
+            ActionBody::SwitchPosition { instance_id } => GameEvent::PositionSwitched {
+                instance_id: instance_id.clone(),
+                position: Position::Def,
+            },
+            _ => GameEvent::AttackDeclared {
+                attacker_id: spent.clone(),
+                target_id: "hero-p2".to_string(),
+                forced: false,
+                instead_of: None,
+            },
+        };
+        let found: Vec<String> = monitor
+            .after(&[again], &board)
+            .into_iter()
+            .filter(|finding| finding.starts_with("I2 ") || finding.starts_with("I12 second switch"))
+            .collect();
+        assert_eq!(found.len(), 1, "{then:?}: {found:?}");
+    }
+}
+
+/// R9689002: a Death set off where its card stands refreshes that card too.
+#[test]
+fn r9689002_a_drum_set_off_on_the_board_is_credited_its_own_refresh() {
+    let (mut state, drum, wall) = exertion_state("r9689002-own-refresh", "fx-1");
+    let wire = put_at(&mut state, "fx-2", unit_slot(P1, 2)).id;
+    register_drum("fx-1");
+    register_wire("fx-2", &drum);
+    let switch = ActionBody::SwitchPosition { instance_id: drum };
+    let attack = ActionBody::Attack {
+        attacker_id: wire,
+        target_id: wall,
+    };
+    let mut monitor = create_invariant_monitor(&state);
+    for body in [switch.clone(), attack, switch] {
+        let (left, found) = judged(&state, &mut monitor, body);
+        assert_eq!(found, Vec::<String>::new());
+        state = left;
+    }
 }
 
 // I9: what an action announces is what it left (#1719)
@@ -6614,6 +6741,45 @@ mod i21 {
         let (after, cry) = walled(beside);
         only(
             &i21(&state, &[marker(SPELL), exiled(&id), cry], &after),
+            &id,
+            &["I21", "exiled"],
+        );
+    }
+
+    /// R9157006 (handicapped fuzz seed 1314): the bulwark's turns ran out before the step did, so none stands
+    /// at its end; the zones around where Lyra arrived were Vanilla from her option on.
+    #[test]
+    fn r9157006_a_bulwark_spent_before_the_step_ends_frees_the_zones_around_it_too() {
+        let (state, id) = immune_board("r9157006-spent");
+        let slot = slot_of(&state, find_instance(&state, &id).expect("the Unit")).expect("its zone");
+        let after = moved(&state, &id, OffFieldZone::Exile);
+        let raised = |player: PlayerId, row: &str, lane: i32| -> [GameEvent; 2] {
+            [
+                json_as(json!({
+                    "type": "summoned", "player": player, "instanceId": "lyra", "defId": PLAIN,
+                    "row": row, "lane": lane,
+                })),
+                json_as(json!({
+                    "type": "heroicOption", "player": player, "instanceId": "lyra", "defId": PLAIN,
+                    "option": "brightBulwark",
+                })),
+            ]
+        };
+        let foe = if slot.player == P1 { P2 } else { P1 };
+        for (player, row, lane, lawful) in [
+            (slot.player, "units", slot.lane + 1, true),
+            (slot.player, "backrow", slot.lane, true),
+            (foe, "units", slot.lane + 1, true),
+            (slot.player, "units", slot.lane + 2, false),
+            (foe, "backrow", slot.lane, false),
+        ] {
+            let [arrives, option] = raised(player, row, lane);
+            let found = i21(&state, &[arrives, option, marker(SPELL), exiled(&id)], &after);
+            assert_eq!(found.is_empty(), lawful, "{player:?} {row} {lane}: {found:?}");
+        }
+        let [arrives, option] = raised(slot.player, "units", slot.lane + 1);
+        only(
+            &i21(&state, &[arrives, marker(SPELL), exiled(&id), option], &after),
             &id,
             &["I21", "exiled"],
         );

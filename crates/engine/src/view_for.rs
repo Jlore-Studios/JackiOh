@@ -1057,6 +1057,7 @@ fn unit_view_of(
             None
         },
         // R849000: sick with neither Rush nor Charge, from public facts.
+        attacks: crate::combat::several_attacks_in(auras, top),
         sick: if is_asleep(state, top, &layers.keywords) {
             Some(true)
         } else {

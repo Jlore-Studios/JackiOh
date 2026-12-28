@@ -3,6 +3,7 @@
 //! re-exported so `db::Db`, `db::Profile` and the rest resolve as SURFACE §11.2 writes them.
 
 pub mod amplify;
+pub mod copy;
 pub mod fake;
 pub mod kind;
 pub mod migrate;

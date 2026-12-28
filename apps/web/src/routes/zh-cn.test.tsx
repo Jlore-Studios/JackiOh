@@ -169,4 +169,19 @@ describe("R9232000 a Chinese twin's address in the client", { timeout: 30_000 },
     expect(window.location.pathname).toBe("/zh-cn/almanac");
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("en");
   });
+
+  it("R9564000 a Chinese address keeps its prefix through a failed start and turns Chinese when a try lands", async () => {
+    vi.spyOn(LOCALES["zh-CN"], "load").mockRejectedValueOnce(new Error("offline"));
+    await load("/zh-cn/almanac");
+    await almanacIn("Almanac");
+    expect(window.location.pathname).toBe("/zh-cn/almanac");
+    // The network returning brings the waiting try forward.
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    await almanacIn("卡牌图鉴");
+    expect(window.location.pathname).toBe("/zh-cn/almanac");
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("en");
+    expect(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)).toBeNull();
+  });
 });

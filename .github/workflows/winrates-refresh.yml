@@ -20,25 +20,22 @@
 # ranked by `cargo jackioh winrates --top` into crates/cards/top_win_rates.json with a fragment of its own,
 # on a day no refresh of the record is due, so a pull request carries one fragment.
 #
-# It reads production's live games through STATS_DATABASE_URL, the read-only connection string to
-# JackiOh-Production's session pooler (db-size.yml reads it too; docs/repository-secrets.md), and its
-# development games from the files production serves at /stats/dev/ (R8150003). With
-# no secret set it says so and stops, green. The pull request is pushed and opened with
+# It reads production's development games from the files production serves at /stats/dev/ (R8150003), and an
+# empty database of the runner's own in place of production's: no job holds a key to that one since it moved
+# to AWS Amplify (#8149), so the live games are not counted. They are too few to clear R654's gate, and would
+# need a route of the server's once they do (#9323). The pull request is pushed and opened with
 # BOT_GITHUB_TOKEN, as patches-ship.yml's are, because one opened with GITHUB_TOKEN starts no
 # workflow and the required checks would never report. From #3049 to #3882 the command it called
 # did not exist, so every run failed at the refresh step.
 #
-# The one step that reads production's database runs production's own build: `jackioh-server
-# stats-cards` is built from the `_production` branch, the build production runs, since main's asks
-# for whatever main's newest migration made and production has it only once promoted (#6017: from
-# 2026-12-02 to 12-07 main's build asked production for card_thin_tallies, migration 0107, and failed
-# every day). The refresh itself reads only that JSON and writes a fragment in main's tree, so it stays
-# main's build in main's checkout.
+# The step that reads the figures runs production's own build: `jackioh-server stats-cards` is built from the
+# `_production` branch, the build that wrote the files it reads. The refresh itself reads only that JSON and
+# writes a fragment in main's tree, so it stays main's build in main's checkout.
 #
 # A scheduled day without a refresh is counted, however its run ended (#6017). A day has a refresh
 # when its run read production's figures and ran the refresh over them (the step named
 # WINRATES_REFRESH_STEP passed), whether or not a table was due. Any other day has none: a run that
-# failed, and one that ended green without reaching that step (no STATS_DATABASE_URL, or a refresh
+# failed, and one that ended green without reaching that step (a refresh
 # pull request still open from the day before, which should have merged itself by then). After
 # WINRATES_STALLED_DAYS such days in a row the run opens one issue for a person, labelled `human` and
 # assigned to the logins HUMAN_ALERT_ASSIGNEES lists (#6078), naming each day's run and why it had
@@ -82,45 +79,29 @@ jobs:
       actions: read
       issues: write
     steps:
-      - id: db
-        name: the stats database
-        env:
-          STATS_DATABASE_URL: ${{ secrets.STATS_DATABASE_URL }}
-        run: |
-          if [ -z "$STATS_DATABASE_URL" ]; then
-            echo "::notice::STATS_DATABASE_URL is not set, so no refresh: a person adds a read-only connection string under Settings -> Secrets and variables -> Actions."
-            echo "set=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "set=true" >> "$GITHUB_OUTPUT"
-          fi
       # BOT_GITHUB_TOKEN's check (.github/actions/bot-token) from its own files, checked out with
       # the run's token and kept nowhere; the checkout after it empties the workspace first.
-      - if: ${{ steps.db.outputs.set == 'true' }}
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions/bot-token
           path: .bot-token
           persist-credentials: false
       - name: BOT_GITHUB_TOKEN is accepted
         id: token
-        if: ${{ steps.db.outputs.set == 'true' }}
         uses: ./.bot-token/.github/actions/bot-token
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
           assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
-      - if: ${{ steps.db.outputs.set == 'true' }}
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           ref: main
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
-      - if: ${{ steps.db.outputs.set == 'true' }}
-        uses: ./.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           node: "false"
 
       - id: open
         name: a refresh already open
-        if: ${{ steps.db.outputs.set == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -135,7 +116,7 @@ jobs:
       # #6017: the build production runs, in a worktree of `_production` beside main's checkout. It
       # shares main's target/, so the dependencies both lock alike are built once.
       - name: production's server
-        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        if: ${{ steps.open.outputs.url == '' }}
         run: |
           set -euo pipefail
           git fetch -q --depth 1 origin _production
@@ -144,26 +125,36 @@ jobs:
           (cd "$RUNNER_TEMP/production" && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release -q -p jackioh-server)
           cp target/release/jackioh-server "$RUNNER_TEMP/production-server"
 
+      # Migrated by production's build, so stats-cards finds every table it asks for.
+      - name: an empty database, in place of production's
+        if: ${{ steps.open.outputs.url == '' }}
+        run: |
+          set -euo pipefail
+          sh scripts/pull-image.sh postgres:16
+          docker run -d --name live-games -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 > /dev/null
+          for _ in $(seq 30); do docker exec live-games pg_isready -h 127.0.0.1 -U postgres -q && break; sleep 1; done
+          docker exec -i live-games psql -h 127.0.0.1 -U postgres -q -v ON_ERROR_STOP=1 \
+            < "$RUNNER_TEMP/production/crates/server/tests/db/bootstrap.sql"
+          echo "DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+          DATABASE_KIND='' DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres "$RUNNER_TEMP/production-server" migrate
+
       - name: the windowed card figures
-        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        if: ${{ steps.open.outputs.url == '' }}
         env:
-          DATABASE_URL: ${{ secrets.STATS_DATABASE_URL }}
-          # R8150003: production's development games from the files it serves, as its server reads them; the
-          # database holds its live games alone once they are seeded (R8150001).
+          # R8150003: production's development games from the files it serves, as its server reads them.
           DEV_TOTALS_URL: https://jackioh.com/stats/dev/
         run: '"$RUNNER_TEMP/production-server" stats-cards --window --json > "$RUNNER_TEMP/window.json"'
 
       - name: refresh, when it is due
         id: refresh
-        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        if: ${{ steps.open.outputs.url == '' }}
         shell: bash
         run: cargo jackioh winrates --refresh "$RUNNER_TEMP/window.json" | tee "$RUNNER_TEMP/refresh.log"
 
       # R9533000. A production build from before --past-lines refuses it: nothing is due until it is promoted.
       - name: xxFreshJack's ten, when a major has none
-        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        if: ${{ steps.open.outputs.url == '' }}
         env:
-          DATABASE_URL: ${{ secrets.STATS_DATABASE_URL }}
           DEV_TOTALS_URL: https://jackioh.com/stats/dev/
         run: |
           set -euo pipefail
@@ -176,7 +167,7 @@ jobs:
           fi
 
       - name: open the refresh pull request
-        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        if: ${{ steps.open.outputs.url == '' }}
         env:
           GH_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
         run: |
@@ -221,13 +212,10 @@ jobs:
           REPO: ${{ github.repository }}
           SERVER: ${{ github.server_url }}
           ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
-          DB_SET: ${{ steps.db.outputs.set }}
           OPEN_URL: ${{ steps.open.outputs.url }}
         run: |
           set -euo pipefail
-          if [ "$DB_SET" != true ]; then
-            today="it stopped early: STATS_DATABASE_URL is not set"
-          elif [ -n "$OPEN_URL" ]; then
+          if [ -n "$OPEN_URL" ]; then
             today="it stopped early: a refresh was still open, $OPEN_URL"
           else
             today="a step failed, which the run's page names"

@@ -1,4 +1,5 @@
 //! SPEC §8.16 VG #187 Halcyon Fold (R5865100, R55, R64, R7770006, R8974000, R7777003, R767000).
+//! `script_before_9686` counts down from the (13) printed before #9686.
 //! Its cost reads `state.turn` (R7777003, R55); `summon_fitting` of its four (R7770006, R8974000,
 //! R64). `history::halcyon_fold_before_8974` keeps the order before #8974 for replays.
 
@@ -13,6 +14,8 @@ pub const CRYSTAL_MINER: &str = "vainglorious-172";
 pub const THE_KRAKEN: &str = "vainglorious-149";
 
 pub(crate) const SUMMONS: [&str; 4] = [TURRET, GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN];
+
+const PRINTED_COST_BEFORE_9686: i32 = 13;
 
 /// R7777003: the cost each turn of the game so far takes off.
 pub const DISCOUNT_PER_TURN: i32 = 1;
@@ -37,7 +40,14 @@ fn fold(radiant: bool, printed_cost: i32) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    let printed_cost = query_cost(&crate::card_def(ID));
+    folds(query_cost(&crate::card_def(ID)))
+}
+
+pub fn script_before_9686() -> CardScripts {
+    folds(PRINTED_COST_BEFORE_9686)
+}
+
+fn folds(printed_cost: i32) -> CardScripts {
     CardScripts {
         base: fold(false, printed_cost),
         radiant: fold(true, printed_cost),
@@ -64,18 +74,27 @@ mod tests {
         effective_cost(s.state(), s.card(ID), Default::default())
     }
 
-    /// R7777003: 13 less one a turn so far, never below 0.
+    /// R7777003: 20 less one a turn so far, never below 0.
     #[test]
     fn r7777003_it_costs_1_less_for_each_turn_of_the_game_so_far() {
-        assert_eq!(cost(&board(false, 1, json!([]))), 12);
-        assert_eq!(cost(&board(false, 5, json!([]))), 8);
-        assert_eq!(cost(&board(true, 5, json!([]))), 8);
+        assert_eq!(cost(&board(false, 1, json!([]))), 19);
+        assert_eq!(cost(&board(false, 5, json!([]))), 15);
+        assert_eq!(cost(&board(true, 5, json!([]))), 15);
         assert_eq!(cost(&board(false, 20, json!([]))), 0);
     }
 
+    #[test]
+    fn r767000_before_9686_it_counted_down_from_13() {
+        crate::under_kept(ID, super::script_before_9686(), || {
+            assert_eq!(cost(&board(false, 5, json!([]))), 8);
+        });
+    }
+
+    const TURN: i32 = 10;
+
     /// R8974000: the Flexible Turret last.
     fn summons_its_four_units_the_turret_last(radiant: bool) {
-        let mut s = board(radiant, 4, json!([]));
+        let mut s = board(radiant, TURN, json!([]));
         s.play(ID, json!({}));
         for (lane, def_id) in (1..).zip([GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN, TURRET]) {
             let unit = s.unit_at(P1, lane);
@@ -103,7 +122,7 @@ mod tests {
     /// R7770006, R8974000: the other two have no zone.
     #[test]
     fn r7770006_with_one_unit_zone_free_the_gold_miner_takes_it_and_the_turret_stands_behind() {
-        let mut s = board(false, 4, json!([VANILLA, VANILLA, VANILLA, VANILLA]));
+        let mut s = board(false, TURN, json!([VANILLA, VANILLA, VANILLA, VANILLA]));
         s.play(ID, json!({}));
         assert_eq!(s.unit_at(P1, 5).def_id, GOLD_MINER);
         assert_eq!(backrow(&s), [TURRET]);
@@ -112,7 +131,7 @@ mod tests {
     #[test]
     fn r8974000_two_units_out_all_four_arrive_with_the_turret_in_the_backrow() {
         for radiant in [false, true] {
-            let mut s = board(radiant, 4, json!([VANILLA, VANILLA]));
+            let mut s = board(radiant, TURN, json!([VANILLA, VANILLA]));
             s.play(ID, json!({}));
             for (lane, def_id) in (3..).zip([GOLD_MINER, CRYSTAL_MINER, THE_KRAKEN]) {
                 assert_eq!(s.unit_at(P1, lane).def_id, def_id);
@@ -127,7 +146,7 @@ mod tests {
     fn r8974000_r767000_the_kept_script_plays_as_before() {
         for radiant in [false, true] {
             crate::under_kept(ID, crate::history::halcyon_fold_before_8974(), || {
-                let mut s = board(radiant, 4, json!([VANILLA, VANILLA]));
+                let mut s = board(radiant, TURN, json!([VANILLA, VANILLA]));
                 s.play(ID, json!({}));
                 for (lane, def_id) in (3..).zip(&SUMMONS[..3]) {
                     let unit = s.unit_at(P1, lane);

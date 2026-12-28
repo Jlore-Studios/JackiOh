@@ -49,7 +49,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | stinkyscapeplus-142 | Call to Chaos (Mindustrial-Swarm Edition) | 0, 2, twice, two, 3, three |
 | felinorsvshumans-100 | Call to Chaos (Felinors vs. Humans Edition) | three |
 | stinkyscapeplusplus-042 | 5 Year Plan | five, 1, 2, 3 |
-| vainglorious-191 | Vain Crystal | 50, 40, 2, 5, 7, 4, 10, 6, 14, 8, 20, twice, 12, 28, 16 |
+| vainglorious-191 | Vain Crystal | 50, 4, 8, 6, 14, 20, twice, 16, 12, 28, 40 |
 | vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
 
@@ -124,7 +124,7 @@ Nerf can say which way to move it (R902).
 | meditativeplus-021 | Harmony Spirit | 3 |
 | stinkyscape-004-5 | 1v1 Final Destination | 1 |
 | stinkyscape-046 | Circadian Halfcycler | 3 |
-| stinkyscape-116 | Megabase | 10, 15, 30, 10000 |
+| stinkyscape-116 | Megabase | 10, 20, 40, 10000 |
 | traininggrounds-034 | Dino-size | 10, 20 |
 | vainglorious-190 | Deal with the Devil | 1 |
 
@@ -151,7 +151,6 @@ number.
 | felinorsvshumans-091 | KY's Log Exp of the FFT | 2 |
 | stinkyscapeplusplus-023 | Probe Swarm | 1 |
 | vainglorious-062-1 | Second Jolt | twice |
-| vainglorious-107 | Professor's Pet | 4 |
 
 ### Double, triple and half
 
@@ -178,6 +177,8 @@ multiple is another card.
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
 | infiniteassault-209 | Takeoff | double |
+| battlegrounds-037 | High Evolutionary | double, triple |
+| battlegrounds-043 | Keel Layer | twice |
 
 ### What the card is built on
 
@@ -212,7 +213,6 @@ around the number, and moving it would break the card.
 | stinkyscapeplus-038 | Arc | twice |
 | stinkyscapeplus-061-1 | Shawarma Law | third, three |
 | stinkyscapeplus-078 | Slashed Dream Cries in Red | two, 2, 3, 4 |
-| stinkyscapeplus-080 | The Last Voyage | third, 3, 2, 1 |
 | felinorsvshumans-016 | Travertine | 1 |
 | felinorsvshumans-034 | Half-True Craft a Card | 2, 3 |
 | felinorsvshumans-074-1 | Yile, Acceleration Supremacist Prime | 2, four |
@@ -227,7 +227,7 @@ around the number, and moving it would break the card.
 | vainglorious-054 | Viola | 3 |
 | vainglorious-067 | Vox | twice |
 | vainglorious-071 | Mr. Wide | 3 |
-| vainglorious-097-2 | build-a-companion | two |
+| vainglorious-097-2 | Mimicked Deathstalker | two |
 | vainglorious-106 | Lyra | 8 |
 | vainglorious-152 | Lorelai | 2 |
 | vainglorious-168 | Roll Queue Enabled | 1, 5 |
@@ -292,12 +292,12 @@ applies outside the card's script (Trade, Silly Silas's Bounce).
 | meditativeplus-016 | Jazakus | 1 |
 | meditativeplus-016-1 | Jazakus Prime | 3 |
 | stinkyscape-118 | Secure System | 0 |
-| stinkyscape-t-dormant-starship | Dormant Starship | 4 |
+| stinkyscape-t-dormant-starship | Dormant Starship | 3 |
 | felinorsvshumans-031 | Desperate Plea | 0, 1 |
 | felinorsvshumans-034 | Half-True Craft a Card | 0 |
 | felinorsvshumans-156 | Plagiarized: Prompt Engineer | 1 |
 | vainglorious-069 | Yates | 0 |
-| vainglorious-097-2 | build-a-companion | 0 |
+| vainglorious-097-2 | Mimicked Deathstalker | 0 |
 | vainglorious-199 | A Dance with Fate | 100 |
 | vainglorious-218 | Weighted Trace | 0 |
 | infiniteassault-018 | Prompt Engineer | 1 |
@@ -348,6 +348,10 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-025 | Plagiarized: Group Project | 1, 2 |
 | battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
 | battlegrounds-028 | Exchange Student | 2, 4 |
+| battlegrounds-030 | RR-5000 | 2, 4 |
+| battlegrounds-036 | Mulch Muncher | 1, 2 |
+| battlegrounds-040 | Alpha's Understudy | 1, 2 |
+| battlegrounds-042 | Salvage Tug | 2 |
 
 ### The number KY's Constant is named for
 
@@ -403,6 +407,7 @@ for the reason its row gives.
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
 | traininggrounds-028 | Occidental | `lanes` | It summons into zones, or picks from the board, and there are five. |
 | stinkyscapeplus-035 | Scatter | `least` | 0 is the least a random hit can deal or a drawback can take. |
+| stinkyscapeplus-080 | No Turning Back | `steepCost` | Below its printed (5) it would be no surcharge. |
 | felinorsvshumans-046 | Manifestor | `cost` | No card the pool can give costs more. |
 | felinorsvshumans-057-2 | Tackling | `look` | One card looked at is no choice. |
 | felinorsvshumans-066 | Fuzzyfruit | `cost` | No card the pool can give costs more. |
@@ -549,11 +554,10 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | vainglorious-061 | Churnwalker | `chainSpread` ↑ |
 | vainglorious-065 | Clockwork | `discount` ↑ |
 | vainglorious-097-1 | MOUSE | `theirCost` ↑ |
-| vainglorious-097-2 | build-a-companion | `temporary` ↑ |
+| vainglorious-097-2 | Mimicked Deathstalker | `temporary` ↑ |
 | vainglorious-100 | Street Magician | `setCost` ↓ |
 | vainglorious-106 | Lyra | `books` ↓ |
 | vainglorious-119 | Soulfire | `multiple` ↑ |
-| vainglorious-124 | Songbird | `setCost` ↓ |
 | vainglorious-128 | Ultimate Bravery | `setCost` ↓ |
 | vainglorious-136 | Shoe Seller | `discount` ↑ |
 | vainglorious-138 | Big Haul | `temporary` ↑ |
@@ -662,7 +666,7 @@ percentage had no cap.
 | stinkyscapeplus-055 | Thorium Reactor | `chance` 1 → 2, at most 100; `damage` 1 → 8 |
 | stinkyscapeplus-077 | Black Hole | `permanents` 1 → 2 |
 | stinkyscapeplus-079 | A Glimpse into the Endless Sea | `armor` 1 → 2 |
-| stinkyscapeplus-080 | The Last Voyage | `starships` 1 → 2 |
+| stinkyscapeplus-080 | No Turning Back | `starships` 1 → 2 |
 | stinkyscapeplus-089 | Animosity | `card` 1 → 2 |
 | stinkyscapeplus-100 | Plesiosize | `buff` 1 → 2; `buff2` 1 → 6 |
 | stinkyscapeplus-101 | A Wee Whelp | `buff` 1 → 2; `buff2` 1 → 4 |

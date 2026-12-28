@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #4.1 Top Mobile Loser (R5865100, R5865207).
 //! A token Unit only an attacker of a listed rarity may attack (A4): Legendary or Mythic (Radiant: Mythic), so
-//! no token. Forced attacks are bound too; Spells, abilities and Activate Attack are not attacks.
+//! no token. Forced attacks are bound too; Spells, abilities and Alt-Attack are not attacks.
 
 use jackioh_engine::prelude::*;
 

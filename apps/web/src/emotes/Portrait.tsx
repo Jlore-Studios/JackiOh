@@ -33,6 +33,7 @@ export function usePortraitReaction(open: boolean, reduced: boolean): boolean {
 
 export function HeroPortrait({
   portrait,
+  art,
   health,
   armor,
   reacting,
@@ -40,6 +41,8 @@ export function HeroPortrait({
   children,
 }: {
   portrait: PortraitId;
+  /** Drawn in place of the portrait, which is then none of the seat's. */
+  art?: ReactNode;
   /** The hero's true health; the badge draws it clamped to 0. */
   health: number;
   armor: number;
@@ -52,12 +55,18 @@ export function HeroPortrait({
   return (
     <span
       className="hero-portrait"
-      data-portrait={portrait}
+      data-portrait={art === undefined ? portrait : undefined}
       data-reacting={reacting === true ? "true" : undefined}
       style={{ "--portrait-react": `${PORTRAIT_REACT_MS}ms` } as CSSProperties}
       {...press}
     >
-      <PortraitArt portrait={portrait} className="hero-portrait-art" budgeted />
+      {art === undefined ? (
+        <PortraitArt portrait={portrait} className="hero-portrait-art" budgeted />
+      ) : (
+        <span className="portrait-art hero-portrait-art" aria-hidden="true">
+          {art}
+        </span>
+      )}
       {reacting === true && <span className="hero-portrait-glint" aria-hidden="true" />}
       {/* The badges sit on the art (issue §1): health lower right, armor lower left. */}
       <span className="hero-health" data-health={health} title={t("Health")}>

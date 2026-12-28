@@ -446,7 +446,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     return (
       <Loading what="Joining the match…" slow skeleton="panel" testId={matchTestid.connecting}>
         <p className="auth-hint">
-          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
+          <ConnectionLine state={match.connection} full={match.full} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (
             <>
               {" "}
@@ -637,7 +637,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       }
       matchStatus={
         <>
-          {t("Online match")} · <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
+          {t("Online match")} · <ConnectionLine state={match.connection} full={match.full} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (
             <>
               {" "}· {t("match")} <code>{matchId}</code> · {t("seat")} <code>{view.viewer}</code>

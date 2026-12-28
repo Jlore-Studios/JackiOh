@@ -14,8 +14,8 @@ import { followInApp } from "./nav.tsx";
 
 import "./site-footer.css";
 
-/** Where a player reaches the people who run JackiOh, for questions, legal notices and data requests. */
-export const CONTACT_EMAIL = "jmgoetzmann6@gmail.com";
+/** Where a player reaches the people who run JackiOh, for questions, legal notices and data requests. Cloudflare forwards it (infra/cloudflare.json, `email_routing`). */
+export const CONTACT_EMAIL = "support@jackioh.com";
 export const CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
 
 export const siteFooterTestid = {

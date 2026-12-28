@@ -5,7 +5,8 @@
 // message may say, the rate and the word filter are the server's. A message is drawn as text, never as
 // markup. R3221000: a modal sheet (Escape, Back, ✕), focus in the box; R3732002: from the friends drawer or
 // page, the Dialog's drawer instead (`drawer`). A new message scrolls into view only for a reader at the
-// list's end (#8887); the player's own send always does.
+// list's end (#8887); the player's own send always does. R9566000: a message has its id from when it is written
+// and every try sends it, so a delivered one whose answer was lost is not sent twice.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 
@@ -17,7 +18,7 @@ import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { formatDateTime, t, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate } from "../net/navigate.ts";
-import { findRoomLinkInText } from "../net/roomLink.ts";
+import { findRoomLinkInText } from "../net/roomLinkShare.ts";
 import { getChat, reportMessage, sendChat, type ChatMessage, type PlayerRef } from "../net/social.ts";
 import { CHAT_EARLIER_EDGE_PX, CHAT_PIN_TOLERANCE_PX } from "./config.ts";
 import { onChatPush, useSocialReads } from "./socialPoll.ts";
@@ -60,8 +61,8 @@ export function mergeMessages(held: readonly ChatMessage[], page: readonly ChatM
   return [...all.values()].sort(byTime);
 }
 
-/** A send not yet answered (R2120000); `key` is the panel's own, never a message id. */
-type Outgoing = { key: string; body: string } & ({ state: "sending" } | { state: "failed"; error: string });
+/** A send not yet answered (R2120000); `id` is the message's (R9566000). */
+type Outgoing = { id: string; body: string } & ({ state: "sending" } | { state: "failed"; error: string });
 
 export function ChatPanel({
   friend,
@@ -107,13 +108,20 @@ export function ChatPanel({
   const pinned = useRef(true);
   /** The poll's read, for Try again to make at once (#1898). */
   const readNow = useRef<() => void>(() => undefined);
-  const sendCount = useRef(0);
+  /** Every id this panel sent, so a read tells the player's own messages it knows from the rest (R9566000). */
+  const sentIds = useRef(new Set<string>());
   /** Each send waits for the one before, so the server stores them in order (R2120000). */
   const sendQueue = useRef<Promise<void>>(Promise.resolve());
-  /** While any send is open, a read takes only the friend's messages (R2120000). */
+  /** While any send is open, a read takes the friend's messages (R2120000) and those in `sentIds`. */
   const sendsOpen = useRef(0);
   const friendId = friend.profileId;
   const { live } = useSocialReads();
+  /** Takes messages a read or an answer brought; one still waiting or failed here was delivered, so its row goes (R9566000). */
+  const take = useCallback((page: readonly ChatMessage[], merge = true): void => {
+    setMessages((held) => mergeMessages(merge ? held : [], page));
+    const ids = new Set(page.map((message) => message.id));
+    setOutgoing((sends) => (sends.some((send) => ids.has(send.id)) ? sends.filter((send) => !ids.has(send.id)) : sends));
+  }, []);
   const lastLive = useRef<boolean | null>(null);
   /** R3205000: a read the socket asked for while the tab was hidden, made once when it shows. */
   const held = useRef(false);
@@ -145,16 +153,19 @@ export function ChatPanel({
             reaches = byTime(oldest, newest) <= 0;
           }
           // R2120000: while a send is open the player's own messages wait for the sends' answers, so a message a
-          // read brings back before its send has answered is not drawn beside its pending copy.
+          // read brings back before its send has answered is not drawn beside its pending copy. R9566000: but one
+          // whose id this panel sent takes that copy's place, since its own answer may be lost.
           const fresh =
-            sendsOpen.current === 0 ? answered : answered.filter((message) => message.from === friendId);
+            sendsOpen.current === 0
+              ? answered
+              : answered.filter((message) => message.from === friendId || sentIds.current.has(message.id));
           if (reaches) {
-            setMessages((held) => mergeMessages(held, fresh));
+            take(fresh);
             if (wasFirst) setEarlier(page.nextCursor);
           } else {
             // #8887: the rows being read are gone, so there is no place to keep.
             pinned.current = true;
-            setMessages([...fresh].sort(byTime));
+            take(fresh, false);
             setEarlier(page.nextCursor);
           }
           setLoaded(true);
@@ -181,7 +192,7 @@ export function ChatPanel({
       canceled = true;
       stopPushes();
     };
-  }, [friendId]);
+  }, [friendId, take]);
 
   useEffect(() => {
     // R3214000: the socket came up or dropped, so read what came between.
@@ -203,7 +214,7 @@ export function ChatPanel({
   }, [friendId, live]);
 
   const newest = messages.at(-1)?.id ?? null;
-  const newestSend = outgoing.at(-1)?.key ?? null;
+  const newestSend = outgoing.at(-1)?.id ?? null;
   // #8887: a layout effect, so no scroll event can measure the taller list before it has scrolled.
   useLayoutEffect(() => {
     const box = list.current;
@@ -230,7 +241,7 @@ export function ChatPanel({
           // would use the gap up early.
           const box = list.current;
           if (box !== null) anchor.current = box.scrollHeight - box.scrollTop;
-          setMessages((held) => mergeMessages(held, page.messages));
+          take(page.messages);
           setEarlier(page.nextCursor);
           setError(null);
         },
@@ -241,21 +252,22 @@ export function ChatPanel({
       .finally(() => {
         setLoadingEarlier(false);
       });
-  }, [friendId, earlier, loadingEarlier]);
+  }, [friendId, earlier, loadingEarlier, take]);
 
-  const dispatch = (key: string, body: string): void => {
+  const dispatch = (id: string, body: string): void => {
     sendsOpen.current += 1;
     sendQueue.current = sendQueue.current.then(() =>
-      attempt(() => sendChat(friendId, body)).then(
+      attempt(() => sendChat(friendId, body, id)).then(
         (answer) => {
           sendsOpen.current -= 1;
-          setMessages((held) => mergeMessages(held, [answer.message]));
-          setOutgoing((sends) => sends.filter((send) => send.key !== key));
+          take([answer.message]);
+          // An older server names the message itself.
+          setOutgoing((sends) => sends.filter((send) => send.id !== id));
         },
         (cause: unknown) => {
           sendsOpen.current -= 1;
           const error = messageOf(cause);
-          setOutgoing((sends) => sends.map((send): Outgoing => (send.key === key ? { key, body, state: "failed", error } : send)));
+          setOutgoing((sends) => sends.map((send): Outgoing => (send.id === id ? { id, body, state: "failed", error } : send)));
         },
       ),
     );
@@ -266,23 +278,23 @@ export function ChatPanel({
     const body = draft.trim();
     if (body.length === 0) return;
     setError(null);
-    sendCount.current += 1;
-    const entry: Outgoing = { key: `send-${String(sendCount.current)}`, body, state: "sending" };
+    const entry: Outgoing = { id: globalThis.crypto.randomUUID(), body, state: "sending" };
+    sentIds.current.add(entry.id);
     setOutgoing((sends) => [...sends, entry]);
     setDraft("");
     // #8887: a player's own send shows, wherever they were reading.
     pinned.current = true;
     input.current?.focus({ preventScroll: true });
-    dispatch(entry.key, body);
+    dispatch(entry.id, body);
   };
 
-  const retry = (key: string, body: string): void => {
-    setOutgoing((sends) => sends.map((send): Outgoing => (send.key === key ? { key, body, state: "sending" } : send)));
-    dispatch(key, body);
+  const retry = (id: string, body: string): void => {
+    setOutgoing((sends) => sends.map((send): Outgoing => (send.id === id ? { id, body, state: "sending" } : send)));
+    dispatch(id, body);
   };
 
-  const discard = (key: string): void => {
-    setOutgoing((sends) => sends.filter((send) => send.key !== key));
+  const discard = (id: string): void => {
+    setOutgoing((sends) => sends.filter((send) => send.id !== id));
   };
 
   const report = (messageId: string): void => {
@@ -425,7 +437,7 @@ export function ChatPanel({
           );
         })}
         {outgoing.map((send) => (
-          <li key={send.key} className="chat-message" data-testid={chatTestid.pending} data-from="you" data-state={send.state}>
+          <li key={send.id} className="chat-message" data-testid={chatTestid.pending} data-from="you" data-state={send.state}>
             <p className="chat-message__body">{send.body}</p>
             {send.state === "sending" ? (
               <p className="chat-message__meta">{t("Sending…")}</p>
@@ -438,7 +450,7 @@ export function ChatPanel({
                   className="link-button"
                   data-testid={chatTestid.pendingRetry}
                   onClick={() => {
-                    retry(send.key, send.body);
+                    retry(send.id, send.body);
                   }}
                 >
                   {t("Try again")}
@@ -449,7 +461,7 @@ export function ChatPanel({
                   className="link-button"
                   data-testid={chatTestid.pendingDiscard}
                   onClick={() => {
-                    discard(send.key);
+                    discard(send.id);
                   }}
                 >
                   {t("Discard")}

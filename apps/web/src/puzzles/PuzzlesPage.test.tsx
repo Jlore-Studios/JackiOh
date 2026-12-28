@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
-import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { UPDATE_RELOAD_KEY, reloadPage } from "../net/update.ts";
@@ -36,7 +36,7 @@ import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts"
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
-import { goalLine } from "./words.ts";
+import { goalWords } from "./words.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
 // jsdom's `location.reload` cannot be replaced, so R9308000's reload is watched through this seam.
@@ -389,19 +389,64 @@ describe("the difficulty the hub opens on", () => {
   });
 });
 
+describe("#9714 the hub's difficulty switch", () => {
+  it("#9714 the hub's difficulty switch is in Infinite's list item and no other", async () => {
+    serve();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    const groups = screen.getAllByRole("group", { name: "Difficulty" });
+    expect(groups).toHaveLength(1);
+    const infinite = screen.getByTestId(puzzlesTestid.infinite);
+    const item = infinite.closest("li");
+    expect(item).not.toBeNull();
+    expect(item?.contains(groups[0] ?? null)).toBe(true);
+    expect(infinite.contains(groups[0] ?? null)).toBe(false);
+  });
+
+  it("#9714 the difficulty switch shows its label on the hub and on Infinite's page, in both languages", async () => {
+    serve({ "GET /api/puzzles/next": () => refusal(503, "unavailable", "none") });
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(screen.getByText("Difficulty")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Difficulty" })).toBeInTheDocument();
+    cleanup();
+    clearReadCache();
+    open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.noPuzzle)).toBeInTheDocument();
+    expect(screen.getByText("Difficulty")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Difficulty" })).toBeInTheDocument();
+    cleanup();
+    clearReadCache();
+    await setLocale("zh-CN");
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.hub);
+    expect(screen.getByText("难度")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "难度" })).toBeInTheDocument();
+    cleanup();
+    clearReadCache();
+    open("/puzzles/infinite");
+    expect(await screen.findByTestId(puzzlesTestid.noPuzzle)).toBeInTheDocument();
+    expect(screen.getByText("难度")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "难度" })).toBeInTheDocument();
+  });
+});
+
 describe("the puzzle on the board", () => {
   it.each<[PuzzleGoal, RegExp]>([
-    [{ kind: "lethal" }, /Defeat the enemy hero/u],
-    [{ kind: "win" }, /Win the game/u],
+    [{ kind: "lethal" }, /Defeat the enemy hero.*If your hero dies, you lose/u],
+    [{ kind: "win" }, /Win the game.*any way to win counts/u],
     [{ kind: "clearBoard" }, /Destroy every enemy Unit.*If your hero dies, you lose/u],
-    [{ kind: "mirror" }, /matching the enemy's/u],
-    [{ kind: "reachHealth", n: 27 }, /27 Health or more/u],
+    [{ kind: "clearAll" }, /Total destruction.*on either side.*yours too.*If your hero dies, you lose/u],
+    [{ kind: "mirror" }, /Match the enemy's board.*lane by lane/u],
+    [{ kind: "reachHealth", n: 27 }, /Reach 27 Health.*27 Health or more/u],
     [{ kind: "survive" }, /Survive the enemy's next turn.*plays no cards/u],
-  ])("draws the goal %j in words, and End turn as Submit", async (goal, words) => {
+  ])("R9689005 draws the goal %j on its placard, and End turn as Submit", async (goal, words) => {
     serve({ "GET /api/puzzles/next": () => ({ status: 200, body: { puzzle: puzzleFixture("goal", { goal }), rating: 1000 } }) });
     open("/puzzles/infinite");
-    expect(await screen.findByTestId(puzzlesTestid.goal)).toHaveTextContent(words);
-    expect(goalLine(goal)).toMatch(words);
+    const placard = await screen.findByTestId(puzzlesTestid.goal);
+    expect(placard).toHaveTextContent(words);
+    expect(placard).toHaveAccessibleName("Goal");
+    expect(placard.querySelector(".goal-placard__title")).toHaveTextContent(goalWords(goal).title);
     expect(screen.getByTestId(testid.endTurn)).toHaveTextContent("Submit");
   });
 
@@ -831,6 +876,133 @@ describe("the Daily puzzle", () => {
     await waitFor(() => {
       expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
     });
+  });
+});
+
+describe("R9713000 going on from a Daily result", () => {
+  type Marks = Partial<Record<PickedTier, "solved" | "failed" | "unmade">>;
+
+  /** A day as `marks` has it, any day asked for, whose tiers are marked solved as an account answers them. */
+  function day(marks: Marks = {}): StubServer {
+    const solved = new Set<string>();
+    return serve({
+      "GET /api/puzzles/daily": (call) => ({
+        status: 200,
+        body: {
+          day: call.query.get("day") ?? DAY,
+          puzzles: PICKED_TIERS.map((tier) => {
+            const mark = marks[tier];
+            if (mark === "unmade") return slot(tier, "unattempted", false);
+            return slot(tier, call.headers.authorization !== undefined && solved.has(`daily-${tier}`) ? "solved" : (mark ?? "unattempted"));
+          }),
+        },
+      }),
+      "POST /api/puzzles/attempts": (call) => {
+        solved.add((call.body as { puzzleId: string }).puzzleId);
+        return { status: 200, body: answered() };
+      },
+    });
+  }
+
+  /** Answers the puzzle on the board, and returns its result's onward button. */
+  async function answer(): Promise<HTMLElement> {
+    const result = await submit();
+    await waitFor(() => {
+      expect(result).toHaveAttribute("data-sent", "answered");
+    });
+    await settle();
+    return screen.getByTestId(puzzlesTestid.next);
+  }
+
+  async function onBoard(tier: PickedTier): Promise<void> {
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", `daily-${tier}`);
+    });
+  }
+
+  const address = (): string => window.location.pathname + window.location.search;
+
+  it("R9713000 after Easy the result's button opens Medium on the same board, and one Back reaches the marked list", async () => {
+    day();
+    const host = open("/puzzles/daily");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
+    const next = await answer();
+    expect(next).toHaveTextContent("Next puzzle");
+    const board = screen.getByTestId(puzzlesTestid.board);
+    fireEvent.click(next);
+    await onBoard("medium");
+    expect(address()).toBe("/puzzles/daily?tier=medium");
+    expect(screen.getByTestId(puzzlesTestid.board)).toBe(board);
+    expect(host.factory).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+
+    fireEvent.click(await answer());
+    await onBoard("hard");
+    await settle({ macrotasks: HISTORY_TURNS });
+    expect(host.started()).toEqual(["daily-easy", "daily-medium", "daily-hard"]);
+    await pressBack();
+    expect(address()).toBe("/puzzles/daily");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("easy"))).toHaveAttribute("data-state", "solved");
+    expect(screen.getByTestId(puzzlesTestid.dailyTier("medium"))).toHaveAttribute("data-state", "solved");
+    expect(screen.getByTestId(puzzlesTestid.dailyTier("hard"))).toHaveAttribute("data-state", "unattempted");
+  });
+
+  it.each<[string, Marks]>([
+    ["solved", { medium: "solved" }],
+    ["missed", { medium: "failed" }],
+    ["still being made", { medium: "unmade" }],
+  ])("R9713000 a tier %s is skipped", async (_why, marks) => {
+    day(marks);
+    open("/puzzles/daily?tier=easy");
+    const next = await answer();
+    expect(next).toHaveTextContent("Next puzzle");
+    fireEvent.click(next);
+    await onBoard("hard");
+    expect(address()).toBe("/puzzles/daily?tier=hard");
+  });
+
+  it("R9713000 with every later tier tried the result leads back to the list", async () => {
+    day({ medium: "failed", hard: "solved" });
+    open("/puzzles/daily?tier=easy");
+    const next = await answer();
+    expect(next).toHaveTextContent("Back to the day's puzzles");
+    fireEvent.click(next);
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    expect(address()).toBe("/puzzles/daily");
+  });
+
+  it("R9713000 a past day goes on within that day, and its last tier leads back to its list", async () => {
+    day();
+    open("/puzzles/daily?day=2026-12-22&tier=medium");
+    fireEvent.click(await answer());
+    await onBoard("hard");
+    expect(address()).toBe("/puzzles/daily?day=2026-12-22&tier=hard");
+    const last = await answer();
+    expect(last, "Easy is still to try, and is not gone back to").toHaveTextContent("Back to the day's puzzles");
+    fireEvent.click(last);
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    expect(address()).toBe("/puzzles/daily?day=2026-12-22");
+  });
+
+  it("R9713000 a guest goes through the day once and then back to the list", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = day();
+    const host = open("/puzzles/daily");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyTier("easy")));
+    for (const tier of ["medium", "hard"] as const) {
+      const next = await answer();
+      expect(next).toHaveTextContent("Next puzzle");
+      fireEvent.click(next);
+      await onBoard(tier);
+    }
+    const last = await answer();
+    expect(last).toHaveTextContent("Back to the day's puzzles");
+    expect(host.started()).toEqual(["daily-easy", "daily-medium", "daily-hard"]);
+    expect(server.to("GET", "/api/puzzles/daily")).toHaveLength(1);
+    fireEvent.click(last);
+    expect(await screen.findByTestId(puzzlesTestid.dailyScreen)).toBeInTheDocument();
+    for (const tier of PICKED_TIERS) expect(screen.getByTestId(puzzlesTestid.dailyTier(tier))).toHaveAttribute("data-state", "unattempted");
   });
 });
 

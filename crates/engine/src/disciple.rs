@@ -1,5 +1,4 @@
-//! Disciple (R7760010, R7760011): a Heroic card's Mighty in hand or on the field, and "Add X to your hand"
-//! from the deck, then the graveyard, else made.
+//! What a Disciple read before #9652 (R9652001), kept for replays (R767000): R7760010's Mighty and R7760011's add.
 
 use serde::{Deserialize, Serialize};
 

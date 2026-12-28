@@ -165,10 +165,6 @@
   gap: 8px;
 }
 
-.app-shell .dungeon-start {
-  align-self: flex-start;
-}
-
 /* The preset starting decks: tiles reusing the choice and relic patterns, each with a fan of its
    ten card faces. */
 .dungeon-presets > h3 {

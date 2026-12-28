@@ -215,10 +215,10 @@
     },
     "classic-020": {
       "base": {
-        "en": "Cry: Overload ({overload}): at the start of your next turn you get {overload} less mana.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
       },
       "radiant": {
-        "en": "Cry: Overload ({overload}): at the start of your next turn you get {overload} less mana.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
       }
     },
     "classic-021": {
@@ -1375,10 +1375,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The first you launch holds Pieces that cost (3) less in all than usual, the second (2) less and the third (1) less. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the start of each of your turns. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest. This card costs ({steepCost}) while it is in your hand, unless it was created or you have launched {launches|Starship|Starships} or more this game."
       },
       "radiant": {
-        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. The first you launch holds Pieces that cost (3) less in all than usual, the second (2) less and the third (1) less. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest."
+        "en": "Exile your hand, deck, graveyard and board and your opponent's board, Dormant cards included. Summon {starships|random Terminus Starship|random Terminus Starships}, each a different one of the twenty, holding its own fixed Starship Pieces; they can't be launched by hand. Launch your weakest one now, and another at the end of each of your turns, this one included. Your weakest Starship is the Dormant one whose Pieces cost the least in all, a random one of those tied, so the fleet launches from weakest to strongest. This card costs ({steepCost}) while it is in your hand, unless it was created or you have launched {launches|Starship|Starships} or more this game."
       }
     },
     "stinkyscapeplus-081": {
@@ -1473,15 +1473,15 @@
         "en": "Tribute 1, Ranged, Armor 2.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
       },
       "radiant": {
-        "en": "Tribute 1, Ranged, Armor 4.\nActivate 2: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
+        "en": "Tribute 1, Ranged, Armor 3.\nActivate 2: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
       }
     },
     "stinkyscapeplus-125": {
       "base": {
-        "en": "Tribute 1, Ranged, Armor 4.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
+        "en": "Tribute 1, Ranged, Armor 3.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
       },
       "radiant": {
-        "en": "Tribute 1, Ranged, Armor 8.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
+        "en": "Tribute 1, Ranged, Armor 6.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
       }
     },
     "stinkyscapeplus-128": {
@@ -1913,7 +1913,7 @@
     },
     "vainglorious-207": {
       "base": {
-        "en": "Overload ({overload}): on your next turn you have {overload} less mana.\nDeal {damage} damage to any Unit or hero, yours or the enemy's."
+        "en": "Overload ({overload}): on your next turn you have {overload} less mana.\nDeal {damage} damage to any Unit or hero, yours or the enemy's, and {splash} damage to each Unit standing beside a Unit you hit."
       }
     },
     "infiniteassault-004": {
@@ -2274,6 +2274,14 @@
       },
       "radiant": {
         "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero: {damage} at the first of your turns this is on the field, and {growth} more at each later one."
+      }
+    },
+    "battlegrounds-038": {
+      "base": {
+        "en": "Armor 3.\nWhen this damages a Unit, that Unit also gains Burn equal to the damage dealt. Its Burn deals that much to it after its side's next turn to attack, then is gone."
+      },
+      "radiant": {
+        "en": "Armor 6.\nWhen this damages a Unit, that Unit also gains Burn equal to the damage dealt. Its Burn deals that much to it after its side's next turn to attack, then is gone."
       }
     }
   }

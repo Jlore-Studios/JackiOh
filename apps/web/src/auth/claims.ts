@@ -1,7 +1,20 @@
-// A token's claims, decoded without verifying them (the server alone verifies a token).
+// A token's claims, decoded without verifying them (the server alone verifies a token). An Amplify token is opaque
+// (R9324005), so its claims are what the sign-in said of the account, kept in the session and held here.
 // It imports nothing, so `net/readCache.ts` can read `sub` without an import cycle (`net/auth.ts` imports `net/api.ts`).
 
+/** What an Amplify sign-in said of its account: `email` null for a made-up address (R9324004), `username` a Roblox player's. */
+export type SessionAccount = { sub: string; email: string | null; username?: string };
+
+const held = new Map<string, Record<string, unknown>>();
+
+/** Makes `token`'s claims readable for this page. */
+export function holdAccount(token: string, { sub, email, username }: SessionAccount): void {
+  held.set(token, { sub, email, user_metadata: { preferred_username: username } });
+}
+
 export function claimsOf(token: string): Record<string, unknown> | null {
+  const account = held.get(token);
+  if (account !== undefined) return account;
   const parts = token.split(".");
   const payload = parts[1];
   if (payload === undefined || payload.length === 0) return null;

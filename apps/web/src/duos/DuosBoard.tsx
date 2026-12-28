@@ -519,11 +519,11 @@ export function DuosBoard({
     <div className="duos-rail">
       {chrome?.back}
       <p className="duos-round" data-testid={duosTestid.round} data-round={view.round}>
-        {view.round === 0 ? t("Mulligan") : t("Round {n}", { n: formatNumber(view.round) })}
-        {view.round === 0 || over ? null : <> · {ourTurn ? t("Your team's turn") : t("Enemy team's turn")}</>}
-        {" · "}
-        {t("You're {seat}", { seat: seatLabel(seat) })}
-        {replay && view.result !== null ? <> · {resultWords(view.result, view).heading}</> : null}
+        {/* R9586000: each part in an element of its own holding one string, so a translated page still updates. */}
+        <span>{view.round === 0 ? t("Mulligan") : t("Round {n}", { n: formatNumber(view.round) })}</span>
+        {view.round === 0 || over ? null : <span>{` · ${ourTurn ? t("Your team's turn") : t("Enemy team's turn")}`}</span>}
+        <span>{` · ${t("You're {seat}", { seat: seatLabel(seat) })}`}</span>
+        {replay && view.result !== null ? <span>{` · ${resultWords(view.result, view).heading}`}</span> : null}
       </p>
       <LifeStrip view={view} />
       <TeammateStrip view={view} link={chrome?.teammate ?? null} />

@@ -7,9 +7,10 @@
 //!
 //! `content` is the cards as data and the vocabulary of the shop rules, `rules` its one interpreter, `shop` the
 //! pool, the shop and what a seat does in it, `lobby` the phases, pairing, damage and places, `offers` heroes and
-//! augments, `fights` the bridge to `combat`, `view` what a seat sees and `bot` the bots. `combat` is one
-//! round's fight between two boards, played by the engine alone (`jackioh_engine::skirmish`). `saved` is what a host
-//! asks of a state it kept from another build, and `call` all of it as one call for a client that crosses by JSON.
+//! augments, `record` what a placed seat leaves its host to keep, `fights` the bridge to `combat`, `view` what a
+//! seat sees and `bot` the bots. `combat` is one round's fight between two boards, played by the engine alone
+//! (`jackioh_engine::skirmish`). `saved` is what a host asks of a state it kept from another build, and `call` all
+//! of it as one call for a client that crosses by JSON.
 
 pub mod bot;
 pub mod call;
@@ -18,6 +19,7 @@ pub mod content;
 mod fights;
 mod lobby;
 mod offers;
+pub mod record;
 mod rules;
 mod saved;
 mod shop;
@@ -38,11 +40,15 @@ mod lobby_tests;
 #[cfg(test)]
 mod plagiarized_tribeless_tests;
 #[cfg(test)]
+mod record_tests;
+#[cfg(test)]
 mod saved_tests;
 #[cfg(test)]
 mod shop_tests;
 #[cfg(test)]
 mod testing;
+#[cfg(test)]
+mod tribe_tests;
 #[cfg(test)]
 mod walk_tests;
 
@@ -60,6 +66,7 @@ pub use content::{
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
+pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
     BgCardView, BgConstants, BgFightView, BgFindView, BgFinish, BgFinishCard, BgOfferView, BgOwnView,
@@ -142,6 +149,22 @@ pub enum BgPhase {
 // What a host saves (`BgState` and all of it) reads a field another build did not write as its default, so a lobby
 // outlives a deploy. A type here whose every value means something has no default: a field it gains needs its own.
 
+/// R9253004: the Unit a Carnivorous Cube ate, as it remembers it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BgMeal {
+    /// Its entry's id.
+    pub id: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub radiant: bool,
+}
+
 /// A card anywhere in a lobby: in a shop, a find, a hand, on a board.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -209,6 +232,9 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgWorn>>", optional))]
     pub worn: Vec<BgWorn>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub eaten: Option<BgMeal>,
 }
 
 /// A card that joined a Unit for good: its stats and keywords are the Unit's own by now.
@@ -323,6 +349,30 @@ pub struct BgShopCounts {
     pub free_refreshes: i32,
     /// Its accepted actions.
     pub actions: i32,
+    /// Whether its own person did anything, a Ready too, with no bot in the seat (R9259002).
+    pub by_person: bool,
+}
+
+/// How often one card, hero or augment came up for a seat's person this game (R9259001).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BgSeen {
+    #[serde(skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub offers: i32,
+    /// Bought or picked, never by the clock.
+    #[serde(skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub picks: i32,
+    /// A tavern spell cast or a backrow card set at least once, wherever it came from.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub played: bool,
 }
 
 /// A seat's opponent: another seat, or with `ghost` a copy of that seat's warband, which takes no damage.
@@ -426,6 +476,8 @@ pub struct BgSeat {
     /// Letters collected (`BgEffect::Letter`).
     pub letters: String,
     pub counts: BgShopCounts,
+    /// Tavern spells cast from hand this game (R9253005).
+    pub spells_cast: i32,
     /// The last uid given to a card of its own, a count no other seat can read anything from.
     pub next_uid: u32,
     pub ready: bool,
@@ -440,6 +492,10 @@ pub struct BgSeat {
     pub fielded: Option<BgFielded>,
     /// Set as it goes out, or wins.
     pub place: Option<i32>,
+    /// The rounds whose shop its own person took an action in (R9259002).
+    pub rounds: i32,
+    /// What its own person was offered and took, no bot, by entry id (R9259001).
+    pub seen: BTreeMap<String, BgSeen>,
 }
 
 /// One of a round's pairs. With `ghost`, `b` is only copied: it plays, takes and scores nothing here.

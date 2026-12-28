@@ -260,9 +260,12 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      # Every commit, for the push's two ends and the shipped commits' subjects, but no old file contents:
+      # fetching those took the job's five minutes. git fetches the two copies of patches.json it reads.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          filter: blob:none
       - uses: ./.github/actions/harness
       - name: the shipped patches' issues and pull requests, titled with their versions
         working-directory: bot

@@ -137,7 +137,7 @@ func (w *cigateWorld) onRunner(id int, names ...string) {
 func TestCigate_TheGateFillsTheHostedRunnersToItsTarget(t *testing.T) {
 	assertEqual(t, []int{cigate.Runners, cigate.Target}, []int{60, 57})
 	assertEqual(t, dashboard.HostedRunners, cigate.Runners)
-	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{45, 17, 20, 2})
+	assertEqual(t, []int{cigate.FullJobs, cigate.QueueJobs, cigate.SuperJobs, cigate.DeployJobs}, []int{43, 17, 20, 2})
 	w := newCigateWorld(t)
 	w.running("ci.yml", "merge_group", 1, 2) // 17 each
 	w.running("deploy-staging.yml", "push", 4)
@@ -579,7 +579,7 @@ func TestCigate_ARunListedAsPendingThatWaitsHereStartsToo(t *testing.T) {
 	}
 	note := cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"11"})
-	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 45 job(s)); 1 wait for room", note)
+	assertIn(t, "started 1 of 2 waiting run(s) (run 11 on branch-11, 43 job(s)); 1 wait for room", note)
 	w.gh.Patch.PendingDeployments = nil
 	w.gh.Runs.Obj("5").Set("status", "completed")
 	cigate.Tick(w.ctx)
@@ -614,7 +614,7 @@ func TestCigate_ItApprovesOnlyItsOwnEnvironmentForTheGatedEvents(t *testing.T) {
 	w.waitingIn(7, "super.yml", "workflow_dispatch", 1)
 	w.waitingIn(8, "super.yml", "pull_request", 0)
 	assertIn(t, "started 3 of 5 waiting run(s) (super run 7 on branch-7, 20 job(s), super run 8 on branch-8, "+
-		"20 job(s), run 3 on branch-3, 45 job(s))",
+		"20 job(s), run 3 on branch-3, 43 job(s))",
 		cigate.Tick(w.ctx))
 	squishy := newCigateWorld(t)
 	squishy.ctx.Cfg.BotLogin = "squishy-squooby"
@@ -663,7 +663,7 @@ func TestCigate_EverySweepTicksTheGate(t *testing.T) {
 	w := newCigateWorld(t)
 	eventsUpdateState(w.ctx, "last_sweep", pyjson.New("since", clock.ISO(testsupport.Day.Add(-time.Hour))))
 	w.waiting(1, "pull_request", 0)
-	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 45 job(s))", sweep.Sweep(w.ctx))
+	assertIn(t, "runner gate: started 1 of 1 waiting run(s) (run 1 on branch-1, 43 job(s))", sweep.Sweep(w.ctx))
 	assertEqual(t, w.approved(), []string{"1"})
 }
 
@@ -690,7 +690,7 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	assertIn(t, "      jobs: ${{ steps.jobs.outputs.jobs }}\n", workflowsJob(t, text, "changes"))
 	for _, job := range []string{"rust-lint", "rust-test-build", "rust-test-build-engine-rules",
 		"rust-test-build-cards-ai", "rust-test-build-server", "rust-test-build-tools", "rust-build", "rust-scans", "rust-base-build", "wasm",
-		"db-suite", "db-deploy-deps"} {
+		"db-suite", "db-deploy-crates"} {
 		assertIn(t, "    needs: [changes, gate]\n", workflowsJob(t, text, job))
 	}
 	// `rust (test …)` starts on `!cancelled()`, whatever its build did (#6040), so it asks for the

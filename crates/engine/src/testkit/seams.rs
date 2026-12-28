@@ -7,7 +7,8 @@
 //! For the fuzz monitor: `record_target_draw` keeps random `target` picks made with no prompt open (R452,
 //! R1200), for I22; the run record, what pushed each event (a card's effect list or a game step, innermost
 //! winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000, R5500000), and
-//! each declaration's allowance, for I2 (R5646000), and each `cardPlayed`'s facts, for I32;
+//! each declaration's allowance, for I2 (R5646000), each Unit let attack again by name (R9689002), for
+//! I2 and I12, and each `cardPlayed`'s facts, for I32;
 //! `record_hook_run`, the attack hooks, `wouldDie` and `lethalHit` replacements and Tributes run, which no
 //! event marks, for I18 (R5453000). A record keeps anything only while the monitor's `before` has it open,
 //! so with no monitor (`cargo jackioh gate`, an AI search: `jackioh-tools` links the testkit) a call is one
@@ -411,6 +412,27 @@ impl AttackAllowance {
     }
 }
 
+/// R9689002, R9659000: a Unit an effect that names it (PB #26 War Drum's) let attack again at event `at`, which
+/// no event says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refresh {
+    pub instance_id: String,
+    pub at: usize,
+}
+
+impl Refresh {
+    pub fn new(instance_id: &str, at: usize) -> Refresh {
+        Refresh {
+            instance_id: instance_id.to_string(),
+            at,
+        }
+    }
+
+    fn offset(&self, by: usize) -> Refresh {
+        Refresh::new(&self.instance_id, self.at + by)
+    }
+}
+
 /// What a `cardPlayed` at event `at` does not say (I32, R5865401): whether it was a cast (R70), set as a
 /// Trap (R1040) and Radiant.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -431,7 +453,7 @@ impl PlayFacts {
 }
 
 /// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks,
-/// allowances and plays.
+/// allowances, refreshes and plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunStream {
     pub seed: String,
@@ -439,6 +461,7 @@ pub struct RunStream {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
+    pub refreshes: Vec<Refresh>,
     pub plays: Vec<PlayFacts>,
 }
 
@@ -450,6 +473,7 @@ impl RunStream {
             spans: Vec::new(),
             marks: Vec::new(),
             allowances: Vec::new(),
+            refreshes: Vec::new(),
             plays: Vec::new(),
         }
     }
@@ -535,12 +559,13 @@ impl RunStream {
     }
 }
 
-/// A step's spans, marks and allowances over the monitor's list.
+/// A step's spans, marks, allowances and refreshes over the monitor's list.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RunLog {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
+    pub refreshes: Vec<Refresh>,
     pub plays: Vec<PlayFacts>,
 }
 
@@ -609,6 +634,7 @@ struct OpenStream {
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
+    refreshes: Vec<Refresh>,
     plays: Vec<PlayFacts>,
     child: Option<Nested>,
 }
@@ -620,6 +646,7 @@ struct Nested {
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
+    refreshes: Vec<Refresh>,
     plays: Vec<PlayFacts>,
 }
 
@@ -653,6 +680,8 @@ impl RunRecord {
             log.marks.extend(stream.marks.iter().map(|mark| mark.offset(at)));
             log.allowances
                 .extend(stream.allowances.iter().map(|allowance| allowance.offset(at)));
+            log.refreshes
+                .extend(stream.refreshes.iter().map(|refresh| refresh.offset(at)));
             log.plays.extend(stream.plays.iter().map(|play| play.offset(at)));
             end = at;
         }
@@ -715,6 +744,7 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
             spans: Vec::new(),
             marks: Vec::new(),
             allowances: Vec::new(),
+            refreshes: Vec::new(),
             plays: Vec::new(),
             child: None,
         });
@@ -745,11 +775,13 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 spans: closed.spans,
                 marks: closed.marks,
                 allowances: closed.allowances,
+                refreshes: closed.refreshes,
                 plays: closed.plays,
             });
         } else if !closed.spans.is_empty()
             || !closed.marks.is_empty()
             || !closed.allowances.is_empty()
+            || !closed.refreshes.is_empty()
             || !closed.plays.is_empty()
         {
             record.streams.push(RunStream {
@@ -758,6 +790,7 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 spans: closed.spans,
                 marks: closed.marks,
                 allowances: closed.allowances,
+                refreshes: closed.refreshes,
                 plays: closed.plays,
             });
         }
@@ -776,6 +809,8 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
         open.marks.extend(child.marks.iter().map(|mark| mark.offset(at)));
         open.allowances
             .extend(child.allowances.iter().map(|allowance| allowance.offset(at)));
+        open.refreshes
+            .extend(child.refreshes.iter().map(|refresh| refresh.offset(at)));
         open.plays.extend(child.plays.iter().map(|play| play.offset(at)));
         if child.len > 0 {
             open.spans
@@ -791,6 +826,7 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
         open.spans.retain(|span| span.to <= events_at);
         open.marks.retain(|mark| mark.at < events_at);
         open.allowances.retain(|allowance| allowance.at < events_at);
+        open.refreshes.retain(|refresh| refresh.at < events_at);
         open.plays.retain(|play| play.at < events_at);
         open.child = None;
     });
@@ -914,6 +950,17 @@ pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
             .with_deft(crate::layers::unit_has(sink.state, declarer, KeywordKind::Deft))
             .with_frenzy(crate::layers::unit_has(sink.state, declarer, KeywordKind::Frenzy)),
         );
+    });
+}
+
+/// R9689002: `ctx`'s effect let `instance_id` attack again.
+pub fn record_refresh(ctx: &EffectContext<'_>, instance_id: &str) {
+    if !recording() {
+        return;
+    }
+    let at = ctx.sink.events.len();
+    with_stream(&ctx.sink, |open| {
+        open.refreshes.push(Refresh::new(instance_id, at))
     });
 }
 

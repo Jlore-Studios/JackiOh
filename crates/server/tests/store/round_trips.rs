@@ -20,7 +20,8 @@ use jackioh_server::db::pg;
 use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, QueueMode};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
 use jackioh_server::notifications::store::{NewNotification, NotificationKind};
-use jackioh_server::puzzles::rush::RushKind;
+use jackioh_server::puzzles::battles::{Battle, BattleKind, Rival};
+use jackioh_server::puzzles::rush::{RushKind, RushRun};
 use jackioh_server::puzzles::{PuzzleKind, PuzzleRow};
 use jackioh_shared::config::MS_PER_DAY;
 use serde_json::Value;
@@ -84,6 +85,8 @@ impl Proxy {
                     let Ok(server) = TcpStream::connect(&target).await else {
                         return;
                     };
+                    // The proxy writes a message in parts: with Nagle's delay each trip would cost 40 ms.
+                    let _ = (client.set_nodelay(true), server.set_nodelay(true));
                     let (mut client_read, mut client_write) = client.into_split();
                     let (mut server_read, mut server_write) = server.into_split();
                     let upstream = tokio::spawn(async move {
@@ -249,8 +252,10 @@ async fn pins_a_one_row_authenticated_read() {
 /// and the release ping. Before #6128, 9: the read began as the viewer and every statement in it reads as
 /// nobody, so the standings read sent the session statement again. R7862005: while the Bot API is live, one
 /// more, the tokens' standings select (`bot_people_standings`); with no token on the ladder, the read of
-/// their owners' usernames is skipped.
+/// their owners' usernames is skipped. R9581000: a read the server has kept costs the caller lookup alone.
 const LEADERBOARD_ROUND_TRIPS: usize = 8 + if BOT_API_LIVE { 1 } else { 0 };
+/// The caller lookup's alone.
+const KEPT_LEADERBOARD_ROUND_TRIPS: usize = 4;
 
 #[tokio::test]
 async fn pins_the_leaderboard_read() {
@@ -261,13 +266,18 @@ async fn pins_the_leaderboard_read() {
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
 
-    // The first request opens the connection and prepares the statements.
+    // The first request opens the connection and prepares the statements. It reads the other ladder, whose
+    // statements are the same, so the one measured below is not kept yet (R9581000).
     assert_eq!(get(&app, "/api/leaderboard", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
-    assert_eq!(get(&app, "/api/leaderboard", &token).await.0, 200);
+    assert_eq!(get(&app, "/api/leaderboard?ladder=random", &token).await.0, 200);
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, LEADERBOARD_ROUND_TRIPS);
+    let ready = proxy.ready();
+    assert_eq!(get(&app, "/api/leaderboard?ladder=random", &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, KEPT_LEADERBOARD_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
@@ -450,6 +460,128 @@ async fn pins_a_puzzle_rush_answer() {
     assert_eq!((second["strikes"].as_i64(), second["finishedAt"].clone()), (Some(2), Value::Null));
     assert!(second["puzzle"]["id"].is_string(), "the next puzzle: {second}");
     assert_eq!(proxy.ready() - ready, RUSH_ANSWER_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// The puzzles a stored battle lists: one more than the measured answer serves.
+const BATTLE_LIST: usize = 4;
+
+/// A friend battle of `players` that is on, each run holding the list's first puzzle, written straight to the
+/// store: a challenge waits out its countdown on the real clock. The battle's id and each player's run id.
+async fn running_battle(app: &jackioh_server::app::App, players: [&str; 2]) -> (String, [String; 2]) {
+    let mut listed = Vec::new();
+    for k in 0..BATTLE_LIST {
+        let id = format!("puzzle-{k:02}");
+        store_puzzle(app, &PuzzleRow::generated(solved_puzzle(&id, Tier::Easy), "test-seed", 1)).await;
+        listed.push(id);
+    }
+    let seed = uuid::Uuid::new_v4().to_string();
+    let starts_at = jackioh_server::app::now_ms() - 1;
+    let battle = Battle {
+        id: uuid::Uuid::new_v4().to_string(),
+        kind: BattleKind::Friend,
+        seed: seed.clone(),
+        puzzles: listed,
+        starts_at,
+        deadline: starts_at + MS_PER_DAY,
+        a: Some(players[0].to_string()),
+        b: Rival::Player(Some(players[1].to_string())),
+        settled_at: None,
+        winner: None,
+        a_move: None,
+        b_move: None,
+    };
+    let runs = players.map(|player| RushRun {
+        id: uuid::Uuid::new_v4().to_string(),
+        profile_id: player.to_string(),
+        rush: RushKind::Mixed,
+        battle: Some(battle.id.clone()),
+        seed: seed.clone(),
+        started_at: battle.starts_at,
+        deadline: battle.deadline,
+        puzzles: vec![battle.puzzles[0].clone()],
+        served_at: battle.starts_at,
+        score: 0,
+        strikes: 0,
+        last_solve_at: None,
+        finished_at: None,
+    });
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    tx.battles_insert(&battle).await.expect("the battle");
+    for run in &runs {
+        tx.rush_insert(run).await.expect("a run");
+    }
+    tx.commit().await.expect("commit");
+    (battle.id, runs.map(|run| run.id))
+}
+
+/// #9568: one score check of a running Rush battle: the caller lookup's 4, then `BEGIN` with the session
+/// statement, the battle, its runs, the two names, `COMMIT` and the release ping. 13 before, the names in a
+/// transaction of their own.
+const RUSH_BATTLE_READ_ROUND_TRIPS: usize = 10;
+
+#[tokio::test]
+async fn pins_a_rush_battle_score_check() {
+    let Some(url) = database_url() else { return };
+    let admin = puzzles_admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (me, token) = active_user(&admin, &app).await;
+    let (other, _) = active_user(&admin, &app).await;
+    let (_, outsider) = active_user(&admin, &app).await;
+    let (battle, _) = running_battle(&app, [&me, &other]).await;
+    let path = format!("/api/puzzles/battles/{battle}");
+
+    // The first requests open the connection and prepare the statements.
+    assert_eq!(get(&app, &path, &token).await.0, 200);
+    assert_eq!(get(&app, &path, &outsider).await.0, 404);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, &path, &token).await;
+    assert_eq!(status, 200, "{body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, RUSH_BATTLE_READ_ROUND_TRIPS);
+    assert_eq!(body["state"], "playing", "{body}");
+    assert!(body["you"]["name"].is_string() && body["opponent"]["name"].is_string(), "{body}");
+
+    // Someone not in it is refused one round trip short of that: no name is read for them.
+    let ready = proxy.ready();
+    assert_eq!(get(&app, &path, &outsider).await.0, 404);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, RUSH_BATTLE_READ_ROUND_TRIPS - 1);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9568: one battle answer: the caller, the run and its puzzle and the record as in `RUSH_ANSWER_ROUND_TRIPS`,
+/// and the next puzzle's one transaction. 28 before, the battle and the puzzle each in one of their own.
+const RUSH_BATTLE_ANSWER_ROUND_TRIPS: usize = 25;
+
+#[tokio::test]
+async fn pins_a_rush_battle_answer() {
+    let Some(url) = database_url() else { return };
+    let admin = puzzles_admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (me, token) = active_user(&admin, &app).await;
+    let (other, _) = active_user(&admin, &app).await;
+    let (_, [run, _]) = running_battle(&app, [&me, &other]).await;
+    let path = format!("/api/puzzles/rush/{run}/submit");
+
+    // Two strikes leave the run open; the first prepares the statements.
+    let (status, first) = post(&app, &path, &token, serde_json::json!({ "k": 0, "log": [] })).await;
+    assert_eq!(status, 200, "{first}");
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, second) = post(&app, &path, &token, serde_json::json!({ "k": 1, "log": [] })).await;
+    assert_eq!(status, 200, "{second}");
+    settle(&pool).await;
+    assert_eq!((second["strikes"].as_i64(), second["finishedAt"].clone()), (Some(2), Value::Null));
+    assert_eq!(second["puzzle"]["id"], "puzzle-02", "the list's third: {second}");
+    assert_eq!(proxy.ready() - ready, RUSH_BATTLE_ANSWER_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
@@ -1131,6 +1263,102 @@ async fn pins_a_pack_buy_whatever_its_count() {
         costs.push(proxy.ready() - ready);
     }
     assert_eq!(costs[2..], [PACK_BUY_ROUND_TRIPS; 3], "buys of 1, 2 and {PACKS_BUY_MAX} packs");
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9579: a ranked match's result, saved through `record_result`: the season, the two players' locks, the
+/// ladder's cut and its counts, both ratings and season rows, the result, both payouts and the match's end. 90
+/// before #9579, which read the whole ladder under one lock for the site; the counts are one of the two more.
+const RANKED_RESULT_ROUND_TRIPS: usize = 92;
+
+/// The placed rows a larger ladder has.
+const LARGER_LADDER_ROWS: usize = 40;
+
+#[tokio::test]
+async fn pins_a_ranked_result() {
+    use jackioh_engine::{GameOverReason, PlayerId, Winner};
+    use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+    use jackioh_server::api::ranked::{SeasonDeps, build_season_id, open_season};
+    use jackioh_server::api::results::record_result;
+    use jackioh_server::db::store::{MatchRow, MatchSeat};
+    use jackioh_server::ranked::ladder::fresh_rank;
+
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    open_season(&app).await.expect("the season opens");
+
+    let decks = super::real_decks();
+    // The first result prepares the statements. Each pair is new, so every payout is a first game's.
+    let mut costs = Vec::new();
+    for ladder_rows in [0, 0, LARGER_LADDER_ROWS] {
+        for _ in 0..ladder_rows {
+            let (profile_id, _) = active_user(&admin, &app).await;
+            let mut rank = fresh_rank(&build_season_id(&SeasonDeps::current()), &profile_id, 0);
+            rank.games = 10;
+            rank.ladder = Some(10);
+            let mut tx = app.db.begin(None).await.expect("a transaction");
+            tx.ranked_put_rank(&rank).await.expect("a season row");
+            tx.commit().await.expect("commit");
+        }
+        // Seated in id order, the order of their locks: each change of subject is a round trip.
+        let (one, _) = active_user(&admin, &app).await;
+        let (two, _) = active_user(&admin, &app).await;
+        let (one, two) = if one < two { (one, two) } else { (two, one) };
+        let now = jackioh_server::app::now_ms();
+        let row: MatchRow = serde_json::from_value(serde_json::json!({
+            "id": uuid::Uuid::new_v4().to_string(),
+            "seed": "seed-1",
+            "players": [one, two],
+            "decks": [decks.0, decks.1],
+            "catalogVersion": app.catalog.version,
+            "ranked": true,
+            "status": "live",
+            "createdAt": now,
+            "finishedAt": null,
+            "clocks": {
+                "turnDeadline": null,
+                "promptDeadline": null,
+                "graceDeadline": {"p1": null, "p2": null},
+                "ceilingAt": now,
+            },
+        }))
+        .expect("a match row");
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        tx.matches_create(&row).await.expect("a match");
+        for profile_id in [&one, &two] {
+            // No quest arrives, so none adds a write.
+            tx.economy_quests_set_next_due(profile_id, Some(now + MS_PER_DAY)).await.expect("no quest");
+        }
+        tx.commit().await.expect("commit");
+        let seat = |profile_id: &str, player: PlayerId| MatchSeat {
+            profile_id: profile_id.to_string(),
+            player,
+            deck: Vec::new(),
+            portrait: None,
+            deck_slots: None,
+        };
+        let input = RecordResultInput {
+            match_id: row.id.clone(),
+            seats: (seat(&one, PlayerId::P1), seat(&two, PlayerId::P2)),
+            outcome: TerminalOutcome { winner: Winner::P1, reason: GameOverReason::Concede },
+            turns: 7,
+            at: now,
+            last_boards: None,
+            final_hash: None,
+            conduct: Vec::new(),
+        };
+        settle(&pool).await;
+        let ready = proxy.ready();
+        let saved = record_result(&app, input).await.expect("the result saves");
+        settle(&pool).await;
+        assert!(saved.rating_after.0 > saved.rating_before.0, "premise: the result is rated");
+        costs.push(proxy.ready() - ready);
+    }
+    assert_eq!(costs[1..], [RANKED_RESULT_ROUND_TRIPS; 2], "an empty ladder and one of {LARGER_LADDER_ROWS}");
     pool.close().await;
     admin.close().await;
 }

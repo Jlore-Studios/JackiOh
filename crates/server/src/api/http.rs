@@ -8,7 +8,7 @@
 //! **404** `not_found` "method not allowed for this path".
 
 use std::collections::VecDeque;
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -21,8 +21,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::api::auth::ME_PATH;
+use crate::api::queue::PresenceHold;
 use crate::app::{App, Handler, Route};
-use crate::auth::AuthUser;
+use crate::auth::{AuthError, AuthUser};
 use crate::bot_api::{Via, bot_forbidden};
 use crate::config::{
     API_MAX_BODY_BYTES, API_REJECTION_ALERT_THRESHOLD, API_REJECTION_ALERT_WINDOW_MS,
@@ -361,14 +362,40 @@ pub fn error_response(error: &ApiError) -> Response {
 /// - `params`: the route path's `:name` segments.
 /// - `query`: the first value of each search parameter.
 /// - `body`: the parsed JSON body, `{}` for none; anything but an object is refused before a handler.
-/// - `address`: only ever seen hashed (§9.4, §9.8).
+/// - `address`: the client's, hashed (§9.4, §9.8).
+/// - `network`: the client's R190 network, for the sign-in provider alone (R1443).
 pub struct Req {
     pub caller: Option<Caller>,
     pub params: IndexMap<String, String>,
     pub query: IndexMap<String, String>,
     pub body: Value,
     pub address: String,
+    pub network: ClientNetwork,
     pub headers: HeaderMap,
+}
+
+/// R1443: the caller's R190 network as a bare IP, for the sign-in provider. Never printed.
+#[derive(Clone, Copy, Default)]
+pub struct ClientNetwork(Option<IpAddr>);
+
+impl ClientNetwork {
+    pub fn of(address: &str) -> ClientNetwork {
+        let network = rate_limit_address(address);
+        let bare = network
+            .strip_suffix(&format!("/{IPV6_RATE_LIMIT_PREFIX_BITS}"))
+            .unwrap_or(&network);
+        ClientNetwork(bare.parse().ok())
+    }
+
+    pub fn ip(self) -> Option<IpAddr> {
+        self.0
+    }
+}
+
+impl std::fmt::Debug for ClientNetwork {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(crate::env::REDACTED)
+    }
 }
 
 /// The signed-in caller of a `user` or `active` route, or a bot token's (`via`) of a `Bot` route.
@@ -882,13 +909,23 @@ fn parse_query(query: &str) -> Result<IndexMap<String, String>, ApiError> {
 /// one created lazily as `pending` (§9.4: the account exists the moment auth says so). SPEC §11
 /// R2478000: a user `known_profiles` knows whose budget is spent is refused with R192's 429 before the
 /// store is read (`path` names it in the log line); every profile resolved is remembered. #9580: for
-/// `GET /api/auth/me`'s `path` it also reads what that route answers with (`Caller::me`).
-pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Result<Caller, ApiError> {
+/// `GET /api/auth/me`'s `path` it also reads what that route answers with (`Caller::me`). R9574000: the
+/// caller comes with its hold on its queue ticket, opened before the store is read, for `run_route` to
+/// keep until the request is answered.
+pub async fn resolve_caller<'a>(
+    app: &'a App,
+    headers: &HeaderMap,
+    path: &str,
+) -> Result<(Caller, PresenceHold<'a>), ApiError> {
     let Some(token) = bearer_token(headers) else {
         return Err(ApiError::new(ApiErrorCode::Unauthorized, "sign in first"));
     };
     let user = match app.auth.verify(&token).await {
         Ok(user) => user,
+        // R9324000: a 401 would sign the player out.
+        Err(AuthError::Unavailable(message)) => {
+            return Err(ApiError::new(ApiErrorCode::Unavailable, message));
+        }
         Err(_) => return Err(ApiError::new(ApiErrorCode::Unauthorized, "sign in first")),
     };
 
@@ -896,6 +933,10 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
     if let Some((key, wait)) = spent_account(app, &user.user_id, now) {
         return Err(refuse_rate_limited(app, path, &key, now, wait));
     }
+
+    // R9574000: under the profile id, which is the user id until the store has answered otherwise.
+    let known = app.known_profiles.get(&user.user_id);
+    let hold = app.queue_presence.hold(known.as_deref().unwrap_or(&user.user_id));
 
     // The user id is the profile id (`pg::profiles_get_by_user_id`), so the lookup is stamped once.
     let mut tx = app.db.begin(Some(&user.user_id)).await?;
@@ -918,12 +959,13 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
     };
     tx.commit().await?;
     app.known_profiles.remember(&user.user_id, &profile.id);
-    Ok(Caller {
+    let caller = Caller {
         profile,
         user,
         via: Via::Person,
         me,
-    })
+    };
+    Ok((caller, hold))
 }
 
 /// SPEC §11 R4677000: the profile of an open route's signed-in caller, for a route whose answer depends
@@ -1189,6 +1231,20 @@ impl RateLimiter {
         true
     }
 
+    /// Takes back the hit `allow` counted for `key` at `at`, if the window still holds it (R1443).
+    pub fn give_back(&self, key: &str, at: i64) {
+        let mut state = lock(&self.state);
+        let Some(times) = state.hits.get_mut(key) else {
+            return;
+        };
+        if let Some(index) = times.iter().rposition(|hit| *hit == at) {
+            times.remove(index);
+        }
+        if times.is_empty() {
+            state.hits.swap_remove(key);
+        }
+    }
+
     /// R192: how long until this key has room again: 0 while it has room, else until the oldest
     /// counted hit leaves the window (`oldest_counted_hit + window_ms - now`).
     pub fn retry_after_ms(&self, key: &str, now: i64) -> i64 {
@@ -1383,13 +1439,14 @@ async fn run_route(
     trusted_proxy_hops: usize,
     path: &str,
 ) -> ApiResult {
-    // §9.4, §9.8: the client address is only ever seen hashed, read once as R190 says.
+    // §9.4, §9.8: the client address is kept hashed, read once as R190 says (R1443 sends its network).
     let hashes = crate::api::crypto::hashes_for_pepper(&app.env.code_pepper);
-    let address = hashes.ip(&rate_limit_address(&client_address(
+    let client = client_address(
         &parts.headers,
         context.peer_address.as_deref(),
         trusted_proxy_hops,
-    )));
+    );
+    let address = hashes.ip(&rate_limit_address(&client));
 
     // An address whose own budget is spent is refused BEFORE its token is resolved: resolving a bad
     // token can cost a round trip to the auth provider, and a flood of bad tokens fills this bucket.
@@ -1407,6 +1464,8 @@ async fn run_route(
     // refusal is held, not returned, so a flood of bad tokens is still counted, against its address.
     let mut caller: Option<Caller> = None;
     let mut auth_error: Option<ApiError> = None;
+    // R9574000: a person's request keeps their queue ticket until this function has their answer.
+    let mut hold: Option<PresenceHold> = None;
     // R8356004: a guest sends no `Authorization` at all; a bot token is refused below, any other is resolved.
     let guest = auth == AuthLevel::ActiveOrGuest && !parts.headers.contains_key("authorization");
     if auth != AuthLevel::None && !guest {
@@ -1416,7 +1475,12 @@ async fn run_route(
             _ if crate::bot_api::bot_token_of(&parts.headers).is_some() => Err(bot_forbidden(
                 "this route takes a person's session, not a bot token",
             )),
-            _ => resolve_caller(app, &parts.headers, path).await,
+            _ => resolve_caller(app, &parts.headers, path)
+                .await
+                .map(|(caller, held)| {
+                    hold = Some(held);
+                    caller
+                }),
         };
         match resolved {
             Ok(resolved) => caller = Some(resolved),
@@ -1449,6 +1513,7 @@ async fn run_route(
     if !app.limiter.allow(&key, now) {
         // R192: the refusal says how long until the oldest counted request leaves the window.
         let wait = app.limiter.retry_after_ms(&key, now);
+        end_unheard(hold);
         return Err(refuse_rate_limited(app, path, &key, now, wait));
     }
 
@@ -1459,8 +1524,10 @@ async fn run_route(
         auth,
         AuthLevel::Active | AuthLevel::ActiveOrGuest | AuthLevel::Bot(_)
     ) && let Some(resolved) = &caller
+        && let Err(refused) = assert_active(&resolved.profile)
     {
-        assert_active(&resolved.profile)?;
+        end_unheard(hold);
+        return Err(refused);
     }
     if let (
         AuthLevel::Bot(scope),
@@ -1494,11 +1561,19 @@ async fn run_route(
         query: parse_query(parts.uri.query().unwrap_or(""))?,
         body: read_body(&parts.method, &parts.headers, body).await?,
         address,
+        network: ClientNetwork::of(&client),
         headers: parts.headers.clone(),
     };
     match req.caller.as_ref().map(|caller| caller.via.clone()) {
         Some(Via::Bot { token_id, .. }) => crate::bot_api::acting_as(token_id, handler(app, req)).await,
         _ => handler(app, req).await,
+    }
+}
+
+/// R897000, R9574000: a refused request keeps no queue ticket, so its hold ends without a touch.
+fn end_unheard(hold: Option<PresenceHold>) {
+    if let Some(hold) = hold {
+        hold.end_unheard();
     }
 }
 
@@ -1615,6 +1690,7 @@ mod tests {
                 .collect(),
             body: json!({}),
             address: String::new(),
+            network: ClientNetwork::default(),
             headers: HeaderMap::new(),
         }
     }
@@ -1802,6 +1878,7 @@ mod tests {
             query: IndexMap::new(),
             body: json!({}),
             address: String::new(),
+            network: ClientNetwork::default(),
             headers: HeaderMap::new(),
         };
         let Err(refused) = caller_of(&req) else {

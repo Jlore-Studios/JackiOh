@@ -12,13 +12,14 @@ use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgEntry, BgFightView, BgPhase, BgState, BgStep, BgView, bg_bot_action, bg_bot_step,
-    bg_content_version, bg_step, bg_view,
+    BgAction, BgEntry, BgFightView, BgPhase, BgSeatRecord, BgState, BgStep, BgView, bg_bot_action,
+    bg_bot_step, bg_content_version, bg_record, bg_step, bg_view,
 };
 use jackioh_shared::host::battlegrounds::{
     BgClientMessage, BgErrorCode, BgFacts, BgHost, BgHostEvent, BgHostOutput, BgServerMessage,
 };
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
+use jackioh_shared::ranked::battlegrounds_stats::stats_patch;
 
 use crate::actor::clock::{Timer, after};
 use crate::actor::contracts::{SocketHandlers, one_tx};
@@ -29,6 +30,7 @@ use crate::actor::ws_server::{CLOSE_GOING_AWAY, Socket};
 use crate::api::crypto::system_ids;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::protocol::{encode, error_message, parse_message};
+use crate::battlegrounds::records::{RankedEnd, end_ranked};
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::battlegrounds::{content, lobby, release};
@@ -40,6 +42,7 @@ use crate::config::{
 pub(crate) struct BgActorInput {
     pub id: String,
     pub version: i64,
+    pub ranked: bool,
     pub seats: Vec<BgSeatRow>,
     pub state: BgState,
 }
@@ -110,6 +113,8 @@ struct Core {
 struct Shared {
     app: Arc<App>,
     id: String,
+    /// R9257001
+    ranked: bool,
     seats: Vec<BgSeatRow>,
     inbox: mpsc::UnboundedSender<Task>,
     core: Mutex<Core>,
@@ -142,7 +147,7 @@ fn stepped(state: &BgState, step: BgStep) -> Result<BgState, Refused> {
 }
 
 /// The phase's end, after what its bots had left to do, or every phase's to the end of the game.
-fn advanced(state: &BgState, to_the_end: bool) -> Result<BgState, String> {
+pub(super) fn advanced(state: &BgState, to_the_end: bool) -> Result<BgState, String> {
     let step = |state: &BgState, step: BgStep| {
         let entry = BgEntry {
             salt: system_ids.seed(),
@@ -186,6 +191,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     let BgActorInput {
         id,
         version,
+        ranked,
         seats,
         state,
     } = input;
@@ -205,6 +211,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
         shared: Arc::new(Shared {
             app,
             id,
+            ranked,
             seats,
             inbox,
             core: Mutex::new(core),
@@ -477,7 +484,7 @@ impl BgActor {
     /// Writes the lobby as it stands, and its end once it is over. False when the actor let go: another server
     /// has the game, or its end could not be written.
     async fn save(&self) -> bool {
-        let (save, placed) = {
+        let (save, placed, records) = {
             let core = self.lock();
             let over = core.state.phase == BgPhase::Over;
             let state = if over {
@@ -512,9 +519,12 @@ impl BgActor {
                 voided: false,
                 seats,
             };
-            (save, placed)
+            let records: Vec<BgSeatRecord> = (0..save.seats.len())
+                .filter_map(|seat| bg_record(&core.state, content(), seat).filter(|_| over))
+                .collect();
+            (save, placed, records)
         };
-        match self.write(&save).await {
+        match self.write(&save, &records).await {
             Some(true) => {
                 let mut core = self.lock();
                 core.placed = placed;
@@ -535,15 +545,30 @@ impl BgActor {
     }
 
     /// Whether `save` was written; none when the store failed. A game's end is tried again.
-    async fn write(&self, save: &BgSave) -> Option<bool> {
+    async fn write(&self, save: &BgSave, records: &[BgSeatRecord]) -> Option<bool> {
         let attempts = if save.state.is_none() {
             MATCH_RECORD_RESULT_ATTEMPTS
         } else {
             1
         };
+        let counts = self.shared.ranked && save.state.is_none() && !save.voided;
+        let app = &self.shared.app;
+        let end = RankedEnd {
+            patch: stats_patch(&app.catalog.version),
+            pays: app.economy_live,
+            seats: &self.shared.seats,
+            records,
+        };
         let mut wait_ms = MATCH_RECORD_RESULT_BACKOFF_MS;
         for attempt in 1..=attempts {
-            match one_tx!(self.shared.app.db, |t| t.battlegrounds_save(save).await?) {
+            let written = one_tx!(app.db, |t| {
+                if counts {
+                    end_ranked(&mut t, save, &end).await?
+                } else {
+                    t.battlegrounds_save(save).await?
+                }
+            });
+            match written {
                 Ok(true) => {
                     self.lock().version = save.held + 1;
                     release(&self.shared.app, &self.shared.id, &self.shared.seats, |seat| {
@@ -574,7 +599,7 @@ impl BgActor {
     async fn call_off(&self) {
         let held = self.lock().version;
         let save = voided(&self.shared.id, held, self.shared.seats.len(), now_ms());
-        if self.write(&save).await == Some(false) {
+        if self.write(&save, &[]).await == Some(false) {
             return;
         }
         registry(&self.shared.app).forget(&self.shared.id);

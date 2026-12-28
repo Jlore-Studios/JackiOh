@@ -1,12 +1,21 @@
 //! Battlegrounds (SPEC §18, `docs/battlegrounds.md`), as `duos/` serves a co-op match: `actor` plays one lobby,
-//! `registry` keeps the live ones, `store` their rows, `ws` and `protocol` the socket. R9249050: each handler
-//! starts with [`ensure_open`].
+//! `registry` keeps the live ones, `store` their rows, `ws` and `protocol` the socket. Ranked (§18.13) is `queue`,
+//! `ratings`, `careers` and `board`, over `ranked_store`'s tables; its statistics and pay (§18.14) are `records` and
+//! `stats`, over `stats_store`'s. R9249050: each handler starts with [`ensure_open`].
 
 pub mod actor;
+pub mod board;
+pub mod careers;
 pub mod lobby;
 pub mod lobby_store;
 pub mod protocol;
+pub mod queue;
+pub mod ranked_store;
+pub mod ratings;
+pub mod records;
 pub mod registry;
+pub mod stats;
+pub mod stats_store;
 pub mod store;
 pub mod ws;
 
@@ -77,12 +86,12 @@ pub async fn live_game_of(app: &App, profile_id: &str) -> Result<Option<String>,
         .await?)
 }
 
-/// R9256005: frees the people of the seats `over` names.
+/// R9256005, R9257000: frees the people and the ladder bots of the seats `over` names.
 fn release(app: &App, id: &str, seats: &[BgSeatRow], over: impl Fn(usize) -> bool) {
     let held = Seat::Battlegrounds(id.to_string());
     for (seat, row) in seats.iter().enumerate() {
-        if let Some(person) = row.profile_id.as_deref().filter(|_| over(seat)) {
-            app.seats.release(person, &held);
+        if let Some(owner) = row.owner().filter(|_| over(seat)) {
+            app.seats.release(owner, &held);
         }
     }
 }
@@ -96,16 +105,32 @@ pub enum Player {
     },
     /// Nothing a player is sent says it is one (BG1), a custom lobby's apart (R9258002).
     Bot {
+        /// The ladder bot it is, which holds a seat as a person does (R9257000); none for a bot of this game's own.
+        profile_id: Option<String>,
         name: String,
         strength: usize,
     },
 }
 
 /// A game to start.
+#[derive(Default)]
 struct Start {
     players: Vec<Player>,
     /// The custom lobby it is of, as read: its pace, and its bots say so.
     lobby: Option<BgLobby>,
+    /// R9257001: whether its end rates its seats.
+    ranked: bool,
+    /// R9257000: the queue's tickets it takes.
+    tickets: Vec<String>,
+}
+
+/// What came of a start. Only the first wrote anything.
+enum Started {
+    Game(String),
+    /// One of its tickets is no longer in the queue.
+    TicketGone,
+    /// R9258005.
+    ServerFull,
 }
 
 /// Starts a game and answers its id. It runs on its own task, so a request cut off midway leaves the game
@@ -115,8 +140,11 @@ pub async fn start_game(
     players: Vec<Player>,
     busy: impl FnOnce(Taken) -> ApiError + Send + 'static,
 ) -> Result<String, ApiError> {
-    let lobby = None;
-    spawn_run(app, Start { players, lobby }, busy).await
+    let start = Start {
+        players,
+        ..Start::default()
+    };
+    spawn_run(app, start, busy).await
 }
 
 /// R9258003: `start_game` of a custom lobby, which holds the game from the transaction that makes it: one changed
@@ -127,8 +155,12 @@ async fn start_lobby(
     lobby: BgLobby,
     busy: impl FnOnce(Taken) -> ApiError + Send + 'static,
 ) -> Result<String, ApiError> {
-    let lobby = Some(lobby);
-    spawn_run(app, Start { players, lobby }, busy).await
+    let start = Start {
+        players,
+        lobby: Some(lobby),
+        ..Start::default()
+    };
+    spawn_run(app, start, busy).await
 }
 
 async fn spawn_run(
@@ -137,22 +169,40 @@ async fn spawn_run(
     busy: impl FnOnce(Taken) -> ApiError + Send + 'static,
 ) -> Result<String, ApiError> {
     let task_app = Arc::clone(app);
-    crate::app::spawn_start(app, async move { run_start(&task_app, start, busy).await })
+    let started = crate::app::spawn_start(app, async move { run_start(&task_app, start, busy).await })
         .await
-        .map_err(|error| ApiError::internal(format!("the Battlegrounds start stopped: {error}")))?
+        .map_err(|error| ApiError::internal(format!("the Battlegrounds start stopped: {error}")))??;
+    match started {
+        Started::Game(id) => Ok(id),
+        Started::ServerFull => Err(conflict(
+            "server_full",
+            "Too many Battlegrounds games are running; try again in a few minutes.",
+        )),
+        Started::TicketGone => Err(ApiError::internal("a start without tickets lost one")),
+    }
 }
 
 async fn run_start(
     app: &Arc<App>,
-    Start { players, lobby }: Start,
+    start: Start,
     busy: impl FnOnce(Taken) -> ApiError,
-) -> Result<String, ApiError> {
+) -> Result<Started, ApiError> {
+    let Start {
+        players,
+        lobby,
+        ranked,
+        tickets,
+    } = start;
     let id = system_ids.uuid();
     let (mut setups, mut seats) = (Vec::new(), Vec::new());
     for player in players {
-        let (name, bot, profile_id) = match player {
-            Player::Person { profile_id, name } => (name, None, Some(profile_id)),
-            Player::Bot { name, strength } => (name, Some(strength), None),
+        let (name, bot, profile_id, bot_profile_id) = match player {
+            Player::Person { profile_id, name } => (name, None, Some(profile_id), None),
+            Player::Bot {
+                profile_id,
+                name,
+                strength,
+            } => (name, Some(strength), None, profile_id),
         };
         setups.push(BgSeatSetup {
             name,
@@ -162,16 +212,15 @@ async fn run_start(
         seats.push(BgSeatRow {
             profile_id,
             bot: bot.is_some(),
+            bot_profile_id,
             ..BgSeatRow::default()
         });
     }
-    let people: Vec<&str> = seats
-        .iter()
-        .filter_map(|seat| seat.profile_id.as_deref())
-        .collect();
+    let people: Vec<String> = seats.iter().filter_map(|seat| seat.profile_id.clone()).collect();
+    let owners: Vec<&str> = seats.iter().filter_map(BgSeatRow::owner).collect();
     let lease = app
         .seats
-        .reserve(&people, Seat::Battlegrounds(id.clone()))
+        .reserve(&owners, Seat::Battlegrounds(id.clone()))
         .map_err(busy)?;
     let setup = BgSetup {
         seed: system_ids.seed(),
@@ -190,21 +239,23 @@ async fn run_start(
         saved_at: now,
         ended_at: None,
         voided: false,
+        ranked,
         seats: seats.clone(),
     };
     let held = lobby.map(|lobby| BgLobby {
         game_id: Some(id.clone()),
         ..lobby.stamped(now)
     });
-    // Dropped on a refusal, it writes nothing.
+    // Dropped on a refusal, it writes nothing: the tickets it took are back in the queue.
     let mut tx = app.db.begin(None).await?;
     tx.seats_fence(app.seats.epoch()).await?;
     if tx.battlegrounds_live_count().await? >= BG_LIVE_GAMES_MAX {
         tracing::warn!(event = "battlegrounds.server_full", live = BG_LIVE_GAMES_MAX);
-        return Err(conflict(
-            "server_full",
-            "Too many Battlegrounds games are running; try again in a few minutes.",
-        ));
+        return Ok(Started::ServerFull);
+    }
+    let taken = tx.battlegrounds_tickets_take(&tickets).await?;
+    if usize::try_from(taken).ok() != Some(tickets.len()) {
+        return Ok(Started::TicketGone);
     }
     tx.battlegrounds_create(&row).await?;
     if let Some(held) = &held {
@@ -216,14 +267,15 @@ async fn run_start(
             forget_e2e_holds(&stale.id);
         }
     }
+    tx.battlegrounds_tickets_drop(&people).await?;
     tx.commit().await?;
     lease.commit();
-    tracing::info!(event = "battlegrounds.started", gameId = %id, people = people.len(), seats = seats.len());
+    tracing::info!(event = "battlegrounds.started", gameId = %id, ranked = ranked, people = people.len(), seats = seats.len());
     registry(app).start(app, &row, state).await;
     if let Some(held) = &held {
         lobby::tell_all(app, held);
     }
-    Ok(id)
+    Ok(Started::Game(id))
 }
 
 /// `count` names no two alike and none of `taken`, as the ladder's bots are named (R1454).
@@ -254,6 +306,7 @@ pub async fn post_dev_game(app: &Arc<App>, req: Req) -> ApiResult {
     let mut players: Vec<Player> = bot_names(BG_SEATS_MAX - 1, &[&name])
         .into_iter()
         .map(|name| Player::Bot {
+            profile_id: None,
             name,
             strength: BG_TAKEOVER_STRENGTH,
         })

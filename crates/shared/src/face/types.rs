@@ -5,8 +5,8 @@
 use indexmap::IndexMap;
 use jackioh_engine::catalog::Complexity;
 use jackioh_engine::wire::{
-    CardDef, CardElement, CardMark, CardType, Enchantment, HeroicView, Keyword, KeywordKind, PreviewValue,
-    PrintedRarity, QuestView, Rarity, SetName, Tag, Tuning,
+    AttacksView, CardDef, CardElement, CardMark, CardType, Enchantment, HeroicView, Keyword, KeywordKind,
+    PreviewValue, PrintedRarity, QuestView, Rarity, SetName, Tag, Tuning,
 };
 use serde::{Deserialize, Serialize};
 
@@ -373,6 +373,10 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub grants: Option<Vec<String>>,
+    /// R9659001: the attacks left, of a unit with more than one a turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attacks: Option<AttacksView>,
     /// R849000: why the viewer's own unit cannot attack now.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -730,6 +734,7 @@ pub enum StateBadgeKind {
     CastOnDiscard,
     DisenchantDiscount,
     Overload,
+    Bind,
     Animated,
     Berserk,
     Frozen,
@@ -754,6 +759,7 @@ pub enum BadgeIcon {
     Target,
     Cog,
     Sword,
+    Chains,
 }
 
 /// A per-card state a face draws beside its printed text (SPEC §10.8): a badge and an inspect line.
@@ -929,6 +935,9 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub english_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attacks: Option<AttacksView>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attack_reason: Option<String>,

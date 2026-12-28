@@ -7,6 +7,7 @@ use jackioh_engine::replay::fnv1a32_utf16;
 use super::bot::is_strength;
 use super::combat::Warband;
 use super::content::{BgContent, BgEffect, BgRule};
+use super::fights::bodies_of;
 use super::{BgCard, BgSeat, BgState};
 
 /// Names what `content` says, for a host to keep beside the state it saves.
@@ -78,6 +79,13 @@ fn knows_card(card: &BgCard, content: &BgContent) -> bool {
     if !card.worn.iter().all(|worn| content.units.contains_key(&worn.id)) {
         return false;
     }
+    if card
+        .eaten
+        .iter()
+        .any(|meal| !content.units.contains_key(&meal.id))
+    {
+        return false;
+    }
     if let Some(unit) = content.units.get(&card.id) {
         return counted(&card.counts, unit.rules_of(card.radiant));
     }
@@ -111,10 +119,7 @@ fn knows_effect(effect: &BgEffect, content: &BgContent) -> bool {
 
 /// A warband names catalog cards, each the body of an entry.
 fn knows_warband(warband: &Warband, content: &BgContent) -> bool {
-    warband
-        .units
-        .iter()
-        .all(|unit| content.unit_of_def(&unit.card).is_some())
+    bodies_of(warband).all(|card| content.unit_of_def(card).is_some())
         && warband
             .backrow
             .iter()

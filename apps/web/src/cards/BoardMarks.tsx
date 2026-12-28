@@ -1,10 +1,11 @@
 // R8394000: the Death and Durability icons, board-only marks apart from the keyword chips (no slot, no "+n").
 // R9491000: they are drawn apart from each other. Death is a large skull on the card's bottom edge (`DeathMark`, outside
 // the face's clipped box, on every layout); Durability stays the small mark on the face, or in a phone's field badges.
+// R9659001: beside it, the attacks left on a Unit with more than one a turn.
 
 import type { ReactElement } from "react";
 
-import type { Keyword } from "@jackioh/shared";
+import type { AttacksView, Keyword } from "@jackioh/shared";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
@@ -15,12 +16,13 @@ export function durabilityOf(keywords: readonly Keyword[]): { keyword: Keyword; 
   return null;
 }
 
-/** The Durability mark's props, from the face's keywords and their words. */
-export function boardMarksOf(keywords: readonly Keyword[], words: readonly string[]): BoardMarksProps {
+/** The marks' props, from the face's keywords and their words and, for a Unit, the view's `attacks`. */
+export function boardMarksOf(keywords: readonly Keyword[], words: readonly string[], attacks?: AttacksView | null): BoardMarksProps {
   const found = durabilityOf(keywords);
   return {
     durability: found === null ? null : found.left,
     durabilityWords: found === null ? undefined : words[keywords.indexOf(found.keyword)],
+    attacks: attacks ?? null,
   };
 }
 
@@ -29,19 +31,39 @@ export type BoardMarksProps = {
   durability: number | null;
   /** "Durability 2" in the face's words (R1301). */
   durabilityWords?: string;
+  /** R9659001: the attacks left, as the view sends them; null for a card that attacks once a turn or never. */
+  attacks: AttacksView | null;
 };
 
-export function BoardMarks({ durability, durabilityWords }: BoardMarksProps): ReactElement | null {
-  if (durability === null) return null;
-  const durabilityLabel = durabilityWords ?? `Durability ${formatNumber(durability)}`;
+/** Whether any mark is drawn. */
+export const hasBoardMarks = ({ durability, attacks }: BoardMarksProps): boolean => durability !== null || attacks !== null;
+
+/** R9659001: the count in words, the mark's own and the inspect sheet's. */
+export const attacksLeftWords = ({ left, of }: AttacksView): string => t("Attacks left: {left} of {of}", { left: formatNumber(left), of: formatNumber(of) });
+
+export function BoardMarks(props: BoardMarksProps): ReactElement | null {
+  if (!hasBoardMarks(props)) return null;
+  const { durability, durabilityWords, attacks } = props;
+  const durabilityLabel = durabilityWords ?? `Durability ${formatNumber(durability ?? 0)}`;
+  const attacksLabel = attacks === null ? "" : attacksLeftWords(attacks);
   return (
     <span className="board-marks">
-      <span className="board-mark" data-mark="durability" data-n={durability} role="img" aria-label={durabilityLabel} title={durabilityLabel}>
-        <Icon name="tools" />
-        <span aria-hidden="true" className="board-mark-n">
-          {formatNumber(durability)}
+      {durability === null ? null : (
+        <span className="board-mark" data-mark="durability" data-n={durability} role="img" aria-label={durabilityLabel} title={durabilityLabel}>
+          <Icon name="tools" />
+          <span aria-hidden="true" className="board-mark-n">
+            {formatNumber(durability)}
+          </span>
         </span>
-      </span>
+      )}
+      {attacks === null ? null : (
+        <span className="board-mark" data-mark="attacks" data-n={attacks.left} data-of={attacks.of} role="img" aria-label={attacksLabel} title={attacksLabel}>
+          <Icon name="swords" />
+          <span aria-hidden="true" className="board-mark-n">
+            {formatNumber(attacks.left)}
+          </span>
+        </span>
+      )}
     </span>
   );
 }

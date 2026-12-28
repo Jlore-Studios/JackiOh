@@ -10,6 +10,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
+| `BG_TOP_PLACES` | The places that count as a top one, in the top 4 rate: 4 | [[§18.13]], [[§18.14]] |
 | `BG_LANES` | Unit lanes, and backrow lanes behind them: 5 | [[§18.3]] |
 | `BG_HERO_SECONDS` | Seconds to pick a hero: 30 | [[§18.1]] |
 | `BG_SHOP_SECONDS` | Seconds of round 1's shop: 35 | [[§18.1]] |
@@ -67,6 +68,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_PAIR_WORTH` | The second copy of a Unit: 70 | [[§18.11]] |
 | `BG_BOT_KIN_WORTH` | Each Unit fielded that shares its tribe: 8 | [[§18.11]] |
 | `BG_BOT_WORDS_WORTH` | Words that act in a fight, by its tier: a Death, an aura: 12 | [[§18.11]] |
+| `BG_BOT_PIECE` | A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship: (60, 200) | [[§18.11]] |
 | `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
 | `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
 | `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
@@ -102,11 +104,12 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.3 Units, tribes and Radiant copies
 
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers, which hold however it comes to stand there ([[R9251000]]). A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
-- **Tribes**: Human, Felinor, Plagiarized, Fleet and Monster, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]]).
+- **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]).
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
 - **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]).
 - **A Unit summoned in the shop is Created**: it is no copy of the pool's, never fuses and sells for 0. A card added to the hand is an ordinary copy.
+- **A Unit another eats** leaves the board, and its copies go back to the pool; the eater remembers it ([[R9253004]]).
 - **A Dormant Unit** holds its lane and joins no combat until its rounds are over.
 - **Equip** ([[R9252000]]): a card with it is played onto an empty lane as a Unit, or onto a Unit of yours, which it joins for good. The Unit gains the card's stats, keywords and tribes, and the card's Cry happens to it.
 - **A number a card raises shop by shop** is handed to its script as the combat starts, and nothing the combat does to it comes back ([[R9252001]]).
@@ -120,7 +123,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 ### 18.5 Tavern spells
 
-A tavern spell is bought with its price and cast from the hand for nothing, in the shop. One that says "next combat" changes the warband that fights and nothing after it. None ever fuses. A **token** spell, such as Normal Grape, is given by a card that names it and by nothing else: no shop, find or random cast draws it ([[R9251005]]).
+A tavern spell is bought with its price and cast from the hand for nothing, in the shop. One that says "next combat" changes the warband that fights and nothing after it. None ever fuses. A **token** spell, such as Normal Grape, is given by a card that names it and by nothing else: no shop, find or random cast draws it ([[R9251005]]). A spell a player casts from hand counts as played this game ([[R9253005]]).
 
 ### 18.6 Heroes
 
@@ -139,9 +142,10 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Who attacks.** The side with more Units attacks first, the seed deciding between equals. The sides alternate. A side's Units attack in lane order and round again, one Unit a turn with all the attacks it has; a Unit that cannot attack is passed by, and a Frozen one thaws instead ([[R9249021]]).
 - **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. Heroes are not in the fight. A Unit that Flying or Evasive puts out of reach is attacked once nothing else is left ([[R9249022]]).
 - **Attacks are declared**, so Traps spring on them as they do in a game.
-- **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Burn, Toxic and Dormant never tick. A random Unit comes from the whole catalog, as in a game.
+- **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Toxic and Dormant never tick. Burn ticks once after its side's turn to attack ([[R9253001]]). A random Unit comes from the whole catalog, as in a game.
 - **Before the first attack** each side's start-of-turn text runs once, the first side's first.
-- **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
+- **A Starship waits off the board** ([[R9253000]]): each side's Starship Pieces that die are set aside, and fuse into one Starship that launches free once that side has no Unit left, or sooner if a card says so. One that is due launches before the next attack, a Windfury's second included. Once a combat for each side.
+- **A combat ends** when a side has no Unit left and no Starship waiting, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
@@ -163,17 +167,40 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - **What a bot is**: a policy over the actions a person has, by rules of thumb. It reads what [[§18.10]] shows its seat and nothing else, and draws its mistakes from that too ([[R9250000]]). It is never the card game's search AI (`crates/ai`), and never plays a fight out to see who wins.
 - **Strengths** ([[R9250001]]) are 1 to 5: one policy, on the same rules and the same view, that misjudges less (`BG_BOT_NOISE`) and sees more of what a card does (`BG_BOT_CARE`) as it rises. From `BG_BOT_ORDERS_FROM` a bot swaps augments and orders its lanes, and from `BG_BOT_FREEZES_FROM` it freezes a shop.
 - **A shop** takes a bot at most `BG_BOT_SHOP_BUDGET` actions, the last `BG_BOT_PICKS_KEPT` of them for finds and offers still open, and ends in Ready.
-- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name.
+- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name. A Starship Piece is worth its own stats and keywords in part again (`BG_BOT_PIECE`), since its Starship launches ([[R9253000]]).
 - A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so. The bot is of strength `BG_TAKEOVER_STRENGTH`, the middle one.
 
 ### 18.12 What is built
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
-- The Humans and Felinors (issue #9251), but for Starfleet Commander (issue #9253).
+- The Humans and Felinors (issue #9251).
 - The Plagiarized Units, the Units of no tribe, and Equip (issue #9252), but for Tatches the Totem, which counts as every tribe.
+- The Fleet and the Beasts, and the Starship in combat (issue #9253).
 - The bots of [[§18.11]] (issue #9250).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). A developer can start one with seven bots.
-- Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]). No screen opens one yet.
+- Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]).
+- Ranked, on the server ([[§18.13]], issue #9257).
+- Statistics and rewards, on the server ([[§18.14]], issue #9259). They have no screens yet.
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
+- The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
+- The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
+
+### 18.13 Ranked
+
+- **The queue** ([[R9257000]]): one, for people on their own. Eight whose ratings are near each other start at once, and how near widens as they wait, as the ladder's does. A ticket that has waited its fallback time starts with ladder bots in the seats left. Nothing says which seats are bots.
+- **The rating** ([[R9257001]]) is the mode's own, by Glicko-2: a game is a win over every seat placed below and a loss to every seat above. The number is shown. A voided game and an unranked one move none.
+- **The ladder bots** also play each other, off screen, so their ratings move with nobody online ([[R9257002]]).
+- **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row.
+- **Seasons** are the ladder's, with its soft reset, for bots too ([[R9257004]]).
+- It opens in production only with Terms that name it ([[R9257005]]).
+
+### 18.14 Statistics and rewards
+
+- **What counts** ([[R9259001]]): people's seats in ranked games, for each hero, Unit, backrow card, tavern spell, augment and tribe: the games it was in, their average place, top 4 rate and 1st rate, and how often it was offered and picked. No bot's seat and no custom lobby adds to them.
+- **When** ([[R9259000]]): in the transaction that ends the game, once, with its people's own history and pay.
+- **The public totals** ([[R9259003]]) are by patch, open to anyone and name nobody. They are shown as they were every `BG_STATS_PUBLISH_GAMES` ranked games, a row only once `BG_STATS_PUBLISH_SEATS` more seats are in it, so they never tell which seats of a game were people's. A row with fewer than `CARD_STATS_MIN_SAMPLE` games shows its count and no rate.
+- **Your own** ([[R9259004]]): every ranked game's place, hero, last warband, augments and rating change, with your average place, top 4 rate, 1st rate and best heroes.
+- **Rewards** ([[R9259002]]) are [[§14.8]]'s: a top 4 place pays a ladder win and any other a ladder loss, inside the same daily cap, and XP is by the rounds a person took an action in. No quest moves.
+- A finished game's own rows go `GAME_RECORD_RAW_RETENTION_DAYS` after its end ([[R9259005]]).

@@ -81,46 +81,44 @@ pub(crate) fn steered_action(state: &GameState, player: PlayerId, steer: &[Strin
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
-    use jackioh_engine::{Action, CreateGameArgs, begin_game, create_game, reduce};
-    use serde_json::Value;
+    use rayon::prelude::*;
 
     use super::*;
-    use crate::golden::record_seeds;
+    use crate::golden::{Start, forced_spec, play_game, resolve_force};
 
     const WALL: &str = "stinkyscapeplus-065";
     const SETTER: &str = "meditativeplus-021";
     const BUFFER: &str = "classicplus-071";
 
+    /// Seeds 1 to 40 with the three cards forced and steered: each game's plays of them, in order, with
+    /// whether the play embiggened.
     fn steered_plays() -> Vec<Vec<(String, bool)>> {
         jackioh_cards::register_all();
         let ids: Vec<String> = [WALL, SETTER, BUFFER].map(String::from).to_vec();
-        let out = std::env::temp_dir().join(format!("jackioh-steer-test-{}.jsonl", std::process::id()));
-        let seeds: Vec<u32> = (1..=40).collect();
-        record_seeds(&seeds, &ids, &ids, false, &out).expect("recorded");
-        let text = fs::read_to_string(&out).expect("the traces");
-        let _ = fs::remove_file(&out);
-        text.lines()
-            .map(|line| {
-                let game: Value = serde_json::from_str(line).expect("a game");
-                let args: CreateGameArgs = serde_json::from_value(game["args"].clone()).expect("its args");
-                let mut state = begin_game(&create_game(&args)).state;
+        let forced = resolve_force(&ids).expect("forced");
+        (1..=40_u32)
+            .into_par_iter()
+            .map(|seed| {
+                let spec = forced_spec(seed, &forced, false, Start::default(), None).expect("a spec");
                 let mut plays = Vec::new();
-                for step in game["steps"].as_array().expect("steps") {
-                    let action: Action = serde_json::from_value(step["a"].clone()).expect("an action");
-                    if let ActionBody::Play {
-                        instance_id,
-                        embiggen,
-                        ..
-                    } = &action.body
-                        && let Some(card) = find_instance(&state, instance_id)
-                        && ids.contains(&card.def_id)
-                    {
-                        plays.push((card.def_id.clone(), *embiggen == Some(true)));
-                    }
-                    state = reduce(&state, &action).state;
-                }
+                play_game(
+                    &spec,
+                    &ids,
+                    |_, _| (),
+                    |before, action, _, _| {
+                        if let ActionBody::Play {
+                            instance_id,
+                            embiggen,
+                            ..
+                        } = &action.body
+                            && let Some(card) = find_instance(before, instance_id)
+                            && ids.contains(&card.def_id)
+                        {
+                            plays.push((card.def_id.clone(), *embiggen == Some(true)));
+                        }
+                    },
+                )
+                .expect("played");
                 plays
             })
             .collect()

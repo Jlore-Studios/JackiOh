@@ -1,0 +1,5 @@
+{
+  "set": {
+    "traininggrounds-040": {"id":"traininggrounds-040","index":"40","name":"Goetzmann Game Design","set":"Training Grounds","type":"Spell","tags":["Quickdraw"],"rarity":"Mythic","token":false,"cost":0,"params":[{"key":"discount","base":1,"radiant":1,"better":"up","step":1,"min":1}],"loc":23,"base":{"keywords":[],"text":"Add a random card to your hand, past or present. It costs ({discount}) less."},"radiant":{"keywords":[],"text":"Add a random Radiant card to your hand, past or present. It costs ({discount}) less."}}
+  }
+}

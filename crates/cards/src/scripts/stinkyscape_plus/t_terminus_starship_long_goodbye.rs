@@ -1,6 +1,6 @@
 //! S+ Long Goodbye, a Terminus Starship (SPEC §8.12 row T-terminus-starship-long-goodbye;
 //! §6.1 Dormant, Starship; R3539001, R6216004, R3539000).
-//! One of the ten #6216 added, 7 mana of pieces: The Last Voyage and The Far Vagabond summon it holding
+//! One of the ten #6216 added, 7 mana of pieces: No Turning Back and The Far Vagabond summon it holding
 //! its loadout; its script is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;

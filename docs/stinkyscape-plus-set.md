@@ -65,7 +65,7 @@
 | Numbered cards | 166 | #1 to #160, where #74, #83, #92, #93, #102 and #140 are each used twice. The second card on each becomes #161 to #166 (SP5) |
 | Tokens on sub-numbers | 16 | #6.1, #6.2, #26.1, #27.1, #61.1, #69.1, #75.1, #76.1, #121.1, #133.1 to #133.5, #142.1, #142.2 |
 | `#Token` cards | 4 | Tears of the Kwzki Tree, Supernova, Alnilam (Supernova's), The Enigmata: Terminus tokens, unnumbered (SP5) |
-| Tokens named, not defined | 11 | the Warhero Token (a Resource, SP3 E5); the ten Terminus Starships of #80 The Last Voyage and #155 The Far Vagabond (SP6) |
+| Tokens named, not defined | 11 | the Warhero Token (a Resource, SP3 E5); the ten Terminus Starships of #80 No Turning Back and #155 The Far Vagabond (SP6) |
 | AI cards | 7 | T-AI-1 to T-AI-7: 2 Fruit, 2 Jlockeed, 2 CN, 1 KY (SP7) |
 | **Catalog entries** | **≈ 204** | Stinkyscape was ≈ 228, Meditative+ 30 |
 
@@ -386,9 +386,9 @@ ruling note.
 - **#75.1 J-lease Pack**: "Stinkyscape or Stinkyscape+ cards" draws from both sets' collectible cards.
 - **#79 A Glimpse into the Endless Sea**: the countdown is a player counter, ticking down at the start of
   its owner's turn. At 0 its owner wins. Bob's Plan (the AI's scripted plan) gets a line for it in S22.
-- **#80 The Last Voyage** and **#155 The Far Vagabond**: there are ten Terminus Starships, each with a name
+- **#80 No Turning Back** (The Last Voyage until #9652) and **#155 The Far Vagabond**: there are ten Terminus Starships, each with a name
   and art of its own. Each is a Dormant Starship already holding Starship Pieces worth 5 to 12 mana. They
-  can't be launched by hand; The Far Vagabond's can be, for (3) (Radiant (0)). The Last Voyage launches a
+  can't be launched by hand; The Far Vagabond's can be, for (3) (Radiant (0)). No Turning Back launches a
   random one now and another at the start of each of your turns.
 - **#82 Endless Expedition**: "lose 1 mana" lowers the max mana by 1 for the rest of the game.
 - **#93 KPIs** (#164): "a lower winrate than this" reads the card metrics' winrate of record (M12). A card

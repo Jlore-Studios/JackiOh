@@ -18,6 +18,76 @@
   white-space: nowrap;
 }
 
+/* R9625000: an upright phone's rows (below) are boxes of their own there alone. */
+.replay-buttons,
+.replay-readout-box,
+.replay-actions,
+.replay-transport--top {
+  display: contents;
+}
+
+/* R9625000: the scrubber in the board's own brass, at every layout. WebKit's and Firefox's parts stand in blocks of
+   their own: one selector a browser does not know voids a whole list. No touch pan starts on it, since a pan
+   fires `pointercancel`, which drops the scrub. */
+.replay-controls input[type="range"] {
+  --replay-thumb: 20px;
+  --replay-track: 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+}
+
+.replay-controls input[type="range"]::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: var(--replay-track);
+  border: 1px solid var(--pal-brass-800);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+
+.replay-controls input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--replay-thumb);
+  height: var(--replay-thumb);
+  /* Centered on the track's content box, which its 1px border leaves. */
+  margin-top: calc((var(--replay-track) - var(--space-1) - var(--replay-thumb)) / 2);
+  border: 2px solid var(--pal-brass-800);
+  border-radius: var(--radius-round);
+  background: var(--pal-gold-400);
+  box-shadow: var(--shadow-2);
+}
+
+.replay-controls input[type="range"]::-moz-range-track {
+  box-sizing: border-box;
+  height: var(--replay-track);
+  border: 1px solid var(--pal-brass-800);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+}
+
+.replay-controls input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--replay-thumb);
+  height: var(--replay-thumb);
+  border: 2px solid var(--pal-brass-800);
+  border-radius: var(--radius-round);
+  background: var(--pal-gold-400);
+  box-shadow: var(--shadow-2);
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  .replay-controls input[type="range"] {
+    --replay-thumb: 28px;
+    height: 44px;
+  }
+}
+
 /* Nothing on a replay's board is clickable, which is not a reason to dim it as a live board's idle cards are. */
 .game[data-replay="true"] .card[data-legal="false"] {
   opacity: 1;
@@ -38,5 +108,200 @@
 @media (pointer: coarse), (max-width: 600px) {
   .replay-gif-panel select {
     font-size: var(--type-lg);
+  }
+}
+
+/* ---- R9625000: a replay on an upright phone ----------------------------------------------------
+
+   The board's first row is Back, the title, the log, ⋯ and the gear (Board.tsx `transportBelow`, board.css); the
+   transport stands under the board, within a thumb's reach, as a video player's does. The co-op player's toolbar
+   stays above its board and wears the same rows (`.replay-transport--top`). */
+@media (max-width: 600px) {
+  /* Practice and an Assault fight wrap the player in a shell of their own, whose padding took the board's width and
+     pushed its foot off the locked page: the player pads itself. */
+  .app-shell.app-shell--wide:has(> .replay-player) {
+    gap: 0;
+    padding: 0;
+  }
+
+  /* The board's row and the transport's; the transport pads the bottom inset, so the board does not (board.css). */
+  .app-shell.app-shell--wide.replay-player[data-game-host] {
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: 100%;
+    margin: 0;
+    /* A 320x568 phone has no room to spare: the top and bottom keep a step, and a notch its own. */
+    padding-top: max(var(--space-1), env(safe-area-inset-top));
+    padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+  }
+
+  .app-shell.app-shell--wide.replay-player[data-game-host] > .game {
+    grid-row: 1;
+  }
+
+  .app-shell.app-shell--wide.replay-player[data-game-host] > .replay-transport {
+    grid-row: 2;
+    margin-bottom: 0;
+  }
+
+  /* Over the board, whose layers reach `--z-strip`, and under every scrim (`--z-modal`). */
+  .replay-transport,
+  .replay-transport--top {
+    position: relative;
+    z-index: var(--z-market);
+    display: block;
+    min-width: 0;
+    container: replay-transport / inline-size;
+  }
+
+  .replay-transport .replay-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "scrub readout"
+      "buttons buttons";
+    align-items: center;
+    gap: 0 var(--space-4);
+  }
+
+  /* The co-op player's Download JSON shares the readout's line. */
+  .replay-transport .replay-controls[data-actions] {
+    grid-template-areas:
+      "readout actions"
+      "scrub scrub"
+      "buttons buttons";
+  }
+
+  .replay-transport .replay-controls input[type="range"] {
+    grid-area: scrub;
+    width: 100%;
+  }
+
+  /* As wide as the longest it can read (`--widest`, unseen), so new digits leave the scrubber as it was. */
+  .replay-transport .replay-readout-box {
+    display: grid;
+    grid-area: readout;
+    justify-items: end;
+    font-size: var(--type-sm);
+  }
+
+  .replay-transport .replay-readout-box > * {
+    grid-area: 1 / 1;
+  }
+
+  .replay-transport .replay-readout--widest {
+    visibility: hidden;
+  }
+
+  .replay-transport .replay-actions {
+    display: block;
+    grid-area: actions;
+  }
+
+  .replay-transport .replay-actions > button {
+    min-height: 44px;
+  }
+
+  .replay-transport .replay-buttons {
+    display: flex;
+    grid-area: buttons;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+
+  .replay-transport .replay-buttons > button {
+    display: inline-grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-width: 44px;
+    max-width: 64px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .replay-transport .replay-buttons > .replay-play {
+    flex-grow: 1.6;
+    max-width: 92px;
+    border-color: var(--pal-gold-400);
+    background: color-mix(in srgb, var(--pal-gold-400) 24%, var(--bg-raised));
+    font-size: var(--type-2xl);
+  }
+
+  /* The read-only prompt (R2211000) starts below the board's top row: Back and ⋯. */
+  .game[data-transport-below="true"] .prompt-scrim[data-read-only] {
+    padding-top: calc(max(var(--space-3), env(safe-area-inset-top)) + var(--hit-min) + var(--space-5));
+  }
+
+  /* The panel over the board's foot, above the transport, which stays in reach (ShareGif.tsx). */
+  .replay-gif-panel.replay-gif-panel--sheet {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--space-3));
+    left: 0;
+    max-height: 55vh;
+    max-height: 55dvh;
+    padding: var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    border: 1px solid var(--line-bright);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-3);
+  }
+
+  .replay-gif-panel--sheet :is(button, select) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The panel's name and its Close, on a row of their own. */
+  .replay-gif-head {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  /* ⋯'s rows from the replay: each a full-width 44 px row, as Offer draw and Concede are. */
+  .replay-player .match-menu > button,
+  .replay-menu-extras button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .replay-menu-extras {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .replay-menu-extras:empty {
+    display: none;
+  }
+
+  .replay-menu-extras .modifier-list {
+    display: flex;
+  }
+
+  /* The chip's count alone says little in a list, so its name is written beside it. */
+  .replay-menu-extras .modifier-list__chip::after {
+    content: " " attr(title);
+  }
+
+  .replay-menu-extras .match-automated {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    margin: 0;
+  }
+}
+
+@container replay-transport (max-width: 343px) {
+  /* Seven 44 px buttons do not fit one row here: the scrubber reaches both ends. */
+  .replay-transport .replay-buttons > .replay-edge {
+    display: none;
   }
 }

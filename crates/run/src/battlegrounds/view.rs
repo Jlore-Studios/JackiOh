@@ -14,15 +14,16 @@ use super::shop::{
     tier_up_price,
 };
 use super::{
-    BgCard, BgDamageParts, BgFielded, BgFoe, BgPace, BgPair, BgPhase, BgResult, BgSeat, BgStanding, BgState,
-    BgTribe,
+    BgCard, BgDamageParts, BgFielded, BgFoe, BgMeal, BgPace, BgPair, BgPhase, BgResult, BgSeat, BgStanding,
+    BgState, BgTribe,
 };
 use crate::config::{
-    BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
-    BG_GOLD_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
-    BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE,
-    BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT,
-    BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
+    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE,
+    BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_GOLD_MAX,
+    BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES,
+    BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
+    BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP,
+    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -76,6 +77,10 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub completes: bool,
+    /// The Unit it ate and brings back (R9253004).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub eaten: Option<BgMeal>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -392,7 +397,7 @@ fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
 }
 
 /// `own`'s last warband and its augments. The board itself is empty by now: a seat gives its cards back as it is placed.
-fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
+pub(super) fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
     let BgFielded { warband, .. } = own.fielded.clone().unwrap_or_default();
     let unit = |unit: &WarbandUnit| {
         let entry = content.unit_of_def(&unit.card)?;
@@ -517,6 +522,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         worn: card.worn.iter().map(|worn| worn.id.clone()).collect(),
         grown: card.memory.clone(),
         completes: false,
+        eaten: card.eaten.clone(),
     }
 }
 
@@ -569,6 +575,12 @@ pub struct BgConstants {
     pub rounds_max: i32,
     /// How many strengths a bot may have, from 1.
     pub bot_strengths: usize,
+    pub gold_start: i32,
+    pub hero_options: usize,
+    pub fuse_copies: usize,
+    pub find_options: usize,
+    pub augment_options: usize,
+    pub damage_uncapped_alive: usize,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -593,5 +605,11 @@ pub fn bg_constants() -> BgConstants {
         augment_rounds: BG_AUGMENT_ROUNDS.to_vec(),
         rounds_max: BG_ROUNDS_MAX,
         bot_strengths: BG_BOT_NOISE.len(),
+        gold_start: BG_GOLD_START,
+        hero_options: BG_HERO_OPTIONS,
+        fuse_copies: BG_FUSE_COPIES,
+        find_options: BG_FIND_OPTIONS,
+        augment_options: BG_AUGMENT_OPTIONS,
+        damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
     }
 }

@@ -14,17 +14,22 @@ use jackioh_engine::{ActionBody, Phase};
 use jackioh_server::actor::engine::{self, Pinned};
 use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::actor::registry::stored_fold_args;
-use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
+use jackioh_server::actor::ws_server::{
+    MatchCredential, SocketLimits, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol, handle_match_socket,
+};
 use jackioh_server::app::App;
 use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
+use jackioh_server::bot_api::seat::bot_protocol;
 use jackioh_server::bot_api::store::BotConductRow;
 use jackioh_server::cli::timing_fit::fit_think_times;
 use jackioh_server::config::{
     BOT_MIN_ACTION_GAP_MS, DISCONNECT_GRACE_SECONDS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS,
+    WS_CLOSE_ADDRESS_FULL,
 };
 use jackioh_server::db::store::{Pilot, QueueMode};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
+use super::ws_server::{listen_held_to, open};
 use crate::support::common::{api_expect, bot_app, mint_bot};
 use crate::support::deps::TEST_CATALOG_VERSION;
 use crate::support::engine::{fake_deck, install_test_cards};
@@ -800,4 +805,20 @@ async fn r9413000_a_bot_that_never_returns_after_a_restart_abandoned_the_game() 
     let rows = owners_conduct(&t).await;
     assert_eq!(rows.len(), 1, "{rows:?}");
     assert_eq!((rows[0].seat, rows[0].ending), (P1, Some(GameEnding::Abandon)), "{rows:?}");
+}
+
+/// R9577000: a bot's socket signs in as a person's does: it is its account's, no longer a handshake of its
+/// address, so the bots a developer runs behind one address leave the next one its handshake.
+#[tokio::test]
+async fn r9577000_a_bots_socket_is_counted_as_its_accounts_once_its_token_passes() {
+    let t = token_match((true, false), true, PLAY).await;
+    let limits =
+        SocketLimits { handshakes_per_address: 1, connections_per_address: 1, ..SocketLimits::default() };
+    let listening = listen_held_to(&t.app, limits).await;
+    let query = format!("matchId={MATCH_ID}");
+    let mut bot = open(listening.port, &query, &[WS_SUBPROTOCOL, &bot_protocol(&t.owner_token)]).await.open();
+    assert_eq!(bot.first_view().await["viewer"], "p1");
+    // Not 429: the bot's handshake is over. Refused as the address's second connection: the bot is its first.
+    let person = open(listening.port, &query, &[WS_SUBPROTOCOL, &bearer_protocol(&t.rival.token)]).await;
+    assert_eq!(person.open().close_code().await, WS_CLOSE_ADDRESS_FULL);
 }

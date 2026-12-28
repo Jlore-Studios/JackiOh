@@ -556,11 +556,17 @@ export const GOOGLE_IDENTITY_SOURCE = "https://accounts.google.com/gsi/";
 
 const PLACEHOLDER = /%[A-Z][A-Z0-9_]*%/u;
 
-/** The CSP's `connect-src` for a build served from `origin`: 'self', where the server answers `/api/*`, Supabase's origin and Google Identity Services' (R2983000), which a build without `VITE_SUPABASE_URL` never signs in through, and `wss://` on the build's own host. */
-export function connectSources(origin: string, supabaseUrl: string | undefined): string {
+/**
+ * The CSP's `connect-src` for a build served from `origin`: 'self', where the server answers `/api/*`, the origin of
+ * the sign-in service the build uses (Amplify's when it names one, R9324005, else Supabase's) with Google Identity
+ * Services' (R2983000), which a build without a sign-in service never signs in through, and `wss://` on the build's
+ * own host.
+ */
+export function connectSources(origin: string, supabaseUrl: string | undefined, amplifyUrl?: string): string {
   const sources = ["'self'"];
-  if (supabaseUrl !== undefined && supabaseUrl.length > 0) {
-    sources.push(new URL(supabaseUrl).origin);
+  const signIn = amplifyUrl !== undefined && amplifyUrl.length > 0 ? amplifyUrl : supabaseUrl;
+  if (signIn !== undefined && signIn.length > 0) {
+    sources.push(new URL(signIn).origin);
     sources.push(GOOGLE_IDENTITY_SOURCE);
   }
   sources.push(`wss://${new URL(origin).host}`);
@@ -1039,6 +1045,8 @@ export type StaticPagesInput = {
   outDir: string;
   origin: string;
   supabaseUrl?: string | undefined;
+  /** The build's `VITE_AMPLIFY_BACKEND_URL` (R9324005). */
+  amplifyUrl?: string | undefined;
   /** R9232000: what the Chinese twins under `zh-cn/` are written from. */
   chinese: ChineseSource;
 };
@@ -1055,6 +1063,7 @@ export function writeStaticPages({
   outDir,
   origin,
   supabaseUrl,
+  amplifyUrl,
   chinese,
 }: StaticPagesInput): void {
   const extraOf = (page: PublicPage, tongue: Tongue): string => {
@@ -1102,7 +1111,7 @@ export function writeStaticPages({
   if (!headers.includes(CONNECT_SRC_PLACEHOLDER)) {
     throw new Error(`static-pages.ts: ${HEADERS_FILE} does not spell ${CONNECT_SRC_PLACEHOLDER}`);
   }
-  const filled = headers.replaceAll(CONNECT_SRC_PLACEHOLDER, connectSources(origin, supabaseUrl));
+  const filled = headers.replaceAll(CONNECT_SRC_PLACEHOLDER, connectSources(origin, supabaseUrl, amplifyUrl));
   const left = PLACEHOLDER.exec(filled)?.[0];
   if (left !== undefined) throw new Error(`static-pages.ts: ${HEADERS_FILE} still holds ${left}, which nothing fills`);
   writeFileSync(join(outDir, HEADERS_FILE), filled);
@@ -1113,6 +1122,7 @@ export function staticPages(): Plugin {
   let outDir = "";
   let origin = SITE_ORIGIN;
   let supabaseUrl: string | undefined;
+  let amplifyUrl: string | undefined;
   // Reading here avoids bundling the catalog into each config load.
   const data = (file: string): unknown =>
     JSON.parse(readFileSync(resolve(root, "../../crates/cards", file), "utf8"));
@@ -1132,6 +1142,8 @@ export function staticPages(): Plugin {
       origin = originOf(configured);
       const supabase: unknown = config.env.VITE_SUPABASE_URL;
       supabaseUrl = typeof supabase === "string" ? supabase : undefined;
+      const amplify: unknown = config.env.VITE_AMPLIFY_BACKEND_URL;
+      amplifyUrl = typeof amplify === "string" ? amplify : undefined;
     },
     // #2681: the dev server draws a patch's artwork when asked for it, as the build writes it, and
     // answers no other path: nothing is written into the source tree.
@@ -1164,6 +1176,7 @@ export function staticPages(): Plugin {
         outDir,
         origin,
         supabaseUrl,
+        amplifyUrl,
         chinese: readChinese(root),
       });
     },

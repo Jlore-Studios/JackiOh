@@ -34,6 +34,8 @@ export const practiceTestid = {
   newGame: "practice-new-game",
   /** #7620: Try again on the failure screen, which restarts the same game. */
   retry: "practice-retry",
+  /** R9589000: Reload on the failure screen. */
+  reload: "practice-reload",
   /** Mid-game it opens `leave` first. */
   menu: "practice-menu",
   leave: "practice-leave",

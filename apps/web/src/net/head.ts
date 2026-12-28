@@ -6,12 +6,15 @@ import { ASSAULT_OPEN } from "../assault/config.ts";
 import { t } from "../i18n/i18n.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { BOT_API_LIVE } from "../wire/serverConfig.ts";
+import { battlegroundsOpenNow } from "./battlegroundsOpen.ts";
 import {
   almanacCardIdOf,
+  battlegroundsLobbyCodeOf,
   chinesePathOf,
   dailyIdOf,
   duosIdOf,
   hasChineseTwin,
+  isBattlegroundsPath,
   lobbyCodeOf,
   matchIdOf,
   paths,
@@ -22,6 +25,16 @@ import {
 } from "./navigate.ts";
 
 export const SITE_NAME = "JackiOh";
+
+/** R9262000: a missing page's title while the mode is closed, the site's own until the server has said. */
+function battlegroundsName(path: string): string | null {
+  const open = battlegroundsOpenNow();
+  if (open !== true) return open === null ? "" : null;
+  if (path === paths.battlegroundsHowTo) return "How to play Battlegrounds";
+  if (path === paths.battlegroundsLeaderboard) return "Battlegrounds leaderboard";
+  if (path === paths.battlegroundsStats) return "Battlegrounds statistics";
+  return battlegroundsLobbyCodeOf(path) === null ? "Battlegrounds" : "Battlegrounds lobby";
+}
 
 /** The screen's name, for its tab title; null for a path the client serves nothing at. */
 export function screenNameFor(path: string): string | null {
@@ -110,6 +123,7 @@ export function screenNameFor(path: string): string | null {
   }
   // R9231000: the card's own title and a 404 for an unknown id are the route's, which has the catalog.
   if (almanacCardIdOf(path) !== null) return "Almanac";
+  if (isBattlegroundsPath(path)) return battlegroundsName(path);
   if (matchIdOf(path) !== null) return "Match";
   if (seriesIdOf(path) !== null) return "Conquest";
   if (watchIdOf(path) !== null) return "Watching";

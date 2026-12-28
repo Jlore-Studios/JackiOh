@@ -381,14 +381,18 @@ fn r4402000_a_cleave_splash_kill_frees_no_frenzy_swing() {
 }
 
 #[test]
-fn r4402000_frenzy_gives_a_windfury_unit_its_whole_exertion_back() {
+fn r9659000_r4402000_frenzy_gives_a_windfury_unit_one_swing_back() {
     let state = windfury_frenzy();
-    assert_eq!(face_threat(&state, HUMAN), 14);
+    assert_eq!(face_threat(&state, HUMAN), 7);
     assert_eq!(face_threat_with(&state, HUMAN, &OFF), 0);
     let wall = unit(&state, AI, WALL).id.clone();
-    let after = swings(&state, TMACK, &[Some(&wall), Some(&wall), None, None]);
+    let after = swings(&state, TMACK, &[Some(&wall), Some(&wall), None]);
     assert!(active_units_of(&after, AI).is_empty());
-    assert_eq!(dealt(&state, &after), 14);
+    assert!(
+        !may_attack(&after, TMACK),
+        "the kill gave one swing back, not two"
+    );
+    assert_eq!(dealt(&state, &after), 7);
     assert_eq!(dealt(&state, &after), face_threat(&state, HUMAN));
     gap_matches(&state, &after);
 }

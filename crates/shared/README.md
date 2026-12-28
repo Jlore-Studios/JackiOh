@@ -87,7 +87,8 @@ and `STAKE_DOUBLE` (R672); and the ranked ladder's (#3105): the hidden
 rating's (`RATING_START`, `RATING_DEVIATION_START`, `RATING_VOLATILITY_START`, `GLICKO_TAU`, `GLICKO_SCALE`,
 `GLICKO_CONVERGENCE`, `GLICKO_MAX_ITERATIONS`; R603), the visible ladder's (`RANK_TIER_PERCENTS` and the
 `RANK_*` pips, divisions and placements, `JLORIOUS_SIZE`; R605 to R608), the seasons' (`SEASON_RESET_STRENGTH`,
-`SEASON_RESET_DEVIATION_BOOST`; R609), `BOT_PROMOTION_DEVIATION_BOOST` (R1560000) and the leaderboard key's
+`SEASON_RESET_DEVIATION_BOOST`; R609), `BOT_PROMOTION_DEVIATION_BOOST` (R1560000), ranked Battlegrounds' (`BG_RATING_VOLATILITY_MAX`, `BG_BOT_DRAW_FACTOR`,
+`BG_BOT_REST_SECONDS`, `BG_BEST_HERO_MIN_GAMES`; R9257000 to R9257002, R9259004) and the leaderboard key's
 (`SORT_KEY_GRAPE_BASE`, `SORT_KEY_JLORIOUS_BASE`, `SORT_KEY_RATING_BITS`; `RANK_STREAK_FLAME_LENGTH` is only the
 client's and stays in the server), and the ladder bots': their strengths and seed
 ratings (`BOT_STRENGTHS`, `SKILL_ELO_TABLE`, R747000, R748000), think times and habits (`THINK_TIME_FITS`,
@@ -322,7 +323,8 @@ What the machine decides:
   change in who owes an answer sends (§10.6, R266), a Glitch's swap and the grace that moves with it
   (R677), the end of the game (R679, R1253000) and what a ranked game with a bot does after it (R639000).
 - **Who is here** (R744, R147, R1452): a bot's seat is never away; an account that has never attached is
-  away from the first attach; a stored grace is kept, never extended.
+  away from the first attach; a rebuilt host reads no stored grace deadline back, so each gets a fresh window
+  (R9584000).
 - **The relays** (`relay.rs`): an aim reaches the opponent at most once per `AIM_RELAY_INTERVAL_MS`,
   coalesced, and only when every end of it is something the receiver may see (R738, R97, R177); a choice
   hover the same (R2739001).
@@ -590,8 +592,10 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
 | `glicko2` | the hidden rating: `glicko2_period`, `rate_game_scored`, `widen_for_promotions`, Glickman's steps in his order | R603, R1843004, R1560000 |
 | `ladder` | the visible ladder: `place_of`, `percentile_of`, `target_ladder`, `pip_delta`, `apply_ranked_game`, `jlorious_order`, `visible_rank`, `peak_badge` and the shapes `SeasonRank`, `Standing`, `VisibleRank`, `PeakBadge`, `Ladder` | R605 to R608, R2778000 |
 | `season` | `season_id_of`, `plan_season` (which season a build plays in, from the seasons that exist and the time), `soft_reset` | R609 |
-| `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
+| `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data; `rated_sides` and `decide_among`, for a ladder read in part | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
 | `board` | `SeasonStanding`, `RatingRecord`, `sort_key`: the leaderboard's integer | R608, R612, R1436, R3074001 |
+| `battlegrounds` | ranked Battlegrounds, on ratings of its own: `rate_lobby` (what each place does), `form_lobby` and `company` (who starts together), `choose_bots` (who fills the seats left), `choose_career` (which bots play a game of their own) | R9257000 to R9257002 |
+| `battlegrounds_stats` | what its games add up to: `stats_patch` (which patch one counts in), `BgTally` and its rates, what of them is public and when (`publish`, `publish_due`), `best_heroes`, and the two answers a client reads, `BgStatsView` and `BgMyStatsView` | R9259003, R9259004 |
 
 - **`decide`** takes `ratings, result, season, now_ms` as one `RateGameInput`: the ladder's standings (every
   season row with its rating), the two sides (their rating going in, a bot's last-rated AI generation), the winner and the
@@ -600,6 +604,9 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
   bystanders' Jlorious peaks, the people who may be owed the Jlorious card back, and the rating records. It reads no
   store, clock or environment, and its floating point is the server's own to the bit (same functions, same order of
   operations): ratings are stored.
+- **`decide_among`** is `decide` for a host that does not read the whole ladder (#9579): `standings` holds both sides'
+  rows and every row from `jlorious_floor()` up, and a `PlacedCounts` per side says how that side's new rating
+  (`rated_sides`) compares to the placed rows left out. It answers as `decide` does over the whole ladder.
 - **The season's dates come in.** `plan_season(seasons, patch_version, now_ms)` names the season and when it starts;
   the first season of all resets nothing, every later one soft-resets each ladder's rated players (`soft_reset`) in
   the transaction that creates it. Seasons are the only thing that ages a rating: there is no separate decay, only
@@ -929,7 +936,8 @@ jackioh-shared --features jackioh-engine/testkit --test shared host_soak::repro`
 modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/scans/tests/acceptance.rs`
 checks (#4610). The practice session's, `tests/practice.rs` (played on the real catalog with a `Session`
 standing in for a host). The ranked ladder's: `tests/glicko2.rs`, `tests/ladder.rs` and `tests/season.rs` (moved from the server's API tests
-with the maths), `tests/board.rs` (the sort key) and `tests/ranked_game.rs` (`decide` and its JSON calls). The `ts` feature writes the types that cross to
+with the maths), `tests/board.rs` (the sort key), `tests/ranked_game.rs` (`decide` and its JSON calls) and `tests/battlegrounds_ranked.rs`
+(the lobbies, and whether ratings come out in order of strength over simulated seasons). The `ts` feature writes the types that cross to
 `apps/web/src/wire/generated/`; commit any diff. `cargo test --workspace` writes them too (`jackioh-wasm-core`'s
 dev-dependencies turn the feature on, #4426), so `ci.yml`'s V20 step fails a pull request that leaves one stale.
 

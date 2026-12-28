@@ -125,7 +125,7 @@ esac
 		"FAKE_DIR="+dir, "FAKE_OPEN="+open, "FAKE_LOG="+log,
 		"ASSIGNEES="+assignees, "REPO=o/r", "SERVER=https://github.com",
 		"GITHUB_RUN_ID=2", "GITHUB_RUN_NUMBER=7", "GITHUB_STEP_SUMMARY="+filepath.Join(dir, "summary"),
-		"DB_SET=true", "OPEN_URL=",
+		"OPEN_URL=",
 		"WINRATES_STALLED_TITLE="+sitebuildSetting(t, "WINRATES_STALLED_TITLE"),
 		"WINRATES_STALLED_DAYS="+sitebuildSetting(t, "WINRATES_STALLED_DAYS"),
 		"WINRATES_REFRESH_STEP="+refreshStep)
@@ -148,7 +148,6 @@ func TestWorkflows_TwoScheduledDaysWithoutARefreshOpenOneAssignedIssue(t *testin
 	step := workflowsStep(t, job, "name: "+sitebuildStalled)
 	assertIn(t, "if: ${{ !cancelled() && github.event_name == 'schedule' && steps.refresh.outcome != 'success' && steps.token.outputs.refused != 'true' }}", step)
 	assertIn(t, "ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}", step)
-	assertIn(t, "DB_SET: ${{ steps.db.outputs.set }}", step)
 	assertIn(t, "OPEN_URL: ${{ steps.open.outputs.url }}", step)
 	// The step whose passing is a day's refresh is the one that runs the refresh.
 	refresh := workflowsStep(t, job, "name: "+sitebuildSetting(t, "WINRATES_REFRESH_STEP"))
@@ -158,7 +157,7 @@ func TestWorkflows_TwoScheduledDaysWithoutARefreshOpenOneAssignedIssue(t *testin
 
 	refreshed := sitebuildDay{refresh: "success"}
 	failed := sitebuildDay{refresh: "skipped", failed: "the windowed card figures"}
-	// A run that ended green without reaching the refresh: no secret, or a refresh still open.
+	// A run that ended green without reaching the refresh: one still open.
 	stopped := sitebuildDay{refresh: "skipped"}
 
 	// One day without a refresh, after a day with one, or with no day before it: nothing yet.
@@ -177,12 +176,10 @@ func TestWorkflows_TwoScheduledDaysWithoutARefreshOpenOneAssignedIssue(t *testin
 	assertNotIn(t, "runs/11", created)
 
 	// Two days that stopped early, each run green: counted all the same.
-	created, _ = sitebuildRunStall(t, []sitebuildDay{stopped}, "", "someone", "DB_SET=false")
+	created, _ = sitebuildRunStall(t, []sitebuildDay{stopped}, "", "someone", "OPEN_URL=https://example.invalid/pull/5")
 	assertEqual(t, strings.Count(created, "issue create"), 1, created)
-	assertIn(t, "- [run 7](https://github.com/o/r/actions/runs/2): it stopped early: STATS_DATABASE_URL is not set", created)
+	assertIn(t, "- [run 7](https://github.com/o/r/actions/runs/2): it stopped early: a refresh was still open, https://example.invalid/pull/5", created)
 	assertIn(t, "- [run 6](https://example.invalid/runs/10): it stopped before the refresh", created)
-	created, _ = sitebuildRunStall(t, []sitebuildDay{{}}, "", "someone", "OPEN_URL=https://example.invalid/pull/5")
-	assertIn(t, "it stopped early: a refresh was still open, https://example.invalid/pull/5", created)
 
 	// Once: a third day adds nothing while the issue is open.
 	created, summary = sitebuildRunStall(t, []sitebuildDay{failed, failed}, "12", "someone")

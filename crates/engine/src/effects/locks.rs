@@ -152,6 +152,11 @@ fn zones_played_into(ctx: &EffectContext<'_>, event: &GameEvent) -> Vec<ZoneSlot
     }
 }
 
+/// A trigger's `when`: whether [`lock_played_zone`] finds a zone to Lock for `event`.
+pub fn fills_a_zone(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
+    !zones_played_into(ctx, event).is_empty()
+}
+
 /// `lockPlayedZone`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

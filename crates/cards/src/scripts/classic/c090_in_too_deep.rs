@@ -1828,21 +1828,24 @@ mod tests {
 
             #[test]
             fn r78_a_tribute_ends_aura_m_fused_with_a_lockdown_its_activate_tributes_the_card_and_your_units_lose_indestructible() {
-                let mut s = scenario(json!({
-                    "active": "p2",
-                    "p1": spare(json!({ "backrow": [ITD, { "def": EXPERIMENT, "faceUp": false }], "field": [MENACE] })),
-                    "p2": { "hand": [LOCKDOWN, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
-                }));
-                set_line(&mut s, json!({ "active": [], "done": ["10"], "auras": ["M"] }));
-                let itd = s.card(ITD).clone();
-                let menace = must(s.unit(P1, 1), "Menace");
-                s.play(LOCKDOWN, json!({}));
-                assert_ne!(s.card(&itd.id).def_id, ITD);
-                assert!(has_keyword(&s.stats(&menace).keywords, KeywordKind::Indestructible));
-                s.end_turn();
-                s.activate(&itd.id, json!({ "ability": "tribute" }));
-                s.expect_in_zone(&itd.id, "graveyard");
-                assert!(!has_keyword(&s.stats(&menace).keywords, KeywordKind::Indestructible));
+                let older = crate::scripts::classic::c084_lockdown::script_before_9686();
+                crate::under_kept(LOCKDOWN, older, || {
+                    let mut s = scenario(json!({
+                        "active": "p2",
+                        "p1": spare(json!({ "backrow": [ITD, { "def": EXPERIMENT, "faceUp": false }], "field": [MENACE] })),
+                        "p2": { "hand": [LOCKDOWN, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
+                    }));
+                    set_line(&mut s, json!({ "active": [], "done": ["10"], "auras": ["M"] }));
+                    let itd = s.card(ITD).clone();
+                    let menace = must(s.unit(P1, 1), "Menace");
+                    s.play(LOCKDOWN, json!({}));
+                    assert_ne!(s.card(&itd.id).def_id, ITD);
+                    assert!(has_keyword(&s.stats(&menace).keywords, KeywordKind::Indestructible));
+                    s.end_turn();
+                    s.activate(&itd.id, json!({ "ability": "tribute" }));
+                    s.expect_in_zone(&itd.id, "graveyard");
+                    assert!(!has_keyword(&s.stats(&menace).keywords, KeywordKind::Indestructible));
+                });
             }
 
             #[test]

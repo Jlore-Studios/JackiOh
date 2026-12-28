@@ -1,6 +1,6 @@
 //! SPEC §8.16 VG #172 Crystal Miner (R5865100, R5865208, R1840002, R7769004).
 //! Cry: `add_market_set` of Vainglorious for both players, for good (R7769004).
-//! Activate Attack (A9, R5865208), in place of an attack: three `gain_resources` rolls (R1840002), a full hand
+//! Alt-Attack (A9, R5865208), in place of an attack: three `gain_resources` rolls (R1840002), a full hand
 //! burning the rest (R4); the Radiant face's are Radiant.
 
 use jackioh_engine::effects::{AddMarketSetArgs, GainResourcesArgs, add_market_set, gain_resources};
@@ -13,9 +13,9 @@ const RESOURCES: i32 = 3;
 
 fn miner(radiant: bool) -> Script {
     let label = if radiant {
-        "Activate Attack: Add {resources|random Radiant Resource|random Radiant Resources} to your hand"
+        "Alt-Attack: Add {resources|random Radiant Resource|random Radiant Resources} to your hand"
     } else {
-        "Activate Attack: Add {resources|random Resource|random Resources} to your hand"
+        "Alt-Attack: Add {resources|random Resource|random Resources} to your hand"
     };
     Script {
         activations: vec![ActivationDecl {
@@ -78,12 +78,12 @@ mod tests {
     }
 
     #[test]
-    fn base_activate_attack_adds_3_random_resources() {
+    fn base_alt_attack_adds_3_random_resources() {
         adds_three_resources(false);
     }
 
     #[test]
-    fn radiant_activate_attack_adds_3_random_radiant_resources() {
+    fn radiant_alt_attack_adds_3_random_radiant_resources() {
         adds_three_resources(true);
     }
 

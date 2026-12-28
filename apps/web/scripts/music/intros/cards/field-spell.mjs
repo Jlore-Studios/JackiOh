@@ -245,7 +245,7 @@ export const CARDS = [
   },
   // #8015
   {
-    card: "vainglorious-097-2", family: "racket", name: "build-a-companion", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary",
+    card: "vainglorious-097-2", family: "racket", name: "Mimicked Deathstalker", set: "Vainglorious", type: "Field Spell", tags: ["Token", "Other-Origins"], rarity: "Mythic",
     // Token names no family: racket, two Humans fused into one card.
     tune: { tonic: "C", mode: "major", bpm: 132, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [0, 2]] },
   },

@@ -7,7 +7,8 @@
 //! and marks the Crystal owing it (`SACRIFICE`), and its Death loses that share of its hero's Health as it
 //! stands then, All its controller's game; a Crystal summoned at a level owes nothing.
 //! `script_before_balance_vg_i` keeps the Cry's loss for replays (R767000). Since #9131 the levels are None, 50%
-//! and All (R9131011); `script_before_9131` keeps the 40% and 80% and the Armor of then.
+//! and All (R9131011); `script_before_9131` keeps the 40% and 80% and the Armor of then. Since
+//! #9686 no level gives Armor (R9686007); `script_before_9686` keeps it.
 
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
@@ -38,6 +39,39 @@ struct Infusion {
 type Infusions = &'static [Infusion];
 
 const INFUSIONS: Infusions = &[
+    Infusion {
+        mode: "None",
+        percent: 0,
+        attack: 4,
+        health: 8,
+        armor: 0,
+        immune_to_spells: false,
+        both: false,
+        uses: 1,
+    },
+    Infusion {
+        mode: "50%",
+        percent: 50,
+        attack: 6,
+        health: 14,
+        armor: 0,
+        immune_to_spells: true,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "All",
+        percent: 100,
+        attack: 8,
+        health: 20,
+        armor: 0,
+        immune_to_spells: true,
+        both: true,
+        uses: 2,
+    },
+];
+
+const INFUSIONS_BEFORE_9686: Infusions = &[
     Infusion {
         mode: "None",
         percent: 0,
@@ -251,9 +285,12 @@ fn face(radiant: bool, infusions: Infusions, on_death: bool) -> Script {
         })),
         conditional_keywords: Some(read_hook(move |args: HookArgs<'_>| {
             let level = &infusions[level_of(args.self_, infusions)];
-            let mut keywords = vec![Keyword::Armor {
-                n: level.armor * times,
-            }];
+            let mut keywords = Vec::new();
+            if level.armor > 0 {
+                keywords.push(Keyword::Armor {
+                    n: level.armor * times,
+                });
+            }
             if level.immune_to_spells {
                 keywords.push(Keyword::ImmuneToSpells);
             }
@@ -277,6 +314,13 @@ pub fn script() -> CardScripts {
     }
 }
 
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(false, INFUSIONS_BEFORE_9686, true),
+        radiant: face(true, INFUSIONS_BEFORE_9686, true),
+    }
+}
+
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: face(false, INFUSIONS_BEFORE_9131, true),
@@ -293,7 +337,7 @@ pub fn script_before_balance_vg_i() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, INFUSIONS, script_before_9131};
+    use super::{ID, INFUSIONS, INFUSIONS_BEFORE_9686, script_before_9131, script_before_9686};
     use crate::infusion::{ALL, HALF, INFUSION, summon_crystal_at};
     use crate::testing::*;
     use jackioh_engine::effects::destroy;
@@ -382,7 +426,7 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_base_each_level_takes_its_stats_armor_and_keywords() {
+    fn r7776003_r9686007_base_each_level_takes_its_stats_and_keywords_and_no_armor() {
         for (level, infusion) in INFUSIONS.iter().enumerate() {
             let s = infused(false, infusion.mode, 30);
             let view = s.stats(ID);
@@ -392,7 +436,7 @@ mod tests {
                 "{}",
                 infusion.mode
             );
-            assert_eq!(armor_of(&view), infusion.armor, "{}", infusion.mode);
+            assert_eq!(armor_of(&view), 0, "R9686007: {}", infusion.mode);
             assert_eq!(
                 view.keywords.contains(&Keyword::ImmuneToSpells),
                 infusion.immune_to_spells
@@ -403,7 +447,7 @@ mod tests {
     }
 
     #[test]
-    fn r7776003_radiant_each_level_doubles_its_stats_and_armor() {
+    fn r7776003_r9686007_radiant_each_level_doubles_its_stats_with_no_armor() {
         for infusion in INFUSIONS {
             let s = infused(true, infusion.mode, 30);
             let view = s.stats(ID);
@@ -413,8 +457,21 @@ mod tests {
                 "{}",
                 infusion.mode
             );
-            assert_eq!(armor_of(&view), infusion.armor * 2, "{}", infusion.mode);
+            assert_eq!(armor_of(&view), 0, "R9686007: {}", infusion.mode);
         }
+    }
+
+    #[test]
+    fn r9686007_r767000_an_older_games_levels_give_armor() {
+        crate::under_kept(ID, script_before_9686(), || {
+            for infusion in INFUSIONS_BEFORE_9686 {
+                assert!(infusion.armor > 0);
+                for (radiant, times) in [(false, 1), (true, 2)] {
+                    let s = infused(radiant, infusion.mode, 30);
+                    assert_eq!(armor_of(&s.stats(ID)), infusion.armor * times, "{}", infusion.mode);
+                }
+            }
+        });
     }
 
     #[test]
@@ -424,7 +481,7 @@ mod tests {
             "p2": idle(),
         }));
         let view = s.stats(ID);
-        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 8, 2));
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 8, 0));
     }
 
     fn enemy_damage(s: &Scenario) -> i32 {
@@ -524,7 +581,7 @@ mod tests {
         let health = hero_of(s.state(), P1).health;
         run_as(&mut s, summon_crystal_at(HALF, false), P1);
         let view = s.stats(ID);
-        assert_eq!((view.attack, view.max_health, armor_of(&view)), (6, 14, 5));
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (6, 14, 0));
         assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(HALF)));
         assert_eq!(hero_of(s.state(), P1).health, health);
     }
@@ -546,8 +603,6 @@ mod tests {
         for radiant in [false, true] {
             assert_eq!(offered(&crystal(radiant, 30)), ["50%", "All", "None"]);
         }
-        let s = infused(false, "50%", 30);
-        assert_eq!(armor_of(&s.stats(ID)), 5);
         crate::under_kept(ID, script_before_9131(), || {
             assert_eq!(offered(&crystal(false, 30)), ["40%", "80%", "All", "None"]);
             let s = infused(false, "80%", 30);

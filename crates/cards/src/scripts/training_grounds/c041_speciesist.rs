@@ -120,7 +120,7 @@ mod tests {
             s.play("traininggrounds-041", json!({}));
             s.expect_in_zone("core-008", "field");
             s.expect_in_zone("core-020", "field");
-            s.expect_stats("traininggrounds-041", json!({ "attack": 14, "maxHealth": 2 }));
+            s.expect_stats("traininggrounds-041", json!({ "attack": 12, "maxHealth": 2 }));
         }
     }
 

@@ -11,6 +11,7 @@ import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import type { StatusLine } from "../../statusLine.ts";
 import { runCheckSetup, runConstants, runDailySeed, runLevelCost, runSlotFill } from "../../wasm/index.ts";
 import { DUNGEON_FIRST_LEVEL, DUNGEON_LEVEL_STEP } from "../config.ts";
@@ -91,9 +92,12 @@ function SavedRun({ dungeon, onEnter }: StartScreenProps): ReactElement {
     cancel();
   };
   return (
-    <section className="dungeon-block dungeon-saved" data-testid={dungeonTestid.saved}>
-      <p>{t("You have a run in progress.")}</p>
-      <div className="dungeon-actions">
+    <>
+      <section className="dungeon-block dungeon-saved" data-testid={dungeonTestid.saved}>
+        <p>{t("You have a run in progress.")}</p>
+      </section>
+      {/* R9712000: outside the section, since the row sticks only within its parent. */}
+      <FinishRow>
         <button type="button" className="button-primary" data-testid={dungeonTestid.continueRun} onClick={onEnter}>
           {t("Continue the run")}
         </button>
@@ -130,8 +134,8 @@ function SavedRun({ dungeon, onEnter }: StartScreenProps): ReactElement {
             {t("Abandon the run")}
           </button>
         )}
-      </div>
-    </section>
+      </FinishRow>
+    </>
   );
 }
 
@@ -398,24 +402,26 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
         {seedUsable ? <p data-testid={dungeonTestid.seedValue}>{t("Seed: {seed}", { seed })}</p> : null}
       </section>
 
-      {shownRefusal === null ? null : (
-        <p className="notice" role="alert" data-testid={dungeonTestid.setupRefusal}>
-          {typeof shownRefusal === "string" ? t(shownRefusal) : shownRefusal.say()}
-        </p>
-      )}
-      <button
-        type="button"
-        className="button-primary dungeon-start"
-        data-testid={dungeonTestid.startRun}
-        disabled={!seedUsable || refusal !== null}
-        onClick={() => {
-          const refused = dungeon.start(setup);
-          setStartRefusal(refused);
-          if (refused === null) onEnter();
-        }}
-      >
-        {t("Start the run")}
-      </button>
+      <FinishRow>
+        {shownRefusal === null ? null : (
+          <p className="notice" role="alert" data-testid={dungeonTestid.setupRefusal}>
+            {typeof shownRefusal === "string" ? t(shownRefusal) : shownRefusal.say()}
+          </p>
+        )}
+        <button
+          type="button"
+          className="button-primary"
+          data-testid={dungeonTestid.startRun}
+          disabled={!seedUsable || refusal !== null}
+          onClick={() => {
+            const refused = dungeon.start(setup);
+            setStartRefusal(refused);
+            if (refused === null) onEnter();
+          }}
+        >
+          {t("Start the run")}
+        </button>
+      </FinishRow>
     </>
   );
 }

@@ -31,7 +31,7 @@ async fn attach(
     gate: &HelloGate<Option<String>>,
     token: Option<String>,
 ) -> Result<(), UpgradeFailure> {
-    let profile = authenticate_upgrade(app, token, WS_BATTLEGROUNDS_PATH).await?;
+    let profile = authenticate_upgrade(app, socket, token, WS_BATTLEGROUNDS_PATH).await?;
     let Some(asked) = gate.wait().await else {
         return Err(UpgradeFailure::refused(WS_CLOSE.forbidden, HELLO_FIRST));
     };

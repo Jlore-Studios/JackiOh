@@ -1,5 +1,7 @@
-//! SPEC §8.16 VG #215.7 Fimbulwinter (R384, R64, R129, R7767008, R7781014).
-//! The second Activate's Coldsnap is `cast_new` with `CastHow.caster` the enemy.
+//! SPEC §8.16 VG #215.7 Fimbulwinter (R384, R64, R129, R7767008, R7781014, R9686010, R767000).
+//! The second Activate's Coldsnap is `cast_new` with `CastHow.caster` the enemy. Its base face chooses
+//! the Permafrost or the Coldsnap (R81), the Radiant one does both; before #9686 both faces did
+//! (`script_before_9686`).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::zone_cards;
@@ -12,15 +14,17 @@ const HRIMTHURR: &str = "vainglorious-215-6";
 const PERMAFROST: &str = "vainglorious-215-5";
 const COLDSNAP: &str = "vainglorious-215-4";
 const USES: i32 = 1;
+const PERMAFROST_MODE: &str = "Permafrost";
+const COLDSNAP_MODE: &str = "Coldsnap";
 
-fn activation(id: &str, label: &str, run: Hook) -> ActivationDecl {
+fn activation(id: &str, label: &str, modes: Vec<ModeDecl>, run: Hook) -> ActivationDecl {
     ActivationDecl {
         id: id.to_string(),
         label: label.to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
         targets: vec![],
-        modes: vec![],
+        modes,
         can_activate: None,
         has: None,
         run,
@@ -42,13 +46,13 @@ fn summon_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     effects
 }
 
-fn long_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+fn permafrost(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let hand: Vec<String> = zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Hand)
         .iter()
         .map(|card| card.id.clone())
         .collect();
     let count = usize::try_from(param(&*ctx, "cards")).unwrap_or_default();
-    let mut effects: Vec<Effect> = ctx
+    ctx
         .rng
         .shuffle(&hand)
         .into_iter()
@@ -65,8 +69,11 @@ fn long_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
                 chinese: None,
             })
         })
-        .collect();
-    effects.push(cast_new(CastNewArgs {
+        .collect()
+}
+
+fn coldsnap(radiant: bool) -> Effect {
+    cast_new(CastNewArgs {
         def: CastNewDef::Def(CastDef {
             def_id: COLDSNAP.to_string(),
             radiant: Some(radiant),
@@ -76,22 +83,44 @@ fn long_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
             caster: Some(PlayerSpec::Enemy),
             ..CastHow::default()
         },
-    }));
+    })
+}
+
+fn long_winter(ctx: &mut EffectContext<'_>, radiant: bool, chooses: bool) -> Vec<Effect> {
+    let chosen = ctx.modes.first().cloned();
+    let does = |mode: &str| !chooses || chosen.as_deref() == Some(mode);
+    let mut effects = if does(PERMAFROST_MODE) { permafrost(ctx) } else { Vec::new() };
+    if does(COLDSNAP_MODE) {
+        effects.push(coldsnap(radiant));
+    }
     effects
 }
 
-fn face(radiant: bool) -> Script {
+fn either() -> Vec<ModeDecl> {
+    vec![ModeDecl {
+        kind: PromptKind::Mode,
+        options: vec![PERMAFROST_MODE.to_string(), COLDSNAP_MODE.to_string()],
+    }]
+}
+
+fn face(radiant: bool, chooses: bool) -> Script {
     Script {
         activations: vec![
             activation(
                 "summon",
                 "Summon a Frostburn and Hrimthurrs",
+                Vec::new(),
                 hook(move |ctx| summon_winter(ctx, radiant)),
             ),
             activation(
                 "long-winter",
-                "Turn enemy hand cards into Permafrost and cast Coldsnap for your opponent",
-                hook(move |ctx| long_winter(ctx, radiant)),
+                if chooses {
+                    "Turn enemy hand cards into Permafrost, or cast Coldsnap for your opponent"
+                } else {
+                    "Turn enemy hand cards into Permafrost and cast Coldsnap for your opponent"
+                },
+                if chooses { either() } else { Vec::new() },
+                hook(move |ctx| long_winter(ctx, radiant, chooses)),
             ),
         ],
         ..Script::default()
@@ -100,8 +129,15 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, false),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -154,16 +190,45 @@ mod tests {
         let mut s = winter(false, json!([FILLER, FILLER]));
         s.activate(ID, json!({ "ability": "summon" }));
         s.expect_refused(|s| s.activate(ID, json!({ "ability": "summon" })));
-        s.activate(ID, json!({ "ability": "long-winter" }));
-        s.expect_refused(|s| s.activate(ID, json!({ "ability": "long-winter" })));
+        s.activate(ID, json!({ "ability": "long-winter", "modes": [COLDSNAP_MODE] }));
+        s.expect_refused(|s| s.activate(ID, json!({ "ability": "long-winter", "modes": [PERMAFROST_MODE] })));
+    }
+
+    fn frost_in(s: &Scenario) -> usize {
+        s.hand(P2).iter().filter(|card| card.def_id == PERMAFROST).count()
     }
 
     #[test]
-    fn r7781014_base_one_enemy_card_becomes_permafrost_and_the_enemy_casts_coldsnap() {
+    fn r9686010_base_permafrost_turns_two_cards_and_casts_no_coldsnap() {
         let mut s = winter(false, json!([FILLER, FILLER, FILLER]));
-        s.activate(ID, json!({ "ability": "long-winter" }));
-        let frost = s.hand(P2).iter().filter(|card| card.def_id == PERMAFROST).count();
-        assert_eq!(frost, 1);
+        s.activate(ID, json!({ "ability": "long-winter", "modes": [PERMAFROST_MODE] }));
+        assert_eq!(frost_in(&s), 2);
+        assert!(s.unit(P2, 1).expect("p2's unit").frozen.is_none());
+    }
+
+    #[test]
+    fn r9686010_base_needs_a_choice_and_the_radiant_face_takes_none() {
+        let mut s = winter(false, json!([FILLER, FILLER, FILLER]));
+        s.expect_refused(|s| s.activate(ID, json!({ "ability": "long-winter" })));
+        let mut s = winter(true, json!([FILLER, FILLER, FILLER]));
+        s.expect_refused(|s| s.activate(ID, json!({ "ability": "long-winter", "modes": [COLDSNAP_MODE] })));
+    }
+
+    #[test]
+    fn r7781014_an_older_games_base_face_does_both() {
+        crate::under_kept(ID, script_before_9686(), || {
+            let mut s = winter(false, json!([FILLER, FILLER, FILLER]));
+            s.activate(ID, json!({ "ability": "long-winter" }));
+            assert!(frost_in(&s) > 0);
+            assert!(s.unit(P2, 1).expect("p2's unit").frozen.is_some());
+        });
+    }
+
+    #[test]
+    fn r7781014_r9686010_base_coldsnap_is_the_enemys_and_turns_no_card() {
+        let mut s = winter(false, json!([FILLER, FILLER, FILLER]));
+        s.activate(ID, json!({ "ability": "long-winter", "modes": [COLDSNAP_MODE] }));
+        assert_eq!(frost_in(&s), 0);
         let body = s.unit(P2, 1).expect("p2's unit");
         assert!(
             body.frozen.is_some(),

@@ -687,8 +687,8 @@ fn bg7_each_power_does_what_its_text_says() {
         lobby.act(0, lobby.refresh());
         assert_eq!(lobby.seat(0).hand.len(), refresh / 4);
     }
-    let monster = &lobby.content.units[&lobby.seat(0).hand[0].id];
-    assert!(monster.tribes.contains(&BgTribe::Monster));
+    let beast = &lobby.content.units[&lobby.seat(0).hand[0].id];
+    assert!(beast.tribes.contains(&BgTribe::Beast));
 
     // Zephrys: three times a game, not once a round.
     let mut lobby = with_hero("wishes", "bg-hero-zephrys");
@@ -1506,5 +1506,215 @@ fn exchange_student_raises_one_unit_of_each_tribe() {
         assert_eq!(gained[1] + gained[2] + gained[3], 2 * gain);
         assert!(gained[3] >= gain);
         assert_eq!(gained[4], gain);
+    }
+}
+
+const CUBE: &str = "bg-carnivorous-cube";
+/// 4/2, and its card prints another size.
+const WOLF: &str = "bg-direwolf";
+
+#[test]
+fn r9253004_the_cube_eats_a_unit_and_its_death_brings_two_back() {
+    for (radiant, back) in [(false, 2), (true, BG_LANES)] {
+        let mut lobby = rich("cube");
+        let wolf = lobby.field(0, WOLF, 1);
+        lobby.with(|table| table.change(0, wolf, 5, 5, &[]));
+        let left = lobby.state.pool[WOLF];
+        let cube = lobby.give(0, CUBE);
+        make_radiant(&mut lobby, cube);
+        if !radiant {
+            super::rules::card_mut(lobby.seat_mut(0), cube)
+                .expect("given")
+                .radiant = false;
+        }
+        let play = BgAction::Play {
+            uid: cube,
+            lane: Some(2),
+            target: None,
+        };
+        assert_eq!(lobby.refused(0, play), "Choose a Unit first.");
+        lobby.play(0, cube, 2, Some(wolf));
+        assert!(lobby.seat(0).board[0].is_none());
+        assert_eq!(lobby.state.pool[WOLF], left + 1, "its copy is the pool's again");
+        let shown = bg_view(&lobby.state, &lobby.content, 0).own.board[1].clone();
+        let meal = shown.expect("the Cube").eaten.expect("a meal");
+        assert_eq!((meal.id.as_str(), meal.radiant), (WOLF, false));
+
+        // It brings them back in each combat, at the entry's stats and without what the eaten one had gained.
+        lobby.field_strong(1);
+        for _ in 0..2 {
+            lobby.end();
+            let wolves = |state: &jackioh_engine::state::GameState| {
+                jackioh_engine::state::every_instance(state)
+                    .filter(|card| card.def_id == "felinorsvshumans-014")
+                    .map(|card| {
+                        let view = jackioh_engine::layers::unit_view(state, card);
+                        assert_eq!(view.attack, 4);
+                        card.id.clone()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let mut seen = std::collections::BTreeSet::new();
+            let input = lobby.state.fights[0].input.clone();
+            super::combat::watch_combat(&input, &mut |state| seen.extend(wolves(state))).expect("a fight");
+            assert_eq!(seen.len(), back);
+            lobby.end();
+            lobby.seat_mut(0).health = crate::config::BG_HERO_HEALTH;
+        }
+    }
+    // With nobody else there it eats nothing.
+    let mut lobby = rich("alone");
+    let cube = lobby.give(0, CUBE);
+    lobby.play(0, cube, 1, None);
+    assert_eq!(lobby.card(0, cube).eaten, None);
+}
+
+#[test]
+fn r9253004_a_fused_cube_keeps_its_meal() {
+    let mut lobby = rich("cubes");
+    let wolf = lobby.field(0, WOLF, 1);
+    make_radiant(&mut lobby, wolf);
+    let fed = lobby.give(0, CUBE);
+    lobby.play(0, fed, 2, Some(wolf));
+    lobby.field(0, CUBE, 3);
+    lobby.give(0, CUBE);
+    lobby.act(0, BgAction::Freeze { on: true });
+    let fused = lobby.seat(0).hand[0].clone();
+    assert!(fused.radiant && fused.id == CUBE);
+    let meal = fused.eaten.clone().expect("the one meal among them");
+    assert_eq!((meal.id.as_str(), meal.radiant), (WOLF, true));
+    // Its own Cry's meal takes the place of that one.
+    let body = lobby.field(0, BODY, 1);
+    lobby.play(0, fused.uid, 2, Some(body));
+    let meal = lobby.card(0, fused.uid).eaten.clone().expect("another");
+    assert_eq!((meal.id.as_str(), meal.radiant), (BODY, false));
+}
+
+#[test]
+fn r9253005_mulch_muncher_counts_every_spell_of_the_game() {
+    let mut lobby = rich("muncher");
+    let body = lobby.field(0, BODY, 1);
+    lobby.cast(0, GRAPE, Some(body));
+    lobby.cast(0, "bg-the-coin", None);
+    // One it was not there for, and the next round's too.
+    let plain = lobby.give(0, "bg-mulch-muncher");
+    let radiant = lobby.field(0, "bg-mulch-muncher", 2);
+    make_radiant(&mut lobby, radiant);
+    assert_eq!(
+        (lobby.stats(0, plain), lobby.stats(0, radiant)),
+        ((6, 6), (12, 12))
+    );
+    lobby.next_shop();
+    lobby.cast(0, GRAPE, Some(body));
+    assert_eq!(
+        (lobby.stats(0, plain), lobby.stats(0, radiant)),
+        ((7, 7), (14, 14))
+    );
+    // Neither one refused, one cast at random nor another player's.
+    let grape = lobby.give(0, GRAPE);
+    lobby.refused(
+        0,
+        BgAction::Play {
+            uid: grape,
+            lane: None,
+            target: None,
+        },
+    );
+    let coin = lobby.give(1, "bg-the-coin");
+    lobby.act(
+        1,
+        BgAction::Play {
+            uid: coin,
+            lane: None,
+            target: None,
+        },
+    );
+    assert_eq!(lobby.seat(0).spells_cast, 3);
+    // The combat has what the shop shows.
+    let unit = lobby.with(|table| table.field(0).warband.units[1].clone());
+    let buffs = unit.buffs.expect("it gained");
+    assert_eq!((buffs.attack, buffs.health), (6, 6));
+    // One that casts four others at random is one spell.
+    let four = lobby.content.spells.values().find(|spell| {
+        let casts = |effect: &super::BgEffect| matches!(effect, super::BgEffect::CastRandom { .. });
+        spell.rules.iter().flat_map(|rule| &rule.effects).any(casts)
+    });
+    let four = four.expect("a spell that casts spells").id.clone();
+    lobby.cast(0, &four, None);
+    assert_eq!(lobby.seat(0).spells_cast, 4);
+}
+
+#[test]
+fn alphas_understudy_grows_only_with_a_beast() {
+    for (radiant, gain) in [(false, 1), (true, 2)] {
+        let mut lobby = rich("understudy");
+        let understudy = lobby.field(0, "bg-alphas-understudy", 1);
+        if radiant {
+            make_radiant(&mut lobby, understudy);
+        }
+        let own = lobby.stats(0, understudy);
+        let human = lobby.give(0, BODY);
+        lobby.play(0, human, 2, None);
+        assert_eq!((lobby.stats(0, understudy), lobby.stats(0, human)), (own, (4, 2)));
+        let ogre = lobby.give(0, "bg-boulder-fist-ogre");
+        lobby.play(0, ogre, 3, None);
+        assert_eq!(lobby.stats(0, understudy), (own.0 + gain, own.1 + gain));
+        assert_eq!(lobby.stats(0, ogre), (4 + gain, 4 + gain));
+    }
+}
+
+#[test]
+fn starport_and_salvage_tug_give_only_pieces() {
+    let piece = |lobby: &Lobby, id: &str| {
+        let unit = &lobby.content.units[id];
+        jackioh_engine::wire::has_keyword(&unit.keywords, KeywordKind::StarshipPiece) && unit.tier <= 3
+    };
+    for (radiant, given) in [(false, 1), (true, 2)] {
+        for round in 0..8 {
+            let mut lobby = rich(&format!("pieces-{round}"));
+            lobby.seat_mut(0).tier = 3;
+            let port = lobby.field(0, "bg-starport", 1);
+            if radiant {
+                make_radiant(&mut lobby, port);
+            }
+            lobby.end();
+            let hand = &lobby.seat(0).hand;
+            assert_eq!(hand.len(), given);
+            assert!(hand.iter().all(|card| piece(&lobby, &card.id) && !card.radiant));
+            lobby.end();
+
+            lobby.seat_mut(0).hand.clear();
+            let mut lobby = rich(&format!("tug-{round}"));
+            lobby.seat_mut(0).tier = 3;
+            let tug = lobby.give(0, "bg-salvage-tug");
+            if radiant {
+                make_radiant(&mut lobby, tug);
+            }
+            lobby.play(0, tug, 1, None);
+            let finds = &lobby.seat(0).finds;
+            assert_eq!(finds.len(), given);
+            for find in finds {
+                assert!(find.options.iter().all(|card| piece(&lobby, &card.id)));
+            }
+        }
+    }
+}
+
+#[test]
+fn rr_5000_gains_its_attack_as_the_shop_closes() {
+    for (radiant, gain) in [(false, 2), (true, 4)] {
+        let mut lobby = rich("rr");
+        let gun = lobby.field(0, "bg-rr-5000", 1);
+        if radiant {
+            make_radiant(&mut lobby, gun);
+        }
+        let own = lobby.stats(0, gun);
+        lobby.next_shop();
+        lobby.next_shop();
+        assert_eq!(
+            lobby.stats(0, gun),
+            (own.0 + 2 * gain, own.1),
+            "for good, each round"
+        );
     }
 }

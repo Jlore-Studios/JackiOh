@@ -347,7 +347,7 @@ impl Bot<'_> {
     fn gain(&self, card: &BgCardView) -> Option<i32> {
         let price = card.gold * BG_BOT_GOLD;
         if self.is_unit(card) {
-            return Some(self.unit_gain(card) + self.stirred(BgTrigger::FriendPlayed) - price);
+            return Some(self.unit_gain(card) + self.stirred(BgTrigger::FriendPlayed, card) - price);
         }
         if let Some(entry) = self.content.backrow.get(id(card)) {
             let free = (0..self.own.slots as usize)
@@ -357,10 +357,10 @@ impl Bot<'_> {
             let held = self.own.hand.iter().filter(waiting).count();
             let twin = self.own.hand.iter().any(|held| held.id == card.id);
             return (free > held && !twin)
-                .then(|| self.backrow_worth(entry) + self.stirred(BgTrigger::Bought) - price);
+                .then(|| self.backrow_worth(entry) + self.stirred(BgTrigger::Bought, card) - price);
         }
         self.spell(card)
-            .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast) - price)
+            .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
     }
 
     /// A gold short of a Unit much better than the weakest: that one pays for it.

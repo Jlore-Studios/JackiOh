@@ -60,6 +60,7 @@ export const loginTestid = {
   /** R663: an email change's link came back. */
   emailChanged: "login-email-changed",
   sessionExpired: "login-session-expired",
+  passwordSaved: "login-password-saved",
   recoveryRefused: "login-recovery-refused",
   recoveryClaim: "login-recovery-claim",
   confirmFirst: "login-confirm-first",

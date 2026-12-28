@@ -362,9 +362,20 @@ pub struct AcceptsStackCardOptions {
     pub move_: Option<bool>,
 }
 
-/// §3.2, B5 E21: can a Stack card top it? Not if held (R64, B3.1 rule 6), carrying (R446) or Locked to plays
-/// (R688), nor, for a play, in the Black Hole's lane (R3554000).
+/// §3.2, B5 E21: can a Stack card top it? Where a card played onto it may enter (`accepts_card_onto`), bar a
+/// wide Unit's zone (R9699000).
 pub fn accepts_stack_card(
+    state: &GameState,
+    slot: impl Into<ZoneSlot>,
+    options: AcceptsStackCardOptions,
+) -> bool {
+    let slot = slot.into();
+    accepts_card_onto(state, slot, options) && !crate::giga::is_wide_at(state, slot)
+}
+
+/// Whether a card played onto what stands here, a Stack or an Equip, may enter: not if held (R64, B3.1 rule
+/// 6), carrying (R446) or Locked to plays (R688), nor, for a play, in the Black Hole's lane (R3554000).
+pub fn accepts_card_onto(
     state: &GameState,
     slot: impl Into<ZoneSlot>,
     options: AcceptsStackCardOptions,
@@ -1640,6 +1651,10 @@ pub fn move_to_zone(
     if let Some(keeper) = keeper {
         crate::origin::note_origin(crate::recursion_log::kept(state), instance);
         instance.owner = keeper;
+    }
+    // R9686001: a card on its way to a hand that is full is no longer Bound.
+    if zone != OffFieldZone::Hand {
+        crate::bind::unbind(instance);
     }
     let to_graveyard_or_exile = zone == OffFieldZone::Graveyard || zone == OffFieldZone::Exile;
     let pile_to_pile = (from == ZoneName::Hand || from == ZoneName::Library) && to_graveyard_or_exile;

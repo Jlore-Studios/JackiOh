@@ -175,7 +175,11 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon
   with no empty lane does nothing.
-- Combat ends when a side has no Units, when no one can attack, or at `BG_ATTACK_CAP`; the last two are ties.
+- **A Starship** waits off the board: the Starship Pieces a side loses are set aside, and launch free as one Unit when
+  that side's last Unit dies, before the next attack, once a combat.
+- Burn ticks once after its side's turn to attack.
+- Combat ends when a side has no Units and no Starship waiting, when no one can attack, or at `BG_ATTACK_CAP`; the last
+  two are ties.
 - Nothing a fight does lasts: both warbands are as they were when the shop closed.
 - **The server decides, the client replays.** The server folds the fight from both warbands and a seed. It sends the
   fight's input, and the client's own engine plays the same fight for the board to draw. The server's result is the one that
@@ -209,9 +213,11 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
   with bots near it, as the ladder fills a duel (R1453).
 - **The rating is Glicko-2**, the ladder's own (`crates/shared/src/ranked/glicko2.rs`), read pairwise: a game is a win over
   everyone below you and a loss to everyone above, in one rating period. It starts at 1000 and is the mode's own: the card game's is untouched.
+  Its volatility is held at the value it starts at: the seven results of one lobby go together, which Glicko-2 reads as surprises, and left to grow it ends in ratings that mean nothing (R9257001).
 - The number is shown. The **leaderboard** lists people and bots alike, by rating, unmarked. It never shows a hand-set rating on a strict server, as the ladder's.
-- Bots play each other too, on a schedule, or their ratings would only move when someone meets them; a bots-only lobby is simulated in one step and costs the server one fold.
-- Seasons are the ladder's, with its soft reset.
+  A player is on it from their `RANK_PLACEMENT_GAMES`th game of the season, and always sees their own row (R9257003).
+- Bots play each other too, on a schedule, or their ratings would only move when someone meets them; a bots-only lobby is simulated in one step and costs the server one fold. A bot rests between them (`BG_BOT_REST_SECONDS`, R9257002).
+- Seasons are the ladder's, with its soft reset. Bots are reset too, unlike on the ladder: they share the board (R9257004).
 
 ## BG13. Custom lobbies
 
@@ -225,14 +231,18 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 
 - A page of its own, `/battlegrounds/stats`, public: heroes, Units, backrow, tavern spells, augments and tribes, each with its average
   place, top 4 rate, 1st rate, pick rate when offered and games counted, by patch. A row with too few games says so and shows no rate.
-- And yours: your places, average place, top 4 rate, best heroes and last games.
+  Filtered by patch, tier and tribe.
+- And yours: your average place, top 4 rate, 1sts, best heroes and last games, each with its place, hero, last warband, augments and rating
+  change.
 - **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
-- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. No game keeps its full record past 7 days.
+- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. What the page
+  shows of them moves only every so many games and seats, so it never tells which seats of a game were bots'. No game keeps its full record past 7 days.
+- On the server (§18.14, R9259000 to R9259005): `GET /api/battlegrounds/stats` and `GET /api/battlegrounds/me/stats`.
 
 ## BG15. Rewards
 
 A ranked game pays its place: 1st to 4th the ladder's win, 5th to 8th its loss, inside the shared daily cap. XP is by rounds lived, never by
-actions, since the shop's actions are free to repeat. Custom lobbies pay nothing. No quest moves in Battlegrounds yet.
+actions, since the shop's actions are free to repeat. Custom lobbies pay nothing. No quest moves in Battlegrounds yet (R9259002).
 
 ## BG16. Where it lives
 
@@ -252,7 +262,9 @@ deploy resumes it from there; if the new build no longer has a card it holds, th
 
 `BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
 `LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
-Opening production is one line, a part of its own, and it waits for the owner's word.
+Opening production is a part of its own, and it waits for the owner's word. It is two things in one change: that line, and the Terms'
+"AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms' version moved. A
+scan fails the line without the words (R9257005).
 
 ## BG18. The parts
 

@@ -177,7 +177,7 @@ pub struct MatchClock {
 
     // R268: the mulligan deadline is set on first sight and never moved, so the second seat gets no extra
     // time. `mulligan_expired` outlives the timer so nothing re-arms over an open window. A rebuilt host
-    // (§9.5) arms a fresh full deadline; only the disconnect grace reads its stored one back (R744).
+    // (§9.5) arms a fresh full deadline, as it does for the disconnect grace (R9584000).
     mulligan: Countdown,
     mulligan_open: bool,
     mulligan_expired: bool,
@@ -417,8 +417,8 @@ impl MatchClock {
     }
 
     /// §9.5: the disconnect grace is stored on the match so both clients show it, and runs beside the turn
-    /// clock. `deadline` is one stored before a restart (R744): kept, but never later than a fresh window
-    /// (R147).
+    /// clock. A `deadline` given is kept, but never later than a fresh window (R147); only R776000's retry
+    /// gives one, since a rebuilt host reads none back (R9584000).
     pub fn start_grace(&mut self, player: PlayerId, deadline: Option<i64>, now: i64, fx: &mut Fx) {
         if self.stopped {
             return;
@@ -427,7 +427,7 @@ impl MatchClock {
         if self.grace[player].timer.is_some() {
             return;
         }
-        // R744: a restart keeps the stored deadline up to a fresh window's end (R147); a past one fires now.
+        // R147: a given deadline is held to a fresh window's end; one already past fires now.
         let fresh = now + Self::grace_ms();
         let at = match deadline {
             None => fresh,

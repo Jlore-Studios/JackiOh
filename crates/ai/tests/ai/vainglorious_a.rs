@@ -5,10 +5,11 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, every_card, register_cards};
 
-/// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 3 times at random targets.
+/// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 2 times, at random enemy Units (R9686006).
 const TORNADO: &str = "vainglorious-025";
-/// Its one attack deals 6, a third of the enemy hero's health; the forced attacks make up the rest.
+/// Its attacks deal 6: the two forced ones of one kill the Taunt Unit, which frees the other's for the hero.
 const HITTER: &str = "stand-in (0) 6/30";
+const TAUNT: &str = "stand-in (3) 1/12 Taunt";
 const FILLER: &str = "core-005";
 const LIBRARY: &[&str] = &[FILLER, FILLER, FILLER, FILLER];
 
@@ -27,18 +28,17 @@ fn activated(turn: &AiTurnResult, instance: &str) -> bool {
 }
 
 #[test]
-fn r5865603_the_ai_wins_with_tornado_triggers_three_forced_attacks() {
+fn r5865603_the_ai_clears_a_taunt_with_tornado_triggers_two_forced_attacks_and_wins() {
     register_cards();
     let state = scenario(json!({
         "seed": "vg-a-tornado",
         "p1": {
             "backrow": [{ "def": TORNADO, "faceUp": true, "lane": 1 }],
-            "field": [{ "def": HITTER, "lane": 1 }],
+            "field": [{ "def": HITTER, "lane": 1 }, { "def": HITTER, "lane": 2 }],
             "hand": [FILLER],
             "library": LIBRARY,
         },
-        // 18: three hits of 6, more than its one attack.
-        "p2": { "hand": [FILLER], "library": LIBRARY, "health": 18 },
+        "p2": { "field": [TAUNT], "hand": [FILLER], "library": LIBRARY, "health": 6 },
     }))
     .state()
     .clone();

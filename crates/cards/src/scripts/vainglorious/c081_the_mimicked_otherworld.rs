@@ -1,26 +1,32 @@
-//! SPEC §8.16 VG #81 The Mimicked Otherworld (R5865100, R60, R81, R4, R8688001).
-//! Base: one of the four Mimicked Field Spells (#81.1, #81.3, #81.4, #81.5) at random (R60) to hand. Radiant:
-//! "Choose one" of the four, declared with the play (R81), added Radiant, each mode drawn as its Field Spell
+//! SPEC §8.16 VG #81 The Mimicked Otherworld (R5865100, R60, R81, R4, R767000, R8688001,
+//! R9652008).
+//! Base: one of the five Mimicked Field Spells (#81.1, #81.3, #81.4, #81.5, #97.2) at random (R60) to hand. Radiant:
+//! "Choose one" of the five, declared with the play (R81), added Radiant, each mode drawn as its Field Spell
 //! (`mode_cards`, R8688001). A full hand burns it (R4).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-081";
 
-/// The four Field Spells, in the order printed.
-pub(crate) const FIELDS: [&str; 4] = [
+/// The five Field Spells, in the order printed.
+pub(crate) const FIELDS: [&str; 5] = [
     "vainglorious-081-1",
     "vainglorious-081-3",
     "vainglorious-081-4",
     "vainglorious-081-5",
+    "vainglorious-097-2",
 ];
 
+/// R767000: how many of `FIELDS` it offered before issue #9652, the first ones.
+const FIELDS_BEFORE_9652: usize = 4;
+
 /// The Radiant face's modes, one per Field Spell, in `FIELDS`' order.
-const MODES: [&str; 4] = [
+const MODES: [&str; 5] = [
     "Mimicked Frost Lich",
     "Mimicked Shadowreaper",
     "Mimicked The Hollow",
     "Mimicked Bloodreaver",
+    "Mimicked Deathstalker",
 ];
 
 /// R8566003: the Cry also gives its hero the declared `armor`, last; kept without (R767000).
@@ -56,10 +62,10 @@ pub(crate) fn armor_from_cry(def_id: &str, radiant: bool, kept: Option<CardScrip
     }
 }
 
-fn base() -> Script {
+fn base(offered: usize) -> Script {
     Script {
-        cry: Some(hook(|ctx| {
-            let Some(def_id) = ctx.rng.pick(&FIELDS).copied() else {
+        cry: Some(hook(move |ctx| {
+            let Some(def_id) = ctx.rng.pick(&FIELDS[..offered]).copied() else {
                 return vec![];
             };
             vec![add_to_hand(json_as(json!({ "defId": def_id })))]
@@ -68,13 +74,13 @@ fn base() -> Script {
     }
 }
 
-fn radiant() -> Script {
+fn radiant(offered: usize) -> Script {
     Script {
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
-            options: MODES.iter().map(|mode| (*mode).to_string()).collect(),
+            options: MODES[..offered].iter().map(|mode| (*mode).to_string()).collect(),
         }],
-        mode_cards: MODES.iter().zip(FIELDS).map(|(mode, field)| ModeCard::new(mode, field)).collect(),
+        mode_cards: MODES[..offered].iter().zip(FIELDS).map(|(mode, field)| ModeCard::new(mode, field)).collect(),
         cry: Some(hook(|ctx| {
             let chosen = ctx.modes.first().cloned().unwrap_or_default();
             let Some(index) = MODES.iter().position(|mode| *mode == chosen) else {
@@ -88,8 +94,16 @@ fn radiant() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: base(),
-        radiant: radiant(),
+        base: base(FIELDS.len()),
+        radiant: radiant(FIELDS.len()),
+    }
+}
+
+/// R767000: without Mimicked Deathstalker.
+pub fn script_before_9652() -> CardScripts {
+    CardScripts {
+        base: base(FIELDS_BEFORE_9652),
+        radiant: radiant(FIELDS_BEFORE_9652),
     }
 }
 
@@ -117,9 +131,20 @@ mod tests {
         use super::*;
 
         #[test]
-        fn it_adds_one_of_the_four_field_spells_and_seeds_reach_each() {
+        fn r9652008_it_adds_one_of_the_five_field_spells_and_seeds_reach_each() {
+            assert_eq!(reached().len(), FIELDS.len(), "every Field Spell can come");
+        }
+
+        #[test]
+        fn r767000_the_kept_script_offers_the_four_before_9652() {
+            let seen = crate::under_kept(ID, script_before_9652(), reached);
+            assert_eq!(seen.len(), FIELDS_BEFORE_9652);
+            assert!(!seen.contains(&"vainglorious-097-2".to_string()));
+        }
+
+        fn reached() -> Vec<String> {
             let mut seen: Vec<String> = Vec::new();
-            for seed in 0..40 {
+            for seed in 0..60 {
                 let mut s = board(false, &format!("vg-081-{seed}"));
                 s.play(ID, json!({}));
                 let cards = added(&s);
@@ -129,7 +154,7 @@ mod tests {
                     seen.push(cards[0].def_id.clone());
                 }
             }
-            assert_eq!(seen.len(), FIELDS.len(), "every Field Spell can come");
+            seen
         }
     }
 

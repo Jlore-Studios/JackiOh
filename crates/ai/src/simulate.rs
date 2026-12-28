@@ -12,10 +12,10 @@ use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, AuraTable, CardInstance, GameEvent,
     GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase,
     PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot,
-    active_units_of, attack_target_of, card_at, enters_giga, find_instance, home_of, is_open, is_sick,
-    legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost, reduce_searching,
-    row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook, units_on_field_of,
-    zone_cards,
+    active_units_of, attack_target_of, card_at, enters_giga, find_instance, home_of, identity_of, is_open,
+    is_sick, legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost,
+    reduce_searching, row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook,
+    units_on_field_of, zone_cards,
 };
 use serde_json::Value;
 
@@ -854,7 +854,7 @@ pub(crate) fn added_below_printed(
 
 /// R5419002: what an answer of an `AI_SEARCH.discount_def_ids` card's prompt is worth to `answerer` once it
 /// plays the card handed it below printed cost (`added_play_score`, scored as the held answer is).
-/// `Some(None)` for an unlisted card's prompt.
+/// `Some(None)` for an unlisted card's prompt; the card is the one asking's identity (R9157000).
 fn played_added_score(
     before: &GameState,
     next: &GameState,
@@ -866,7 +866,7 @@ fn played_added_score(
     let listed = before.pending.as_ref().is_some_and(|pending| {
         AI_SEARCH
             .discount_def_ids
-            .contains(&pending.resume.def_id.as_str())
+            .contains(&identity_of(&pending.resume.def_id))
     });
     if !listed {
         return Some(None);
@@ -2242,6 +2242,7 @@ mod tests {
             once_a_game: LeftOut(PROBED),
             unlucky: LeftOut(PROBED),
             subdued: LeftOut(PROBED),
+            launches: LeftOut(PROBED),
         );
         for (field, mark) in card.iter().chain(&side) {
             if let LeftOut(reason) = mark {

@@ -75,7 +75,8 @@ pub struct DuelSetup {
     /// The nonce, seat and seq of every row already in the log, in log order (§9.3, R4013000).
     #[cfg_attr(feature = "ts", ts(type = "Array<[string, string, number]>"))]
     pub acked: Vec<(String, PlayerId, i64)>,
-    /// The clocks as stored: only the grace deadlines are read back (R744).
+    /// The clocks as stored, which the first clock write is compared with. No deadline is read back
+    /// (R9584000).
     pub clocks: MatchClocks,
     /// R1452: the ladder bot at each home seat, which the host plays; `None` for a person.
     pub bots: PerPlayer<Option<BotSeat>>,
@@ -224,9 +225,6 @@ pub struct DuelHost {
     // Who is here (§9.5, R744)
     connected: PerPlayer<bool>,
     attached_once: PerPlayer<bool>,
-    /// R744: stored grace deadlines until the first attach; clock writes keep them meanwhile.
-    #[cfg_attr(feature = "ts", ts(type = "{ p1: number | null, p2: number | null } | null"))]
-    stored_grace: Option<PerPlayer<Option<i64>>>,
 
     // The flow of a change
     /// R677: whether Glitch swapped the seats (only the engine's state sets it).
@@ -362,7 +360,6 @@ impl DuelHost {
             awaiting: None,
             run: None,
             connected: PerPlayer::new(false, false),
-            stored_grace: Some(clocks.grace_deadline.clone()),
             swapped: opening.seats_swapped,
             last_pending_for: opening.pending_for,
             last_mulligan_owed: mulligan_key(&mulligan_window(&opening)),
@@ -723,18 +720,17 @@ impl DuelHost {
     }
 
     /// R744: starts grace for unattached accounts when the first socket connects, on the seat played
-    /// (R677), from the stored deadline or afresh; a bot's as the host arms (R1452). Nothing starts at
-    /// boot, so unreturned matches stay reaper draws (R112); repeat-safe (R147).
+    /// (R677); in a bot's match, as the host arms (R1452). R9584000: always a fresh window, so a restart's
+    /// downtime costs nobody. Nothing starts at boot, so unreturned matches stay reaper draws (R112);
+    /// repeat-safe (R147).
     fn start_absent_grace(&mut self, now: i64) {
         for home in PLAYER_IDS {
             if self.attached_once[home] {
                 continue;
             }
             let player = self.playing(home);
-            let stored = self.stored_grace.as_ref().and_then(|grace| grace[player]);
-            self.clock.start_grace(player, stored, now, &mut self.fx);
+            self.clock.start_grace(player, None, now, &mut self.fx);
         }
-        self.stored_grace = None;
     }
 
     fn on_attached(&mut self, home: PlayerId, now: i64) {
@@ -812,24 +808,8 @@ impl DuelHost {
         }
     }
 
-    /// The clocks as stored: the clock's own plus any stored grace not yet handed to it (R744).
-    fn clocks_to_store(&self) -> MatchClocks {
-        let clocks = self.clock.snapshot();
-        let Some(stored) = &self.stored_grace else {
-            return clocks;
-        };
-        let grace = PerPlayer::new(
-            clocks.grace_deadline.p1.or(stored.p1),
-            clocks.grace_deadline.p2.or(stored.p2),
-        );
-        MatchClocks {
-            grace_deadline: grace,
-            ..clocks
-        }
-    }
-
     fn persist_clocks(&mut self) {
-        let clocks = self.clocks_to_store();
+        let clocks = self.clock.snapshot();
         if clocks == self.persisted_clocks {
             return;
         }

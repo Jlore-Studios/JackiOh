@@ -368,7 +368,7 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
     true
 }
 
-/// R7771005: whether a memory makes this play Radiant (§10.5 steps 1 and 3).
+/// R7771005: whether a memory makes this play Radiant (§10.5 steps 1 and 3), by its unboosted rank.
 pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     let Some(last) = last_played_rank(state, player) else {
         return false;
@@ -392,7 +392,7 @@ pub fn last_played_rank(state: &GameState, player: PlayerId) -> Option<i32> {
     state.players[player].last_played_rank
 }
 
-/// R7771005: §10.5 step 4 remembers a played card's rank, BOOST excluded.
+/// R7771005, R9686003: §10.5 step 4 remembers a played card's rank, a Unit's BOOSTED (R767000: once unboosted).
 pub fn remember_played(state: &mut GameState, player: PlayerId, card: &CardInstance) {
     if !ranks_on(state) {
         return;
@@ -400,7 +400,13 @@ pub fn remember_played(state: &mut GameState, player: PlayerId, card: &CardInsta
     let Some(natural) = card.rank else {
         return;
     };
-    let rank = (natural + card.rank_shift.unwrap_or(0)).max(RANK_MIN);
+    let unboosted = (natural + card.rank_shift.unwrap_or(0)).max(RANK_MIN);
+    let boosted = find_instance(state, &card.id).and_then(|live| rank_of(state, live));
+    let rank = if crate::catalog::remembers_boosts() {
+        boosted.unwrap_or(unboosted)
+    } else {
+        unboosted
+    };
     state.players[player].last_played_rank = Some(rank);
 }
 

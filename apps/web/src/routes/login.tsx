@@ -46,10 +46,12 @@ import {
   assuranceLevel,
   authConfig,
   authMessageOf,
+  emailCodeNotice,
   exchangeAuthCode,
   followEmailLink,
   googleClientId,
   oauthProviderLabel,
+  linkableProviders,
   oauthProviders,
   refreshSession,
   requestEmailSignIn,
@@ -70,6 +72,7 @@ import {
 } from "../net/auth.ts";
 import { forgetVerifier, newestFlow } from "../auth/pkce.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { resetSession, type ConfirmedLink } from "../net/amplifyAuth.ts";
 import { loginModeOf, loginReasonOf, navigate, paths } from "../net/navigate.ts";
 import {
   forgetPendingEmail,
@@ -193,6 +196,12 @@ type Entry = {
   linkError: boolean;
   /** R666: an OAuth provider sent the player back with an error rather than a code. */
   oauthFailed: boolean;
+  /** R9324005: a mailed link that did its work on Amplify, and what it was. */
+  confirmed: ConfirmedLink | null;
+  /** R9324005: a reset link's token is held, so `/reset-password` is next. */
+  reset: boolean;
+  /** R9324005: a reset saved a new password, and signed nobody in. */
+  passwordSaved: boolean;
   /** R3025000: linking a provider came back with an error: said on `/account`, where it started. */
   linkFailed: boolean;
   link: PendingLink | null;
@@ -254,6 +263,9 @@ function readEntry(): Entry {
     email: "",
     linkError: false,
     oauthFailed: false,
+    confirmed: null,
+    reset: false,
+    passwordSaved: loginReasonOf(search) === "passwordSaved",
     linkFailed: false,
     link: null,
     press: null,
@@ -282,8 +294,21 @@ function readEntry(): Entry {
       entry.mode = "press";
       entry.press = { token: link.token, linkType: link.linkType };
       break;
+    case "confirmed":
+      entry.mode = "signIn";
+      entry.confirmed = link.linkType;
+      break;
+    case "reset":
+      entry.mode = "signIn";
+      holdRecoverySession(resetSession(link.token), null);
+      entry.reset = true;
+      break;
     case "error":
       entry.mode = "signIn";
+      if (link.mailed === true) {
+        entry.linkError = true;
+        break;
+      }
       if (newestFlow() === "link") {
         // R3025000: linking a provider, asked for on `/account`, came back refused.
         forgetVerifier("link");
@@ -337,6 +362,11 @@ function signedInAddress(): string | null {
   return emailFromToken(session.accessToken) ?? "";
 }
 
+function outcomeAtEntry(entry: Entry): LinkOutcome {
+  if (entry.confirmed !== null) return entry.confirmed === "signup" ? "confirmed" : "emailChanged";
+  return entry.link === null ? "none" : "checking";
+}
+
 export default function LoginRoute(): ReactElement {
   const [entry] = useState(readEntry);
   const [mode, setMode] = useState<Mode>(entry.mode);
@@ -351,7 +381,8 @@ export default function LoginRoute(): ReactElement {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(entry.sessionExpired);
-  const [linkOutcome, setLinkOutcome] = useState<LinkOutcome>(entry.link === null ? "none" : "checking");
+  const [passwordSaved, setPasswordSaved] = useState(entry.passwordSaved);
+  const [linkOutcome, setLinkOutcome] = useState<LinkOutcome>(() => outcomeAtEntry(entry));
   const [linkError, setLinkError] = useState(entry.linkError);
   const [resendOffered, setResendOffered] = useState(entry.linkError);
   const [resendBusy, setResendBusy] = useState(false);
@@ -386,6 +417,7 @@ export default function LoginRoute(): ReactElement {
   const codeWait = codeCooldown.secondsFor(email);
   const secondStep = useRef<SecondStep | null>(null);
   const [providers] = useState(oauthProviders);
+  const [linkable] = useState(linkableProviders);
   // R3147002: the new account this device removed signed in with this provider, to link it to an older one.
   const [linkAfter] = useState(() => oauthProviderLabel(linkAfterSignIn()));
   const [googleClient] = useState(googleClientId);
@@ -414,6 +446,7 @@ export default function LoginRoute(): ReactElement {
   // R3025000: a refused link goes back to `/account`, where it was asked for and where it is said.
   useEffect(() => {
     if (entry.linkFailed) navigate(paths.account, { replace: true });
+    else if (entry.reset) navigate(paths.resetPassword, { replace: true });
   }, [entry]);
 
   // A link this screen still answers for when it really unmounts is revoked: after the unmount, so
@@ -466,6 +499,15 @@ export default function LoginRoute(): ReactElement {
         if (exchange.kind === "refused") {
           if (acted.current) return;
           setLinkOutcome("none");
+          if (exchange.flow === "link") {
+            holdLinkResult("failed");
+            navigate(paths.account, { replace: true });
+            return;
+          }
+          if (exchange.flow === "oauth") {
+            setOauthFailed(true);
+            return;
+          }
           setLinkError(true);
           setResendOffered(true);
           return;
@@ -702,7 +744,7 @@ export default function LoginRoute(): ReactElement {
     requestEmailSignIn(address)
       .then(() => {
         // One sentence whatever the provider answered (R192); `requestEmailSignIn` resolves on all.
-        setNotice(AUTH_NOTICES.emailCodeSent);
+        setNotice(emailCodeNotice());
         setCodeSentTo(address);
         setCode("");
         setCodeError(null);
@@ -816,6 +858,7 @@ export default function LoginRoute(): ReactElement {
     setAgreeError(null);
     setLinkError(false);
     setSessionExpired(false);
+    setPasswordSaved(false);
     setLinkOutcome("none");
     setConfirmFirst(false);
   }
@@ -958,7 +1001,10 @@ export default function LoginRoute(): ReactElement {
           resendCooldown.startUntil(address, deadlineAfter(AUTH_EMAIL_RESEND_COOLDOWN_SECONDS, Date.now()));
         })
         .catch((cause: unknown) => {
-          setError(authMessageOf(cause));
+          // Google sends no email, so where its button is drawn it works while the mailer is over its limit.
+          const googleWorks =
+            cause instanceof AuthError && cause.failure === "emailRateLimited" && providers.includes("google");
+          setError(googleWorks ? AUTH_NOTICES.signUpEmailLimitedGoogle : authMessageOf(cause));
         })
         .finally(done);
       return;
@@ -1116,6 +1162,12 @@ export default function LoginRoute(): ReactElement {
             {signingIn && sessionExpired ? (
               <p className="notice" data-testid={loginTestid.sessionExpired} role="status">
                 {t(AUTH_NOTICES.sessionExpired)}
+              </p>
+            ) : null}
+
+            {signingIn && passwordSaved ? (
+              <p className="notice" data-testid={loginTestid.passwordSaved} role="status">
+                {t(AUTH_NOTICES.passwordSaved)}
               </p>
             ) : null}
 
@@ -1532,7 +1584,7 @@ export default function LoginRoute(): ReactElement {
                   onContinue={continueWith}
                   onGoogleCredential={continueWithGoogle}
                 />
-                {signingIn && linkAfter === null && providers.includes("custom:roblox") ? (
+                {signingIn && linkAfter === null && linkable.includes("custom:roblox") ? (
                   // R3147000: Roblox names no address, so it never finds an account by one by itself.
                   <p className="auth-hint" data-testid={loginTestid.robloxHint}>
                     {t("Played before without Roblox? Sign in the way you did then, and link Roblox on your account page.")}

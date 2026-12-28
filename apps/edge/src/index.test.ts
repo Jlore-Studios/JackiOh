@@ -42,6 +42,7 @@ import {
   type AwakeReport,
   type Wake,
 } from "./routing.ts";
+import { ROBLOX_PROFILE_PATH } from "./roblox.ts";
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 const library = vi.hoisted(() => ({
@@ -1094,7 +1095,7 @@ describe("the Worker's routes", () => {
     }
   });
 
-  it("answers anything that is neither the server's nor the module's with 404", async () => {
+  it("answers anything that is neither the server's nor a kept folder's with 404", async () => {
     const env = routedEnv(() => Promise.resolve(new Response("unreached")));
     const answer = await worker.fetch(new Request("https://jackioh.com/login"), env, REQUEST_CTX);
 
@@ -2384,6 +2385,55 @@ describe("#3183 the engine's compressed module", () => {
   });
 });
 
+describe("#9590 a file under the folders kept a year", () => {
+  beforeEach(() => {
+    resetLibrary();
+  });
+
+  const YEAR = "public, max-age=31536000, immutable";
+  const CSP = "default-src 'self'";
+  const FOLDERS = ["/assets/index-abc.js", "/fonts/a-5.0.0-latin.woff2", "/audio/music/x.mp3?v=abc"];
+
+  function filesEnv(answer: () => Response) {
+    const assets = { fetch: vi.fn((_request: Request) => Promise.resolve(answer())) };
+    const env = { ASSETS: assets, SERVER: { idFromName: vi.fn(), get: vi.fn() } };
+    return { assets, env: env as unknown as Env, server: env.SERVER };
+  }
+
+  it("#9590 a missing file under /assets/, /fonts/ or /audio/ answers 404 with no-store, the compressed module among them, and never wakes the server", async () => {
+    // The asset Worker's 404 page, which `_headers` gives the folder's year.
+    const { env, server } = filesEnv(
+      () => new Response("the 404 page", { status: 404, headers: { "Cache-Control": YEAR, "Content-Security-Policy": CSP } }),
+    );
+
+    for (const path of [...FOLDERS, "/assets/jackioh_wasm_bg.wasm-BIXTgzSO.br"]) {
+      const answer = await worker.fetch(new Request(`https://jackioh.com${path}`), env, REQUEST_CTX);
+      expect(answer.status, path).toBe(404);
+      expect(answer.headers.get("Cache-Control"), path).toBe("no-store");
+      expect(answer.headers.get("Content-Security-Policy"), path).toBe(CSP);
+      expect(answer.headers.get("Content-Encoding"), path).toBeNull();
+      expect(await answer.text(), path).toBe("the 404 page");
+    }
+    expect(server.get).not.toHaveBeenCalled();
+    expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+  });
+
+  it("#9590 a file that exists keeps its year", async () => {
+    for (const path of FOLDERS) {
+      const stored = new Response("the file", { headers: { "Cache-Control": YEAR } });
+      const { assets, env, server } = filesEnv(() => stored);
+      const asked = new Request(`https://jackioh.com${path}`) as Parameters<typeof worker.fetch>[0];
+
+      const answer = await worker.fetch(asked, env, REQUEST_CTX);
+
+      // The very answer `ASSETS` gave, so its encoding and ETag stand.
+      expect(answer, path).toBe(stored);
+      expect(assets.fetch, path).toHaveBeenCalledExactlyOnceWith(asked);
+      expect(server.get, path).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe("#6022 whether the server is awake, asked without waking it", () => {
   beforeEach(() => {
     resetLibrary();
@@ -2668,5 +2718,22 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
       { kind: "start", at: 1 },
     ]);
     expect(wakesOf(undefined)).toEqual([]);
+  });
+});
+
+describe("R9324004 the Roblox profile", () => {
+  it("R9324004 is answered without the server on a site on Amplify, and is not found on one that isn't", async () => {
+    const get = vi.fn();
+    const site = (backend: string): Env =>
+      ({
+        SERVER: { get, idFromName: vi.fn() },
+        AMPLIFY_BACKEND_URL: backend,
+        ENGINE_SECRET_KEY: "a key",
+      }) as unknown as Env;
+    const url = `https://jackioh.com${ROBLOX_PROFILE_PATH}`;
+    const onAmplify = site("https://backend.example.test");
+    expect((await worker.fetch(new Request(url), onAmplify, REQUEST_CTX)).status).toBe(401);
+    expect((await worker.fetch(new Request(url), site(""), REQUEST_CTX)).status).toBe(404);
+    expect(get).not.toHaveBeenCalled();
   });
 });

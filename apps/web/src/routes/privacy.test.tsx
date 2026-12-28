@@ -52,6 +52,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-20/2026-12-20": "d6bdfa7add33c977bb0bb16b2dfdac67be9239e79cd6d8c70301f91c0372bf59",
   // #8367: the Puzzles open: "AI opponents" names Rush battles beside ranked.
   "2026-12-24/2026-12-20": "aaa9b16cef4c9d826f27bf60393bfee698401e6ad9d711b542d92d5e6feeb723",
+  // The contact address on both pages is support@jackioh.com, in place of an owner's own.
+  "2026-12-27/2026-12-27": "aac97aa27208e8031ceb7d318431cdf14ddc5119728b930a238c196ebb32fe96",
 };
 
 /**
@@ -107,7 +109,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-20");
+    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-27");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -230,7 +232,7 @@ describe("the legal pages", () => {
     const updated = screen.getByTestId(termsTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(TERMS_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", TERMS_LAST_UPDATED);
-    expect(TERMS_LAST_UPDATED).toBe("2026-12-24");
+    expect(TERMS_LAST_UPDATED).toBe("2026-12-27");
   });
 
   it("R640001 R2614000 R3110000 R8367000 the terms say ranked or a Rush battle may match an AI opponent, and that nothing marks it", () => {
@@ -322,6 +324,7 @@ describe("the legal pages", () => {
       cleanup();
     }
     expect(CONTACT_URL).toBe(`mailto:${CONTACT_EMAIL}`);
+    expect(CONTACT_EMAIL, "the site's own address, never a person's").toMatch(/^[a-z]+@jackioh\.com$/u);
     const security = readFileSync(join(HERE, "../../public/.well-known/security.txt"), "utf8");
     expect(security).toContain(`Contact: ${CONTACT_URL}`);
   });

@@ -19,4 +19,4 @@ radiantFactor: number, augmentRounds: Array<number>, roundsMax: number,
 /**
  * How many strengths a bot may have, from 1.
  */
-botStrengths: number, };
+botStrengths: number, goldStart: number, heroOptions: number, fuseCopies: number, findOptions: number, augmentOptions: number, damageUncappedAlive: number, };

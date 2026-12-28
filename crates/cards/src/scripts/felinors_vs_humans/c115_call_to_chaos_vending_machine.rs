@@ -1,20 +1,21 @@
 //! FvH #115 Chaos Vending Machine (SPEC §8.14 row 115, §2.5, R8854001, R384, R5236000, R5236001, R5236002, R5236003,
 //! R5236004, R3869001, R656, R28, R1748003, R5700051, R767000, R3044000).
-//! One Activate once a turn (R384), `cost.mana` 2 on both faces. Durability is the engine's keyword
-//! (R5236000-R5236004). The run: `cast_random` of one card from `call_to_chaos_editions()`, its base face, the
-//! Radiant face's its Radiant one (R5700051), every choice random (R656), a link of the chain (R28). No
-//! edition casts it (no Call to Chaos tag). Its 2 and 3 are fixed (R1748003). Before #5700 the Radiant face
-//! paid nothing for a base edition (`script_before_5700`).
+//! One Activate once a turn (R384), `cost.mana` 5 on both faces (2 before #9686, `script_before_9686`).
+//! Durability is the engine's keyword (R5236000-R5236004). The run: `cast_random` of one card from
+//! `call_to_chaos_editions()`, its base face, the Radiant face's its Radiant one (R5700051), every choice
+//! random (R656), a link of the chain (R28). No edition casts it (no Call to Chaos tag). Its 5 is
+//! `chaosPrice` (R386). Before #5700 the Radiant face paid nothing for a base edition (`script_before_5700`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-115";
 
 const USES: i32 = 1;
-const PRICE: i32 = 2;
+const PRICE: i32 = 5;
+const PRICE_BEFORE_9686: i32 = 2;
 const CASTS: i32 = 1;
 
-fn face(radiant: bool, now: bool) -> Script {
+fn face(radiant: bool, now: bool, price: i32) -> Script {
     let vend = ActivationDecl {
         id: "vend".to_string(),
         label: match (radiant, now) {
@@ -25,7 +26,7 @@ fn face(radiant: bool, now: bool) -> Script {
         .to_string(),
         uses: ActivationUses::Count(USES),
         cost: (!radiant || now).then(|| ActivationCost {
-            mana: Some(PRICE),
+            mana: Some(price),
             mana_param: Some("chaosPrice"),
             ..ActivationCost::default()
         }),
@@ -51,15 +52,22 @@ fn face(radiant: bool, now: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
+        base: face(false, true, PRICE),
+        radiant: face(true, true, PRICE),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(false, true, PRICE_BEFORE_9686),
+        radiant: face(true, true, PRICE_BEFORE_9686),
     }
 }
 
 pub fn script_before_5700() -> CardScripts {
     CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, false, PRICE_BEFORE_9686),
+        radiant: face(true, false, PRICE_BEFORE_9686),
     }
 }
 
@@ -169,14 +177,24 @@ mod tests {
     #[test]
     fn r8854001_declares_its_price() {
         crate::register_all();
-        crate::declares(ID, &[("chaosPrice", 2, 2)]);
+        crate::declares(ID, &[("chaosPrice", 5, 5)]);
+    }
+
+    /// R767000.
+    #[test]
+    fn r8854001_a_game_before_9686_pays_2() {
+        for radiant in [false, true] {
+            crate::under_kept_as(ID, script_before_9686(), crate::undeclared(&["chaosPrice"]), || {
+                vends_one_edition("fvh-115-before", radiant, PRICE_BEFORE_9686, PRICE_BEFORE_9686, radiant);
+            });
+        }
     }
 
     mod base {
         use super::*;
 
         #[test]
-        fn r3869001_r5236000_it_pays_2_and_casts_a_random_call_to_chaos_spending_1_durability() {
+        fn r3869001_r5236000_it_pays_5_and_casts_a_random_call_to_chaos_spending_1_durability() {
             vends_at_random(|n| vends_one_edition(&format!("fvh-115-base-{n}"), false, PRICE, PRICE, false));
         }
 
@@ -186,7 +204,7 @@ mod tests {
         }
 
         #[test]
-        fn r384_with_less_than_2_mana_it_is_refused() {
+        fn r384_with_less_than_5_mana_it_is_refused() {
             let mut s = machine("fvh-115-poor", false, PRICE - 1);
             s.expect_refused(|s| s.activate(ID, json!({})));
             assert_eq!(durability_left(s.state(), s.card(ID)), Some(DURABILITY));
@@ -198,7 +216,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5700051_it_pays_2_and_casts_a_random_call_to_chaos_on_its_radiant_face() {
+        fn r5700051_it_pays_5_and_casts_a_random_call_to_chaos_on_its_radiant_face() {
             vends_at_random(|n| vends_one_edition(&format!("fvh-115-radiant-{n}"), true, PRICE, PRICE, true));
         }
 
@@ -208,7 +226,7 @@ mod tests {
         }
 
         #[test]
-        fn r5700051_with_less_than_2_mana_it_is_refused() {
+        fn r5700051_with_less_than_5_mana_it_is_refused() {
             let mut s = machine("fvh-115-radiant-poor", true, PRICE - 1);
             s.expect_refused(|s| s.activate(ID, json!({})));
             assert!(first_cast(&s).is_none());

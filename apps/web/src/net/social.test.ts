@@ -315,27 +315,27 @@ describe("B53 chat", () => {
     expect(result).toEqual(reply);
   });
 
-  it("B53 sendChat posts {body} to /api/chat/:friendId and resolves with the stored message", async () => {
-    const { call, result } = await sent(() => sendChat("f-ann", "gg"), { status: 201, body: { message: MESSAGE } });
+  it("B53 R9566000 sendChat posts {body, id} to /api/chat/:friendId and resolves with the stored message", async () => {
+    const { call, result } = await sent(() => sendChat("f-ann", "gg", "id-1"), { status: 201, body: { message: MESSAGE } });
     expect(call.method).toBe("POST");
     expect(call.path).toBe("/api/chat/f-ann");
-    expect(call.body).toEqual({ body: "gg" });
+    expect(call.body).toEqual({ body: "gg", id: "id-1" });
     expect(result).toEqual({ message: MESSAGE });
   });
 
   it.each(["empty", "too_long"])("B53 a 422 %s refusal rejects carrying status 422 and that code", async (code) => {
-    const error = await refused(() => sendChat("f-ann", code === "empty" ? "   " : "x".repeat(501)), refusal(422, code, `refused: ${code}`));
+    const error = await refused(() => sendChat("f-ann", code === "empty" ? "   " : "x".repeat(501), "id-1"), refusal(422, code, `refused: ${code}`));
     expect(error.status).toBe(422);
     expect(error.code).toBe(code);
   });
 
   it("B53 chat to someone who is not a friend (or blocked) rejects with 404", async () => {
-    const error = await refused(() => sendChat("p-stranger", "hi"), refusal(404, "not_found", "Not a friend."));
+    const error = await refused(() => sendChat("p-stranger", "hi", "id-1"), refusal(404, "not_found", "Not a friend."));
     expect(error.status).toBe(404);
   });
 
   it("B53 more messages than the per-minute limit reject with 429", async () => {
-    const error = await refused(() => sendChat("f-ann", "hi"), refusal(429, "rate_limited", "Slow down."));
+    const error = await refused(() => sendChat("f-ann", "hi", "id-1"), refusal(429, "rate_limited", "Slow down."));
     expect(error.status).toBe(429);
   });
 

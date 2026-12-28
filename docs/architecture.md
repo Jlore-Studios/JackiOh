@@ -67,7 +67,7 @@ SPEC §9.1, restated as channels rather than domains:
 | Browser → Supabase Auth | publishable key (`sb_publishable_…`) | signup, login (password, an emailed link or code, an OAuth provider), email verification, an authenticator app's enrolment and codes, token refresh (R664–R666) |
 | Browser → Data API | publishable key + the user's JWT | **reads only**: own profile row, own collection, own decks and trios, own tickets, own results, own tutorial progress, the `cards` projection |
 | Browser → server HTTP | the user's JWT as `Authorization: Bearer` | intent: "redeem this code", "save this deck", "enqueue Conquest with this trio", "pick this deck for game 2", "import this trio", "create a room", "join ABC234", "merge this device's tutorial progress" |
-| Browser → server HTTP, no token | none | a sign-in by username: the server passes the password to Supabase Auth with the account's address, which never comes back (R1443) |
+| Browser → server HTTP, no token | none | a sign-in by username: the server passes the password to Supabase Auth with the account's address, which never comes back, and the caller's network, which Auth limits sign-ins by (R1443) |
 | Browser → server WebSocket | the user's JWT, offered as the `jackioh.bearer.` subprotocol (R1379000) | intent: one `Action` at a time; receives `viewFor` and nothing else |
 | Browser → server WebSocket `/ws/duos` | the user's JWT, as `/ws/match` | intent: one `DuosActionBody` at a time, and team pings; receives its seat's Duos view with its legal actions, and its teammate's pings (SPEC §13.6, §13.10) |
 | Browser → server WebSocket `/ws/battlegrounds` | the user's JWT, as `/ws/match` | intent: one `BgAction` at a time; receives its own seat's view, its own fight and the phase's deadline (SPEC §18.10, R9256004) |
@@ -160,6 +160,8 @@ the policy in the third column. `service_role` bypasses RLS and is the only writ
 | `duos_match_checkpoints` | **none** | no policy | none — a live co-op match's whole state, every hand and library (#4169) |
 | `battlegrounds_games`, `battlegrounds_seats` | **none** | no policy | none — a live lobby's whole state, every hand and the seed, sealed and gone with the game's end; whose each seat is and which were bots', which no player is told (R9256002, R9256004) |
 | `battlegrounds_lobbies`, `battlegrounds_lobby_seats` | **none** | no policy | none — a custom lobby's code, which lets its reader in, and who is in it (R9258000) |
+| `battlegrounds_ratings`, `battlegrounds_tickets` | **none** | no policy | none — a person's or ladder bot's Battlegrounds rating, and who waits for a ranked lobby; the client reads the leaderboard and its own row through `GET /api/battlegrounds/leaderboard`, which marks no bot (R9257000, R9257003) |
+| `battlegrounds_histories`, `battlegrounds_player_heroes`, `battlegrounds_card_totals`, `battlegrounds_published_stats` | **none** | no policy | none — a person's own ranked Battlegrounds games, read through `GET /api/battlegrounds/me/stats`, and everyone's added up by patch, which names nobody, whose published copy alone is read, through `GET /api/battlegrounds/stats` (R9259003, R9259004) |
 | `daily_games` | rows you play in | `app.current_profile_id() in (p1_profile_id, p2_profile_id)` | none — a daily game's clock and its public board (turn, both heroes' life, result); its seed, decks and log stay in `matches` and `match_actions` (SPEC §9.13, #3727) |
 | `daily_invites` | rows you sent or received, every column but `choice` | `app.current_profile_id() in (from_profile, to_profile)` | none — `choice` is the sender's frozen deck, hidden from the friend it challenges (§3.1), so the column grant leaves it out |
 | `daily_notify` | **none** | no policy | none — the email setting, its unsubscribe token and when each channel was last sent |
@@ -246,11 +248,13 @@ branch) and `jackioh-staging` at staging.jackioh.com (staging, from main, behind
 `docs/deploy-cloudflare.md` is the runbook and `apps/edge/README.md` the Worker's contract. Four
 things in it are not obvious:
 
-- **The site and the server share an origin.** Every path but `/api/*`, `/ws/*` and the engine's
-  module (`/assets/*.wasm-*.br`, #3183) is a static file from `apps/web/dist`, served without running
-  any Worker code (`assets.run_worker_first` lists those three routes). The Worker serves the module
-  from the `ASSETS` binding with its stored `Content-Encoding: br`. `/api/*` and `/ws/*` reach
-  `apps/edge`'s Worker, which hands them to one container running `crates/server/Dockerfile`'s image,
+- **The site and the server share an origin.** `assets.run_worker_first` sends `/api/*`, `/ws/*`,
+  `/assets/*`, `/fonts/*` and `/audio/*` to `apps/edge`'s Worker; every other path is a static file from
+  `apps/web/dist`, served without running any Worker code. The last three are the folders a browser
+  keeps a year: the Worker serves them from the `ASSETS` binding and answers a missing file `no-store`
+  (#9590), and the engine's module (`/assets/*.wasm-*.br`, #3183) with its stored
+  `Content-Encoding: br`. It hands `/api/*` and `/ws/*` to one container running
+  `crates/server/Dockerfile`'s image,
   except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
   and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
   when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`
@@ -397,7 +401,7 @@ Notes that matter:
 | A clock's action can't be written | its clock runs out again `MATCH_SERVER_ACTION_RETRY_MS` later until the row lands, the match ends or the actor stops; a new turn, an answered prompt, a closed mulligan window or a reconnect cancels it (R776000) |
 | The log already holds the actor's next seq | `StoreError::SeqClash`: the actor is dropped from the map, both sockets close (1001), and the next socket rebuilds it from the log (R776000) |
 | Process boot | nothing: no actor is rebuilt until a socket for its match arrives, when `actor/registry.rs` folds `(seed, decks, log)`, from the checkpoint the last drain, or every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row as the match is played (#4224), stored when it passes (#1169); the rebuilt clock restarts the turn clock from full and keeps the ceiling from `started_at` |
-| First socket on an actor while the other seat has never attached to it (a restart, a no-show) | start that seat's grace at its stored `grace_deadline_at` if the restart left one (never later than a fresh window, at once if already past), else a fresh 60 s; it expires as a loss like any other. A match no socket returns to is the reaper's ceiling draw (R112, R744) |
+| First socket on an actor while the other seat has never attached to it (a restart, a no-show) | start that seat's grace, a fresh 60 s whatever `grace_deadline_at` the restart left stored (R9584000); it expires as a loss like any other. A match no socket returns to is the reaper's ceiling draw (R112, R744) |
 | Idle | The process has no hibernation; an actor with no sockets and an expired grace has already ended. The container stops once no request or socket has reached it for two minutes (`SLEEP_AFTER`, `apps/edge`), and the next request boots it, which is a process boot. On Durable Objects this row would read "hibernate". |
 
 The actor reaches the world in four places only: the clock (`tokio::time`), its timers, the store's
@@ -558,6 +562,8 @@ public by construction; anything without that prefix must never appear in a clie
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Dashboard → Project Settings → Data API → Project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Dashboard → Project Settings → API Keys → Publishable key |
+| `VITE_AMPLIFY_BACKEND_URL` | optional, `https://….backend.amplify.app` | R9324005: the Amplify backend this build signs in with, in place of Supabase. Empty on both sites until each moves (#8149); the server's `AMPLIFY_BACKEND_URL` names the same one |
+| `VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY` | optional | that backend's publishable key; public |
 | `VITE_SERVER_HTTP_URL` | `https://jackioh.com` | the site's own origin: its Worker hands `/api/*` and `/ws/*` to the server (§4.2) |
 | `VITE_SERVER_WS_URL` | `wss://jackioh.com/ws/match` | same host, WebSocket path |
 | `VITE_SITE_ORIGIN` | `https://jackioh.com` | #696: the host the bundle is served from, named by its canonical links, sitemap and robots.txt; `apps/web/.env.production` for production, `apps/web/.env.staging` for staging; unset, `SITE_ORIGIN` |
@@ -815,7 +821,8 @@ step that is not yet implemented says which BUILD task delivers it.
    (R1372); both default to false, so nothing is backfilled. 0028 gives every profile a username
    (R1432–R1436): it replaces `profiles.display_name` with the base name, its key, its tag, the time
    of the last change and whether the prompt was answered, names every existing profile `Player#n`
-   in order of sign-up, and names every new one the lowest free `Player#n` by trigger; a client
+   in order of sign-up, and names every new one the lowest free `Player#n` by trigger (since 0136
+   under a lock on that number alone, so sign-ups never wait for each other); a client
    reads its own row's username columns and writes none of them. It only adds: `display_name`,
    which no server reads from 0028 on, stays for the deploy before it, which reads it until the new
    one serves, and a later migration drops it. 0029 adds the three server-only play telemetry tables

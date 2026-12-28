@@ -64,8 +64,8 @@ mod tests {
         "felinorsvshumans-072-3",
     ];
 
-    /// The Vainglorious set's eight, since its release (R8144000).
-    const VG_TOKENS: [&str; 8] = [
+    /// The Vainglorious set's eight, since its release (R8144000), and Mimicked Deathstalker (R9652008).
+    const VG_TOKENS: [&str; 9] = [
         "vainglorious-078-1",
         "vainglorious-078-2",
         "vainglorious-078-3",
@@ -74,6 +74,7 @@ mod tests {
         "vainglorious-081-3",
         "vainglorious-081-4",
         "vainglorious-081-5",
+        "vainglorious-097-2",
     ];
 
     fn added_def(seed: &str, radiant: bool) -> String {
@@ -105,7 +106,7 @@ mod tests {
 
         #[test]
         fn r1867007_adds_an_other_origins_token_each_of_c_32_1_to_32_3_and_the_sets_nine_seen_over_the_seeds() {
-            // 300 seeds over 29 leave one unseen about one time in 1,200.
+            // 300 seeds over 30 leave one unseen about one time in 870.
             let mut seen: IndexSet<String> = IndexSet::new();
             for seed in 0..300 {
                 let def = added_def(&format!("moonberry-{seed}"), false);

@@ -1,14 +1,14 @@
 //! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177, R8148000, R4353021).
-//! Its Cry is an Overload of `overload` since #9131 (`next_turn_mana`, waived on a card added with no Overload,
-//! R5382004); `script_before_9131` has none (R767000).
-//! The damage is Pierce (R346: Armor is skipped at §4.4 step 2); `script_v0_5_2` keeps the unpierced face
-//! for replays (R767000). Activate (R384): once per turn, not a play; the mode and its targets travel in
-//! the `activate` action (R81), each target bound to its mode (`forModes`, R90). The discard is random
-//! (R682), so no prompt opens. The delayed destroy (§10.1) is keyed to the Unit's stay: it fizzles if the
-//! Unit left, even if it came back (R174); the Radiant face dooms each enemy Unit on the field when it is
-//! activated, and spares one that arrives later (R8148000; `script_before_8148`, R767000). Either resolves
-//! with the start-of-turn effects (R62, R68) even if this card left (as R76), and spares an Indestructible
-//! Unit (R46). Units wear the red mark while it waits (R437, R750).
+//! The damage meets Armor since #9686; `script_before_9686` keeps the Pierce (R346: Armor is skipped at §4.4
+//! step 2) and the Cry's Overload (`next_turn_mana`, waived on a card added with no Overload, R5382004),
+//! `script_before_9131` the Pierce alone, `script_v0_5_2` neither (R767000). Activate (R384): once per turn,
+//! not a play; the mode and its targets travel in the `activate` action (R81), each target bound to its mode
+//! (`forModes`, R90). The discard is random (R682), so no prompt opens. The delayed destroy (§10.1) is keyed
+//! to the Unit's stay: it fizzles if the Unit left, even if it came back (R174); the Radiant face dooms each
+//! enemy Unit on the field when it is activated, and spares one that arrives later (R8148000;
+//! `script_before_8148`, R767000). Either resolves with the start-of-turn effects (R62, R68) even if this
+//! card left (as R76), and spares an Indestructible Unit (R46). Units wear the red mark while it waits (R437,
+//! R750).
 
 use jackioh_engine::effects::{BoardScope, cards_in_scope_aimed, damage, destroy_at_next_turn_start, discard_random};
 use jackioh_engine::play_choices::overload_waived_on;
@@ -136,6 +136,14 @@ fn face(radiant: bool, pierce: bool, doom: Doom) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(false, false, Doom::ThoseThere),
+        radiant: face(true, false, Doom::ThoseThere),
+    }
+}
+
+/// R767000.
+pub fn script_before_9686() -> CardScripts {
     let CardScripts { base, radiant } = script_before_9131();
     CardScripts {
         base: Script { cry: Some(overload_cry()), ..base },
@@ -286,14 +294,34 @@ mod tests {
             }
 
             #[test]
-            fn r346_the_damage_pierces_armor_7_takes_none_of_it() {
+            fn armor_takes_the_damage_which_lost_its_pierce() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({ "field": [BIG] }), false);
                 let big = s.card(BIG).clone();
 
                 activate_punish(&mut s, DAMAGE, Some(pick::instance(&big)));
 
-                s.expect_stats(&big, json!({ "health": 5, "maxHealth": 7 }));
+                s.expect_stats(&big, json!({ "health": 7, "maxHealth": 7 }));
+            }
+
+            #[test]
+            fn r346_r767000_a_game_before_9686_pierces_armor() {
+                crate::under_kept(PUNISH, script_before_9686(), || {
+                    for (radiant, health) in [(false, 5), (true, 3)] {
+                        let mut s = setup(json!({}), json!({ "field": [BIG] }), radiant);
+                        let big = s.card(BIG).clone();
+                        activate_punish(&mut s, DAMAGE, Some(pick::instance(&big)));
+                        s.expect_stats(&big, json!({ "health": health }));
+                    }
+                });
+            }
+
+            #[test]
+            fn it_has_no_overload() {
+                crate::register_all();
+                let scripts = script();
+                assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
+                assert_eq!(query_cost(&crate::card_def(PUNISH)), 4);
             }
 
             #[test]
@@ -555,14 +583,14 @@ mod tests {
             }
 
             #[test]
-            fn r346_radiant_the_4_pierces_armor_too() {
+            fn radiant_armor_takes_the_4_too() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({ "field": [BIG] }), true);
                 let big = s.card(BIG).clone();
 
                 activate_punish(&mut s, DAMAGE, Some(pick::instance(&big)));
 
-                s.expect_stats(&big, json!({ "health": 3, "maxHealth": 7 }));
+                s.expect_stats(&big, json!({ "health": 7, "maxHealth": 7 }));
             }
 
             #[test]

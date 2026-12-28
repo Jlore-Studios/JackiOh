@@ -23,7 +23,9 @@ use crate::actor;
 use crate::api;
 use crate::api::cors::{CorsOptions, VITE_DEV_ORIGINS};
 use crate::api::http::{ApiResult, AuthLevel, Req};
+use crate::auth::amplify::{AmplifyAuth, AmplifyAuthInput, Backend};
 use crate::auth::{Auth, E2eAuth, SupabaseAuth, SupabaseAuthInput};
+use crate::aws::Signer;
 use crate::db;
 use crate::env::{self, Env};
 use crate::loops;
@@ -47,7 +49,7 @@ pub struct App {
     /// Each route's run of internal errors (`api.route.failing`).
     pub route_health: api::http::RouteHealth,
     /// R1443: username sign-ins, per address and per username.
-    pub sign_in_limiter: api::http::RateLimiter,
+    pub sign_in_limiter: api::sign_in_limits::SignInLimits,
     /// R4008000: wrong room, co-op and lobby codes, per account and address.
     pub code_guesses: api::guesses::CodeGuesses,
     /// The shipped catalog, version and deployed commit; `Arc` so test apps share one parsed copy (#8780).
@@ -62,8 +64,11 @@ pub struct App {
     pub queue_presence: api::queue::QueuePresence,
     /// R1996000: the last queue readout, kept for `QUEUE_READOUT_CACHE_TTL_SECONDS`.
     pub queue_readout: api::queue::KeptReadout,
-    /// R9573000: the queue's pairing sweeps, one at a time.
+    /// R9581000: each ladder's leaderboard read, kept for `LEADERBOARD_CACHE_TTL_SECONDS`.
+    pub leaderboards: api::ranked::KeptLadders,
+    /// R9573000: each queue's sweeps, one at a time.
     pub queue_sweeps: api::queue::QueueSweeps,
+    pub battlegrounds_sweeps: api::queue::QueueSweeps<()>,
     /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
     /// R2092000's co-op Play again offers. Behind `Arc` so a Play again create's claim owns them
@@ -253,6 +258,31 @@ pub static ROUTES: &[Route] = &[
         h!(api::auth::delete_account),
     ),
     ("GET", api::auth::ME_PATH, AuthLevel::User, h!(api::auth::get_me)),
+    // R9324002: a session that still owes its code asks and proves here, so each reads the token itself.
+    (
+        "GET",
+        "/api/auth/second-factor",
+        AuthLevel::None,
+        h!(api::second_factor::get_state),
+    ),
+    (
+        "POST",
+        "/api/auth/second-factor",
+        AuthLevel::None,
+        h!(api::second_factor::post_start),
+    ),
+    (
+        "POST",
+        "/api/auth/second-factor/prove",
+        AuthLevel::None,
+        h!(api::second_factor::post_prove),
+    ),
+    (
+        "DELETE",
+        "/api/auth/second-factor",
+        AuthLevel::None,
+        h!(api::second_factor::delete_factor),
+    ),
     // §9.14, R7858003: a person's bot tokens.
     (
         "POST",
@@ -961,6 +991,46 @@ pub static ROUTES: &[Route] = &[
         "/api/battlegrounds/lobbies/:code/start",
         AuthLevel::Active,
         h!(crate::battlegrounds::lobby::start),
+    ),
+    // R9257000
+    (
+        "POST",
+        "/api/battlegrounds/queue",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::queue::post_queue),
+    ),
+    (
+        "DELETE",
+        "/api/battlegrounds/queue",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::queue::delete_queue),
+    ),
+    // R9257003
+    (
+        "GET",
+        "/api/battlegrounds/leaderboard",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::board::get_leaderboard),
+    ),
+    // R9259003, R9259004
+    (
+        "GET",
+        "/api/battlegrounds/stats",
+        AuthLevel::None,
+        h!(crate::battlegrounds::stats::get_stats),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/me/stats",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::stats::get_my_stats),
+    ),
+    // R9262001
+    (
+        "GET",
+        "/api/battlegrounds/games/:id",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::board::get_own_game),
     ),
     (
         "GET",
@@ -1703,31 +1773,42 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     } else {
         // Lazy: an unreachable store fails its first request, not the boot. The idle timeout beats
         // Supavisor's drop; `db.heartbeat` keeps the warm few alive.
-        let pool = match db::kind::current() {
+        let (pool, auth) = match db::kind::current() {
             db::kind::DatabaseKind::Supabase => {
-                db::pg::create_postgres_store(&db::pg::PostgresStoreOptions {
+                let pool = db::pg::create_postgres_store(&db::pg::PostgresStoreOptions {
                     connection_string: env.database_url.to_string(),
                     max: Some(env.database_pool_max),
-                })?
+                })?;
+                let auth = Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
+                    url: env.supabase_url.to_string(),
+                    secret_key: env.supabase_secret_key.to_string(),
+                    jwks_url: Some(env.supabase_jwks_url.to_string()),
+                    jwt_secret: env.supabase_jwt_secret.clone(),
+                    key_set: None,
+                    now: None,
+                }));
+                (pool, auth)
             }
             db::kind::DatabaseKind::Amplify => {
-                let source = db::token::TokenSource::from_env(|name| std::env::var(name).ok())
-                    .map_err(|missing| anyhow!(missing.join("\n")))?;
-                db::token::open_pool(&env.database_url, env.database_pool_max, source).await?
+                let read = |name: &str| std::env::var(name).ok();
+                let signer = Signer::from_env(read).map_err(|missing| anyhow!(missing.join("\n")))?;
+                let backend = Backend::from_env(read).map_err(|problems| anyhow!(problems.join("\n")))?;
+                let source = db::token::TokenSource::new(signer.clone());
+                let pool = db::token::open_pool(&env.database_url, env.database_pool_max, source).await?;
+                let auth = Auth::Amplify(AmplifyAuth::new(AmplifyAuthInput {
+                    backend,
+                    signer,
+                    accounts: db::amplify::Accounts::Pg(pool.clone()),
+                    keys: env.engine_keys.clone(),
+                    now: None,
+                }));
+                (pool, auth)
             }
         };
         api::http::log_info(
             "db.pool.opened",
             serde_json::json!({ "maxConnections": env.database_pool_max }),
         );
-        let auth = Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
-            url: env.supabase_url.to_string(),
-            secret_key: env.supabase_secret_key.to_string(),
-            jwks_url: Some(env.supabase_jwks_url.to_string()),
-            jwt_secret: env.supabase_jwt_secret.clone(),
-            key_set: None,
-            now: None,
-        }));
         (db::store::Db::Pg(pool, Arc::new(env.engine_keys.clone())), auth)
     };
 
@@ -1746,10 +1827,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         ),
         known_profiles: api::http::KnownProfiles::default(),
         route_health: api::http::RouteHealth::default(),
-        sign_in_limiter: api::http::create_rate_limiter(
-            crate::config::USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW,
-            crate::config::USERNAME_SIGN_IN_WINDOW_MS,
-        ),
+        sign_in_limiter: api::sign_in_limits::SignInLimits::default(),
         code_guesses: api::guesses::CodeGuesses::default(),
         catalog,
         redemption_pause: Mutex::new(api::codes::create_pause_state()),
@@ -1757,7 +1835,9 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         card_stats: api::stats::KeptReports::default(),
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
+        leaderboards: api::ranked::KeptLadders::default(),
         queue_sweeps: api::queue::QueueSweeps::default(),
+        battlegrounds_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),

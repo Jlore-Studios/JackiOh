@@ -34,12 +34,13 @@ const BACKROW = "core-020";
 /** Every part a mark must clear (the mark is `.board-marks`'s own children). */
 const PARTS = [".cost-gem", ".cf-crest", ".card-name", ".stat-attack", ".stat-health", ".keywords .keyword", ".cf-sick", ".cf-vanilla", ".cf-states", ".cf-gem", ".cf-set", ".cf-element", ".card-type", ".card-text", ".cf-tags"] as const;
 
-/** A sick, Vanilla unit with three chips, a Death ability and Durability: every mark a minion can wear at once. */
+/** A sick, Vanilla unit with three chips, a Death ability, Durability and several attacks (R9659001): every mark a minion can wear at once. */
 const BUSY: Partial<UnitView> = {
   keywords: [{ kind: "Poisonous" }, { kind: "Lifesteal" }, { kind: "Charge" }, { kind: "Durability", n: 3 }],
   sick: true,
   vanilla: true,
   hasDeath: true,
+  attacks: { left: 6, of: 6 },
 };
 
 /** Sub-pixel rounding. */
@@ -83,7 +84,7 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
     cy.viewport(1000, 700);
   });
 
-  it("R8394000 the Durability mark draws inside the face and clears the zzz, the chips, the name, the stats, the crest and the gem at every board size", () => {
+  it("R8394000 R9659001 the Durability and attacks marks draw inside the face and clear the zzz, the chips, the name, the stats, the crest and the gem at every board size", () => {
     cy.mount(<Faces />);
     cy.get("[data-where] .cf").should("have.length", SIZES.length * (2 * DEFS.length + 1));
     cy.document().should((doc) => {
@@ -95,6 +96,10 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
         const face = cf.getBoundingClientRect();
         const marks = boxes(cf, '.board-mark[data-mark="durability"]');
         const deaths = boxes(cf, '.board-mark[data-mark="death"]');
+        // R9659001: the attacks left, on every unit here.
+        const attacks = boxes(cf, '.board-mark[data-mark="attacks"]');
+        if (attacks.length !== (where.startsWith("backrow") ? 0 : 1)) problems.push(`${where}: ${String(attacks.length)} attacks marks`);
+        for (const count of attacks) for (const mark of [...marks, ...deaths]) if (overlaps(count, mark)) problems.push(`${where}: the attacks mark covers another`);
         if (where.startsWith("minion")) for (const selector of [".cf-sick", ".cf-vanilla", ".keywords .keyword"]) if (boxes(cf, selector).length === 0) problems.push(`${where}: no ${selector} to clear`);
         if (marks.length !== 1) problems.push(`${where}: ${String(marks.length)} Durability marks, wanted 1`);
         if (deaths.length !== (where.startsWith("minion") ? 1 : 0)) problems.push(`${where}: ${String(deaths.length)} Death marks`);
@@ -109,7 +114,7 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
             if (Math.abs(here.left - face.left - (there.left - beside.left)) > SLACK_PX || Math.abs(here.top - face.top - (there.top - beside.top)) > SLACK_PX) problems.push(`${where}: the Durability mark moved with a Death icon`);
           }
         }
-        for (const mark of marks) {
+        for (const mark of [...marks, ...attacks]) {
           if (mark.left < face.left - SLACK_PX || mark.right > face.right + SLACK_PX || mark.top < face.top - SLACK_PX || mark.bottom > face.bottom + SLACK_PX) problems.push(`${where}: a mark outside the face`);
           for (const selector of PARTS) {
             for (const other of boxes(cf, selector)) if (overlaps(mark, other)) problems.push(`${where}: a mark ${String(Math.round(mark.top - face.top))}-${String(Math.round(mark.bottom - face.top))} covers ${selector} ${String(Math.round(other.top - face.top))}-${String(Math.round(other.bottom - face.top))} of ${String(Math.round(face.height))}`);

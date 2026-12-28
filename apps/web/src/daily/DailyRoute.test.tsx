@@ -352,6 +352,57 @@ describe("#3727 the Daily screen", () => {
     }, SLOW);
   });
 
+  it("R9566000 a seek pressed again before an answer sends the same key; after an answer, or for another choice, a new one", async () => {
+    const answers: (() => ReturnType<typeof refusal>)[] = [
+      () => refusal(503, "unavailable", "No answer."),
+      () => refusal(429, "rate_limited", "Slow down."),
+      () => refusal(409, "already_seeking", "You're already looking."),
+      () => refusal(503, "unavailable", "No answer."),
+      () => refusal(503, "unavailable", "No answer."),
+    ];
+    const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>
+      call.method === "POST" && call.path === "/api/daily/seeks"
+        ? (answers.shift()?.() ?? { status: 201, body: { matchId: "m-new" } })
+        : undefined,
+    );
+    render(<DailyRoute />);
+    await screen.findAllByTestId(dailyTestid.gameRow, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(dailyTestid.newGame));
+    const dialog = await screen.findByTestId(dailyTestid.dialog, undefined, SLOW);
+    fireEvent.click(within(dialog).getByTestId(dailyKindTestid("queue")));
+    fireEvent.click(within(dialog).getByTestId(dailyModeTestid("random")));
+    const press = async (): Promise<void> => {
+      fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+      await within(dialog).findByTestId(dailyTestid.dialogError, undefined, SLOW);
+      await waitFor(() => {
+        expect(within(dialog).getByTestId(dailyTestid.send)).toBeEnabled();
+      }, SLOW);
+    };
+    // Unanswered, held off by the limit, then refused.
+    for (let round = 0; round < 3; round += 1) await press();
+    // Another press, unanswered, then another choice.
+    await press();
+    const { DAILY_TIME_PER_MOVE_DAYS } = dailyConstants();
+    const days = must(DAILY_TIME_PER_MOVE_DAYS.at(-1), "the longest time per move");
+    fireEvent.click(within(dialog).getByTestId(`daily-per-move-${String(days)}`));
+    await press();
+    // Its retry is answered with the game.
+    fireEvent.click(within(dialog).getByTestId(dailyTestid.send));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/daily/m-new");
+    }, SLOW);
+
+    const keys = server.to("POST", "/api/daily/seeks").map((call) => call.headers["idempotency-key"]);
+    expect(keys).toHaveLength(6);
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+    expect(keys[4]).not.toBe(keys[3]);
+    expect(keys[5]).toBe(keys[4]);
+    expect(new Set(keys).size).toBe(3);
+  });
+
   it("#3727 a friend's challenge goes to any friend, offline included, with the deck picked", async () => {
     const server = serve({ list: list(), dailyWaiting: 2 }, (call) =>
       call.method === "POST" && call.path === "/api/daily/challenges" ? { status: 201, body: { id: "ch-new" } } : undefined,

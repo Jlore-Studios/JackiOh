@@ -4,7 +4,10 @@
 //! (online: `r384_activate_over_the_socket`); `activate_census` keeps this file whole.
 
 use jackioh_engine::collect_events;
+use jackioh_engine::combat::{attacks_per_turn, spend_attack_cost};
 use jackioh_engine::config::LIFE_TAP_DAMAGE;
+use jackioh_engine::items::is_attack_ability;
+use jackioh_engine::script::activation_decls;
 use jackioh_engine::testkit::*;
 
 use super::{scenario, targets_of, tributes_of};
@@ -27,7 +30,6 @@ const MALZAHARS_RECYCLER: &str = "classic-064";
 const CORPSE_PLANTATION: &str = "classic-074";
 const MUTATE_SPELL: &str = "classic-078";
 const POWER_TO_THRIVE: &str = "classic-081";
-const LOCKDOWN: &str = "classic-084";
 const THE_HOUSE: &str = "classicplus-007";
 const FUSION_LAB: &str = "classicplus-031";
 const MEMORY_LEAK: &str = "classicplus-034";
@@ -59,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 190] = [
+const ACTIVATE_CARDS: [&str; 189] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -75,7 +77,6 @@ const ACTIVATE_CARDS: [&str; 190] = [
     CORPSE_PLANTATION,
     MUTATE_SPELL,
     POWER_TO_THRIVE,
-    LOCKDOWN,
     THE_HOUSE,
     FUSION_LAB,
     MEMORY_LEAK,
@@ -377,9 +378,8 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
         if !set_ships(def.set) {
             continue;
         }
-        if (def.base.text.contains("Activate") || def.radiant.text.contains("Activate"))
-            && !NAMES_AN_ACTIVATE.contains(&id.as_str())
-        {
+        let has = |text: &str| text.contains("Activate") || text.contains("Alt-Attack");
+        if (has(&def.base.text) || has(&def.radiant.text)) && !NAMES_AN_ACTIVATE.contains(&id.as_str()) {
             by_text.push(id.clone());
         }
         if ENGINE_ACTIVATES.contains(&id.as_str())
@@ -396,6 +396,44 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
     covered.sort();
     assert_eq!(by_text, covered, "a card's text gained or lost an Activate: give it a case here");
     assert_eq!(by_script, covered, "a script's Activate does not match its card's text");
+}
+
+/// R5865208: every catalog face with an Alt-Attack, found by script so that a new card is held to it,
+/// sets in progress too: its button counts the Unit's attacks, never the engine's cap on uses.
+#[test]
+fn r5865208_every_alt_attack_in_the_catalog_shows_the_attacks_its_unit_has() {
+    jackioh_cards::register_all();
+    let scripts = jackioh_cards::scripts_of();
+    let mut found: Vec<&str> = Vec::new();
+    for id in jackioh_cards::CATALOG.keys() {
+        let Some(script) = scripts.get(id) else {
+            continue;
+        };
+        for (radiant, face) in [(false, &script.base), (true, &script.radiant)] {
+            for decl in activation_decls(face).iter().filter(|decl| is_attack_ability(decl)) {
+                let mut s = scenario(json!({
+                    "p1": { "field": [{ "def": id, "radiant": radiant, "position": "ATK" }] },
+                }));
+                let unit = s.unit(P1, 1).unwrap_or_else(|| panic!("{id} stands in p1's lane 1"));
+                let shown = |s: &Scenario| {
+                    viewed(s, &unit.id)
+                        .into_iter()
+                        .find(|view| view["ability"] == json!(decl.id))
+                        .map(|view| view["usesLeft"].clone())
+                };
+                let attacks = attacks_per_turn(s.state(), &unit);
+                assert_eq!(shown(&s), Some(json!(attacks)), "{id}, radiant {radiant}, ready");
+                for _ in 0..attacks {
+                    spend_attack_cost(s.state_mut(), &unit.id);
+                }
+                assert_eq!(shown(&s), Some(json!(0)), "{id}, radiant {radiant}, spent");
+                found.push(id);
+            }
+        }
+    }
+    for id in ["vainglorious-004-4", "vainglorious-035", "vainglorious-063", "vainglorious-172"] {
+        assert!(found.contains(&id), "{id} has an Alt-Attack: {found:?}");
+    }
 }
 
 mod c_n33_unstable_clone_machine {
@@ -926,30 +964,6 @@ mod c_n81_the_power_to_thrive {
     #[test]
     fn r384_radiant_the_reduce_mode_takes_2_off() {
         reduces(true, 2);
-    }
-}
-
-mod c_n84_lockdown {
-    use super::*;
-
-    fn tributes_itself(radiant: bool) {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on(LOCKDOWN, radiant)], "hand": [SPELL] },
-            "p2": { "hand": [FILLER] },
-        }));
-        activate_listed(&mut s, LOCKDOWN, any);
-        // §6.3: a Tribute is a Sacrifice, which Indestructible does not stop.
-        s.expect_in_zone(LOCKDOWN, "graveyard");
-    }
-
-    #[test]
-    fn r384_base_tributes_itself_past_indestructible() {
-        tributes_itself(false);
-    }
-
-    #[test]
-    fn r384_radiant_tributes_itself_past_indestructible() {
-        tributes_itself(true);
     }
 }
 
@@ -2274,7 +2288,7 @@ mod stinkyscape {
         activate_listed(&mut s, "stinkyscape-116", any);
         let credits = |player: PlayerId| s.state().players[player].market_credits.unwrap_or(0);
         // R9131015: the opponent's, then its controller's.
-        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 30 } else { 15 }));
+        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 40 } else { 20 }));
     });
 
     mod plus {
@@ -2582,16 +2596,17 @@ mod stinkyscape {
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         });
 
-        // R3560008, R3550003: Pierce Trample: the excess goes to the hero; the 3-turn cooldown relists it no
-        // sooner than the third turn.
+        // R3560008: Pierce, its hit whole on the Unit and nothing on the hero (issue #9686); the 3-turn cooldown
+        // relists it no sooner than the third turn.
         both_faces!(sp_n125_omura, |radiant: bool| {
             let mut s = facing(json!([on(OMURA, radiant)]), json!([BODY]));
             let (id, body) = (s.card(OMURA).id.clone(), s.unit_at(P2, 1).id);
-            let (dealt, bears) = (printed(OMURA, "damage", radiant), s.stats(&body).health);
+            let dealt = printed(OMURA, "damage", radiant);
+            assert!(s.stats(&body).health < dealt, "the hit has an excess");
             let events = activate_listed(&mut s, OMURA, aimed_at(&body));
-            assert_eq!(hits_on(&events, &body), vec![bears]);
-            assert_eq!(hits_on(&events, "hero-p2"), vec![dealt - bears]);
-            assert_eq!(health(&s, P2), HERO_HEALTH - (dealt - bears));
+            assert_eq!(hits_on(&events, &body), vec![dealt]);
+            assert!(hits_on(&events, "hero-p2").is_empty(), "no Trample");
+            assert_eq!(health(&s, P2), HERO_HEALTH);
             assert!(listed(&s, &id).is_empty(), "the use is spent");
             let sits_out: Vec<Value> =
                 viewed(&s, &id).iter().map(|view| view["cooldownTurnsLeft"].clone()).collect();

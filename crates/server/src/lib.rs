@@ -30,6 +30,7 @@ pub mod admin;
 pub mod api;
 pub mod app;
 pub mod auth;
+pub mod aws;
 pub mod battlegrounds;
 pub mod bot_api;
 pub mod bots;

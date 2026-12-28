@@ -768,6 +768,20 @@ const ROWS: Row[] = [
   },
   {
     source: "InPlay",
+    field: "attacks",
+    target: "u-max",
+    surface: "sheet",
+    strip: (view) => {
+      delete findUnit(view, "u-max").attacks;
+    },
+    expectPresent: () => {
+      const line = sheetOf(cardRoot("u-max")).querySelector('[data-state="attacks"]');
+      if (line === null) throw new Error("attacks: no attacks line in the inspect sheet");
+      expect(line.textContent, "attacks").toContain("Attacks left: 3 of 6");
+    },
+  },
+  {
+    source: "InPlay",
     field: "attackReason",
     target: "u-max",
     surface: "sheet",
@@ -1023,6 +1037,7 @@ function maxedView(): PlayerView {
           tuning: { attack: 2, health: -1 },
           marks: [STEAL],
           tallies: [{ defId: "core-002", value: 1, goal: 2 }],
+          attacks: { left: 3, of: 6 },
           attackReason: "It is asleep.",
           switchReason: "It moved.",
           grants: ["Deal 1 damage to the enemy hero."],

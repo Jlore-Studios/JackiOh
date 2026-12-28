@@ -138,8 +138,8 @@ mod tests {
     }
 
     #[test]
-    fn its_faces_are_10_10_and_20_20() {
-        for (radiant, size) in [(false, 10), (true, 20)] {
+    fn its_faces_are_20_20_and_40_40() {
+        for (radiant, size) in [(false, 20), (true, 40)] {
             let mut s = against(
                 json!({ "field": [card_spec(ID, radiant)] }),
                 json!([FILLER]),

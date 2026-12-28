@@ -390,3 +390,73 @@ mod b53_retention_and_reports {
         assert!(status < 500, "{status}: {body}");
     }
 }
+
+/// R9566000: a message names itself, so one sent again after a lost answer is the same message.
+mod resend {
+    use super::*;
+
+    const ID: &str = "67e55044-10b1-426f-9247-bb680e5fe0c8";
+
+    async fn send_as(
+        app: &Arc<App>,
+        from: &Account,
+        to: &Account,
+        id: impl Into<Value>,
+        body: &str,
+    ) -> (u16, Value) {
+        let body = json!({ "body": body, "id": id.into() });
+        api(app, "POST", &format!("/api/chat/{}", to.id), &from.token, body).await
+    }
+
+    #[tokio::test]
+    async fn r9566000_a_message_sent_again_with_its_id_is_stored_once_and_answered_the_same() {
+        let (app, ana, bob) = friends().await;
+        let (status, first) = send_as(&app, &ana, &bob, ID, "gg").await;
+        assert_eq!(status, 201, "{first}");
+        assert_eq!(first["message"]["id"], json!(ID));
+        // The id in another spelling is the same id, and the stored words stand.
+        for (id, body) in [(ID.to_string(), "gg"), (ID.to_uppercase(), "other words")] {
+            assert_eq!(send_as(&app, &ana, &bob, id, body).await, (201, first.clone()));
+        }
+        assert_eq!(page(&app, &bob, &ana, None).await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn r9566000_two_sends_at_once_with_one_id_store_one_message() {
+        let (app, ana, bob) = friends().await;
+        let (one, two) =
+            tokio::join!(send_as(&app, &ana, &bob, ID, "gg"), send_as(&app, &ana, &bob, ID, "gg"));
+        assert_eq!(one.0, 201, "{}", one.1);
+        assert_eq!(one, two);
+        assert_eq!(page(&app, &ana, &bob, None).await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn r9566000_an_id_another_sender_or_friend_holds_is_409_and_one_that_is_no_uuid_is_400() {
+        let (app, [ana, bob, cy]) = app_with_accounts(["Ana", "Bob", "Cy"]).await;
+        befriend(&app, &ana, &bob).await;
+        befriend(&app, &ana, &cy).await;
+        assert_eq!(send_as(&app, &ana, &bob, ID, "for Bob alone").await.0, 201);
+        for (from, to) in [(&bob, &ana), (&ana, &cy), (&cy, &ana)] {
+            let (status, answer) = send_as(&app, from, to, ID, "hi").await;
+            assert_eq!(status, 409, "{answer}");
+            assert!(!answer.to_string().contains("for Bob alone"), "{answer}");
+        }
+        for id in [json!("m-1"), json!(""), json!(7)] {
+            let (status, answer) = send_as(&app, &ana, &bob, id, "hi").await;
+            assert_eq!(status, 400, "{answer}");
+        }
+        assert_eq!(page(&app, &bob, &ana, None).await.len(), 1);
+        assert_eq!(page(&app, &cy, &ana, None).await.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn r9566000_a_message_with_no_id_is_a_new_one_each_time() {
+        let (app, ana, bob) = friends().await;
+        let first = sent(&app, &ana, &bob, "gg").await;
+        let second = sent(&app, &ana, &bob, "gg").await;
+        assert_ne!(first["id"], second["id"]);
+        assert_eq!(send_as(&app, &ana, &bob, Value::Null, "gg").await.0, 201);
+        assert_eq!(page(&app, &bob, &ana, None).await.len(), 3);
+    }
+}

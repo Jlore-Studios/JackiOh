@@ -1,6 +1,6 @@
 //! S+ Nightfall Covenant, a Terminus Starship (SPEC §8.12 row T-terminus-starship-nightfall-covenant;
 //! §6.1 Dormant, Starship; R3539001, R3539000, R767000).
-//! (5) of pieces until #7203 added Venomous Rounds for (7) (R7203020). The Last Voyage and The Far Vagabond
+//! (5) of pieces until #7203 added Venomous Rounds for (7) (R7203020). No Turning Back and The Far Vagabond
 //! summon it holding its loadout; its script is the shared Terminus hull
 //! (`c080_the_last_voyage::terminus_hull`).
 

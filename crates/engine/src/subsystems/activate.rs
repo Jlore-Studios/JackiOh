@@ -13,13 +13,13 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::combat::FROZEN_REFUSAL;
+use crate::combat::{ExertionKind, FROZEN_REFUSAL, attacks_left_in, exertion_unspent_in};
 use crate::config::{
     ACTIVATE_BASE_COOLDOWN, ACTIVATE_COOLDOWN_TURNS, ACTIVATE_UNLIMITED_CAP, DURABILITY_PER_USE,
     DURABILITY_SPENT_OUT,
 };
 use crate::effects::move_::discard_random_cards;
-use crate::layers::unit_view;
+use crate::layers::{AuraTable, unit_view};
 use crate::mana::{mana_event, push_mana_spent};
 use crate::params::{ParamValueOptions, declared_or, param_decl_of, param_value};
 use crate::play_choices::{
@@ -325,7 +325,7 @@ pub fn ability_uses_this_turn(state: &GameState, card: &CardInstance, ability: &
 /// B3.2 rules 1, 7, 9: uses per turn: "Activate N" N tuned within 1 (R386) and `ACTIVATE_UNLIMITED_CAP`
 /// (R884000), "Activate ♾️" the cap.
 pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
-    // R5865208: an Activate Attack is bounded by the attacks it spends.
+    // R5865208: an Alt-Attack is bounded by the attacks it spends.
     if crate::items::is_attack_ability(decl) {
         return ACTIVATE_UNLIMITED_CAP;
     }
@@ -725,7 +725,7 @@ fn why_ability_unusable(
         )));
     }
 
-    // R5865208: an Activate Attack needs an attack it may declare now.
+    // R5865208: an Alt-Attack needs an attack it may declare now.
     if crate::items::is_attack_ability(decl) {
         crate::combat::why_cannot_declare(state, card)?;
     }
@@ -1149,7 +1149,7 @@ fn pay_costs(
     tributes: &[String],
 ) {
     let cost = decl.cost.unwrap_or_default();
-    // R5865208: an Activate Attack spends one of the card's attacks.
+    // R5865208: an Alt-Attack spends one of the card's attacks.
     if cost.attack == Some(true) {
         crate::combat::spend_attack_cost(sink.state, &card.id);
     }
@@ -1423,6 +1423,25 @@ pub fn activate_ability(
 
 // The view (§10.8)
 
+/// What the view's `usesLeft` shows, `None` for ♾️. R5865208: an Alt-Attack shows the attacks its Unit
+/// has left, none once a switch took them (R49), and no more than its own uses, which a spending run takes
+/// with no attack (R2521003).
+fn uses_left_shown(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> Option<i32> {
+    let attack = crate::items::is_attack_ability(decl);
+    if !attack && matches!(decl.uses, ActivationUses::Unlimited) {
+        return None;
+    }
+    let left = (uses_allowed_now(state, card, decl) - ability_uses_this_turn(state, card, &decl.id)).max(0);
+    if !attack {
+        return Some(left);
+    }
+    let auras = AuraTable::lazy(state);
+    if !exertion_unspent_in(&auras, card, ExertionKind::Attack) {
+        return Some(0);
+    }
+    Some(left.min(attacks_left_in(&auras, card)))
+}
+
 /// R384: abilities on the controller's view of a card on the field; MD-D9: other viewers see those either
 /// player may use. `usable` is whether `legal_actions` lists it; `reason`, when not, the refusal, else
 /// `why_no_action_listed`'s (R3061000).
@@ -1456,14 +1475,7 @@ pub fn activation_views_for(
                 } else {
                     gate.or_else(|| why_no_action_listed(state, viewer, card, &decl))
                 };
-                let uses_left = match decl.uses {
-                    ActivationUses::Unlimited => None,
-                    ActivationUses::Count(_) => Some(
-                        (uses_allowed_now(state, card, &decl)
-                            - ability_uses_this_turn(state, card, &decl.id))
-                        .max(0),
-                    ),
-                };
+                let uses_left = uses_left_shown(state, card, &decl);
                 ActivationView {
                     ability: decl.id.clone(),
                     label: decl.label.clone(),

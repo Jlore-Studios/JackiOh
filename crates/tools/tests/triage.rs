@@ -498,8 +498,19 @@ fn a_signature_the_report_itself_cut_counts_its_total() {
 /// Run `scripts/findings.py update` on one run whose only job, `t`, failed and left `findings`, with
 /// `body` as the report issue's, and return what it wrote.
 fn update(dir: &Path, run: u32, findings: &serde_json::Value, body: &str) -> serde_json::Value {
+    update_from("failures/failures-t", dir, run, findings, body)
+}
+
+/// `update`, with `t`'s artifact extracted at `artifact` under the run's folder.
+fn update_from(
+    artifact: &str,
+    dir: &Path,
+    run: u32,
+    findings: &serde_json::Value,
+    body: &str,
+) -> serde_json::Value {
     let dir = dir.join(format!("run{run}"));
-    let artifact = dir.join("failures/failures-t");
+    let artifact = dir.join(artifact);
     fs::create_dir_all(&artifact).expect("the run's artifact folder");
     fs::write(artifact.join("findings.json"), findings.to_string()).expect("write findings.json");
     for (name, text) in [("jobs", "failure\tt\n"), ("failed", "t\n"), ("body", body)] {
@@ -554,4 +565,25 @@ fn a_seed_past_the_twelfth_stays_in_the_table_until_it_stops() {
         assert_eq!(after["cleared"], serde_json::json!(cleared), "run {run}");
         assert_eq!(body.contains(KEY), !stops, "run {run}: {body}");
     }
+}
+
+/// #9657: actions/download-artifact puts a run's only artifact straight into `--failures`, with no folder of
+/// its own, and the table still names the job's seed.
+#[test]
+fn a_lone_failed_jobs_findings_are_read_without_an_artifact_folder() {
+    const KEY: &str = "fuzz handicap seed 15724 (I32)";
+    let log = bucket(
+        "fuzz-handicap",
+        15724,
+        "  invariant: I32 heroic spelled drift",
+        "I32 heroic spelled drift: c110 is not spelled",
+        "cargo jackioh fuzz --from 15724 --seeds 1 --handicap",
+    );
+    let (_, findings) = triage(&[("fuzz-handicap.log", &log)], "lone-artifact");
+    assert_eq!(keys_of(&findings), [KEY]);
+    let after = update_from("failures", &scratch("lone-table"), 1, &findings, "");
+    assert_eq!(after["new"], serde_json::json!([KEY]));
+    let section = after["section"].as_str().expect("a section");
+    assert!(section.contains(KEY), "{section}");
+    assert!(!section.contains("job t"), "{section}");
 }

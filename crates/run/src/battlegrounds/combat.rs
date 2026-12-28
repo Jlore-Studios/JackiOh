@@ -8,9 +8,10 @@ use jackioh_engine::position::{DefRef, FieldEntry, FieldSetup, GamePosition, Sid
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::{
-    SkirmishNumbers, attack, build_skirmish, fighters_of, refresh_attacks, start_side, thaw, unit_targets,
+    SkirmishNumbers, attack, build_skirmish, burn_side, fighters_of, launch_waiting, refresh_attacks,
+    start_side, thaw, unit_targets,
 };
-use jackioh_engine::state::{GameState, find_instance};
+use jackioh_engine::state::{GameState, StarshipPieceRecord, find_instance};
 use jackioh_engine::view_for::{view_for, viewed_of_newest};
 use jackioh_engine::wire::{
     AttackHealth, Counters, GameEvent, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag,
@@ -96,6 +97,10 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<WarbandCard>>", optional))]
     pub backrow: Vec<WarbandCard>,
+    /// The Starship Pieces its Starship holds from the start (R9253000), oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<StarshipPieceRecord>>", optional))]
+    pub starship: Vec<StarshipPieceRecord>,
     /// The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -189,8 +194,8 @@ pub struct CombatResult {
     pub hash: String,
 }
 
-/// A combat from one seat: the board before it, after each side's start of combat, then after every attack or
-/// thaw.
+/// A combat from one seat: the board before it, after each side's start of combat, then after every attack,
+/// thaw, launch and Burn.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -321,6 +326,7 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
 
 struct Fight<'a> {
     state: GameState,
+    first: PlayerId,
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
@@ -355,6 +361,7 @@ impl Fight<'_> {
                 thawed = true;
                 self.thaws += 1;
                 (self.watch)(&mut self.state);
+                self.launch_due();
                 continue;
             }
             refresh_attacks(&mut self.state, &id);
@@ -372,6 +379,7 @@ impl Fight<'_> {
                 attacked = true;
                 self.attacks += 1;
                 (self.watch)(&mut self.state);
+                self.launch_due();
             }
             if attacked {
                 return (Some(place), true);
@@ -380,7 +388,20 @@ impl Fight<'_> {
         (None, thawed)
     }
 
-    fn run(&mut self, first: PlayerId) -> CombatEnd {
+    /// Launches each Starship that is due (R9253000). Whether any was.
+    fn launch_due(&mut self) -> bool {
+        let mut launched = false;
+        for side in [self.first, opponent_of(self.first)] {
+            if launch_waiting(&mut self.state, side) {
+                launched = true;
+                (self.watch)(&mut self.state);
+            }
+        }
+        launched
+    }
+
+    fn run(&mut self) -> CombatEnd {
+        let first = self.first;
         for player in [first, opponent_of(first)] {
             if start_side(&mut self.state, player).is_ok() {
                 (self.watch)(&mut self.state);
@@ -389,18 +410,32 @@ impl Fight<'_> {
         let mut last: PerPlayer<Option<Place>> = PerPlayer::default();
         let mut player = first;
         let mut idle_sides = 0;
+        // The side whose turn to attack has just passed, its Burn still to come (R9253001).
+        let mut burning: Option<PlayerId> = None;
         loop {
+            if self.launch_due() {
+                idle_sides = 0;
+            }
             if let Some(end) = self.end() {
                 return end;
+            }
+            if burning
+                .take()
+                .is_some_and(|side| burn_side(&mut self.state, side))
+            {
+                idle_sides = 0;
+                (self.watch)(&mut self.state);
+                continue;
+            }
+            if idle_sides == PLAYER_IDS.len() {
+                return CombatEnd::Standoff;
             }
             let (place, acted) = self.take_turn(player, last[player]);
             if place.is_some() {
                 last[player] = place;
             }
             idle_sides = if acted { 0 } else { idle_sides + 1 };
-            if idle_sides == PLAYER_IDS.len() {
-                return CombatEnd::Standoff;
-            }
+            burning = Some(player);
             player = opponent_of(player);
         }
     }
@@ -426,6 +461,13 @@ pub(super) fn fight_out(
         p2: setup_of(&input.p2),
     };
     let mut state = build_skirmish(&position, input.numbers.clone())?;
+    if let Some(skirmish) = state.skirmish.as_mut() {
+        for player in PLAYER_IDS {
+            // After those of a piece that died as the board was made.
+            let held = &mut skirmish.starships[player].pieces;
+            held.splice(0..0, input.side(player).starship.iter().cloned());
+        }
+    }
     let mut ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));
     watch(&mut state);
     let mut watch = |state: &mut GameState| {
@@ -435,11 +477,12 @@ pub(super) fn fight_out(
     let first = first_side(&mut state);
     let mut fight = Fight {
         state,
+        first,
         watch: &mut watch,
         attacks: 0,
         thaws: 0,
     };
-    let end = fight.run(first);
+    let end = fight.run();
     let (state, attacks) = (fight.state, fight.attacks);
 
     let survivors = PLAYER_IDS.map(|player| survivors_of(&state, player, &ids));

@@ -51,6 +51,10 @@ const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
+/// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, and of S+ #3, which acts
+/// once a stay.
+const BATTLEGROUNDS_PREVIEWED: [&str; 3] = ["battlegrounds-029", "battlegrounds-032", "battlegrounds-037"];
+
 /// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
@@ -166,7 +170,7 @@ const REMEMBERED: [&str; 100] = [
     "stinkyscapeplus-084",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 73] = [
+const LIVE_COUNTS: [&str; 72] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -216,6 +220,7 @@ const LIVE_COUNTS: [&str; 73] = [
     "stinkyscapeplus-030",
     "stinkyscapeplus-043",
     "stinkyscapeplus-075",
+    "stinkyscapeplus-080",
     "stinkyscapeplus-086",
     "stinkyscapeplus-087",
     "stinkyscapeplus-088",
@@ -233,9 +238,7 @@ const LIVE_COUNTS: [&str; 73] = [
     "vainglorious-051",
     "vainglorious-113",
     "vainglorious-117",
-    "vainglorious-123",
     "vainglorious-177",
-    "vainglorious-178",
     "vainglorious-185",
     "vainglorious-191",
     "vainglorious-195",
@@ -422,6 +425,7 @@ mod r280_the_core_cards_that_declare_preview {
             .chain(LIVE_COUNTS.iter())
             .chain(STINKYSCAPE_PLUS_R280.iter())
             .chain(FELINORS_VS_HUMANS_R280.iter())
+            .chain(BATTLEGROUNDS_PREVIEWED.iter())
             .map(|id| (*id).to_string())
             .collect();
         expected.sort();

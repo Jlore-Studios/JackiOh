@@ -25,7 +25,7 @@ pub enum BgTribe {
     Felinor,
     Plagiarized,
     Fleet,
-    Monster,
+    Beast,
 }
 
 pub const BG_TRIBES: [BgTribe; 5] = [
@@ -33,7 +33,7 @@ pub const BG_TRIBES: [BgTribe; 5] = [
     BgTribe::Felinor,
     BgTribe::Plagiarized,
     BgTribe::Fleet,
-    BgTribe::Monster,
+    BgTribe::Beast,
 ];
 
 impl BgTribe {
@@ -43,7 +43,7 @@ impl BgTribe {
             BgTribe::Human => Some(Tag::Human),
             BgTribe::Felinor => Some(Tag::Felinor),
             BgTribe::Plagiarized => Some(Tag::Plagiarized),
-            BgTribe::Fleet | BgTribe::Monster => None,
+            BgTribe::Fleet | BgTribe::Beast => None,
         }
     }
 }
@@ -381,6 +381,10 @@ pub enum BgEffect {
     Fuse {
         to: BgSelect,
     },
+    /// R9253004: they leave the game, and the Unit whose rule this is remembers the last of them.
+    Eat {
+        to: BgSelect,
+    },
     /// Random targets.
     TriggerCry {
         to: BgSelect,
@@ -429,6 +433,10 @@ pub enum BgCondition {
     AttackedLast,
     /// A Unit stands on the lane to its left.
     UnitLeft,
+    /// The trigger's card is one of these.
+    Event {
+        filter: BgFilter,
+    },
     Rounds {
         rounds: Vec<i32>,
     },
@@ -596,6 +604,11 @@ pub struct BgUnit {
     #[serde(default, skip_serializing_if = "is_zero")]
     #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
     pub dormant: i32,
+    /// What it has for each tavern spell its player cast this game, as many times as its stats on a Radiant face
+    /// (R9253005).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub per_spell: Option<AttackHealth>,
     /// Never in the pool, a shop or a find: only what adds it by name gives it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
@@ -802,7 +815,7 @@ pub(super) const UNIT_FILES: [&str; 6] = [
     include_str!("content/units/felinor.json"),
     include_str!("content/units/plagiarized.json"),
     include_str!("content/units/fleet.json"),
-    include_str!("content/units/monster.json"),
+    include_str!("content/units/beast.json"),
     include_str!("content/units/tribeless.json"),
 ];
 pub(super) const BACKROW_FILE: &str = include_str!("content/backrow.json");

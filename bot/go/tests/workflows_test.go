@@ -546,6 +546,48 @@ func TestWorkflows_TheCheckoutsDepthFetchesAllOfOneBranch(t *testing.T) {
 	assertEqual(t, fakes.Git(shallow, "rev-parse", "--is-shallow-repository"), "true")
 }
 
+// A job this short, in minutes, has no time to fetch every commit's file contents.
+const workflowsShortJob = 10
+
+var (
+	workflowsWholeHistoryDepth = regexp.MustCompile(`(?m)^          fetch-depth: (?:0|` + strconv.Itoa(workflowsWholeHistory) + `)(?: |$)`)
+	workflowsJobMinutes        = regexp.MustCompile(`(?m)^    timeout-minutes: (\d+)(?: |$)`)
+)
+
+// patches-ship.yml's `retitle` had five minutes and spent them all in its checkout, so after 2026-12-15 no
+// run of it finished and no shipped thread got its version. A short job that takes the whole history leaves
+// the old file contents out; git fetches the few it reads.
+func TestWorkflows_AShortJobTakesTheWholeHistoryWithoutItsFileContents(t *testing.T) {
+	paths, err := filepath.Glob(filepath.Join(workflowsDir, "*.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	short := []string{}
+	for _, path := range paths {
+		file := filepath.Base(path)
+		_, jobs, found := strings.Cut(workflowsRead(t, file), "\njobs:\n")
+		if !found {
+			t.Fatalf("%s has no jobs", file)
+		}
+		for _, head := range workflowsFindall(workflowsNextJob, jobs) {
+			name := strings.TrimSuffix(strings.TrimSpace(head), ":")
+			job := workflowsJob(t, jobs, name)
+			minutes := workflowsJobMinutes.FindStringSubmatch(job)
+			if minutes == nil || workflowsInt(t, minutes[1]) > workflowsShortJob {
+				continue
+			}
+			for _, step := range workflowsNextStep.Split(job, -1) {
+				if workflowsWholeHistoryDepth.MatchString(step) {
+					short = append(short, file+" "+name)
+					assertIn(t, "\n          filter: blob:none\n", step+"\n", file, name)
+				}
+			}
+		}
+	}
+	// The job this came from is one of those read.
+	assertIn(t, "patches-ship.yml retitle", short)
+}
+
 // #6049: on the bots' machines the checkout stays between jobs, and the checkout's fetch prunes the
 // default branch alone. The step before it drops every other remote-tracking ref, so a branch
 // deleted on GitHub cannot read as there from an earlier job, and it never fails the job.

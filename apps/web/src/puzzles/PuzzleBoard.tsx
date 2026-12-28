@@ -1,4 +1,4 @@
-// A puzzle on the board (#8360, §17.7), for every puzzle mode: the goal's banner, End turn as Submit, Undo and Reset,
+// A puzzle on the board (#8360, §17.7), for every puzzle mode: the goal's placard, End turn as Submit, Undo and Reset,
 // the judge's verdict handed up once a Submit, and a known solution played move by move (R8360003). The worker holds
 // the game and judges it (rule 7); the screen around it says what a try is worth. Between two puzzles the last board
 // drawn stays up, taking no move (§17.12). A puzzle newer than the page is never started: the page loads the newer
@@ -29,8 +29,8 @@ import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PUZZLE_EXECUTION_MS, PUZZLE_RESULT_DELAY_MS, PUZZLE_SUBMIT_BEAT_MS } from "./config.ts";
 import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
 import { PuzzleSetup, SettingUpPuzzle } from "./PuzzleSetup.tsx";
+import { GoalPlacard } from "./GoalPlacard.tsx";
 import { puzzlesTestid } from "./testids.ts";
-import { goalLine } from "./words.ts";
 import "./puzzles.css";
 
 export type PuzzleBoardProps = {
@@ -292,27 +292,32 @@ export function PuzzleBoard({
   }
 
   const total = showing?.line.length ?? 0;
-  const banner = (
-    <div className="puzzle-banner" data-testid={puzzlesTestid.goal}>
-      <p className="puzzle-banner__goal">
-        <strong>{t("Goal")}</strong> {goalLine(frame.puzzle.goal)}
-      </p>
-      {showing === null ? null : (
-        <div className="puzzle-banner__solution" data-testid={puzzlesTestid.solution}>
-          <span role="status">{t("The solution: move {played} of {total}", { played: formatNumber(showing.played), total: formatNumber(total) })}</span>
-          <button type="button" className="button-primary" data-testid={puzzlesTestid.solutionStep} disabled={showing.played >= total} onClick={onStep}>
-            {t("Next move")}
-          </button>
-          <button type="button" className="button-secondary" data-testid={puzzlesTestid.solutionDone} onClick={onDone}>
-            {t("Play it yourself")}
-          </button>
-        </div>
-      )}
-      {problem === null || problem.over !== over ? null : (
-        <p className="notice" role="alert">
-          {t("The puzzle's result couldn't be read: {reason}", { reason: t(problem.message) })}
-        </p>
-      )}
+  const banner =
+    showing === null && (problem === null || problem.over !== over) ? null : (
+      <div className="puzzle-banner">
+        {showing === null ? null : (
+          <div className="puzzle-banner__solution" data-testid={puzzlesTestid.solution}>
+            <span role="status">{t("The solution: move {played} of {total}", { played: formatNumber(showing.played), total: formatNumber(total) })}</span>
+            <button type="button" className="button-primary" data-testid={puzzlesTestid.solutionStep} disabled={showing.played >= total} onClick={onStep}>
+              {t("Next move")}
+            </button>
+            <button type="button" className="button-secondary" data-testid={puzzlesTestid.solutionDone} onClick={onDone}>
+              {t("Play it yourself")}
+            </button>
+          </div>
+        )}
+        {problem === null || problem.over !== over ? null : (
+          <p className="notice" role="alert">
+            {t("The puzzle's result couldn't be read: {reason}", { reason: t(problem.message) })}
+          </p>
+        )}
+      </div>
+    );
+  // R9689005: beside the board, over End turn, where it covers no card.
+  const side = (
+    <div className="puzzle-side">
+      <GoalPlacard goal={frame.puzzle.goal} view={frame.snapshot.view} />
+      {matchStatus}
     </div>
   );
   // A held board's buttons and moves go nowhere: with no `controller`, nothing above sends.
@@ -355,7 +360,7 @@ export function PuzzleBoard({
             boardNotice={banner}
             controlExtras={controls}
             turnClock={turnClock}
-            matchStatus={matchStatus}
+            matchStatus={side}
             matchStatusStays
             resultForm="chip"
             onOpenResult={drawn && folded === mine ? () => setFolded(null) : undefined}

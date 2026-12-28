@@ -5,9 +5,10 @@
 import type { ReactElement, ReactNode } from "react";
 
 import { t } from "../i18n/i18n.ts";
+import { reloadPage } from "../net/update.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 
-export type FightStageTestids = Readonly<Record<"screen" | "loading" | "failed" | "retry" | "noSetup" | "menu", string>>;
+export type FightStageTestids = Readonly<Record<"screen" | "loading" | "failed" | "retry" | "reload" | "noSetup" | "menu", string>>;
 
 /** The setup, loading and failure screens are practice's reading column; the fight is its full-width board. */
 export function FightShell({
@@ -39,7 +40,7 @@ export function fightNoSetup(testids: FightStageTestids): ReactElement {
   );
 }
 
-/** The game stopped: why, and Try again, which deals it fresh. */
+/** The game stopped: why, Try again, and Reload, which loads the page anew (R9589000). */
 export function fightStopped(testids: FightStageTestids, failure: string | null, onRetry: () => void): ReactElement {
   return (
     <FightShell variant="lobby" testids={testids}>
@@ -50,6 +51,9 @@ export function fightStopped(testids: FightStageTestids, failure: string | null,
         </p>
         <button type="button" className="practice-play button-primary" data-testid={testids.retry} onClick={onRetry}>
           {t("Try again")}
+        </button>
+        <button type="button" className="practice-play button-primary" data-testid={testids.reload} onClick={() => reloadPage()}>
+          {t("Reload")}
         </button>
       </div>
     </FightShell>

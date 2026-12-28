@@ -275,4 +275,8 @@ unlucky?: number,
  * R7759003: the Freezes and Vanillas this player's effects have put on enemy cards, kept only in a game
  * that counts them.
  */
-subdued?: number, };
+subdued?: number, 
+/**
+ * R9652003: Starships launched, in a game that counts them.
+ */
+launches?: number, };

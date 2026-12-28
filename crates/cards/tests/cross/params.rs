@@ -559,18 +559,19 @@ mod r386_the_numbers_an_ability_label_prints {
     use jackioh_engine::fill_text;
 
     const FACES: [FaceKind; 2] = [FaceKind::Base, FaceKind::Radiant];
-    /// What stands between "Activate" and its colon, besides a count: "Activate Attack:", "Activate ♾️:".
-    const QUALIFIERS: [&str; 2] = [" Attack", " ♾️"];
+    /// The words an ability's line starts with (R5865208).
+    const ABILITY_WORDS: [&str; 2] = ["Activate", "Alt-Attack"];
+    /// What stands between "Activate" and its colon, besides a count: "Activate ♾️:".
+    const UNLIMITED: &str = " ♾️";
 
-    /// A face's Activate lines, each from "Activate" on, a quoted `"Activate: …"` included.
+    /// A face's ability lines, each from its word on, a quoted `"Activate: …"` included.
     fn activate_lines(text: &str) -> Vec<&str> {
         text.lines()
-            .flat_map(|line| line.match_indices("Activate").map(move |(at, _)| &line[at..]))
-            .filter(|line| {
-                let mut rest = &line["Activate".len()..];
-                for qualifier in QUALIFIERS {
-                    rest = rest.strip_prefix(qualifier).unwrap_or(rest);
-                }
+            .flat_map(|line| ABILITY_WORDS.map(|word| (line, word)))
+            .flat_map(|(line, word)| line.match_indices(word).map(move |(at, _)| (&line[at..], word)))
+            .filter(|(line, word)| {
+                let mut rest = &line[word.len()..];
+                rest = rest.strip_prefix(UNLIMITED).unwrap_or(rest);
                 // A count ("Activate 2:") or a price in brackets ("Activate (2 Durability):").
                 rest = rest.trim_start_matches(|c: char| c == ' ' || c.is_ascii_digit());
                 if rest.starts_with('(') {
@@ -578,6 +579,7 @@ mod r386_the_numbers_an_ability_label_prints {
                 }
                 rest.starts_with(':')
             })
+            .map(|(line, _)| line)
             .collect()
     }
 
@@ -653,8 +655,8 @@ mod r386_the_numbers_an_ability_label_prints {
             (
                 "vainglorious-025",
                 "attacks",
-                "A Unit of yours attacks 3 times, at random targets",
-                "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets",
+                "A Unit of yours attacks 2 times, at random enemy Units",
+                "Give a Unit of yours First Strike this turn. It attacks 3 times, at random enemy Units",
             ),
             (
                 "vainglorious-116",
@@ -671,8 +673,8 @@ mod r386_the_numbers_an_ability_label_prints {
             (
                 "vainglorious-172",
                 "resources",
-                "Activate Attack: Add 3 random Resources to your hand",
-                "Activate Attack: Add 3 random Radiant Resources to your hand",
+                "Alt-Attack: Add 3 random Resources to your hand",
+                "Alt-Attack: Add 3 random Radiant Resources to your hand",
             ),
         ] {
             let card = card_def(id);
@@ -715,16 +717,16 @@ mod r386_the_numbers_an_ability_label_prints {
         let (base, radiant) = (FaceKind::Base, FaceKind::Radiant);
 
         let tornado = |face, value| reads("vainglorious-025", "attacks", face, value);
-        assert_eq!(tornado(base, None), "A Unit of yours attacks 3 times, at random targets");
-        assert_eq!(tornado(base, Some(5)), "A Unit of yours attacks 5 times, at random targets");
-        assert_eq!(tornado(base, Some(1)), "A Unit of yours attacks 1 time, at random targets");
+        assert_eq!(tornado(base, None), "A Unit of yours attacks 2 times, at random enemy Units");
+        assert_eq!(tornado(base, Some(5)), "A Unit of yours attacks 5 times, at random enemy Units");
+        assert_eq!(tornado(base, Some(1)), "A Unit of yours attacks 1 time, at random enemy Units");
         assert_eq!(
             tornado(radiant, None),
-            "Give a Unit of yours First Strike this turn. It attacks 4 times, at random targets"
+            "Give a Unit of yours First Strike this turn. It attacks 3 times, at random enemy Units"
         );
         assert_eq!(
             tornado(radiant, Some(1)),
-            "Give a Unit of yours First Strike this turn. It attacks 1 time, at random targets"
+            "Give a Unit of yours First Strike this turn. It attacks 1 time, at random enemy Units"
         );
 
         let contraption = |face, value| reads("vainglorious-116", "trapCost", face, value);
@@ -757,10 +759,10 @@ mod r386_the_numbers_an_ability_label_prints {
         }
 
         let miner = |face, value| reads("vainglorious-172", "resources", face, value);
-        assert_eq!(miner(base, None), "Activate Attack: Add 3 random Resources to your hand");
-        assert_eq!(miner(base, Some(6)), "Activate Attack: Add 6 random Resources to your hand");
-        assert_eq!(miner(base, Some(1)), "Activate Attack: Add 1 random Resource to your hand");
-        assert_eq!(miner(radiant, None), "Activate Attack: Add 3 random Radiant Resources to your hand");
-        assert_eq!(miner(radiant, Some(1)), "Activate Attack: Add 1 random Radiant Resource to your hand");
+        assert_eq!(miner(base, None), "Alt-Attack: Add 3 random Resources to your hand");
+        assert_eq!(miner(base, Some(6)), "Alt-Attack: Add 6 random Resources to your hand");
+        assert_eq!(miner(base, Some(1)), "Alt-Attack: Add 1 random Resource to your hand");
+        assert_eq!(miner(radiant, None), "Alt-Attack: Add 3 random Radiant Resources to your hand");
+        assert_eq!(miner(radiant, Some(1)), "Alt-Attack: Add 1 random Radiant Resource to your hand");
     }
 }

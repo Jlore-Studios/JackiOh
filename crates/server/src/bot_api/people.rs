@@ -123,27 +123,33 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
     };
     // R9028000: the join is the token's request. Heard before the insert, as a person's request is, so no
     // sweep judges the new ticket by an older entry.
+    // R9574000: and in flight until it is answered, however long the sweep it waits for takes.
     app.queue_presence.touch(&token_id, now_ms());
+    let _hold = app.queue_presence.hold(&token_id);
     crate::api::queue::enqueue_ticket(app, &profile, &choice, None, None, &terms).await?;
     // R9573000: whatever the sweep did, or still does, the ticket's own row answers.
-    crate::api::queue::sweep_for_join(app).await;
+    crate::api::queue::sweep_for_join::<crate::api::queue::CardQueue>(app).await;
     ok_of(&ticket_view(app, &owner_id, &token_id).await?)
 }
 
 /// `GET /api/bot/v1/queue` (`account:read`): the token's newest human-facing ticket, `status` `none` for none.
 /// A read keeps an open ticket alive, as a person's account read does (R897000), and only the token's own
-/// reads do (R9028000).
+/// reads do (R9028000), from the token's lookup until the answer (R9574000).
 pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
+    let hold = app.queue_presence.hold(&token_id);
     let view = ticket_view(app, &owner_id, &token_id).await?;
     if view.status == ArenaTicketStatus::Open {
-        app.queue_presence.touch(&token_id, now_ms());
+        drop(hold);
+    } else {
+        hold.end_unheard();
     }
     ok_of(&view)
 }
 
 /// `DELETE /api/bot/v1/ranked/queue` and `.../casual/queue`: leaves that queue. A ticket it cancels counts
-/// toward the token's queue churn (R7860010); its person's ticket is never touched.
+/// toward the token's queue churn (R7860010), one a pairing claimed first does not (R9565000); its person's
+/// ticket is never touched.
 pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
     let mut tx = app.db.begin(Some(&owner_id)).await?;
@@ -157,11 +163,14 @@ pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiRe
             terms.token_id.as_deref() == Some(token_id.as_str()) && queue_of(terms) == queue
         })
     });
-    if let Some(ticket) = &mine {
-        tx.tickets_cancel(&ticket.id, now_ms()).await?;
-    }
+    let closed = match &mine {
+        Some(ticket) => tx.tickets_cancel(&ticket.id, now_ms()).await?,
+        None => false,
+    };
     tx.commit().await?;
-    if let Some(ticket) = mine {
+    // R9565000: a ticket a pairing claimed after the read was not closed: its holds and presence stay, and
+    // the leave counts no churn.
+    if let Some(ticket) = mine.filter(|_| closed) {
         crate::api::queue::forget_e2e_holds(&ticket.id);
         app.queue_presence.forget(&token_id);
         app.bot_tally.note_queue_churn(&token_id, now_ms());

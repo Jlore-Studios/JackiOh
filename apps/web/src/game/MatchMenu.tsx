@@ -6,7 +6,7 @@
 //
 // It stays mounted while closed (`hidden`), so a Friends panel opened from it survives the menu closing
 // (the panel is the button's own state). A press on a row, on ⋯, Escape and Back (R2127000) close it, and
-// the focus goes back to ⋯. The keys are `useModalKeys`'s, read only while it is open (R2126000: the
+// the focus goes back to ⋯. A press inside `MENU_KEEP_OPEN` leaves it open: its row opens its own list in place. The keys are `useModalKeys`'s, read only while it is open (R2126000: the
 // board takes no key handler of its own).
 
 import { useCallback, useId, useRef, type ReactElement, type ReactNode, type RefObject } from "react";
@@ -14,6 +14,9 @@ import { useCallback, useId, useRef, type ReactElement, type ReactNode, type Ref
 import { t, useLocale } from "../i18n/i18n.ts";
 import { useModalKeys } from "../together/modalKeys.ts";
 import { testid } from "./contract.ts";
+
+/** A route's rows that open in place (R9625000: a replay's Share with a friend and its modifier list). */
+export const MENU_KEEP_OPEN = "data-menu-keep-open";
 
 /** Escape and Back, for as long as the menu is open: rendered only then, so the keys are only then read. */
 function MenuKeys({ menu, onClose }: { menu: RefObject<HTMLElement | null>; onClose: () => void }): null {
@@ -83,7 +86,8 @@ export default function MatchMenu({
         aria-label={t("Match menu")}
         hidden={!open}
         onClick={(event) => {
-          if (event.target instanceof Element && event.target.closest("button") !== null) close();
+          const pressed = event.target instanceof Element ? event.target.closest("button") : null;
+          if (pressed !== null && pressed.closest(`[${MENU_KEEP_OPEN}]`) === null) close();
         }}
       >
         {children}

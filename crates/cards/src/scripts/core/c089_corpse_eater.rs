@@ -2,7 +2,7 @@
 //! Both keyword lists are printed in `catalog.json` (§10.4 layer 1, §8), so no script grants them; only
 //! the gain doubles.
 //! "Attack again" is an `after_attack` hook, Tmack Trav's (R3139004, R2285001, R2521002): it runs only for
-//! a surviving attacker, and after a Unit target it is `may_attack_again` itself, a fresh exertion with
+//! a surviving attacker, and after a Unit target it is `may_attack_again` itself, an attack back with
 //! `keepSick`, so on arrival its Rush still allows a Unit, never the hero. No cap on repeats. A printed
 //! Brittle first ticks at its controller's start of turn t + 2 or later. `script_v0_5_11o` keeps the Eater
 //! with neither, for replays (R767000).

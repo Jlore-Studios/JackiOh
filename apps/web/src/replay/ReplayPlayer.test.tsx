@@ -19,6 +19,7 @@ import { revealTestid } from "../game/reveal.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { opponentModifiers, pendingFor, waitingPending, yourModifiers } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { stubPhonePortrait } from "../test/phoneBar.ts";
 import { fakeReplaySource, foldedReplaySteps } from "../test/replay.ts";
 import type { FakeReplaySource } from "../test/replay.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -27,6 +28,7 @@ import { REPLAY_PLAY_GAP_MS } from "./config.ts";
 import { exportGif } from "./gif/export.ts";
 import type { GifExportResult } from "./gif/export.ts";
 import ReplayPlayer, { replayTestid } from "./ReplayPlayer.tsx";
+import { gifTestid } from "./ShareGif.tsx";
 import { REPLAY_FAILURE_TEXT, ReplayFailure } from "./source.ts";
 import { MUSIC_ROTATION_KEY } from "../audio/constants.ts";
 import { setMusicPlayerForTests, type MusicPlayer, type MusicRequest } from "../audio/music.ts";
@@ -1100,5 +1102,125 @@ describe("R4606000 the replay keeps the match's music", () => {
     } finally {
       setMusicPlayerForTests(null);
     }
+  });
+});
+
+// R9625000: an upright phone's replay has its own arrangement; e2e/cypress/component/replay-phone.cy.tsx measures
+// it, and these hold what jsdom can see.
+describe("R9625000 a replay on an upright phone", () => {
+  let restore: () => void = () => undefined;
+
+  afterEach(() => {
+    restore();
+  });
+
+  const transport = (): HTMLElement => {
+    const found = document.querySelector<HTMLElement>(".replay-transport");
+    if (found === null) throw new Error("no transport");
+    return found;
+  };
+  const menu = (): HTMLElement => screen.getByTestId(testid.matchMenuPanel);
+  const openMenu = (): void => {
+    fireEvent.click(screen.getByTestId(testid.matchMenu));
+  };
+
+  it("R9625000 an upright phone draws no End turn and keeps log, menu and settings", async () => {
+    restore = stubPhonePortrait(true);
+    await open();
+    expect(screen.queryByTestId(testid.endTurn)).toBeNull();
+    const board = screen.getByTestId(testid.board);
+    const bar = board.querySelector(".control-bar");
+    expect(bar, "the control bar is the board's first element").toBe(board.firstElementChild);
+    for (const id of [replayTestid.back, "log-toggle", testid.matchMenu, "settings-open-game"]) {
+      expect(bar?.contains(screen.getByTestId(id)), id).toBe(true);
+    }
+    const toolbar = screen.getByTestId(replayTestid.controls);
+    expect(transport().contains(toolbar)).toBe(true);
+    expect(toolbar.closest(".game"), "the transport stands outside the keyed board").toBeNull();
+    openMenu();
+    expect(menu().contains(screen.getByTestId(gifTestid.toggle))).toBe(true);
+  });
+
+  it("R9625000 off an upright phone the controls stay in the rail", async () => {
+    restore = stubPhonePortrait(false);
+    await open();
+    expect(screen.getByTestId(testid.endTurn)).toBeInTheDocument();
+    expect(screen.getByTestId(replayTestid.controls).closest(".board-rail")).not.toBeNull();
+    expect(screen.getByTestId(gifTestid.toggle).closest(".board-rail")).not.toBeNull();
+    expect(document.querySelector(".replay-transport")).toBeNull();
+    expect(document.querySelector(".replay-readout--widest")).toBeNull();
+  });
+
+  it("R9625000 the result chip stands at the field's foot on the last step", async () => {
+    restore = stubPhonePortrait(true);
+    await open();
+    await press(replayTestid.end);
+    expect(screen.getByTestId(testid.result).closest(".turn-over--field")).not.toBeNull();
+  });
+
+  it("R9625000 a jump keeps focus on the pressed control", async () => {
+    restore = stubPhonePortrait(true);
+    await open();
+    const forward = screen.getByTestId(replayTestid.forwardTurn);
+    forward.focus();
+    const board = shownBoard();
+    await press(replayTestid.forwardTurn);
+    expect(shownBoard(), "a new board").not.toBe(board);
+    expect(screen.getByTestId(replayTestid.forwardTurn), "the same button: the transport was not remounted").toBe(forward);
+    expect(document.activeElement).toBe(forward);
+  });
+
+  it("R9625000 a control that disables under the keyboard hands its focus to a neighbor", async () => {
+    restore = stubPhonePortrait(true);
+    await open();
+    const end = screen.getByTestId(replayTestid.end);
+    // The board's own key handler hears the key (R7363002): the focus is a keyboard player's.
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    end.focus();
+    await press(replayTestid.end);
+    expect(end).toBeDisabled();
+    expect(document.activeElement).not.toBe(end);
+    expect(transport().contains(document.activeElement), "the focus stays in the transport").toBe(true);
+  });
+
+  it("R9625000 Share with a friend opens inside the menu without closing it", async () => {
+    restore = stubPhonePortrait(true);
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <ReplayPlayer
+          source={fakeReplaySource(steps)}
+          onLeave={vi.fn()}
+          actions={
+            <button type="button" data-testid="replay-extra">
+              Extra
+            </button>
+          }
+        />
+      </CatalogContext.Provider>,
+    );
+    await flush();
+    openMenu();
+    fireEvent.click(screen.getByTestId("replay-extra"));
+    expect(menu()).not.toHaveAttribute("hidden");
+  });
+
+  it("R9625000 the GIF toggle closes the menu and its panel closes by Close and Escape", async () => {
+    restore = stubPhonePortrait(true);
+    await open();
+    expect(screen.queryByTestId(gifTestid.panel)).toBeNull();
+    openMenu();
+    fireEvent.click(screen.getByTestId(gifTestid.toggle));
+    expect(menu()).toHaveAttribute("hidden");
+    const panel = screen.getByTestId(gifTestid.panel);
+    expect(transport().contains(panel)).toBe(true);
+    // Stepping leaves it open, so a clip's ends can be marked.
+    await press(replayTestid.forwardStep);
+    expect(screen.getByTestId(gifTestid.panel)).toBe(panel);
+    fireEvent.click(screen.getByTestId(gifTestid.close));
+    expect(screen.queryByTestId(gifTestid.panel)).toBeNull();
+    openMenu();
+    fireEvent.click(screen.getByTestId(gifTestid.toggle));
+    await key({ key: "Escape" });
+    expect(screen.queryByTestId(gifTestid.panel)).toBeNull();
   });
 });

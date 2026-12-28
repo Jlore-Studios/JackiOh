@@ -2,10 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { GameEvent, PlayerView } from "@jackioh/shared";
+import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
-import { battlegrounds } from "../wasm/index.ts";
+import { battlegrounds, practiceConstants } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
 import { playbackEnds, playbackOf, slotOf, withoutTurns } from "./playback.ts";
@@ -14,6 +14,10 @@ import { everyFight, fightFrom, someFights } from "./test/fixtures.ts";
 /** Core #66, The Rock: Indestructible, so two of them fight on to the cap. */
 const ROCK = "core-066";
 const VANILLA = "core-008";
+/** Core #9, Moths to the Flame: at the start of combat every enemy Unit attacks it. */
+const MOTHS = "core-009";
+/** Battlegrounds #42, Salvage Tug: a Starship Piece. */
+const TUG = "battlegrounds-042";
 /** Felinors vs Humans #124, which answers an attack, and Training Grounds #13, which waits for one on a hero. */
 const FALSE_POSITIVE = "felinorsvshumans-124";
 const EXPLOSIVE_TRAP = "traininggrounds-013";
@@ -34,7 +38,35 @@ function handed(views: readonly PlayerView[]): GameEvent[][] {
   return views.slice(1).map((view, index) => newEventsSince(views[index]?.events ?? [], view.events));
 }
 
-const attacksIn = (events: readonly GameEvent[]): number => events.filter((event) => event.type === "attackDeclared").length;
+/** The attacks the fight's turns made, which the result counts, or those a card's text forced, which it does not. */
+const attacksIn = (events: readonly GameEvent[], forced = false): number =>
+  events.filter((event) => event.type === "attackDeclared" && event.forced === forced).length;
+
+const total = (steps: readonly number[]): number => steps.reduce((sum, attacks) => sum + attacks, 0);
+
+/** The attacks a card forced, by the engine's own steps: each view's newest events are its step's. */
+function forcedByEngine({ input, side }: Parameters<typeof playbackOf>[0]): number[] {
+  const answer = battlegrounds({ replayCombat: { input, seat: side } });
+  if (answer.answer !== "replay") throw new Error("no replay");
+  const { steps, fresh } = answer.replay;
+  return steps.map(({ view }, at) => attacksIn(view.events.slice(view.events.length - (fresh[at] ?? 0)), true));
+}
+
+type Standing = { card: string; lane: number; attack: number; health: number };
+
+/** `player`'s Units in the fight, by lane, the unit row before the backrow, where a Starship may launch (R9253000). */
+function standingIn(view: PlayerView | undefined, player: "p1" | "p2"): Standing[] {
+  const side = view?.you.player === player ? view.you : view?.opponent;
+  const at = (unit: UnitView | null | undefined, lane: number): Standing[] =>
+    // A Dormant Unit holds its lane and is in no fight (§18.3).
+    unit === null || unit === undefined || unit.slumber !== undefined
+      ? []
+      : [{ card: unit.defId, lane, attack: unit.attack, health: unit.health }];
+  return (side?.units ?? []).flatMap((unit, index) => {
+    const behind = side?.backrow[index];
+    return [...at(unit, index + 1), ...at(behind?.faceDown === false ? behind.unit : null, index + 1)];
+  });
+}
 
 describe("the playback of a fight", () => {
   it("R9261000 the same attack made again and again is a step each time", () => {
@@ -45,7 +77,7 @@ describe("the playback of a fight", () => {
     });
     expect(fight.result.attacks).toBe(9);
     const views = viewsOf(fight);
-    const steps = handed(views).map(attacksIn);
+    const steps = handed(views).map((step) => attacksIn(step));
     expect(steps.filter((attacks) => attacks > 0)).toEqual(Array.from({ length: 9 }, () => 1));
     const health = views.map((view) => view.opponent.units[0]?.health ?? 0);
     expect([...new Set(health)]).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
@@ -53,10 +85,27 @@ describe("the playback of a fight", () => {
 
   it("R9261000 every attack of a fight reaches the board, one a step", () => {
     for (const { fight } of everyFight()) {
-      const steps = handed(viewsOf(fight)).map(attacksIn);
+      const events = handed(viewsOf(fight));
+      const steps = events.map((step) => attacksIn(step));
       expect(Math.max(0, ...steps)).toBeLessThanOrEqual(1);
-      expect(steps.reduce((sum, attacks) => sum + attacks, 0)).toBe(fight.result.attacks);
+      expect(total(steps)).toBe(fight.result.attacks);
+      const forced = events.map((step) => attacksIn(step, true)).filter((attacks) => attacks > 0);
+      expect(forced).toEqual(forcedByEngine(fight).filter((attacks) => attacks > 0));
     }
+  });
+
+  it("R9261000 the attacks a card forces all reach the board in that card's step", () => {
+    const fight = fightFrom({
+      seed: "moths",
+      p1: { units: [{ card: MOTHS, lane: 1, stats: { attack: 0, health: 9 } }] },
+      p2: { units: [1, 2, 3].map((lane) => ({ card: VANILLA, lane, stats: { attack: 1, health: 9 } })) },
+    });
+    const events = handed(viewsOf(fight));
+    expect(events.map((step) => attacksIn(step, true)).filter((attacks) => attacks > 0)).toEqual([3]);
+    // Before the first turn to attack, and beside the result's count: 6 of its 9 Health were left for the turns.
+    const firstTurn = events.findIndex((step) => attacksIn(step) > 0);
+    expect(events.findIndex((step) => attacksIn(step, true) > 0)).toBeLessThan(firstTurn);
+    expect(total(events.map((step) => attacksIn(step)))).toBe(fight.result.attacks);
   });
 
   it("R9261000 the last view holds the result's survivors", () => {
@@ -65,14 +114,25 @@ describe("the playback of a fight", () => {
     for (const { fight } of FIGHTS) {
       const last = viewsOf(fight).at(-1);
       for (const player of ["p1", "p2"] as const) {
-        const side = last?.you.player === player ? last.you : last?.opponent;
-        const standing = (side?.units ?? []).flatMap((unit, index) =>
-          // A Dormant Unit holds its lane and is in no fight (§18.3).
-          unit === null || unit.slumber !== undefined ? [] : [{ card: unit.defId, lane: index + 1, attack: unit.attack, health: unit.health }],
+        expect(standingIn(last, player)).toEqual(
+          fight.result.survivors[player].map(({ card, lane, attack, health }) => ({ card, lane, attack, health })),
         );
-        expect(standing).toEqual(fight.result.survivors[player].map(({ card, lane, attack, health }) => ({ card, lane, attack, health })));
       }
     }
+  });
+
+  it("R9253000 a Starship that launched and won stands in the last view's backrow", () => {
+    const fight = fightFrom({
+      seed: "ship",
+      p1: { units: [{ card: TUG, lane: 1 }] },
+      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 9, health: 3 } }] },
+    });
+    expect(fight.result.winner).toBe("p1");
+    const last = viewsOf(fight).at(-1);
+    expect(last?.you.units.every((unit) => unit === null)).toBe(true);
+    const ship = standingIn(last, "p1");
+    expect(ship).toHaveLength(1);
+    expect(ship).toEqual(fight.result.survivors.p1.map(({ card, lane, attack, health }) => ({ card, lane, attack, health })));
   });
 
   it("R9261000 a fight at the attack cap fits its time", () => {
@@ -97,6 +157,21 @@ describe("the playback of a fight", () => {
       if (given > 0) expect(ends).toBeLessThan(given);
     }
     expect(playbackEnds(0, null)).toBe(whole - COMBAT_SUM_MS);
+  });
+
+  it("R9262005 the host's clock shows each step for a second, but for a fight as long as the clock may be", () => {
+    const { BG_PLAYBACK_LEAD_MS: lead, BG_PLAYBACK_ATTACK_MS: attack } = practiceConstants() as unknown as Record<string, number>;
+    if (lead === undefined || attack === undefined) throw new Error("no clock");
+    const whole = bgConstants().combatSecondsMax * 1000;
+    let timed = 0;
+    for (const { fight } of FIGHTS) {
+      const given = lead + attack * fight.result.attacks;
+      if (fight.unplayed === true || given >= whole) continue;
+      timed += 1;
+      const steps = viewsOf(fight).length;
+      expect(slotOf(0, playbackEnds(0, given), steps), `${String(fight.result.attacks)} attacks in ${String(steps)} steps`).toBeGreaterThanOrEqual(1000);
+    }
+    expect(timed).toBeGreaterThan(FIGHTS.length / 2);
   });
 
   it("R9261000 a step seen sooner leaves its time to the others", () => {

@@ -57,6 +57,7 @@ use crate::actor::protocol::{SocketErrorCode, encode, error_message};
 use crate::actor::ws_server::{SOCIAL_PATH, Socket, UpgradeFailure, WS_CLOSE, authenticate_upgrade};
 use crate::api::http::{ApiError, SOCKET_METHOD, assert_active, lock};
 use crate::app::{App, now_ms};
+use crate::auth::AuthError;
 use crate::config::{SOCIAL_READS_AT_ONCE, SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT};
 use crate::notifications::store::NotificationKind;
 use crate::social::reads::social_snapshot;
@@ -472,7 +473,7 @@ pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>) -> Op
     if !socket.is_open() {
         return None;
     }
-    let profile = match authenticate_upgrade(app, token.clone(), SOCIAL_PATH).await {
+    let profile = match authenticate_upgrade(app, socket, token.clone(), SOCIAL_PATH).await {
         Ok(profile) => profile,
         Err(failure) => {
             refuse_for(app, socket, failure);
@@ -549,8 +550,10 @@ fn watch_session(live: &Arc<LiveSocket>, token: String) {
 /// ended does not, R194) as `id`'s user, and that profile passes §9.4's gate. Not counted against R109.
 async fn session_holds(app: &App, token: &str, id: &str) -> Result<(), UpgradeFailure> {
     let signed_out = || UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first");
-    let Ok(user) = app.auth.verify(token).await else {
-        return Err(signed_out());
+    let user = match app.auth.verify(token).await {
+        Ok(user) => user,
+        Err(AuthError::Unavailable(message)) => return Err(UpgradeFailure::Threw(message)),
+        Err(_) => return Err(signed_out()),
     };
     let mut tx = app.db.begin(Some(&user.user_id)).await?;
     let profile = tx.profiles_get_by_user_id(&user.user_id).await?;

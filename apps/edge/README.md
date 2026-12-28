@@ -9,18 +9,28 @@ One Cloudflare Worker per environment serves the whole site at one origin (`wran
 | Deployed by | `promote-production.yml`, from `_production` | `deploy-staging.yml`, from `main` once its CI passes |
 | Container | `jackioh-server` | `jackioh-staging-server` |
 
-Every path but `/api/*`, `/ws/*` and the engine's module is a static file from `apps/web/dist`, served by
-Cloudflare without running this code (`assets.run_worker_first`), so page loads cost nothing. The module
-(`/assets/*.wasm-*.br`, #3183) is stored brotli-compressed, and this Worker serves the stored file from
-the `ASSETS` binding with `Content-Encoding: br`, `Content-Type: application/wasm` and
-`encodeBody: "manual"` (`src/routing.ts` `precompressedModule`), so the browser decodes it natively and
-compiles it while it downloads. A `_headers` rule could not do it: Cloudflare's asset Worker applies
-`_headers` to a response it built without `encodeBody: "manual"`, so the runtime would compress the
-stored file again. It costs one Worker request per download of the module, which a browser then keeps
-for a year (`MODULE_CACHE_CONTROL`). Those two prefixes reach
-`src/index.ts`, which hands a request the server routes (below) to the `Server` Durable Object, which runs one container of
-`crates/server/Dockerfile`'s image (`jackioh-server release`: migrate, seed the catalog, serve). The
-custom domains and Access are `infra/cloudflare.json`'s.
+`assets.run_worker_first` sends five prefixes to `src/index.ts`: `/api/*`, `/ws/*`, `/assets/*`,
+`/fonts/*` and `/audio/*`. Every other path is a static file from `apps/web/dist`, a rewrite or the 404
+page, served by Cloudflare without running this code. No narrower rule may stand beside one of these
+(wrangler refuses to deploy a redundant rule; `config.test.ts` holds it).
+
+- `/api/*` and `/ws/*`: a request the server routes (below) goes to the `Server` Durable Object, which
+  runs one container of `crates/server/Dockerfile`'s image (`jackioh-server release`: migrate, seed the
+  catalog, serve).
+- `/assets/*`, `/fonts/*` and `/audio/*` (`KEPT_ROUTES`, #9590): the folders `apps/web/public/_headers`
+  lets a browser keep a year. Cloudflare puts that header on whatever it answers under them, a missing
+  file's 404 among them, so a file asked for in the middle of a deploy stayed "not found" in that browser
+  for a year. The Worker answers from the `ASSETS` binding: a found file, or a 304, exactly as it came,
+  and anything else with `Cache-Control: no-store` (`keptOnlyIfFound`). Each download of a file in these
+  folders is one Worker request; a browser keeps the file a year, so a repeat load asks for nothing. A
+  copy a browser kept before this stays until the file's name or `?v=` changes.
+- The engine's module (`/assets/*.wasm-*.br`, #3183) is stored brotli-compressed, and the Worker serves
+  it with `Content-Encoding: br`, `Content-Type: application/wasm` and `encodeBody: "manual"`
+  (`src/routing.ts` `precompressedModule`), so the browser decodes it natively and compiles it while it
+  downloads. A `_headers` rule could not do it: Cloudflare's asset Worker applies `_headers` to a response
+  it built without `encodeBody: "manual"`, so the runtime would compress the stored file again.
+
+The custom domains and Access are `infra/cloudflare.json`'s.
 
 ## How it behaves
 
@@ -75,6 +85,9 @@ custom domains and Access are `infra/cloudflare.json`'s.
   (the old server does not answer `/healthz` with a success within `IMAGE_CHECK_TIMEOUT_MS`, or the stop
   errors) is logged (`server.image_check_failed`, `server.retire_failed`), the request goes through,
   and a later request asks again, no sooner than `IMAGE_CHECK_RETRY_MS` after the last try.
+- **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
+  a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
+  while `AMPLIFY_BACKEND_URL` is empty.
 - **Whether it is awake, without waking it** (#6022). `GET /api/admin/awake` (`AWAKE_PATH`) is answered
   by the `Server` object itself (`awake`), never by the container: `{ running, startedAt, lastRequestAt,
   sleepsAt, inFlight, deployedCommit, wakes }`. The object keeps the last `WAKES_KEPT` (20) starts and
@@ -215,9 +228,12 @@ says how to make the VAPID pair); with one unset its channel is off.
 tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
 `owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`
 (`crates/server/README.md`, Environment, says what each is).
-`DATABASE_KIND`, `AMPLIFY_DATABASE_URL` and `AWS_REGION` (`vars`), with the secrets `AWS_ACCESS_KEY_ID` and
-`AWS_SECRET_ACCESS_KEY`, put the server on Amplify's database (#9323): an empty `DATABASE_KIND` is Supabase,
-and `DATABASE_URL` stays as it is either way.
+`DATABASE_KIND`, `AMPLIFY_DATABASE_URL`, `AWS_REGION`, `AMPLIFY_BACKEND_URL` and
+`AMPLIFY_BACKEND_PUBLISHABLE_KEY` (`vars`), with the secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`,
+put the server on Amplify's database (#9323) and sign-in (#9324): an empty `DATABASE_KIND` is Supabase, and
+`DATABASE_URL` stays as it is either way. `COPY_SUPABASE_DATA` (`vars`), a label such as the day's date, copies
+Supabase's data into Amplify's database at the server's next boot, once for each label (R9324007); it is empty
+except while a site moves. `COPY_KEEP_ACCOUNTS`, a secret, lists the accounts that copy keeps (R9324008).
 `DATABASE_POOL_MAX` is optional too (#9580): the most Postgres connections the server holds, 5 to 100,
 default 10. It is no secret, but is put as one so changing it needs no commit
 (`docs/deploy-cloudflare.md` section 5, A busy day).

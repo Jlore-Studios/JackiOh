@@ -31,7 +31,7 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, RankTier, SeasonRank, VisibleRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, RankTier, SeasonRank, VisibleRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::render_username;
 
@@ -1602,6 +1602,8 @@ pub struct MeReads {
     pub queued: bool,
     pub duos_match_id: Option<String>,
     pub battlegrounds_game_id: Option<String>,
+    /// R9257000: a ticket in Battlegrounds' own queue.
+    pub battlegrounds_queued: bool,
     /// R8982000: the name of the bot token that drives its seat in that match or series, if one does.
     pub bot: Option<String>,
 }
@@ -1910,6 +1912,12 @@ impl Tx<'_> {
 
     pub async fn profiles_get_many(&mut self, profile_ids: &[String]) -> StoreResult<Vec<Profile>> {
         dispatch!(self, profiles_get_many(profile_ids))
+    }
+
+    /// `profiles_get_many`, each row locked to the transaction's end in id order (R9579000), so two ranked
+    /// results that share a player run in turn, the second reading what the first wrote.
+    pub async fn profiles_lock_many(&mut self, profile_ids: &[String]) -> StoreResult<Vec<Profile>> {
+        dispatch!(self, profiles_lock_many(profile_ids))
     }
 
     /// R1443: by key and tag (unique, R1434), for a sign-in by username.
@@ -2410,7 +2418,9 @@ impl Tx<'_> {
         dispatch!(self, tickets_claim_pair(a_id, b_id, match_id, at))
     }
 
-    pub async fn tickets_cancel(&mut self, ticket_id: &str, at: i64) -> StoreResult<()> {
+    /// Cancels the ticket if it is still open. R9565000: false when it was not (claimed, canceled or
+    /// missing), so a caller learns that nothing was canceled.
+    pub async fn tickets_cancel(&mut self, ticket_id: &str, at: i64) -> StoreResult<bool> {
         dispatch!(self, tickets_cancel(ticket_id, at))
     }
 
@@ -2475,11 +2485,21 @@ impl Tx<'_> {
 
     // ranked
 
-    /// Serializes season opens: `open_season_in_tx` takes it before reading `ranked_seasons()`, so racing
-    /// opens, even of different ids, run in turn and the second sees the first's row (never soft-resetting
-    /// off an older snapshot). Held to the transaction's end; a no-op where one process owns the store.
+    /// Serializes season opens: `open_season_in_tx` takes it once the season is found missing and reads
+    /// `ranked_seasons()` again under it, so racing opens, even of different ids, run in turn and the second
+    /// sees the first's row (never soft-resetting off an older snapshot). It also waits for every ranked
+    /// result being saved (`ranked_share_seasons`). Held to the transaction's end; a no-op where one process
+    /// owns the store.
     pub async fn ranked_lock_seasons(&mut self) -> StoreResult<()> {
         dispatch!(self, ranked_lock_seasons())
+    }
+
+    /// R9579000: a ranked result's half of that lock, shared, so results never wait on each other, only on a
+    /// season being opened, whose reset would otherwise overwrite a rating saved beside it. It also gives
+    /// every later lock wait of the transaction `RANKED_LOCK_TIMEOUT_MS`. Taken only once the season exists:
+    /// two holders that then asked for the exclusive lock would deadlock.
+    pub async fn ranked_share_seasons(&mut self) -> StoreResult<()> {
+        dispatch!(self, ranked_share_seasons())
     }
 
     /// Oldest first.
@@ -2525,6 +2545,23 @@ impl Tx<'_> {
         dispatch!(
             self,
             ranked_standings_subset(season_id, ladder, profile_ids, min_ladder)
+        )
+    }
+
+    /// R606: how each of `ratings` compares to the season's placed rows on `ladder` that
+    /// `ranked::board::counts` keeps, those of `excluding` left out: what `ranked_standings_subset` did not
+    /// return, counted in the database.
+    pub async fn ranked_placed_counts(
+        &mut self,
+        season_id: &str,
+        ladder: Ladder,
+        ratings: [f64; 2],
+        excluding: &[String],
+        strict: bool,
+    ) -> StoreResult<[PlacedCounts; 2]> {
+        dispatch!(
+            self,
+            ranked_placed_counts(season_id, ladder, ratings, excluding, strict)
         )
     }
 
@@ -3016,6 +3053,7 @@ impl Tx<'_> {
             queued,
             duos_match_id: self.duos_matches_live_for(profile_id).await?,
             battlegrounds_game_id: self.battlegrounds_live_for(profile_id).await?,
+            battlegrounds_queued: self.battlegrounds_ticket_of(profile_id).await?.is_some(),
             bot,
         })
     }
@@ -3417,7 +3455,8 @@ impl Tx<'_> {
 
     // chat (B53)
 
-    pub async fn chat_insert(&mut self, row: &ChatMessageRow) -> StoreResult<()> {
+    /// R9566000: false, writing nothing, when a message holds the id already, whoever's it is.
+    pub async fn chat_insert(&mut self, row: &ChatMessageRow) -> StoreResult<bool> {
         dispatch!(self, chat_insert(row))
     }
 
@@ -3675,6 +3714,15 @@ impl Tx<'_> {
     /// requests at once count and write in turn (Postgres: an advisory lock; the fake runs one at a time).
     pub async fn daily_lock_account(&mut self, profile_id: &str) -> StoreResult<()> {
         dispatch!(self, daily_lock_account(profile_id))
+    }
+
+    /// R9592000: locks the mode and days per move's seeks to the transaction's end, so two seeks at once
+    /// open in turn: the second's peek, a statement of its own after the lock, sees what the first's
+    /// opening transaction committed (Postgres: an advisory lock; the fake runs one at a time). The key
+    /// names no format pick, since different picks can pair (R6370000). Taken after
+    /// [`Tx::daily_lock_account`], never across `prepare_between`.
+    pub async fn daily_lock_seeks(&mut self, mode: QueueMode, per_move_days: i32) -> StoreResult<()> {
+        dispatch!(self, daily_lock_seeks(mode, per_move_days))
     }
 
     // daily invites

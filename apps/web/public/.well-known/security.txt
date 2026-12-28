@@ -1,4 +1,4 @@
-Contact: mailto:jmgoetzmann6@gmail.com
+Contact: mailto:support@jackioh.com
 Expires: 2027-09-29T00:00:00Z
 Preferred-Languages: en
 Policy: https://github.com/Jlore-Studios/JackiOh/security/policy

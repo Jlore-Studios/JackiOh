@@ -16,6 +16,7 @@ import { drawnInChinese } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
 import { conquestText } from "../routes/conquestCopy.ts";
+import { AUTH_MESSAGES, AUTH_NOTICES } from "../net/auth.ts";
 import { Flavour, showsEasterEgg } from "../cards/inspect/Flavour.tsx";
 import { ANOMALIES } from "../cards/anomalies.ts";
 import { DEFAULT_ORDER } from "../cards/inspect/CardList.tsx";
@@ -600,6 +601,8 @@ describe("R711000 internationalisation and reader language", () => {
     // in place of the run's id where it is drawn (#9310). A reworded one falls back to English.
     const REFUSALS: Record<string, readonly string[]> = {
       "api/http.rs": ["a new server is taking over; try again"],
+      // R9577001: why a live board's socket was turned away.
+      "config.rs": ["too many tabs or devices are connected to your account", "too many players are connected from your network"],
       "social/friends.rs": [
         "too many friend requests; try again later",
         "no player has that username",
@@ -645,6 +648,16 @@ describe("R711000 internationalisation and reader language", () => {
         "Your teammate is playing another game right now.",
         "A player is playing another game right now.",
       ],
+      "battlegrounds/lobby.rs": [
+        "Every seat must be filled and everyone ready.",
+        "Finish your current game first.",
+        "Leave the lobby you are in first.",
+        "Someone sits there.",
+        "There are 5 people in this lobby.",
+        "Ana#1 is playing another game right now.",
+      ],
+      "battlegrounds/mod.rs": ["Too many Battlegrounds games are running; try again in a few minutes."],
+      "battlegrounds/actor.rs": ["too many actions; slow down", "something went wrong"],
       "actor/rooms.rs": [
         "This lobby plays Best of 1: pick one of your decks.",
         "This lobby plays Conquest: pick one of your trios.",
@@ -846,6 +859,11 @@ describe("R711000 internationalisation and reader language", () => {
       for (const value of [augment.name, augment.text]) fed.push({ table: "bgContent", value });
     }
     for (const value of battlegroundsRefusals()) fed.push({ table: "battlegrounds refusals", value });
+    // R192: the two sentences for a mailer over its limit, which `/login` and the email change hold in state. Only
+    // these two of the auth tables: others are filled with a number and are translated through a `{count}` key.
+    for (const value of [AUTH_MESSAGES.emailRateLimited, AUTH_NOTICES.signUpEmailLimitedGoogle]) {
+      fed.push({ table: "net/auth.ts", value });
+    }
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);

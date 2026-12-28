@@ -20,7 +20,7 @@
 #      pushed. The Worker still restarts the server for the new commit (apps/edge/src/index.ts,
 #      `retireOlderImage`), so the deploy reports it as before.
 #   2. IMAGE_COMMIT, a commit of main: the `deploy-image` artifact of its push-to-main CI run, which
-#      `db (deploy image)` builds from the same Dockerfile and context as wrangler does
+#      `db (deploy rehearsal)` builds from the same Dockerfile and context as wrangler does, and boots
 #      (crates/server/tests/deploy/rehearse.sh reads both from wrangler.jsonc), kept one day. Its
 #      inputs are HEAD's: staging deploys that commit, and production holds nothing main does not.
 #      When that run has not passed yet, or kept none, the `deploy-image` of the commit's merge-queue

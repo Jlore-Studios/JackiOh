@@ -39,7 +39,7 @@
     "name": "J-lease",
     "def": "classicplus-075",
     "armor": 4,
-    "power": {"name": "EX-pedition", "text": "After every 4th refresh, add a random Monster of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Monster"}}}]}]}
+    "power": {"name": "EX-pedition", "text": "After every 4th refresh, add a random Beast of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}]}
   },
   {
     "id": "bg-hero-zoomerbin",

@@ -21,6 +21,7 @@ import type { VariantKind } from "../wire/generated/VariantKind.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { stripTrailingSlashes } from "./navigate.ts";
 import {
+  expireRead,
   forgetRead,
   freshRead,
   keepRead,
@@ -106,7 +107,7 @@ export type RequestOptions = {
   token?: string | null;
   body?: unknown;
   signal?: AbortSignal;
-  /** An `Idempotency-Key`: a spend's (R2124000, `spendRequest` below) or a puzzle try's (R9529000). */
+  /** An `Idempotency-Key`: a spend's (R2124000, `spendRequest` below), a puzzle try's (R9529000) or a daily seek's (R9566000). */
   idempotencyKey?: string;
   /**
    * The request outlives the page (`fetch`'s `keepalive`): a held deletion sent as the page goes away
@@ -262,8 +263,8 @@ async function sharedGet<T>(path: string, token: string | null | undefined, oute
 /**
  * One request: the parsed body on 2xx, else `ApiRequestError`, so no caller checks `response.ok`. A `GET`
  * shares a read of the same path and token that is already out (R3206000); anything else is sent as it
- * is and never shared. A request with an `Idempotency-Key` (a spend, R2124000, or a puzzle try, R9529000)
- * counts as a write once it settles, answer or refusal: one that failed may still have run, so a read out
+ * is and never shared. A request with an `Idempotency-Key` (a spend, R2124000, a puzzle try, R9529000, or a
+ * daily seek, R9566000) counts as a write once it settles, answer or refusal: one that failed may still have run, so a read out
  * beside it is not kept. Any other write counts only when its caller folds, remembers or drops a kept read.
  */
 export function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -324,6 +325,11 @@ const FIRST_SERVER_ERROR_STATUS = 500;
 /** R2378000: ran nothing (a spend past the ones waiting their turn, or R109's limit). */
 const RAN_NOTHING_STATUS = 429;
 
+/** Whether a failed press was answered, so the next press mints a key: a timeout, a server error and a 429 are no answer. */
+export function endsPress(cause: unknown): boolean {
+  return cause instanceof ApiRequestError && cause.status < FIRST_SERVER_ERROR_STATUS && cause.status !== RAN_NOTHING_STATUS;
+}
+
 const unansweredKeys = new Map<string, string>();
 
 function spendRequest<T>(path: string, token: string, body: unknown): Promise<T> {
@@ -336,13 +342,7 @@ function spendRequest<T>(path: string, token: string, body: unknown): Promise<T>
       unansweredKeys.delete(press);
       return answer;
     } catch (cause) {
-      if (
-        cause instanceof ApiRequestError &&
-        cause.status < FIRST_SERVER_ERROR_STATUS &&
-        cause.status !== RAN_NOTHING_STATUS
-      ) {
-        unansweredKeys.delete(press);
-      }
+      if (endsPress(cause)) unansweredKeys.delete(press);
       throw cause;
     }
   });
@@ -385,6 +385,10 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
+  /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
+  currentBattlegroundsGameId?: string | null;
+  /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
+  battlegroundsQueued?: boolean;
 };
 
 /** The caller's own username, as `/api/auth/me` and every username route answer with it (R1435). */
@@ -1365,8 +1369,10 @@ export function enqueue(token: string, choice: ModeChoice): Promise<EnqueueRespo
   return apiRequest<EnqueueResponse>("/api/queue", { method: "POST", token, body: choice });
 }
 
-export function dequeue(token: string): Promise<{ cancelled: boolean; ticketId?: string }> {
-  return apiRequest<{ cancelled: boolean; ticketId?: string }>("/api/queue", { method: "DELETE", token });
+/** Leaves the card game's queue, or Battlegrounds' own (R9257000). */
+export function dequeue(token: string, mode?: QueueMode | "battlegrounds"): Promise<{ cancelled: boolean; ticketId?: string }> {
+  const path = mode === "battlegrounds" ? "/api/battlegrounds/queue" : "/api/queue";
+  return apiRequest<{ cancelled: boolean; ticketId?: string }>(path, { method: "DELETE", token });
 }
 
 /**
@@ -1541,9 +1547,16 @@ export type LeaderboardResponse = {
   you: VisibleRank;
 };
 
-/** R2778000: `ladder`'s board, kept under its own path (`ladderPath`), so each ladder keeps its own. */
-export function getLeaderboard(token: string, ladder: Ladder = "constructed"): Promise<LeaderboardResponse> {
-  return keptGet<LeaderboardResponse>(ladderPath(keptPaths.leaderboard, ladder), token);
+/**
+ * R2778000: `ladder`'s board, kept under its own path (`ladderPath`), so each ladder keeps its own.
+ * R9581000: kept to draw, never fresh. The server's page is already up to its own window old, so holding it
+ * for `READ_CACHE_FRESH_MS` as well would hide a player's own game far past that window.
+ */
+export async function getLeaderboard(token: string, ladder: Ladder = "constructed"): Promise<LeaderboardResponse> {
+  const path = ladderPath(keptPaths.leaderboard, ladder);
+  const board = await keptGet<LeaderboardResponse>(path, token);
+  expireRead(token, path);
+  return board;
 }
 
 /**

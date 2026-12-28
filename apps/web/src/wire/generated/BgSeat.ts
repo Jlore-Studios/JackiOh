@@ -7,6 +7,7 @@ import type { BgHeld } from "./BgHeld";
 import type { BgLater } from "./BgLater";
 import type { BgOffer } from "./BgOffer";
 import type { BgResult } from "./BgResult";
+import type { BgSeen } from "./BgSeen";
 import type { BgShop } from "./BgShop";
 import type { BgShopCounts } from "./BgShopCounts";
 import type { BgStanding } from "./BgStanding";
@@ -42,6 +43,10 @@ powerCounts: { [key in number]: number }, powerUses: number, powerRound: number,
  */
 letters: string, counts: BgShopCounts, 
 /**
+ * Tavern spells cast from hand this game (R9253005).
+ */
+spellsCast: number, 
+/**
  * The last uid given to a card of its own, a count no other seat can read anything from.
  */
 nextUid: number, ready: boolean, 
@@ -64,4 +69,12 @@ fielded: BgFielded | null,
 /**
  * Set as it goes out, or wins.
  */
-place: number | null, };
+place: number | null, 
+/**
+ * The rounds whose shop its own person took an action in (R9259002).
+ */
+rounds: number, 
+/**
+ * What its own person was offered and took, no bot, by entry id (R9259001).
+ */
+seen: { [key in string]: BgSeen }, };

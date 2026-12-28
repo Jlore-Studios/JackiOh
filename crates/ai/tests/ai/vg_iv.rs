@@ -13,6 +13,7 @@ const FIELD_SPELL: &str = "vainglorious-216";
 /// VG #115 Scout Mine, a Trap.
 const TRAP: &str = "vainglorious-115";
 const VANILLA: &str = "core-008";
+const COIN: &str = "core-t-coin";
 const LIBRARY: [&str; 6] = [VANILLA; 6];
 const DEALS: [&str; 4] = ["Metal Flesh", "Midas's Touch", "Crowdsourced Help", "Payday Loan"];
 
@@ -122,4 +123,31 @@ fn r9131020_the_ai_takes_a_deal_at_a_middling_health() {
         "{:?}",
         decision.action
     );
+}
+
+/// R9157000: fused into, it is still Alternate Fate to the AI.
+#[test]
+fn r9157000_alternate_fate_with_a_card_fused_in_is_still_traded() {
+    register_cards();
+    for (theirs, traded) in [(vec![], true), (vec![FIELD_SPELL], false)] {
+        let mut s = scenario(json!({
+            "seed": "r9157000",
+            "p1": { "mana": 6, "hand": [FATE, VANILLA], "library": LIBRARY },
+            "p2": { "hand": [VANILLA], "field": [VANILLA], "backrow": theirs, "library": LIBRARY },
+        }));
+        let fused = s.fuse_in(FATE, COIN);
+        assert_ne!(fused.def_id, FATE);
+        assert_eq!(dead_in_hand(s.state(), AI, &fused), traded, "against {theirs:?}");
+    }
+}
+
+#[test]
+fn r9157000_a_deal_taken_with_a_card_fused_in_counts() {
+    let mut s = devil_board(30);
+    let fused = s.fuse_in(DEVIL, COIN);
+    s.play(&fused, json!({ "modes": [DEALS[0]] }));
+    let side = &s.state().players[AI];
+    let buried = side.graveyard.iter().find(|card| card.id == fused.id);
+    assert_eq!(buried.expect("it was cast").def_id, fused.def_id);
+    assert_eq!(deals_taken(side), 1);
 }

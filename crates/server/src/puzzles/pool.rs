@@ -90,12 +90,9 @@ pub struct PassReport {
     pub refused: usize,
 }
 
-/// The goal families a tier generates (§17.5): Hard's are a chain deal's alone (R9269000).
+/// The goal families a tier generates (§17.5): Hard's are the lab's alone (R9689000).
 pub(super) fn families(tier: Tier) -> Vec<GoalFamily> {
-    match tier {
-        Tier::Easy | Tier::Medium => GoalFamily::ALL.to_vec(),
-        Tier::Hard | Tier::HallOfFame => GoalFamily::CHAIN.to_vec(),
-    }
+    GoalFamily::of_tier(tier).to_vec()
 }
 
 /// One pass over the tiers, cut short while the server is busy (R9576000).

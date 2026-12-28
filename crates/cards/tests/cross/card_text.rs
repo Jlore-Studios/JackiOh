@@ -69,6 +69,7 @@ pub(super) const LABELS: &[&str] = &[
     "Activate 5:",
     "Activate 6:",
     "Activate ♾️:",
+    "Alt-Attack:",
     "Cast on draw:",
     "Quest:",
 ];
@@ -906,9 +907,7 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 // VG #80.4's granted end of turn (R5237006).
                 "vainglorious-080-4 base",
                 "vainglorious-080-4 radiant",
-                // R7758000: VG #178 Manor Attendant's granted Death and #200's granted Activate.
-                "vainglorious-178 base",
-                "vainglorious-178 radiant",
+                // R7758000: VG #200's granted Activate.
                 "vainglorious-200 base",
                 "vainglorious-200 radiant",
             ])

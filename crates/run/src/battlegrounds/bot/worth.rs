@@ -130,12 +130,18 @@ impl Bot<'_> {
             .iter()
             .map(|keyword| keyword_worth(keyword, card.attack))
             .sum();
-        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY);
+        let fed = unit.per_spell.map_or(0, |each| each.attack + each.health);
+        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY)
+            + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
         let others = self.units().filter(|other| other.uid != card.uid);
         let kin = others
             .filter(|other| other.tribes.iter().any(|tribe| card.tribes.contains(tribe)))
             .count() as i32;
-        let mut worth = keywords + words(unit, card.radiant) + growth + kin * BG_BOT_KIN_WORTH;
+        let mut worth = keywords
+            + words(unit, card.radiant)
+            + launched(unit, card.radiant)
+            + growth
+            + kin * BG_BOT_KIN_WORTH;
         // Not played yet, it still has its whole sleep to come.
         let asleep = if self.units().any(|held| held.uid == card.uid) {
             card.dormant
@@ -435,7 +441,7 @@ impl Bot<'_> {
     // ---- Rules and effects ----
 
     /// What one more card bought and played sets off in what is there to hear it, `on` being what its kind is called.
-    pub(super) fn stirred(&self, on: BgTrigger) -> i32 {
+    pub(super) fn stirred(&self, on: BgTrigger, played: &BgCardView) -> i32 {
         let hero = self.seat.hero.as_ref().and_then(|id| self.content.heroes.get(id));
         let augments = self
             .own
@@ -451,6 +457,12 @@ impl Bot<'_> {
         let heard = |(this, rules): (Option<&BgCardView>, &[BgRule])| -> i32 {
             rules
                 .iter()
+                .filter(|rule| {
+                    rule.when.iter().all(|condition| match condition {
+                        BgCondition::Event { filter } => self.fits(played, filter),
+                        _ => true,
+                    })
+                })
                 .map(|rule| {
                     let scene = Scene {
                         this,
@@ -515,6 +527,7 @@ impl Bot<'_> {
                         BgCondition::DiedLast
                         | BgCondition::AttackedLast
                         | BgCondition::UnitLeft
+                        | BgCondition::Event { .. }
                         | BgCondition::WinsInRow { .. } => worth / 2,
                     })
             })
@@ -651,6 +664,20 @@ impl Bot<'_> {
                 };
                 lane - face(to).map_or(0, |unit| words(unit, false) + unit.tier * BG_BOT_TIER_WORTH)
             }
+            // Two of it come back, later and without what it gained, and until then its lane is free.
+            BgEffect::Eat { to } => match Self::named(to, scene) {
+                Some(card) => {
+                    let (attack, health) = self.unit(card).map_or((0, 0), |unit| unit.stats(card.radiant));
+                    let gained = card.attack + card.health - attack - health;
+                    let lane = if self.empty_lanes() == 0 {
+                        BG_BOT_BODY
+                    } else {
+                        -BG_BOT_BODY
+                    };
+                    lane - gained * BG_BOT_STAT
+                }
+                None => 0,
+            },
             BgEffect::TriggerCry { to, times } => {
                 if scene.nested >= BG_NESTED_MAX {
                     return 0;
@@ -723,6 +750,26 @@ fn words(unit: &BgUnit, radiant: bool) -> i32 {
                 && !line.starts_with("Costs"))
     };
     text.lines().filter(fights).count() as i32 * unit.tier * BG_BOT_WORDS_WORTH
+}
+
+/// What a Starship Piece does once more in its Starship: that has what the piece came with and nothing it gained
+/// (R9253000), and each keyword is the whole ship's.
+fn launched(unit: &BgUnit, radiant: bool) -> i32 {
+    let keywords = if radiant {
+        &unit.radiant_keywords
+    } else {
+        &unit.keywords
+    };
+    if !has_keyword(keywords, KeywordKind::StarshipPiece) {
+        return 0;
+    }
+    let (attack, health) = unit.stats(radiant);
+    let kept: i32 = keywords
+        .iter()
+        .map(|keyword| keyword_worth(keyword, attack))
+        .sum();
+    let (stats, words) = BG_BOT_PIECE;
+    percent((attack + health) * BG_BOT_STAT, stats) + percent(kept, words)
 }
 
 /// Whether arming a Trap is part of it, the one effect that is refused.

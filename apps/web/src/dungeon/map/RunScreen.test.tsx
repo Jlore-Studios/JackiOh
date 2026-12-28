@@ -357,7 +357,7 @@ describe("R1581000 the row that finishes a run screen", () => {
 
   it("R1581000 only the row that finishes a run screen is pinned", () => {
     writeSettings({ reduceMotion: true });
-    const pinned = (testid: string): boolean => screen.getByTestId(testid).closest(".dungeon-run-finish") !== null;
+    const pinned = (testid: string): boolean => screen.getByTestId(testid).closest(".finish-row") !== null;
     const show = (phase: RunPhase, extra: Partial<RunState> = {}): void => {
       cleanup();
       render(<RunScreen dungeon={fakeDungeon(runWith(phase, extra)).dungeon} />);
@@ -379,6 +379,9 @@ describe("R1581000 the row that finishes a run screen", () => {
     expect(pinned(dungeonMapTestid.extractNone)).toBe(true);
     show({ phase: "reward", artifact: "test-relic-might", packs: [] });
     expect(pinned(dungeonMapTestid.artifactTake)).toBe(false);
+    // R9712000: the run-over screen's Start a new run too, under its statistics.
+    show({ phase: "won" });
+    expect(pinned(dungeonMapTestid.newRun)).toBe(true);
   });
 
   it("R7325000 the toasts' stack stays clear of a run's finishing row", () => {
@@ -387,7 +390,7 @@ describe("R1581000 the row that finishes a run screen", () => {
     // Where the stack rests (the bottom right corner) and where the pinned row lies, across the window's foot.
     const boxes = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       if (this === host) return DOMRect.fromRect({ x: 896, y: 560, width: 360, height: 216 });
-      if (this.classList.contains("dungeon-run-finish")) return DOMRect.fromRect({ x: 0, y: 736, width: 1280, height: 64 });
+      if (this.classList.contains("finish-row")) return DOMRect.fromRect({ x: 0, y: 736, width: 1280, height: 64 });
       return DOMRect.fromRect({});
     });
     try {
@@ -1583,9 +1586,9 @@ describe("B31 the run-over screen settles the run", () => {
     render(<RunScreen dungeon={dungeon} />);
     const menu = screen.getByTestId(dungeonMapTestid.mainMenu);
     expect(menu).toHaveTextContent("Main menu");
-    const actions = screen.getByTestId(dungeonMapTestid.newRun).closest(".dungeon-run-actions");
+    const actions = screen.getByTestId(dungeonMapTestid.newRun).closest(".finish-row");
     expect(actions).not.toBeNull();
-    expect(menu.closest(".dungeon-run-actions")).toBe(actions);
+    expect(menu.closest(".finish-row")).toBe(actions);
     expect(Array.from(actions?.children ?? [], (child) => child.getAttribute("data-testid"))).toEqual([
       dungeonMapTestid.newRun,
       dungeonMapTestid.statsLink,

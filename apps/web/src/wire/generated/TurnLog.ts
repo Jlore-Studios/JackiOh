@@ -34,4 +34,9 @@ playedBeforeEnd?: number,
  * R4591002 (IA #152): Units that attacked this turn under an attack limit, in first-attack order, gone
  * ones included; a counted one may attack again (D14).
  */
-attackers?: Array<string>, };
+attackers?: Array<string>, 
+/**
+ * R9686002: the Units summoned to this side this turn, in order, gone ones included
+ * (`play_rules::note_summoned`).
+ */
+summonedUnits?: Array<string>, };

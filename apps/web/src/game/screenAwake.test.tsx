@@ -170,7 +170,7 @@ describe("R9562000 the screen wake lock", () => {
     }
   });
 
-  it("R9562000 only the match, co-op, Rush, battle, play and app files call it", () => {
+  it("R9562000 only the match, co-op, Battlegrounds, Rush, battle, play and app files call it", () => {
     const sources = [".ts", ".tsx"].flatMap((ending) => files(SRC, ending, { excludeTests: true }));
     const naming = (word: string): string[] =>
       sources
@@ -179,6 +179,7 @@ describe("R9562000 the screen wake lock", () => {
         .sort();
     // Practice, daily games, replays and watching are absent: nothing is lost when a phone sleeps there.
     expect(naming("useScreenAwake(")).toEqual([
+      "battlegrounds/BattlegroundsRoute.tsx",
       "duos/DuosRoute.tsx",
       "game/screenAwake.ts",
       "main.tsx",

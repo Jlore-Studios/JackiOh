@@ -44,7 +44,8 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
     CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS, POOL_MAX_DEFAULT,
     POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, POOL_WAIT_WARN_EVERY_MS, POOL_WAIT_WARN_MS,
-    RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
+    RANKED_LOCK_TIMEOUT_MS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START,
+    USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::kind::{self, DatabaseKind, query_text};
@@ -67,7 +68,7 @@ use crate::db::store::{
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, SeasonRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::seal::{self, EngineKeys};
 use crate::username::{render_username, username_key};
@@ -2028,6 +2029,34 @@ pub async fn profiles_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Resu
         .collect()
 }
 
+/// `no key update`: what an update of a rating takes, so the foreign-key checks of another game's rows on the
+/// same profile do not wait. The sort is under the lock, so rows lock in id order, and a row waited for is
+/// read as its last writer left it.
+pub async fn profiles_lock_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<Vec<Profile>, StoreError> {
+    let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(query_text(concat!(
+        "select ",
+        profile_columns!(),
+        " ",
+        profile_from!(),
+        " where p.id = any($1::uuid[]) order by p.id for no key update of p"
+    )))
+    .bind(ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| ProfileRow::read(row).and_then(to_profile))
+        .collect()
+}
+
 /// R1443: on 0028's unique index, `(username_key, coalesce(username_tag, 0))`. A tag too large for
 /// `profiles.username_tag` names nobody.
 pub async fn profiles_get_by_username(
@@ -2096,7 +2125,7 @@ pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Re
     let (rating, at) = (input.rating, input.at);
     run_as(t, Some(user_id)).await?;
     // R1434: no username here: 0028's `profiles_assign_default_username` trigger names every new row the
-    // lowest free `Player#n`, under the lock a claim of `Player` takes.
+    // lowest free `Player#n`, under a lock on that number alone (0136).
     sqlx::query(concat!(
         "insert into public.profiles (id, status, rating, created_at)
            values ($1::uuid, 'pending', $2::double precision, ",
@@ -2149,9 +2178,10 @@ pub async fn profiles_set_status(
     Ok(())
 }
 
-/// R1434: one transaction-scoped lock per username key (as `ranked_lock_seasons`), so two claims of a key
-/// run in turn. 0028's `app.assign_default_username` takes it on `player`, so a claim of `Player` and a
-/// sign-up never hand out one tag twice; `seed-accounts` takes it too.
+/// R1434: a transaction-scoped lock (as `ranked_lock_seasons`) on a username key, so two claims of a key run
+/// in turn (`seed-accounts` takes it too), or on one tag of it, `<key>#<tag>`. 0136's
+/// `app.assign_default_username` tries the latter on the `player#<n>` it gives and waits for neither, so a
+/// claim takes the key's first, then the tag's.
 pub const USERNAME_LOCK_SQL: &str =
     "select pg_advisory_xact_lock(hashtextextended('jackioh.username:' || $1::text, 0))";
 
@@ -2187,7 +2217,8 @@ pub async fn profiles_username_tag_for(
     get(&row, "tag")
 }
 
-/// `Tx::profiles_default_username_tag`: the tag 0028's `app.assign_default_username` would give.
+/// `Tx::profiles_default_username_tag`: the tag `app.assign_default_username` would give with no
+/// other sign-up or claim open.
 const DEFAULT_USERNAME_TAG_SQL: &str = "select case
   when not exists (select 1 from public.profiles
                     where username_key = $1::text and coalesce(username_tag, 0) = 1)
@@ -2234,6 +2265,14 @@ pub async fn profiles_claim_username(
         if next_change_at > claim.at {
             return Ok(UsernameClaimOutcome::Cooldown { next_change_at });
         }
+    }
+    // R1434: before the tag is read, so a sign-up taking this very number has committed or gone by then.
+    if let Some(expected) = claim.expected_tag {
+        sqlx::query(USERNAME_LOCK_SQL)
+            .bind(format!("{}#{expected}", claim.key))
+            .execute(&mut **t)
+            .await
+            .map_err(db_error)?;
     }
     let tag = profiles_username_tag_for(t, profile_id, &claim.key).await?;
     if tag != claim.expected_tag {
@@ -4501,14 +4540,16 @@ pub async fn tickets_claim_pair(
     Ok(true)
 }
 
-pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Result<(), StoreError> {
+pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Result<bool, StoreError> {
     run_as(t, None).await?;
-    sqlx::query("update public.tickets set status = 'cancelled' where id = $1::uuid and status = 'queued'")
-        .bind(ticket_id)
-        .execute(&mut **t)
-        .await
-        .map_err(db_error)?;
-    Ok(())
+    let done = sqlx::query(
+        "update public.tickets set status = 'cancelled' where id = $1::uuid and status = 'queued'",
+    )
+    .bind(ticket_id)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
 }
 
 /// R4446000: no index or migration: `tickets_pairing_scan_idx` leads with `status`, and after the first
@@ -7198,7 +7239,8 @@ pub async fn play_telemetry_outcomes(t: &mut PgTx<'_>) -> Result<Vec<SignalOutco
 // Ranked ladder (SPEC §9.12): 0022's four tables plus `profiles`' Glicko triple. No `app.*` function: the
 // writes are upserts or one-statement idempotent writes.
 
-/// One lock for every season open, so two opens run in turn and the second reads the first's row.
+/// One lock for every season open, so two opens run in turn and the second reads the first's row, and an open
+/// waits for the ranked results that share it (`ranked_share_seasons`).
 pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query("select pg_advisory_xact_lock($1::bigint)")
@@ -7206,6 +7248,21 @@ pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
+    Ok(())
+}
+
+/// The lock's shared half and the transaction's `lock_timeout`, in one round trip: the select list runs in
+/// order, so the timeout covers this wait too.
+pub async fn ranked_share_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
+    run_as(t, None).await?;
+    sqlx::query(
+        "select set_config('lock_timeout', $1::text, true), pg_advisory_xact_lock_shared($2::bigint)",
+    )
+    .bind(format!("{RANKED_LOCK_TIMEOUT_MS}ms"))
+    .bind(SEASON_LOCK_ID)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
     Ok(())
 }
 
@@ -7417,6 +7474,58 @@ pub async fn ranked_standings_subset(
     .await
     .map_err(db_error)?;
     rows.iter().map(standing_of).collect()
+}
+
+/// The filter is `ranked::board::counts` in SQL. The rating is `profiles`' and the season `season_ranks`', so
+/// no one index holds both: 0076's `season_ranks_season_ladder_idx` finds the season's placed rows.
+pub async fn ranked_placed_counts(
+    t: &mut PgTx<'_>,
+    season_id: &str,
+    ladder: Ladder,
+    ratings: [f64; 2],
+    excluding: &[String],
+    strict: bool,
+) -> Result<[PlacedCounts; 2], StoreError> {
+    let excluded: Vec<String> = excluding.iter().filter(|id| is_uuid(id)).cloned().collect();
+    run_as(t, None).await?;
+    let row = sqlx::query(
+        "select count(*) as total,
+                count(*) filter (where q.rating < $3::float8) as below_a,
+                count(*) filter (where q.rating = $3::float8) as level_a,
+                count(*) filter (where q.rating < $4::float8) as below_b,
+                count(*) filter (where q.rating = $4::float8) as level_b
+           from (select case when r.format = 'random' then p.random_rating else p.rating end as rating
+                   from public.season_ranks r
+                   join public.profiles p on p.id = r.profile_id
+                  where r.season_id = $1::text and r.format = $2::text and r.ladder is not null
+                    and r.profile_id <> all($5::uuid[])
+                    and p.kind <> 'bot' and p.status <> 'banned'
+                    and not ($6::boolean and exists (
+                          select 1 from public.hand_set_ratings h
+                           where h.profile_id = r.profile_id and h.format = r.format))) q",
+    )
+    .bind(season_id)
+    .bind(ladder.as_str())
+    .bind(ratings[0])
+    .bind(ratings[1])
+    .bind(excluded)
+    .bind(strict)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let total: i64 = get(&row, "total")?;
+    Ok([
+        PlacedCounts {
+            total,
+            below: get(&row, "below_a")?,
+            level: get(&row, "level_a")?,
+        },
+        PlacedCounts {
+            total,
+            below: get(&row, "below_b")?,
+            level: get(&row, "level_b")?,
+        },
+    ])
 }
 
 pub async fn ranked_rank(
@@ -8428,7 +8537,9 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
              order by created_at desc, id
              limit 1) as me_duos_match_id,
            (select game_id from public.battlegrounds_seats
-             where profile_id = $1::uuid and not over) as me_battlegrounds_game_id
+             where profile_id = $1::uuid and not over) as me_battlegrounds_game_id,
+           exists(select 1 from public.battlegrounds_tickets
+                   where profile_id = $1::uuid) as me_battlegrounds_queued
          from (select 1) as one
          left join lateral (select ",
         series_columns!(),
@@ -8470,6 +8581,7 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
         queued: get(&row, "me_queued")?,
         duos_match_id: uuid_text_or_null(&row, "me_duos_match_id")?,
         battlegrounds_game_id: uuid_text_or_null(&row, "me_battlegrounds_game_id")?,
+        battlegrounds_queued: get(&row, "me_battlegrounds_queued")?,
         bot: get(&row, "me_bot")?,
     })
 }
@@ -9539,15 +9651,16 @@ pub async fn rooms_release(t: &mut PgTx<'_>, code: &str) -> Result<bool, StoreEr
 
 // chat (B53)
 
-pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+/// An insert of an id another transaction is writing waits for it, then finds it taken.
+pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     run_as(t, Some(row.from_profile.as_str())).await?;
-    sqlx::query(concat!(
+    let done = sqlx::query(concat!(
         "insert into public.chat_messages (id, from_profile, to_profile, body, created_at, read_at)
          values ($1::uuid, $2::uuid, $3::uuid, $4::text, ",
         ts!("$5"),
         ", ",
         nullable_ts!("$6"),
-        ")"
+        ") on conflict (id) do nothing"
     ))
     .bind(row.id.as_str())
     .bind(row.from_profile.as_str())
@@ -9558,7 +9671,7 @@ pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), S
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(())
+    Ok(done.rows_affected() == 1)
 }
 
 pub async fn chat_get(t: &mut PgTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {
@@ -10246,6 +10359,24 @@ pub async fn daily_lock_account(t: &mut PgTx<'_>, profile_id: &str) -> Result<()
     run_as(t, Some(profile_id)).await?;
     sqlx::query("select pg_advisory_xact_lock(hashtextextended('jackioh.daily:' || $1::text, 0))")
         .bind(profile_id)
+        .execute(&mut **t)
+        .await
+        .map_err(db_error)?;
+    Ok(())
+}
+
+/// R9592000: one lock per mode and days per move, transaction-scoped like `daily_lock_account`, under
+/// its own key so a seek of one mode and time never waits on another's; a seek of any format pick takes
+/// the same one, since different picks can pair (R6370000). The caller's transaction already runs as
+/// them, so no `run_as`: restamping it would move the later reads to another role.
+pub async fn daily_lock_seeks(
+    t: &mut PgTx<'_>,
+    mode: QueueMode,
+    per_move_days: i32,
+) -> Result<(), StoreError> {
+    let key = format!("jackioh.daily.seeks:{}:{per_move_days}", literal(&mode)?);
+    sqlx::query("select pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(key)
         .execute(&mut **t)
         .await
         .map_err(db_error)?;

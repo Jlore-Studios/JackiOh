@@ -1251,7 +1251,7 @@
     },
     "classic-084": { // Lockdown
       cast: { voice: "sapi-bureaucrat", effect: ["snapWind", "metalClank", "ringTail"] },
-      activate: { voice: "sapi-bureaucrat", effect: "crumble" },
+      whenever: { effect: "lockRelease" },
     },
     "classic-085": { // King Wagtoggle
       play: { voice: "sapi-critter" },
@@ -4634,7 +4634,7 @@
       cast: { voice: "sapi-mystic", effect: ["calmWind", "wave", "hushTail"] },
       delayed: { voice: "sapi-mystic", effect: "gong" },
     },
-    "stinkyscapeplus-080": { // The Last Voyage
+    "stinkyscapeplus-080": { // No Turning Back
       cast: { voice: "sapi-giant", effect: ["dreadWind", "jetZoom", "ringTail"] },
       delayed: { voice: "sapi-giant", effect: "engineRev" },
     },
@@ -7309,7 +7309,7 @@
       attack: { voice: "hero" },
       death: { voice: "hero" },
     },
-    "vainglorious-097": { // Deathstalker Dario
+    "vainglorious-097": { // Apex Predator Dario
       play: { voice: "whisper" },
       attack: { voice: "whisper" },
       death: { voice: "whisper" },
@@ -7319,7 +7319,7 @@
       attack: { voice: "brute" },
       death: { voice: "brute" },
     },
-    "vainglorious-097-2": { // build-a-companion
+    "vainglorious-097-2": { // Mimicked Deathstalker
       cast: { voice: "hustler" },
     },
     "vainglorious-098": { // ICE
@@ -7421,6 +7421,11 @@
       play: { voice: "hero" },
       attack: { voice: "hero" },
       death: { voice: "hero" },
+    },
+    "vainglorious-123-1": { // Guard Protector
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
     },
     "vainglorious-124": { // Songbird
       play: { voice: "diva" },
@@ -9303,6 +9308,30 @@
     "puzzlebox-020": { // Short Fuse
       cast: { voice: "robot" },
     },
+    "puzzlebox-021": { // Fault Line
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-022": { // Guillotine
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-023": { // Death Toll
+      cast: { voice: "robot" },
+    },
+    "puzzlebox-024": { // Live Wire
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-025": { // Trapdoor
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "puzzlebox-026": { // War Drum
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
     "battlegrounds-005": { // Neighborhood Watch
       play: { voice: "guard" },
       attack: { voice: "guard" },
@@ -9338,6 +9367,42 @@
       attack: { voice: "kid" },
       death: { voice: "kid" },
       hurt: { effect: "refusal" },
+    },
+    "battlegrounds-039": { // Litter Runt
+      play: { voice: "sapi-critter" },
+      attack: { voice: "sapi-critter" },
+      death: { voice: "sapi-critter" },
+      hurt: { effect: "squelch" },
+    },
+    "battlegrounds-039-1": { // Runt
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+      hurt: { effect: "pop" },
+    },
+    "battlegrounds-040": { // Alpha's Understudy
+      play: { voice: "zoomer" },
+      attack: { voice: "zoomer" },
+      death: { voice: "zoomer" },
+      hurt: { effect: "hiss" },
+    },
+    "battlegrounds-041": { // Apex Committee
+      play: { voice: "sapi-giant" },
+      attack: { voice: "sapi-giant" },
+      death: { voice: "sapi-giant" },
+      hurt: { effect: "rumble" },
+    },
+    "battlegrounds-042": { // Salvage Tug
+      play: { voice: "digger" },
+      attack: { voice: "digger" },
+      death: { voice: "digger" },
+      hurt: { effect: "crumble" },
+    },
+    "battlegrounds-043": { // Keel Layer
+      play: { voice: "sapi-rasp" },
+      attack: { voice: "sapi-rasp" },
+      death: { voice: "sapi-rasp" },
+      hurt: { effect: "rattle" },
     },
   },
   emotes: {

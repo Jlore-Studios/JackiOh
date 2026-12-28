@@ -3,6 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { landingHold } from "../wasm/bootHold.ts";
 import { loadWasm } from "../wasm/index.ts";
 import type { CardAudioTable, MusicCardEntry, MusicManifest, VoiceManifest } from "./types.ts";
 
@@ -57,6 +58,16 @@ export function loadSoundTables(): Promise<SoundTables> {
       throw err;
     });
   return pendingLoad;
+}
+
+/**
+ * The load the music player and the audio engine start as they are built. R9647000: on `/` it waits until the visitor
+ * leaves, since nothing sounds before a gesture and the engine's `unlock()` asks for the tables at the first one.
+ */
+export function startSoundTables(): void {
+  landingHold.whenReleased(() => {
+    void loadSoundTables().catch(() => {});
+  });
 }
 
 function subscribe(callback: () => void): () => void {

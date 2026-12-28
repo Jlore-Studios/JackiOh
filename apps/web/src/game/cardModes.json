@@ -616,7 +616,8 @@
         "Mimicked Frost Lich",
         "Mimicked Shadowreaper",
         "Mimicked The Hollow",
-        "Mimicked Bloodreaver"
+        "Mimicked Bloodreaver",
+        "Mimicked Deathstalker"
       ]
     ]
   },
@@ -747,6 +748,14 @@
       [
         "Rupture Cascade",
         "Halcyon Missiles"
+      ]
+    ]
+  },
+  "vainglorious-215-7": {
+    "base": [
+      [
+        "Permafrost",
+        "Coldsnap"
       ]
     ]
   },

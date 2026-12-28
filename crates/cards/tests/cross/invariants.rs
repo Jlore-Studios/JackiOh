@@ -391,7 +391,7 @@ mod i2_r3139004_a_second_attack_after_an_attack_on_a_unit_inside_one_action {
     }
 }
 
-/// I2: a Prime's joiner declares a forced attack first, the Prime's own combat follows with no declaration, so its Frenzy's fresh exertion answers the kill (R1203, R3543003; fuzz seed 867).
+/// I2: a Prime's joiner declares a forced attack first, the Prime's own combat follows with no declaration, so its Frenzy's attack back answers the kill (R1203, R3543003; fuzz seed 867).
 mod i2_r1203_a_prime_s_kill_behind_its_joiners {
     use super::*;
 
@@ -2221,7 +2221,7 @@ mod r1869002_i2_a_kill_credit {
     }
 
     #[test]
-    fn r1869002_r636_a_windfury_tmack_trav_s_kill_on_its_second_attack_gives_it_two_more() {
+    fn r9659000_r1869002_r636_a_windfury_tmack_travs_kills_give_it_one_more_attack_each() {
         let mut g = scenario(json!({
             "p1": { "field": [{ "def": TMACK_TRAV, "lane": 1 }] },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
@@ -2245,21 +2245,20 @@ mod r1869002_i2_a_kill_credit {
                 "controller": "p2", "attack": 4, "maxHealth": 4, "killerId": tmack.id,
             }))
         };
-        // Windfury's two, the second a kill whose fresh exertion is two more (B5 E35); a fifth is extra.
-        let mut events = vec![
+        // Windfury's two, the second a kill, whose one attack back kills too and gives one more; a fifth is extra.
+        let events = vec![
             declared("hero-p2"),
             declared(&first.id),
             killed(&first),
-            declared("hero-p2"),
             declared(&second.id),
             killed(&second),
+            declared("hero-p2"),
         ];
         assert_eq!(monitor.after(&events, g.state()), no_violations());
-        events = vec![declared("hero-p2"), declared("hero-p2"), declared("hero-p2")];
-        let found = monitor.after(&events, g.state());
+        let found = monitor.after(&[declared("hero-p2")], g.state());
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
-            found[0].contains("I2 extra attack: ") && found[0].contains("attack number 7"),
+            found[0].contains("I2 extra attack: ") && found[0].contains("attack number 5"),
             "{}",
             found[0]
         );
@@ -3197,7 +3196,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     #[test]
     fn i19_the_board_sweeps_of_s_plus_78_to_81_exile_dormant_cards_lawfully() {
         let voyage = scenario(json!({
-            "p1": { "hand": [VOYAGE], "mana": 5, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [VOYAGE], "mana": 10, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         swept(voyage, PlayerId::P1, 1, |s| {
@@ -3226,7 +3225,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(doomsayer, PlayerId::P1, 2, |s| {
             s.end_turn();
         });
-        // C #57 Echo running The Last Voyage (R399, R546).
+        // C #57 Echo running No Turning Back (R399, R546).
         let mut echo = scenario(json!({
             "p1": { "hand": [ECHO], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
@@ -3267,8 +3266,10 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
             .collect()
     }
 
-    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16).
-    const LOWERED_PRICES: &[(&str, i32)] = &[("felinorsvshumans-016-1", 2)];
+    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16);
+    /// VG #187 and #219 cost more than ten crystals until the game has gone on for some turns.
+    const LOWERED_PRICES: &[(&str, i32)] =
+        &[("felinorsvshumans-016-1", 2), ("vainglorious-187", 10), ("vainglorious-219", 10)];
 
     /// Spells played only with another card in the hand to aim at: S++ #25 Jelly Bean Crumb makes a (1) Cost or less
     /// one Radiant and is not playable with none (R5685001), so a plain (1) stand-in is held beside it.

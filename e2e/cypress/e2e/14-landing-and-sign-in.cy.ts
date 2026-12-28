@@ -305,6 +305,58 @@ describe("B37 the landing page", () => {
   });
 });
 
+describe("#9591 a browser too old to run the client", () => {
+  const OLD_BROWSER = byTestid("old-browser");
+
+  /** The entry script's address, as `/`'s own HTML names it. */
+  function entryAddress(): Cypress.Chainable<string> {
+    return cy
+      .request(LANDING)
+      .its("body")
+      .then((body: string) => {
+        const src = /<script type="module"[^>]*\ssrc="([^"]+)"/.exec(body)?.[1] ?? "";
+        expect(src, "the page's entry script").not.to.equal("");
+        return cy.wrap(src);
+      });
+  }
+
+  it("R9591000 a page whose entry script fails to parse says the browser is too old", () => {
+    // The parse error is the point; this test alone lets it pass.
+    cy.on("uncaught:exception", () => false);
+    stubApi();
+    entryAddress().then((entry) => {
+      cy.intercept("GET", entry, { body: "const = ;", headers: { "content-type": "text/javascript" } }).as("entry");
+    });
+    cy.visit(LANDING);
+    cy.wait("@entry");
+
+    cy.get(OLD_BROWSER)
+      .should("be.visible")
+      .and("have.text", "Your browser is too old for JackiOh. Update it, or try another one.");
+  });
+
+  it("R9591000 a page whose entry script is slow never says so", () => {
+    stubApi();
+    cy.readFile("../apps/web/public/old-browser.js").then((source: string) => {
+      const waitMs = Number(/var WAIT_MS = (\d+);/.exec(source)?.[1]);
+      expect(waitMs, "old-browser.js's WAIT_MS").to.be.greaterThan(0);
+      entryAddress().then((entry) => {
+        // The entry arrives only after the script's whole wait.
+        cy.intercept("GET", entry, (req) => {
+          req.on("response", (res) => {
+            res.setDelay(waitMs * 2);
+          });
+        }).as("entry");
+      });
+    });
+    cy.visit(LANDING);
+    cy.wait("@entry");
+
+    cy.get(byTestid(landingTestid.root)).should("be.visible");
+    cy.get(OLD_BROWSER).should("not.exist");
+  });
+});
+
 describe("B16-B18 the code field", () => {
   it("B16 typing eight lower-case letters shows two upper-case groups, the separator added, caret at the end", () => {
     openInviteScreen();

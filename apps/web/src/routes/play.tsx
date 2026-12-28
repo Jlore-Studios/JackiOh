@@ -48,17 +48,22 @@ import {
   MATCH_FOUND_STATUS,
   MODE_LABEL,
   forgetQueued,
+  markLeaveTooLate,
+  readLeaveMark,
   liveGameOf,
   readQueued,
   readQueuedFormat,
   rememberQueued,
+  settleLeaveMark,
   useQueueTicketWait,
+  useLeaveTooLate,
   useQueued,
   type QueueTicketRead,
 } from "../net/liveGame.ts";
 import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { isFreshAccount, readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { matchIdOf, paths } from "../net/navigate.ts";
 import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
@@ -285,6 +290,14 @@ function isUnreachableRead(cause: unknown): boolean {
 }
 
 /**
+ * R897000: explicit `false` only (`undefined` never ends a wait), and only of a wait this tab remembers (R765)
+ * or one its Leave is waiting on (R9565000), which must end even where storage is blocked.
+ */
+function isTicketGone(queued: boolean | undefined, queueWait: boolean): boolean {
+  return queued === false && (queueWait || readLeaveMark() !== null);
+}
+
+/**
  * Polls while waiting and reports a pairing once before navigating. R897000: a queue ticket the
  * server calls gone `QUEUE_ENDED_AFTER_READS` reads in a row ends the wait once instead. R3207003:
  * `known` is the account the gate read for this screen, which the first run takes as its mount read
@@ -377,8 +390,9 @@ function useLobbyWatch(
       const handed = gateMe.current;
       gateMe.current = undefined;
       if (handed !== undefined && pairTargetOf(handed) === null && isFreshAccount(handed)) {
-        return Promise.resolve<QueueTicketRead>(handed.queued === false && queueWait ? "gone" : "live");
+        return Promise.resolve<QueueTicketRead>(isTicketGone(handed.queued, queueWait) ? "gone" : "live");
       }
+      const mark = readLeaveMark();
       return attempt(() => getMe(token)).then(
         (me) => {
           if (!isCurrent()) return "ignore" as QueueTicketRead;
@@ -393,9 +407,8 @@ function useLobbyWatch(
             return "ignore" as QueueTicketRead;
           }
           if (!waiting) return "ignore" as QueueTicketRead;
-          // Explicit `false` only (`undefined` never ends a wait), and only of a wait this tab
-          // remembers (R765).
-          return (me.queued === false && queueWait ? "gone" : "live") as QueueTicketRead;
+          settleLeaveMark(mark, me.queued);
+          return (isTicketGone(me.queued, queueWait) ? "gone" : "live") as QueueTicketRead;
         },
         (cause: unknown) => {
           if (!isCurrent() || !waiting) return "ignore" as QueueTicketRead;
@@ -532,7 +545,7 @@ function SignedOutPlay(): ReactElement {
           </a>
         </section>
         <PlayHub
-          cards={playCards({ signedIn: false, dailyWaiting: 0 })}
+          cards={playCards({ signedIn: false, dailyWaiting: 0, battlegrounds: false })}
           lastMode={null}
           ranks={NO_RANKS}
           expectedWait={undefined}
@@ -577,6 +590,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const [ranks, setRanks] = useState<Readonly<Record<Ladder, OwnRankResponse | null>>>(NO_RANKS);
   // #3727: the social read's count of the daily games waiting on the player (none signed out).
   const { dailyWaiting } = useSocialReads();
+  const battlegroundsOpen = useBattlegroundsOpen() === true;
 
   const [deckId, setDeckId] = useState<string | null>(stored.deckId ?? null);
   const [trioId, setTrioId] = useState<string | null>(stored.trioId ?? null);
@@ -620,11 +634,14 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   /** The banner draws from the tab's memory of the queue: with storage blocked it never shows, and this screen leaves the queue itself. */
   const ownSearch = shell === null || !queueWait;
   const onQueueEnded = useCallback((): void => {
+    // R9565000: a wait that ends after a pressed Leave was left, not expired. Read before `forgetQueued` clears it.
+    const pressedLeave = readLeaveMark() !== null;
     ownForget.current = true;
     forgetQueued();
     setWaiting(false);
-    setStatus({ kind: "queueEnded" });
+    setStatus({ kind: pressedLeave ? "left" : "queueEnded" });
   }, []);
+  const leaveTooLate = useLeaveTooLate();
   const unreachable = useLobbyWatch(token, waiting, goFound, onQueueEnded, queueWait, me);
   // R3729001: Cancel on the shell's banner forgets the queue from outside this screen, which ends the wait here
   // too. A wait this tab never remembered (blocked storage) has no banner to cancel, so it is never taken for one.
@@ -743,7 +760,13 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
 
   function onLeaveQueue(): void {
     run(async () => {
-      await dequeue(token);
+      const answer = await dequeue(token);
+      if (!answer.cancelled) {
+        // R9565000: nothing was canceled, maybe because a pairing came first (R167). The wait goes on: it finds
+        // the game, or ends as left. It may have found it already, so no status or wait changes here.
+        markLeaveTooLate();
+        return;
+      }
       ownForget.current = true;
       forgetQueued();
       setWaiting(false);
@@ -818,7 +841,8 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
               type="button"
               className="link-button play-leave"
               data-testid={playTestid.leaveQueue}
-              disabled={busy || found}
+              disabled={busy || found || leaveTooLate}
+              aria-busy={leaveTooLate ? true : undefined}
               onClick={onLeaveQueue}
             >
               {t("Leave the queue")}
@@ -831,7 +855,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           </p>
         )}
         <PlayHub
-          cards={playCards({ signedIn: true, dailyWaiting })}
+          cards={playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen })}
           lastMode={lastMode}
           ranks={ranks}
           expectedWait={expectedWait}

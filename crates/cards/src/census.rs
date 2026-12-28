@@ -322,9 +322,9 @@ pub const CENSUS: &[SetCensus] = &[
         card_defined_tokens: &[
             "4.1", "4.2", "4.3", "4.4", "4.5", "13.1", "18.1", "54.1", "54.2", "62.1", "78.1", "78.2",
             "78.3", "79.1", "80.1", "80.2", "80.3", "80.4", "80.5", "80.6", "81.1", "81.2", "81.3", "81.4",
-            "81.5", "87.1", "96.1", "96.2", "97.1", "97.2", "151.1", "153.1", "180.1", "180.2", "180.3",
-            "180.4", "191.1", "191.2", "192.1", "192.2", "215.1", "215.2", "215.3", "215.4", "215.5",
-            "215.6", "215.7",
+            "81.5", "87.1", "96.1", "96.2", "97.1", "97.2", "123.1", "151.1", "153.1", "180.1", "180.2",
+            "180.3", "180.4", "191.1", "191.2", "192.1", "192.2", "215.1", "215.2", "215.3", "215.4",
+            "215.5", "215.6", "215.7",
         ],
         shared_tokens: &[],
         rarities: &[
@@ -359,15 +359,15 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Puzzle Box",
         segment: "puzzlebox",
-        cards: 20,
+        cards: 26,
         unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[],
         shared_tokens: &[],
         rarities: &[
             ("Common", 7),
-            ("Rare", 8),
-            ("Epic", 4),
+            ("Rare", 12),
+            ("Epic", 6),
             ("Legendary", 0),
             ("Mythic", 1),
         ],
@@ -376,16 +376,16 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Battlegrounds",
         segment: "battlegrounds",
-        cards: 28,
+        cards: 43,
         unused: &[],
         shared_cards: &[],
-        card_defined_tokens: &[],
+        card_defined_tokens: &["39.1"],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 9),
-            ("Rare", 6),
-            ("Epic", 7),
-            ("Legendary", 5),
+            ("Common", 13),
+            ("Rare", 11),
+            ("Epic", 11),
+            ("Legendary", 7),
             ("Mythic", 1),
         ],
     },
@@ -568,7 +568,7 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::OtherOrigins => {
             3 + shipped_count(SetName::Stinkyscape, 9)
                 + shipped_count(SetName::FelinorsVsHumans, 9)
-                + shipped_count(SetName::Vainglorious, 8)
+                + shipped_count(SetName::Vainglorious, 9)
         }
         // Training Grounds #27 and Legacy #50; Stinkyscape+ #69 (R5691005); Stinkyscape++ #25.
         Tag::JellyBean => {

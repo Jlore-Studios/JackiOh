@@ -5,6 +5,7 @@
 // non-secret; recovery stays per tab (R193).
 
 import { AUTH_PENDING_ADDRESS_TTL_SECONDS } from "@jackioh/server-config";
+import { holdAccount, type SessionAccount } from "../auth/claims.ts";
 import { clearReadCache } from "./readCache.ts";
 import { localStorageOrNull, readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 
@@ -25,7 +26,16 @@ export type Session = {
   accessToken: string;
   refreshToken?: string | null;
   expiresAt?: number | null;
+  /** Only an Amplify session's, whose token says nothing itself (R9324005). */
+  account?: SessionAccount;
 };
+
+function accountIn(value: unknown): SessionAccount | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { sub, email, username } = value as Record<string, unknown>;
+  if (typeof sub !== "string" || sub.length === 0) return null;
+  return { sub, email: typeof email === "string" ? email : null, ...(typeof username === "string" ? { username } : {}) };
+}
 
 /** Untrusted storage must not crash boot or become a session without a non-empty token. */
 function parse(key: string, store: Storage | null): Session | null {
@@ -39,6 +49,11 @@ function parse(key: string, store: Storage | null): Session | null {
       if (typeof refresh === "string" || refresh === null) session.refreshToken = refresh;
       const expires = parsed.expiresAt;
       if (typeof expires === "number" || expires === null) session.expiresAt = expires;
+      const account = accountIn(parsed.account);
+      if (account !== null) {
+        session.account = account;
+        holdAccount(token, account);
+      }
       return session;
     },
     () => null,

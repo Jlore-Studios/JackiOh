@@ -64,7 +64,7 @@ import {
   type AnimationEntry,
   type SetPieceClaimer,
 } from "./animations.ts";
-import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatPortraits } from "./contract.ts";
+import { NO_HIGHLIGHT, sideView, testid, type BoardControl, type AnimatingMap, type ClickTarget, type Highlight, type HeroAside, type SeatFace } from "./contract.ts";
 import { CatalogContext } from "./catalog.ts";
 import { cardMotionLevel } from "./cardMotion.ts";
 import { aimDeal, clearDeal, planOpening, type OpeningPlan } from "./opening.ts";
@@ -234,6 +234,12 @@ export type GameProps = {
    * back link and a rank line (a match, a replay, a watch) opts in; the Duos board keeps its own bar.
    */
   phoneRailTop?: boolean;
+  /**
+   * R9625000: an upright phone's replay draws its transport under the board (`replay/ReplayPlayer.tsx`), so the
+   * control bar is the board's first row, holding `boardRail`, the log, ⋯ and the gear, and no End turn is drawn:
+   * a replay has no turn to end. The result chip then sits over the foot of the field.
+   */
+  transportBelow?: boolean;
   /** DR14 (#2706): route chrome drawn beside each hero, as `boardRail` is in the rail (a dungeon run's relics). */
   heroAside?: HeroAside;
   /** A route warning mounted in the board rail. */
@@ -253,7 +259,7 @@ export type GameProps = {
   /** R1834004: both seats' frozen loadouts (R1834002): a seat not wearing the device's picks wears its own. */
   loadouts?: SeatLoadouts | null;
   /** R3976000: each seat's portrait on a board with no emote session (a replay's), drawn read-only; null or absent, the default. */
-  portraits?: SeatPortraits | null;
+  portraits?: Readonly<Record<PlayerId, SeatFace>> | null;
   /** R738: `emit` sends this seat's aim as it changes; `opponent` is the opponent's as last relayed. */
   aim?: GameAim;
   /** R2739001: `emit` sends the option of this seat's card picker under its pointer; `opponent` is theirs as last relayed. */
@@ -364,6 +370,7 @@ export default function Game({
   turnNote,
   boardRail,
   phoneRailTop = false,
+  transportBelow = false,
   heroAside,
   boardNotice,
   emotes,
@@ -1148,7 +1155,10 @@ export default function Game({
       className="game"
       ref={attach}
       data-testid="game"
+      // R9586000: a board refuses the browser's page translation, on any path (a replay opens on `/replays`).
+      translate="no"
       data-rail-top={railTop ? "true" : undefined}
+      data-transport-below={transportBelow ? "true" : undefined}
       data-replay={replay ? "true" : undefined}
       data-lethal-hint={lethalShown ? "true" : undefined}
       data-viewer={shown.viewer}
@@ -1206,6 +1216,7 @@ export default function Game({
         turnNote={turnNote}
         chipHostRef={setChipHost}
         boardRail={railTop ? undefined : boardRail}
+        transportBelow={transportBelow}
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}
         showOfferDraw={showOfferDraw}

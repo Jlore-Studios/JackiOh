@@ -2,7 +2,7 @@
 //! R2476000). Brittle 3 is a catalog keyword (R638). The play takes no zone (`StaticFlags.stacks_on_target`):
 //! it declares one permanent on the field (R81), either side's, either row, face-down or not, and lands on
 //! its pile, in that zone and side's control (§3.2 Stack); only a permanent whose zone a played card may
-//! enter is offered (R4835000). The permanent lies beneath, out of play and keeping its damage, and
+//! enter is offered (R4835000, R9699000). The permanent lies beneath, out of play and keeping its damage, and
 //! resumes when Ticketed leaves. On a unit zone it is no Unit (`zones::lies_on_unit_zone`): it fills the
 //! zone, but no attack, health check, Unit sweep or adjacency read reaches it (`zones::is_adjacent_card`);
 //! what names a backrow card or the permanents beside a pick may name it (R2198003,

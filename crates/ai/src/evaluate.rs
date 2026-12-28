@@ -13,12 +13,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::Feature;
 use jackioh_engine::afflictions::{Affliction, Riders};
+use jackioh_engine::bind::bound_turns;
 use jackioh_engine::casts_on_draw;
 use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
     BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
     HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
-    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
+    TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
 };
 use jackioh_engine::discard_cast::casts_on_discard;
 use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
@@ -28,11 +29,13 @@ use jackioh_engine::effects::{
 };
 use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
+use jackioh_engine::geometry::is_void;
 use jackioh_engine::grants::has_end_of_turn_grant;
 use jackioh_engine::multipliers::{Multiplied, extra_runs};
 use jackioh_engine::revealed_hand::hand_card_revealed_to;
 use jackioh_engine::script::{InsteadRedirect, ReplacementMoment, ReplacementWhere};
 use jackioh_engine::state::{GrantOn, KnownAs};
+use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     ActionBody, AltWinCondition, AttackHealth, AttackTarget, AuraTable, CardDef, CardInstance, CardType,
     CastOptions, CostOptions, DamageArgs, DamageTarget, EngineSink, FengShuiOutcome, GameEvent,
@@ -46,7 +49,7 @@ use jackioh_engine::{
     burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat,
     cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack,
     declared_or, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance,
-    find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute,
+    find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute, frozen_forever,
     frozen_next_turn, gauntlet_acts, giga, has_keyword, has_stat_line, heal_multiplier_of, hero_armor_of,
     hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
     is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open, is_sick,
@@ -62,25 +65,26 @@ use jackioh_engine::{
 };
 use jackioh_engine::{card_type_of, times_played_of};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
-use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FLAT_HELD_EFFECTS,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS,
-    AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS,
-    AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
-    AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
-    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
-    AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY,
-    AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
-    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
-    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_ENTRENCH_LOCKED_KEY, AI_EVAL, AI_EVOLVE_PROBE_NODES,
+    AI_FILLED_LOCK_SHARE, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS,
+    AI_HELD_EFFECT_CARDS, AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES,
+    AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS,
+    AI_LIFT_STEP, AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
+    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH,
+    AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT,
+    AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
+    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES,
+    AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
+use crate::config::{AI_BOUND_TURN_DISCOUNT, AI_TRAP_PROBE_OWN_PLAYS};
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
 use crate::price_auras::price_rules_worth;
@@ -887,10 +891,12 @@ fn held_power(card: &CardInstance) -> Option<&str> {
 pub type AttackHookPrice = ActivationPrice;
 
 /// R2564000, R2603000: one use of `unit`'s Activate by `prices` (`keyed_price`) while it has an ability and,
-/// with Durability, a use left (R5223001: at 0 its Activates are refused and a Unit stands on, R5236001).
+/// with Durability, a use left (R5223001: at 0 its Activates are refused and a Unit stands on, R5236001), and
+/// is not Frozen forever, which bars it for good (R9570000, R2246000).
 fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     keyed_price(state, w.activation, &prices.activations, unit, || {
-        !subsystems::abilities_of(state, unit).is_empty()
+        !frozen_forever(unit)
+            && !subsystems::abilities_of(state, unit).is_empty()
             && subsystems::durability_left(state, unit).is_none_or(|left| left > DURABILITY_SPENT_OUT)
     })
 }
@@ -1302,12 +1308,13 @@ fn burns_this_turn(state: &GameState, unit: &CardInstance) -> bool {
 /// end of its controller's turn (R4154000, R7203000), Toxic at each of their turn starts (R3540001), each
 /// piercing and within the unit's cap (R2179005); a spent Divine Shield's worth goes; an Indestructible unit
 /// takes none. With `w.pool_and_conversion_read` the pools soak each tick, refilled first (R4064000). Nothing
-/// is read with no counter or both weights at 0.
+/// is read with no counter or both weights at 0. `health_weight` is the caller's per point of health.
 fn afflicted(
     state: &GameState,
     unit: &CardInstance,
     view: &UnitView,
     value: f64,
+    health_weight: f64,
     w: &EvalWeights,
 ) -> (f64, f64) {
     let (burn, toxic) = (burn_on(unit), toxic_on(unit));
@@ -1336,7 +1343,7 @@ fn afflicted(
             break;
         }
     }
-    let lost = spent + w.health * f64::from(taken).min(counted_health(view, w));
+    let lost = spent + health_weight * f64::from(taken).min(counted_health(view, w));
     (value - w.unit_affliction * lost, share)
 }
 
@@ -1363,10 +1370,20 @@ fn burning_at(burn: i32, tick: i32) -> i32 {
     if tick == 1 { burn } else { 0 }
 }
 
+/// R9570000: the share of its Health and Armor `unit` still counts: `frozen_forever_share` when it is Frozen
+/// forever and has no Taunt through the layers (Defense Position's included, §4.1), else 1.
+fn body_share(unit: &CardInstance, view: &UnitView, w: &EvalWeights) -> f64 {
+    if frozen_forever(unit) && !has_keyword(&view.keywords, KeywordKind::Taunt) {
+        w.frozen_forever_share
+    } else {
+        1.0
+    }
+}
+
 /// One unit's board worth: stats through the layers and keywords (AI_EVAL), Spell Damage per point, and its
 /// Activate (R2564000), answered events (R5247000), attack hooks while it may attack (R2688000) and evolution
 /// (R4648000), inside its Brittle and Burn/Toxic shares (R3822000); then its Death (R2424000) and one
-/// turn-hook firing (R2565000).
+/// turn-hook firing (R2565000). Every term in Health or Armor is at its `body_share` (R9570000).
 pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     unit_worth_in(&AuraTable::lazy(state), unit, w, prices)
 }
@@ -1376,7 +1393,9 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
     let state = auras.state();
     let view = auras.read(unit);
     let weights = &w.keyword;
-    let mut value = w.health * f64::from(view.health) + w.armor_point * f64::from(view.armor);
+    let body = body_share(unit, &view, w);
+    let (health_weight, armor_weight) = (w.health * body, w.armor_point * body);
+    let mut value = health_weight * f64::from(view.health) + armor_weight * f64::from(view.armor);
     let swings = can_swing(state, unit, &view, w);
     if swings {
         // §4.1: a Defense-Position unit strikes back in full but must spend a switch's exertion to attack, so
@@ -1395,7 +1414,7 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
             * share
             * crit_expected_share(crit_odds_in(state, unit, &view.keywords));
     }
-    value = with_keywords(value, &view.keywords, view.health, w);
+    value = with_keywords(value, &view.keywords, view.health, health_weight, w);
     // R6714000: Cleave by what its splash can meet, once however often the view lists it.
     if w.cleave_board_read && has_keyword(&view.keywords, KeywordKind::Cleave) {
         let listed = view
@@ -1412,14 +1431,14 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
         let taunts = has_keyword(&view.keywords, KeywordKind::Taunt);
         if !w.defense_own_taunt_kept {
             if taunts {
-                value -= (1.0 - w.position_grants) * (weights.taunt + w.armor_point);
+                value -= (1.0 - w.position_grants) * (weights.taunt + armor_weight);
             }
         } else {
             if taunts && !has_keyword(&card_keywords(state, unit), KeywordKind::Taunt) {
                 value -= (1.0 - w.position_grants) * weights.taunt;
             }
             if view.armor > 0 {
-                value -= (1.0 - w.position_grants) * w.armor_point;
+                value -= (1.0 - w.position_grants) * armor_weight;
             }
         }
     }
@@ -1437,7 +1456,7 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
     // its Death (R2424000) and one turn-hook firing (R2565000; a harmful one a debt). R3822000: less Burn and
     // Toxic; a unit a tick kills keeps the smaller of that share and its Brittle one. R4154402: a Living
     // Bomb's doomed unit keeps Brittle 1's share too, and its Plague Counters bank it nothing.
-    let (value, doom) = afflicted(state, unit, &view, value, w);
+    let (value, doom) = afflicted(state, unit, &view, value, health_weight, w);
     let plague = plague_share(state, unit, w);
     let counters = if plague < 1.0 {
         0.0
@@ -1622,17 +1641,23 @@ fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -
         value +=
             w.keyword.crit * w.attack * f64::from(attack) * crit_expected_share(printed_crit_odds(keywords));
     }
-    with_keywords(value, keywords, health, w)
+    with_keywords(value, keywords, health, w.health, w)
 }
 
 /// `value` plus each keyword's weight in order, Spell Damage's by its n. Fragile's is per point of `health`
-/// past `AI_FRAGILE_KEPT_HEALTH`, as a share of `w.health`, since any damaging hit destroys a Fragile unit
+/// past `AI_FRAGILE_KEPT_HEALTH`, as a share of `health_weight`, since any damaging hit destroys a Fragile unit
 /// (R5223001, R5236010); none on an Indestructible unit, which that hit spares (R69).
-fn with_keywords(mut value: f64, keywords: &[Keyword], health: i32, w: &EvalWeights) -> f64 {
+fn with_keywords(
+    mut value: f64,
+    keywords: &[Keyword],
+    health: i32,
+    health_weight: f64,
+    w: &EvalWeights,
+) -> f64 {
     for keyword in keywords {
         if let Some(weight) = w.keyword.of(keyword.kind()) {
             value += match keyword {
-                Keyword::Fragile => weight * w.health * f64::from(fragile_points(keywords, health)),
+                Keyword::Fragile => weight * health_weight * f64::from(fragile_points(keywords, health)),
                 // R5865500: priced by its attack in `unit_worth` and `face_worth`.
                 Keyword::Crit { .. } => 0.0,
                 _ => weight,
@@ -1748,7 +1773,7 @@ fn doomed_hand_card_value(
         temporary
     };
     // A card that owes an extra turn once cast (R846), as the build finds it.
-    let turn = if is_extra_turn_card(&card.def_id) {
+    let turn = if is_extra_turn_card(identity_of(&card.def_id)) {
         w.extra_turn_in_hand * w.extra_turn
     } else {
         0.0
@@ -1801,7 +1826,7 @@ fn traded_by_field_cards(state: &GameState, seat: PlayerId, card: &CardInstance)
                 )
         })
     };
-    AI_TRADED_BY_FIELD_CARDS.contains(&card.def_id.as_str()) && (holds(seat) || !holds(seat.opponent()))
+    AI_TRADED_BY_FIELD_CARDS.contains(&identity_of(&card.def_id)) && (holds(seat) || !holds(seat.opponent()))
 }
 
 /// R9124000: the most crystals `side` can count on, from public counts, never the handicap (R180): this turn's
@@ -1860,6 +1885,11 @@ fn own_hand_card_value(
 ) -> f64 {
     let past_reach = crystals_past_reach(state, seat, card, w);
     let value = doomed_hand_card_value(state, card, doomed, past_reach, w);
+    // R9686000: unusable until its Bind ends.
+    let value = match bound_turns(card) {
+        Some(turns) => value * (1.0 - AI_BOUND_TURN_DISCOUNT * f64::from(turns)).max(0.0),
+        None => value,
+    };
     let value = if w.dead_tradable_discount != 0.0 && dead_in_hand(state, seat, card) {
         value * (1.0 - w.dead_tradable_discount)
     } else {
@@ -1988,6 +2018,7 @@ fn coming_cost_hike(state: &GameState, player: PlayerId, side: &PlayerState) -> 
             || rule.min_cost.is_some()
             || rule.created == Some(true)
             || rule.from_opponents_deck == Some(true)
+            || rule.def_id.is_some()
             || rule.set_to.is_some()
         {
             continue;
@@ -2016,7 +2047,7 @@ fn coming_random_targets(state: &GameState, side: &PlayerState) -> i32 {
 pub fn deals_taken(side: &PlayerState) -> i32 {
     side.graveyard
         .iter()
-        .filter(|card| card.def_id == AI_DEAL_CARD)
+        .filter(|card| identity_of(&card.def_id) == AI_DEAL_CARD)
         .map(times_played_of)
         .sum()
 }
@@ -2042,6 +2073,58 @@ pub fn locked_unit_plays(state: &GameState, player: PlayerId) -> i32 {
     }
     let expected = (side.hand.len() as i32).min(AI_LOCKED_PLAYS);
     (expected.min(room) - open).max(0)
+}
+
+/// R945, R7777001: the unit lanes of `player` whose Lock a card already lifts: those a pending Showdown of
+/// either player lists, and those an Entrench on that side's field remembers.
+fn lifting_lanes(state: &GameState, player: PlayerId) -> Vec<i32> {
+    let lane_of = |lane: &Value| lane.as_i64().and_then(|lane| i32::try_from(lane).ok());
+    let showdown = state
+        .delayed
+        .iter()
+        .filter(|entry| entry.resume.step == AI_LIFT_STEP)
+        .filter_map(|entry| entry.resume.data.get(AI_LIFT_ZONES_KEY)?.as_array())
+        .flatten()
+        .filter(|zone| {
+            zone.get("player").and_then(Value::as_str) == Some(player.as_str())
+                && zone.get("row").and_then(Value::as_str) == Some(Row::Units.as_str())
+        })
+        .filter_map(|zone| lane_of(zone.get("lane")?));
+    let entrench = BOTH_ROWS
+        .into_iter()
+        .flat_map(|row| slots_of(player, row))
+        .filter_map(|slot| card_at(state, slot))
+        .flat_map(|card| &card.memory)
+        .filter(|(key, _)| key.split('@').next() == Some(AI_ENTRENCH_LOCKED_KEY))
+        .filter_map(|(_, lanes)| lanes.as_array())
+        .flatten()
+        .filter_map(lane_of);
+    showdown.chain(entrench).collect()
+}
+
+/// R9571000, §3.2: how much of `player`'s unit row Locks that last hold shut, 0 for none to 1 for all of it.
+/// A Lock on an empty zone counts one and on a filled one `AI_FILLED_LOCK_SHARE`; `held` of them come to
+/// `held * (held + 1) / 2` over the whole row's, so each counts more than the one before. A Lock a card
+/// already lifts (`lifting_lanes`) counts nothing, nor one in the void (R3554002) or the hole (R3554000).
+pub fn lasting_locks(state: &GameState, player: PlayerId) -> f64 {
+    if !state.players[player].locks.units.contains(&true) {
+        return 0.0;
+    }
+    let lifting = lifting_lanes(state, player);
+    let held: f64 = slots_of(player, Row::Units)
+        .into_iter()
+        .filter(|slot| is_locked(state, *slot) && !lifting.contains(&slot.lane))
+        .filter(|slot| !in_hole(state, *slot) && !is_void(state, *slot))
+        .map(|slot| {
+            if takes_move(state, slot) {
+                1.0
+            } else {
+                AI_FILLED_LOCK_SHARE
+            }
+        })
+        .sum();
+    let row = f64::from(UNIT_ZONES);
+    held * (held + 1.0) / (row * (row + 1.0))
 }
 
 /// R844, R5122000, R5353000, §2.3, §9.9: what `side`'s coming refreshes will or will not give: its rider
@@ -2194,7 +2277,7 @@ pub(crate) fn discards_hand(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R458, R9020000: what the rest-of-game effects `side` holds are worth: each `start_of_turn_effect` outside a
-/// decision and for `AI_FLAT_HELD_EFFECTS`; else one firing (R9127000: its root price, or without one that
+/// decision; else one firing (R9127000: its root price, or without one that
 /// over `AI_HELD_EFFECT_FLAT_FIRINGS`) for each of the root's `stay_turns` still to come.
 fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f64 {
     let turns = prices.stay_turns.filter(|_| w.stay_turn_share != 0.0);
@@ -2205,7 +2288,7 @@ fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, pri
             _ => None,
         })
         .map(|(resume, ran)| match turns {
-            Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str()) => {
+            Some(turns) => {
                 let priced = prices
                     .held_effects
                     .iter()
@@ -2214,7 +2297,7 @@ fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, pri
                     entry.price
                 }) * held_firings(side, resume, ran, turns, w.stay_turn_share)
             }
-            _ => w.start_of_turn_effect,
+            None => w.start_of_turn_effect,
         })
         .sum()
 }
@@ -2235,7 +2318,7 @@ fn held_firings(side: &PlayerState, resume: &Resume, ran: bool, turns: i32, shar
 /// R9020000: the turns `side` has started since it cast S+ #82, for its effect; `None` for any other.
 fn alternate_turns(side: &PlayerState, resume: &Resume) -> Option<i64> {
     let started = Some(resume)
-        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)?
+        .filter(|resume| identity_of(&resume.def_id) == AI_ALTERNATE_EFFECT)?
         .data
         .get(AI_ALTERNATE_EFFECT_START)?
         .as_i64()?;
@@ -2848,7 +2931,7 @@ fn draw_worth(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
 fn library_created_worth(state: &GameState, root: &CreatedSince, w: &EvalWeights) -> Option<f64> {
     let mut kinds: Vec<(CardInstance, usize)> = Vec::new();
     for card in root.cards(state) {
-        if AI_HARMFUL_DRAWS.contains(&card.def_id.as_str()) {
+        if AI_HARMFUL_DRAWS.contains(&identity_of(&card.def_id)) {
             continue;
         }
         let Some(known) = &card.known_as else {
@@ -2952,6 +3035,15 @@ fn material(
         && let Some(crystals) = lasting_crystals(side, prices.stay_turns.unwrap_or(1), w.stay_turn_share)
     {
         value += w.lasting_max_mana * crystals;
+    }
+    // R9571000: the opponent's Locks that last, over the same turns. Outside `coming_refreshes`: they still
+    // stand after a reply. The seat's own are never read (R5353000).
+    if player != seat && w.enemy_lasting_lock != 0.0 {
+        let shut = lasting_locks(state, player);
+        if shut != 0.0 {
+            let turns = discounted_turns(prices.stay_turns.unwrap_or(1), w.stay_turn_share);
+            value -= w.enemy_lasting_lock * w.next_turn_mana * shut * turns;
+        }
     }
     // R1225: on its controller's turn an unused base-face Jlarna is tributed at end of turn: worth nothing.
     let lapsing: Vec<String> = if state.active == player {
@@ -4215,8 +4307,8 @@ fn soak_past_taunts(
         if bodies.stands[i].health <= 0 || poisoned || exiled {
             unbound.extend(stopped);
         }
-        // R4402000, R3543003: Frenzy's fresh exertion brings its attacker's swings back to
-        // `attacks_per_turn`, each with the hit's own hero permission, before any Reborn body returns.
+        // R4402000, R3543003: Frenzy gives its attacker one swing back (R9659000), never past
+        // `attacks_per_turn`, with the hit's own hero permission, before any Reborn body returns.
         // R8389002: a Flail unit whose hero swing made the kill gets one back, the rest for Units.
         if let Some((attacker, attack, may_hit_hero)) = frenzied {
             let left = unbound
@@ -4224,7 +4316,7 @@ fn soak_past_taunts(
                 .filter(|(waiting, _, _)| waiting.id == attacker.id)
                 .count();
             let left = i32::try_from(left).unwrap_or(i32::MAX);
-            let fresh = attacks_per_turn_in(auras, attacker).saturating_sub(left);
+            let fresh = (attacks_per_turn_in(auras, attacker) - left).clamp(0, 1);
             let at_hero = hero_swings(attacker, fresh);
             unbound.extend((0..fresh).map(|n| (attacker, attack, may_hit_hero && n < at_hero)));
         }
@@ -5595,9 +5687,9 @@ fn held_effects_of(
     })
 }
 
-/// R9127000: whether a held effect of `def_id` is priced by a probe at all.
+/// R9127000: whether a held effect of `def_id` is priced by a probe at all, by the card it is (R9157000).
 fn prices_held_effect(def_id: &str) -> bool {
-    !AI_FLAT_HELD_EFFECTS.contains(&def_id) && !AI_UNPRICED_HELD_EFFECTS.contains(&def_id)
+    !AI_UNPRICED_HELD_EFFECTS.contains(&identity_of(def_id))
 }
 
 /// R9127000: what one firing of `holder`'s effect `resume` gives it on sandbox `before`: the median of up to

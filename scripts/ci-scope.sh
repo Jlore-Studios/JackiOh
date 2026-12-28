@@ -12,8 +12,12 @@
 #   clippy             `rust (fmt, clippy)`
 #   rust_<group>       .github/ci/rust-test.toml's groups, by each one's `scope`. A group compiles in its
 #                      build's `rust (build tests <build>)` and runs in a `rust (test <job>)` (#6040)
-#   rust_sims          the simulations (#9215): `tools fuzz`, `tools duos, selfplay`, `tools assault`, and
-#                      ci.yml's `rust (fuzz slice k/K)`
+#   rust_sims          the simulations (#9215, #9719): `tools fuzz`, `tools duos, selfplay`, `tools assault`, and
+#                      ci.yml's `rust (fuzz slice k/K)`. Off for what no simulated game reaches: `crates/shared/*`,
+#                      `crates/scans/*`, `crates/wasm/*` outside `core/`, crate READMEs, `crates/tools/perf-corpus/*`,
+#                      the engine's, the cards', the AI's and the tools' `tests/*.rs`, and the nineteen tools modules
+#                      acceptance.rs names; on for `main.rs`, every other tools module, every manifest, the fuzz
+#                      corpus and every compiled-in fixture
 #   scans              `rust (scans)`, the repository's text scans (crates/scans). It compiles no JackiOh crate
 #                      and reads most of the tree, so it runs for every diff past the skip list and no row
 #                      below names a file for it (#9544)
@@ -48,7 +52,9 @@
 #    narrowed, check that nothing in crates/, apps/, e2e/, spec/ or the workflow's jobs reads it: ci.yml's
 #    `rust (classify)` reads every change to the cards, the engine and the AI, so nothing there may join.
 #  - The Rust groups follow the crate graph (`cargo metadata`, dev-dependencies included): a group runs for a
-#    change to a crate it tests or to one that crate builds on, and for a file its tests read from outside it.
+#    change to a crate it tests or to one that crate builds on, and for a file its tests read from outside it,
+#    except `rust_sims` (#9719), which leaves off what no simulated game reaches, and the engine's, the cards'
+#    and the AI's `tests/*.rs`, which run only their own groups.
 #  - A line a diff leaves off still runs: every line in the daily super run, and on the push to main when no
 #    push has run in full for some hours (main_scope.py's BACKSTOP_HOURS).
 #  - A summary job accepts a skip only when the skipped piece's own line says `false`, or the matrix it was
@@ -57,7 +63,8 @@
 # Held to the tree by apps/web/src/net/ci-scope.test.ts (every line both ways, `web` and `e2e` to every path
 # the client's and the Worker's sources name, the skip list to every folder one names) and by
 # crates/scans/tests/acceptance.rs (the Rust groups to `cargo metadata` and to every file a crate includes from
-# outside itself, the store's SQL to db_store, and `replay`'s source to the modules e2e keeps on).
+# outside itself, the store's SQL to db_store, `replay`'s source to the modules e2e keeps on, and `rust_sims`
+# to the simulation modules it reaches).
 
 base=$1
 head=$2
@@ -256,6 +263,16 @@ for file in $files; do
     # What `rust (checks)` holds, and no build or Rust test reads: `patches check` the pending fragments and
     # the technical notes, `comments check` the ceilings.
     crates/cards/patches/pending/* | crates/cards/patches/technical.json | crates/tools/comment-density.json) ;;
+    # The engine's, the cards', the AI's and the tools' tests narrow to their own groups (#9719): only `.rs`
+    # files, so the compiled-in fixtures keep the simulations on. In a `case` pattern `*` crosses `/`.
+    crates/engine/tests/*.rs) on rust_engine_rules rust_engine rust_tools_wasm ;;
+    crates/cards/tests/*.rs) on rust_cards rust_tools_wasm ;;
+    crates/ai/tests/*.rs) on rust_ai rust_ai_slow rust_tools_wasm ;;
+    crates/tools/tests/*.rs) on rust_tools_wasm ;;
+    # Crate READMEs no Rust test reads (#9719): the tools' tests alone, like the tools' README. Named singly,
+    # so the fuzz corpus README keeps the simulations on. `crates/scans/README.md` stays with no group.
+    crates/engine/README.md | crates/cards/README.md | crates/ai/README.md | crates/run/README.md | \
+      crates/shared/README.md | crates/wasm/README.md) on rust_tools_wasm ;;
     crates/engine/* | crates/cards/*) on $RUST ;;
     crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
     # The two migrations the tools' retcon tests read (r2532000, r3631001).
@@ -265,13 +282,31 @@ for file in $files; do
     crates/server/*) on rust_server ;;
     # export_config.rs holds supabase.json's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
     infra/supabase.json) on rust_server ;;
-    crates/shared/* | crates/run/*) on rust_server rust_tools_wasm rust_sims ;;
+    # `crates/shared/*` leaves the simulations off (#9719); `crates/run/*` keeps them.
+    crates/shared/*) on rust_server rust_tools_wasm ;;
+    crates/run/*) on rust_server rust_tools_wasm rust_sims ;;
     # The scans themselves; the tools' tests build on the crate's library alone.
     crates/scans/tests/* | crates/scans/README.md) ;;
-    crates/scans/*) on rust_tools_wasm rust_sims ;;
+    # `crates/scans/*` leaves the simulations off (#9719): no simulated game reaches it.
+    crates/scans/*) on rust_tools_wasm ;;
     # crates/tools/tests/tree.rs holds its command table to the built `jackioh`.
     crates/tools/README.md) on rust_tools_wasm ;;
-    crates/tools/* | crates/wasm/*) on rust_tools_wasm rust_sims ;;
+    # The nineteen tools modules no simulated game reaches (#9719): the tools' tests alone, so a new module
+    # defaults to on. `replay.rs` stays on: the simulations reach it through `carried.rs`.
+    crates/tools/src/battlegrounds.rs | crates/tools/src/board.rs | crates/tools/src/bot_api.rs | \
+      crates/tools/src/bot_play.rs | crates/tools/src/duos_compare.rs | crates/tools/src/fx_census.rs | \
+      crates/tools/src/legibility.rs | crates/tools/src/names.rs | crates/tools/src/perf.rs | \
+      crates/tools/src/puzzle.rs | crates/tools/src/sample_size.rs | crates/tools/src/spec.rs | \
+      crates/tools/src/spec_cards.rs | crates/tools/src/stats.rs | crates/tools/src/sweep.rs | \
+      crates/tools/src/think.rs | crates/tools/src/trace.rs | crates/tools/src/win_probability.rs | \
+      crates/tools/src/winrates.rs) on rust_tools_wasm ;;
+    # The tools' perf corpus no simulated game reads (#9719); the fuzz corpus keeps the simulations on.
+    crates/tools/perf-corpus/*) on rust_tools_wasm ;;
+    # `crates/wasm/core/*` keeps the simulations on (#9719: `assault_sim.rs` calls two functions there);
+    # the rest of `crates/wasm/*` leaves them off.
+    crates/wasm/core/*) on rust_tools_wasm rust_sims ;;
+    crates/tools/*) on rust_tools_wasm rust_sims ;;
+    crates/wasm/*) on rust_tools_wasm ;;
     crates/*)
       echo "ci-scope: $file is in no crate the map knows, running every Rust group" >&2
       on $RUST
@@ -315,8 +350,9 @@ for file in $files; do
   esac
 
   # A manifest can add a dependency, or a feature cargo unifies over the workspace the tools' build compiles.
+  # The shared, scans and wasm manifests keep the simulations on (#9719): the case takes its first match.
   case "$file" in
-    crates/scans/Cargo.toml) ;;
+    crates/shared/Cargo.toml | crates/scans/Cargo.toml | crates/wasm/Cargo.toml) on rust_tools_wasm rust_sims ;;
     crates/*/Cargo.toml) on rust_tools_wasm ;;
   esac
 
@@ -334,7 +370,8 @@ for file in $files; do
     crates/server/* | crates/tools/* | crates/scans/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
-    infra/cloudflare.json) on web ;;
+    # apps/edge's amplify.test.ts holds it to the pages' and the server's settings (#9324).
+    infra/cloudflare.json | infra/amplify/amplify.jsonc) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \

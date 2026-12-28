@@ -98,7 +98,9 @@
 //!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
 //!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
+//!    Nor does the AI's ask one of a constant or a constant list.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
@@ -972,6 +974,7 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "vainglorious-213",
         ],
     ),
+    ("skirmish.rs", &["battlegrounds-031"]),
     (
         "slumber.rs",
         &[
@@ -1349,7 +1352,7 @@ fn v28_no_typescript_is_left_where_the_rust_replaced_it() {
 }
 
 /// ci.yml's `rust-test` groups (.github/ci/rust-test.toml) by their `scripts/ci-scope.sh` line, each
-/// with its packages. The empty list is the last group's: every other package.
+/// with its packages. The empty list is the last group's: every other package but `rust_sims` (#9719).
 const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_engine_rules", &["jackioh-engine"]),
     ("rust_engine", &["jackioh-engine"]),
@@ -1359,8 +1362,11 @@ const RUST_GROUPS: &[(&str, &[&str])] = &[
     ("rust_ai", &["jackioh-ai"]),
     ("rust_ai_slow", &["jackioh-ai"]),
     ("rust_tools_wasm", &[]),
-    ("rust_sims", &[]),
+    ("rust_sims", &["jackioh-tools"]),
 ];
+
+/// Crates no simulated game reaches, so `rust_sims` skips them (#9719).
+const SIMS_SKIPPED_CRATES: &[&str] = &["jackioh-shared", "jackioh-scans"];
 
 static SCRATCH: AtomicUsize = AtomicUsize::new(0);
 
@@ -1483,13 +1489,14 @@ fn tested_by(group: &[&str], packages: &[Package]) -> Vec<String> {
         .filter(|package| {
             !RUST_GROUPS
                 .iter()
+                .filter(|(line, _)| *line != "rust_sims")
                 .any(|(_, named)| named.contains(&package.name.as_str()))
         })
         .map(|package| package.name.clone())
         .collect()
 }
 
-fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
+fn closure_for(line: &str, group: &[&str], packages: &[Package]) -> Vec<String> {
     let mut reached = tested_by(group, packages);
     let mut next = 0;
     while next < reached.len() {
@@ -1497,6 +1504,9 @@ fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
         next += 1;
         for package in packages.iter().filter(|package| package.name == name) {
             for dep in &package.deps {
+                if line == "rust_sims" && SIMS_SKIPPED_CRATES.contains(&dep.as_str()) {
+                    continue;
+                }
                 if !reached.contains(dep) {
                     reached.push(dep.clone());
                 }
@@ -1509,7 +1519,7 @@ fn closure(group: &[&str], packages: &[Package]) -> Vec<String> {
 fn rust_group_mismatches(packages: &[Package]) -> Vec<String> {
     let closures: Vec<Vec<String>> = RUST_GROUPS
         .iter()
-        .map(|(_, group)| closure(group, packages))
+        .map(|(line, group)| closure_for(line, group, packages))
         .collect();
     let mut mismatches = Vec::new();
     for package in packages {
@@ -2101,6 +2111,272 @@ pub fn after() {
 }
 "#;
     assert_eq!(module_paths_outside_tests(text), [1, 5, 6, 24]);
+}
+
+/// Simulation roots (#9719): what `jackioh fuzz` and the other simulations run.
+const SIM_ROOTS: &[&str] = &["fuzz", "duos_fuzz", "selfplay", "assault_sim"];
+
+/// `jackioh_wasm_core` calls a simulation may make (#9719).
+const SIM_WASM_FNS: &[&str] = &["assault_content", "assault_day_deck"];
+
+/// Module names from `main.rs`'s `mod` lines.
+fn sim_module_names(main: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for line in without_line_comments(main).lines() {
+        let line = without_string_contents(line);
+        let Some(at) = line.find("mod ") else {
+            continue;
+        };
+        let after = line[at + 4..].trim_start();
+        let name: String = after.chars().take_while(|c| is_identifier(*c)).collect();
+        if !name.is_empty() && after[name.len()..].trim_start().starts_with(';') {
+            out.insert(name);
+        }
+    }
+    out
+}
+
+/// Code without comments or string contents, so neither names a module.
+fn sim_code(text: &str) -> String {
+    text.lines()
+        .map(|line| {
+            without_string_contents(line)
+                .split("//")
+                .next()
+                .unwrap_or("")
+                .to_string()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Top-level modules `code` names through `crate::` or `super::` (the crate root here).
+fn sim_refs(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = code;
+    loop {
+        let next = match (rest.find("crate::"), rest.find("super::")) {
+            (Some(a), Some(b)) if b < a => (b, 7),
+            (Some(a), _) => (a, 7),
+            (None, Some(b)) => (b, 7),
+            (None, None) => break,
+        };
+        rest = &rest[next.0 + next.1..];
+        let trimmed = rest.trim_start();
+        if let Some(inner) = trimmed.strip_prefix('{') {
+            let Some(end) = inner.find('}') else {
+                break;
+            };
+            for part in inner[..end].split(',') {
+                let first = part.trim().split(':').next().unwrap_or("").trim();
+                if !first.is_empty()
+                    && first.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                    && !matches!(first, "self" | "super" | "crate")
+                {
+                    out.push(first.to_string());
+                }
+            }
+            rest = &inner[end + 1..];
+        } else {
+            let len = trimmed
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                .count();
+            if len == 0 {
+                continue;
+            }
+            out.push(trimmed[..len].to_string());
+            rest = &trimmed[len..];
+        }
+    }
+    out
+}
+
+/// `jackioh_wasm_core` functions `code` names, grouped uses included.
+fn sim_wasm_refs(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = code;
+    while let Some(at) = rest.find("jackioh_wasm_core::") {
+        rest = &rest[at + "jackioh_wasm_core::".len()..];
+        let trimmed = rest.trim_start();
+        if let Some(inner) = trimmed.strip_prefix('{') {
+            let Some(end) = inner.find('}') else {
+                break;
+            };
+            for part in inner[..end].split(',') {
+                let name = part.trim().split(':').next().unwrap_or("").trim();
+                if !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+                    out.push(name.to_string());
+                }
+            }
+            rest = &inner[end + 1..];
+        } else {
+            let len = trimmed
+                .bytes()
+                .take_while(|b| b.is_ascii_alphanumeric() || *b == b'_')
+                .count();
+            if len == 0 {
+                continue;
+            }
+            out.push(trimmed[..len].to_string());
+            rest = &trimmed[len..];
+        }
+    }
+    out
+}
+
+/// Crate edges a reached simulation module must not name (#9719).
+fn sim_crate_edges(code: &str) -> Vec<String> {
+    let mut bad = Vec::new();
+    if code.contains("jackioh_shared") {
+        bad.push("jackioh_shared".to_string());
+    }
+    if code.contains("jackioh_scans") {
+        bad.push("jackioh_scans".to_string());
+    }
+    for name in sim_wasm_refs(code) {
+        if !SIM_WASM_FNS.contains(&name.as_str()) {
+            bad.push(format!("jackioh_wasm_core::{name}"));
+        }
+    }
+    bad
+}
+
+/// Modules the simulations reach, with who reached each, over `get` (name to text).
+fn sims_reachable(
+    get: &dyn Fn(&str) -> Option<String>,
+    valid: &BTreeSet<String>,
+) -> (BTreeSet<String>, BTreeMap<String, String>) {
+    let mut seen = BTreeSet::new();
+    let mut parent = BTreeMap::new();
+    let mut queue: Vec<String> = SIM_ROOTS
+        .iter()
+        .filter(|root| valid.contains(**root))
+        .map(|root| root.to_string())
+        .collect();
+    for root in queue.clone() {
+        seen.insert(root);
+    }
+    while let Some(name) = queue.pop() {
+        let Some(text) = get(&name) else {
+            continue;
+        };
+        for dep in sim_refs(&sim_code(&text)) {
+            if !valid.contains(&dep) || dep == name {
+                continue;
+            }
+            if seen.insert(dep.clone()) {
+                parent.insert(dep.clone(), name.clone());
+                queue.push(dep);
+            }
+        }
+    }
+    (seen, parent)
+}
+
+#[test]
+fn ci_scope_sims_reach_no_module_or_crate_the_map_leaves_off() {
+    let main = fs::read_to_string(repo().join("crates/tools/src/main.rs")).expect("crates/tools/src/main.rs");
+    let valid = sim_module_names(&main);
+    assert!(
+        SIM_ROOTS.iter().all(|root| valid.contains(*root)),
+        "main.rs names {SIM_ROOTS:?}: {valid:?}"
+    );
+    let get = |name: &str| fs::read_to_string(repo().join(format!("crates/tools/src/{name}.rs"))).ok();
+    let (reached, parent) = sims_reachable(&get, &valid);
+    for must in ["golden", "gate", "run_sim"] {
+        assert!(reached.contains(must), "the walk reached no {must}: {reached:?}");
+    }
+    let mut bad = Vec::new();
+    for name in &reached {
+        let Some(text) = get(name) else {
+            continue;
+        };
+        for edge in sim_crate_edges(&sim_code(&text)) {
+            bad.push(format!("crates/tools/src/{name}.rs names {edge}"));
+        }
+    }
+    assert!(
+        bad.is_empty(),
+        "a reached module names a crate the map leaves off (#9719): {bad:?}"
+    );
+    let mut off = Vec::new();
+    for name in &reached {
+        let path = format!("crates/tools/src/{name}.rs");
+        if !line_is(&scope_lines(&[(path.as_str(), "x\n")]), "rust_sims") {
+            let via = parent
+                .get(name)
+                .map(String::as_str)
+                .unwrap_or("a simulation root");
+            off.push(format!(
+                "{path} (reached via {via}): give it the simulations back in scripts/ci-scope.sh"
+            ));
+        }
+    }
+    assert!(
+        off.is_empty(),
+        "the map leaves off a module a simulation reaches (#9719): {off:?}"
+    );
+}
+
+#[test]
+fn ci_scope_sims_walk_finds_each_planted_edge() {
+    let valid: BTreeSet<String> = ["fuzz", "stats", "gate", "arena"]
+        .into_iter()
+        .map(str::to_string)
+        .collect();
+    for text in [
+        "pub fn run() { crate::stats::report(); }\n",
+        "use crate::{gate, stats};\n",
+        "use crate::{\n    gate,\n    stats,\n};\n",
+        "#[cfg(test)]\nmod tests {\n    use crate::stats::report;\n}\n",
+        "pub fn run() { super::stats::report(); }\n",
+    ] {
+        assert!(sim_refs(&sim_code(text)).contains(&"stats".to_string()), "{text}");
+    }
+    for text in [
+        "// crate::stats\npub fn run() {}\n",
+        "pub fn run() { let s = \"crate::stats\"; }\n",
+    ] {
+        assert!(
+            !sim_refs(&sim_code(text)).contains(&"stats".to_string()),
+            "{text}"
+        );
+    }
+    for edge in [
+        "use jackioh_shared::config::X;\n",
+        "use jackioh_scans::code_lines;\n",
+    ] {
+        assert!(!sim_crate_edges(&sim_code(edge)).is_empty(), "{edge}");
+    }
+    for allowed in [
+        "let t = jackioh_wasm_core::assault_content()?;\n",
+        "let t = jackioh_wasm_core::assault_day_deck(&d)?;\n",
+        "use jackioh_wasm_core::{assault_content, assault_day_deck};\n",
+    ] {
+        assert!(sim_crate_edges(&sim_code(allowed)).is_empty(), "{allowed}");
+    }
+    for denied in [
+        "let t = jackioh_wasm_core::assault_day()?;\n",
+        "use jackioh_wasm_core::{assault_content, assault_day};\n",
+    ] {
+        assert!(!sim_crate_edges(&sim_code(denied)).is_empty(), "{denied}");
+    }
+    let base = "pub fn run() {}\n".to_string();
+    let planted = "pub fn run() { crate::stats::report(); }\n".to_string();
+    let get = |name: &str| {
+        if name == "fuzz" {
+            Some(planted.clone())
+        } else {
+            Some(base.clone())
+        }
+    };
+    let (reached, _) = sims_reachable(&get, &valid);
+    assert!(reached.contains("stats"), "{reached:?}");
+    let clean = "// crate::stats\npub fn run() {}\n".to_string();
+    let get = |_: &str| Some(clean.clone());
+    let (reached, _) = sims_reachable(&get, &valid);
+    assert!(!reached.contains("stats"), "{reached:?}");
 }
 
 /// True for a source that runs SQL through sqlx: a `sqlx::query*`, `sqlx::raw_sql` or
@@ -3033,10 +3309,17 @@ const PICK_FORMS: &[(&str, &str)] = &[
 const LOOKUP_READERS: &[&str] = &["crates/engine/tests/rules"];
 
 fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
+    if names.is_empty() {
+        return Vec::new();
+    }
     text.lines()
         .enumerate()
         .filter(|(_, line)| {
-            let code: Vec<&str> = line.split("//").next().unwrap_or("").split_whitespace().collect();
+            let code = line.split("//").next().unwrap_or("");
+            if !code.contains("fn") {
+                return false;
+            }
+            let code: Vec<&str> = code.split_whitespace().collect();
             code.windows(2).any(|pair| {
                 pair[0] == "fn"
                     && names.iter().any(|name| {
@@ -3073,10 +3356,17 @@ fn mode_extraction_lines(text: &str) -> Vec<usize> {
 }
 
 fn shared_static_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
+    if statics.is_empty() {
+        return Vec::new();
+    }
     text.lines()
         .enumerate()
         .filter(|(_, line)| {
-            let code: Vec<&str> = line.split("//").next().unwrap_or("").split_whitespace().collect();
+            let code = line.split("//").next().unwrap_or("");
+            if !code.contains("static") {
+                return false;
+            }
+            let code: Vec<&str> = code.split_whitespace().collect();
             code.windows(2).any(|pair| {
                 pair[0] == "static"
                     && statics
@@ -3089,16 +3379,23 @@ fn shared_static_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
 }
 
 fn shared_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
+    if field_sets.is_empty() {
+        return Vec::new();
+    }
     let code: Vec<&str> = text
         .lines()
         .map(|line| line.split("//").next().unwrap_or(""))
         .collect();
+    // Joined once, at the first `struct`: a declaration runs on from its line.
+    let joined = OnceCell::new();
     (0..code.len())
         .filter(|&index| {
-            if !code[index].split_whitespace().any(|word| word == "struct") {
+            if !code[index].contains("struct") || !code[index].split_whitespace().any(|word| word == "struct")
+            {
                 return false;
             }
-            let rest = code[index..].join("\n");
+            let start: usize = code[..index].iter().map(|line| line.len() + 1).sum();
+            let rest = &joined.get_or_init(|| code.join("\n"))[start..];
             let Some((_, declaration)) = rest.split_once("struct") else {
                 return false;
             };
@@ -3148,6 +3445,9 @@ fn ts_defines(word: &str, name: &str) -> bool {
 /// numbers. Only `function` declarations count: calls, imports, methods and `const name =` arrow
 /// locals are none, so same-named locals that are no function copy stay out (#8536).
 fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
+    if names.is_empty() {
+        return Vec::new();
+    }
     let stripped = strip_ts_comments(text);
     stripped
         .lines()
@@ -3165,6 +3465,9 @@ fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
 /// or `const NAME: Type =`, exported, declared or nested, with comments aside. Imports,
 /// destructuring (`const { NAME }`), uses and longer names are none (#8536).
 fn shared_ts_const_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
+    if statics.is_empty() {
+        return Vec::new();
+    }
     let stripped = strip_ts_comments(text);
     stripped
         .lines()
@@ -3299,7 +3602,7 @@ fn pick_builder_definitions(text: &str) -> Vec<usize> {
     let mut open: Option<usize> = None;
     let mut index = 0;
     while index < code.len() {
-        if code[index].split_whitespace().any(|word| word == "fn") {
+        if code[index].contains("fn") && code[index].split_whitespace().any(|word| word == "fn") {
             let header = index;
             let mut signature = String::new();
             while index < code.len() {
@@ -3381,7 +3684,7 @@ fn state_lookup_definitions(text: &str) -> Vec<usize> {
         .collect();
     (0..code.len())
         .filter(|&index| {
-            code[index].split_whitespace().any(|word| word == "fn") && {
+            code[index].contains("fn") && code[index].split_whitespace().any(|word| word == "fn") && {
                 let end = code[index..]
                     .iter()
                     .position(|line| line.contains(['{', ';']))
@@ -7029,6 +7332,7 @@ const SET_BRIEFS: &[(&str, &[&str])] = &[
     ("felinors-vs-humans-set.md", &["FelinorsVsHumans"]),
     ("stinkyscape-plus-plus-set.md", &["StinkyscapePlusPlus"]),
     ("vainglorious-set.md", &["Vainglorious"]),
+    ("vainglorious-plus-set.md", &[]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
@@ -7234,6 +7538,59 @@ fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
         "pub const PUZZLES_OPEN: bool = false;\n",
         silent
     ));
+}
+
+/// R9257005: production's `BATTLEGROUNDS` in `wrangler.jsonc`; from `"env"` on the file is staging's.
+fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+    let (production, _) = wrangler.split_once("\n  \"env\": {")?;
+    production
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with("//"))
+        .find_map(|line| line.strip_prefix("\"BATTLEGROUNDS\": \""))
+        .and_then(|value| value.split_once('"'))
+        .map(|(value, _)| value)
+}
+
+/// R9257005: whether production opens Battlegrounds while the Terms' "AI opponents" section does not name it.
+fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
+    let open = production_battlegrounds(wrangler) != Some("off");
+    let disclosed = terms
+        .split_once("id=\"terms-ai\"")
+        .and_then(|(_, rest)| rest.split_once("</section>"))
+        .is_some_and(|(section, _)| section.contains("Battlegrounds"));
+    open && !disclosed
+}
+
+#[test]
+fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    assert!(
+        matches!(production_battlegrounds(&wrangler), Some("on" | "off")),
+        "the scan reads production's BATTLEGROUNDS"
+    );
+    assert!(
+        terms.contains("id=\"terms-ai\""),
+        "the scan reads the Terms' AI section"
+    );
+    assert!(
+        !battlegrounds_undisclosed(&wrangler, &terms),
+        "production's BATTLEGROUNDS is on in wrangler.jsonc and apps/web/src/routes/terms.tsx's AI opponents section does not name Battlegrounds: say that a seat in a ranked lobby may be an AI's, and move the Terms' version (docs/battlegrounds.md BG17, R9257005)"
+    );
+
+    let opened = wrangler.replacen("\"BATTLEGROUNDS\": \"off\"", "\"BATTLEGROUNDS\": \"on\"", 1);
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked.</p></section><p>Battlegrounds</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or Battlegrounds.</p></section>";
+    assert_eq!(production_battlegrounds(&opened), Some("on"));
+    assert!(battlegrounds_undisclosed(&opened, silent));
+    assert!(!battlegrounds_undisclosed(&opened, told));
+
+    // Staging's line opens nothing here; an unreadable file counts as open.
+    let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
+    assert!(!battlegrounds_undisclosed(staging, silent));
+    assert!(battlegrounds_undisclosed("", silent));
 }
 
 #[test]
@@ -11148,6 +11505,7 @@ const RECORD_READS: &[&str] = &[
     "mana_discounted_this_game",
     "books_played",
     "subdued_count",
+    "launch_count",
     "turns_started_of",
     "add_play_copies",
     "summon_played_copies",
@@ -11548,6 +11906,102 @@ fn raw_card_asks(text: &str) -> Vec<usize> {
         }
     }
     found.into_iter().collect()
+}
+
+/// A hidden card's placeholder, never fused into.
+const RAW_AI_ID: &str = "HIDDEN_DEF_ID";
+
+/// Whether `operand` is a constant or a field of one (`AI_SEARCH.discount_def_ids`), but `RAW_AI_ID`.
+fn is_named_constant(operand: &str) -> bool {
+    let head = operand.split('.').next().unwrap_or("").trim();
+    let head = head.rsplit(|c: char| !is_identifier(c)).next().unwrap_or("");
+    head != RAW_AI_ID
+        && head.len() > 1
+        && head.starts_with(|c: char| c.is_ascii_uppercase())
+        && !head.contains(|c: char| c.is_ascii_lowercase())
+}
+
+/// R9455000: `raw_card_asks` for the AI, of constants alone: its price caches key on the raw id.
+fn raw_ai_asks(text: &str) -> Vec<usize> {
+    let live = without_line_comments(&without_test_items(text));
+    let line_of = |at: usize| live[..at].matches('\n').count() + 1;
+    let mut found = BTreeSet::new();
+    for operator in ["==", "!="] {
+        for (at, _) in live.match_indices(operator) {
+            let left = operand_of(&live[..at], false);
+            let right = operand_of(&live[at + operator.len()..], true);
+            if (is_raw_def_id(left) && is_named_constant(right))
+                || (is_raw_def_id(right) && is_named_constant(left))
+            {
+                found.insert(line_of(at));
+            }
+        }
+    }
+    for (at, call) in live.match_indices(".contains(") {
+        if is_raw_def_id(operand_of(&live[at + call.len()..], true))
+            && is_named_constant(operand_of(&live[..at], false))
+        {
+            found.insert(line_of(at));
+        }
+    }
+    found.into_iter().collect()
+}
+
+#[test]
+fn r9455000_no_ai_list_is_asked_a_raw_def_id() {
+    let sources = repo().join("crates/ai/src");
+    let mut files = Vec::new();
+    rust_sources(&sources, &mut files);
+    assert!(
+        files.iter().any(|file| file.ends_with("search.rs")),
+        "the AI's sources moved: {files:?}"
+    );
+    let found: Vec<String> = files
+        .iter()
+        .filter_map(|file| {
+            let lines = raw_ai_asks(&fs::read_to_string(file).expect("an AI source"));
+            let path = file.strip_prefix(&sources).unwrap_or(file).display();
+            (!lines.is_empty()).then(|| format!("{path}:{lines:?}"))
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a card with something fused into it is still the card an AI list names: ask `identity_of(&card.def_id)` (R9157000, R9455000): {found:?}"
+    );
+}
+
+#[test]
+fn r9455000_the_scan_finds_a_raw_ai_list_lookup() {
+    let script = |ask: &str| format!("fn f() -> bool {{\n    {ask}\n}}\n");
+    for ask in [
+        "AI_HARMFUL_DRAWS.contains(&card.def_id.as_str())",
+        "a && !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str())",
+        "AI_SEARCH\n        .activation_line_def_ids\n        .contains(&played.def_id.as_str())",
+        "seat && (AI_SEARCH.discount_def_ids.contains(&def_id))",
+        "config::AI_LANE_HOOKS.contains(&def_id)",
+        "card.def_id == AI_DEAL_CARD",
+        "AI_ALTERNATE_EFFECT != resume.def_id",
+        "card.def_id == config::GLITCH_DEF_ID\n        || other",
+    ] {
+        assert_eq!(raw_ai_asks(&script(ask)).len(), 1, "{ask}");
+        let asked_if = format!("fn f() {{\n    if {ask} {{}}\n}}\n");
+        assert_eq!(raw_ai_asks(&asked_if).len(), 1, "if {ask}");
+        let tested = format!("#[cfg(test)]\nmod tests {{\n{}}}\n", script(ask));
+        assert!(raw_ai_asks(&tested).is_empty(), "a test may: {ask}");
+    }
+    for ask in [
+        "AI_HARMFUL_DRAWS.contains(&identity_of(&card.def_id))",
+        "AI_SEARCH\n        .discount_def_ids\n        .contains(&identity_of(&pending.resume.def_id))",
+        "identity_of(&card.def_id) == AI_DEAL_CARD",
+        "card.def_id == HIDDEN_DEF_ID",
+        "card.def_id != observe::HIDDEN_DEF_ID",
+        "self.def_id == resume.def_id",
+        "found.contains(&def_id)",
+        "card.def_id == def_id && card.radiant == radiant",
+        "true // card.def_id == AI_DEAL_CARD",
+    ] {
+        assert!(raw_ai_asks(&script(ask)).is_empty(), "{ask}");
+    }
 }
 
 #[test]

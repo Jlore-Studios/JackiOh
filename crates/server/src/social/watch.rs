@@ -259,7 +259,7 @@ async fn admit(
 ) -> Result<(), WatchFailure> {
     // The account behind the upgrade, read as `/ws/match` reads it: the token (R1379000), its
     // profile, §9.4's gate.
-    let watcher = authenticate_upgrade(app, token, WATCH_PATH).await?;
+    let watcher = authenticate_upgrade(app, socket, token, WATCH_PATH).await?;
     let Some(hello) = listener.wait().await else {
         // R835002: still open means no hello came in `WS_IDLE_TIMEOUT_SECONDS`; else no one to answer.
         return Err(if socket.is_open() {

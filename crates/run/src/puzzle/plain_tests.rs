@@ -39,9 +39,9 @@ fn r8445000_a_plain_spell_is_read_from_its_one_sentence() {
         health: 10,
     });
     let cases = [
-        // Fireball; Lightning Bolt, whose Overload this turn never feels; True Strike, which also exiles itself.
+        // Fireball; True Strike, which also exiles itself; Lightning Bolt hits the Units beside its target too.
         ("vainglorious-204", damage(6, true, false, false)),
-        ("vainglorious-207", damage(3, true, false, false)),
+        ("vainglorious-207", None),
         ("core-044", damage(4, true, true, false)),
         ("traininggrounds-011", damage(10, false, false, false)),
         ("classic-012", damage(4, false, false, true)),

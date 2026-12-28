@@ -12,7 +12,7 @@ import { ANOMALY_CODES } from "../cards/anomalies.ts";
 import { DIORAMAS } from "../cards/art/dioramas/index.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
 import { anomalyMarkup } from "../cards/art/svg.ts";
-import { KEYWORD_CALLOUT_ICONS } from "../cards/keywordVisuals.ts";
+import { KEYWORD_CALLOUT_ICONS } from "../cards/keywordCallouts.ts";
 import { keyframeBodies, parseDecls, parseSheet, type Sheet } from "../test/cssSheet.ts";
 import { estimateLayers, layerProblems, type LayerPart, type LayerView } from "../test/layerEstimate.ts";
 import { readSheet } from "../test/setup.ts";

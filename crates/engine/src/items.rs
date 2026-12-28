@@ -299,7 +299,7 @@ pub fn rarity_bars_attack(state: &GameState, attacker: &CardInstance, defender: 
     rarity.is_none_or(|rarity| !allowed.contains(&rarity))
 }
 
-/// Whether `decl` is an Activate Attack, used in place of an attack.
+/// Whether `decl` is an Alt-Attack, used in place of an attack.
 pub fn is_attack_ability(decl: &crate::script::ActivationDecl) -> bool {
     decl.cost.is_some_and(|cost| cost.attack == Some(true))
 }

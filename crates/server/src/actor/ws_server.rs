@@ -3,7 +3,7 @@
 //! The protocol is proven against the in-memory socket (`tests/support/socket.rs`), the same `Socket` the
 //! actor talks to. This file adds `socket_from_ws` (an axum WebSocket as a `Socket`; text frames only, a
 //! binary frame is answered with `error` and dropped) and `handle_match_socket`, the upgrade's checks. The
-//! frame cap and the per-address socket count bound what an unauthenticated client costs; the pump's pings,
+//! frame cap and the per-address handshake count bound what an unauthenticated client costs; the pump's pings,
 //! idle timeout and bounded outgoing queue (SPEC §9.5, §9.8, R1441) let a dead or unread peer start its
 //! seat's grace without growing the server's memory.
 //!
@@ -13,7 +13,7 @@
 
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use axum::body::Bytes;
@@ -25,7 +25,7 @@ use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use indexmap::IndexMap;
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 
 use crate::actor::contracts::SocketHandlers;
 use crate::actor::protocol::{MAX_FRAME_BYTES, SocketErrorCode, encode, error_message};
@@ -37,13 +37,17 @@ use crate::api::http::{
 };
 use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
+use crate::auth::AuthError;
 use crate::bot_api::seat::SeatDriver;
 use crate::config::{
-    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_FORBIDDEN,
+    DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_ACCOUNT_FULL,
+    WS_CLOSE_ACCOUNT_FULL_REASON, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_ADDRESS_FULL_REASON, WS_CLOSE_FORBIDDEN,
     WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS, WS_CLOSE_NOT_FOUND, WS_CLOSE_UNAUTHORIZED, WS_IDLE_TIMEOUT_SECONDS,
-    WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
+    WS_MAX_CONNECTIONS_PER_ACCOUNT, WS_MAX_CONNECTIONS_PER_ADDRESS, WS_MAX_HANDSHAKES_PER_ADDRESS,
+    WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS, WS_READ_BUFFER_BYTES,
 };
 use crate::db::store::{MatchStatus, Profile};
+use crate::seats::Seat;
 
 /// SPEC §9.2: one WebSocket per player, upgraded on the API's listener.
 pub const WS_PATH: &str = "/ws/match";
@@ -112,6 +116,10 @@ struct SocketInner {
     /// The close handler runs once, whichever side closed.
     gone: AtomicBool,
     handlers: Mutex<Option<Arc<SocketHandlers>>>,
+    /// R9577000: what this socket is counted as; unset for one no upgrade made.
+    slot: OnceLock<Weak<ConnectionSlot>>,
+    /// R9577000: drops the connection now, without the closing handshake.
+    cut: Notify,
 }
 
 #[derive(Clone)]
@@ -140,6 +148,8 @@ impl Socket {
                 open: AtomicBool::new(true),
                 gone: AtomicBool::new(false),
                 handlers: Mutex::new(None),
+                slot: OnceLock::new(),
+                cut: Notify::new(),
             }),
         }
     }
@@ -214,6 +224,23 @@ impl Socket {
         self.notify_gone();
     }
 
+    /// R9577000: counts this socket as `account`'s from here on, no longer as its address's handshake, or
+    /// refuses it when either is full.
+    pub(crate) fn sign_in(&self, account: &str, path: &str) -> Result<(), UpgradeFailure> {
+        let Some(slot) = self.inner.slot.get().and_then(Weak::upgrade) else {
+            return Ok(());
+        };
+        slot.sign_in(account, self).map_err(|full| {
+            // No address in the log line: the count is the signal.
+            tracing::warn!(event = "ws.sign_in.too_many", path, full = ?full);
+            let (code, reason) = match full {
+                SocketsFull::Account => (WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ACCOUNT_FULL_REASON),
+                SocketsFull::Address => (WS_CLOSE_ADDRESS_FULL, WS_CLOSE_ADDRESS_FULL_REASON),
+            };
+            UpgradeFailure::refused(code, reason)
+        })
+    }
+
     fn notify_gone(&self) {
         if self.inner.gone.swap(true, Ordering::SeqCst) {
             return;
@@ -260,7 +287,16 @@ async fn send_by(ws: &mut WebSocket, message: Message, by: tokio::time::Instant)
     matches!(tokio::time::timeout_at(by, ws.send(message)).await, Ok(Ok(())))
 }
 
-async fn pump(mut ws: WebSocket, socket: Socket, mut frames: mpsc::Receiver<SocketFrame>) {
+async fn pump(ws: WebSocket, socket: Socket, frames: mpsc::Receiver<SocketFrame>) {
+    tokio::select! {
+        () = relay(ws, &socket, frames) => {}
+        () = socket.inner.cut.notified() => {}
+    }
+    socket.transport_closed();
+}
+
+/// Carries both ways until the connection ends.
+async fn relay(mut ws: WebSocket, socket: &Socket, mut frames: mpsc::Receiver<SocketFrame>) {
     let mut closing: Option<tokio::time::Instant> = None;
     let mut heard = tokio::time::Instant::now();
     let mut ping_at = heard + PING_INTERVAL;
@@ -334,7 +370,6 @@ async fn pump(mut ws: WebSocket, socket: Socket, mut frames: mpsc::Receiver<Sock
             } => break,
         }
     }
-    socket.transport_closed();
 }
 
 /// What refused a socket after its upgrade: a refusal with its close code and message, or a fault.
@@ -436,6 +471,13 @@ async fn seats_finished_match(
     Ok(in_window && (match_row.players.0 == profile_id || match_row.players.1 == profile_id))
 }
 
+/// R9575000: whether the server has given `profile_id` a seat of `match_id` that the profile read may be too old
+/// to show: its start is in flight, or its flags landed after the read.
+fn given_seat(app: &App, match_id: &str, profile_id: &str) -> bool {
+    app.matches.is_starting_for(match_id, profile_id)
+        || matches!(app.seats.of(profile_id), Some(Seat::Match(held)) if held == match_id)
+}
+
 /// R7861010: whether `profile_id` holds a seat of the unfinished qualifier or arena match `match_id`.
 async fn holds_arena_seat(app: &Arc<App>, match_id: &str, profile_id: &str) -> Result<bool, UpgradeFailure> {
     let mut tx = app.db.begin(None).await?;
@@ -446,9 +488,11 @@ async fn holds_arena_seat(app: &Arc<App>, match_id: &str, profile_id: &str) -> R
 
 /// The account behind an upgrade's token (R1379000): no token, one the auth refuses or no profile is 4401
 /// "sign in first", past the account's R109 budget 4429 (R2478000), §9.4's gate 4403 with its own words.
-/// `path` names the socket in the budget's log line; `/ws/duos`, `/ws/watch` and `/ws/social` use it too.
+/// It is then counted as the account's (R9577000). `path` names the socket in the log lines; `/ws/duos`,
+/// `/ws/watch` and `/ws/social` use it too.
 pub(crate) async fn authenticate_upgrade(
     app: &Arc<App>,
+    socket: &Socket,
     token: Option<String>,
     path: &str,
 ) -> Result<Profile, UpgradeFailure> {
@@ -456,8 +500,13 @@ pub(crate) async fn authenticate_upgrade(
         return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
     };
 
-    let Ok(user) = app.auth.verify(&token).await else {
-        return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
+    let user = match app.auth.verify(&token).await {
+        Ok(user) => user,
+        // R9324000: the client dials again after this code, and signs out on the next.
+        Err(AuthError::Unavailable(message)) => {
+            return Err(UpgradeFailure::refused(WS_CLOSE.internal, &message));
+        }
+        Err(_) => return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first")),
     };
 
     // SPEC §11 R2478000: the upgrade is one request against the account's R109 budget.
@@ -472,6 +521,7 @@ pub(crate) async fn authenticate_upgrade(
 
     // §9.4's gate, from the same function the HTTP router uses.
     assert_active(&profile).map_err(|error| UpgradeFailure::api(&error))?;
+    socket.sign_in(&profile.id, path)?;
     Ok(profile)
 }
 
@@ -483,11 +533,13 @@ async fn upgrade_socket(
 ) -> Result<(), UpgradeFailure> {
     let (profile, driver) = match credential {
         MatchCredential::Bearer(token) => (
-            authenticate_upgrade(app, token, WS_PATH).await?,
+            authenticate_upgrade(app, socket, token, WS_PATH).await?,
             SeatDriver::Person,
         ),
         MatchCredential::Bot { token, address } => {
-            crate::bot_api::seat::authenticate_bot_upgrade(app, &token, &address, WS_PATH).await?
+            let bot = crate::bot_api::seat::authenticate_bot_upgrade(app, &token, &address, WS_PATH).await?;
+            socket.sign_in(&bot.0.id, WS_PATH)?;
+            bot
         }
     };
 
@@ -502,6 +554,7 @@ async fn upgrade_socket(
     // R7861010: a qualifier or arena match sets no in-match flag; its token finds its seat in the match's
     // arena row, and `attach_as` takes only the token the row names.
     if profile.in_match_id.as_deref() != Some(match_id.as_str())
+        && !given_seat(app, &match_id, &profile.id)
         && !(driver.token_id().is_some() && holds_arena_seat(app, &match_id, &profile.id).await?)
         && !seats_finished_match(app, &match_id, &profile.id).await?
     {
@@ -550,7 +603,25 @@ pub struct AttachOptions {
     pub allowed_origins: Option<Vec<String>>,
     /// R190: trusted proxy hops for client address rate limiting.
     pub trusted_proxy_hops: Option<usize>,
-    pub max_connections_per_address: Option<usize>,
+    pub limits: SocketLimits,
+}
+
+/// R9577000: how many sockets one address and one account may hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SocketLimits {
+    pub handshakes_per_address: usize,
+    pub connections_per_address: usize,
+    pub connections_per_account: usize,
+}
+
+impl Default for SocketLimits {
+    fn default() -> SocketLimits {
+        SocketLimits {
+            handshakes_per_address: WS_MAX_HANDSHAKES_PER_ADDRESS,
+            connections_per_address: WS_MAX_CONNECTIONS_PER_ADDRESS,
+            connections_per_account: WS_MAX_CONNECTIONS_PER_ACCOUNT,
+        }
+    }
 }
 
 impl AttachOptions {
@@ -559,7 +630,7 @@ impl AttachOptions {
             allowed_origins: Some(browser_origins(&app.env)),
             // R190: sockets per address are counted on the same address the API's per-IP limits read.
             trusted_proxy_hops: Some(app.env.trusted_proxy_hops),
-            max_connections_per_address: None,
+            limits: SocketLimits::default(),
         }
     }
 }
@@ -598,21 +669,71 @@ fn origin_allowed(allowed: &[String], headers: &HeaderMap) -> bool {
     allowed.iter().any(|entry| same_origin(entry, &origin))
 }
 
-/// Open sockets per client address (`rate_limit_address` form), and every live socket, per running `App`.
-/// Never logged.
+/// The sockets of a running `App`, by what they are counted as (R9577000), and every live one. An address is
+/// in its `rate_limit_address` form, and an address or account is keyed as its `Door` counts it. Never logged.
 #[derive(Default)]
 struct Upgrades {
-    per_address: IndexMap<String, usize>,
+    /// Per address: the sockets whose account is not known yet, or that were refused before it was.
+    handshakes: IndexMap<String, usize>,
+    /// Per address: the sockets in `signed_in`.
+    connections: IndexMap<String, usize>,
+    /// Per account: its sockets, oldest first, each until its connection ends or is cut.
+    signed_in: IndexMap<String, Vec<SignedIn>>,
     clients: Vec<Socket>,
+}
+
+struct SignedIn {
+    socket: Socket,
+    address: String,
+}
+
+impl Upgrades {
+    fn is_empty(&self) -> bool {
+        self.handshakes.is_empty()
+            && self.connections.is_empty()
+            && self.signed_in.is_empty()
+            && self.clients.is_empty()
+    }
+
+    /// Stops counting the first of `account`'s sockets that `which` picks, if any.
+    fn release(&mut self, account: &str, which: impl Fn(&SignedIn) -> bool) -> Option<Socket> {
+        let held = self.signed_in.get_mut(account)?;
+        let released = held.remove(held.iter().position(which)?);
+        if held.is_empty() {
+            self.signed_in.shift_remove(account);
+        }
+        count_down(&mut self.connections, &released.address);
+        Some(released.socket)
+    }
+
+    /// Cuts the oldest of `account`'s sockets that `which` picks among those already closed, whose peer has
+    /// yet to answer the close: a seat a reconnect replaced leaves one. Whether there was any.
+    fn cut_closed(&mut self, account: &str, which: impl Fn(&SignedIn) -> bool) -> bool {
+        let cut = self.release(account, |held| !held.socket.is_open() && which(held));
+        if let Some(socket) = &cut {
+            socket.inner.cut.notify_one();
+        }
+        cut.is_some()
+    }
+}
+
+fn count_up(counts: &mut IndexMap<String, usize>, key: &str) {
+    *counts.entry(key.to_string()).or_default() += 1;
+}
+
+fn count_down(counts: &mut IndexMap<String, usize>, key: &str) {
+    if let Some(count) = counts.get_mut(key) {
+        *count = count.saturating_sub(1);
+        if *count == 0 {
+            counts.shift_remove(key);
+        }
+    }
 }
 
 static UPGRADES: LazyLock<Mutex<IndexMap<u64, Upgrades>>> = LazyLock::new(|| Mutex::new(IndexMap::new()));
 
 fn release_scope_if_empty(upgrades: &mut IndexMap<u64, Upgrades>, scope: u64) {
-    let drained = upgrades
-        .get(&scope)
-        .is_some_and(|entry| entry.per_address.is_empty() && entry.clients.is_empty());
-    if drained {
+    if upgrades.get(&scope).is_some_and(Upgrades::is_empty) {
         upgrades.shift_remove(&scope);
     }
 }
@@ -622,49 +743,102 @@ pub fn live_upgrade_scopes() -> Vec<u64> {
     lock(&UPGRADES).keys().copied().collect()
 }
 
-/// One counted socket of an address. Dropping it releases the count, for a finished socket and for a
-/// handshake that never completed (axum drops the upgrade callback then).
-struct AddressSlot {
-    scope: u64,
-    address: String,
+/// R9577000: which count refused a signed-in socket.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SocketsFull {
+    Account,
+    Address,
 }
 
-impl AddressSlot {
-    fn claim(scope: u64, address: String, max: usize) -> Option<AddressSlot> {
+/// R9577000: one counted socket: a handshake of its address until it signs in, then its account's. Dropping
+/// it releases the count, for a finished socket and for a handshake that never completed (axum drops the
+/// upgrade callback then).
+struct ConnectionSlot {
+    scope: u64,
+    address: String,
+    /// Goes before an account's id in its key: `/ws/social`'s sockets are counted apart.
+    door: Door,
+    limits: SocketLimits,
+    /// The account's key and the socket, once signed in.
+    signed_in: Mutex<Option<(String, Socket)>>,
+}
+
+impl ConnectionSlot {
+    /// A new handshake from `address`, or none when it holds as many as it may.
+    fn claim(scope: u64, address: String, door: Door, limits: SocketLimits) -> Option<Arc<ConnectionSlot>> {
+        let address = door.counted_as(address);
         let mut upgrades = lock(&UPGRADES);
         let entry = upgrades.entry(scope).or_default();
-        let held = entry.per_address.get(&address).copied().unwrap_or(0);
-        if held >= max {
+        if entry.handshakes.get(&address).copied().unwrap_or(0) >= limits.handshakes_per_address {
+            release_scope_if_empty(&mut upgrades, scope);
             return None;
         }
-        entry.per_address.insert(address.clone(), held + 1);
-        Some(AddressSlot { scope, address })
+        count_up(&mut entry.handshakes, &address);
+        Some(Arc::new(ConnectionSlot {
+            scope,
+            address,
+            door,
+            limits,
+            signed_in: Mutex::new(None),
+        }))
+    }
+
+    /// Moves this socket from its address's handshakes to `account`'s sockets. A full count first gives up
+    /// one of the account's own closed sockets, so a player who keeps reconnecting is never refused for the
+    /// connections that dropped.
+    fn sign_in(&self, account: &str, socket: &Socket) -> Result<(), SocketsFull> {
+        let mut signed_in = lock(&self.signed_in);
+        if signed_in.is_some() {
+            return Ok(());
+        }
+        let account = self.door.counted_as(account.to_string());
+        let mut upgrades = lock(&UPGRADES);
+        let entry = upgrades.entry(self.scope).or_default();
+        let held = entry.signed_in.get(&account).map_or(0, Vec::len);
+        if held >= self.limits.connections_per_account && !entry.cut_closed(&account, |_| true) {
+            return Err(SocketsFull::Account);
+        }
+        let at_address = entry.connections.get(&self.address).copied().unwrap_or(0);
+        if at_address >= self.limits.connections_per_address
+            && !entry.cut_closed(&account, |held| held.address == self.address)
+        {
+            return Err(SocketsFull::Address);
+        }
+        count_down(&mut entry.handshakes, &self.address);
+        count_up(&mut entry.connections, &self.address);
+        entry
+            .signed_in
+            .entry(account.clone())
+            .or_default()
+            .push(SignedIn {
+                socket: socket.clone(),
+                address: self.address.clone(),
+            });
+        *signed_in = Some((account, socket.clone()));
+        Ok(())
     }
 }
 
-impl Drop for AddressSlot {
+impl Drop for ConnectionSlot {
     fn drop(&mut self) {
+        let signed_in = lock(&self.signed_in).take();
         let mut upgrades = lock(&UPGRADES);
         if let Some(entry) = upgrades.get_mut(&self.scope) {
-            let left = entry
-                .per_address
-                .get(&self.address)
-                .copied()
-                .unwrap_or(1)
-                .saturating_sub(1);
-            if left == 0 {
-                entry.per_address.shift_remove(&self.address);
-            } else {
-                entry.per_address.insert(self.address.clone(), left);
+            match &signed_in {
+                // One already cut was released then.
+                Some((account, socket)) => drop(entry.release(account, |held| held.socket == *socket)),
+                None => count_down(&mut entry.handshakes, &self.address),
             }
         }
         release_scope_if_empty(&mut upgrades, self.scope);
     }
 }
 
-fn register_client(scope: u64, socket: &Socket) {
+/// Lists `socket` for the shutdown drain, and ties it to the slot it signs in by.
+fn register_client(slot: &Arc<ConnectionSlot>, socket: &Socket) {
+    let _ = socket.inner.slot.set(Arc::downgrade(slot));
     lock(&UPGRADES)
-        .entry(scope)
+        .entry(slot.scope)
         .or_default()
         .clients
         .push(socket.clone());
@@ -739,12 +913,13 @@ impl Door {
         }
     }
 
-    fn counted_as(self, address: String) -> String {
+    /// The key an address or an account is counted under.
+    fn counted_as(self, key: String) -> String {
         match self {
             // Counted apart from the others, under a key of its own, so a person's idle tabs never take the
             // room a game's socket needs.
-            Door::Social => format!("{SOCIAL_PATH} {address}"),
-            Door::Match | Door::Watch | Door::Duos | Door::Battlegrounds => address,
+            Door::Social => format!("{SOCIAL_PATH} {key}"),
+            Door::Match | Door::Watch | Door::Duos | Door::Battlegrounds => key,
         }
     }
 
@@ -760,8 +935,8 @@ impl Door {
 
 struct Admitted {
     upgrade: WebSocketUpgrade,
-    /// Held until the connection ends: the address keeps this socket counted.
-    slot: AddressSlot,
+    /// Held until the connection ends, which keeps this socket counted.
+    slot: Arc<ConnectionSlot>,
     key: u64,
     uri: Uri,
     token: Option<String>,
@@ -769,14 +944,11 @@ struct Admitted {
     credential: MatchCredential,
 }
 
-/// §9.8: the checks every socket's upgrade makes, in order: origin (R162), the address's count (R190), the
-/// upgrade, then the token. A refused one answers the response to send.
+/// §9.8: the checks every socket's upgrade makes, in order: origin (R162), the address's handshakes (R190,
+/// R9577000), the upgrade, then the token. A refused one answers the response to send.
 async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> Result<Admitted, Response> {
     let allowed = options.allowed_origins.clone().unwrap_or_default();
     let trusted_proxy_hops = options.trusted_proxy_hops.unwrap_or(DEFAULT_TRUSTED_PROXY_HOPS);
-    let max_per_address = options
-        .max_connections_per_address
-        .unwrap_or(WS_MAX_CONNECTIONS_PER_ADDRESS);
 
     let (mut parts, _body) = req.into_parts();
 
@@ -791,8 +963,8 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
         .map(|ConnectInfo(addr)| addr.ip().to_string());
     let address = upgrade_address(&parts.headers, peer.as_deref(), trusted_proxy_hops);
     let key = app.upgrade_scope;
-    let Some(slot) = AddressSlot::claim(key, door.counted_as(address.clone()), max_per_address) else {
-        door.log_too_many(max_per_address);
+    let Some(slot) = ConnectionSlot::claim(key, address.clone(), door, options.limits) else {
+        door.log_too_many(options.limits.handshakes_per_address);
         // No address in the log line: the count is the signal.
         return Err(StatusCode::TOO_MANY_REQUESTS.into_response());
     };
@@ -809,6 +981,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
             // §9.8: cap message and frame sizes to prevent unbounded buffering.
             .max_message_size(MAX_FRAME_BYTES)
             .max_frame_size(MAX_FRAME_BYTES)
+            .read_buffer_size(WS_READ_BUFFER_BYTES)
             // Echo only the fixed name, never anything offered beside it.
             .protocols([WS_SUBPROTOCOL]),
         slot,
@@ -838,10 +1011,8 @@ pub async fn handle_with(app: Arc<App>, req: Request, options: &AttachOptions) -
     };
 
     upgrade.on_upgrade(move |ws| async move {
-        // Held until the connection ends: the address keeps this socket counted.
-        let _slot = slot;
         let (socket, pump) = socket_from_ws(ws);
-        register_client(key, &socket);
+        register_client(&slot, &socket);
         handle_match_socket(&app, &socket, &uri, credential).await;
         let _ = pump.await;
         unregister_client(key, &socket);
@@ -865,11 +1036,10 @@ pub async fn handle_watch(app: Arc<App>, req: Request) -> Response {
     };
 
     upgrade.on_upgrade(move |ws| async move {
-        let _slot = slot;
         let (socket, frames) = Socket::channel();
         let listener = crate::social::watch::listen(&socket);
         let pumping = tokio::spawn(pump(ws, socket.clone(), frames));
-        register_client(key, &socket);
+        register_client(&slot, &socket);
         crate::social::watch::serve(&app, &socket, token, listener).await;
         let _ = pumping.await;
         unregister_client(key, &socket);
@@ -895,10 +1065,9 @@ pub async fn handle_social(app: Arc<App>, req: Request) -> Response {
     };
 
     upgrade.on_upgrade(move |ws| async move {
-        let _slot = slot;
         let (socket, frames) = Socket::channel();
         let pumping = tokio::spawn(pump(ws, socket.clone(), frames));
-        register_client(key, &socket);
+        register_client(&slot, &socket);
         // Held until the connection ends; dropping it takes the socket off its account's list.
         let admitted = crate::social::live::serve(&app, &socket, token).await;
         let _ = pumping.await;
@@ -926,11 +1095,10 @@ pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
     let match_id = query_param(&query_pairs(&uri), "matchId");
 
     upgrade.on_upgrade(move |ws| async move {
-        let _slot = slot;
         let (socket, frames) = Socket::channel();
         let gate = crate::duos::ws::HelloGate::install(&socket);
         let pump = tokio::spawn(pump(ws, socket.clone(), frames));
-        register_client(key, &socket);
+        register_client(&slot, &socket);
         crate::duos::ws::handle_duos_socket(&app, &socket, gate, token, match_id).await;
         let _ = pump.await;
         unregister_client(key, &socket);
@@ -954,11 +1122,10 @@ pub async fn handle_battlegrounds(app: Arc<App>, req: Request) -> Response {
     };
 
     upgrade.on_upgrade(move |ws| async move {
-        let _slot = slot;
         let (socket, frames) = Socket::channel();
         let gate = crate::battlegrounds::ws::install(&socket);
         let pump = tokio::spawn(pump(ws, socket.clone(), frames));
-        register_client(key, &socket);
+        register_client(&slot, &socket);
         crate::battlegrounds::ws::serve(&app, &socket, gate, token).await;
         let _ = pump.await;
         unregister_client(key, &socket);
@@ -1103,6 +1270,90 @@ mod tests {
         assert!(log.contains(r#""event":"ws.upgrade.too_many""#), "{log}");
         assert!(log.contains(r#""limit":3"#), "{log}");
         assert!(log.contains(r#""path":"/ws/social""#), "{log}");
+    }
+
+    /// `scope`'s handshakes, signed-in sockets by address and signed-in sockets by account, all summed.
+    fn counted(scope: u64) -> (usize, usize, usize) {
+        let upgrades = lock(&UPGRADES);
+        upgrades.get(&scope).map_or((0, 0, 0), |entry| {
+            (
+                entry.handshakes.values().sum(),
+                entry.connections.values().sum(),
+                entry.signed_in.values().map(Vec::len).sum(),
+            )
+        })
+    }
+
+    /// R9577000: a socket is counted once at every step, and nothing of it is left behind: signed in twice,
+    /// dropped before it signs in, refused, or cut while its slot is still held.
+    #[test]
+    fn r9577000_a_socket_is_counted_once_from_its_handshake_to_its_end() {
+        // No running `App`'s: those are counted up from the first.
+        let scope = u64::MAX;
+        let limits = SocketLimits {
+            handshakes_per_address: 2,
+            connections_per_address: 2,
+            connections_per_account: 2,
+        };
+        let claim = |door| ConnectionSlot::claim(scope, "addr".to_string(), door, limits);
+        let connect = |account: &str| {
+            let slot = claim(Door::Match).expect("a handshake");
+            let (socket, frames) = Socket::channel();
+            let signed_in = slot.sign_in(account, &socket);
+            (slot, socket, frames, signed_in)
+        };
+
+        let handshake = claim(Door::Match).expect("the first handshake");
+        let dropped = claim(Door::Match).expect("the second handshake");
+        assert!(claim(Door::Match).is_none(), "a third handshake");
+        let social = claim(Door::Social).expect("a social one is counted apart");
+        assert_eq!(counted(scope), (3, 0, 0));
+        drop((dropped, social));
+        assert_eq!(counted(scope), (1, 0, 0));
+
+        let (first, first_socket, _frames, signed_in) = connect("ana");
+        assert_eq!(signed_in, Ok(()));
+        assert_eq!(
+            first.sign_in("ana", &first_socket),
+            Ok(()),
+            "signing in again changes nothing"
+        );
+        assert_eq!(counted(scope), (1, 1, 1));
+        let (second, _second_socket, _frames, signed_in) = connect("ana");
+        assert_eq!(signed_in, Ok(()));
+        assert_eq!(counted(scope), (1, 2, 2));
+
+        // Full both ways: the account is told of its own limit, another of the address's, and both stay
+        // handshakes until they are gone.
+        let (refused, _, _, signed_in) = connect("ana");
+        assert_eq!(signed_in, Err(SocketsFull::Account));
+        assert_eq!(counted(scope), (2, 2, 2));
+        drop(refused);
+        let (refused, _, _, signed_in) = connect("bob");
+        assert_eq!(signed_in, Err(SocketsFull::Address));
+        drop(refused);
+        assert_eq!(counted(scope), (1, 2, 2));
+
+        // A closed socket gives its place to the account's next, not to another account's.
+        first_socket.transport_closed();
+        let (refused, _, _, signed_in) = connect("bob");
+        assert_eq!(signed_in, Err(SocketsFull::Address));
+        drop(refused);
+        let (third, _, _, signed_in) = connect("ana");
+        assert_eq!(signed_in, Ok(()));
+        assert_eq!(counted(scope), (1, 2, 2));
+        drop(first);
+        assert_eq!(
+            counted(scope),
+            (1, 2, 2),
+            "the cut socket was released once already"
+        );
+        drop(third);
+        assert_eq!(counted(scope), (1, 1, 1));
+
+        drop((handshake, second));
+        assert_eq!(counted(scope), (0, 0, 0));
+        assert!(!live_upgrade_scopes().contains(&scope));
     }
 
     /// R162: the CORS layer and the WebSocket upgrade compare an origin alike.

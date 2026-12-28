@@ -60,6 +60,13 @@ function CardIcon({ id }: { id: PlayCardId }): ReactElement {
           <circle cx="21" cy="21" r="2" className="play-card__pip" />
         </svg>
       );
+    case "battlegrounds":
+      return (
+        <svg {...ICON_PROPS}>
+          <circle cx="16" cy="16" r="11" />
+          <path d="M16 9l2.1 4.6 5 .5-3.8 3.3 1.1 4.9-4.4-2.6-4.4 2.6 1.1-4.9-3.8-3.3 5-.5z" />
+        </svg>
+      );
     case "daily":
       return (
         <svg {...ICON_PROPS}>

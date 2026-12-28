@@ -8,14 +8,23 @@
 // right edge, and the screen stays where it is. R3732002: it holds the list `FriendList.tsx` draws; Chat
 // opens as a drawer too, in the list's place.
 //
+// #9582: a drawer that fails to load takes its own place alone, behind `PanelErrorBoundary`: the dialog says
+// so and offers Try again, or on an outdated build Reload (R9582000), and the screen or match under it stays.
+//
 // Rule 7: nothing here is a rule. Challenge is off while the player is in a game only to say what the
 // server would, and the server still refuses it. Every refusal is shown in the server's words.
 
 import { Suspense, useCallback, useId, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
+import { LoadFailed } from "../failed/LoadFailed.tsx";
+import { PanelErrorBoundary, type PanelFailure } from "../failed/PanelErrorBoundary.tsx";
+import { useBoardShown } from "../game/boardShown.ts";
+import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { leaveFirst } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
+import { reloadPage } from "../net/update.ts";
 import type { PlayerRef } from "../net/social.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { friendsDrawerChunk, prefetchFriendsDrawer } from "./friendsDrawerChunk.ts";
@@ -37,6 +46,69 @@ export function FriendsIcon(): ReactElement {
       <circle cx="17" cy="9" r="2.6" fill="currentColor" />
       <path d="M16.6 13.6c3 0 5.4 1.9 5.4 4.9h-4.6c0-1.9-.5-3.5-1.5-4.6z" fill="currentColor" />
     </svg>
+  );
+}
+
+/** #9582: the drawer's own dialog, wrapper and testids, standing in for the drawer that did not arrive. */
+function FriendsLoadFailed({
+  id,
+  drawer,
+  failure,
+  onClose,
+}: {
+  id: string;
+  drawer: boolean;
+  failure: PanelFailure;
+  onClose: () => void;
+}): ReactElement {
+  useLocale();
+  // R9582000: a reload would take a board down, so none is offered over one.
+  const boardShown = useBoardShown();
+  return (
+    <div className="tavern lobby together-screen friends-layer">
+      <Dialog
+        role="dialog"
+        sheet={!drawer}
+        drawer={drawer}
+        id={id}
+        title={t("Friends")}
+        onClose={onClose}
+        actions={[]}
+        testid={friendsTestid.panel}
+        closeTestid={friendsTestid.close}
+        className="friends-panel"
+      >
+        {failure.outdated && !boardShown ? (
+          <>
+            <p className="notice" data-testid={friendsTestid.loadFailed} role="alert">
+              {t("JackiOh was just updated. Reload the page to open Friends.")}
+            </p>
+            <button
+              type="button"
+              className="button-primary"
+              data-testid={friendsTestid.reload}
+              onClick={() => {
+                // Closed first: a leave guard's question (R1754000) would otherwise open behind this dialog.
+                onClose();
+                leaveFirst(reloadPage);
+              }}
+            >
+              {t("Reload")}
+            </button>
+          </>
+        ) : (
+          <LoadFailed
+            alert
+            compact
+            what={t("Your friends didn't load.")}
+            busy={failure.busy}
+            onRetry={failure.retry}
+            testId={friendsTestid.loadFailed}
+            retryTestId={friendsTestid.loadRetry}
+          />
+        )}
+      </Dialog>
+    </div>
   );
 }
 
@@ -68,6 +140,14 @@ export function FriendsButton({ placement, fallback = null }: FriendsButtonProps
 
   const closePanel = useCallback((): void => {
     setOpen(false);
+    refocus();
+  }, [refocus]);
+
+  /** #9582: the boundary stands in for all three, so its Close shuts all three. */
+  const closeFailed = useCallback((): void => {
+    setOpen(false);
+    setChatWith(null);
+    setChallenging(null);
     refocus();
   }, [refocus]);
 
@@ -129,28 +209,33 @@ export function FriendsButton({ placement, fallback = null }: FriendsButtonProps
       </button>
       {open || chatWith !== null || challenging !== null
         ? createPortal(
-            <Suspense fallback={<Skeleton variant="rows" label={t("Loading your friends…")} />}>
-              <friendsDrawerChunk.Screen
-                id={panelId}
-                drawer={rail}
-                unread={reads.unread}
-                open={open}
-                chatWith={chatWith}
-                challenging={challenging}
-                onClosePanel={closePanel}
-                onChat={(friend) => {
-                  setOpen(false);
-                  setChatWith(friend);
-                }}
-                onChallenge={(friend) => {
-                  setOpen(false);
-                  setChallenging(friend);
-                }}
-                onCloseChat={closeChat}
-                onCloseChallenge={closeChallenge}
-                onSentChallenge={sentChallenge}
-              />
-            </Suspense>,
+            <PanelErrorBoundary
+              load={friendsDrawerChunk.load}
+              fallback={(failure) => <FriendsLoadFailed id={panelId} drawer={rail} failure={failure} onClose={closeFailed} />}
+            >
+              <Suspense fallback={<Skeleton variant="rows" label={t("Loading your friends…")} />}>
+                <friendsDrawerChunk.Screen
+                  id={panelId}
+                  drawer={rail}
+                  unread={reads.unread}
+                  open={open}
+                  chatWith={chatWith}
+                  challenging={challenging}
+                  onClosePanel={closePanel}
+                  onChat={(friend) => {
+                    setOpen(false);
+                    setChatWith(friend);
+                  }}
+                  onChallenge={(friend) => {
+                    setOpen(false);
+                    setChallenging(friend);
+                  }}
+                  onCloseChat={closeChat}
+                  onCloseChallenge={closeChallenge}
+                  onSentChallenge={sentChallenge}
+                />
+              </Suspense>
+            </PanelErrorBoundary>,
             document.body,
           )
         : null}

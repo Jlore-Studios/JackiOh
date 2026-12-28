@@ -303,6 +303,31 @@ pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// R3209000: how long R194's in-request session check (and tier 3's lookup by token) waits before the
 /// provider counts as unreachable. The sign-in grant keeps `AUTH_PROVIDER_TIMEOUT_SECONDS`. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
+/// R9324000: how long after Amplify last called a session live its player is still known while Amplify does
+/// not answer. A session it was never asked about waits for an answer. Server-only.
+pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;
+/// The longest session token Amplify is asked about, several times what one takes. Server-only.
+pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
+/// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
+/// never get mail (RFC 2606).
+pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
+/// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
+pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
+// ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
+
+/// RFC 6238's usual numbers, which every authenticator app assumes.
+pub const SECOND_FACTOR_CODE_DIGITS: usize = 6;
+pub const SECOND_FACTOR_CODE_SECONDS: i64 = 30;
+/// The 160 bits RFC 4226 recommends.
+pub const SECOND_FACTOR_SECRET_BYTES: usize = 20;
+/// The name an authenticator app lists the code under.
+pub const SECOND_FACTOR_ISSUER: &str = "JackiOh";
+/// How many codes one account may try in a window. With three codes good at once, a guesser who already
+/// holds a session finds one in about two years on average.
+pub const SECOND_FACTOR_TRIES_PER_WINDOW: usize = 5;
+pub const SECOND_FACTOR_WINDOW_MS: i64 = 900_000;
+/// How long a session's proof lasts before the code is asked for again: 30 days.
+pub const SECOND_FACTOR_PROOF_SECONDS: i64 = 2_592_000;
 // ---- The sign-in key set (SPEC §9.2, R1144000) ----
 // Asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed refetch keeps
 // serving the last good set for at most `JWKS_STALE_MAX_MS` past its age, retried at most once per
@@ -339,7 +364,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-24/2026-12-20";
+pub const TERMS_VERSION: &str = "2026-12-27/2026-12-27";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -538,6 +563,13 @@ pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
 /// ticket. Server-only.
 pub const QUEUE_JOIN_WAIT_MS: i64 = 3_000;
 
+/// R9575000: how long whoever asks for a 1v1 match that is still starting waits for it, in seconds, before it is
+/// refused as a missing match, which the client retries while the account names the match. A start is a few
+/// database round trips, so this is met only by a server in trouble; it stays well under the disconnect grace.
+pub const MATCH_START_WAIT_SECONDS: i64 = 20;
+/// R9575000: how often such a wait checks that its socket is still there.
+pub const MATCH_START_RECHECK_MS: i64 = 1_000;
+
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
 /// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`
 /// expiry runs before the empty-queue fallback could seat an absent player.
@@ -564,6 +596,9 @@ pub const QUEUE_WAIT_STEP_SECONDS: i64 = 10;
 /// R1996000: how long, in seconds, the server keeps the queue readout it counted, so every waiting client's
 /// polls share one count.
 pub const QUEUE_READOUT_CACHE_TTL_SECONDS: i64 = 5;
+/// R9581000: how long, in seconds, the server answers `GET /api/leaderboard` from one read of a ladder,
+/// counted from when that read began, so every visitor shares it.
+pub const LEADERBOARD_CACHE_TTL_SECONDS: i64 = 15;
 /// R3207000: how often, in seconds, the lobby's wait rereads the queue readout, beyond
 /// `QUEUE_READOUT_CACHE_TTL_SECONDS`. Its `GET /api/auth/me` read keeps `SERIES_POLL_SECONDS`: that keeps
 /// the ticket alive (R897000).
@@ -622,7 +657,8 @@ pub const USERNAME_DEFAULT_BASE: &str = "Player";
 
 // ---- Username sign-in (SPEC §9.4, R1443); route `username_sign_in` in `src/api/auth.rs` ----
 
-/// R1443: how many username sign-ins one address may try in a window, and, counted apart, at one username.
+/// R1443: in a window, how many refused username sign-ins one address may make, and, counted apart, how
+/// many sign-ins, right or wrong, one username may be tried with.
 pub const USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW: usize = 10;
 /// R1443: the window `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` counts in (5 minutes).
 pub const USERNAME_SIGN_IN_WINDOW_SECONDS: i64 = 300;
@@ -667,11 +703,20 @@ pub const MALFORMED_FRAMES_PER_WINDOW: usize = 10;
 /// probes only after its socket was quiet past `WS_PING_INTERVAL_SECONDS` (R1441), so its probe never
 /// falls inside this, while a flood gets one view a second. R3214000 holds `/ws/social` hellos to it.
 pub const WATCH_HELLO_INTERVAL_MS: i64 = 1_000;
-/// Match sockets one client address may hold at once, handshakes in progress included. A player needs one
-/// per match, plus one while it reconnects; ten leaves room for several players behind one home or
-/// campus. Past it the upgrade is 429 before the handshake is read. `/ws/social`'s sockets count apart,
-/// against a cap of the same size, so idle tabs never take a match socket's room (R3214000).
-pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 10;
+/// R9577000: signed-in sockets one client address may hold at once, `/ws/social`'s counted apart from the
+/// others (R3214000). A school, a dorm or a mobile carrier puts hundreds of players behind one address, so an
+/// account's own limit does the everyday work and this one only stops a farm: filling it takes fifty accounts.
+pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 500;
+/// R9577000: sockets one client address may hold whose token is not checked yet, a refused one counted until
+/// it is gone; the next upgrade is 429 before the handshake is read. A few score, so a class that reconnects
+/// at once after a restart gets through in a retry or two, while a flood without accounts stops here.
+pub const WS_MAX_HANDSHAKES_PER_ADDRESS: usize = 64;
+/// R9577000: signed-in sockets one account may hold at once, whatever its addresses. What a whole address
+/// had before, so no player holds fewer: one a game, one while it reconnects, and room for other tabs.
+pub const WS_MAX_CONNECTIONS_PER_ACCOUNT: usize = 10;
+/// R9577000: what a socket's read buffer starts at, allocated and written whole as it opens; it grows to the
+/// message it reads, `MAX_FRAME_BYTES` at most. The library's own 128 KiB would be most of a quiet socket.
+pub const WS_READ_BUFFER_BYTES: usize = 4 * 1024;
 /// R1441: how often the server pings an attached match socket: well under the 60-second idle limit common
 /// proxies hold. Only attached sockets are pinged, so an idle server still sleeps.
 pub const WS_PING_INTERVAL_SECONDS: i64 = 15;
@@ -699,6 +744,10 @@ pub const OPEN_MATCH_REAP_GRACE_SECONDS: i64 = 5 * 60;
 /// insert hits `results_pkey` and reruns the write, which returns the winner's row or, if the winner
 /// rolled back, lands this one. Three losses in a row is a storm (R263).
 pub const RESULT_WRITE_ATTEMPTS: usize = 3;
+/// R9579000: how long a ranked result waits for any one lock another transaction holds before it fails and
+/// gives its connection back (`Tx::ranked_share_seasons`). Under the pool's 10 s checkout wait, so a request
+/// queued behind it gets the connection first; the match actor's tries (R1437) write the result later.
+pub const RANKED_LOCK_TIMEOUT_MS: i64 = 5_000;
 /// R1437: how many times the match actor tries to write a finished game's result
 /// (`api::results::record_result`) before it lets go of the match. A failed try leaves the match `live`;
 /// three outlast a store blip, the R1437 rebuild an outage.
@@ -808,6 +857,14 @@ pub const MATCH_OVER_CLOSE_CODE: u16 = 4411;
 pub const SEAT_TAKEN_CLOSE_CODE: u16 = 4412;
 /// R3767000: the reason that close carries.
 pub const SEAT_TAKEN_CLOSE_REASON: &str = "this game is open somewhere else";
+/// R9577001: the close code of a socket past `WS_MAX_CONNECTIONS_PER_ACCOUNT`. The client says so and retries.
+pub const WS_CLOSE_ACCOUNT_FULL: u16 = 4413;
+/// R9577001: the reason that close carries.
+pub const WS_CLOSE_ACCOUNT_FULL_REASON: &str = "too many tabs or devices are connected to your account";
+/// R9577001: the close code of a socket past `WS_MAX_CONNECTIONS_PER_ADDRESS`. The client says so and retries.
+pub const WS_CLOSE_ADDRESS_FULL: u16 = 4414;
+/// R9577001: the reason that close carries.
+pub const WS_CLOSE_ADDRESS_FULL_REASON: &str = "too many players are connected from your network";
 
 // ---- Saved decks and trios (SPEC §9.4, R250–R256); PUBLIC ----
 
@@ -985,8 +1042,9 @@ pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 /// before, 134 after.
 pub const STATS_FILES_MEMORY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
 
-/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
-pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
+/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set. 24 MiB until
+/// #9689, when the catalog's growth alone took the peak past `CARD_STATS_MEMORY_BUDGET_BYTES`.
+pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 16 * 1024 * 1024;
 
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
@@ -1232,6 +1290,7 @@ const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SE
 /// 4403 "too many open tabs". Five: a person seldom keeps more tabs open, and a tab past it still polls.
 /// Server-only.
 pub const SOCIAL_SOCKETS_PER_ACCOUNT: usize = 5;
+const _: () = assert!(SOCIAL_SOCKETS_PER_ACCOUNT <= WS_MAX_CONNECTIONS_PER_ACCOUNT);
 /// R9530000: how many `social` frames are read at once behind the changes that owe them (`social::live`).
 /// Four: one slow read holds up no other, and each holds one of the pool's connections
 /// (`POOL_MAX_DEFAULT` unless `DATABASE_POOL_MAX` says more, never under `POOL_MAX_FLOOR`), so requests
@@ -1304,6 +1363,14 @@ pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
 /// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
+/// R9257003: the rows a page of the leaderboard holds.
+pub const BG_BOARD_PAGE: usize = 50;
+/// R9259004: the games a page of a person's own history holds.
+pub const BG_HISTORY_PAGE: usize = 20;
+/// R9259003: how many more ranked games a patch counts before its public statistics move at all.
+pub const BG_STATS_PUBLISH_GAMES: i64 = 25;
+/// R9259003: how many more people's seats a row of them needs to move with the others.
+pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is
@@ -1434,8 +1501,8 @@ pub const STARTER_CARDS: &[&str] = &[
 /// client learns only whether its own caller is one (`isDev`).
 pub const DEV_PROFILE_IDS: &str = "DEV_PROFILE_IDS";
 /// §14.10, R3074000: the environment variable for the dev dashboard's strict mode, `on` or `off`, unset
-/// meaning `on`. Strict, every `/api/admin/*` route needs the two-step code (`aal2`) and a hand-set rating
-/// is off the public ladder until reset (R3074001). Production leaves it unset; staging and E2E set `off`.
+/// meaning `on`. Strict, a hand-set rating is off the public ladder until reset (R3074001); neither asks for a
+/// two-step code (R9324009). Production leaves it unset; staging and E2E set `off`.
 pub const DEV_STRICT: &str = "DEV_STRICT";
 /// §14.10, R3074000: the most Jlore one `POST /api/dev/jlore` gives. Exported.
 pub const DEV_JLORE_PER_REQUEST_MAX: i64 = 1_000_000;
@@ -1530,9 +1597,6 @@ pub const DAILY_NEXT_PATH: &str = "/daily-next";
 /// §9.13: how many times a request ends a game on time when another request moved first and its log row
 /// clashed (R3727000), before it answers what it read.
 pub const DAILY_SETTLE_ATTEMPTS: usize = 3;
-/// §9.13, R5440000: how many times a pairing seek tries to claim the oldest waiting seek with its game,
-/// when another request took it first, before it opens its own.
-pub const DAILY_SEEK_PAIR_ATTEMPTS: usize = 3;
 /// §9.13: Resend's send endpoint for the "your move" emails (`daily::notify`), under the player mail's own
 /// key (`PLAYER_RESEND_API_KEY`), never the operators' alert key.
 pub const PLAYER_EMAIL_API_URL: &str = "https://api.resend.com/emails";

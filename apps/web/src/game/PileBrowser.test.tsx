@@ -1,7 +1,7 @@
 // Looking through a graveyard or an exile pile (Board.tsx `Pile`, cards/inspect/CardList.tsx). Both
 // are public on both seats (§10.8: full `CardView` lists), so both seats' piles can be browsed. The
 // viewer's own library can be browsed too, from the list without order its view carries (R310,
-// R313); the opponent's library is a count and nothing else.
+// R313); the opponent's library is a count and nothing else, outside a puzzle (R9689003).
 
 import { CATALOG } from "@jackioh/cards";
 import type { LibraryView, PlayerView } from "@jackioh/shared";
@@ -311,6 +311,31 @@ describe("R313 your own library, without its order", () => {
     cleanup();
     renderBoard(fullBoardView());
     expect(screen.getByTestId("library-you")).not.toHaveAttribute("data-browsable");
+  });
+});
+
+describe("R9689003 a puzzle's two decks, in draw order", () => {
+  it("R9689003 each side's deck opens as its cards, the next draw first, and says so", () => {
+    const view = fullBoardView();
+    const mine = [card({ defId: "core-010" }), card({ defId: "core-002" }), card({ defId: "core-010" })];
+    const theirs = [card({ defId: "core-005" })];
+    renderBoard({
+      ...view,
+      you: { ...view.you, libraryCount: mine.length, library: mine },
+      opponent: { ...view.opponent, libraryCount: theirs.length, library: theirs },
+    });
+    fireEvent.click(screen.getByTestId("library-you"));
+    const sheet = screen.getByTestId(INSPECT_LIST_SHEET);
+    expect(sheet).toHaveAttribute("aria-label", "Your deck");
+    expect(sheet).toHaveTextContent("Next draw first");
+    expect(sheet).not.toHaveTextContent("Order hidden");
+    // Each card by itself: two of one card are two draws.
+    expect(names(sheet)).toEqual([nameOf("core-010"), nameOf("core-002"), nameOf("core-010")]);
+    fireEvent.click(screen.getByTestId(INSPECT_CLOSE));
+    hover(screen.getByTestId("library-opponent"));
+    const preview = screen.getByTestId(INSPECT_LIST_HOVER);
+    expect(preview).toHaveTextContent("Enemy deck");
+    expect(names(preview)).toEqual([nameOf("core-005")]);
   });
 });
 

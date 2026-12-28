@@ -1,6 +1,6 @@
 // What the component specs that measure a layout share: a lookup that fails by name, the boxes of a face's parts, whether
-// two boxes overlap, and the checks that a page neither scrolls nor overflows at a viewport. Each was kept once per spec
-// that needed it and is kept here instead (#8493).
+// two boxes overlap, the checks that a page neither scrolls nor overflows at a viewport, and that a button is in view
+// under the menu shell. Each was kept once per spec that needed it and is kept here instead (#8493).
 
 /** A viewport as the screens' specs list them: its size, in CSS pixels. */
 type Viewport = { readonly width: number; readonly height: number };
@@ -103,4 +103,37 @@ export function expectNoPageScroll(viewport: Viewport): void {
     const where = `${String(viewport.width)}x${String(viewport.height)}`;
     expect(win.document.documentElement.scrollHeight, `the page does not scroll at ${where}`).to.be.at.most(win.innerHeight);
   });
+}
+
+/** Subpixel rounding between two boxes that start on the same line. */
+export const EDGE_SLACK_PX = 0.5;
+
+/** The element `selector` names in `doc`, which must be there. */
+export function one(doc: Document, selector: string): HTMLElement {
+  return must(doc.querySelector<HTMLElement>(selector), selector);
+}
+
+/** That the whole of `element` lies inside `frame`'s box. */
+export function expectInside(element: HTMLElement, frame: { top: number; right: number; bottom: number; left: number }, name: string): void {
+  const box = element.getBoundingClientRect();
+  expect(box.height, `${name} is drawn`).to.be.greaterThan(0);
+  expect(box.top, `${name}'s top`).to.be.at.least(frame.top - EDGE_SLACK_PX);
+  expect(box.left, `${name}'s left edge`).to.be.at.least(frame.left - EDGE_SLACK_PX);
+  expect(box.right, `${name}'s right edge`).to.be.at.most(frame.right + EDGE_SLACK_PX);
+  expect(box.bottom, `${name}'s foot`).to.be.at.most(frame.bottom + EDGE_SLACK_PX);
+}
+
+/** The window's usable foot under the menu shell: the top of a phone's tab bar, else the window's own. */
+export function footOf(doc: Document): number {
+  const height = doc.documentElement.clientHeight;
+  const bar = one(doc, ".menu-shell__nav").getBoundingClientRect();
+  return bar.top > 0 && bar.width >= doc.documentElement.clientWidth - EDGE_SLACK_PX ? bar.top : height;
+}
+
+/** That `element` is inside the window, above any tab bar, and nothing covers its middle. */
+export function expectInView(doc: Document, element: HTMLElement, name: string): void {
+  expectInside(element, { top: 0, left: 0, right: doc.documentElement.clientWidth, bottom: footOf(doc) }, name);
+  const box = element.getBoundingClientRect();
+  const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  expect(element.contains(hit), `${name} is not covered`).to.eq(true);
 }

@@ -9,6 +9,7 @@ import { assaultTurnsWord } from "../../game/countWords.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import { assaultTestid } from "../testids.ts";
 import { highestCheckpoint } from "../tower.ts";
 import { Tower } from "./Tower.tsx";
@@ -59,7 +60,9 @@ export function AfterLevelScreen(
       <p>{t("The next enemy is waiting at level {level}.", { level: formatNumber(next) })}</p>
       {/* #8350: the climber moves up one floor, from the one just beaten to the next. */}
       {tower === undefined ? null : <Tower {...tower} climber={next} climbedFrom={beaten} />}
-      <button type="button" className="button-primary" onClick={onContinue}>{t("Continue")}</button>
+      <FinishRow>
+        <button type="button" className="button-primary" onClick={onContinue}>{t("Continue")}</button>
+      </FinishRow>
     </ResultFrame>
   );
 }
@@ -78,10 +81,10 @@ export function LostScreen(
       {tower === undefined ? null : (
         <Tower {...tower} climber={record.best} restartAt={highestCheckpoint(record.checkpoints)} />
       )}
-      <div className="assault-actions">
+      <FinishRow>
         <button type="button" className="button-primary" onClick={onTryAgain}>{t("Try again")}</button>
         <button type="button" onClick={onBack}>{t("Back")}</button>
-      </div>
+      </FinishRow>
     </ResultFrame>
   );
 }
@@ -100,7 +103,9 @@ export function RepelledScreen(
       <RecordLine record={record} />
       {/* #8350: in a repelled week the climber stands on the summit. */}
       {tower === undefined ? null : <Tower {...tower} climber={tower.constants.levels} />}
-      <button type="button" className="button-primary" onClick={onBack}>{t("Back to this week")}</button>
+      <FinishRow>
+        <button type="button" className="button-primary" onClick={onBack}>{t("Back to this week")}</button>
+      </FinishRow>
     </ResultFrame>
   );
 }
@@ -113,7 +118,9 @@ export function AbandonedScreen(
       <h2>{t("Attempt abandoned")}</h2>
       <p>{t("The week's record is kept.")}</p>
       <RecordLine record={record} />
-      <button type="button" className="button-primary" onClick={onBack}>{t("Back to this week")}</button>
+      <FinishRow>
+        <button type="button" className="button-primary" onClick={onBack}>{t("Back to this week")}</button>
+      </FinishRow>
     </ResultFrame>
   );
 }

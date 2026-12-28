@@ -11,7 +11,9 @@ import { almanacCardPath, almanacShelf } from "../game/deckbuilder/shelf.ts";
 import { t } from "../i18n/i18n.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
+import { battlegroundsOpenNow } from "../net/battlegroundsOpen.ts";
 import {
+  battlegroundsGameIdOf,
   dailyIdOf,
   duosIdOf,
   matchIdOf,
@@ -41,6 +43,7 @@ export function commandMenuOn(path: string): boolean {
   if (matchIdOf(path) !== null || seriesIdOf(path) !== null) return false;
   if (watchIdOf(path) !== null || duosIdOf(path) !== null) return false;
   if (dailyIdOf(path) !== null) return false;
+  if (battlegroundsGameIdOf(path) !== null && battlegroundsOpenNow() !== false) return false;
   return true;
 }
 
@@ -54,6 +57,10 @@ export function commandActions(): CommandEntry[] {
     { id: "action-practice", kind: "action", label: t("Practice"), path: paths.practice },
     { id: "action-tutorial", kind: "action", label: t("Tutorial"), path: paths.tutorial },
     { id: "action-play", kind: "action", label: t("Play"), path: paths.play },
+    // R9262000
+    ...(battlegroundsOpenNow() === true
+      ? [{ id: "action-battlegrounds", kind: "action" as const, label: t("Battlegrounds"), path: paths.battlegrounds }]
+      : []),
     { id: "action-dungeon", kind: "action", label: t("Dungeon run"), path: paths.dungeon },
     ...(ASSAULT_OPEN
       ? [{ id: "action-assault", kind: "action" as const, label: t("The Tower"), path: paths.tower }]

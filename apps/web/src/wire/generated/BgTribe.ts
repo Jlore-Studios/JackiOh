@@ -3,4 +3,4 @@
 /**
  * BG4: the five tribes, all in every game.
  */
-export type BgTribe = "Human" | "Felinor" | "Plagiarized" | "Fleet" | "Monster";
+export type BgTribe = "Human" | "Felinor" | "Plagiarized" | "Fleet" | "Beast";

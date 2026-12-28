@@ -49,7 +49,7 @@ const SECOND_POWER: HeroPowerView = { instanceId: "power-2", defId: "core-098", 
  * `act1` Brother Ping (one ability, its damage moved to 3), `act2` a Turtinator listing two
  * abilities, `fs1` a Field Spell whose ability is spent (greyed), `fs2` one with modes.
  */
-function activateView(over: { fs1?: ActivationView[] } = {}): PlayerView {
+function activateView(over: { act1?: ActivationView[]; fs1?: ActivationView[] } = {}): PlayerView {
   return baseView({
     you: emptySide("p1", {
       hero: { health: 30, armor: 0, powers: [heroPower, SECOND_POWER], power: heroPower },
@@ -60,7 +60,7 @@ function activateView(over: { fs1?: ActivationView[] } = {}): PlayerView {
         card({ instanceId: "h4", defId: "core-008" }),
       ],
       units: [
-        unit("p1", { instanceId: "act1", defId: "classicplus-076-1", params: { damage: 3 }, activations: [PING] }),
+        unit("p1", { instanceId: "act1", defId: "classicplus-076-1", params: { damage: 3 }, activations: over.act1 ?? [PING] }),
         unit("p1", { instanceId: "act2", defId: "classic-021", activations: [PING_TWICE, TURTLE] }),
         unit("p1", { instanceId: "u1" }),
         unit("p1", { instanceId: "u2" }),
@@ -147,6 +147,21 @@ describe("R510 the Activate control on the card", () => {
     // #8998: only a cooling badge draws the hourglass.
     expect(el(testid.activateUses("act1")).querySelector(".icon")).toBeNull();
     expect(el(testid.card("act1")).contains(control)).toBe(true);
+  });
+
+  it("R5865208 an Alt-Attack wears the same control, counting 1 the turn its Unit is played, and is named once", () => {
+    const label = "Alt-Attack: Stack a Unit under this";
+    const wearing = (over: Partial<ActivationView>): HTMLElement => {
+      cleanup();
+      renderActivate([], { view: activateView({ act1: [{ ability: "stack", label, usesLeft: 1, usable: true, ...over }] }) });
+      return el(testid.activate("act1"));
+    };
+    const played = wearing({ usable: false, reason: "that Unit is summoning sick" });
+    expect(el(testid.activateUses("act1"))).toHaveTextContent("1");
+    expect(played).toHaveAttribute("data-usable", "false");
+    expect(played.getAttribute("title")).toBe(`${label} — That Unit is summoning sick`);
+    expect(wearing({ reason: undefined }).getAttribute("title")).not.toContain("Activate");
+    expect(wearing({ usesLeft: 0, usable: false }).querySelector(".activate-uses")).toHaveTextContent("0");
   });
 
   it("R1751000 a card listing several abilities wears one control; ♾️ counts as ∞", () => {
@@ -292,12 +307,12 @@ describe("R510 the Activate control on the card", () => {
       return words;
     };
 
-    const miner = "Activate Attack: Add {resources|random Resource|random Resources} to your hand";
+    const miner = "Alt-Attack: Add {resources|random Resource|random Resources} to your hand";
     expect(reads(miner, { defId: "vainglorious-172" }, { params: { resources: 3 } })).toContain("Add 3 random Resources to your hand");
 
     // A Radiant ingredient in a base card reads its Radiant number, whatever an earlier ingredient declared.
-    const tornado = "It attacks {attacks|time|times}, at random targets";
-    expect(reads(tornado, { defId: "vainglorious-025", radiant: true }, { params: { attacks: 3 } })).toContain("It attacks 4 times,");
+    const tornado = "It attacks {attacks|time|times}, at random enemy Units";
+    expect(reads(tornado, { defId: "vainglorious-025", radiant: true }, { params: { attacks: 2 } })).toContain("It attacks 3 times,");
 
     // An untuned key an earlier ingredient also declares: the ingredient's own printed number.
     const aftershock = "Deal {damage} damage to a random enemy";

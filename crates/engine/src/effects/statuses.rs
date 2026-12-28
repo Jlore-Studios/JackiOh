@@ -59,7 +59,8 @@ pub struct MayAttackAgainArgs {
     pub lift_sick: Option<bool>,
 }
 
-/// B5 E35 (Classic+ #73.1 Classic Golem): a fresh exertion, both halves (§4.1), granting no barred attack.
+/// B5 E35 (Classic+ #73.1 Classic Golem): one attack given back (R9659000) and the switch (§4.1), granting no
+/// barred attack.
 /// R2657004: sickness lasts the entry turn, so Rush hits only a Unit (§6.1), never the hero (R2521002, Tmack
 /// Trav).
 pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
@@ -71,13 +72,15 @@ pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
         if !crate::zones::in_units_row_or_standing(ctx.state, &unit) {
             return;
         }
+        // "It may attack again": the fuzz monitor reads a card's own refresh off its kills (R1869002).
+        #[cfg(feature = "testkit")]
+        if !matches!(args.target, TargetSpec::SelfCard) {
+            crate::testkit::seams::record_refresh(ctx, &unit.id);
+        }
         let turn = ctx.state.turn;
+        let allowance = crate::combat::attacks_per_turn(ctx.state, &unit);
         if let Some(live) = find_instance_mut(ctx.state, &unit.id) {
-            live.exertion = Exertion {
-                attacked: false,
-                switched: false,
-                attacks: None,
-            };
+            live.exertion = one_attack_back(&live.exertion, allowance);
             // §4.1: sickness (`combat::is_sick`) outlasts a refresh (R2657004), save in kept scripts
             // (R767000).
             if args.lift_sick == Some(true)
@@ -88,6 +91,18 @@ pub fn may_attack_again(args: MayAttackAgainArgs) -> Effect {
             }
         }
     })
+}
+
+/// R9659000: `spent` with one attack given back, counted from no more than `allowance` (a lost Windfury's
+/// second attack owes nothing), and the switch.
+fn one_attack_back(spent: &Exertion, allowance: i32) -> Exertion {
+    let made = crate::combat::attacks_made(spent).min(allowance);
+    let left_spent = (made - 1).max(0);
+    Exertion {
+        attacked: left_spent > 0,
+        switched: false,
+        attacks: (left_spent > 1).then_some(left_spent),
+    }
 }
 
 /// `freeze`'s argument.

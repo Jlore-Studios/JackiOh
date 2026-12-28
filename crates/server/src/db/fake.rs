@@ -48,8 +48,9 @@ use crate::db::store::{
     UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
     thin_stats, totals_read,
 };
+use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, SeasonRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::username_key;
 
@@ -295,6 +296,15 @@ pub enum CallOutcome {
 /// transaction; it may change them (a rival writer) or make a compare-and-set lose.
 pub type BeforeCall = Arc<dyn Fn(&str, &mut FakeTables) -> CallOutcome + Send + Sync>;
 
+/// The slow-database seam: once armed, the next transaction to begin waits at its door, outside the store's
+/// lock, until `go`, while every other one runs.
+#[derive(Default)]
+pub struct HeldBegin {
+    pub armed: std::sync::atomic::AtomicBool,
+    pub reached: tokio::sync::Notify,
+    pub go: tokio::sync::Notify,
+}
+
 /// The wall clock in epoch milliseconds, the default `now`.
 pub fn system_now() -> i64 {
     std::time::SystemTime::now()
@@ -324,6 +334,7 @@ pub struct FakeData {
     pub catalog: Option<FakeCatalog>,
     pub on_call: Option<OnCall>,
     pub before_call: Option<BeforeCall>,
+    pub held_begin: Option<Arc<HeldBegin>>,
     /// The ids each `profiles.getMany` was asked for, in call order, as it received them; a test reads
     /// what a batched request held, which the returned rows cannot show.
     pub profile_reads: Vec<Vec<String>>,
@@ -367,6 +378,7 @@ impl FakeData {
             catalog,
             on_call: None,
             before_call: None,
+            held_begin: None,
             profile_reads: Vec::new(),
         }
     }
@@ -535,6 +547,17 @@ impl Drop for FakeTx<'_> {
 
 /// `Db::begin`: wait for the lock, then snapshot every table.
 pub async fn begin(data: &Arc<Mutex<FakeData>>) -> FakeTx<'_> {
+    let guard = data.lock().await;
+    let held = guard
+        .held_begin
+        .clone()
+        .filter(|held| held.armed.swap(false, std::sync::atomic::Ordering::SeqCst));
+    let Some(held) = held else {
+        return FakeTx::new(guard);
+    };
+    drop(guard);
+    held.reached.notify_one();
+    held.go.notified().await;
     FakeTx::new(data.lock().await)
 }
 
@@ -848,6 +871,20 @@ pub fn profiles_get_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<V
         .filter(|profile| profile_ids.contains(&profile.id))
         .cloned()
         .collect())
+}
+
+/// The transaction's one lock holds every row already.
+pub fn profiles_lock_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<Profile>, StoreError> {
+    call(f, "profiles.lockMany")?;
+    let mut rows: Vec<Profile> = f
+        .tables()
+        .profiles
+        .iter()
+        .filter(|profile| profile_ids.contains(&profile.id))
+        .cloned()
+        .collect();
+    rows.sort_by(|a, b| by_profile_id(&a.id, &b.id));
+    Ok(rows)
 }
 
 pub fn profiles_get_by_username(
@@ -2082,7 +2119,7 @@ pub fn tickets_claim_pair(
     Ok(true)
 }
 
-pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<(), StoreError> {
+pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<bool, StoreError> {
     call(f, "tickets.cancel")?;
     let Some(row) = f
         .tables()
@@ -2090,13 +2127,13 @@ pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<(
         .iter_mut()
         .find(|ticket| ticket.id == ticket_id)
     else {
-        return Ok(());
+        return Ok(false);
     };
     if row.status != TicketStatus::Open {
-        return Ok(());
+        return Ok(false);
     }
     row.status = TicketStatus::Canceled;
-    Ok(())
+    Ok(true)
 }
 
 /// R4446000: as `Tx::tickets_purge`.
@@ -3824,6 +3861,11 @@ pub fn ranked_lock_seasons(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
     Ok(())
 }
 
+pub fn ranked_share_seasons(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
+    call(f, "ranked.shareSeasons")?;
+    Ok(())
+}
+
 pub fn ranked_seasons(f: &mut FakeTx<'_>) -> Result<Vec<Season>, StoreError> {
     call(f, "ranked.seasons")?;
     let mut rows = f.tables().seasons.clone();
@@ -3905,6 +3947,26 @@ pub fn ranked_standings_subset(
     Ok(season_standings(f.tables(), season_id, ladder, |row| {
         profile_ids.contains(&row.profile_id) || row.ladder.is_some_and(|ladder| ladder >= min_ladder)
     }))
+}
+
+/// As `Tx::ranked_placed_counts`, through the shared `counts` Postgres's filter copies.
+pub fn ranked_placed_counts(
+    f: &mut FakeTx<'_>,
+    season_id: &str,
+    ladder: Ladder,
+    ratings: [f64; 2],
+    excluding: &[String],
+    strict: bool,
+) -> Result<[PlacedCounts; 2], StoreError> {
+    call(f, "ranked.placedCounts")?;
+    let placed: Vec<f64> = season_standings(f.tables(), season_id, ladder, |row| {
+        row.ladder.is_some() && !excluding.contains(&row.profile_id)
+    })
+    .iter()
+    .filter(|standing| counts(standing, strict))
+    .map(|standing| standing.rating)
+    .collect();
+    Ok(ratings.map(|rating| PlacedCounts::of(rating, &placed)))
 }
 
 /// The season's rows `keep` keeps, with the rating and `bot`, `hand_set` (R3074001) and `banned` (R3290000)
@@ -5167,7 +5229,7 @@ pub fn rooms_release(f: &mut FakeTx<'_>, code: &str) -> Result<bool, StoreError>
 // chat (B53)
 
 /// `chat_messages`' check holds the body to 1..`CHAT_MAX_CHARS` characters (`char_length`).
-pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     call(f, "chat.insert")?;
     let length = row.body.chars().count();
     if length == 0 || length > CHAT_MAX_CHARS {
@@ -5177,13 +5239,10 @@ pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<(), Store
     }
     let messages = &mut f.tables().social.chat_messages;
     if messages.iter().any(|existing| existing.id == row.id) {
-        return Err(StoreError::from(format!(
-            "chat_messages.id is unique: {}",
-            row.id
-        )));
+        return Ok(false);
     }
     messages.push(row.clone());
-    Ok(())
+    Ok(true)
 }
 
 pub fn chat_get(f: &mut FakeTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {
@@ -5741,6 +5800,13 @@ pub fn daily_active_count(f: &mut FakeTx<'_>, profile_id: &str, now: i64) -> Res
 /// A fake transaction runs alone, so it holds the account's daily lock already; charged like every call.
 pub fn daily_lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), StoreError> {
     call(f, "daily.lock")?;
+    Ok(())
+}
+
+/// R9592000: a fake transaction runs alone, so it holds the mode and days' seeks lock already; charged
+/// like every call, under its own name so a test can hook each lock.
+pub fn daily_lock_seeks(f: &mut FakeTx<'_>, _mode: QueueMode, _per_move_days: i32) -> Result<(), StoreError> {
+    call(f, "daily.lockSeeks")?;
     Ok(())
 }
 

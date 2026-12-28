@@ -85,12 +85,13 @@ features! {
         sweep_lane, sweep_adjacent, tune_multiplier, credit_line, credit_instalments, credit_lapses,
         no_natural_mana, mana_per_turn, random_opponent_spell_targets, feng_shui, luck, spell_damage_aura,
         doubles_healing, answers_targeted_spells, embiggen_garden, slumber, starship_hull, no_hand_launch,
-        starship_yard, immune_to_spell_damage, immune_to_toxic, destroyed_exiled, enemy_destroyed_exiled,
+        starship_yard, launches_starship_at, keeps_piece_gains, immune_to_spell_damage, immune_to_toxic, destroyed_exiled, enemy_destroyed_exiled,
         reflects_damage, reflects_to_attacker, own_turn_redirect, gauntlet, units_never_defense,
         reveal_chance, face_down_ward, reveals_opponents_hand, face_down_indestructible, pilots_actions,
         pilots_turn, hints_plays, scouts_plays, lends_equip, burns_on_damage, toxic_on_damage,
         infinite_mana, damage_burns, damage_is_toxic, damage_also_burns, damage_also_toxic,
         flashback_without_cry, attacks_per_turn, attacks_only_across, freezes_damaged, counts_subdued,
+        counts_launches, counts_summons,
         damage_pool, counters_ranged, counters_ranged_all, graveyard_price, ignores_taunt, spell_echo_aura,
         activate_uses_aura, disenchants_unit_tokens, endless_evolve, reads_play_discounts,
         reads_play_before, x_can_be_zero, tribute_x, hit_cap_percent, hero_damage_cut_percent,
@@ -225,7 +226,7 @@ impl CardText {
 }
 
 /// What the texts of a game's cards declare between them, each joined as it enters (`note_text`). Unknown until
-/// `index_texts` and in every copy, when any hook may be there.
+/// `index_texts` and in every copy but a step's own (`carry_texts`), when any hook may be there.
 #[derive(Default)]
 pub struct GameTexts(Option<Box<FaceText>>);
 
@@ -284,6 +285,14 @@ pub fn index_texts(state: &mut GameState) {
     }
 }
 
+/// `to`, a step's copy of `from`, starts from what `from` knew: a text gone since costs a look, no rule.
+pub(crate) fn carry_texts(from: &GameState, to: &mut GameState) {
+    match &from.texts.0 {
+        Some(texts) => to.texts.0 = Some(texts.clone()),
+        None => index_texts(to),
+    }
+}
+
 pub fn forget_texts(state: &mut GameState) {
     state.texts = GameTexts::default();
 }
@@ -304,7 +313,7 @@ pub(crate) fn note_card_text(state: &mut GameState, card: &CardInstance) {
     }
 }
 
-/// Fails when a card in some zone has a text the index was never told of; every debug `reduce` ends on it.
+/// Fails when the index was never told of a text `texts_held` finds; every debug step and real move ends on it.
 #[cfg(any(debug_assertions, feature = "testkit"))]
 pub(crate) fn assert_texts_whole(state: &GameState) {
     if let Some(texts) = state.texts.0.as_ref() {
@@ -317,6 +326,11 @@ pub(crate) fn assert_texts_whole(state: &GameState) {
                 card.id,
                 card.def_id
             );
+        }
+        for def_id in state.transient_defs.keys() {
+            let mut own = FaceText::default();
+            crate::scripts::join_def_text(state, def_id, &mut own);
+            assert!(own.within(texts), "{def_id} was made without `note_text`");
         }
     }
 }
@@ -354,5 +368,154 @@ mod tests {
         assert!(!both.face(false).has(Feature::gauntlet) && both.face(true).has(Feature::gauntlet));
         assert!(both.either.has(Feature::gauntlet));
         assert!(text.within(&both.either) && !both.either.within(&both.base));
+    }
+}
+
+/// The index over a search's steps, on fixtures: `tx-caller`, a Spell whose Cry summons `tx-late`, the one card
+/// here with a trigger, and `tx-idle`, a plain Unit.
+#[cfg(all(test, feature = "testkit"))]
+mod step_tests {
+    use super::*;
+    use crate::effects::{damage, summon};
+    use crate::prelude::json_as;
+    use crate::reduce::{reduce, reduce_searching, reduce_unpiloted};
+    use crate::script::{CardScripts, hook};
+    use crate::testkit::{register_catalog, register_scripts, scenario};
+    use crate::wire::{Action, ActionBody, CardDef, CardDefs, PlayerId};
+    use serde_json::json;
+
+    fn def(id: &str, extra: serde_json::Value) -> (String, CardDef) {
+        let mut def = json!({
+            "id": id, "index": id, "name": id, "set": "Core", "tags": [], "rarity": "Common",
+            "token": false, "cost": 0,
+        });
+        def.as_object_mut()
+            .expect("an object")
+            .extend(extra.as_object().expect("an object").clone());
+        (id.to_string(), json_as(def))
+    }
+
+    fn unit(id: &str) -> (String, CardDef) {
+        let face = json!({ "keywords": [], "text": "", "attack": 1, "health": 5 });
+        def(id, json!({ "type": "Unit", "base": face, "radiant": face }))
+    }
+
+    fn table() -> GameState {
+        let face = json!({ "keywords": [], "text": "" });
+        let caller = def(
+            "tx-caller",
+            json!({ "type": "Spell", "base": face, "radiant": face }),
+        );
+        // The scenario fills its decks from the catalog.
+        let fillers = (0..25).map(|n| unit(&format!("tx-filler-{n}")));
+        register_catalog(CardDefs::from_iter(
+            [caller, unit("tx-late"), unit("tx-idle")]
+                .into_iter()
+                .chain(fillers),
+        ));
+        let caller = Script {
+            cry: Some(hook(|_| vec![summon(json_as(json!({ "defId": "tx-late" })))])),
+            ..Script::default()
+        };
+        let late = Script {
+            triggers: vec![TriggerDef::new("late", &[GameEventType::TurnEnded], |_, _| {
+                vec![damage(json_as(
+                    json!({ "to": { "of": "enemyHero" }, "amount": 1 }),
+                ))]
+            })],
+            ..Script::default()
+        };
+        let both = |script: Script| CardScripts {
+            base: script.clone(),
+            radiant: script,
+        };
+        register_scripts(
+            [
+                ("tx-caller".to_string(), both(caller)),
+                ("tx-late".to_string(), both(late)),
+            ]
+            .into_iter()
+            .collect(),
+        );
+        let side = json!({ "hand": ["tx-caller"], "field": ["tx-idle"], "library": ["tx-idle", "tx-idle"] });
+        scenario(json!({ "p1": side, "p2": side })).state().clone()
+    }
+
+    fn call(state: &GameState) -> Action {
+        let play = json!({ "type": "play", "instanceId": state.players.p1.hand[0].id });
+        Action::new(json_as::<ActionBody>(play), PlayerId::P1, "call")
+    }
+
+    fn end_turn() -> Action {
+        Action::new(ActionBody::EndTurn, PlayerId::P1, "end")
+    }
+
+    fn searched(state: &GameState, action: &Action) -> GameState {
+        let stepped = reduce_searching(state, action);
+        assert!(stepped.error.is_none(), "{:?}", stepped.error);
+        stepped.state
+    }
+
+    #[test]
+    fn a_search_step_starts_from_the_last_steps_index() {
+        let start = table();
+        let mut first = searched(&start, &call(&start));
+        // Of no card here, so a step that read the cards again would not know it.
+        let known = first.texts.0.as_mut().expect("a search's result keeps its index");
+        assert!(!known.has(Feature::gauntlet));
+        known.features.add(Feature::gauntlet);
+
+        let second = searched(&first, &end_turn());
+        let known = second.texts.0.as_ref().expect("and so does the next");
+        assert!(known.has(Feature::gauntlet));
+
+        // What others may write to starts without one.
+        assert!(first.clone().texts.0.is_none());
+        assert!(reduce(&first, &end_turn()).state.texts.0.is_none());
+        assert!(reduce_unpiloted(&first, &end_turn()).state.texts.0.is_none());
+    }
+
+    #[test]
+    fn a_card_that_enters_in_a_search_step_is_known_to_the_next() {
+        let mut start = table();
+        index_texts(&mut start);
+        let answers = |state: &GameState| {
+            state.may_have(Feature::triggers)
+                && state.may_answer(TriggerZone::Field, GameEventType::TurnEnded)
+        };
+        assert!(!answers(&start));
+
+        let first = searched(&start, &call(&start));
+        assert!(answers(&first));
+        let second = searched(&first, &end_turn());
+        assert!(answers(&second));
+        let health = |state: &GameState| state.players.p2.hero.health;
+        assert_eq!(health(&second), health(&first) - 1, "its trigger ran");
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "entered the game without `note_text`")]
+    fn a_card_the_index_was_never_told_of_fails_the_next_search_step() {
+        let mut start = table();
+        index_texts(&mut start);
+        // Its mint is noted in the copy alone, which has no index.
+        let mut copy = start.clone();
+        let zone = crate::wire::Zone::Hand { player: PlayerId::P2 };
+        let late = crate::state::new_instance(&mut copy, "tx-late", PlayerId::P2, zone);
+        start.players.p2.hand.push(late);
+        searched(&start, &end_turn());
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "tx-made was made without `note_text`")]
+    fn a_definition_the_index_was_never_told_of_fails_the_next_search_step() {
+        let mut start = table();
+        index_texts(&mut start);
+        let mut made = unit("tx-made").1;
+        made.ingredients = Some(json_as(json!([{ "defId": "tx-late", "radiant": false }])));
+        start.transient_defs.insert(made.id.clone(), made);
+        searched(&start, &end_turn());
     }
 }

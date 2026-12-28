@@ -1,4 +1,4 @@
-//! R2521002 (#2521): `mayAttackAgain` with `keepSick` (S #94 Tmack Trav) gives a fresh exertion and keeps
+//! R2521002 (#2521): `mayAttackAgain` with `keepSick` (S #94 Tmack Trav) gives an attack back and keeps
 //! summoning sickness (§4.1): a Rush unit killing on its summon turn may attack again a Unit only, never the
 //! hero (§6.1); one that entered earlier may hit the hero. R2657004 (#2657): so does every refresh; only
 //! `liftSick`, the older reading (C+ #73.1 Classic Golem's v0.5.9f, R767000), lifts it for the turn. `fx-`

@@ -365,7 +365,7 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplus-077", "spell", "bubble"], // Black Hole
   ["stinkyscapeplus-078", "spell", "bubble"], // Slashed Dream Cries in Red
   ["stinkyscapeplus-079", "spell", "bubble"], // A Glimpse into the Endless Sea
-  ["stinkyscapeplus-080", "spell", "bubble"], // The Last Voyage
+  ["stinkyscapeplus-080", "spell", "bubble"], // No Turning Back
   ["stinkyscapeplus-081", "unit", "bubble"], // Doomsayer
   ["stinkyscapeplus-082", "spell", "bubble"], // Endless Expedition
   ["stinkyscapeplus-084", "unit", "bubble"], // Bogos Binted
@@ -557,9 +557,9 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-096", "field", "ember"], // Hero's Journey
   ["vainglorious-096-1", "unit", "ember"], // The Last Hero
   ["vainglorious-096-2", "unit", "ember"], // Heir of the Last Light
-  ["vainglorious-097", "unit", "ember"], // Deathstalker Dario
+  ["vainglorious-097", "unit", "ember"], // Apex Predator Dario
   ["vainglorious-097-1", "unit", "ember"], // MOUSE
-  ["vainglorious-097-2", "field", "ember"], // build-a-companion
+  ["vainglorious-097-2", "field", "ember"], // Mimicked Deathstalker
   ["vainglorious-098", "spell", "bubble"], // ICE
   ["vainglorious-101", "spell", "bubble"], // VG Item Shop
   ["vainglorious-102", "spell", "bubble"], // Jamazon Jrime

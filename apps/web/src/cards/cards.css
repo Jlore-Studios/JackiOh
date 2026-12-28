@@ -2621,6 +2621,27 @@
   background: var(--pal-slate-700);
 }
 
+/* R9659001: the attacks left, on the attack gem's gold so it is never taken for Durability, edged so it reads over any
+   art; none left, it greys. */
+:is(.cf, .field-badges) .board-mark[data-mark="attacks"] {
+  outline: 1px solid var(--pal-slate-900);
+  background: var(--pal-gold-400);
+  color: var(--pal-slate-900);
+  font-size: 1.15em;
+}
+
+:is(.cf, .field-badges) .board-mark[data-mark="attacks"][data-n="0"] {
+  background: var(--pal-slate-800);
+  color: var(--pal-slate-400);
+}
+
+/* On the smallest board card a Durability mark beside it leaves room for its number alone, clear of the third chip. */
+@container cardface (max-width: 50px) {
+  .cf .board-mark[data-mark="durability"] + .board-mark[data-mark="attacks"] > .icon {
+    display: none;
+  }
+}
+
 /* R9491000: the Death icon is a large skull centered on the card's bottom edge, between the attack and health gems, with
    `--skull-hang` of its height below the card, as Hearthstone draws a Deathrattle's. Its wrapper covers the face and is
    a size container, so `cqmin` is the card's narrower side (its width, or a wide Unit's height) and the skull scales

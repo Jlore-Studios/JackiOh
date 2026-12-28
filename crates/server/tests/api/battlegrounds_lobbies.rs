@@ -427,7 +427,7 @@ async fn r9258003_a_lobby_changed_under_a_start_starts_nothing() {
     assert_eq!(act(&app, &host, &code, "start", Value::Null).await.0, 200);
 }
 
-fn live_game(n: i64) -> BgGameRow {
+pub(crate) fn live_game(n: i64) -> BgGameRow {
     BgGameRow {
         id: format!("live-{n}"),
         version: 1,
@@ -437,6 +437,7 @@ fn live_game(n: i64) -> BgGameRow {
         saved_at: now_ms(),
         ended_at: None,
         voided: false,
+        ranked: false,
         seats: Vec::new(),
     }
 }

@@ -75,6 +75,16 @@ function expectFits(): void {
   });
 }
 
+/** Every animation that ends has ended: a fight's result fades in line by line, and axe reads a half-faded line as dim. */
+function expectStill(): void {
+  cy.document().should((doc) => {
+    const moving = doc
+      .getAnimations()
+      .filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity);
+    expect(moving, "the animations still running").to.have.length(0);
+  });
+}
+
 /** One screen at every size: it fits, its controls take a finger, and axe passes it at the two `viewports`. */
 function checkScreen(name: string): void {
   // The sideways phone first: later steps drag and tap at the last size, which stays the upright phone.
@@ -84,6 +94,7 @@ function checkScreen(name: string): void {
     expectHitAreas(size);
     const shown = Object.values(viewports).find((viewport) => viewport.width === size.width && viewport.height === size.height);
     if (shown === undefined) continue;
+    expectStill();
     expectNoBlockingViolations(ROUTE);
     evidenceShot(`battlegrounds-${name}-${shown.label}`, { capture: "viewport", overwrite: true });
   }
@@ -180,7 +191,7 @@ function picture(name: string): void {
   }
 }
 
-/** The first Unit for sale, bought and stood on `lane`. */
+/** The first Unit for sale, bought and stood on `lane`: itself, or the Radiant copy it completes, which gives a find (R9249002). */
 function buyFor(lane: number): void {
   cy.get(`${ts(bgTestid.tavern)} .bg-card`)
     .first()
@@ -188,9 +199,16 @@ function buyFor(lane: number): void {
     .then((card = "") => {
       cy.get(ts(card)).click();
       cy.get(ts(bgTestid.buy)).click();
-      cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).click();
-      cy.get(ts(bgTestid.zone("units", lane))).click();
+      cy.get(`${ts(bgTestid.tavern)} ${ts(card)}`).should("not.exist");
     });
+  cy.get(`${ts(bgTestid.hand)} .bg-card`).last().click();
+  cy.get(ts(bgTestid.zone("units", lane))).click();
+  cy.get(`${ts(bgTestid.zone("units", lane))} .bg-card`).should("exist");
+  cy.get("body").then(($body) => {
+    if ($body.find(ts(bgTestid.find)).length === 0) return;
+    cy.get(`${ts(bgTestid.find)} .bg-card`).first().click();
+    cy.get(ts(bgTestid.find)).should("not.exist");
+  });
 }
 
 /** From `round`'s shop to the person's place. */

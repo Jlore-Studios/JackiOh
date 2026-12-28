@@ -1,0 +1,620 @@
+//! Sign-in on AWS Amplify (#9324), which runs Better Auth. Only a server whose `DATABASE_KIND` is `amplify`
+//! uses it.
+//!
+//! - A session is an opaque token, so nothing about it is known until Amplify is asked: its own signed tokens
+//!   use a key it publishes, which #5726 rules out trusting (R9324000).
+//! - The server keeps the authenticator apps itself (`second_factor`), because Amplify asks for a code after
+//!   a password alone. A session of an account with one is refused until it proves a code (R9324001).
+
+use std::sync::Mutex;
+use std::time::Duration;
+
+use indexmap::IndexMap;
+use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
+
+use super::second_factor::FactorState;
+use super::{
+    ACCOUNT_DELETION_RETRY_MESSAGE, AuthError, AuthUser, Flights, PasswordGrant, PasswordGrantOutcome,
+    ProviderClock, SESSION_CHECK_UNAVAILABLE_MESSAGE, trim_trailing_slash,
+};
+use crate::api::http::RateLimiter;
+use crate::aws::{Post, Signer};
+use crate::config::{
+    AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS,
+    AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS,
+    AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
+};
+use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
+use crate::seal::EngineKeys;
+
+pub const AMPLIFY_BACKEND_URL: &str = "AMPLIFY_BACKEND_URL";
+/// Public: every browser that opens the site holds it.
+pub const AMPLIFY_BACKEND_PUBLISHABLE_KEY: &str = "AMPLIFY_BACKEND_PUBLISHABLE_KEY";
+
+const SESSION_HEADER: &str = "x-amplifygen3-session";
+const SESSION_COOKIE: &str = "amplifygen3.session_token";
+/// A backend served over HTTPS puts this before the cookie's name.
+const HOST_PREFIX: &str = "__Host-";
+/// The answer comes from the database, not a cached copy. A check does not lengthen the session either: only
+/// the browser that holds the cookie can keep the new expiry.
+const SESSION_PATH: &str = "/auth/get-session?disableCookieCache=true&disableRefresh=true";
+const PASSWORD_PATH: &str = "/auth/sign-in/email";
+const REMOVE_USER_PATH: &str = "/auth/admin/remove-user";
+const CREATE_USER_PATH: &str = "/auth/admin/create-user";
+/// Amplify requires a name and nothing shows it: the client's, `ACCOUNT_NAME` in `net/amplifyAuth.ts`.
+const ACCOUNT_NAME: &str = "Player";
+const SIGNING_SERVICE: &str = "amplifygen3";
+/// R9324010: every request names itself. The front of a backend refuses one with no `User-Agent`, a 403 in
+/// plain text before Amplify sees it, and reqwest sends none of its own.
+const USER_AGENT: &str = "jackioh-server";
+/// How much of a refusal that is not JSON an error repeats, in characters.
+const REFUSAL_SHOWN: usize = 160;
+
+fn http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .build()
+        .expect("a client with one constant header")
+}
+const USER_NOT_FOUND: &str = "USER_NOT_FOUND";
+const LOCKED: &str = "ACCOUNT_TEMPORARILY_LOCKED";
+/// What refuses a password sign-in for the player's own reasons. Anything else is a fault of ours or
+/// Amplify's: a wrong publishable key is a 401 too.
+const REFUSALS: [&str; 6] = [
+    "INVALID_EMAIL_OR_PASSWORD",
+    "INVALID_EMAIL",
+    "EMAIL_NOT_VERIFIED",
+    "BANNED_USER",
+    "PASSWORD_TOO_SHORT",
+    "PASSWORD_TOO_LONG",
+];
+
+/// The backend's address and its publishable key.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Backend {
+    pub url: String,
+    pub publishable_key: String,
+}
+
+impl Backend {
+    /// From the environment; every problem comes back at once.
+    pub fn from_env(read: impl Fn(&str) -> Option<String>) -> Result<Self, Vec<String>> {
+        let url = read(AMPLIFY_BACKEND_URL).unwrap_or_default();
+        let publishable_key = read(AMPLIFY_BACKEND_PUBLISHABLE_KEY).unwrap_or_default();
+        let mut problems = Vec::new();
+        if !reqwest::Url::parse(&url).is_ok_and(|url| url.scheme() == "https" && url.path() == "/") {
+            problems.push(format!(
+                "{AMPLIFY_BACKEND_URL}: required when DATABASE_KIND is amplify: the backend's https address and no path, which sign-ins are checked at (got {url:?})."
+            ));
+        }
+        if publishable_key.is_empty() {
+            problems.push(format!(
+                "{AMPLIFY_BACKEND_PUBLISHABLE_KEY}: required when DATABASE_KIND is amplify: the backend's public key, sent with every sign-in call."
+            ));
+        }
+        if problems.is_empty() {
+            Ok(Self { url, publishable_key })
+        } else {
+            Err(problems)
+        }
+    }
+}
+
+pub struct AmplifyAuthInput {
+    pub backend: Backend,
+    pub signer: Signer,
+    pub accounts: Accounts,
+    /// What an authenticator app's secret is sealed under.
+    pub keys: EngineKeys,
+    /// Tests only; `None` reads the real clock.
+    pub now: Option<ProviderClock>,
+}
+
+type Verified = Result<AuthUser, AuthError>;
+
+/// What Amplify last said of a session. An ended one is forgotten, so the next check asks again.
+#[derive(Clone, Debug, Default)]
+struct Memo {
+    /// The user, and when Amplify last said the session is live (epoch ms).
+    live: Option<(AuthUser, i64)>,
+    /// When Amplify last did not answer (epoch ms, R3209000).
+    silent_at: Option<i64>,
+}
+
+/// Nobody could be asked, which signs nobody out (R9324000).
+pub(super) fn unavailable() -> AuthError {
+    AuthError::Unavailable(SESSION_CHECK_UNAVAILABLE_MESSAGE.to_string())
+}
+
+fn within(since: i64, now: i64, seconds: i64) -> bool {
+    now - since < seconds * MS_PER_SECOND
+}
+
+impl Memo {
+    /// The answer to give without asking.
+    fn answer(&self, now: i64) -> Option<Verified> {
+        if let Some((user, at)) = &self.live
+            && within(*at, now, AUTH_SESSION_LIVE_CACHE_SECONDS)
+        {
+            return Some(Ok(user.clone()));
+        }
+        self.silent_at
+            .is_some_and(|at| within(at, now, AUTH_SESSION_OUTAGE_CACHE_SECONDS))
+            .then(|| self.unanswered(now))
+    }
+
+    /// What stands while Amplify is silent: the player a live answer named a short while ago, whose address
+    /// counts as unverified (R159).
+    fn unanswered(&self, now: i64) -> Verified {
+        match &self.live {
+            Some((user, at)) if within(*at, now, AUTH_SESSION_OUTAGE_GRACE_SECONDS) => Ok(AuthUser {
+                email_verified: false,
+                ..user.clone()
+            }),
+            _ => Err(unavailable()),
+        }
+    }
+
+    fn useful(&self, now: i64) -> bool {
+        self.live
+            .as_ref()
+            .is_some_and(|(_, at)| within(*at, now, AUTH_SESSION_OUTAGE_GRACE_SECONDS))
+            || self
+                .silent_at
+                .is_some_and(|at| within(at, now, AUTH_SESSION_OUTAGE_CACHE_SECONDS))
+    }
+}
+
+/// What Amplify said about a session just now.
+enum Answer {
+    Live(SeenAccount),
+    Ended,
+    /// Nobody answered, or not with a session.
+    Silent,
+}
+
+pub struct AmplifyAuth {
+    http: reqwest::Client,
+    backend: Backend,
+    cookie: String,
+    admin: Admin,
+    pub(super) accounts: Accounts,
+    pub(super) keys: EngineKeys,
+    /// Codes tried, by our id for the account (R9324003).
+    pub(super) factor_tries: RateLimiter,
+    now: ProviderClock,
+    sessions: Mutex<IndexMap<SessionHash, Memo>>,
+    flights: Flights<SessionHash, Verified>,
+}
+
+/// Names neither the AWS key nor a session.
+impl std::fmt::Debug for AmplifyAuth {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AmplifyAuth")
+            .field("url", &self.backend.url)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Whether `token` could be the session cookie's value. It goes into a cookie header, so nothing that could
+/// start a second cookie or header gets through.
+fn is_session_token(token: &str) -> bool {
+    !token.is_empty()
+        && token.len() <= AUTH_SESSION_TOKEN_MAX_LENGTH
+        && token
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"%._~+/=-".contains(&byte))
+}
+
+fn text_of(value: &Value, name: &str) -> Option<String> {
+    value[name]
+        .as_str()
+        .filter(|text| !text.is_empty())
+        .map(str::to_string)
+}
+
+/// `GET /auth/get-session`'s body: `null` for a session Amplify does not hold.
+fn session_answer(body: &Value) -> Answer {
+    if body.is_null() {
+        return Answer::Ended;
+    }
+    let user = &body["user"];
+    let Some(auth_id) = text_of(user, "id").filter(|id| body["session"]["userId"] == **id) else {
+        return Answer::Silent;
+    };
+    let email = text_of(user, "email").filter(|email| !is_placeholder(email));
+    Answer::Live(SeenAccount {
+        auth_id,
+        email_verified: email.is_some() && user["emailVerified"] == true,
+        email,
+    })
+}
+
+/// R9324004: an address made up for a Roblox player. Read as none here, so nothing past this mails or shows
+/// one.
+fn is_placeholder(email: &str) -> bool {
+    email
+        .rsplit_once('@')
+        .is_some_and(|(_, domain)| domain.eq_ignore_ascii_case(AUTH_PLACEHOLDER_EMAIL_DOMAIN))
+}
+
+/// The session cookie among an answer's `Set-Cookie` lines: its value, and its life in seconds.
+fn session_cookie(headers: &reqwest::header::HeaderMap, name: &str) -> Option<(String, Option<i64>)> {
+    headers.get_all("set-cookie").iter().find_map(|line| {
+        let mut parts = line.to_str().ok()?.split(';').map(str::trim);
+        let (_, value) = parts.next()?.split_once('=').filter(|(held, _)| *held == name)?;
+        let life = parts.find_map(|part| {
+            let (attribute, seconds) = part.split_once('=')?;
+            attribute
+                .eq_ignore_ascii_case("max-age")
+                .then(|| seconds.parse().ok())?
+        });
+        is_session_token(value).then(|| (value.to_string(), life))
+    })
+}
+
+impl AmplifyAuth {
+    pub fn new(input: AmplifyAuthInput) -> AmplifyAuth {
+        let url = trim_trailing_slash(&input.backend.url);
+        let prefix = if url.starts_with("http://") {
+            ""
+        } else {
+            HOST_PREFIX
+        };
+        AmplifyAuth {
+            http: http_client(),
+            cookie: format!("{prefix}{SESSION_COOKIE}"),
+            admin: Admin::new(&url, input.signer),
+            accounts: input.accounts,
+            keys: input.keys,
+            factor_tries: RateLimiter::new(SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS),
+            now: input
+                .now
+                .unwrap_or_else(|| std::sync::Arc::new(crate::app::now_ms)),
+            sessions: Mutex::new(IndexMap::new()),
+            flights: Flights::new(),
+            backend: Backend {
+                url,
+                publishable_key: input.backend.publishable_key,
+            },
+        }
+    }
+
+    pub(super) fn now(&self) -> i64 {
+        (self.now)()
+    }
+
+    pub(super) fn session_key(token: &str) -> SessionHash {
+        Sha256::digest(token).into()
+    }
+
+    fn sessions(&self) -> std::sync::MutexGuard<'_, IndexMap<SessionHash, Memo>> {
+        self.sessions
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The player whose live session `token` is. `Unavailable`, never `Invalid`, when Amplify cannot be
+    /// asked, so nobody is signed out by an outage (R9324000).
+    pub async fn verify(&self, token: &str) -> Verified {
+        if !is_session_token(token) {
+            return Err(AuthError::Invalid);
+        }
+        let key = Self::session_key(token);
+        let now = self.now();
+        let held = self.sessions().get(&key).and_then(|memo| memo.answer(now));
+        if let Some(answer) = held {
+            return answer;
+        }
+        self.flights.run(key, || self.ask(key, token)).await
+    }
+
+    /// One flight's question. It writes the memo before landing, for later callers.
+    async fn ask(&self, key: SessionHash, token: &str) -> Verified {
+        let mut user = match self.account(token).await {
+            Ok(user) => user,
+            Err(AuthError::Unavailable(_)) => return self.unanswered(key),
+            Err(error) => return self.refused(&key, error),
+        };
+        match self.accounts.factor_state(&user.user_id, &key, self.now()).await {
+            // R9324001: signed in, and the code is still owed.
+            Ok(FactorState {
+                on: true,
+                proved: false,
+            }) => return self.refused(&key, AuthError::Invalid),
+            Ok(state) => user.second_factor = state.proved,
+            Err(error) => {
+                tracing::error!(event = "auth.second_factor.unread", %error);
+                return self.unanswered(key);
+            }
+        }
+        let memo = Memo {
+            live: Some((user.clone(), self.now())),
+            silent_at: None,
+        };
+        self.remember(key, memo);
+        Ok(user)
+    }
+
+    fn refused(&self, key: &SessionHash, error: AuthError) -> Verified {
+        self.sessions().shift_remove(key);
+        Err(error)
+    }
+
+    /// Whose live session `token` is, asked now, before any thought of an authenticator app.
+    pub(super) async fn account(&self, token: &str) -> Verified {
+        if !is_session_token(token) {
+            return Err(AuthError::Invalid);
+        }
+        let account = match self.session_of(token).await {
+            Answer::Ended => return Err(AuthError::Invalid),
+            Answer::Silent => return Err(unavailable()),
+            Answer::Live(account) => account,
+        };
+        let user_id = self.accounts.seen(&account).await.map_err(|error| {
+            tracing::error!(event = "auth.amplify.account_unread", %error);
+            unavailable()
+        })?;
+        Ok(AuthUser {
+            user_id: user_id.ok_or(AuthError::Invalid)?,
+            email: account.email,
+            email_verified: account.email_verified,
+            app_metadata: IndexMap::new(),
+            second_factor: false,
+        })
+    }
+
+    /// Every session of the account is asked about anew.
+    pub(super) fn forget_sessions(&self, user_id: &str) {
+        self.sessions()
+            .retain(|_, memo| memo.live.as_ref().is_none_or(|(user, _)| user.user_id != user_id));
+    }
+
+    fn unanswered(&self, key: SessionHash) -> Verified {
+        let now = self.now();
+        let live = self.sessions().get(&key).and_then(|memo| memo.live.clone());
+        let memo = Memo {
+            live,
+            silent_at: Some(now),
+        };
+        let answer = memo.unanswered(now);
+        self.remember(key, memo);
+        answer
+    }
+
+    fn remember(&self, key: SessionHash, memo: Memo) {
+        let now = self.now();
+        let mut sessions = self.sessions();
+        sessions.retain(|_, held| held.useful(now));
+        sessions.insert(key, memo);
+    }
+
+    async fn session_of(&self, token: &str) -> Answer {
+        let asked = self
+            .http
+            .get(format!("{}{SESSION_PATH}", self.backend.url))
+            .header("apikey", &self.backend.publishable_key)
+            .header(SESSION_HEADER, format!("{}={token}", self.cookie))
+            .timeout(Duration::from_secs(AUTH_SESSION_CHECK_TIMEOUT_SECONDS as u64))
+            .send()
+            .await;
+        let answer = match asked {
+            Ok(answer) => answer,
+            Err(error) => {
+                let error = error.without_url();
+                tracing::warn!(event = "auth.amplify.silent", %error);
+                return Answer::Silent;
+            }
+        };
+        let status = answer.status();
+        if !status.is_success() {
+            // A 401 is about our publishable key: a session Amplify does not hold is a 200 and `null`.
+            let ours = status == reqwest::StatusCode::UNAUTHORIZED;
+            tracing::error!(
+                event = "auth.amplify.refused",
+                alert = ours,
+                status = status.as_u16()
+            );
+            return Answer::Silent;
+        }
+        match answer.json::<Value>().await {
+            Ok(body) => session_answer(&body),
+            Err(_) => Answer::Silent,
+        }
+    }
+
+    /// R1443: the session for an address and password, whose cookie the browser then sends as its token.
+    pub async fn password_grant(&self, email: &str, password: &str) -> PasswordGrantOutcome {
+        let Ok(answer) = self
+            .http
+            .post(format!("{}{PASSWORD_PATH}", self.backend.url))
+            .header("apikey", &self.backend.publishable_key)
+            .json(&json!({ "email": email, "password": password }))
+            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64))
+            .send()
+            .await
+        else {
+            return PasswordGrantOutcome::Unavailable;
+        };
+        let status = answer.status();
+        let cookie = session_cookie(answer.headers(), &self.cookie);
+        let body = answer.json::<Value>().await.unwrap_or(Value::Null);
+        if status.is_success() {
+            // Amplify's own second step answers so, and `infra/amplify/amplify.jsonc` leaves it off.
+            let Some((access_token, expires_in)) = cookie else {
+                return PasswordGrantOutcome::Unavailable;
+            };
+            return PasswordGrantOutcome::Granted(PasswordGrant {
+                access_token,
+                refresh_token: None,
+                expires_in,
+                email_verified: body["user"]["emailVerified"] == true,
+                second_factor: None,
+            });
+        }
+        let code = body["code"].as_str().unwrap_or_default();
+        if status == reqwest::StatusCode::TOO_MANY_REQUESTS || code == LOCKED {
+            return PasswordGrantOutcome::RateLimited;
+        }
+        if REFUSALS.contains(&code) {
+            return PasswordGrantOutcome::Refused;
+        }
+        tracing::error!(
+            event = "auth.amplify.sign_in_failed",
+            status = status.as_u16(),
+            code
+        );
+        PasswordGrantOutcome::Unavailable
+    }
+
+    /// Deletes the account in Amplify, its sessions with it. `user_id` is ours; one Amplify no longer holds
+    /// is deleted already.
+    pub async fn delete_user(&self, user_id: &str) -> Result<(), AuthError> {
+        let retry = || AuthError::Unavailable(ACCOUNT_DELETION_RETRY_MESSAGE.to_string());
+        let auth_id = self.accounts.auth_id_of(user_id).await.map_err(|error| {
+            tracing::error!(event = "auth.amplify.account_unread", %error);
+            retry()
+        })?;
+        if let Some(auth_id) = auth_id
+            && !self.removed(&auth_id).await
+        {
+            return Err(retry());
+        }
+        self.accounts.forget(user_id);
+        self.forget_sessions(user_id);
+        Ok(())
+    }
+
+    async fn removed(&self, auth_id: &str) -> bool {
+        let Some((status, body)) = self
+            .admin
+            .post(REMOVE_USER_PATH, &json!({ "userId": auth_id }))
+            .await
+        else {
+            return false;
+        };
+        if status.is_success() {
+            return true;
+        }
+        let code = body["code"].as_str().unwrap_or_default();
+        let gone = code == USER_NOT_FOUND;
+        if !gone {
+            tracing::error!(
+                event = "auth.amplify.deletion_failed",
+                status = status.as_u16(),
+                code
+            );
+        }
+        gone
+    }
+}
+
+/// The calls Amplify takes only with the server's AWS signature.
+pub struct Admin {
+    http: reqwest::Client,
+    url: String,
+    /// The backend's host, which a signature covers.
+    host: String,
+    signer: Signer,
+}
+
+impl Admin {
+    pub fn new(backend_url: &str, signer: Signer) -> Self {
+        let url = trim_trailing_slash(backend_url);
+        let host = url.split_once("://").map_or(url.as_str(), |(_, host)| host);
+        Self {
+            http: http_client(),
+            host: host.to_string(),
+            signer,
+            url,
+        }
+    }
+
+    /// The answer, or `None` when there was none. One that is not JSON is its text.
+    async fn post(&self, path: &str, body: &Value) -> Option<(reqwest::StatusCode, Value)> {
+        let body = body.to_string();
+        let signed = self.signer.headers(&Post {
+            service: SIGNING_SERVICE,
+            host: &self.host,
+            path,
+            query: "",
+            body: &body,
+            names_hash: true,
+        });
+        let mut request = self
+            .http
+            .post(format!("{}{path}", self.url))
+            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64));
+        for (name, value) in signed {
+            request = request.header(name, value);
+        }
+        let answer = request.body(body).send().await.ok()?;
+        let status = answer.status();
+        let text = answer.text().await.unwrap_or_default();
+        Some((status, serde_json::from_str(&text).unwrap_or(Value::String(text))))
+    }
+
+    /// Makes an account with no password and returns its id: the one we ask for, or another when Amplify
+    /// makes its own (R9324010). Amplify mails nobody. The error names no address.
+    pub async fn create_user(&self, id: &str, email: &str, email_verified: bool) -> Result<String, String> {
+        let body = json!({
+            "email": email,
+            "name": ACCOUNT_NAME,
+            "data": { "id": id, "emailVerified": email_verified },
+        });
+        match self.post(CREATE_USER_PATH, &body).await {
+            None => Err("Amplify did not answer".to_string()),
+            Some((status, body)) => match body["user"]["id"].as_str() {
+                Some(made) if status.is_success() => Ok(made.to_string()),
+                _ => {
+                    let said = body["code"].as_str().or(body.as_str()).unwrap_or("no reason");
+                    Err(format!(
+                        "Amplify answered {}: {}",
+                        status.as_u16(),
+                        said.chars().take(REFUSAL_SHOWN).collect::<String>()
+                    ))
+                }
+            },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_token_that_could_carry_a_second_cookie_or_header_is_no_token() {
+        assert!(is_session_token("q7Xk2mPz9LrT4vWb.c2lnbmF0dXJl%2Bx%2F0%3D"));
+        for bad in ["", "a;b=c", "a b", "a,b", "a\r\nx: y", "a\"b", "é"] {
+            assert!(!is_session_token(bad), "{bad:?}");
+        }
+        assert!(!is_session_token(&"a".repeat(AUTH_SESSION_TOKEN_MAX_LENGTH + 1)));
+    }
+
+    #[test]
+    fn the_backends_settings_are_an_https_address_with_no_path_and_a_key() {
+        let read = |url: &'static str, key: &'static str| {
+            Backend::from_env(move |name| {
+                Some(if name == AMPLIFY_BACKEND_URL { url } else { key }.to_string())
+            })
+        };
+        assert!(read("https://x.backend.amplify.app", "hpk").is_ok());
+        for url in [
+            "",
+            "http://x.backend.amplify.app",
+            "https://x.backend.amplify.app/auth",
+        ] {
+            assert_eq!(
+                read(url, "hpk").map_err(|problems| problems.len()),
+                Err(1),
+                "{url}"
+            );
+        }
+        assert_eq!(
+            Backend::from_env(|_| None).map_err(|problems| problems.len()),
+            Err(2)
+        );
+    }
+}

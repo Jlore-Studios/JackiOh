@@ -175,6 +175,16 @@
     white-space: nowrap;
   }
 
+  /* R9625000: an upright phone's replay keeps only Back and the title in its rail, so the title is whole. */
+  .game[data-transport-below="true"] .board-rail .screen-nav__line {
+    flex: 1 0 auto;
+  }
+
+  .game[data-transport-below="true"] .board-rail .screen-nav .page-title {
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   .screen-nav:has(.friends-button),
   .landing .landing-corner:has(> .friends-button) {
     gap: 6px;

@@ -40,14 +40,19 @@ export type SocialPush =
   | { kind: "chat"; friendId: string }
   | { kind: "friends" }
   | { kind: "lobby"; code: string }
-  | { kind: "lobbyInvite"; code: string; format: LobbyFormat; from: PlayerRef }
+  | { kind: "lobbyInvite"; code: string; format: InviteFormat; from: PlayerRef }
   | { kind: "lobbyInviteGone"; code: string }
+  /** R9258000: a custom lobby of Battlegrounds changed. */
+  | { kind: "battlegroundsLobby"; code: string }
   | { kind: "notification"; notification: FeedNotification }
   /** R5535000: `subject` was canceled by its sender, R5604000: or a `replayShared` row's share taken back. */
   | { kind: "notificationGone"; notificationKind: NotificationGoneKind; subject: string };
 
-/** A lobby's format as `lobbyInvite` names it, a 2v2's too (R3731000). */
+/** A lobby's format as `lobbyInvite` names it, a 2v2's too (R3731000); `battlegroundsInvite` is a frame of its own. */
 export type LobbyFormat = "duel" | "coop" | "2v2";
+
+/** What an invite is to: a private lobby or a custom one of Battlegrounds. */
+export type InviteFormat = LobbyFormat | "battlegrounds";
 
 const LOBBY_FORMATS: readonly string[] = ["duel", "coop", "2v2"] satisfies readonly LobbyFormat[];
 
@@ -93,9 +98,13 @@ export function parseSocialPush(data: unknown): SocialPush | null {
       return { kind: "friends" };
     case "lobby":
       return typeof parsed.code === "string" ? { kind: "lobby", code: parsed.code } : null;
-    case "lobbyInvite": {
-      const { code, format, from } = parsed;
-      if (typeof code !== "string" || !isLobbyFormat(format) || !isRecord(from)) return null;
+    case "battlegroundsLobby":
+      return typeof parsed.code === "string" ? { kind: "battlegroundsLobby", code: parsed.code } : null;
+    case "lobbyInvite":
+    case "battlegroundsInvite": {
+      const { code, from } = parsed;
+      const format = parsed.type === "battlegroundsInvite" ? "battlegrounds" : parsed.format;
+      if (typeof code !== "string" || !(format === "battlegrounds" || isLobbyFormat(format)) || !isRecord(from)) return null;
       if (typeof from.profileId !== "string" || typeof from.username !== "string") return null;
       return { kind: "lobbyInvite", code, format, from: { profileId: from.profileId, username: from.username } };
     }

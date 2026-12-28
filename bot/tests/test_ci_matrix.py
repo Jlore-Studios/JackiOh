@@ -787,8 +787,8 @@ class JobsTests(unittest.TestCase):
         # bot selftest, rust-lint, the scans, the two release builds, the checks, the 6 test builds and their
         # test jobs, the base build and the classifier; wasm, the client; the web's check, 6
         # units and the left-out tests' one job (#6325); 3 e2e shards and the changed component specs;
-        # 2 db suites; the deploy rehearsal's 4.
-        self.assertEqual(full, 1 + 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 3 + 1 + 2 + 4)
+        # 2 db suites; the deploy rehearsal's 2.
+        self.assertEqual(full, 1 + 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 3 + 1 + 2 + 2)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
         # The simulations' own line (#9215): off, their jobs and the fuzz slice start none, and the build

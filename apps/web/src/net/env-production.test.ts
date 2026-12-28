@@ -21,6 +21,9 @@ const ROOT = join(WEB, "../..");
 const PUBLIC = [
   "VITE_SUPABASE_URL",
   "VITE_SUPABASE_PUBLISHABLE_KEY",
+  // R9324005: empty until the site moves; the key is made for browsers.
+  "VITE_AMPLIFY_BACKEND_URL",
+  "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY",
   "VITE_SERVER_HTTP_URL",
   "VITE_SERVER_WS_URL",
   "VITE_SITE_ORIGIN",
@@ -111,6 +114,21 @@ describe("R2983000 the builds' Google client ID", () => {
     expect("GOCSPX-abcdefghijklmnop").toMatch(SECRET);
     expect(GOOGLE_CLIENT_ID_PATTERN.test(CLIENT_ID)).toBe(true);
     expect(CLIENT_ID).not.toMatch(SECRET);
+  });
+});
+
+describe("the builds' Amplify backends", () => {
+  it("R9324005 a build signs in with Amplify only in the change that moves its server's sign-in there too, on one backend", () => {
+    for (const { file, env } of BUILDS) {
+      const values = Object.fromEntries(entries(file));
+      const vars = (env === null ? wrangler : wrangler.env?.[env])?.vars ?? {};
+      const url = values["VITE_AMPLIFY_BACKEND_URL"];
+      const key = values["VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY"];
+      expect([url, key], `${file} names both, empty or not`).not.toContain(undefined);
+      const moved = vars["DATABASE_KIND"] === "amplify";
+      expect(url, file).toBe(moved ? vars["AMPLIFY_BACKEND_URL"] : "");
+      expect(key, file).toBe(moved ? vars["AMPLIFY_BACKEND_PUBLISHABLE_KEY"] : "");
+    }
   });
 });
 
@@ -535,9 +553,9 @@ describe("R1933001 the development lanes' games reach both projects' card statis
 });
 
 describe("R1933000 production's figures are read through STATS_DATABASE_URL, which no workflow imports through", () => {
-  it("is read by the win-rate refresh and the size check alone, neither of which imports", () => {
+  it("is read by the size check alone, which imports nothing", () => {
     const readers = workflowFiles.filter((file) => /\bSTATS_DATABASE_URL\b/u.test(workflowText(file)));
-    expect(readers.sort()).toEqual(["db-size.yml", "winrates-refresh.yml"]);
+    expect(readers.sort()).toEqual(["db-size.yml"]);
     for (const file of readers) expect(workflowText(file), file).not.toContain("stats-import");
   });
 });

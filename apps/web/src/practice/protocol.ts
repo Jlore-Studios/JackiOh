@@ -161,8 +161,11 @@ export type PracticeResponse =
   | { id: number; type: "assaultReport"; action: AssaultAction }
   | { id: number; type: "assaultReport"; error: string }
   | ({ id: number; type: "puzzleReport" } & PuzzleReport)
-  /** R8807000: `refused` when the save asked for is no game; a failure without it says nothing of the save. */
-  | { id: number; type: "failed"; message: string; refused?: true };
+  /**
+   * R8807000: `refused` when the save asked for is no game; a failure without it says nothing of the save.
+   * R9589000: `unloaded` when the worker never loaded, so it received nothing.
+   */
+  | { id: number; type: "failed"; message: string; refused?: true; unloaded?: true };
 
 export type PracticeRequestBody = DistributiveOmit<PracticeRequest, "id">;
 

@@ -40,7 +40,8 @@ use jackioh_server::db::store::{
 use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
-    LADDER_TOP, Ladder, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order, visible_rank,
+    LADDER_TOP, Ladder, PlacedCounts, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order,
+    visible_rank,
 };
 use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
@@ -420,6 +421,7 @@ pub const TRUNCATE: &str = "truncate
   public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
   public.game_totals, public.stats_answers,
   public.stats_totals_generation,
+  public.battlegrounds_games, public.battlegrounds_card_totals, public.battlegrounds_published_stats,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
   public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,
@@ -4195,6 +4197,24 @@ mod tickets {
         assert_eq!(q!(harness, tickets_count_open()), 0);
     }
 
+    /// R9565000: `DELETE /api/queue` answers from this.
+    async fn r9565000_tickets_cancel_says_whether_it_closed_the_ticket(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let open = ticket(harness, &a.id, json!({}));
+        let claimed = ticket(harness, &b.id, json!({}));
+        let partner = ticket(harness, &c.id, json!({}));
+        for row in [&open, &claimed, &partner] {
+            q!(harness, tickets_insert(row));
+        }
+        assert!(q!(harness, tickets_claim_pair(&claimed.id, &partner.id, &id(), harness.now())));
+
+        assert!(q!(harness, tickets_cancel(&open.id, harness.now())), "{}: open", harness.name);
+        assert!(!q!(harness, tickets_cancel(&open.id, harness.now())), "{}: canceled", harness.name);
+        assert!(!q!(harness, tickets_cancel(&claimed.id, harness.now())), "{}: matched", harness.name);
+        assert!(!q!(harness, tickets_cancel(&id(), harness.now())), "{}: missing", harness.name);
+        assert_eq!(j(&must(q!(harness, tickets_get(&claimed.id)), "the ticket"))["status"], "matched");
+    }
+
     /// §9.5.
     async fn claims_a_pair_exactly_once(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
@@ -4593,6 +4613,7 @@ mod tickets {
         r1372_r924000_keeps_an_all_random_ticket_s_lean_until_it_is_paired,
         refuses_a_second_open_ticket_for_one_profile,
         cancels_an_open_ticket_and_canceling_twice_is_harmless,
+        r9565000_tickets_cancel_says_whether_it_closed_the_ticket,
         claims_a_pair_exactly_once,
         refuses_to_pair_a_ticket_with_itself,
         becomes_a_live_match_once_the_pair_is_claimed_and_the_match_created,
@@ -8858,7 +8879,12 @@ mod social {
         let m3 = message(&a.id, &b.id, "gg?", now - 1_000);
         let m4 = message(&a.id, &c.id, "hey", now);
         for row in [&m1, &m2, &m3, &m4] {
-            q!(harness, chat_insert(row));
+            assert!(q!(harness, chat_insert(row)));
+        }
+        // R9566000: an id is one message's, whoever sends it again.
+        for again in [m1.clone(), ChatMessageRow { id: m1.id.clone(), ..message(&c.id, &a.id, "mine", now) }]
+        {
+            assert!(!q!(harness, chat_insert(&again)));
         }
         assert!(call!(harness, chat_insert(&message(&a.id, &b.id, "", now))).is_err());
         let too_long = "x".repeat(jackioh_server::config::CHAT_MAX_CHARS + 1);
@@ -9887,12 +9913,13 @@ mod duos {
     );
 }
 
-// Battlegrounds (SPEC §18; migrations 0132 and 0133; issues #9256 and #9258)
+// Battlegrounds (SPEC §18; migrations 0132, 0133 and 0137; issues #9256, #9258 and #9257)
 
 mod battlegrounds {
     use super::*;
     use jackioh_run::battlegrounds::BgPace;
     use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
+    use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
     use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
     use jackioh_server::config::BG_LOBBY_TTL_MS;
 
@@ -9912,6 +9939,7 @@ mod battlegrounds {
             saved_at: at,
             ended_at: None,
             voided: false,
+            ranked: false,
             seats,
         }
     }
@@ -10102,9 +10130,118 @@ mod battlegrounds {
         }
     }
 
+    async fn r9257000_a_ticket_is_one_an_account_and_is_taken_once(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let ticket = |who: &Profile, at: i64| BgTicketRow {
+            id: id(),
+            profile_id: who.id.clone(),
+            rating: 1_012.5,
+            enqueued_at: at,
+        };
+        let (first, second) = (ticket(&a, now), ticket(&b, now - 5));
+        assert!(q!(harness, battlegrounds_ticket_insert(&first)));
+        assert!(q!(harness, battlegrounds_ticket_insert(&second)));
+        assert!(!q!(harness, battlegrounds_ticket_insert(&ticket(&a, now))), "one an account");
+        assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), Some(first.clone()));
+        assert!(q!(harness, me_reads(&a.id)).battlegrounds_queued);
+        let mine: Vec<_> = q!(harness, battlegrounds_tickets())
+            .into_iter()
+            .filter(|row| [&a.id, &b.id].contains(&&row.profile_id))
+            .collect();
+        assert_eq!(mine, vec![second.clone(), first.clone()], "the oldest first");
+        let both = [first.id.clone(), second.id.clone()];
+        assert_eq!(q!(harness, battlegrounds_tickets_take(&both[..1])), 1);
+        assert_eq!(q!(harness, battlegrounds_tickets_take(&both)), 1, "the first is gone");
+        assert!(!q!(harness, me_reads(&a.id)).battlegrounds_queued);
+        assert!(q!(harness, battlegrounds_ticket_insert(&first)));
+        assert_eq!(q!(harness, battlegrounds_tickets_drop(&[a.id.clone(), b.id.clone()])), 1);
+        assert!(q!(harness, battlegrounds_ticket_insert(&first)));
+        assert!(q!(harness, profiles_remove(&a.id)));
+        assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), None, "it goes with the account");
+    }
+
+    async fn r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does(harness: &StoreHarness) {
+        let [a, bot] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a], now);
+        row.ranked = true;
+        row.seats[1].bot_profile_id = Some(bot.id.clone());
+        q!(harness, battlegrounds_create(&row));
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+        let mut both = vec![a.id.clone(), bot.id.clone()];
+        both.sort();
+        assert_eq!(q!(harness, battlegrounds_playing(&both)), both);
+        let live = q!(harness, battlegrounds_live_seats());
+        assert!(both.iter().all(|id| live.contains(&(id.clone(), row.id.clone()))));
+        assert_eq!(q!(harness, battlegrounds_live_for(&bot.id)), None, "no player's game");
+        let mut next = game(&[], now);
+        next.seats[0].bot_profile_id = Some(bot.id.clone());
+        assert!(call!(harness, battlegrounds_create(&next)).is_err(), "a second live seat");
+
+        for (seat, place) in row.seats.iter_mut().zip([2, 1]) {
+            (seat.place, seat.over) = (Some(place), true);
+        }
+        assert!(q!(harness, battlegrounds_save(&save(&row, None, now))));
+        q!(harness, battlegrounds_seats_rated(&row.id, &[(1, 1000.0, 1012.25)]));
+        let kept = must(q!(harness, battlegrounds_get(&row.id)), "the game");
+        assert_eq!((kept.seats[0].rated, kept.seats[1].rated), (None, Some((1000.0, 1012.25))));
+        assert_eq!(q!(harness, battlegrounds_playing(&both)), Vec::<String>::new());
+        q!(harness, battlegrounds_create(&next));
+    }
+
+    async fn r9257001_ratings_are_locked_written_and_listed(harness: &StoreHarness) {
+        let people: [Profile; 4] = active_profiles(harness).await;
+        let mut ids: Vec<String> = people.iter().map(|who| who.id.clone()).collect();
+        ids.sort();
+        assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), Vec::new());
+        let mut asked = ids.clone();
+        asked.push(id());
+        let mut rows = q!(harness, battlegrounds_ratings_lock(&asked));
+        let fresh: Vec<BgRatingRow> = ids.iter().map(|id| BgRatingRow::start(id)).collect();
+        assert_eq!(rows, fresh, "a row for each account there is, in order");
+        // Far above any other test's: two tied to the last digit, one a hair below them, and one hand-set.
+        let top = 90_000.0 + 1.0 / 3.0;
+        for (row, rating) in rows.iter_mut().zip([top, top, top - 1e-9, top + 1.0]) {
+            row.glicko.rating = rating;
+            (row.games, row.top_places, row.last_game_at) = (5, 2, Some(harness.now()));
+        }
+        rows[3].hand_set = true;
+        q!(harness, battlegrounds_ratings_put(&rows));
+        assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), rows);
+        let all = q!(harness, battlegrounds_ratings_lock_all());
+        assert!(rows.iter().all(|row| all.contains(row)));
+
+        let strict = BgBoardRule { min_games: 5, strict: true };
+        let loose = BgBoardRule { min_games: 5, strict: false };
+        let edge = |row: &BgRatingRow| BgBoardCursor {
+            rating: row.glicko.rating,
+            profile_id: row.profile_id.clone(),
+        };
+        let page = q!(harness, battlegrounds_board(strict, None, 2));
+        assert_eq!(page.iter().map(|one| one.row.clone()).collect::<Vec<_>>(), rows[..2]);
+        let name = must(people.iter().find(|who| who.id == ids[0]), "the first").username();
+        assert_eq!(page[0].username, name);
+        for (at, row) in rows[..3].iter().enumerate() {
+            assert_eq!(q!(harness, battlegrounds_board_ahead(strict, &edge(row))), at as i64);
+            assert_eq!(q!(harness, battlegrounds_board_ahead(loose, &edge(row))), at as i64 + 1);
+            let next = q!(harness, battlegrounds_board(strict, Some(&edge(row)), 1));
+            let expected = rows[..3].get(at + 1);
+            assert_eq!(next.first().map(|one| &one.row).filter(|row| row.glicko.rating > 80_000.0), expected);
+        }
+        let more = BgBoardRule { min_games: 6, strict: false };
+        let listed = q!(harness, battlegrounds_board(more, None, 1));
+        assert!(listed.iter().all(|one| !ids.contains(&one.row.profile_id)), "too few games");
+        assert!(q!(harness, profiles_remove(&ids[0])));
+        assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), rows[1..], "it goes with the account");
+    }
+
     both_stores!(
         r9258000_a_lobby_is_written_over_the_revision_read_and_one_a_person,
         r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again,
+        r9257000_a_ticket_is_one_an_account_and_is_taken_once,
+        r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does,
+        r9257001_ratings_are_locked_written_and_listed,
         r9256002_a_game_is_saved_only_by_the_server_that_last_held_it,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
     );
@@ -10874,6 +11011,55 @@ mod economy {
         assert_eq!(q!(harness, economy_practice_seed_get(&owner.id, "seed-new")), None);
     }
 
+    /// R9566000: what a claim answered is kept with its own settled seed, once, goes back with the
+    /// transaction that wrote it, and reads back as written.
+    async fn r9566000_a_practice_answer_is_kept_once_and_only_on_a_settled_seed(harness: &StoreHarness) {
+        let [owner, other] = pending_profiles(harness).await;
+        let now = harness.now();
+        let held: PracticeSeed = from(json!({
+            "seed": "seed-answered", "profileId": owner.id, "issuedAt": now, "claimedAt": null,
+            "setup": {
+                "difficulty": "easy", "humanSeat": "p1", "deck": { "kind": "random", "lean": null },
+                "lastBoard": [], "catalogVersion": "v-contract",
+            },
+        }));
+        q!(harness, economy_practice_seed_insert(&held));
+        let answer = json!({ "paid": true, "jlore": 5, "tracks": [{ "setId": "core", "levels": [] }] });
+        let keep = |profile_id: String, answer: Value| async move {
+            q!(harness, economy_practice_seed_answer(&profile_id, "seed-answered", &answer))
+        };
+        let kept = || async {
+            must(q!(harness, economy_practice_seed_get(&owner.id, "seed-answered")), "the seed")
+                .settled
+                .and_then(|settled| settled.answer)
+        };
+        assert!(!keep(owner.id.clone(), answer.clone()).await, "{}: an open seed", harness.name);
+        let claim = practice_claim();
+        assert!(q!(harness, economy_practice_seed_claim(&owner.id, "seed-answered", now, &claim)));
+        assert!(!keep(owner.id.clone(), answer.clone()).await, "{}: an unsettled claim", harness.name);
+        {
+            let mut t = harness.db.begin(None).await.expect("begin");
+            let paid = PracticeOutcome::Paid;
+            assert!(must(
+                t.economy_practice_seed_settle(&owner.id, "seed-answered", paid, now).await.ok(),
+                "ok"
+            ));
+            assert!(must(
+                t.economy_practice_seed_answer(&owner.id, "seed-answered", &answer).await.ok(),
+                "ok"
+            ));
+            // Dropped without a commit: the mark and the answer go together.
+        }
+        assert_eq!(kept().await, None);
+        let paid = PracticeOutcome::Paid;
+        assert!(q!(harness, economy_practice_seed_settle(&owner.id, "seed-answered", paid, now)));
+        assert_eq!(kept().await, None);
+        assert!(!keep(other.id.clone(), answer.clone()).await, "{}: another's seed", harness.name);
+        assert!(keep(owner.id.clone(), answer.clone()).await);
+        assert!(!keep(owner.id.clone(), json!({ "paid": false })).await, "{}: a second answer", harness.name);
+        assert_eq!(kept().await, Some(answer));
+    }
+
     /// R1483000: the day's `game` Jlore sums the profile's own `game` rows with `at` in the half-open
     /// window, with one reference's share beside it; a quest's, a track's, a pack's and another
     /// profile's rows are apart.
@@ -11239,7 +11425,7 @@ mod economy {
         let settled = must(held("seed-mine").await, "seed-mine");
         assert_eq!(
             (settled.claim, settled.settled),
-            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at }))
+            (None, Some(PracticeSettled { outcome: PracticeOutcome::Paid, at, answer: None }))
         );
         assert!(!q!(
             harness,
@@ -12211,6 +12397,7 @@ mod economy {
         r3500001_a_claimed_unsettled_practice_seed_counts_until_it_settles_or_lapses,
         r2379000_a_practice_seed_release_deletes_only_the_owners_unclaimed_seed,
         r2422000_a_practice_claim_is_kept_until_it_settles_once,
+        r9566000_a_practice_answer_is_kept_once_and_only_on_a_settled_seed,
         r4317001_the_practice_seeds_purge_deletes_every_accounts_lapsed_unclaimed_and_settled_seeds,
         r1827000_a_new_account_owns_no_portrait_until_one_is_granted_on_no_card,
         r2124000_an_idempotency_key_keeps_one_answer_per_account_and_sweeps,
@@ -13160,6 +13347,71 @@ mod dev_dashboard {
         assert!(q!(harness, admin_rating_grants_of(&dev.id)).is_empty());
     }
 
+    /// R606, #9579: the counts are the whole season's by the shared `counts`, for each rating: over bots
+    /// (R640000), a banned account (R3290000), a hand-set rating on each kind of server, rows still placing,
+    /// a rating level with another, ids left out, and the other ladder's rows.
+    async fn r606_the_placed_counts_are_the_whole_seasons(harness: &StoreHarness) {
+        let people: [Profile; 7] = active_profiles(harness).await;
+        let now = harness.now();
+        let season: Season = from(json!({ "id": "v9.9", "patchVersion": "v9.9.1", "startedAt": now }));
+        q!(harness, ranked_create_season(&season));
+        let row = |profile_id: &str, format: Ladder, ladder: Option<i32>| SeasonRank {
+            format,
+            games: 10,
+            ladder,
+            ..fresh_rank(&season.id, profile_id, now)
+        };
+        for (n, person) in people.iter().enumerate() {
+            // The last is still placing.
+            let ladder = (n < 6).then_some(20);
+            q!(harness, ranked_put_rank(&row(&person.id, Ladder::Constructed, ladder)));
+            let rating = 1000.0 + 100.0 * (n / 2) as f64;
+            q!(harness, profiles_set_glicko(&person.id, Ladder::Constructed, &glicko(rating)));
+            q!(harness, profiles_set_glicko(&person.id, Ladder::Random, &glicko(3000.0)));
+        }
+        q!(harness, ranked_put_rank(&row(&people[0].id, Ladder::Random, Some(20))));
+        q!(harness, profiles_set_status(&people[1].id, status("banned")));
+        q!(
+            harness,
+            admin_hand_set_keep(&HandSetRating {
+                profile_id: people[2].id.clone(),
+                ladder: Ladder::Constructed,
+                earned: glicko(1000.0),
+                set_at: now,
+            })
+        );
+        let bot = super::bots::new_bot(2, now - 1_000, 1000.0);
+        q!(harness, bots_create(&bot));
+        q!(harness, ranked_put_rank(&row(&bot.profile_id, Ladder::Constructed, Some(20))));
+
+        let out = vec![people[5].id.clone(), id(), String::new()];
+        for ladder in Ladder::ALL {
+            let whole = q!(harness, ranked_standings(&season.id, ladder));
+            for strict in [false, true] {
+                for excluding in [&[] as &[String], &out] {
+                    let placed: Vec<f64> = whole
+                        .iter()
+                        .filter(|standing| {
+                            standing.rank.ladder.is_some()
+                                && jackioh_server::ranked::board::counts(standing, strict)
+                                && !excluding.contains(&standing.rank.profile_id)
+                        })
+                        .map(|standing| standing.rating)
+                        .collect();
+                    let ratings = [1100.0, 1150.0];
+                    let counted =
+                        q!(harness, ranked_placed_counts(&season.id, ladder, ratings, excluding, strict));
+                    let expected = ratings.map(|rating| PlacedCounts::of(rating, &placed));
+                    assert_eq!(counted, expected, "{}: {ladder:?}, strict {strict}", harness.name);
+                }
+            }
+        }
+        let every =
+            q!(harness, ranked_placed_counts(&season.id, Ladder::Constructed, [1100.0, 1150.0], &[], false));
+        assert_eq!(every[0], PlacedCounts { total: 5, below: 1, level: 2 }, "{}", harness.name);
+        assert_eq!(every[1], PlacedCounts { total: 5, below: 3, level: 0 }, "{}", harness.name);
+    }
+
     async fn r3074001_standings_mark_a_hand_set_ladder(harness: &StoreHarness) {
         let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
@@ -13287,6 +13539,7 @@ mod dev_dashboard {
         audit_pages_by_since_and_until,
         r3074001_a_hand_set_rating_keeps_the_first_earned_one_and_clears_once,
         r3074001_standings_mark_a_hand_set_ladder,
+        r606_the_placed_counts_are_the_whole_seasons,
         r3074003_posts_are_kept_listed_and_taken_down_once,
     );
 }
@@ -14009,6 +14262,51 @@ mod daily {
             "{}: the account holds the cap, no more",
             harness.name
         );
+    }
+
+    /// R9592000: two seekers at once for one mode and time, neither holding a seek yet. The first
+    /// holds the mode and time's seeks lock as the second begins: the second's lock waits for its
+    /// commit, and its peek then returns the first's seek, so the two never both wait. Shaped like
+    /// `r3727004_two_sends_racing_for_the_last_daily_place_write_one`.
+    async fn r9592000_two_seekers_at_once_the_second_sees_the_firsts_seek(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let (a_id, b_id) = (a.id.as_str(), b.id.as_str());
+
+        let mut first = harness.db.begin(None).await.expect("begin");
+        first
+            .daily_lock_seeks(QueueMode::Bo1, DAYS)
+            .await
+            .unwrap_or_else(|error| panic!("{}: the first's lock: {error}", harness.name));
+        let second = async {
+            let mut t = harness.db.begin(None).await.expect("begin");
+            t.daily_lock_seeks(QueueMode::Bo1, DAYS)
+                .await
+                .unwrap_or_else(|error| panic!("{}: the second's lock: {error}", harness.name));
+            let found = t
+                .daily_seek_peek(QueueMode::Bo1, DAYS, FormatPick::All, b_id, now)
+                .await
+                .unwrap_or_else(|error| panic!("{}: the second's peek: {error}", harness.name));
+            t.commit().await.expect("commit");
+            found.map(|row| row.id)
+        };
+        let rest_of_first = async move {
+            let made = seek(a_id, QueueMode::Bo1, DAYS, now, now + 60_000);
+            let made_id = made.id.clone();
+            assert!(
+                first
+                    .daily_invites_create(&made, now)
+                    .await
+                    .unwrap_or_else(|error| panic!("{}: the first's seek: {error}", harness.name)),
+                "{}: the first's seek is written",
+                harness.name
+            );
+            first.commit().await.expect("commit");
+            made_id
+        };
+        let (found, made_id) = tokio::join!(second, rest_of_first);
+
+        assert_eq!(found, Some(made_id), "{}: the second sees the first's seek", harness.name);
     }
 
     /// §9.13: one open challenge per sender and friend, one open seek per sender, mode and days; a
@@ -14857,6 +15155,7 @@ mod daily {
         s913_daily_games_due_by_deadline_and_left_out_of_the_live_matches,
         s913_daily_active_count_counts_running_games_and_open_sends,
         r3727004_two_sends_racing_for_the_last_daily_place_write_one,
+        r9592000_two_seekers_at_once_the_second_sees_the_firsts_seek,
         s913_daily_invites_one_open_per_key_close_and_expire,
         s913_daily_seek_claim_takes_the_oldest_fitting_unblocked_seek,
         r5440000_a_seek_claim_by_id_is_refused_the_second_time_and_when_the_seek_no_longer_fits,
@@ -17247,6 +17546,43 @@ mod r7862000_bot_people {
         }
     }
 
+    /// R608, R9579000: a noted peak keeps the better of the two and leaves the row's other fields as they
+    /// were; the token's own row, written from an older read, keeps it too.
+    async fn r7862004_a_tokens_noted_peak_keeps_the_best_and_nothing_else_moves(harness: &StoreHarness) {
+        let [owner] = active_profiles::<1>(harness).await;
+        let token = id();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        let season = "s-9579";
+        let row = PeopleRankRow {
+            rank: SeasonRank { games: 7, wins: 7, ladder: Some(100), ..fresh_rank(season, &token, 5) },
+            profile_id: owner.id.clone(),
+        };
+        let ladder = Ladder::Constructed;
+        q!(harness, bot_people_note_peak_jlorious(season, ladder, &token, 9));
+        assert_eq!(q!(harness, bot_people_rank_get(season, ladder, &token)), None, "{}", harness.name);
+        q!(harness, bot_people_rank_put(&row));
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, ladder, &token)),
+            Some(row.clone()),
+            "{}: no peak on either side stays none",
+            harness.name
+        );
+        let with_peak = |peak: i32| PeopleRankRow {
+            rank: SeasonRank { peak_jlorious: Some(peak), ..row.rank.clone() },
+            ..row.clone()
+        };
+        for (noted, kept) in [(9, 9), (4, 4), (30, 4)] {
+            q!(harness, bot_people_note_peak_jlorious(season, ladder, &token, noted));
+            let held = q!(harness, bot_people_rank_get(season, ladder, &token));
+            assert_eq!(held, Some(with_peak(kept)), "{}: {noted} noted", harness.name);
+        }
+        for (written, kept) in [(row.clone(), 4), (with_peak(12), 4), (with_peak(2), 2)] {
+            q!(harness, bot_people_rank_put(&written));
+            let held = q!(harness, bot_people_rank_get(season, ladder, &token));
+            assert_eq!(held, Some(with_peak(kept)), "{}", harness.name);
+        }
+    }
+
     async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
         let [owner, reporter] = active_profiles::<2>(harness).await;
         let (token, game, other_game) = (id(), id(), id());
@@ -17380,6 +17716,7 @@ mod r7862000_bot_people {
         r7862009_seat_bindings_and_ticket_terms_round_trip,
         r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
+        r7862004_a_tokens_noted_peak_keeps_the_best_and_nothing_else_moves,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,
     );

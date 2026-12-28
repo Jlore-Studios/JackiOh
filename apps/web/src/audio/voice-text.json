@@ -1093,8 +1093,7 @@
       ]
     },
     "classic-084": {
-      "cast": "Nobody in, nobody out.",
-      "activate": "Lockdown lifted."
+      "cast": "Nobody in, nobody out."
     },
     "classic-085": {
       "play": "You no take candle! Bow to king!",
@@ -7772,6 +7771,11 @@
       "attack": "Forward, march!",
       "death": "Hold them, lads."
     },
+    "vainglorious-123-1": {
+      "play": "Behind my shield!",
+      "attack": "Shields, forward!",
+      "death": "Line broken."
+    },
     "vainglorious-124": {
       "play": "Tweet tweet!",
       "attack": "Shrill note!",
@@ -9975,6 +9979,30 @@
     "puzzlebox-020": {
       "cast": "Too late to run."
     },
+    "puzzlebox-021": {
+      "cast": "The ground remembers."
+    },
+    "puzzlebox-022": {
+      "cast": "One volunteer, please."
+    },
+    "puzzlebox-023": {
+      "cast": "Everybody pays eventually."
+    },
+    "puzzlebox-024": {
+      "play": "Don't touch that end.",
+      "attack": "Feel that hum?",
+      "death": "Pass it on."
+    },
+    "puzzlebox-025": {
+      "play": "Stand right there.",
+      "attack": "Watch your step.",
+      "death": "Down you go."
+    },
+    "puzzlebox-026": {
+      "play": "Keep the beat.",
+      "attack": "From the top!",
+      "death": "One more time!"
+    },
     "battlegrounds-005": {
       "play": "Evening. We saw everything.",
       "attack": "Not on this street!",
@@ -10004,6 +10032,36 @@
       "play": "Hello! I sit with you today?",
       "attack": "At home, we fight!",
       "death": "I will write... postcards..."
+    },
+    "battlegrounds-039": {
+      "play": "Smallest one bites first!",
+      "attack": "Nip nip nip!",
+      "death": "Get them, little ones."
+    },
+    "battlegrounds-039-1": {
+      "play": "Yip!",
+      "attack": "Yip yip!",
+      "death": "Yi..."
+    },
+    "battlegrounds-040": {
+      "play": "Alpha's busy. Ask me.",
+      "attack": "Watch and learn, pups!",
+      "death": "Tell Alpha... I practiced."
+    },
+    "battlegrounds-041": {
+      "play": "The predators are in session.",
+      "attack": "All in favor? Bite!",
+      "death": "Meeting... adjourned."
+    },
+    "battlegrounds-042": {
+      "play": "Hooks out. Something's drifting.",
+      "attack": "Reeling you in!",
+      "death": "Tow me... home."
+    },
+    "battlegrounds-043": {
+      "play": "Lay the keel true.",
+      "attack": "Rivets away!",
+      "death": "She'll... still float."
     }
   },
   "emotes": {

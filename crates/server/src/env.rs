@@ -11,12 +11,14 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use indexmap::IndexMap;
 
+use crate::auth::amplify::{AMPLIFY_BACKEND_PUBLISHABLE_KEY, AMPLIFY_BACKEND_URL, Backend};
+use crate::aws::{AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, Signer};
 use crate::config::{
     BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, ENGINE_KEY_BYTES,
     MAX_TRUSTED_PROXY_HOPS, POOL_MAX_CEILING, POOL_MAX_DEFAULT, POOL_MAX_FLOOR,
 };
+use crate::db::copy::{COPY_KEEP_ACCOUNTS, COPY_SUPABASE_DATA};
 use crate::db::kind::{self, AMPLIFY_DATABASE_URL, DATABASE_KIND, DatabaseKind};
-use crate::db::token::{AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, TokenSource};
 use crate::seal::{EngineKey, EngineKeys};
 
 /// The deployment environment.
@@ -106,8 +108,7 @@ pub struct Env {
     /// lower-case hyphenated UUID. Empty when unset: no dev accounts.
     pub dev_profile_ids: Vec<String>,
     /// R3074000: `DEV_STRICT`, the dev dashboard's strict mode (SPEC §14.10), on unless set to `off`:
-    /// every `/api/admin/*` route then needs the two-step code (`aal2`), and a hand-set rating is off
-    /// the public ladder until it is reset (R3074001). Production leaves it unset.
+    /// a hand-set rating is then off the public ladder until it is reset (R3074001).
     pub dev_strict: bool,
     /// `ALERT_RESEND_API_KEY`: a Resend key that may send from jackioh.com, with which an alert is
     /// emailed to `alert_emails` (`alerts.rs`); unset, to nobody. Secret.
@@ -223,6 +224,9 @@ impl std::error::Error for EnvError {}
 pub const PUBLIC_ENV_VARS: &[&str] = &[
     "VITE_SUPABASE_URL",
     "VITE_SUPABASE_PUBLISHABLE_KEY",
+    // R9324005: the Amplify backend the client signs in with, and its publishable key.
+    "VITE_AMPLIFY_BACKEND_URL",
+    "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY",
     "VITE_SERVER_HTTP_URL",
     "VITE_SERVER_WS_URL",
     // The address the bundle is served from, which its canonical links and sitemap name.
@@ -240,8 +244,12 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "SUPABASE_URL",
     "SUPABASE_SECRET_KEY",
     "DATABASE_URL",
+    COPY_KEEP_ACCOUNTS,
+    COPY_SUPABASE_DATA,
     DATABASE_KIND,
     AMPLIFY_DATABASE_URL,
+    AMPLIFY_BACKEND_URL,
+    AMPLIFY_BACKEND_PUBLISHABLE_KEY,
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
     AWS_REGION,
@@ -482,7 +490,7 @@ fn parse_dev_strict(value: Option<&str>, problems: &mut Vec<String>) -> bool {
         "off" => false,
         _ => {
             problems.push(format!(
-                "{DEV_STRICT}: whether the dev dashboard is strict (SPEC §14.10, R3074000): every /api/admin route then needs the two-step code, and a hand-set rating is off the public ladder. Must be 'on' or 'off' (got {}). Optional; defaults to 'on'. Staging sets 'off'.",
+                "{DEV_STRICT}: whether the dev dashboard is strict (SPEC §14.10, R3074000): a hand-set rating is then off the public ladder. Must be 'on' or 'off' (got {}). Optional; defaults to 'on'. Staging sets 'off'.",
                 quoted(raw)
             ));
             true
@@ -694,9 +702,9 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         Err(problem) => problems.push(problem),
         Ok(DatabaseKind::Supabase) => {}
         Ok(DatabaseKind::Amplify) => {
-            if let Err(missing) = TokenSource::from_env(|name| source.get(name).cloned()) {
-                problems.extend(missing);
-            }
+            let read = |name: &str| source.get(name).cloned();
+            problems.extend(Signer::from_env(read).err().unwrap_or_default());
+            problems.extend(Backend::from_env(read).err().unwrap_or_default());
         }
     }
 

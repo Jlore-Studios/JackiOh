@@ -31,7 +31,12 @@ export type IconName =
   | "turnForward"
   | "stepBack"
   | "stepForward"
-  | "hourglass";
+  | "hourglass"
+  // R9689005: a puzzle's goals (puzzles/GoalPlacard.tsx).
+  | "blast"
+  | "mirror"
+  | "heart"
+  | "shield";
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
@@ -96,6 +101,14 @@ function IconPath({ name }: { name: IconName }): ReactElement {
       return <path d="M6 3.5L10.5 8 6 12.5" />;
     case "hourglass":
       return <path d="M4 2h8M4 14h8M5 2v2c0 1.75 3 2.5 3 4s-3 2.25-3 4v2M11 2v2c0 1.75-3 2.5-3 4s3 2.25 3 4v2" />;
+    case "blast":
+      return <path d="M8 1.5l1.4 3.4 3.3-1.6-1.6 3.3 3.4 1.4-3.4 1.4 1.6 3.3-3.3-1.6L8 14.5l-1.4-3.4-3.3 1.6 1.6-3.3L1.5 8l3.4-1.4-1.6-3.3 3.3 1.6z" />;
+    case "mirror":
+      return <path d="M8 1.75v12.5M5.75 4.5v7L1.75 8zM10.25 4.5v7l4-3.5z" />;
+    case "heart":
+      return <path d="M8 13.5C4.5 11 2 8.75 2 6a3 3 0 0 1 6-1a3 3 0 0 1 6 1c0 2.75-2.5 5-6 7.5z" />;
+    case "shield":
+      return <path d="M8 1.75l5.25 2v4c0 3.25-2.25 5.5-5.25 6.5c-3-1-5.25-3.25-5.25-6.5v-4z" />;
   }
 }
 

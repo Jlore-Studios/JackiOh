@@ -1,5 +1,5 @@
 //! C+ #73.1 Classic Golem (SPEC §8.7 row 73.1, B7, R2285002, R424, R2285000, R2285001, R2657004, R767000,
-//! R5700050, R5382000, R42, R3543003, R3551004, R1440, R1869002). R2285002: "when this attacks" is its `when_attacks` hook, before any damage of each attack on a
+//! R5700050, R5382000, R42, R3543003, R3551004, R1440, R1869002, R9659000). R2285002: "when this attacks" is its `when_attacks` hook, before any damage of each attack on a
 //! Unit, declared or forced (R53, R2285000). The attacked Unit is transformed in place (§6.3) into a random
 //! non-token Classic or Classic+ Unit (R380; no rng draw when none can land or the Unit is Immutable, R23,
 //! R129), no Cry (R1), type kept (R35), on its base face; the Radiant face's Lucky 1 keeps the lower Attack +

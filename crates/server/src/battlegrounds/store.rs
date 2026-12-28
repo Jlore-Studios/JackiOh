@@ -1,6 +1,14 @@
-//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migration 0132), on Postgres and in the fake.
+//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0137), on Postgres and in the
+//! fake. The queue's and the ratings' tables are `ranked_store`'s, the statistics' `stats_store`'s.
+
+use std::collections::BTreeMap;
+
+use jackioh_run::battlegrounds::BgStatKind;
+use jackioh_shared::ranked::battlegrounds_stats::BgCardTotal;
 
 use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
+use crate::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
+use crate::battlegrounds::stats_store::{BgHistoryRow, BgPlayerHeroRow, BgPublished};
 use crate::db::store::{StoreResult, Tx};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -9,10 +17,21 @@ pub struct BgSeatRow {
     pub profile_id: Option<String>,
     /// Dealt to a bot, whoever plays it now.
     pub bot: bool,
+    /// The ladder bot on a bot's seat (R9257000); none for the dev route's, which nobody holds.
+    pub bot_profile_id: Option<String>,
     pub hero: Option<String>,
     pub place: Option<i32>,
     /// R9256005: its person is free.
     pub over: bool,
+    /// R9257001: its owner's rating before and after the game, both or neither.
+    pub rated: Option<(f64, f64)>,
+}
+
+impl BgSeatRow {
+    /// Whose seat it is, for the seat ledger and the rating: its person, else its ladder bot.
+    pub fn owner(&self) -> Option<&str> {
+        self.profile_id.as_deref().or(self.bot_profile_id.as_deref())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -26,6 +45,8 @@ pub struct BgGameRow {
     pub saved_at: i64,
     pub ended_at: Option<i64>,
     pub voided: bool,
+    /// R9257001: whether its end rates its seats.
+    pub ranked: bool,
     /// In seat order.
     pub seats: Vec<BgSeatRow>,
 }
@@ -55,6 +76,14 @@ pub struct BgSave {
 pub struct BgTables {
     pub games: Vec<BgGameRow>,
     pub lobbies: Vec<BgLobby>,
+    pub ratings: Vec<BgRatingRow>,
+    pub tickets: Vec<BgTicketRow>,
+    pub histories: Vec<BgHistoryRow>,
+    pub heroes: Vec<BgPlayerHeroRow>,
+    /// By patch, kind and id.
+    pub totals: BTreeMap<(String, BgStatKind, String), BgCardTotal>,
+    /// By patch.
+    pub published: BTreeMap<String, BgPublished>,
 }
 
 macro_rules! bg_dispatch {
@@ -99,12 +128,12 @@ impl Tx<'_> {
         bg_dispatch!(self, live_for(profile_id))
     }
 
-    /// Those of `profile_ids` in a live game.
+    /// Those of `profile_ids`, people and ladder bots, in a live game.
     pub async fn battlegrounds_playing(&mut self, profile_ids: &[String]) -> StoreResult<Vec<String>> {
         bg_dispatch!(self, playing(profile_ids))
     }
 
-    /// Every live seat of a person, as profile and game.
+    /// Every live seat of a person or a ladder bot, as profile and game.
     pub async fn battlegrounds_live_seats(&mut self) -> StoreResult<Vec<(String, String)>> {
         bg_dispatch!(self, live_seats())
     }
@@ -127,11 +156,19 @@ pub fn refuse_live_seat(tables: &BgTables, profile_id: &str) -> StoreResult<()> 
     }
 }
 
-/// `on delete set null`, and 0133's cascade.
+/// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat), 0137 (its rating and its
+/// ticket) and 0139 (its games and its heroes).
 pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
+    tables.ratings.retain(|row| row.profile_id != profile_id);
+    tables.tickets.retain(|row| row.profile_id != profile_id);
+    tables.histories.retain(|row| row.profile_id != profile_id);
+    tables.heroes.retain(|row| row.profile_id != profile_id);
     for seat in tables.games.iter_mut().flat_map(|row| &mut row.seats) {
         if seat.profile_id.as_deref() == Some(profile_id) {
             seat.profile_id = None;
+        }
+        if seat.bot_profile_id.as_deref() == Some(profile_id) {
+            seat.bot_profile_id = None;
         }
     }
     remove_lobby_seats(&mut tables.lobbies, profile_id);
@@ -151,6 +188,7 @@ mod pg {
         seats: Vec<i16>,
         profiles: Vec<Option<String>>,
         bots: Vec<bool>,
+        bot_profiles: Vec<Option<String>>,
         heroes: Vec<Option<String>>,
         places: Vec<Option<i16>>,
         overs: Vec<bool>,
@@ -162,6 +200,7 @@ mod pg {
             seats: (0..).take(rows.len()).map(small).collect::<Result<_, _>>()?,
             profiles: rows.iter().map(|row| row.profile_id.clone()).collect(),
             bots: rows.iter().map(|row| row.bot).collect(),
+            bot_profiles: rows.iter().map(|row| row.bot_profile_id.clone()).collect(),
             heroes: rows.iter().map(|row| row.hero.clone()).collect(),
             places: rows
                 .iter()
@@ -182,9 +221,11 @@ mod pg {
         run_as(t, None).await?;
         let state = sealed(t, &row.id, row.state.as_deref())?;
         sqlx::query(
-            "insert into public.battlegrounds_games (id, version, content_version, state, created_at, saved_at)
+            "insert into public.battlegrounds_games (id, version, content_version, state, created_at, saved_at,
+                                                     ranked)
              values ($1::uuid, $2::bigint, $3::text, $4::bytea,
-                     to_timestamp($5::double precision / 1000.0), to_timestamp($6::double precision / 1000.0))",
+                     to_timestamp($5::double precision / 1000.0), to_timestamp($6::double precision / 1000.0),
+                     $7::boolean)",
         )
         .bind(row.id.as_str())
         .bind(row.version)
@@ -192,14 +233,17 @@ mod pg {
         .bind(state)
         .bind(row.created_at)
         .bind(row.saved_at)
+        .bind(row.ranked)
         .execute(&mut **t)
         .await?;
         let seats = columns(&row.seats)?;
         sqlx::query(
-            "insert into public.battlegrounds_seats (game_id, seat, profile_id, bot, hero, place, over)
+            "insert into public.battlegrounds_seats (game_id, seat, profile_id, bot, hero, place, over,
+                                                     bot_profile_id)
              select $1::uuid, s.*
-               from unnest($2::smallint[], $3::uuid[], $4::boolean[], $5::text[], $6::smallint[], $7::boolean[])
-                 as s(seat, profile_id, bot, hero, place, over)",
+               from unnest($2::smallint[], $3::uuid[], $4::boolean[], $5::text[], $6::smallint[], $7::boolean[],
+                           $8::uuid[])
+                 as s(seat, profile_id, bot, hero, place, over, bot_profile_id)",
         )
         .bind(row.id.as_str())
         .bind(seats.seats)
@@ -208,6 +252,7 @@ mod pg {
         .bind(seats.heroes)
         .bind(seats.places)
         .bind(seats.overs)
+        .bind(seats.bot_profiles)
         .execute(&mut **t)
         .await?;
         Ok(())
@@ -219,7 +264,7 @@ mod pg {
             return Ok(None);
         }
         let Some(row) = sqlx::query(
-            "select id, version, content_version, state, created_at, saved_at, ended_at, voided
+            "select id, version, content_version, state, created_at, saved_at, ended_at, voided, ranked
                from public.battlegrounds_games where id = $1::uuid",
         )
         .bind(id)
@@ -229,7 +274,8 @@ mod pg {
             return Ok(None);
         };
         let seats = sqlx::query(
-            "select profile_id, bot, hero, place, over from public.battlegrounds_seats
+            "select profile_id, bot, bot_profile_id, hero, place, over, rating_before, rating_after
+               from public.battlegrounds_seats
               where game_id = $1::uuid order by seat",
         )
         .bind(id)
@@ -249,15 +295,20 @@ mod pg {
             saved_at: ms_of(row.try_get("saved_at")?),
             ended_at: ended_at.map(ms_of),
             voided: row.try_get("voided")?,
+            ranked: row.try_get("ranked")?,
             seats: seats
                 .iter()
                 .map(|seat| {
                     Ok(BgSeatRow {
                         profile_id: uuid_text_or_null(seat, "profile_id")?,
                         bot: seat.try_get("bot")?,
+                        bot_profile_id: uuid_text_or_null(seat, "bot_profile_id")?,
                         hero: seat.try_get("hero")?,
                         place: seat.try_get::<Option<i16>, _>("place")?.map(i32::from),
                         over: seat.try_get("over")?,
+                        rated: seat
+                            .try_get::<Option<f64>, _>("rating_before")?
+                            .zip(seat.try_get("rating_after")?),
                     })
                 })
                 .collect::<Result<_, StoreError>>()?,
@@ -356,25 +407,27 @@ mod pg {
             .filter(|id| is_uuid(id))
             .collect();
         let rows = sqlx::query(
-            "select profile_id from public.battlegrounds_seats
-              where profile_id = any($1::uuid[]) and not over order by profile_id",
+            "select coalesce(profile_id, bot_profile_id) as holder from public.battlegrounds_seats
+              where (profile_id = any($1::uuid[]) or bot_profile_id = any($1::uuid[])) and not over
+              order by holder",
         )
         .bind(ids)
         .fetch_all(&mut **t)
         .await?;
-        rows.iter().map(|row| uuid_text(row, "profile_id")).collect()
+        rows.iter().map(|row| uuid_text(row, "holder")).collect()
     }
 
     pub async fn live_seats(t: &mut PgTx<'_>) -> Result<Vec<(String, String)>, StoreError> {
         run_as(t, None).await?;
         let rows = sqlx::query(
-            "select profile_id, game_id from public.battlegrounds_seats
-              where profile_id is not null and not over order by game_id, seat",
+            "select coalesce(profile_id, bot_profile_id) as holder, game_id from public.battlegrounds_seats
+              where (profile_id is not null or bot_profile_id is not null) and not over
+              order by game_id, seat",
         )
         .fetch_all(&mut **t)
         .await?;
         rows.iter()
-            .map(|row| Ok((uuid_text(row, "profile_id")?, uuid_text(row, "game_id")?)))
+            .map(|row| Ok((uuid_text(row, "holder")?, uuid_text(row, "game_id")?)))
             .collect()
     }
 
@@ -409,18 +462,24 @@ mod fake {
             .find(|row| row.seat_of(profile_id).is_some_and(|seat| !row.seats[seat].over))
     }
 
+    /// The same for a ladder bot too.
+    fn holds(tables: &BgTables, id: &str) -> bool {
+        let live = |row: &BgGameRow| {
+            row.seats
+                .iter()
+                .any(|seat| !seat.over && seat.owner() == Some(id))
+        };
+        tables.games.iter().any(live)
+    }
+
     pub fn create(f: &mut FakeTx<'_>, row: &BgGameRow) -> Result<(), StoreError> {
         let tables = call(f, "battlegrounds.create")?;
         if tables.games.iter().any(|held| held.id == row.id) {
             return Err(format!("battlegrounds_games_pkey: {}", row.id).into());
         }
-        let people: Vec<&str> = row
-            .seats
-            .iter()
-            .filter_map(|seat| seat.profile_id.as_deref())
-            .collect();
-        for (index, id) in people.iter().enumerate() {
-            if people[..index].contains(id) || live_game(tables, id).is_some() {
+        let owners: Vec<&str> = row.seats.iter().filter_map(|seat| seat.owner()).collect();
+        for (index, id) in owners.iter().enumerate() {
+            if owners[..index].contains(id) || holds(tables, id) {
                 return Err(format!("battlegrounds_seats_live_key: {id} plays already").into());
             }
         }
@@ -484,7 +543,7 @@ mod fake {
         let tables = call(f, "battlegrounds.playing")?;
         let mut ids: Vec<String> = profile_ids
             .iter()
-            .filter(|id| live_game(tables, id).is_some())
+            .filter(|id| holds(tables, id))
             .cloned()
             .collect();
         ids.sort();
@@ -502,7 +561,7 @@ mod fake {
                 row.seats
                     .iter()
                     .filter(|seat| !seat.over)
-                    .filter_map(|seat| Some((seat.profile_id.clone()?, row.id.clone())))
+                    .filter_map(|seat| Some((seat.owner()?.to_string(), row.id.clone())))
             })
             .collect())
     }

@@ -1,0 +1,132 @@
+/* Battlegrounds' menus (#9262): the door, a custom lobby and the rules. They stand on the Play hub's shell
+   (`play-hub.css`) and the private lobby's parts (`lobby/lobby.css`); only what neither has is here, in tokens. */
+
+.bg-door__lead > * {
+  margin: 0;
+}
+
+.bg-door__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-7);
+  padding: 0;
+  list-style: none;
+}
+
+.bg-door__how {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit-min);
+  font-weight: var(--weight-bold);
+}
+
+.bg-door__ways {
+  display: grid;
+  align-items: start;
+  gap: var(--space-7);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 900px) {
+  .bg-door__ways {
+    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bg-door__panel p {
+  margin: 0;
+}
+
+.bg-door__panel > :is(.button-primary, .button-secondary) {
+  align-self: start;
+  min-height: var(--hit-min);
+}
+
+.bg-door__figure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.bg-door__figure strong {
+  color: var(--tavern-gold-pale);
+  font-family: var(--font-display);
+  font-size: var(--type-3xl);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.bg-door__panel input {
+  min-height: var(--hit-min);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  color: var(--text);
+  font: inherit;
+}
+
+.bg-door__panel button {
+  white-space: nowrap;
+}
+
+.bg-door__panel input::placeholder {
+  color: var(--text-dim);
+}
+
+/* ---- a custom lobby ---- */
+
+.bg-seats {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+}
+
+.bg-seats > li {
+  display: grid;
+  min-width: 0;
+}
+
+.bg-seats .lobby-seat {
+  min-height: 0;
+  padding: var(--space-5);
+}
+
+.bg-seats .lobby-seat .link-button {
+  align-self: center;
+}
+
+.bg-seats .lobby-seat select {
+  max-width: 100%;
+}
+
+.bg-seats .lobby-seat[data-you="true"] {
+  border-color: var(--selected);
+}
+
+@media (max-width: 1024px) {
+  .bg-seats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- how to play ---- */
+
+.bg-rules h2 {
+  margin: 0 0 var(--space-3);
+  color: var(--tavern-gold-pale);
+  font-family: var(--font-display);
+  font-size: var(--type-xl);
+}
+
+.bg-rules p {
+  max-width: 68ch;
+  margin: 0;
+}
+
+.bg-rules p + p {
+  margin-top: var(--space-3);
+}

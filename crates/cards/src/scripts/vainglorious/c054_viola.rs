@@ -1,9 +1,10 @@
 //! SPEC §8.16 VG #54 Viola (R5865100, R5865020, R5865314, R5865400, R5865403, R5865454, R5865455, R5865456,
 //! R9131002; §6.3, R453, R5237001, R767000).
-//! Heroic; Mighty's premium discards the deck (the hand before #9131, `script_before_9131`). Cry: Immune until her controller's next turn (a self-only cap
-//! of 0), then 3 random Notes (Radiant: one of each, base and Radiant, at (0)). Options, kept as her text:
-//! Melodious Tune's Spell Damage counts Spells resolved; Harmony and Discord cast a base Note once a turn;
-//! Power Ballad spends the last 3 Notes tracked on the song their Harmony count picks.
+//! Heroic; Mighty's premium discards the deck (the hand before #9131, `script_before_9131`). Cry: 3 random
+//! Notes (Radiant: one of each, base and Radiant, at (0)); before #9686 it first made her Immune until her
+//! controller's next turn, a self-only cap of 0 (`script_before_9686`). Options, kept as her text: Melodious
+//! Tune's Spell Damage counts Spells resolved; Harmony and Discord cast a base Note once a turn; Power Ballad
+//! spends the last 3 Notes tracked on the song their Harmony count picks.
 
 use std::sync::Arc;
 
@@ -80,9 +81,12 @@ fn add_note(def_id: &str, radiant: bool, cost: Option<i32>) -> Effect {
     add_to_hand(json_as(args))
 }
 
-fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let until = turns_started_of(ctx.state, ctx.controller) + IMMUNE_TURNS;
-    let mut effects = vec![remember(json_as(json!({ "key": IMMUNE_KEY, "value": until })))];
+fn cry(ctx: &mut EffectContext<'_>, radiant: bool, immune: bool) -> Vec<Effect> {
+    let mut effects = Vec::new();
+    if immune {
+        let until = turns_started_of(ctx.state, ctx.controller) + IMMUNE_TURNS;
+        effects.push(remember(json_as(json!({ "key": IMMUNE_KEY, "value": until }))));
+    }
     if radiant {
         let cost = param_or(&*ctx, "setCost", 0);
         for (def_id, radiant_note) in
@@ -280,11 +284,11 @@ fn ballad_activate() -> ActivationDecl {
     }
 }
 
-fn face(radiant: bool, premium: &str) -> Script {
+fn face(radiant: bool, premium: &str, immune: bool) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
         static_flags: Some(json_as(json!({ "mighty": { premium: true } }))),
-        hero_guard: Some(guard()),
+        hero_guard: immune.then(guard),
         conditional_keywords: Some(option_keywords()),
         triggers: vec![note_grant_watcher(), watcher()],
         activations: vec![
@@ -292,22 +296,29 @@ fn face(radiant: bool, premium: &str) -> Script {
             note_activate(DISCORD, "Cast a Discord Note", DISCORD, DISCORD_NOTE),
             ballad_activate(),
         ],
-        cry: Some(hook(move |ctx| cry(ctx, radiant))),
+        cry: Some(hook(move |ctx| cry(ctx, radiant, immune))),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, DISCARD_DECK),
-        radiant: face(true, DISCARD_DECK),
+        base: face(false, DISCARD_DECK, false),
+        radiant: face(true, DISCARD_DECK, false),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(false, DISCARD_DECK, true),
+        radiant: face(true, DISCARD_DECK, true),
     }
 }
 
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
-        base: face(false, DISCARD_HAND),
-        radiant: face(true, DISCARD_HAND),
+        base: face(false, DISCARD_HAND, true),
+        radiant: face(true, DISCARD_HAND, true),
     }
 }
 
@@ -360,25 +371,43 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id == def_id).map(|card| card.id).collect()
     }
 
-    /// R5865454: a hit lands 0 on her until p1's next turn starts.
+    fn hits_taken(radiant: bool) -> (i32, i32) {
+        let mut s = board(radiant, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
+        s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));
+        let me = viola(&s);
+        assert_eq!(notes_in_hand(&s).len(), if radiant { 4 } else { 3 }, "its Notes");
+        s.end_turn();
+        let bruiser = s.unit_at(P2, 1);
+        s.attack(&bruiser, &me);
+        let first = s.card(&me).damage;
+        assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH, "her hero is not guarded");
+        s.end_turn();
+        s.end_turn();
+        let bruiser = s.unit_at(P2, 1);
+        s.attack(&bruiser, &me);
+        (first, s.card(&me).damage - first)
+    }
+
     #[test]
-    fn r5865454_immune_until_her_controllers_next_turn() {
-        for radiant in [false, true] {
-            let mut s = board(radiant, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
-            s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));
-            let me = viola(&s);
-            assert_eq!(notes_in_hand(&s).len(), if radiant { 4 } else { 3 }, "its Notes");
-            s.end_turn();
-            let bruiser = s.unit_at(P2, 1);
-            s.attack(&bruiser, &me);
-            assert_eq!(s.card(&me).damage, 0, "Immune through the opponent's turn");
-            assert_eq!(s.state().players[P2].hero.health, HERO_HEALTH, "her hero is not guarded");
-            s.end_turn();
-            s.end_turn();
-            let bruiser = s.unit_at(P2, 1);
-            s.attack(&bruiser, &me);
-            assert_eq!(s.card(&me).damage, 5, "no longer Immune");
-        }
+    fn she_is_not_immune() {
+        let mut s = board(false, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
+        s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));
+        let me = viola(&s);
+        s.end_turn();
+        let bruiser = s.unit_at(P2, 1);
+        s.attack(&bruiser, &me);
+        assert_eq!(s.card(&me).damage, 5);
+        assert_eq!(hits_taken(true), (5, 5));
+    }
+
+    /// R5865454, R767000: before #9686 a hit landed 0 on her until p1's next turn started.
+    #[test]
+    fn r5865454_an_older_game_has_her_immune_until_her_controllers_next_turn() {
+        crate::under_kept(ID, script_before_9686(), || {
+            for radiant in [false, true] {
+                assert_eq!(hits_taken(radiant), (0, 5), "radiant {radiant}");
+            }
+        });
     }
 
     #[test]

@@ -70,7 +70,7 @@ import type {
   VoicePriority,
 } from "./types.ts";
 import { cardVoiceKeys, effectsFor, lineFor, pickLine, unseenLines, voiceKey, voiceUrl, type UnseenLines } from "./voiceData.ts";
-import { loadSoundTables, onSoundTablesLoaded, soundTablesNow, type SoundTables } from "./soundTablesLoader.ts";
+import { loadSoundTables, onSoundTablesLoaded, soundTablesNow, startSoundTables, type SoundTables } from "./soundTablesLoader.ts";
 import { savingData } from "../net/saveData.ts";
 
 export type SpeechPort = {
@@ -329,7 +329,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   onSoundTablesLoaded(onTablesLoaded);
-  void loadSoundTables().catch(() => {});
+  startSoundTables();
   const unsubscribeSfx = onSfxLoaded(setSfx);
   void loadSfx().catch(() => {});
 

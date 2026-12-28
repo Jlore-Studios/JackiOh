@@ -1,5 +1,5 @@
 // wrangler.jsonc and public/_headers in both environments: static assets, with only `/api/*`, `/ws/*`
-// and the brotli module (#3183) sent to the Worker, every file under `_headers`' CSP.
+// and the folders kept a year (#9590) sent to the Worker, every file under `_headers`' CSP.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -28,8 +28,8 @@ const ENVIRONMENTS: [string, Environment][] = [
   ["staging", wrangler.env?.["staging"] ?? {}],
 ];
 
-/** `WORKER_ROUTES`: the server's routes and #3183's module, served with its `Content-Encoding`. */
-const WORKER_ROUTES = ["/api/*", "/ws/*", "/assets/*.wasm-*.br"];
+/** `WORKER_ROUTES`: the server's routes and #9590's folders kept a year, #3183's module among them. */
+const WORKER_ROUTES = ["/api/*", "/ws/*", "/assets/*", "/fonts/*", "/audio/*"];
 
 describe("wrangler.jsonc", () => {
   it("has exactly the two environments, production at the top level and staging", () => {
@@ -48,7 +48,7 @@ describe("wrangler.jsonc", () => {
     for (const [name, environment] of ENVIRONMENTS) expect(environment.assets?.not_found_handling, name).toBe("404-page");
   });
 
-  it("runs the Worker first for exactly /api/*, /ws/* and the compressed module in both environments: every other path is a file, a rewrite or the 404 page", () => {
+  it("runs the Worker first for exactly /api/*, /ws/*, /assets/*, /fonts/* and /audio/* in both environments: every other path is a file, a rewrite or the 404 page", () => {
     expect(wrangler.main).toBe("./apps/edge/src/index.ts");
     for (const [name, environment] of ENVIRONMENTS) expect(environment.assets?.run_worker_first, name).toEqual(WORKER_ROUTES);
   });
@@ -192,6 +192,10 @@ describe("public/_headers", () => {
       "'self' https://exmjdaswedxhnzmpzqrq.supabase.co https://accounts.google.com/gsi/ wss://staging.jackioh.com",
     );
     // A build without Supabase (`build:e2e`) never signs in, so its CSP names neither sign-in host.
+    // R9324005: a build on Amplify reaches Supabase no more.
+    expect(
+      connectSources("https://staging.jackioh.com", "https://exmjdaswedxhnzmpzqrq.supabase.co", "https://app.backend.amplify.app/"),
+    ).toBe("'self' https://app.backend.amplify.app https://accounts.google.com/gsi/ wss://staging.jackioh.com");
     expect(connectSources("https://staging.jackioh.com", undefined)).toBe("'self' wss://staging.jackioh.com");
     expect(connectSources("https://staging.jackioh.com", "")).toBe("'self' wss://staging.jackioh.com");
   });

@@ -14,7 +14,8 @@ each run that ran those jobs updates in place:
 
   --body      the body of the newest issue with that title, open or closed, or no file: the table
               is read back from the state it holds, so a successor issue carries the ages on
-  --failures  the run's downloaded `failures-*` artifacts, a folder each
+  --failures  the run's downloaded `failures-*` artifacts: a folder each, or a lone one's files in <dir> itself,
+              where actions/download-artifact puts them
   --jobs      this attempt's jobs, a line each: `<conclusion>\\t<name>`
   --failed    the report-only jobs that ended badly, a name a line
 
@@ -84,7 +85,7 @@ def seen_in(failures: Path, failed: list[str]) -> tuple[dict[str, list[str]], se
     """This run's findings by job, the jobs that left a list, and those whose list was cut."""
     lists: dict[str, dict] = {}
     if failures.is_dir():
-        for path in sorted(failures.glob(f"*/{KEYS_FILE}")):
+        for path in sorted([*failures.glob(KEYS_FILE), *failures.glob(f"*/{KEYS_FILE}")]):
             try:
                 doc = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):

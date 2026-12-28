@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #213 Ranked Lobby (R7771000, R7771001, R7771002, R7771003, R7771004, R7771005, R7784006, R9131004,
-//! R767000).
+//! R9686003, R767000).
 //! A ranked Field Spell holding its own BOOST and the other four's texts at once (R7784006): #209's fight,
 //! #210's bonuses, #212's memory (both players' since #9131; its
 //! controller's alone in `script_before_9131`) and #211's end of turn, each as the face it is on prints it (the Radiant
@@ -77,8 +77,10 @@ mod tests {
 
     #[test]
     fn r7771005_its_memory_is_boosting_sessions() {
-        assert!(second_is_radiant(ID, false, 3));
-        assert!(!second_is_radiant(ID, false, 5));
+        // The first, rank 5, is remembered BOOSTED: 6 on the base face (R9686003).
+        assert!(second_is_radiant(ID, false, 5));
+        assert!(!second_is_radiant(ID, false, 6));
+        // Its own BOOST of 3 takes a Unit past 5 to rank 9, whose bonus makes it Radiant anyway (R7771003).
         assert!(second_is_radiant(ID, true, 5));
     }
 
@@ -119,10 +121,12 @@ mod tests {
             };
             check(&s, "— / —");
             s.play(MINE, json!({}));
-            check(&s, "5 / —");
+            // R9686003: its controller's Unit BOOSTED.
+            let mine = if radiant { 8 } else { 6 };
+            check(&s, &format!("{mine} / —"));
             s.end_turn();
             s.play(THEIRS, json!({}));
-            check(&s, "5 / 3");
+            check(&s, &format!("{mine} / 3"));
         }
         crate::under_kept(ID, script_before_9131(), || {
             let s = scenario(json!({ "p1": { "hand": [ID] } }));

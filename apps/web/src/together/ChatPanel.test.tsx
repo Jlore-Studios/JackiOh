@@ -100,6 +100,8 @@ function send(): void {
 
 const CHAT = `/api/chat/${ANN.profileId}`;
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
 function pending(): HTMLElement[] {
   return screen.queryAllByTestId("chat-pending");
 }
@@ -547,7 +549,7 @@ describe("B58 the conversation", () => {
     expect(shown()).toHaveLength(0);
   });
 
-  it("B58 sends what is typed as POST /api/chat/:friendId {body} and shows it", async () => {
+  it("B58 sends what is typed as POST /api/chat/:friendId {body, id} and shows it", async () => {
     const server = serve(conversation());
     render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
     await waitFor(() => {
@@ -558,7 +560,7 @@ describe("B58 the conversation", () => {
     await waitFor(() => {
       expect(server.to("POST", `/api/chat/${ANN.profileId}`)).toHaveLength(1);
     }, SLOW);
-    expect(server.to("POST", `/api/chat/${ANN.profileId}`)[0]?.body).toEqual({ body: "well played" });
+    expect(server.to("POST", `/api/chat/${ANN.profileId}`)[0]?.body).toEqual({ body: "well played", id: expect.stringMatching(UUID) as unknown });
     await waitFor(() => {
       expect(shown()).toHaveLength(3);
     }, SLOW);
@@ -895,6 +897,81 @@ describe("#1898 a failed read of the conversation", () => {
   });
 });
 
+describe("R9566000 a message delivered though its answer was lost", () => {
+  /** The server stores each message under the id it came with; the first answer is lost (`refusal` 503) while `lost`. */
+  function serveById(lost: { answer: boolean }): StubServer {
+    const messages = conversation();
+    return serve(messages, (call) => {
+      if (call.method !== "POST" || call.path !== CHAT) return undefined;
+      const { body, id } = call.body as { body: string; id: string };
+      const stored = messages.find((held) => held.id === id) ?? message(id, ME.profileId, body, 30);
+      if (!messages.includes(stored)) messages.push(stored);
+      return lost.answer ? refusal(503, "unavailable", "No answer.") : { status: 201, body: { message: stored } };
+    });
+  }
+
+  it("R9566000 Try again sends the same id, two messages have two, and the message shows once", async () => {
+    vi.useFakeTimers();
+    const lost = { answer: true };
+    const server = serveById(lost);
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await opened();
+    type("gg");
+    send();
+    await settle({ advance: 0 });
+    const row = must(pending()[0], "the failed message");
+    expect(row).toHaveAttribute("data-state", "failed");
+
+    lost.answer = false;
+    fireEvent.click(within(row).getByTestId("chat-pending-retry"));
+    await settle({ advance: 0 });
+    type("gg");
+    send();
+    await settle({ advance: 0 });
+    const ids = server.to("POST", CHAT).map((call) => (call.body as { id: string }).id);
+    expect(ids).toHaveLength(3);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+    expect(pending()).toHaveLength(0);
+    expect(bodies().filter((body) => body === "gg")).toHaveLength(2);
+  });
+
+  it("R9566000 a failed message clears when a read brings its id", async () => {
+    vi.useFakeTimers();
+    const server = serveById({ answer: true });
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await opened();
+    type("gg");
+    send();
+    await settle({ advance: 0 });
+    expect(must(pending()[0], "the failed message")).toHaveAttribute("data-state", "failed");
+    await settle({ advance: CHAT_POLL_MS });
+    expect(pending()).toHaveLength(0);
+    expect(shown()).toHaveLength(3);
+    expect(bodies().filter((body) => body === "gg")).toHaveLength(1);
+    expect(server.to("POST", CHAT)).toHaveLength(1);
+  });
+
+  it("R9566000 a read while the message is sending shows it once, and its lost answer leaves no failed row", async () => {
+    vi.useFakeTimers();
+    serveById({ answer: true });
+    const release = holdSends();
+    render(<ChatPanel friend={ANN} onClose={vi.fn()} />);
+    await opened();
+    type("gg");
+    send();
+    await settle({ advance: 0 });
+    expect(pending()).toHaveLength(1);
+    await settle({ advance: CHAT_POLL_MS });
+    expect(pending()).toHaveLength(0);
+    expect(bodies().filter((body) => body === "gg")).toHaveLength(1);
+    release();
+    await settle({ advance: 0 });
+    expect(pending()).toHaveLength(0);
+    expect(shown()).toHaveLength(3);
+  });
+});
+
 describe("R2120000 a message shows at once while it sends", () => {
   it("R2120000 a sent message shows at once as sending, the draft clears, and the player can write the next", async () => {
     vi.useFakeTimers();
@@ -951,7 +1028,7 @@ describe("R2120000 a message shows at once while it sends", () => {
     expect(once()).toBe(1);
   });
 
-  it("R2120000 a refused send shows failed in the server's words, and Retry sends the same body again", async () => {
+  it("R2120000 a refused send shows failed in the server's words, and Retry sends the same body and id again (R9566000)", async () => {
     vi.useFakeTimers();
     const words = "You are sending messages too fast.";
     const refused = { send: true };
@@ -971,7 +1048,9 @@ describe("R2120000 a message shows at once while it sends", () => {
     refused.send = false;
     fireEvent.click(within(row).getByTestId("chat-pending-retry"));
     await settle({ advance: 0 });
-    expect(server.to("POST", CHAT).map((call) => call.body)).toEqual([{ body: "hello again" }, { body: "hello again" }]);
+    const [first, again] = server.to("POST", CHAT).map((call) => call.body);
+    expect(first).toEqual({ body: "hello again", id: expect.stringMatching(UUID) as unknown });
+    expect(again).toEqual(first);
     expect(pending()).toHaveLength(0);
     expect(shown()).toHaveLength(3);
     expect(must(shown()[2], "the retried message")).toContain("hello again");
@@ -1020,7 +1099,7 @@ describe("R2120000 a message shows at once while it sends", () => {
     expect(server.to("POST", CHAT)).toHaveLength(2);
     release();
     await settle({ advance: 0 });
-    expect(server.to("POST", CHAT).map((call) => call.body)).toEqual([{ body: "first" }, { body: "second" }]);
+    expect(server.to("POST", CHAT).map((call) => (call.body as { body: string }).body)).toEqual(["first", "second"]);
     expect(pending()).toHaveLength(0);
     expect(bodies()).toEqual(["good luck", "you too", "rematch?", "first", "second"]);
   });

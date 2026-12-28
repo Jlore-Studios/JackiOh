@@ -75,6 +75,12 @@ export const PUZZLE_BOX_SCENE_CARDS: readonly (readonly [string, readonly SceneP
       { part: "embers", x: 50, y: 58, scale: 1.1 },
     ],
   ], // Short Fuse
+  ["puzzlebox-021", [{ part: "lava", x: 50, y: 88, scale: 1.5 }, { part: "dust-cloud", x: 50, y: 62, scale: 1.3 }]], // Fault Line
+  ["puzzlebox-022", [{ part: "door", x: 50, y: 82, scale: 1.5 }, { part: "axe-head", x: 50, y: 40, scale: 1.4 }]], // Guillotine
+  ["puzzlebox-023", [{ part: "bell", x: 50, y: 56, scale: 1.8 }, { part: "echo-rings", x: 50, y: 56, scale: 1.4, paint: "blue-200" }]], // Death Toll
+  ["puzzlebox-024", [{ part: "rails", x: 50, y: 80, scale: 1.3 }, { part: "lightning", x: 36, y: 50, scale: 1.3 }, { part: "lightning", x: 66, y: 52, scale: 1.1, flip: -1 }]], // Live Wire
+  ["puzzlebox-025", [{ part: "hatch", x: 50, y: 80, scale: 1.8 }]], // Trapdoor
+  ["puzzlebox-026", [{ part: "barrel", x: 50, y: 80, scale: 1.5 }, { part: "blast-rings", x: 50, y: 50, scale: 1.3 }]], // War Drum
 ];
 
 /** Salts the stream that varies a hall, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */

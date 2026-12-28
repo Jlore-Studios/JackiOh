@@ -17,7 +17,7 @@ use jackioh_engine::{
 };
 use jackioh_server::actor::engine::deal_random_deck;
 use jackioh_server::api::collection::grant_entire_catalog;
-use jackioh_server::api::http::AuthLevel;
+use jackioh_server::api::http::{AuthLevel, account_key};
 use jackioh_server::api::queue::{
     e2e_seat_count, e2e_seed_count, expected_wait_seconds, seat_coin_p1_first, try_pair,
 };
@@ -25,10 +25,11 @@ use jackioh_server::api::results::reap_open_matches;
 use jackioh_server::app::{App, ROUTES, now_ms};
 use jackioh_server::bot_api::store::BotToken;
 use jackioh_server::config::{
-    BOT_FALLBACK_MAX_SECONDS, MAX_FAIR_GAP, MAX_SAVED_DECKS, MAX_SAVED_TRIOS, OPEN_MATCH_REAP_GRACE_SECONDS,
-    QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
-    RATING_WINDOW_FULL_AFTER_SECONDS, RATING_WINDOW_START, RATING_WINDOW_WIDEN_BY,
-    RATING_WINDOW_WIDEN_EVERY_SECONDS, SERIES_POLL_SECONDS, STARTER_CARDS, rating_window,
+    API_REQUEST_TIMEOUT_SECONDS, BOT_FALLBACK_MAX_SECONDS, MAX_FAIR_GAP, MAX_SAVED_DECKS, MAX_SAVED_TRIOS,
+    MS_PER_SECOND, OPEN_MATCH_REAP_GRACE_SECONDS, QUEUE_READOUT_CACHE_TTL_SECONDS,
+    QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS, RATING_WINDOW_FULL_AFTER_SECONDS,
+    RATING_WINDOW_START, RATING_WINDOW_WIDEN_BY, RATING_WINDOW_WIDEN_EVERY_SECONDS, SERIES_POLL_SECONDS,
+    STARTER_CARDS, rating_window,
 };
 use jackioh_server::db::fake::{
     CallOutcome, E2eStoreOptions, FakeCatalog, FakeData, FakeTables, create_e2e_store,
@@ -40,7 +41,8 @@ use jackioh_shared::bot_api::BotScope;
 use crate::support::common::{default_seat_loadout, own_portraits};
 use crate::support::deps::{TestAppOptions, add_user, call, test_app, test_app_with};
 use crate::support::store::{
-    LoadSample, MATCH_WIN_RATES_READ, fake_lock, from, q, sample_at_first_load, stop_sampling, to_json, uuid,
+    LoadSample, MATCH_WIN_RATES_READ, advance, fake_lock, from, q, sample_at_first_load, sleep_settled,
+    slow_store, stop_sampling, to_json, uuid,
 };
 
 /// R143's seeds sit in a process-wide map: a test that sends or counts a seed takes this lock, `api::bots`'
@@ -741,6 +743,220 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     }
 }
 
+// SPEC §11 R9574000 — a request the server is still answering keeps its ticket
+
+mod r9574000_a_request_in_flight_keeps_its_ticket {
+    use super::*;
+
+    const PAST_THE_WINDOW_MS: i64 = QUEUE_TICKET_STALE_MS + 1;
+    const REQUEST_TIMEOUT_MS: i64 = API_REQUEST_TIMEOUT_SECONDS * MS_PER_SECOND;
+
+    fn waiting(id: &'static str, profile_id: &'static str) -> SeedTicket<'static> {
+        SeedTicket { id, profile_id, rating: 1000, waited_ms: 0, mode: "bo1" }
+    }
+
+    /// An account this server has already answered once, heard from now, with an open ticket.
+    async fn queued_account(app: &Arc<App>, ticket_id: &'static str, profile_id: &'static str) -> String {
+        let token = active_profile(app, profile_id, 1000.0).await;
+        assert_eq!(request(app, "GET", "/api/auth/me", &token, None).await.0, 200);
+        seed_ticket(app, waiting(ticket_id, profile_id)).await;
+        token
+    }
+
+    fn spawn_request(
+        app: &Arc<App>,
+        method: &'static str,
+        path: &'static str,
+        token: &str,
+        body: Option<Value>,
+    ) -> tokio::task::JoinHandle<(u16, Value)> {
+        let (app, token) = (Arc::clone(app), token.to_string());
+        tokio::spawn(async move { request(&app, method, path, &token, body).await })
+    }
+
+    fn spawn_sweep(app: &Arc<App>) -> tokio::task::JoinHandle<usize> {
+        let app = Arc::clone(app);
+        tokio::spawn(async move { try_pair(&app).await.expect("a sweep").made })
+    }
+
+    /// Lets every spawned task run as far as the store's lock.
+    async fn settle() {
+        sleep_settled(0).await;
+    }
+
+    async fn status_after_a_sweep(app: &Arc<App>, ticket_id: &str) -> Value {
+        assert_eq!(try_pair(app).await.expect("a sweep").made, 0);
+        ticket(app, ticket_id).await["status"].clone()
+    }
+
+    /// A join whose store goes quiet for longer than a window once the join was heard, before its ticket is in;
+    /// the join's own sweep then judges the ticket. Its answer.
+    async fn slow_join(app: &Arc<App>) -> Value {
+        let token = active_profile(app, "joiner", 1000.0).await;
+        assert_eq!(request(app, "GET", "/api/auth/me", &token, None).await.0, 200);
+        let [deck, ..] = decks_from();
+        let deck_id = save_deck_for(app, "joiner", &deck, "joiner's deck").await;
+        advance(1).await;
+        let began = now_ms();
+        let store = fake_lock(app).await;
+        let join = spawn_request(
+            app,
+            "POST",
+            "/api/queue",
+            &token,
+            Some(json!({ "mode": "bo1", "deckId": deck_id })),
+        );
+        settle().await;
+        let heard = move |app: &App| app.queue_presence.last_heard("joiner") == Some(began);
+        let slow = tokio::spawn(slow_store(Arc::clone(app), heard, PAST_THE_WINDOW_MS));
+        settle().await;
+        drop(store);
+
+        let (status, answer) = join.await.expect("the join");
+        slow.await.expect("the slow store");
+        assert_eq!(status, 200, "{answer}");
+        assert!(now_ms() - began > QUEUE_TICKET_STALE_MS, "the join outlasted a window");
+        assert!(app.queue_presence.expiry_due(now_ms()), "the server has listened one window");
+        answer
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_a_ticket_whose_join_is_still_being_answered_is_not_canceled() {
+        let app = test_app().await;
+        let answer = slow_join(&app).await;
+
+        assert_eq!(answer["status"], "open");
+        assert_eq!(open_count(&app).await, 1);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_a_player_gone_after_the_answer_is_canceled_a_window_later() {
+        let app = test_app().await;
+        let answer = slow_join(&app).await;
+        let id = answer["ticketId"].as_str().expect("the ticket's id");
+        assert_eq!(app.queue_presence.last_heard("joiner"), Some(now_ms()), "heard as the answer left");
+
+        advance(QUEUE_TICKET_STALE_MS).await;
+        assert_eq!(status_after_a_sweep(&app, id).await, "open");
+        advance(1).await;
+        assert_eq!(status_after_a_sweep(&app, id).await, "cancelled");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_an_account_whose_read_waits_for_the_store_is_not_canceled() {
+        let app = test_app().await;
+        let token = queued_account(&app, "t-reading", "reading").await;
+        let store = fake_lock(&app).await;
+        advance(PAST_THE_WINDOW_MS).await;
+        assert!(app.queue_presence.expiry_due(now_ms()));
+        // The sweep first: the store's lock is fair, so a read served before it would be heard in time.
+        let sweep = spawn_sweep(&app);
+        settle().await;
+        let read = spawn_request(&app, "GET", "/api/auth/me", &token, None);
+        settle().await;
+        drop(store);
+
+        assert_eq!(sweep.await.expect("the sweep"), 0);
+        assert_eq!(ticket(&app, "t-reading").await["status"], "open");
+        let (status, me) = read.await.expect("the read");
+        assert_eq!((status, &me["queued"]), (200, &json!(true)), "{me}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_a_cut_off_request_counts_as_heard_when_it_ends() {
+        let app = test_app().await;
+        let token = queued_account(&app, "t-cut-off", "cut-off").await;
+        let store = fake_lock(&app).await;
+        let read = spawn_request(&app, "GET", "/api/auth/me", &token, None);
+        settle().await;
+        advance(PAST_THE_WINDOW_MS).await;
+        read.abort();
+        assert!(read.await.expect_err("it was cut off").is_cancelled());
+        drop(store);
+
+        assert_eq!(app.queue_presence.last_heard("cut-off"), Some(now_ms()));
+        assert_eq!(status_after_a_sweep(&app, "t-cut-off").await, "open");
+        advance(PAST_THE_WINDOW_MS).await;
+        assert_eq!(status_after_a_sweep(&app, "t-cut-off").await, "cancelled", "its hold went with it");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_one_of_two_requests_ending_leaves_the_other_holding() {
+        let app = test_app().await;
+        seed_ticket(&app, waiting("t-two", "two-requests")).await;
+        let first = app.queue_presence.hold("two-requests");
+        let second = app.queue_presence.hold("two-requests");
+        drop(first);
+        advance(PAST_THE_WINDOW_MS).await;
+        assert_eq!(status_after_a_sweep(&app, "t-two").await, "open");
+
+        drop(second);
+        advance(PAST_THE_WINDOW_MS).await;
+        assert_eq!(status_after_a_sweep(&app, "t-two").await, "cancelled");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_a_refused_request_keeps_no_ticket() {
+        let app = test_app().await;
+        let token = queued_account(&app, "t-banned", "banned").await;
+        let heard = app.queue_presence.last_heard("banned");
+        assert_eq!(heard, Some(now_ms()));
+        q!(app, profiles_set_status("banned", ProfileStatus::Banned));
+        advance(PAST_THE_WINDOW_MS).await;
+
+        let (status, body) = request(&app, "DELETE", "/api/queue", &token, None).await;
+
+        assert_eq!((status, &body["error"]["code"]), (403, &json!("account_banned")), "{body}");
+        assert_eq!(app.queue_presence.last_heard("banned"), heard);
+        assert_eq!(status_after_a_sweep(&app, "t-banned").await, "cancelled");
+
+        // Past the account's budget, on a server that has not resolved the account yet (R2478000).
+        let token = active_profile(&app, "flooding", 1000.0).await;
+        while app.limiter.allow(&account_key("flooding"), now_ms()) {}
+        assert_eq!(request(&app, "GET", "/api/auth/me", &token, None).await.0, 429);
+        for key in ["flooding", "user-flooding"] {
+            assert_eq!(app.queue_presence.last_heard(key), None, "{key}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_a_hold_ends_at_the_clients_own_timeout() {
+        let app = test_app().await;
+        seed_ticket(&app, waiting("t-dead", "dead-socket")).await;
+        let first = app.queue_presence.hold("dead-socket");
+        advance(1_000).await;
+        // The newest request's own timeout counts.
+        let newest = app.queue_presence.hold("dead-socket");
+        advance(REQUEST_TIMEOUT_MS).await;
+        assert_eq!(status_after_a_sweep(&app, "t-dead").await, "open");
+
+        advance(1).await;
+        assert_eq!(status_after_a_sweep(&app, "t-dead").await, "cancelled");
+        drop((first, newest));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9574000_a_ticket_heard_while_the_sweep_cancels_others_stays_open() {
+        let app = test_app().await;
+        seed_ticket(&app, SeedTicket { waited_ms: 1_000, ..waiting("t-gone", "gone") }).await;
+        seed_ticket(&app, waiting("t-back", "back")).await;
+        advance(PAST_THE_WINDOW_MS).await;
+        let weak = Arc::downgrade(&app);
+        fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+            if method == "tickets.cancel" {
+                weak.upgrade().expect("the app").queue_presence.touch("back", now_ms());
+            }
+            Ok(())
+        }));
+
+        assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+
+        assert_eq!(ticket(&app, "t-gone").await["status"], "cancelled");
+        assert_eq!(ticket(&app, "t-back").await["status"], "open");
+        assert_eq!(app.queue_presence.last_heard("back"), Some(now_ms()));
+    }
+}
+
 // SPEC §11 R8775000 — a restarted server seats nobody it has not heard from
 
 mod r8775000_a_new_server_seats_nobody_it_has_not_heard_from {
@@ -1032,6 +1248,35 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
         assert_eq!(stands["matchId"], paired["matchId"]);
         assert_eq!(matches_table(&app).await.len(), 1);
         assert_eq!(in_match_of(&app, "p-one").await, paired["matchId"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9565000_a_ticket_claimed_between_the_read_and_the_cancel_is_answered_not_canceled() {
+        let app = test_app().await;
+        let token = active_profile(&app, "raced", 1000.0).await;
+        let [deck, ..] = decks_from();
+        let deck_id = save_deck_for(&app, "raced", &deck, "raced's deck").await;
+        let ticket_id =
+            enqueue(&app, &token, &deck_id).await.1["ticketId"].as_str().unwrap_or("").to_string();
+        fake_lock(&app).await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
+            if method == "tickets.cancel" {
+                for ticket in &mut tables.tickets {
+                    ticket.status = jackioh_server::db::store::TicketStatus::Matched;
+                    ticket.match_id = Some("m-raced".to_string());
+                }
+            }
+            CallOutcome::Proceed
+        }));
+
+        let (status, body) = cancel(&app, &token).await;
+        fake_lock(&app).await.before_call = None;
+
+        assert_eq!(status, 200);
+        assert_eq!(body, json!({ "cancelled": false }));
+        let stands = ticket(&app, &ticket_id).await;
+        assert_eq!(stands["status"], "matched");
+        assert_eq!(stands["matchId"], "m-raced");
+        assert!(app.queue_presence.last_heard("raced").is_some(), "the presence entry stays");
     }
 
     #[tokio::test(start_paused = true)]

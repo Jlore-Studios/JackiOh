@@ -153,6 +153,7 @@ mod tests {
             query: IndexMap::new(),
             body: Value::Null,
             address: address.to_string(),
+            network: Default::default(),
             headers: axum::http::HeaderMap::new(),
         }
     }

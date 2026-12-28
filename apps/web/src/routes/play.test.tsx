@@ -20,6 +20,8 @@ import {
 } from "@jackioh/server-config";
 import { QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
 import { MenuShellContext } from "../shell/context.ts";
+import { QueueBanner } from "../shell/QueueBanner.tsx";
+import { menuShellTestid } from "../shell/testids.ts";
 import { expireRead, keepRead } from "../net/readCache.ts";
 import { clearSession, writeSession } from "../net/session.ts";
 import {
@@ -203,6 +205,8 @@ beforeEach(() => {
   vi.mocked(getMyLobbies).mockResolvedValue({ lobbies: [] });
   // R3732002: the co-op lobby panel under the duel's asks whether a co-op game is live.
   vi.mocked(getDuosLive).mockResolvedValue({ matchId: null });
+  // R9565000: Leave reads the answer; an open ticket is the usual one.
+  vi.mocked(dequeue).mockResolvedValue({ cancelled: true });
 });
 
 afterEach(() => {
@@ -1405,14 +1409,18 @@ describe("the lobby's queue state", () => {
     expect(lock.requests()).toBe(0);
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await screen.findByTestId(playTestid.searching);
-    await settle();
     expect(readQueued()).toBeNull();
+    // The lock is taken and let go in a passive effect, which can run after the words it follows paint.
+    await waitFor(() => {
+      expect(lock.live()).toBe(1);
+    });
     expect(lock.requests()).toBe(1);
-    expect(lock.live()).toBe(1);
 
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await screen.findByText("Left the queue.");
-    expect(lock.live()).toBe(0);
+    await waitFor(() => {
+      expect(lock.live()).toBe(0);
+    });
     expect(lock.requests()).toBe(1);
   });
 
@@ -1546,6 +1554,142 @@ describe("the lobby's queue state", () => {
     // Leave is this screen's own end: one line, "Left the queue.", never a second one for the queue it forgot.
     await screen.findByText("Left the queue.");
     expect(screen.getAllByTestId(playTestid.status)).toHaveLength(1);
+  });
+});
+
+describe("R9565000 Leave that canceled nothing", () => {
+  const ACCOUNT_MS = SERIES_POLL_SECONDS * 1000;
+  const LEFT = "Left the queue.";
+  const EXPIRED = "Your queue expired. Find a match to queue again.";
+
+  afterEach(() => {
+    vi.useRealTimers();
+    forgetQueued();
+  });
+
+  /** `/play` back on a wait it remembers, its first read saying the ticket is open, on a faked poll clock. */
+  async function waitingLobby(mode: QueueMode): Promise<void> {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.mocked(getMe).mockResolvedValue({ ...me(null), queued: true });
+    vi.mocked(dequeue).mockResolvedValue({ cancelled: false });
+    rememberQueued(mode);
+    render(<PlayRoute token={TOKEN} />);
+    await settle({ advance: 0 });
+  }
+
+  async function leave(testid: string = playTestid.leaveQueue): Promise<void> {
+    fireEvent.click(screen.getByTestId(testid));
+    await settle({ advance: 0 });
+  }
+
+  /** One account poll, then what it set off. */
+  async function poll(): Promise<void> {
+    await settle({ advance: ACCOUNT_MS });
+  }
+
+  async function goesTo(mode: QueueMode, answer: ReturnType<typeof me>, path: string): Promise<void> {
+    await waitingLobby(mode);
+    vi.mocked(getMe).mockResolvedValue({ ...answer, queued: false });
+    await leave();
+    // Nothing canceled: the wait is still on, and no line says it was left.
+    expect(screen.queryByText(LEFT)).toBeNull();
+    expect(screen.getByTestId(playTestid.leaveQueue)).toBeDisabled();
+    expect(readQueued()).toBe(mode);
+
+    await poll();
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(MATCH_FOUND_STATUS);
+    // `waitFor` polls on `setInterval`, and a mocked `navigate` draws nothing to wake it.
+    vi.useRealTimers();
+    await waitFor(
+      () => {
+        expect(vi.mocked(navigate)).toHaveBeenCalledWith(path);
+      },
+      { timeout: 5000 },
+    );
+  }
+
+  it("R9565000 Leave answered cancelled: false goes to the match the next read names", async () => {
+    await goesTo("bo1", me("match-9"), "/match/match-9");
+  });
+
+  it("R9565000 Leave answered cancelled: false goes to the Conquest series the next read names", async () => {
+    await goesTo("bo3", me(null, "series-9"), "/series/series-9");
+  });
+
+  it("R9565000 Leave answered cancelled: false with no game ends in Left the queue, its button disabled until then", async () => {
+    await waitingLobby("bo1");
+    vi.mocked(getMe).mockResolvedValue({ ...me(null), queued: false });
+    await leave();
+
+    for (let read = 1; read < QUEUE_ENDED_AFTER_READS; read += 1) {
+      await poll();
+      expect(screen.getByTestId(playTestid.leaveQueue)).toBeDisabled();
+    }
+    await poll();
+
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(LEFT);
+    expect(screen.queryByText(EXPIRED)).toBeNull();
+    expect(screen.queryByTestId(playTestid.searching)).toBeNull();
+    expect(screen.getByTestId(playModeTestid("bo1"))).not.toBeDisabled();
+    expect(readQueued()).toBeNull();
+  });
+
+  it("R9565000 the same with storage blocked still ends", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    onTestFinished(() => {
+      setItem.mockRestore();
+    });
+    vi.mocked(enqueue).mockResolvedValue(openTicket("bo1"));
+    vi.mocked(dequeue).mockResolvedValue({ cancelled: false });
+    vi.mocked(getMe).mockResolvedValue({ ...me(null), queued: true });
+    await renderLobby();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await settle({ advance: 0 });
+    expect(readQueued()).toBeNull();
+
+    vi.mocked(getMe).mockResolvedValue({ ...me(null), queued: false });
+    await leave();
+    for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await poll();
+
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(LEFT);
+    expect(screen.queryByTestId(playTestid.searching)).toBeNull();
+  });
+
+  it("R9565000 a read that names an open ticket after it gives Leave back", async () => {
+    await waitingLobby("bo1");
+    await leave();
+    expect(screen.getByTestId(playTestid.leaveQueue)).toBeDisabled();
+
+    await poll();
+
+    expect(screen.getByTestId(playTestid.leaveQueue)).not.toBeDisabled();
+    expect(screen.getByTestId(playTestid.searching)).toBeInTheDocument();
+  });
+
+  it("R9565000 the shell banner's Cancel answered cancelled: false ends in Left the queue on /play", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    vi.mocked(getMe).mockResolvedValue({ ...me(null), queued: true });
+    vi.mocked(dequeue).mockResolvedValue({ cancelled: false });
+    rememberQueued("bo1");
+    render(
+      <MenuShellContext.Provider value={{ status: null }}>
+        <QueueBanner mode="bo1" token={TOKEN} />
+        <PlayRoute token={TOKEN} />
+      </MenuShellContext.Provider>,
+    );
+    await settle({ advance: 0 });
+
+    vi.mocked(getMe).mockResolvedValue({ ...me(null), queued: false });
+    await leave(menuShellTestid.queueLeave);
+    expect(screen.getByTestId(menuShellTestid.queueLeave)).toBeDisabled();
+    for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await poll();
+
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(LEFT);
+    expect(screen.queryByText(EXPIRED)).toBeNull();
+    expect(readQueued()).toBeNull();
   });
 });
 

@@ -8,9 +8,9 @@ import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { minuteSecondText } from "../game/countWords.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
-import { dequeue, type QueueMode } from "../net/api.ts";
+import { dequeue } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince } from "../net/liveGame.ts";
+import { MODE_LABEL, forgetQueued, markLeaveTooLate, readQueuedFormat, readQueuedSince, useLeaveTooLate, type WaitingIn } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
 import { t } from "../i18n/i18n.ts";
 import { GameBanner } from "../routes/GameBanner.tsx";
@@ -25,7 +25,7 @@ export function queueClock(elapsedMs: number): string {
 }
 
 /** R3728002, R3729001: this tab's queue search, and the way out of it. */
-export function QueueBanner({ mode, token }: { mode: QueueMode; token: string }): ReactElement {
+export function QueueBanner({ mode, token }: { mode: WaitingIn; token: string }): ReactElement {
   const [leaving, setLeaving] = useState(false);
   // The server's or the transport's words for a refused leave; null while nothing has failed.
   const [failure, setFailure] = useState<string | null>(null);
@@ -36,18 +36,28 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
   const since = readQueuedSince() ?? mounted;
   // R6371000: the format this tab queued in; the server names no ticket's, so a Random pick reads "Random format".
   const format = mode === "random" ? readQueuedFormat() : undefined;
-  const readout = useQueueReadout(token, true);
-  const expected = readout?.expectedWaitSeconds?.[mode] ?? null;
+  // The card game's queues alone have a wait to expect.
+  const cards = mode === "battlegrounds" ? null : mode;
+  const readout = useQueueReadout(token, cards !== null);
+  const expected = cards === null ? null : (readout?.expectedWaitSeconds?.[cards] ?? null);
+  const tooLate = useLeaveTooLate();
 
   const onPress = (): void => {
     if (leaving) return;
     setLeaving(true);
     setFailure(null);
     // A refusal keeps the search on screen and says why here, as `/play` words it (`messageOf`).
-    attempt(() => dequeue(token))
-      .then(forgetQueued, (cause: unknown) => {
-        setFailure(messageOf(cause));
-      })
+    attempt(() => dequeue(token, mode))
+      .then(
+        // R9565000: nothing canceled keeps the search, and the queue follow takes the player to their game.
+        (answer) => {
+          if (answer.cancelled) forgetQueued();
+          else markLeaveTooLate();
+        },
+        (cause: unknown) => {
+          setFailure(messageOf(cause));
+        },
+      )
       .finally(() => {
         setLeaving(false);
       });
@@ -56,10 +66,10 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
     <GameBanner
       testId={menuShellTestid.queue}
       title="You're in the queue"
-      action={{ label: "Cancel", testId: menuShellTestid.queueLeave, onPress }}
+      action={{ label: "Cancel", testId: menuShellTestid.queueLeave, onPress, busy: tooLate }}
       data={{ mode, ...(format === undefined ? {} : { format }) }}
     >
-      {t("Looking for a {mode} opponent…", { mode: t(MODE_LABEL[mode]) })}{" "}
+      {cards === null ? t("Looking for Battlegrounds players…") : t("Looking for a {mode} opponent…", { mode: t(MODE_LABEL[cards]) })}{" "}
       <FormatBadge format={format} testid={menuShellTestid.queueFormat} />{" "}
       <span data-testid={menuShellTestid.queueClock}>{queueClock(now - since)}</span>
       {expected === null ? null : (

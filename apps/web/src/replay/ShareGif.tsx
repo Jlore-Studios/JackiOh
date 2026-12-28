@@ -2,12 +2,14 @@
 // lives above the board so a fresh board keeps it. The export, the raster and the encoder load on demand, with
 // `import()`, out of the main bundle. R3976000: seats drawn as the source's portraits, the default for none.
 
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { CatalogContext } from "../game/catalog.ts";
 import type { SeatPortraits } from "../game/contract.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { Icon } from "../icons/Icon.tsx";
+import { useModalKeys } from "../together/modalKeys.ts";
 import { REPLAY_GIF_SIZES } from "./config.ts";
 import type { ReplayGifPreset } from "./config.ts";
 import type * as Gif from "./gif/export.ts";
@@ -27,6 +29,7 @@ export const gifTestid = {
   progress: "replay-gif-progress",
   cancel: "replay-gif-cancel",
   tooBig: "replay-gif-too-big",
+  close: "replay-gif-close",
   failed: "replay-gif-failed",
   share: "replay-gif-share",
   retry: "replay-gif-retry",
@@ -202,93 +205,135 @@ function presetLabel(preset: ReplayGifPreset): string {
   return preset === "landscape" ? t("Landscape") : t("Square");
 }
 
-export function ShareGif({ gif }: { gif: GifExport }): ReactElement {
+/** The panel's own button, which on a phone sits in the board's ⋯ menu, apart from the panel (R9625000). */
+export function ShareGifToggle({ gif }: { gif: GifExport }): ReactElement {
+  return (
+    <button type="button" data-testid={gifTestid.toggle} aria-expanded={gif.open} onClick={gif.toggle}>
+      {t("Share as GIF")}
+    </button>
+  );
+}
+
+/** The open panel's clip, shape and progress. */
+function GifControls({ gif }: { gif: GifExport }): ReactElement {
   const { phase } = gif;
   const marked = markedClip(gif.from, gif.to);
   const working = phase.kind === "working";
   return (
-    <div className="replay-gif-panel" data-testid={gifTestid.panel}>
-      <button type="button" data-testid={gifTestid.toggle} aria-expanded={gif.open} onClick={gif.toggle}>
-        {t("Share as GIF")}
+    <>
+      <span data-testid={gifTestid.clip}>
+        {marked === null ? t("Clip: this turn") : t("Clip: steps {from} to {to}", { from: formatNumber(marked[0] + 1), to: formatNumber(marked[1] + 1) })}
+      </span>
+      <button type="button" data-testid={gifTestid.start} onClick={gif.markStart} disabled={working}>
+        {t("Start here")}
       </button>
-      {gif.open ? (
+      <button type="button" data-testid={gifTestid.end} onClick={gif.markEnd} disabled={working}>
+        {t("End here")}
+      </button>
+      <button type="button" data-testid={gifTestid.turn} onClick={gif.wholeTurn} disabled={working || marked === null}>
+        {t("This turn")}
+      </button>
+      <select
+        data-testid={gifTestid.shape}
+        aria-label={t("Shape")}
+        value={gif.preset}
+        disabled={working}
+        onChange={(event) => {
+          gif.setPreset(event.currentTarget.value as ReplayGifPreset);
+        }}
+      >
+        {PRESETS.map((preset) => (
+          <option key={preset} value={preset}>
+            {presetLabel(preset)}
+          </option>
+        ))}
+      </select>
+      <button type="button" data-testid={gifTestid.make} onClick={gif.make} disabled={working}>
+        {t("Make GIF")}
+      </button>
+      {phase.kind === "working" ? (
         <>
-          <span data-testid={gifTestid.clip}>
-            {marked === null ? t("Clip: this turn") : t("Clip: steps {from} to {to}", { from: formatNumber(marked[0] + 1), to: formatNumber(marked[1] + 1) })}
-          </span>
-          <button type="button" data-testid={gifTestid.start} onClick={gif.markStart} disabled={working}>
-            {t("Start here")}
-          </button>
-          <button type="button" data-testid={gifTestid.end} onClick={gif.markEnd} disabled={working}>
-            {t("End here")}
-          </button>
-          <button type="button" data-testid={gifTestid.turn} onClick={gif.wholeTurn} disabled={working || marked === null}>
-            {t("This turn")}
-          </button>
-          <select
-            data-testid={gifTestid.shape}
-            aria-label={t("Shape")}
-            value={gif.preset}
-            disabled={working}
-            onChange={(event) => {
-              gif.setPreset(event.currentTarget.value as ReplayGifPreset);
-            }}
-          >
-            {PRESETS.map((preset) => (
-              <option key={preset} value={preset}>
-                {presetLabel(preset)}
-              </option>
-            ))}
-          </select>
-          <button type="button" data-testid={gifTestid.make} onClick={gif.make} disabled={working}>
-            {t("Make GIF")}
-          </button>
-          {phase.kind === "working" ? (
-            <>
-              <progress
-                data-testid={gifTestid.progress}
-                max={phase.frames > 0 ? phase.frames : undefined}
-                value={phase.frames > 0 ? phase.frame : undefined}
-              />
-              {phase.frames > 0 ? (
-                <span role="status">
-                  {phase.attempt > 1
-                    ? t("Drawing frame {frame} of {frames} (try {attempt} of {attempts})", {
-                        frame: formatNumber(phase.frame),
-                        frames: formatNumber(phase.frames),
-                        attempt: formatNumber(phase.attempt),
-                        attempts: formatNumber(phase.attempts),
-                      })
-                    : t("Drawing frame {frame} of {frames}", { frame: formatNumber(phase.frame), frames: formatNumber(phase.frames) })}
-                </span>
-              ) : null}
-              <button type="button" data-testid={gifTestid.cancel} onClick={gif.cancel}>
-                {t("Cancel")}
-              </button>
-            </>
-          ) : null}
-          {phase.kind === "tooBig" ? (
-            <span role="alert" data-testid={gifTestid.tooBig}>
-              {t("Pick a shorter clip")}
+          <progress
+            data-testid={gifTestid.progress}
+            max={phase.frames > 0 ? phase.frames : undefined}
+            value={phase.frames > 0 ? phase.frame : undefined}
+          />
+          {phase.frames > 0 ? (
+            <span role="status">
+              {phase.attempt > 1
+                ? t("Drawing frame {frame} of {frames} (try {attempt} of {attempts})", {
+                    frame: formatNumber(phase.frame),
+                    frames: formatNumber(phase.frames),
+                    attempt: formatNumber(phase.attempt),
+                    attempts: formatNumber(phase.attempts),
+                  })
+                : t("Drawing frame {frame} of {frames}", { frame: formatNumber(phase.frame), frames: formatNumber(phase.frames) })}
             </span>
           ) : null}
-          {phase.kind === "failed" ? (
-            <span role="alert" data-testid={gifTestid.failed}>
-              {phase.message}
-            </span>
-          ) : null}
-          {phase.kind === "failed" && phase.ready !== null ? (
-            <button type="button" data-testid={gifTestid.retry} onClick={gif.send}>
-              {t("Try again")}
-            </button>
-          ) : null}
-          {phase.kind === "ready" ? (
-            <button type="button" data-testid={gifTestid.share} onClick={gif.send}>
-              {phase.share ? t("Share") : t("Download")}
-            </button>
-          ) : null}
+          <button type="button" data-testid={gifTestid.cancel} onClick={gif.cancel}>
+            {t("Cancel")}
+          </button>
         </>
       ) : null}
+      {phase.kind === "tooBig" ? (
+        <span role="alert" data-testid={gifTestid.tooBig}>
+          {t("Pick a shorter clip")}
+        </span>
+      ) : null}
+      {phase.kind === "failed" ? (
+        <span role="alert" data-testid={gifTestid.failed}>
+          {phase.message}
+        </span>
+      ) : null}
+      {phase.kind === "failed" && phase.ready !== null ? (
+        <button type="button" data-testid={gifTestid.retry} onClick={gif.send}>
+          {t("Try again")}
+        </button>
+      ) : null}
+      {phase.kind === "ready" ? (
+        <button type="button" data-testid={gifTestid.share} onClick={gif.send}>
+          {phase.share ? t("Share") : t("Download")}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+export function ShareGif({ gif }: { gif: GifExport }): ReactElement {
+  return (
+    <div className="replay-gif-panel" data-testid={gifTestid.panel}>
+      <ShareGifToggle gif={gif} />
+      {gif.open ? <GifControls gif={gif} /> : null}
+    </div>
+  );
+}
+
+/**
+ * A phone's panel (R9625000): over the foot of the board, above the transport, which it never covers, so a
+ * clip's ends are marked by stepping (the arrow keys too). It takes the focus on its Close and gives it back,
+ * and Escape and Back close it (`useModalKeys`, R3221000).
+ */
+export function ShareGifSheet({ gif }: { gif: GifExport }): ReactElement {
+  const sheet = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  // `toggle` closes an open panel; a new one each render, so the keys are handed a steady one.
+  const toggle = useRef(gif.toggle);
+  useLayoutEffect(() => {
+    toggle.current = gif.toggle;
+  });
+  const close = useCallback((): void => {
+    toggle.current();
+  }, []);
+  useModalKeys(sheet, close, closeButton);
+  return (
+    <div ref={sheet} className="replay-gif-panel replay-gif-panel--sheet" role="group" aria-label={t("Share as GIF")} data-testid={gifTestid.panel}>
+      <div className="replay-gif-head">
+        <span aria-hidden="true">{t("Share as GIF")}</span>
+        <button ref={closeButton} type="button" data-testid={gifTestid.close} aria-label={t("Close")} onClick={close}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <GifControls gif={gif} />
     </div>
   );
 }

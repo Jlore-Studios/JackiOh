@@ -116,6 +116,18 @@ impl Fought {
         out
     }
 
+    /// p1's Starship as it launched.
+    pub(super) fn ship(&self) -> Option<(i32, i32)> {
+        self.boards.iter().find_map(|state| {
+            let fighters = fighters_of(state, PlayerId::P1);
+            let ship = fighters
+                .into_iter()
+                .find(|unit| jackioh_engine::starship::is_launched_starship(unit))?;
+            let view = unit_view(state, ship);
+            Some((view.attack, view.max_health))
+        })
+    }
+
     pub(super) fn summoned(&self, def: &str) -> usize {
         self.events
             .iter()
@@ -218,15 +230,9 @@ fn r9251001_a_fiender_and_a_chamber_are_felinors_in_combat() {
     let stats: Vec<(i32, i32)> = fought.at(0).into_iter().map(|unit| (unit.2, unit.3)).collect();
     // The Fiender is a 5/7 with the Chamber's 2/2, the Flagbearer's 3/3 and its aura's +1/+1.
     assert_eq!(stats, [(11, 13), (3, 3), (3, 3)]);
-    // The Chamber dies as a Starship Piece and its copy fuses at the entry's 2/2 (R9251000).
+    // The Chamber dies as a Starship Piece, and its Starship launches at the entry's 2/2 (R9251000, R9253000).
     let fought = against(&["bg-felinor-containment-chamber", STEVEN], 900);
-    let ship = fought.boards.iter().find_map(|state| {
-        jackioh_engine::state::every_instance(state)
-            .find(|card| jackioh_engine::starship::is_dormant_starship(card))
-            .map(|ship| unit_view(state, ship))
-            .filter(|view| view.max_health > 0)
-    });
-    assert_eq!(ship.map(|view| (view.attack, view.max_health)), Some((2, 2)));
+    assert_eq!(fought.ship(), Some((2, 2)));
     // The tag lies in the graveyard with the card, for the Reanimator to find.
     let fought = against(&["bg-felinor-fiender", REANIMATOR], 900);
     assert_eq!(fought.summoned("core-092"), 1);
@@ -462,7 +468,7 @@ pub(super) fn bg_content_ready() -> BgContent {
     bg_content()
 }
 
-/// Every Human and Felinor of the brief but Starfleet Commander, built with the Fleet's rules (issue #9253).
+/// Every Human and Felinor of the brief.
 #[test]
 fn the_briefs_humans_and_felinors_are_in_their_files() {
     let content = bg_content_ready();
@@ -489,6 +495,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Radiant Saintess",
         "Felinor Fiender",
         "Neighborhood Watch",
+        "Starfleet Commander",
         "Duplicating Felinors",
         "𓃠",
         "Felinor Forager",

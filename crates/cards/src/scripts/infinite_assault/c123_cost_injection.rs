@@ -49,6 +49,19 @@ mod tests {
         }))
     }
 
+    /// Ends the turn and returns the cost of the one card the opponent draws as theirs begins.
+    fn end_turn_and_cost_the_draw(s: &mut Scenario) -> i32 {
+        let held: Vec<_> = s.hand(P2).iter().map(|card| card.id.clone()).collect();
+        s.end_turn();
+        let drawn: Vec<_> = s
+            .hand(P2)
+            .into_iter()
+            .filter(|card| !held.contains(&card.id))
+            .collect();
+        assert_eq!(drawn.len(), 1, "they draw one card at their turn's start");
+        cost_of(s, &drawn[0])
+    }
+
     mod base {
         use super::*;
 
@@ -56,7 +69,8 @@ mod tests {
         fn r4590004_the_opponent_s_hand_costs_1_more_during_their_next_turn() {
             let mut s = board(false);
             s.play(ID, json!({}));
-            s.end_turn();
+            let drawn = end_turn_and_cost_the_draw(&mut s);
+            assert_eq!(drawn, 3, "the hike reaches the card drawn that turn");
             let vanilla = s.card(VANILLA).clone();
             assert_eq!(cost_of(&s, &vanilla), 2, "the hike holds on their turn");
             s.end_turn();
@@ -72,7 +86,8 @@ mod tests {
         fn r4590004_the_opponent_s_hand_costs_2_more_during_their_next_turn() {
             let mut s = board(true);
             s.play(ID, json!({}));
-            s.end_turn();
+            let drawn = end_turn_and_cost_the_draw(&mut s);
+            assert_eq!(drawn, 4, "the hike reaches the card drawn that turn");
             let vanilla = s.card(VANILLA).clone();
             assert_eq!(cost_of(&s, &vanilla), 3, "the Radiant hike holds on their turn");
             s.end_turn();

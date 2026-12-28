@@ -1186,6 +1186,9 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 no_hand_launch: flags(|f| f.no_hand_launch),
                 // R3539004: still a yard.
                 starship_yard: flags(|f| f.starship_yard),
+                // R9253000.
+                launches_starship_at: least_number(defined.iter().map(|f| f.launches_starship_at)),
+                keeps_piece_gains: numbers(|f| f.keeps_piece_gains),
                 immune_to_spell_damage: flags(|f| f.immune_to_spell_damage),
                 immune_to_toxic: flags(|f| f.immune_to_toxic),
                 destroyed_exiled: flags(|f| f.destroyed_exiled),
@@ -1227,6 +1230,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 freezes_damaged: flags(|f| f.freezes_damaged),
                 // R7759003.
                 counts_subdued: flags(|f| f.counts_subdued),
+                counts_launches: flags(|f| f.counts_launches),
+                counts_summons: flags(|f| f.counts_summons),
                 damage_pool: sum_defined(defined.iter().map(|f| f.damage_pool)),
                 counters_ranged: numbers(|f| f.counters_ranged),
                 counters_ranged_all: flags(|f| f.counters_ranged_all),

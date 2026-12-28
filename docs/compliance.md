@@ -13,7 +13,8 @@ line only after that review. The owner approved `/terms` and `/privacy` as they 
   office box only with the Office's waiver) and a telephone number, as well as the email.
 - The site's contact email, for legal notices, data requests and questions, is `CONTACT_EMAIL` in
   `apps/web/src/routes/SiteFooter.tsx`. The footer, `/terms`, `/privacy`, `/copyright`
-  and `apps/web/public/.well-known/security.txt` name it. Register the agent with
+  and `apps/web/public/.well-known/security.txt` name it. It is `support@jackioh.com`, which Cloudflare Email
+  Routing forwards to an owner's inbox (`infra/cloudflare.json`, `email_routing`). Register the agent with
   the same email, or change all of them together. Changing it changes the Terms' and the Privacy
   Policy's text, so follow section 4.
 - The registration lapses after three years. Put a renewal reminder in the calendar for a month
@@ -161,15 +162,35 @@ a match's does.
 - Keep it true. A new table that names a token either cascades from `bot_tokens` or joins the purge,
   and a change to what is kept changes the policy's words and `TERMS_VERSION` with them (section 4).
 
-## 10. What a Battlegrounds game keeps (R9256002, R9256005)
+## 10. What a Battlegrounds game keeps (R9256002, R9256005, R9257001, R9259004)
 
-A game's row holds its whole lobby, sealed, only while it runs; the end drops it. What stays is one row per seat:
+A game's row holds its whole lobby, sealed, only while it runs; the end drops it. What stays, for `GAME_RECORD_RAW_RETENTION_DAYS` (R9259005), is one row per seat:
 the account, its hero, its place and whether the seat was dealt to a bot. It holds no name, card or time but the
 game's, which is a match result's content under the Privacy Policy, so this changed none of its words. An account's
 deletion waits for a live game and then empties its finished seats, the others' places staying. The mode is closed in
 production; the Terms' "AI opponents" (section 8) must name it before it opens there, since a lobby seats bots and marks none
-but a custom lobby's (R9258002).
+but a custom lobby's (R9258002), and a scan holds production's switch to that
+(`r9257005_the_terms_name_battlegrounds_before_it_opens`).
 
 A custom lobby (`battlegrounds_lobbies`, `battlegrounds_lobby_seats`; R9258000) holds, for each person in it, their account and
 whether they are Ready, and no name. It goes with its time out (`BG_LOBBY_TTL_MS` after the last change), its last person, or, a
 seat of it, the account. Its games leave what any other does, above.
+
+Ranked (issue #9257) keeps three more things. The Privacy Policy covers each with "matches and how you play", kept to
+"rank players", so its words stand:
+
+| What | Where | Kept |
+| --- | --- | --- |
+| The account's rating, its games and top 4 places this season, and when it last played | `battlegrounds_ratings` | until the account is deleted (`on delete cascade`) |
+| Its place in the queue: its rating and when it joined | `battlegrounds_tickets` | until the game starts, it leaves or it goes silent; or until the account is deleted |
+| The rating before and after a ranked game | `battlegrounds_seats` | with the seat's row, naming nobody once the account is deleted |
+
+Which ladder bot held a seat (`battlegrounds_seats.bot_profile_id`) is on the server alone, and no answer to a player has it.
+
+Its statistics (issue #9259) keep three more, under the policy's same words:
+
+| What | Where | Kept |
+| --- | --- | --- |
+| A person's ranked games: when, the place, the hero, the last warband and augments, the rating before and after | `battlegrounds_histories` | until the account is deleted (`on delete cascade`); only its owner reads it |
+| The same games added up by hero | `battlegrounds_player_heroes` | as above |
+| Counts by patch for each hero, card, augment and tribe | `battlegrounds_card_totals`, and what is public of them in `battlegrounds_published_stats` | for good, an account's deletion included: they name nobody and cannot be traced to an account |

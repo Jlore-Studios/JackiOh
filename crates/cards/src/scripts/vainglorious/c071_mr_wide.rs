@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009). It stands in three neighbouring front-row zones
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009, R8389009, R9699000, R9699001). It stands in three neighbouring front-row zones
 //! (`stands_wide`): played only where three are open, an attack at any of them is at it. Set face-down in the
 //! backrow it is one card in one zone.
 
@@ -114,6 +114,80 @@ mod tests {
         let wide = held(&s).id;
         s.expect_refused(|s| s.play(wide.as_str(), json!({ "zone": 2 })));
         assert!(s.hand(P1).iter().any(|card| card.id == wide), "it stays in hand");
+    }
+
+    #[test]
+    fn r9699000_no_card_that_stacks_is_offered_him() {
+        const MONKEY: &str = "classic-077"; // Anti-Magic Monkey: Stack
+        const TICKETED: &str = "stinkyscape-009"; // Ticketed: stacks on a permanent anywhere
+        for radiant in [false, true] {
+            let mut s = crate::scenario(json!({
+                "seed": "mr-wide-stack",
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, MONKEY, TICKETED, FILLER],
+                        "field": [{ "def": VANILLA, "lane": 4 }], "library": crate::filler(4), "mana": 10 },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            for player in [P1, P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            let wide = held(&s).id;
+            s.play(wide.as_str(), json!({ "zone": 1 }));
+            let plain = s.unit_at(P1, 4).id;
+
+            let monkey = s.hand(P1).into_iter().find(|card| card.def_id == MONKEY).expect("held");
+            let lanes: Vec<i32> = jackioh_engine::play_choices::legal_zones_for(s.state(), P1, &monkey, &[])
+                .into_iter()
+                .map(|zone| zone.lane)
+                .collect();
+            assert_eq!(lanes, vec![4, 5]);
+            s.expect_refused(|s| s.play(MONKEY, json!({ "zone": 1 })));
+
+            assert_eq!(pick::instance_ids(&s.play_targets(TICKETED)), vec![plain]);
+            s.expect_refused_with(
+                |s| s.play(TICKETED, json!({ "targets": pick::id(&wide) })),
+                "not a legal target",
+            );
+        }
+    }
+
+    #[test]
+    fn r9699000_prison_does_not_capture_him() {
+        const PRISON: &str = "meditative-097-8";
+        let mut s = crate::scenario(json!({
+            "seed": "mr-wide-prison",
+            "p1": { "field": [{ "def": PRISON, "lane": 1 }], "hand": [FILLER], "library": crate::filler(4) },
+            "p2": { "hand": [ID, FILLER], "library": crate::filler(4), "mana": 10 },
+        }));
+        set_param(s.card_mut(PRISON), "chance", 100);
+        s.end_turn();
+        s.play(ID, json!({ "zone": 2 }));
+        let card = s.card(ID).clone();
+        assert_eq!(card.controller, P2);
+        assert_eq!(jackioh_engine::giga::lanes_of(&card), vec![2, 3, 4]);
+    }
+
+    /// Both rows full, he stands from lane 3, where a Dormant Starship tops a full row (R2249000).
+    #[test]
+    fn r9699000_a_dormant_starship_does_not_top_him() {
+        const PIECE: &str = "stinkyscape-048"; // Ultralight Chassis: a Starship Piece
+        const TRAP: &str = "core-096"; // My Pawn
+        let backrow: Vec<Value> = (1..=5).map(|lane| json!({ "def": TRAP, "lane": lane })).collect();
+        let mut s = crate::scenario(json!({
+            "seed": "mr-wide-starship",
+            "p1": { "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }],
+                    "backrow": backrow, "hand": [ID, FILLER], "library": crate::filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        let wide = held(&s).id;
+        s.play(wide.as_str(), json!({ "zone": 3 }));
+        let state = s.state_mut();
+        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        let mut events = Vec::new();
+        let mut sink = jackioh_engine::EngineSink::new(&mut *state, &mut events, &mut rng);
+        jackioh_engine::starship::fuse_fresh_piece(&mut sink, P1, PIECE);
+        assert!(jackioh_engine::starship::dormant_starship_of(s.state(), P1).is_none());
+        assert_eq!(s.unit_at(P1, 3).id, wide);
     }
 
     /// After Silly Silas turns the rings with Mr. Wide at `anchor`: `Some(lane)` if he stands wide there,

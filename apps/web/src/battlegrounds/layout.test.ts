@@ -25,6 +25,14 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(body).toContain(`padding: ${padding};`);
   });
 
+  it("#9262 the streak leaves the tile's line on a phone, where eight tiles have no room for it", () => {
+    const phone = sheet.indexOf(`@media ${upTo("phone")} {`);
+    expect(phone, "the phone's block").toBeGreaterThanOrEqual(0);
+    const start = sheet.indexOf(".bg-standing__streak {", phone);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(sheet.slice(start, sheet.indexOf("}", start))).toContain("position: absolute;");
+  });
+
   it("#9527 the sideways phone's block comes last", () => {
     const at = sheet.indexOf(SIDEWAYS);
     expect(at, SIDEWAYS).toBeGreaterThanOrEqual(0);

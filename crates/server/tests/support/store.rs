@@ -2,8 +2,10 @@
 //! `tests/support/shared_helpers.rs` refuses a new copy.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
+use futures_util::FutureExt;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -11,13 +13,16 @@ use tokio::sync::{Mutex, MutexGuard};
 
 use jackioh_server::app::App;
 use jackioh_server::config::NOTIFICATIONS_PAGE_MAX;
-use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables};
+use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables, HeldBegin};
 use jackioh_server::db::store::{Db, StoreError, TicketStatus};
 
 use crate::support::deps::{add_user, call};
 
 /// Yields after `sleep_settled`'s sleep, as many as the actor tests' own `settle`.
 const SLEEP_SETTLE_YIELDS: usize = 8;
+
+/// More transactions than any request `slow_store` slows makes.
+const SLOW_STORE_TURNS_MAX: usize = 64;
 
 pub fn fake(app: &App) -> Arc<Mutex<FakeData>> {
     Arc::clone(fake_ref(app))
@@ -68,6 +73,22 @@ pub async fn fail_on(app: &App, method: &'static str, message: &'static str) {
 
 pub async fn stop_failing(app: &App) {
     fake(app).lock().await.on_call = None;
+}
+
+/// R9575000: holds the first transaction to begin after `method`'s `times`th call, as a slow database round trip
+/// would, while every other caller reads on: `reached` tells the test it waits, `go` lets it through.
+pub async fn hold_after(app: &App, method: &'static str, times: usize) -> Arc<HeldBegin> {
+    let held = Arc::new(HeldBegin::default());
+    let (door, calls) = (Arc::clone(&held), AtomicUsize::new(0));
+    let mut data = fake_ref(app).lock().await;
+    data.held_begin = Some(Arc::clone(&held));
+    data.on_call = Some(Arc::new(move |called: &str| {
+        if called == method && calls.fetch_add(1, Ordering::SeqCst) + 1 == times {
+            door.armed.store(true, Ordering::SeqCst);
+        }
+        Ok(())
+    }));
+    held
 }
 
 pub async fn record_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {
@@ -175,6 +196,27 @@ where
 pub async fn advance_and_yield(ms: i64) {
     advance(ms).await;
     tokio::task::yield_now().await;
+}
+
+/// The fake store's lock is fair, so a waiter behind another is served after it. A neighbor that lets each
+/// waiter through one transaction at a time, taking the lock back after it, until `reached`, then keeps the
+/// store from everyone for `ms` on the paused clock (#9574). Spawn it once the request it slows waits.
+pub async fn slow_store(app: Arc<App>, reached: impl Fn(&App) -> bool, ms: i64) {
+    let mut store = fake_lock(&app).await;
+    for _ in 0..SLOW_STORE_TURNS_MAX {
+        for _ in 0..SLEEP_SETTLE_YIELDS {
+            tokio::task::yield_now().await;
+        }
+        if reached(&app) {
+            tokio::time::sleep(Duration::from_millis(u64::try_from(ms).expect("time moves forward"))).await;
+            return;
+        }
+        let mut next = std::pin::pin!(fake_lock(&app));
+        assert!((&mut next).now_or_never().is_none(), "this holds the lock");
+        drop(store);
+        store = next.await;
+    }
+    panic!("the request never came as far as the test wants it");
 }
 
 /// Sleeps `ms` on tokio's paused clock so every due timer fires in deadline order, then yields

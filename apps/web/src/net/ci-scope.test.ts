@@ -602,9 +602,39 @@ describe("scripts/ci-scope.sh", () => {
   it("#4219 changes only the e2e line, and the server build it needs, for the tools' sources", () => {
     expect(onFor("crates/tools/src/fuzz.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims"]);
     expect(onFor("crates/tools/fuzz-corpus/seed-8-v0.4.12d.json")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
-    expect(onFor("crates/tools/perf-corpus/plain-1-v0.6.14c.json")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
+    expect(onFor("crates/tools/perf-corpus/plain-1-v0.6.14c.json")).toEqual(["full", "rust_tools_wasm"]);
     expect(onFor("crates/tools/src/replay.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "server_build", "e2e"]);
     expect(onFor("crates/tools/Cargo.toml")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "server_build", "web", "e2e"]);
+  });
+
+  it("#9719 prints rust_sims=false for a diff no simulated game can read, and true where one can", () => {
+    for (const file of [
+      "crates/shared/src/host/clock.rs",
+      "crates/tools/src/spec.rs",
+      "crates/tools/tests/replay.rs",
+      "crates/ai/tests/ai/miners.rs",
+      "crates/engine/tests/rules/after_attack.rs",
+      "crates/cards/tests/cross/catalog.rs",
+    ]) {
+      expect(answerFor(file).rust_sims, file).toBe(false);
+    }
+    for (const file of [
+      "crates/engine/src/reduce.rs",
+      "crates/cards/src/lib.rs",
+      "crates/ai/src/decide.rs",
+      "crates/run/src/lib.rs",
+      "crates/wasm/core/src/lib.rs",
+      "crates/tools/src/fuzz.rs",
+      "crates/tools/src/main.rs",
+      "crates/shared/Cargo.toml",
+      "crates/tools/tests/fixtures/core-golden.json",
+    ]) {
+      expect(answerFor(file).rust_sims, file).toBe(true);
+    }
+  });
+
+  it("#9719 a left-off file beside one a simulation reads keeps the simulations on", () => {
+    expect(answerFor("crates/shared/src/host/clock.rs", "crates/engine/src/reduce.rs").rust_sims).toBe(true);
   });
 
   it("#6298 compiles no Rust group for a shell script the scans lint, and keeps the script's other lines", () => {
@@ -905,6 +935,9 @@ describe("scripts/ci-scope.sh", () => {
   it("runs web, and nothing else, for infra/cloudflare.json, which the Worker's, the dashboard's and the deploy's config tests read", () => {
     expect(onFor("infra/cloudflare.json")).toEqual(["full", "web"]);
   });
+  it("#9324 runs web, and nothing else, for infra/amplify/amplify.jsonc, which the Worker's amplify.test.ts reads", () => {
+    expect(onFor("infra/amplify/amplify.jsonc")).toEqual(["full", "web"]);
+  });
   it("runs the server's group, and nothing else, for infra/supabase.json, which export_config.rs reads", () => {
     expect(onFor("infra/supabase.json")).toEqual(["full", "rust_server"]);
   });
@@ -921,9 +954,10 @@ describe("scripts/ci-scope.sh", () => {
     ["crates/server/tests/api/queue.rs", ["rust_server"]],
     ["crates/server/tests/store/contract.rs", ["rust_server"]],
     ["crates/tools/src/fuzz.rs", ["rust_tools_wasm", "rust_sims"]],
-    ["crates/wasm/src/lib.rs", ["rust_tools_wasm", "rust_sims"]],
-    // The shared crate (#3098): built by the server and the WASM bodies.
-    ["crates/shared/src/series.rs", ["rust_server", "rust_tools_wasm", "rust_sims"]],
+    // #9719: no simulated game reaches it.
+    ["crates/wasm/src/lib.rs", ["rust_tools_wasm"]],
+    // The shared crate (#3098): built by the server and the WASM bodies. #9719 leaves the simulations off.
+    ["crates/shared/src/series.rs", ["rust_server", "rust_tools_wasm"]],
     ["crates/scratch/src/lib.rs", [...RUST]],
     // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
@@ -952,8 +986,38 @@ describe("scripts/ci-scope.sh", () => {
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
     // The tools' tests build on the scans' library; the scans themselves are their own job's (#9544).
-    ["crates/scans/src/lib.rs", ["rust_tools_wasm", "rust_sims"]],
+    // #9719 leaves the simulations off: no simulated game reaches it.
+    ["crates/scans/src/lib.rs", ["rust_tools_wasm"]],
     ["crates/tools/README.md", ["rust_tools_wasm"]],
+    // #9719: the simulations are off, with the exact groups that stay on.
+    ["crates/shared/src/host/clock.rs", ["rust_server", "rust_tools_wasm"]],
+    ["crates/tools/src/spec.rs", ["rust_tools_wasm"]],
+    ["crates/tools/src/stats.rs", ["rust_tools_wasm"]],
+    ["crates/tools/tests/replay.rs", ["rust_tools_wasm"]],
+    ["crates/ai/tests/ai/miners.rs", ["rust_ai", "rust_ai_slow", "rust_tools_wasm"]],
+    ["crates/engine/tests/rules/after_attack.rs", ["rust_engine_rules", "rust_engine", "rust_tools_wasm"]],
+    // The judge's note: no rust_cards_lib, so ci.yml:852 plays no 200 seeds.
+    ["crates/cards/tests/cross/catalog.rs", ["rust_cards", "rust_tools_wasm"]],
+    ["crates/cards/README.md", ["rust_tools_wasm"]],
+    ["crates/engine/README.md", ["rust_tools_wasm"]],
+    ["crates/ai/README.md", ["rust_tools_wasm"]],
+    ["crates/run/README.md", ["rust_tools_wasm"]],
+    ["crates/shared/README.md", ["rust_tools_wasm"]],
+    ["crates/wasm/README.md", ["rust_tools_wasm"]],
+    ["crates/tools/perf-corpus/plain-1-v0.6.14c.json", ["rust_tools_wasm"]],
+    // #9719: the simulations stay on.
+    ["crates/run/src/lib.rs", ["rust_server", "rust_tools_wasm", "rust_sims"]],
+    ["crates/wasm/core/src/lib.rs", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/src/main.rs", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/src/golden.rs", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/src/bot_api.rs", ["rust_tools_wasm"]],
+    ["crates/shared/Cargo.toml", ["rust_server", "rust_tools_wasm", "rust_sims"]],
+    ["crates/scans/Cargo.toml", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/wasm/Cargo.toml", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/Cargo.toml", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/ai/tests/fixtures/yardstick-decks.json", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/tests/fixtures/core-golden.json", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/fuzz-corpus/seed-8-v0.4.12d.json", ["rust_tools_wasm", "rust_sims"]],
   ];
   const groups = (...files: string[]): Name[] => onFor(...files).filter((name) => (RUST as readonly Name[]).includes(name));
   for (const [file, expected] of GROUPS) {

@@ -26,6 +26,7 @@ use crate::actor::match_actor::{
     LiveSummary, MatchActor, MatchActorInput, bot_moved_turns, bot_moved_turns_from, create_match_actor,
     last_boards_of,
 };
+use crate::actor::starts::{Starting, Starts, Waited};
 use crate::actor::telemetry;
 use crate::actor::ws_server::Socket;
 use crate::api::http::{ApiError, ApiErrorCode, lock};
@@ -131,6 +132,8 @@ pub struct Registry {
     /// #4114: set by `drain`, never cleared, so an actor that `start` or a rebuild makes after it (or across
     /// it) is stopped, not kept.
     draining: AtomicBool,
+    /// R9575000: the starts whose match may be asked for before its actor stands.
+    starts: Starts,
 }
 
 impl Default for Registry {
@@ -403,6 +406,7 @@ impl Registry {
             actors: Mutex::new(IndexMap::new()),
             rebuilding: Mutex::new(IndexMap::new()),
             draining: AtomicBool::new(false),
+            starts: Starts::default(),
         }
     }
 
@@ -670,7 +674,37 @@ impl Registry {
         kept
     }
 
+    /// R9575000: held by a door from before it names `match_id` to anyone until its start stands or is undone.
+    pub fn starting(&self, match_id: &str, profiles: &[&str]) -> Starting<'_> {
+        self.starts.begin(match_id, profiles)
+    }
+
+    /// R9575000: whether a start in flight seats `profile_id` in `match_id`.
+    pub fn is_starting_for(&self, match_id: &str, profile_id: &str) -> bool {
+        self.starts.seats(match_id, profile_id)
+    }
+
     pub async fn actor_for(&self, app: &Arc<App>, match_id: &str) -> Result<MatchActor, AttachError> {
+        self.actor_while(app, match_id, || true).await
+    }
+
+    /// `actor_for` for an asker that may go away, as `wanted` says. R9575000: a start in flight is waited for
+    /// before the store is read, so its match is neither refused for the row it has not written yet nor rebuilt
+    /// beside the actor it is making.
+    async fn actor_while(
+        &self,
+        app: &Arc<App>,
+        match_id: &str,
+        wanted: impl Fn() -> bool,
+    ) -> Result<MatchActor, AttachError> {
+        match self.starts.over(match_id, wanted).await {
+            Waited::Over => {}
+            Waited::Unwanted => return Err(RebuildError::NotFound.into()),
+            Waited::TooLong => {
+                tracing::warn!(event = "match.start.wait_expired", matchId = %match_id);
+                return Err(RebuildError::NotFound.into());
+            }
+        }
         if let Some(existing) = lock(&self.actors).get(match_id).cloned() {
             return Ok(existing);
         }
@@ -753,7 +787,7 @@ impl Registry {
         socket: Socket,
         driver: SeatDriver,
     ) -> Result<(), AttachError> {
-        let actor = self.actor_for(app, match_id).await?;
+        let actor = self.actor_while(app, match_id, || socket.is_open()).await?;
         // Identical to a missing match on purpose: a socket learns nothing about matches it is not in (§9.1).
         let Some(seat) = actor.seat_of(profile_id) else {
             return Err(AttachError::Api(ApiError::new(

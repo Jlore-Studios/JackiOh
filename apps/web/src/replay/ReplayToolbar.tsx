@@ -48,12 +48,14 @@ export type ReplayToolbarProps = {
   onGoTo: (index: number) => void;
   onTurn: (direction: 1 | -1) => void;
   readout: ReactNode;
+  /** The longest the readout can read: its width is held for it, so new digits never resize the scrubber (R9625000). */
+  widest?: string;
   actions?: ReactNode;
 };
 
 const IGNORE = (): void => undefined;
 
-export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, readout, actions }: ReplayToolbarProps): ReactElement {
+export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, readout, widest, actions }: ReplayToolbarProps): ReactElement {
   useLocale();
   const hints = useShortcutHints();
   /** Where the scrubber is while it is held: the board moves when it is let go, not at every tick. */
@@ -88,82 +90,94 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
   const atStart = at <= 0;
   const atEnd = at >= last;
   return (
-    <div className="replay-controls" role="toolbar" aria-label={t("Replay controls")} data-testid={replayTestid.controls}>
-      <button
-        type="button"
-        data-testid={replayTestid.start}
-        aria-label={t("To the start")}
-        title={t("To the start")}
-        disabled={atStart}
-        onClick={() => onGoTo(0)}
-      >
-        <Icon name="skipBack" />
-      </button>
-      <button
-        type="button"
-        data-testid={replayTestid.backTurn}
-        aria-label={t("Back a turn")}
-        title={shortcutTitle(t("Back a turn"), SHORTCUTS.replayBackTurn, hints)}
-        aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayBackTurn)}
-        disabled={atStart}
-        onClick={() => onTurn(-1)}
-      >
-        <Icon name="turnBack" />
-      </button>
-      <button
-        type="button"
-        data-testid={replayTestid.backStep}
-        aria-label={t("Back a step")}
-        title={shortcutTitle(t("Back a step"), SHORTCUTS.replayBackStep, hints)}
-        aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayBackStep)}
-        disabled={atStart}
-        onClick={() => onGoTo(at - 1)}
-      >
-        <Icon name="stepBack" />
-      </button>
-      <button
-        type="button"
-        data-testid={replayTestid.play}
-        aria-label={playing ? t("Pause") : t("Play")}
-        title={playing ? t("Pause") : t("Play")}
-        aria-pressed={playing}
-        disabled={atEnd}
-        onClick={() => onPlaying(!playing)}
-      >
-        <Icon name={playing ? "pause" : "play"} />
-      </button>
-      <button
-        type="button"
-        data-testid={replayTestid.forwardStep}
-        aria-label={t("Forward a step")}
-        title={shortcutTitle(t("Forward a step"), SHORTCUTS.replayForwardStep, hints)}
-        aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayForwardStep)}
-        disabled={atEnd}
-        onClick={() => onGoTo(at + 1)}
-      >
-        <Icon name="stepForward" />
-      </button>
-      <button
-        type="button"
-        data-testid={replayTestid.forwardTurn}
-        aria-label={t("Forward a turn")}
-        title={shortcutTitle(t("Forward a turn"), SHORTCUTS.replayForwardTurn, hints)}
-        aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayForwardTurn)}
-        disabled={atEnd}
-        onClick={() => onTurn(1)}
-      >
-        <Icon name="turnForward" />
-      </button>
-      <button
-        type="button"
-        data-testid={replayTestid.end}
-        aria-label={t("To the end")}
-        title={t("To the end")}
-        disabled={atEnd}
-        onClick={() => onGoTo(last)}
-      >
-        <Icon name="skipForward" />
-      </button>
+    <div
+      className="replay-controls"
+      role="toolbar"
+      aria-label={t("Replay controls")}
+      data-testid={replayTestid.controls}
+      data-actions={actions === undefined ? undefined : "true"}
+    >
+      {/* R9625000: a box of its own only on an upright phone (replay.css), where the buttons share one row. */}
+      <div className="replay-buttons">
+        <button
+          type="button"
+          className="replay-edge"
+          data-testid={replayTestid.start}
+          aria-label={t("To the start")}
+          title={t("To the start")}
+          disabled={atStart}
+          onClick={() => onGoTo(0)}
+        >
+          <Icon name="skipBack" />
+        </button>
+        <button
+          type="button"
+          data-testid={replayTestid.backTurn}
+          aria-label={t("Back a turn")}
+          title={shortcutTitle(t("Back a turn"), SHORTCUTS.replayBackTurn, hints)}
+          aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayBackTurn)}
+          disabled={atStart}
+          onClick={() => onTurn(-1)}
+        >
+          <Icon name="turnBack" />
+        </button>
+        <button
+          type="button"
+          data-testid={replayTestid.backStep}
+          aria-label={t("Back a step")}
+          title={shortcutTitle(t("Back a step"), SHORTCUTS.replayBackStep, hints)}
+          aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayBackStep)}
+          disabled={atStart}
+          onClick={() => onGoTo(at - 1)}
+        >
+          <Icon name="stepBack" />
+        </button>
+        <button
+          type="button"
+          className="replay-play"
+          data-testid={replayTestid.play}
+          aria-label={playing ? t("Pause") : t("Play")}
+          title={playing ? t("Pause") : t("Play")}
+          aria-pressed={playing}
+          disabled={atEnd}
+          onClick={() => onPlaying(!playing)}
+        >
+          <Icon name={playing ? "pause" : "play"} />
+        </button>
+        <button
+          type="button"
+          data-testid={replayTestid.forwardStep}
+          aria-label={t("Forward a step")}
+          title={shortcutTitle(t("Forward a step"), SHORTCUTS.replayForwardStep, hints)}
+          aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayForwardStep)}
+          disabled={atEnd}
+          onClick={() => onGoTo(at + 1)}
+        >
+          <Icon name="stepForward" />
+        </button>
+        <button
+          type="button"
+          data-testid={replayTestid.forwardTurn}
+          aria-label={t("Forward a turn")}
+          title={shortcutTitle(t("Forward a turn"), SHORTCUTS.replayForwardTurn, hints)}
+          aria-keyshortcuts={ariaKeyshortcuts(SHORTCUTS.replayForwardTurn)}
+          disabled={atEnd}
+          onClick={() => onTurn(1)}
+        >
+          <Icon name="turnForward" />
+        </button>
+        <button
+          type="button"
+          className="replay-edge"
+          data-testid={replayTestid.end}
+          aria-label={t("To the end")}
+          title={t("To the end")}
+          disabled={atEnd}
+          onClick={() => onGoTo(last)}
+        >
+          <Icon name="skipForward" />
+        </button>
+      </div>
       <input
         type="range"
         data-testid={replayTestid.scrubber}
@@ -182,10 +196,17 @@ export function ReplayToolbar({ at, last, playing, onPlaying, onGoTo, onTurn, re
           else setScrub(value);
         }}
       />
-      <span className="replay-readout" data-testid={replayTestid.readout}>
-        {readout}
+      <span className="replay-readout-box">
+        {widest === undefined ? null : (
+          <span className="replay-readout replay-readout--widest" aria-hidden="true">
+            {widest}
+          </span>
+        )}
+        <span className="replay-readout" data-testid={replayTestid.readout}>
+          {readout}
+        </span>
       </span>
-      {actions}
+      {actions === undefined ? null : <div className="replay-actions">{actions}</div>}
     </div>
   );
 }

@@ -9,12 +9,15 @@ import {
   POST_GAME_FRAME_VERSION,
   SEAT_TAKEN_CLOSE_CODE,
   SPECTATOR_EMOTE_HAND_SIZE,
+  WS_CLOSE_ACCOUNT_FULL,
+  WS_CLOSE_ADDRESS_FULL,
   WS_PING_INTERVAL_SECONDS,
 } from "@jackioh/server-config";
 
 import { DEFAULT_CARD_COSMETICS, cosmeticsOf, type CardCosmetics, type CosmeticKind } from "../cards/cosmetics.ts";
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import { baseView, pendingFor } from "../test/fixtures.ts";
+import { MATCH_JOIN_RETRIES } from "./config.ts";
 import {
   ACTION_UNCONFIRMED_ERROR,
   NOT_CONNECTED_ERROR,
@@ -126,6 +129,8 @@ type HarnessOptions = {
   pageEvents?: boolean;
   /** How many of the first sockets the browser cannot construct: the factory throws for each. */
   failOpens?: number;
+  /** R9575000: the account read a refused join asks. */
+  accountNames?: (token: string) => Promise<boolean>;
 };
 
 /** How long a socket must have said nothing before a woken page doubts it (R1441). */
@@ -169,6 +174,7 @@ function harness(options: HarnessOptions = {}): Harness {
     timers,
     monotonic: () => monotonicNow,
     random: options.random ?? (() => 0),
+    ...(options.accountNames === undefined ? {} : { accountNames: options.accountNames }),
     ...(options.pageEvents === true
       ? {}
       : {
@@ -1076,6 +1082,40 @@ describe("reconnect", () => {
     expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
   });
 
+  it.each([
+    ["account", WS_CLOSE_ACCOUNT_FULL],
+    ["address", WS_CLOSE_ADDRESS_FULL],
+  ] as const)("R9577001 a socket the %s has no room for says so, keeps trying and forgets it at the first view", (full, code) => {
+    const h = harness();
+    h.client.connect();
+    expect(h.client.snapshot().full).toBeNull();
+    for (let round = 0; round < RECONNECT_DELAYS_MS.length + 1; round += 1) {
+      h.socket().open();
+      // Known through the next try too, so the words do not flicker while one opens.
+      expect(h.client.snapshot().full).toBe(round === 0 ? null : full);
+      h.socket().deliver({ type: "error", code: "forbidden", message: "too many" });
+      h.socket().drop(code, "too many");
+      expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full });
+      expect(h.pending()).toBe(1);
+      h.runTimers();
+    }
+    expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
+
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", full: null, error: null });
+  });
+
+  it("R9577001 a drop for any other reason after a full refusal is an ordinary reconnect again", () => {
+    const h = harness();
+    h.client.connect();
+    h.socket().drop(WS_CLOSE_ADDRESS_FULL, "too many");
+    expect(h.client.snapshot().full).toBe("address");
+    h.runTimers();
+    h.socket().drop(1006);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full: null });
+  });
+
   it("R4250000 a socket closed with 1011 after open climbs the backoff", () => {
     const h = harness();
     h.client.connect();
@@ -1128,6 +1168,95 @@ describe("reconnect", () => {
 });
 
 const HELLO = { type: "hello", token: "tok", matchId: "m-1" };
+
+describe("R9575000 a match just paired that the server does not let the player into yet", () => {
+  const REFUSALS = [
+    { code: 4404, reason: "no such match" },
+    { code: 4403, reason: "you're not in that match" },
+  ];
+
+  /** The promise callbacks a settled account read runs. */
+  async function read(): Promise<void> {
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  }
+
+  for (const { code, reason } of REFUSALS) {
+    it(`R9575000 a ${String(code)} on a match the account still names is retried, and the next socket joins`, async () => {
+      const accountNames = vi.fn((_token: string) => Promise.resolve(true));
+      const h = connected({ accountNames });
+      h.socket().deliver({ type: "error", code: "forbidden", message: reason });
+      h.socket().drop(code, reason);
+      expect(h.client.snapshot()).toMatchObject({ connection: "connecting", error: null });
+      expect(h.pending()).toBe(0);
+      await read();
+      expect(accountNames.mock.calls).toEqual([["tok"]]);
+      expect(h.sockets).toHaveLength(1);
+      expect(h.delays()).toEqual([RECONNECT_DELAYS_MS[0]]);
+      h.runTimers();
+      expect(h.sockets).toHaveLength(2);
+      h.socket().open();
+      h.socket().deliver({ type: "view", view: baseView({ turn: 1 }) });
+      expect(h.client.snapshot()).toMatchObject({ connection: "open", error: null, view: { turn: 1 } });
+    });
+
+    it(`R9575000 a ${String(code)} on a match the account no longer names shows the refusal`, async () => {
+      const h = connected({ accountNames: () => Promise.resolve(false) });
+      h.socket().drop(code, reason);
+      await read();
+      expect(h.client.snapshot()).toMatchObject({ connection: "refused", error: reason, errorCode: "forbidden" });
+      expect(h.pending()).toBe(0);
+      expect(h.sockets).toHaveLength(1);
+    });
+  }
+
+  it("R9575000 stops after MATCH_JOIN_RETRIES sockets, each a backoff step later, and a failed read costs one", async () => {
+    let reads = 0;
+    const h = connected({
+      accountNames: () => {
+        reads += 1;
+        return reads === 1 ? Promise.reject(new Error("the server is busy")) : Promise.resolve(true);
+      },
+    });
+    for (let i = 0; i < MATCH_JOIN_RETRIES; i += 1) {
+      h.socket().drop(4404, "no such match");
+      await read();
+      expect(h.client.snapshot().connection).toBe("connecting");
+      h.runTimers();
+      h.socket().open();
+    }
+    h.socket().drop(4404, "no such match");
+    expect(h.client.snapshot()).toMatchObject({ connection: "refused", error: "no such match" });
+    await read();
+    expect(reads).toBe(MATCH_JOIN_RETRIES);
+    expect(h.sockets).toHaveLength(MATCH_JOIN_RETRIES + 1);
+    expect(h.delays()).toEqual(RECONNECT_DELAYS_MS.slice(0, MATCH_JOIN_RETRIES));
+  });
+
+  it("R9575000 a match that has shown a view, or a sign-in refused, asks nothing and is refused at once", async () => {
+    const accountNames = vi.fn(() => Promise.resolve(true));
+    const seen = connected({ accountNames });
+    seen.socket().deliver({ type: "view", view: baseView() });
+    seen.socket().drop(4403, "you're not in that match");
+    const signedOut = connected({ accountNames });
+    signedOut.socket().drop(4401, "sign in first");
+    await read();
+    for (const h of [seen, signedOut]) {
+      expect(h.client.snapshot().connection).toBe("refused");
+      expect(h.pending()).toBe(0);
+    }
+    expect(accountNames).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("R9575000 leaving while the account is read opens nothing and stays closed (named: %s)", async (named) => {
+    const h = connected({ accountNames: () => Promise.resolve(named) });
+    h.socket().drop(4404, "no such match");
+    h.client.close();
+    await read();
+    expect(h.client.snapshot()).toMatchObject({ connection: "closed", error: null });
+    expect(h.pending()).toBe(0);
+    expect(h.sockets).toHaveLength(1);
+  });
+});
 
 /** R8942000: the network comes back. The harness's `wake` seam does not carry it. */
 function cameOnline(): void {

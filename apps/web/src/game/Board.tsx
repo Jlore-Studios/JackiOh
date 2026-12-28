@@ -249,14 +249,17 @@ function ManaTray({
 
 /**
  * A pile: `regionId` is what the M5-T4 animation table moves, `testId` what e2e reads (`e2e/support/testids.ts`). Graveyards and
- * exiles are public (§10.8), as is the viewer's own library (R313, `SideView.ownLibrary` R310; R311 faces, R312 backs): `browse`. Not the opponent's (CLAUDE.md rule 7).
+ * exiles are public (§10.8), as is the viewer's own library (R313, `SideView.ownLibrary` R310; R311 faces, R312 backs): `browse`. The opponent's is
+ * a count outside a puzzle (CLAUDE.md rule 7).
  */
 type PileBrowse =
-  | { kind: "pile"; title: string; cards: readonly CardView[]; view: PlayerView }
+  | { kind: "pile"; title: string; cards: readonly CardView[]; view: PlayerView; order?: string }
   | { kind: "library"; title: string; library: LibraryView; view: PlayerView; back?: string };
 
 /** R313: what the library's list says of its order. */
 const LIBRARY_ORDER = "Order hidden";
+/** R9689003: and of a puzzle's, which shows its order (R8352003). */
+const DRAW_ORDER = "Next draw first";
 
 /**
  * B5 E11: what the viewer's graveyard pile needs to offer "Play": the highlight (`pile-play-<id>` is
@@ -293,9 +296,20 @@ function listsAny(browse: PileBrowse): boolean {
   return browse.cards.some((card) => hasFace(card.defId));
 }
 
-/** R313: what a pile's list says of its order: only the library's has a note. */
+/** R313: what a pile's list says of its order: only a library's has a note. */
 function orderOf(browse: PileBrowse): string | undefined {
-  return browse.kind === "library" ? t(LIBRARY_ORDER) : undefined;
+  return browse.kind === "library" ? t(LIBRARY_ORDER) : browse.order;
+}
+
+/** What a Deck lists: in a puzzle either side's cards in draw order (R9689003), else the viewer's own by name (R310, R313); the
+ * opponent's is a count. */
+function deckBrowse(view: PlayerView, side: Side, back: string | undefined): { browse?: PileBrowse } {
+  const seat = sideView(view, side);
+  const title = side === "you" ? t("Your deck") : t("Enemy deck");
+  // The list draws a pile's last card first.
+  if (seat.library !== undefined) return { browse: { kind: "pile", title, cards: [...seat.library].reverse(), view, order: t(DRAW_ORDER) } };
+  if (side !== "you" || seat.ownLibrary === undefined) return {};
+  return { browse: { kind: "library", title, library: seat.ownLibrary, view, ...(back === undefined ? {} : { back }) } };
 }
 
 /**
@@ -579,10 +593,7 @@ function SeatPlate({
           count={seat.libraryCount}
           fatigue={seat.fatigueCount}
           animating={animating}
-          // R310, R313: only the viewer's own side carries the list; the opponent's is a count.
-          {...(side === "you" && seat.ownLibrary !== undefined
-            ? { browse: { kind: "library" as const, title: t("Your deck"), library: seat.ownLibrary, view, ...(back === undefined ? {} : { back }) } }
-            : {})}
+          {...deckBrowse(view, side, back)}
           back={back}
           riffle
         >
@@ -739,6 +750,7 @@ export default function Board({
   turnNote,
   chipHostRef,
   boardRail,
+  transportBelow = false,
   heroAside,
   boardNotices,
   market,
@@ -893,6 +905,112 @@ export default function Board({
     onControl?.("end-turn");
   }
 
+  // R1200: while a Mayor acts every target is drawn at random, so the board says so.
+  const randomTargets =
+    view.randomTargets === true ? (
+      <div className="random-targets" data-testid="random-targets" role="status">
+        {t("Targets are random")}
+      </div>
+    ) : null;
+
+  // R9625000: with the transport below the board, this is the board's first row, and first in the DOM, so Tab
+  // order follows the screen; otherwise its last.
+  const controlBar = (
+    <div
+      className="control-bar"
+      aria-label={t("Controls")}
+      // R7363002: with no End turn, the keyboard's focus waits on the bar itself.
+      {...(transportBelow ? { role: "group", tabIndex: -1, [FOCUS_HOME]: "turn" } : {})}
+    >
+      {boardRail === undefined ? null : <div className="board-rail">{boardRail}</div>}
+      {/* R9625000: an upright phone's replay has no turn to end, so none of the turn's controls are drawn. */}
+      {transportBelow ? null : (
+        <>
+          {/* Whose turn, above End turn wherever the controls have a column of their own (board.css
+              hides it on a phone held upright, where the shell's banner says it). The banner is the
+              live region, so the turn's words stay out of the accessibility tree. R7329000: the
+              route's note (practice's "The AI is thinking…", its own live region) is the plate's last
+              line, and on a phone held upright it floats over the opponent's hand (`.board-float`, #7906). */}
+          <div
+            className="turn-plate"
+            data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}
+          >
+            <span className="turn-plate-number" aria-hidden="true">
+              {turnBefore}
+              {formatNumber(view.turn)}
+              {turnAfter}
+            </span>
+            <span className="turn-plate-whose" aria-hidden="true">
+              {whose}
+            </span>
+            {/* #7906: `null`: no note now; the line is kept, empty. */}
+            {upright ? null : turnLine}
+            {/* #7906: the result chip's place where the plate shows (Result.tsx): out of flow, over the plate. */}
+            {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
+          </div>
+          {statusFloats ? null : statusLine}
+          {randomTargets}
+          {/* R7363002: the keyboard's focus waits here while End turn is disabled. */}
+          <div className="turn-mechanism" data-turn-state={endTurnState} role="group" aria-label={whose} tabIndex={-1} {...{ [FOCUS_HOME]: "turn" }}>
+            <ControlButton
+              control="end-turn"
+              testId={testid.endTurn}
+              label={endTurnText}
+              highlight={highlight}
+              animating={animating}
+              confirm={armed ? "armed" : undefined}
+              turnState={endTurnState}
+              pressed={pressed}
+              onPress={pressEndTurn}
+            />
+            {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
+            {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
+            {plate ? null : <div className="turn-over" ref={chipHostRef} />}
+          </div>
+          {market === undefined ? null : (
+            <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />
+          )}
+        </>
+      )}
+      {/* Phones only (board.css): the log's own place on the board is hidden there. */}
+      <button
+        type="button"
+        className="log-toggle"
+        data-testid="log-toggle"
+        aria-expanded={logOpen}
+        aria-label={logOpen ? t("Hide the game log") : t("Show the game log")}
+        title={t("Game log")}
+        onClick={() => setLogOpen((open) => !open)}
+      >
+        <span className="log-toggle-icon" aria-hidden="true" />
+      </button>
+      {/* R7329000: nothing that ends the game sits beside End turn: those are ⋯'s rows, Concede last.
+          The language is the settings' (R1916000). */}
+      <MatchMenu
+        open={menuOpen}
+        onOpenChange={openMenu}
+        dot={offerDraw !== null && offerDrawText.title !== undefined}
+        glow={(offerDraw === null ? undefined : glowAttr(highlight, testid.offerDraw)) ?? glowAttr(highlight, testid.concede)}
+        animating={(offerDraw === null ? undefined : animating?.get(testid.offerDraw)) ?? animating?.get(testid.concede)}
+      >
+        {offerDraw}
+        {controlExtras}
+        {phoneBar ? <FriendsButton placement="menu" /> : null}
+        {concede}
+      </MatchMenu>
+      {phoneBar ? null : (
+        <>
+          {/* Task 2's mute, beside the gear that holds the rest of its controls: a fixed corner button
+              sat on the practice HUD's Menu and the match bar's clock (integration). */}
+          <AudioToggle className="audio-toggle--bar" />
+          {/* #1831: friends, and chat with one, from the board, beside the gear. */}
+          <FriendsButton placement="game" />
+        </>
+      )}
+      <SettingsButton placement="game" />
+    </div>
+  );
+
   // For every card drawn below: R243's match-made definitions and field powers, #258's acting seat,
   // R1295000's wearer, R1297000's deck picks, R1834004's loadouts, #1598's keyword losses and #2435's
   // awakenings.
@@ -917,6 +1035,7 @@ export default function Board({
       >
         {backdrop === undefined ? null : <Backdrop field={backdrop} />}
         {theirBackdrop === undefined ? null : <Backdrop field={theirBackdrop} half="theirs" />}
+        {transportBelow ? controlBar : null}
         <Seat
           view={view}
           side="opponent"
@@ -972,7 +1091,10 @@ export default function Board({
             {/* A group, so its name is allowed on a div that may hold no notice (axe aria-prohibited-attr, spec 38). */}
             <div className="board-notices" role="group" aria-label={t("Notices")}>
               {boardNotices}
+              {transportBelow ? randomTargets : null}
             </div>
+            {/* R9625000: the result chip's place with no End turn to draw it over: out of flow, at the field's foot. */}
+            {transportBelow ? <div className="turn-over turn-over--field" ref={chipHostRef} /> : null}
           </div>
 
           <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} aside={heroAside?.own} />
@@ -986,94 +1108,7 @@ export default function Board({
           </div>
         ) : null}
 
-        <div className="control-bar" aria-label={t("Controls")}>
-          {boardRail === undefined ? null : <div className="board-rail">{boardRail}</div>}
-          {/* Whose turn, above End turn wherever the controls have a column of their own (board.css
-              hides it on a phone held upright, where the shell's banner says it). The banner is the
-              live region, so the turn's words stay out of the accessibility tree. R7329000: the
-              route's note (practice's "The AI is thinking…", its own live region) is the plate's last
-              line, and on a phone held upright it floats over the opponent's hand (`.board-float`, #7906). */}
-          <div
-            className="turn-plate"
-            data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}
-          >
-            <span className="turn-plate-number" aria-hidden="true">
-              {turnBefore}
-              {formatNumber(view.turn)}
-              {turnAfter}
-            </span>
-            <span className="turn-plate-whose" aria-hidden="true">
-              {whose}
-            </span>
-            {/* #7906: `null`: no note now; the line is kept, empty. */}
-            {upright ? null : turnLine}
-            {/* #7906: the result chip's place where the plate shows (Result.tsx): out of flow, over the plate. */}
-            {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
-          </div>
-          {statusFloats ? null : statusLine}
-          {/* R1200: while a Mayor acts every target is drawn at random, so the board says so. */}
-          {view.randomTargets === true ? (
-            <div className="random-targets" data-testid="random-targets" role="status">
-              {t("Targets are random")}
-            </div>
-          ) : null}
-          {/* R7363002: the keyboard's focus waits here while End turn is disabled. */}
-          <div className="turn-mechanism" data-turn-state={endTurnState} role="group" aria-label={whose} tabIndex={-1} {...{ [FOCUS_HOME]: "turn" }}>
-            <ControlButton
-              control="end-turn"
-              testId={testid.endTurn}
-              label={endTurnText}
-              highlight={highlight}
-              animating={animating}
-              confirm={armed ? "armed" : undefined}
-              turnState={endTurnState}
-              pressed={pressed}
-              onPress={pressEndTurn}
-            />
-            {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
-            {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
-            {plate ? null : <div className="turn-over" ref={chipHostRef} />}
-          </div>
-          {market === undefined ? null : (
-            <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />
-          )}
-          {/* Phones only (board.css): the log's own place on the board is hidden there. */}
-          <button
-            type="button"
-            className="log-toggle"
-            data-testid="log-toggle"
-            aria-expanded={logOpen}
-            aria-label={logOpen ? t("Hide the game log") : t("Show the game log")}
-            title={t("Game log")}
-            onClick={() => setLogOpen((open) => !open)}
-          >
-            <span className="log-toggle-icon" aria-hidden="true" />
-          </button>
-          {/* R7329000: nothing that ends the game sits beside End turn: those are ⋯'s rows, Concede last.
-              The language is the settings' (R1916000). */}
-          <MatchMenu
-            open={menuOpen}
-            onOpenChange={openMenu}
-            dot={offerDraw !== null && offerDrawText.title !== undefined}
-            glow={(offerDraw === null ? undefined : glowAttr(highlight, testid.offerDraw)) ?? glowAttr(highlight, testid.concede)}
-            animating={(offerDraw === null ? undefined : animating?.get(testid.offerDraw)) ?? animating?.get(testid.concede)}
-          >
-            {offerDraw}
-            {controlExtras}
-            {phoneBar ? <FriendsButton placement="menu" /> : null}
-            {concede}
-          </MatchMenu>
-          {phoneBar ? null : (
-            <>
-              {/* Task 2's mute, beside the gear that holds the rest of its controls: a fixed corner button
-                  sat on the practice HUD's Menu and the match bar's clock (integration). */}
-              <AudioToggle className="audio-toggle--bar" />
-              {/* #1831: friends, and chat with one, from the board, beside the gear. */}
-              <FriendsButton placement="game" />
-            </>
-          )}
-          <SettingsButton placement="game" />
-        </div>
+        {transportBelow ? null : controlBar}
 
         <Log view={view} revealed={logOpen} />
       </div>

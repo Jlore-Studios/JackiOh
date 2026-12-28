@@ -13,17 +13,19 @@ use jackioh_server::api::ranked::{
 use jackioh_server::api::results::record_result;
 use jackioh_server::app::App;
 use jackioh_server::config::{
-    BOT_PROMOTION_DEVIATION_BOOST, JLORIOUS_SIZE, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START,
-    SEASON_RESET_STRENGTH,
+    BOT_PROMOTION_DEVIATION_BOOST, JLORIOUS_SIZE, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_SECOND,
+    RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, SEASON_RESET_STRENGTH,
 };
 use jackioh_server::db::store::{BotRating, MatchRow, SeriesRow, StoreError};
 use jackioh_server::ranked::board::{record_of, standings_of};
 use jackioh_server::ranked::glicko2::START_GLICKO;
-use jackioh_server::ranked::ladder::{Ladder, RankTier, SeasonRank, fresh_rank, jlorious_order, tier_bottom};
+use jackioh_server::ranked::ladder::{
+    Ladder, RankTier, SeasonRank, fresh_rank, jlorious_order, percentile_of, target_ladder, tier_bottom,
+};
 use jackioh_server::ranked::season::season_id_of;
 
 use crate::support::deps::{add_user, call, test_app};
-use crate::support::store::{fake_lock, from, q, to_json};
+use crate::support::store::{advance, fake_lock, from, q, record_calls, to_json};
 
 const A: &str = "profile-a";
 const B: &str = "profile-b";
@@ -135,6 +137,9 @@ async fn board(app: &App, viewer_id: &str) -> Value {
 async fn board_on(app: &App, viewer_id: &str, ladder: Ladder) -> Value {
     to_json(&leaderboard(app, viewer_id, ladder).await.expect("leaderboard"))
 }
+
+/// R9581000: past the window one read of a ladder answers for.
+const LEADERBOARD_WINDOW_MS: i64 = LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND;
 
 async fn put_rank(app: &App, rank: Value) {
     let rank: SeasonRank = from(rank);
@@ -647,6 +652,39 @@ mod r608_jlorious_through_the_server {
     }
 }
 
+/// R606, #9579: a rated game counts the ladder in the store and never reads it whole, and its last placement
+/// lands where the whole ladder calls for.
+#[tokio::test(start_paused = true)]
+async fn r606_rating_a_game_skips_the_whole_season() {
+    let app = test_app().await;
+    let field: Vec<f64> = (0..9).map(|n| 700.0 + 100.0 * f64::from(n)).collect();
+    for (n, rating) in field.iter().enumerate() {
+        seed_placed(&app, &format!("field-{n}"), *rating, tier_bottom(1), json!({})).await;
+    }
+    for profile_id in [A, B] {
+        seed_profile(&app, json!({ "id": profile_id })).await;
+    }
+    put_rank(
+        &app,
+        merged(
+            to_json(&fresh_rank(&season(), A, 0)),
+            json!({ "games": RANK_PLACEMENT_GAMES - 1, "losses": RANK_PLACEMENT_GAMES - 1 }),
+        ),
+    )
+    .await;
+    fake_lock(&app).await.on_call = Some(Arc::new(|called: &str| {
+        if called == "ranked.standings" {
+            Err(StoreError::Other("a rated game read the whole season".to_string()))
+        } else {
+            Ok(())
+        }
+    }));
+    let row = rate(&app, game("m-1", [player(A), player(B)], Some(0), 1)).await;
+    let after = row["sides"][0]["after"]["rating"].as_f64().expect("a rating");
+    // B is still placing, so A stands among the field alone.
+    assert_eq!(ladder_of(&app, A).await, i64::from(target_ladder(&percentile_of(after, &field))));
+}
+
 // R640000 ladder bots on the ladder
 
 mod r640000_bots_on_the_ladder {
@@ -1079,10 +1117,11 @@ mod r612_what_the_client_reads {
         mentions_none(&got.text, &["rating", "\"tag\""]);
     }
 
-    /// R1436: the ladder names nobody; it joins each username in from `profiles`, so a rename shows on the
-    /// next read with no rank row rewritten.
+    /// R1436: the ladder names nobody; it joins each username in from `profiles`, so a rename shows once the
+    /// leaderboard's window passes (R9581000), with no rank row rewritten.
     #[tokio::test(start_paused = true)]
-    async fn r1436_a_rename_shows_on_the_leaderboard_at_once_and_rewrites_no_rank_row() {
+    async fn r1436_r9581000_a_rename_shows_on_the_leaderboard_once_its_window_passes_and_rewrites_no_rank_row()
+     {
         let Routed { app, token_a, .. } = routed().await;
         let placed = merged(
             to_json(&fresh_rank(&season(), A, 0)),
@@ -1110,6 +1149,7 @@ mod r612_what_the_client_reads {
         let (status, _headers, renamed) =
             call(&app, "PUT", "/api/username", Some(&token_a), json!({ "username": "Alicia" })).await;
         assert_eq!(status, 200, "{renamed}");
+        advance(LEADERBOARD_WINDOW_MS).await;
 
         let after = get(&app, "/api/leaderboard", &token_a).await;
         assert_eq!(names(&after.body), vec![json!([A, "Alicia"])]);
@@ -1550,6 +1590,7 @@ mod r3290000_a_banned_account_leaves_the_board {
         for id in ["m-000", "g-a", "raisin"] {
             ban_profile(&app.db, id).await.expect("the ban lands");
         }
+        advance(LEADERBOARD_WINDOW_MS).await;
         let after = board(&app, "m-001").await;
         let (jlorious, tiers) = ids(&after);
         assert_eq!(jlorious, hundred(1));
@@ -1575,6 +1616,7 @@ mod r3290000_a_banned_account_leaves_the_board {
         for id in ["m-000", "g-a", "raisin"] {
             unban_profile(&app.db, id).await.expect("the unban lands");
         }
+        advance(LEADERBOARD_WINDOW_MS).await;
         assert_eq!(board(&app, "m-001").await, before, "an unban restores the board exactly");
     }
 
@@ -1599,5 +1641,193 @@ mod r3290000_a_banned_account_leaves_the_board {
         assert_eq!(peak("m-100").await, json!(JLORIOUS_SIZE));
         assert!(backs(&app, "m-000").await.is_empty());
         assert!(peak("m-000").await.is_null());
+    }
+}
+
+// ---- R9581000 the leaderboard is answered from one read for a window ----
+
+mod r9581000_the_leaderboard_is_kept_for_a_window {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use jackioh_server::cli::moderate::ban_profile;
+
+    use super::*;
+
+    /// An active person with a token, placed at `ladder`, or with no season row at all.
+    async fn viewer(app: &App, id: &str, name: &str, ladder: Option<i32>) -> String {
+        let user_id = format!("user-{id}");
+        let token = add_user(app, &user_id, &format!("{name}@example.test"), true);
+        seed_profile(
+            app,
+            json!({ "id": id, "userId": user_id, "status": "active", "rating": 1500, "username": name }),
+        )
+        .await;
+        if let Some(ladder) = ladder {
+            let placed = merged(
+                to_json(&fresh_rank(&season(), id, 0)),
+                json!({
+                    "games": RANK_PLACEMENT_GAMES,
+                    "ladder": ladder,
+                    "floor": ladder / tier_bottom(1),
+                    "peakLadder": ladder,
+                }),
+            );
+            put_rank(app, placed).await;
+        }
+        token
+    }
+
+    /// The `profileId`s the page marks `you`, Jlorious and tiers alike.
+    fn marked(listed: &Value) -> Vec<String> {
+        let tiers = listed["tiers"]
+            .as_array()
+            .expect("tiers")
+            .iter()
+            .flat_map(|tier| tier["players"].as_array().expect("players"));
+        listed["jlorious"]
+            .as_array()
+            .expect("a list")
+            .iter()
+            .chain(tiers)
+            .filter(|row| row["you"] == json!(true))
+            .map(|row| row["profileId"].as_str().expect("an id").to_owned())
+            .collect()
+    }
+
+    fn standings_reads(calls: &std::sync::Mutex<Vec<String>>) -> usize {
+        calls.lock().expect("call log").iter().filter(|called| *called == "ranked.standings").count()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9581000_two_accounts_inside_the_window_share_one_standings_read_and_each_sees_its_own_rank() {
+        let app = test_app().await;
+        let large = viewer(&app, A, "Alice", Some(tier_bottom(2) + 4)).await;
+        let mythic = viewer(&app, B, "Bob", Some(tier_bottom(4))).await;
+        let newcomer = viewer(&app, "profile-c", "Cal", None).await;
+        let calls = record_calls(&app).await;
+
+        let get = async |token: &str| {
+            let (status, _headers, body) =
+                call(&app, "GET", "/api/leaderboard", Some(token), Value::Null).await;
+            assert_eq!(status, 200, "{body}");
+            body
+        };
+        let first = get(&large).await;
+        advance(LEADERBOARD_WINDOW_MS - 1).await;
+        let second = get(&mythic).await;
+        let third = get(&newcomer).await;
+        assert_eq!(standings_reads(&calls), 1);
+
+        assert_eq!(marked(&first), vec![A.to_string()], "{first}");
+        assert_matches(&first["you"], &json!({ "tier": "large" }), "the first reader");
+        assert_eq!(marked(&second), vec![B.to_string()], "{second}");
+        assert_eq!(second["you"], json!({ "tier": "jlorious", "position": 1 }));
+        assert_eq!(marked(&third), Vec::<String>::new(), "{third}");
+        assert_eq!(third["you"], raisin(0));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9581000_reads_that_arrive_together_share_one_standings_read() {
+        let app = test_app().await;
+        seed_placed(&app, A, 1500.0, tier_bottom(1) + 4, json!({})).await;
+        seed_placed(&app, B, 1500.0, tier_bottom(1) + 2, json!({})).await;
+        let calls = record_calls(&app).await;
+
+        // The store is held, so both reads are under way before either can finish.
+        let held = fake_lock(&app).await;
+        let reads = [A, B].map(|viewer_id| {
+            let app = Arc::clone(&app);
+            tokio::spawn(async move { board(&app, viewer_id).await })
+        });
+        for _ in 0..8 {
+            tokio::task::yield_now().await;
+        }
+        assert!(reads.iter().all(|read| !read.is_finished()));
+        drop(held);
+
+        let [first, second] = reads;
+        let (first, second) = (first.await.expect("a read"), second.await.expect("a read"));
+        assert_eq!(standings_reads(&calls), 1);
+        assert_eq!(marked(&first), vec![A.to_string()]);
+        assert_eq!(marked(&second), vec![B.to_string()]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9581000_a_ban_and_a_rename_show_once_the_window_has_passed() {
+        let app = test_app().await;
+        let renamed = viewer(&app, A, "Alice", Some(tier_bottom(1) + 4)).await;
+        viewer(&app, B, "Bob", Some(tier_bottom(1) + 2)).await;
+        let names = |listed: &Value| -> Vec<String> {
+            listed["tiers"]
+                .as_array()
+                .expect("tiers")
+                .iter()
+                .flat_map(|tier| tier["players"].as_array().expect("players"))
+                .map(|row| row["username"].as_str().expect("a name").to_owned())
+                .collect()
+        };
+        let before = board(&app, A).await;
+        assert_eq!(names(&before), ["Alice", "Bob"]);
+
+        ban_profile(&app.db, B).await.expect("the ban lands");
+        let (status, _headers, body) =
+            call(&app, "PUT", "/api/username", Some(&renamed), json!({ "username": "Alicia" })).await;
+        assert_eq!(status, 200, "{body}");
+
+        advance(LEADERBOARD_WINDOW_MS - 1).await;
+        assert_eq!(board(&app, A).await, before, "still the page read at the start of the window");
+        advance(1).await;
+        assert_eq!(names(&board(&app, A).await), ["Alicia"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9581000_each_ladder_is_kept_apart() {
+        let app = test_app().await;
+        seed_placed(&app, A, 1500.0, tier_bottom(1) + 4, json!({})).await;
+        let calls = record_calls(&app).await;
+
+        let constructed = board(&app, A).await;
+        let random = board_on(&app, A, Ladder::Random).await;
+        assert_eq!(random["ladder"], json!("random"));
+        assert_eq!(marked(&random), Vec::<String>::new(), "{random}");
+        assert_eq!(marked(&constructed), vec![A.to_string()]);
+        assert_eq!(standings_reads(&calls), 2);
+
+        assert_eq!(board(&app, A).await, constructed);
+        assert_eq!(board_on(&app, A, Ladder::Random).await, random);
+        assert_eq!(standings_reads(&calls), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9581000_a_failed_read_is_not_kept() {
+        let app = test_app().await;
+        seed_placed(&app, A, 1500.0, tier_bottom(1) + 4, json!({})).await;
+        let reads = Arc::new(AtomicUsize::new(0));
+        let seen = Arc::clone(&reads);
+        fake_lock(&app).await.on_call = Some(Arc::new(move |called: &str| {
+            if called == "ranked.standings" && seen.fetch_add(1, Ordering::SeqCst) == 0 {
+                Err(StoreError::Other("the store is away".to_string()))
+            } else {
+                Ok(())
+            }
+        }));
+
+        // Two that arrive together share the failure, one read between them.
+        let held = fake_lock(&app).await;
+        let together = [A, A].map(|viewer_id| {
+            let app = Arc::clone(&app);
+            tokio::spawn(async move { leaderboard(&app, viewer_id, Ladder::Constructed).await.is_err() })
+        });
+        for _ in 0..8 {
+            tokio::task::yield_now().await;
+        }
+        drop(held);
+        for read in together {
+            assert!(read.await.expect("a read"), "both are told it failed");
+        }
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+
+        assert_eq!(marked(&board(&app, A).await), vec![A.to_string()]);
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
     }
 }

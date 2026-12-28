@@ -4995,16 +4995,16 @@
       "handoff": 5.806452
     },
     "intro-vainglorious-097-2": {
-      "hash": "280387866c16740c",
-      "bytes": 68589,
+      "hash": "d3a962eae7f2ed46",
+      "bytes": 105773,
       "bpm": 132,
       "beatsPerBar": 4,
       "loop": false,
-      "intro": 5.454545,
-      "duration": 6.654545,
+      "intro": 9.090909,
+      "duration": 10.290909,
       "loopStart": null,
       "loopEnd": null,
-      "handoff": 5.454545
+      "handoff": 9.090909
     },
     "intro-vainglorious-098": {
       "hash": "02387bf2bb21af8e",

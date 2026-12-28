@@ -162,6 +162,8 @@ async fn start_house_game(
         created_at: now,
         finished_at: None,
     };
+    // R9575000: the claimed arena row names the match to its token before the game starts.
+    let _starting = app.matches.starting(&match_id, &[&players.0, &players.1]);
     {
         let mut tx = app.db.begin(None).await?;
         tx.seats_fence(app.seats.epoch()).await?;
@@ -683,6 +685,8 @@ async fn start_pair(
         created_at: now,
         finished_at: None,
     };
+    // R9575000: the claimed arena row names the match to its token before the game starts.
+    let _starting = app.matches.starting(&match_id, &[&players.0, &players.1]);
     {
         let mut tx = app.db.begin(None).await?;
         let ids = [older.1.to_string(), younger.1.to_string()];

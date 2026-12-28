@@ -2,8 +2,8 @@
 // Each rule is matched the way Cloudflare's asset worker matches it: a rule with no `:name` or `*` is
 // the exact path, `:name` is one path segment and `*` anything, and case counts. A path is the app's
 // when it is `/`, a rule matches it, or it is the slashed path of a page the build writes
-// (static-pages.ts), which is that page's own file; wrangler.jsonc sends `/api/*` and `/ws/*` to the
-// Worker before any rule is read.
+// (static-pages.ts), which is that page's own file; wrangler.jsonc sends `/api/*`, `/ws/*` and the
+// folders kept a year (#9590) to the Worker before any rule is read.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -182,17 +182,17 @@ describe("public/_redirects", () => {
     }
   });
 
-  it("rewrites no path the Worker answers: wrangler.jsonc sends /api/*, /ws/* and the compressed module to it first", () => {
+  it("rewrites no path the Worker answers: wrangler.jsonc sends /api/*, /ws/*, /assets/*, /fonts/* and /audio/* to it first", () => {
     const config = JSON5.parse<{ assets?: { run_worker_first?: string[] } }>(readFileSync(join(ROOT, "wrangler.jsonc"), "utf8"));
     const routes = config.assets?.run_worker_first ?? [];
-    // The server's are prefixes; #3183's module is the one glob within a folder.
+    // Every one is a whole folder: the server's two, and #9590's three.
     const prefixes = routes.filter((route) => /^\/\w+\/\*$/u.test(route)).map((route) => route.replace(/\*$/u, ""));
-    expect(prefixes).toEqual(["/api/", "/ws/"]);
-    expect(routes.filter((route) => !/^\/\w+\/\*$/u.test(route))).toEqual(["/assets/*.wasm-*.br"]);
+    expect(prefixes).toEqual(["/api/", "/ws/", "/assets/", "/fonts/", "/audio/"]);
+    expect(routes.filter((route) => !/^\/\w+\/\*$/u.test(route))).toEqual([]);
     const worker = prefixes.flatMap((prefix) => [prefix, `${prefix}x`, `${prefix}x/`, `${prefix}a/b`]);
     worker.push("/api/auth/me", "/api/catalog", "/ws/match", "/ws/duos", "/ws/watch", "/assets/jackioh_wasm_bg.wasm-BIXTgzSO.br");
     for (const { from, regex } of matchers) {
-      expect(from, "a rule under the Worker's paths").not.toMatch(/^\/(api|ws)(\/|$)/u);
+      expect(from, "a rule under the Worker's paths").not.toMatch(/^\/(api|ws|assets|fonts|audio)(\/|$)/u);
       for (const path of worker) expect(regex.test(path), `${from} matches ${path}`).toBe(false);
     }
   });
