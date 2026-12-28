@@ -90,8 +90,9 @@ describe("R1916000 the language button once the device has settled", () => {
     });
     expect(screen.getByTestId("language-nav")).toBeInTheDocument();
     fireEvent.click(screen.getByTestId("language-nav"));
+    // R9602000: the button goes round the languages, and Spanish follows Chinese.
     await vi.waitFor(() => {
-      expect(getLocale()).toBe("en");
+      expect(getLocale()).toBe("es");
     });
     expect(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)).toBe("0");
     act(() => {

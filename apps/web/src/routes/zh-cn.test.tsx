@@ -96,6 +96,10 @@ describe("R9232000 a Chinese twin's address in the client", { timeout: 30_000 },
     await load("/zh-cn/almanac?card=x#top");
     await almanacIn("卡牌图鉴");
     const entries = window.history.length;
+    // R9602000: the button passes Spanish on its way to English, and only Chinese has an address of its own.
+    fireEvent.click(screen.getByTestId("language-nav"));
+    await almanacIn("Almanaque");
+    expect(window.location.pathname).toBe(paths.almanac);
     fireEvent.click(screen.getByTestId("language-nav"));
     await almanacIn("Almanac");
     expect(window.location.pathname).toBe(paths.almanac);
