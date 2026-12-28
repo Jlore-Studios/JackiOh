@@ -40804,7 +40804,8 @@
     "9863": {
       "owner": "muse-1",
       "owner_since": "2026-12-28T09:51:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "9864": {
       "owner": "muse-1",
@@ -67297,13 +67298,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -68694,6 +68688,13 @@
         "at": "2026-12-28T09:51:25Z",
         "number": 9862,
         "title": "Patch: a move tapped while the socket is down keeps the refusal's reason instead of saying not connected",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T09:51:34Z",
+        "number": 9863,
+        "title": "Patch: a just-finished match's replay keeps being asked for while the server says it is still writing it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
