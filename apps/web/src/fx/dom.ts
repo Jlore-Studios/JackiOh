@@ -401,6 +401,12 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       el.setAttribute("data-tone", cue.tone);
       el.setAttribute("data-amount", signedAmount(cue.tone, cue.amount, cue.crit === true));
       if (cue.crit === true) el.setAttribute("data-crit", "true");
+      // Issue #9800: a linked splat stamps its cause-to-target edge for the legibility reader; an
+      // unlinked one mounts neither attribute, exactly as before.
+      if (cue.link !== undefined) {
+        el.setAttribute("data-link-from", cue.link.from);
+        el.setAttribute("data-link-to", cue.link.to);
+      }
       placeAtCenter(el, at);
       break;
     }

@@ -50,8 +50,9 @@ import {
   FX_TRAP_BURST_AT,
 } from "./constants.ts";
 import { FLAVOR_LOOKS, chaosFlavor, type FlavorLook } from "./flavors.ts";
-import { delayCues, planExecution, planFx, planHandover, planLethal, planResult, playTrauma, sourceAnchor, traumaForShakePx } from "./cues.ts";
+import { delayCues, planExecution, planFx, planHandover, planLethal, planResult, playTrauma, traumaForShakePx } from "./cues.ts";
 import { createFxMemory } from "./memory.ts";
+import { sourceAnchor } from "./source.ts";
 import { entranceEchoMs } from "./takeover.ts";
 import type { FxAnchor, FxCardFacts, FxCue, FxPlanEnv, FxPoint } from "./types.ts";
 import { stable } from "../test/fxPlan.ts";
@@ -127,8 +128,8 @@ function ring(preset: string, at: FxAnchor, delayMs: number, D: number): Loose {
 function rays(tone: string, at: FxAnchor, delayMs: number, D: number): Loose {
   return { kind: "rays", tone, at, delayMs, durationMs: D - delayMs + FX_RAYS_TAIL_MS };
 }
-function splat(tone: string, amount: number, at: FxAnchor, delayMs: number, D: number): Loose {
-  return { kind: "splat", tone, amount, at, delayMs, durationMs: D - delayMs + FX_SPLAT_HOLD_MS };
+function splat(tone: string, amount: number, at: FxAnchor, delayMs: number, D: number, link?: { from: string; to: string }): Loose {
+  return { kind: "splat", tone, amount, at, delayMs, durationMs: D - delayMs + FX_SPLAT_HOLD_MS, ...(link === undefined ? {} : { link }) };
 }
 function crack(at: FxAnchor, delayMs: number, D: number): Loose {
   return { kind: "crack", at, delayMs, durationMs: D - delayMs + FX_CRACK_TAIL_MS };
@@ -461,7 +462,7 @@ describe("B10 spell projectiles", () => {
       expectCues(plan([dmg(MINE, ENEMY, 4, false)], D), [
         shot(hustle, cardT(MINE), cardT(ENEMY), launch, D - launch),
         burst("spark", cardT(ENEMY), "point", D),
-        splat("damage", 4, cardT(ENEMY), D, D),
+        splat("damage", 4, cardT(ENEMY), D, D, { from: testid.card(MINE), to: testid.card(ENEMY) }),
         burst(hustle.particle, cardT(ENEMY), "area", D),
       ]);
     });
@@ -471,14 +472,14 @@ describe("B10 spell projectiles", () => {
     forDs("damage", (D) => {
       const cues = plan([dmg(MINE, ENEMY, 4, true)], D);
       expect(cues.some((c) => c.kind === "projectile")).toBe(false);
-      expectCues(cues, [burst("spark", cardT(ENEMY), "point", 0), splat("damage", 4, cardT(ENEMY), 0, D)]);
+      expectCues(cues, [burst("spark", cardT(ENEMY), "point", 0), splat("damage", 4, cardT(ENEMY), 0, D, { from: testid.card(MINE), to: testid.card(ENEMY) })]);
     });
   });
 
   it("B10 a source that resolves to its own target flies nothing", () => {
     expectCues(plan([dmg(ENEMY, ENEMY, 4, false)], 300), [
       burst("spark", cardT(ENEMY), "point", 0),
-      splat("damage", 4, cardT(ENEMY), 0, 300),
+      splat("damage", 4, cardT(ENEMY), 0, 300, { from: testid.card(ENEMY), to: testid.card(ENEMY) }),
     ]);
   });
 
@@ -496,19 +497,45 @@ describe("B10 spell projectiles", () => {
     expect(plan([dmg(MINE, "nowhere", 6, true)], 300)).toEqual([]);
   });
 
+  it("Issue #9800 links a damage splat to its cause and target", () => {
+    const linkOf = (sourceId: string | null, targetId: string): { from: string; to: string } | undefined => {
+      const found = plan([dmg(sourceId, targetId, 4, true)], 300).find((cue) => cue.kind === "splat");
+      if (found === undefined || found.kind !== "splat") throw new Error("a damage splat");
+      return found.link;
+    };
+    expect(linkOf(MINE, ENEMY)).toEqual({ from: testid.card(MINE), to: testid.card(ENEMY) });
+    expect(linkOf(MINE, "hero-p2")).toEqual({ from: testid.card(MINE), to: testid.hero("opponent") });
+    // A hidden, null or unknown source stamps nothing (R202).
+    expect(linkOf("hidden", ENEMY)).toBeUndefined();
+    expect(linkOf(null, ENEMY)).toBeUndefined();
+    expect(linkOf("nowhere", ENEMY)).toBeUndefined();
+  });
+
+  it("Issue #9800 links each sweep fog-hit splat to the sweep source", () => {
+    const foes = [0, 1, 2, 3, 4].map((index) => unitId("opponent", index));
+    const cues = plan(foes.map((target) => dmg(MINE, target, 4, false)), 400);
+    const splats = cues.filter((cue) => cue.kind === "splat");
+    expect(splats).toHaveLength(foes.length);
+    for (const [at, target] of foes.entries()) {
+      const splat = splats[at];
+      if (splat === undefined || splat.kind !== "splat") throw new Error("a fog-hit splat");
+      expect(splat.link).toEqual({ from: testid.card(MINE), to: testid.card(target) });
+    }
+  });
+
   it("B10 a hand card fires from its hero and a backrow card from its zone, in their flavors", () => {
     const launch = r(FX_SHOT_LAUNCH_AT * 300);
     const physical = FLAVOR_LOOKS.Physical;
     expectCues(plan([dmg(HAND, "hero-p2", 2, false)], 300), [
       shot(physical, heroT("you"), heroT("opponent"), launch, 300 - launch),
       burst("spark", heroT("opponent"), "point", 300),
-      splat("damage", 2, heroT("opponent"), 300, 300),
+      splat("damage", 2, heroT("opponent"), 300, 300, { from: testid.handCard(HAND), to: testid.hero("opponent") }),
       burst(physical.particle, heroT("opponent"), "area", 300),
     ]);
     expectCues(plan([dmg(FIELD_SPELL, ENEMY_2, 2, false)], 300), [
       shot(physical, cardT(FIELD_SPELL), cardT(ENEMY_2), launch, 300 - launch),
       burst("spark", cardT(ENEMY_2), "point", 300),
-      splat("damage", 2, cardT(ENEMY_2), 300, 300),
+      splat("damage", 2, cardT(ENEMY_2), 300, 300, { from: testid.card(FIELD_SPELL), to: testid.card(ENEMY_2) }),
       burst(physical.particle, cardT(ENEMY_2), "area", 300),
     ]);
   });
@@ -517,14 +544,14 @@ describe("B10 spell projectiles", () => {
 describe("B11 damage splats and tier particles", () => {
   it("B11 damage plans a damage splat with the event's amount and a spark burst at the target", () => {
     for (const amount of [1, 3, 6, 20]) {
-      for (const [targetId, anchor] of [
-        [ENEMY, cardT(ENEMY)],
-        ["hero-p2", heroT("opponent")],
-        ["hero-p1", heroT("you")],
+      for (const [targetId, anchor, to] of [
+        [ENEMY, cardT(ENEMY), testid.card(ENEMY)],
+        ["hero-p2", heroT("opponent"), testid.hero("opponent")],
+        ["hero-p1", heroT("you"), testid.hero("you")],
       ] as const) {
         const cues = plan([dmg(MINE, targetId, amount, true)], 300);
         const shapes = cues.map(shape);
-        expect(shapes, `${amount} on ${targetId}`).toContainEqual(splat("damage", amount, anchor, 0, 300));
+        expect(shapes, `${amount} on ${targetId}`).toContainEqual(splat("damage", amount, anchor, 0, 300, { from: testid.card(MINE), to }));
         expect(shapes, `${amount} on ${targetId}`).toContainEqual(burst("spark", anchor, "point", 0));
       }
     }
@@ -567,9 +594,11 @@ describe("R5865550 a critical strike's splat", () => {
   it("R5865550 a crit's damage plans its splat marked crit, a combat hit's and a spell's alike, and a plain hit's unmarked", () => {
     const splats = (event: GameEvent): Loose[] => plan([event], 300).filter((cue) => cue.kind === "splat").map(shape);
     const crit = (event: GameEvent): GameEvent => ({ ...event, crit: true }) as GameEvent;
-    expect(splats(crit(dmg(MINE, ENEMY, 6, true)))).toEqual([{ ...splat("damage", 6, cardT(ENEMY), 0, 300), crit: true }]);
+    expect(splats(crit(dmg(MINE, ENEMY, 6, true)))).toEqual([
+      { ...splat("damage", 6, cardT(ENEMY), 0, 300, { from: testid.card(MINE), to: testid.card(ENEMY) }), crit: true },
+    ]);
     expect(splats(crit(dmg(null, "hero-p2", 4, false)))).toEqual([{ ...splat("damage", 4, heroT("opponent"), 0, 300), crit: true }]);
-    expect(splats(dmg(MINE, ENEMY, 6, true))).toEqual([splat("damage", 6, cardT(ENEMY), 0, 300)]);
+    expect(splats(dmg(MINE, ENEMY, 6, true))).toEqual([splat("damage", 6, cardT(ENEMY), 0, 300, { from: testid.card(MINE), to: testid.card(ENEMY) })]);
     expect(splats(dmg(MINE, ENEMY, 6, true))[0]).not.toHaveProperty("crit");
   });
 });
@@ -588,7 +617,7 @@ describe("B12 poison", () => {
       expectCues(plan([dmg(POISONER, ENEMY, 3, false)], D), [
         shot(physical, cardT(POISONER), cardT(ENEMY), launch, D - launch),
         burst("spark", cardT(ENEMY), "point", D),
-        splat("damage", 3, cardT(ENEMY), D, D),
+        splat("damage", 3, cardT(ENEMY), D, D, { from: testid.card(POISONER), to: testid.card(ENEMY) }),
         burst(physical.particle, cardT(ENEMY), "area", D),
       ]);
     });
@@ -597,7 +626,7 @@ describe("B12 poison", () => {
   it("R2789000 B12 a Poisonous source in combat plans no poison burst either: the view's keywords are no longer read", () => {
     expectCues(plan([dmg(POISONER, ENEMY, 7, true)], 300), [
       burst("spark", cardT(ENEMY), "point", 0),
-      splat("damage", 7, cardT(ENEMY), 0, 300),
+      splat("damage", 7, cardT(ENEMY), 0, 300, { from: testid.card(POISONER), to: testid.card(ENEMY) }),
       burst("dust", cardT(ENEMY, FOOT), "area", 0),
       shake(traumaForShakePx(damageFeel(7).shakePx), 0),
     ]);
@@ -682,14 +711,14 @@ describe("B13 sourceAnchor and memory", () => {
       [
         projectile("arcane", zoneT("you", "backrow", 3), heroT("opponent"), flight),
         burst("spark", heroT("opponent"), "point", flight),
-        splat("damage", 5, heroT("opponent"), flight, 300),
+        splat("damage", 5, heroT("opponent"), flight, 300, { from: testid.zone("you", "backrow", 3), to: testid.hero("opponent") }),
       ],
     );
     // #2793: a Spell whose table entry draws no motif on damage (Core #70 now bolts); Classic+'s pass keeps it so, or re-points this.
     expectCues(plan([dmg("s42", ENEMY_2, 4, false)], 300, { prime: [played("p2", "s42", "classicplus-015")] }), [
       projectile("fire", heroT("opponent"), cardT(ENEMY_2), flight),
       burst("spark", cardT(ENEMY_2), "point", flight),
-      splat("damage", 4, cardT(ENEMY_2), flight, 300),
+      splat("damage", 4, cardT(ENEMY_2), flight, 300, { from: testid.hero("opponent"), to: testid.card(ENEMY_2) }),
     ]);
   });
 
@@ -1753,6 +1782,8 @@ const CUE_OPTIONAL_KEYS: Partial<Record<FxCue["kind"], readonly string[]>> = {
   figure: ["side", "size"],
   anomalyTitle: ["still"],
   ghost: ["spin"],
+  // Issue #9800: a damage splat may stamp its cause-to-target edge for the legibility reader.
+  splat: ["crit", "link"],
 };
 
 const CUE_KEYS: Record<FxCue["kind"], readonly string[]> = {
@@ -2126,7 +2157,7 @@ describe("R200 planLethal: the killing blow a drained game over never drew", () 
     expect(lethal.leadMs).toBe(300);
     expectCues(lethal.cues, [
       burst("spark", heroT("opponent"), "point", 0),
-      splat("damage", 5, heroT("opponent"), 0, 300),
+      splat("damage", 5, heroT("opponent"), 0, 300, { from: testid.card(MINE), to: testid.hero("opponent") }),
     ]);
   });
 

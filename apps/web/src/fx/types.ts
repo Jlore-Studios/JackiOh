@@ -106,8 +106,12 @@ export type FxShakeCue = { kind: "shake"; trauma: number; delayMs: number };
 /**
  * `amount` is the event's positive amount; the tone gives the sign ("−" for damage, loss and absorb, "+" for heal).
  * R5865550: `crit` marks a critical strike's damage (`damage.crit`), its number followed by a "!" and popped harder.
+ * Issue #9800: `link` is the cause-to-target edge a damage splat draws for the legibility reader
+ * (`e2e/support/legibility.ts`): the cause's and the target's testids, from redacted view data alone
+ * (CLAUDE.md rule 7, R202). The DOM writes them as `data-link-from`/`data-link-to`.
  */
-export type FxSplatCue = { kind: "splat"; tone: FxSplatTone; amount: number; at: FxAnchor; delayMs: number; durationMs: number; crit?: true };
+export type FxSplatLink = { from: string; to: string };
+export type FxSplatCue = { kind: "splat"; tone: FxSplatTone; amount: number; at: FxAnchor; delayMs: number; durationMs: number; crit?: true; link?: FxSplatLink };
 export type FxRaysCue = { kind: "rays"; tone: FxRayTone; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxSheenCue = { kind: "sheen"; at: FxAnchor; delayMs: number; durationMs: number };
 /** A card BACK flying between two anchors. It never carries a card identity (R202). R3337003: `spin` tumbles it as it flies (an asteroid out of a rift). */
