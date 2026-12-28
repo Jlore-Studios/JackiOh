@@ -42004,9 +42004,11 @@
         "by": "`claude` (strong)",
         "sha": "8d97926c429e445e4424aab6b51b962fffb91318"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T10:55:09Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T11:42:34Z",
         "family": "claude",
@@ -42016,6 +42018,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -80; echo ---; cat e2e/scripts/frame-probe.sh; echo ---; cat e2e/package.json; echo ---; git log --oneline -1; echo \\\"CTD=$CARGO_TARGET_DIR\\\"\", \"desc\u2026\n- Grep: {\"pattern\": \"mutants_script_harness|fn run_harness_script|shell_scripts_pass_shellcheck|^//!|fn repo_root|fn scratch\", \"path\": \"crates/scans/tests/acceptance.rs\", \"output_mode\": \"content\", \"head_limi\u2026\n- Grep: {\"pattern\": \"frame probe|probe:frames|frame-probe\", \"-i\": true, \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n 380,425p e2e/README.md; echo ----; sed -n 2095,2400p crates/scans/tests/acceptance.rs; echo ----; sed -n 9370,9400p crates/scans/tests/acceptance.rs; echo ---; cat e2e/support/tas\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('e2e/scripts/frame-probe.sh')\\ns=p.read_text()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub(\\\"\\\"\\\"# One co\u2026\n- Bash: {\"command\": \"grep -n \\\"TempRepo\\\" crates/scans/tests/acceptance.rs | head -8; grep -rn \\\"struct TempRepo\\\" -A50 crates/scans/tests/; sed -n 12385,12450p crates/scans/tests/acceptance.rs; grep -n \\\"^u\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np=pathlib.Path('crates/scans/tests/acceptance.rs')\\ns=p.read_text()\\na=\\\"\\\"\\\"//! `SEEDING_HELPERS` helper, folds one with `replayCheck` or is in `SPECS\u2026\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git diff --stat\\necho \\\"== fixed\\\"; cargo test -p jackioh-scans frame_probe 2>&1 | grep -E \\\"^test |test result|panicked|error\\\" | head -20\\ncp e2e/scri\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\nPlan implemented (script, e2e/README.md, e2e/package.json, test in crates/scans). Test fails on main's script,\\nwithout --target-dir, and with\u2026\n- Bash: {\"command\": \"./target/release/jackioh classify --base origin/main --claims 2>&1 | tail -15; ./target/release/jackioh patches check 2>&1 | tail -3; ./target/release/jackioh spec check 2>&1 | tail -3; \u2026\n- Bash: {\"command\": \"rm -rf target; cat >> .bot-notes.md <<'EOF'\\n- scans 195 passed, clippy -p jackioh-scans clean, comments/patches/spec check ok, classify --claims: Internal. Done; report next.\\nEOF\\ngit \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #9865 from the after-merge spot-check\"} --> `pnpm --dir e2e probe:frames` now builds `target/release/jackioh` before the client. Spec 50 folds its game with that binary, so the finding holds: the command went red when the binary was missing\u2026"
       },
+      "interruptions": 0,
       "issue": 9875,
       "kind": "review",
       "live": "reviewing",
