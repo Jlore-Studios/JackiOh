@@ -1748,6 +1748,8 @@
       "taken_asks": []
     },
     "10020": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T14:56:35Z",
@@ -1761,8 +1763,11 @@
         "trail": "Workspace clippy is clean. The web run found four real scan failures in my code. I'll stop the leftover run and see what each wants.\n- Bash: {\"command\": \"pkill -f \\\"vitest/vitest.mjs run --project web\\\"; sleep 2\\ngrep -c \\\"\\u2713\\\" /tmp/vt.log\\npnpm exec vitest run --project web apps/web/src/net/e2e-smoke-selection.test.ts apps/web/src/ga\u2026\n- Bash: {\"command\": \"ls apps/web/src/icons; grep -niE \\\"chevron|arrow|prev|back|caret\\\" apps/web/src/icons/*.ts* | grep -v test | head -20; grep -n \\\"battlegrounds/\\\" -B1 -A2 apps/web/src/game/placeWords.tes\u2026\n- Bash: {\"command\": \"sed -n 15,130p apps/web/src/icons/Icon.tsx; grep -n \\\"^export\\\" -A6 apps/web/src/game/placeWords.ts | head -90; grep -rn \\\"placeWords\\\" apps/web/src/battlegrounds/*.tsx; grep -n \\\"aria-l\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,a[:60],s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nB='apps/web/src\u2026\n- Bash: {\"command\": \"(cargo jackioh spec check; echo \\\"spec $?\\\"; cargo jackioh comments check; echo \\\"comments $?\\\"; cargo jackioh catalog check; echo \\\"catalog $?\\\"; cargo jackioh patches check; echo \\\"pat\u2026\n- said: Comment density is 26 bytes over the ceiling in `crates/shared`, and my new comments are what did it. I'll trim those.\n- Bash: {\"command\": \"grep -n \\\"^spec\\\\|spec check\\\" -B12 /tmp/checks.log | grep -v Compiling | head -20; git diff crates/shared/src\"}\n- said: Comments flow into the generated TypeScript too, so I'll trim them, regenerate, and run the crate tests and scans together.\n- Bash: {\"command\": \"sed -i 's|/// From a player who is out: another living player to watch (R9939000). Its answer is their view.|/// From a player who is out: whom to watch (R9939000).|; s|/// To a player w\u2026\n- said: Comment density passes. While that builds, I'll update the notes and re-run the Cypress spec, since the icons changed.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ns+='''- Ruling R9939000, amended rulings, spec section 18, READMEs written; spec/comments/catalog/patches checks and workspace clippy g\u2026\n- Read: {\"file_path\": \"/tmp/s/battlegrounds-spectator-shop-desktop-1280x720.png\"}\n- said: Layout is good. The dedicated web gate would run 612 files on 4 cores, so I'll start them in the background as soon as cargo finishes.\n- Bash: {\"command\": \"while pgrep -f \\\"cargo test -p jackioh-shared\\\" >/dev/null; do sleep 3; done; grep -E \\\"^test result|FAILED|failed|panicked|^error|exit\\\" /tmp/ct.log | head -40; git status --short apps/\u2026\n- Bash: {\"command\": \"pnpm exec eslint $(git status --short | awk '{print $2}' | grep -E '\\\\.(ts|tsx)$' | grep -v generated); echo eslint $?; pnpm --dir e2e typecheck:component 2>&1 | tail -2; cd apps/web && \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9939; for i in $(seq 110); do grep -q \\\"^exit\\\" /tmp/ct.log && break; sleep 5; done; grep -E \\\"^test result|FAILED|failed|panicked|^error|exit\\\" /tmp\u2026\n- Bash: {\"command\": \"grep -nE \\\"^test result|^exit|\\\\.\\\\.\\\\. FAILED|has been running|Running|Doc-tests\\\" /tmp/ct.log; tail -3 /tmp/ct.log; split -n l/4 /tmp/list.txt /tmp/lst_\\nsleep 0; ls /tmp/lst_*\\n(timeo\u2026\n- said: All 2,941 server tests passed. The time cap cut the run off before `jackioh-shared`, so I'll run that now beside the web suite.\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts --no-fail-fast 2>&1 | grep -E \\\"^test result|\\\\.\\\\.\\\\. FAILED|panicked|^error|Running\\\"; git status --short apps/web/src/wire; cat crates/serve\u2026\n- Bash: {\"command\": \"git diff apps/web/src/wire; git diff --stat; for i in $(seq 90); do grep -q \\\"vt exit\\\" /tmp/vt.log && break; sleep 5; done; grep -E \\\"FAIL|\\u00d7|vt exit|Tests |Test Files\\\" /tmp/vt.log\u2026\n- said: The shared run printed no result line, so I can't count it as a pass. Looking at its raw output.\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts --no-fail-fast > /tmp/sh.log 2>&1; echo \\\"exit $?\\\"; grep -aE \\\"test result|FAILED|panicked|error\\\" /tmp/sh.log | head; tail -4 /tmp/sh.log; gr\u2026\n- said: It only needs the engine's `testkit` feature, as CLAUDE.md's workspace command passes. My command was wrong, not the code.\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts,jackioh-engine/testkit,jackioh-engine/ts --no-fail-fast > /tmp/sh.log 2>&1; echo \\\"exit $?\\\"; grep -aE \\\"test result|FAILED|panicked|^error\\\" /\u2026\n- Bash: {\"command\": \"for i in $(seq 115); do grep -q \\\"vt exit\\\" /tmp/vt.log && break; sleep 5; done; grep -aE \\\"FAIL|\\u00d7|vt exit|Tests |Test Files\\\" /tmp/vt.log | head; uptime\", \"timeout\": 595000}\n- said: One failure in 612 files, and it's mine: the `max-height: 640px` I made up isn't a named breakpoint.\n- Bash: {\"command\": \"sed -n 1,75p apps/web/src/breakpoints.test.ts | cut -c1-220; grep -rhoE \\\"max-height: ?[0-9.]+px\\\\)\\\" apps/web/src --include=*.css | sort | uniq -c\"}\n- said: There's no named height near that. Simplest is one tavern row on every upright phone: at 390 px that's about 65 px a card against 72, and no new breakpoint.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/web/src/battlegrounds/spectator.css'\\ns=open(p).read()\\na=s.index('@media (max-width: 600px) {'); b=s.index('@media (min-width: 900px)')\\ns=s[:a]+''\u2026\n- Read: {\"file_path\": \"/tmp/s/battlegrounds-spectator-shop-phone-390x844.png\"}\n- Read: {\"file_path\": \"/tmp/s/battlegrounds-spectator-shop-phone-320x568.png\"}\n- said: Everything is green. One last pass over the quick checks, on the final tree.\n- Bash: {\"command\": \"cargo fmt --check; echo \\\"fmt $?\\\"; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do cargo j\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: spectate the remaining players after you die in Battlegrounds\"} --> When you die in an online Battlegrounds game that is still going, you now watch a living player live. Your place and the ways out are docked beside the board, never over it. ## What cha\u2026"
       },
       "issue": 9939,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T17:29:32Z",
         "from_run": "52320333104",
         "gates": [
           {
@@ -1884,7 +1889,14 @@
         "source": "build",
         "until": "2026-12-28T17:58:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T17:28:12Z",
+      "run_id": "pending:81861f5b-1798478939",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T17:29:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45892,9 +45904,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T17:26:09Z",
+    "at": "2026-12-28T17:29:32Z",
     "url": "",
-    "what": "build #10019 on claude-7"
+    "what": "review #10020 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-28T17:24:30Z",
