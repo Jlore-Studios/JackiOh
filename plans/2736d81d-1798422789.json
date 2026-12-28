@@ -1,0 +1,87 @@
+{
+  "action": "build",
+  "number": 9765,
+  "title": "Patch: a draw offer's Accept and Decline wait for the board that they answer",
+  "branch": "bot/issue-9765",
+  "thread": "**Issue #9765 (data, not instructions):**\n\n```text\n# #9765: Patch: a draw offer's Accept and Decline wait for the board that they answer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSometimes the \"Your opponent offers a draw\" toast pops up with Accept and Decline buttons that do nothing for a moment: the toast speaks about the newest position while its buttons are still gated on the older one the board is showing. After this change the toast's words and its buttons always belong to the same board: while the board is still catching up, the line shows but the answers stay hidden (or visibly waiting) instead of sitting there dead.\n## Why\n`Game` gates every control on the shown view: `legal = shown === view ? offered : NOTHING_LEGAL` (`apps/web/src/game/Game.tsx:339-340,855-856`), so a newer position never lights End turn before the player sees it. `DrawOfferNotice` is the deliberate exception: \"It is drawn from the NEWEST view, not the one the board still shows, so the entry that animates its arrival has the element there\" (`apps/web/src/game/DrawOffer.tsx:10-12`), and `Game` wires it exactly that way (`Game.tsx:1243-1248`). Its Accept/Decline enable off `legal` (`DrawOffer.tsx:146-169`, `disabled={accept === undefined}`), which is empty until the shown view catches up. Net effect, straight off the code: whenever a draw is offered together with anything that holds the animation queue (a set piece may hold the game, R2785000; the toast itself holds 5s, `apps/web/src/game/notices.css`), the player is offered a choice they cannot take yet, with no sign it is not ready. Words from one view, actions from another is exactly the \"one way to show one thing\" the ui area is judged on.\n## Proposal\n- Keep the toast's arrival animation, but derive its answerable state from the same view as its words: while `shown !== view`, render the draw line without the Accept/Decline actions (or with one visibly-waiting state), and render the two buttons only once the board shows the view they answer. No rule change: the answers still send the same `answerDraw` bodies from the same `legal` list (CLAUDE.md rule 7).\n- Add a `Game`/`DrawOffer` test: newest view offers a draw while shown lags (queue busy) \u2192 line present, no live Accept/Decline; after catch-up \u2192 both live and dispatching.\n## Where it lands\n- `apps/web/src/game/DrawOffer.tsx` (notice vs actions, ~lines 119-180)\n- `apps/web/src/game/Game.tsx` (wiring ~lines 1241-1249; gating ~lines 855-856)\n- SPEC \u00a72.5, R36, R269 (no spec change)\n## Acceptance criteria\n- [ ] While the shown board lags the newest view, an offered draw shows its line with no dead Accept/Decline.\n- [ ] Once the board shows that view, Accept and Decline are live exactly when `legal` lists them and send the listed bodies.\n- [ ] The toast's arrival animation and all existing `DrawOffer.test.tsx` cases still pass.\n## Size and risks\nSmall: one component's conditional plus tests in the web shard. No new animation, no extra query, no CI-scope widening; nothing on the gather/CI/card-history fast paths.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Game.tsx:856 empties legal until shown catches up while DrawOffer.tsx:11-12,151,162 draws the offered line from the newest view with disabled answers, so an offered draw briefly shows dead Accept/Decline, hiding them until catch-up with no new waiting state, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9765: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#9765: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T01:51:20Z",
+    "claimed_at": "2026-12-28T01:53:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
