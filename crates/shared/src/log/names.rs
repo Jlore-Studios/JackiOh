@@ -3,6 +3,7 @@
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{BackrowView, CardDef, GameEvent, PlayerId, PlayerView, QuestView, SideView};
+use serde_json::Value;
 
 use crate::face::chinese::shown_name;
 use crate::face::live::{HIDDEN_CARD, NamedCard};
@@ -172,18 +173,36 @@ pub fn announced_aims(events: &[GameEvent]) -> Vec<Option<&[String]>> {
 
 pub struct Names<'a> {
     pub view: &'a PlayerView,
-    pub words: Words,
+    pub words: Words<'a>,
     defs: &'a DefMap,
     remembered: IndexMap<String, String>,
 }
 
 impl<'a> Names<'a> {
-    pub fn new(view: &'a PlayerView, words: Words, defs: &'a DefMap) -> Names<'a> {
+    pub fn new(view: &'a PlayerView, words: Words<'a>, defs: &'a DefMap) -> Names<'a> {
         Names {
             view,
             words,
             defs,
             remembered: public_names(&view.events),
+        }
+    }
+
+    /// R9596000: whether `line` opens with the name of a card `event` holds the id of, which keeps the letters
+    /// its card prints.
+    pub fn opens_with_card(&self, event: &GameEvent, line: &str) -> bool {
+        serde_json::to_value(event).is_ok_and(|event| self.names_opening(&event, line))
+    }
+
+    fn names_opening(&self, value: &Value, line: &str) -> bool {
+        match value {
+            Value::String(id) if id != HIDDEN_CARD => {
+                let def_id = self.def_id_of(id).unwrap_or_else(|| id.clone());
+                self.definition(&def_id).is_some() && line.starts_with(&self.name(&def_id, false))
+            }
+            Value::Array(items) => items.iter().any(|item| self.names_opening(item, line)),
+            Value::Object(fields) => fields.values().any(|field| self.names_opening(field, line)),
+            _ => false,
         }
     }
 
@@ -194,11 +213,7 @@ impl<'a> Names<'a> {
 
     /// `shown_name` of a card the view flags (R1301) or not.
     fn name(&self, def_id: &str, flagged: bool) -> String {
-        shown_name(
-            def_id,
-            self.definition(def_id),
-            self.words.drawn_in_chinese(flagged),
-        )
+        shown_name(def_id, self.definition(def_id), self.words.tongue(flagged))
     }
 
     pub fn say(&self, english: &str) -> String {
@@ -218,9 +233,6 @@ impl<'a> Names<'a> {
             return self.def(def_id);
         }
         let flagged = find_card(self.view, instance_id, true).is_some_and(|seen| seen.chinese);
-        if !self.words.drawn_in_chinese(flagged) {
-            return self.def(def_id);
-        }
         self.name(def_id, flagged)
     }
 

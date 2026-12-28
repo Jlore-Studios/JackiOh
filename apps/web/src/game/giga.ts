@@ -1,10 +1,10 @@
-// A GIGA permanent drawn across its four zones (SPEC §3.2, R3546004). The engine marks only the
-// anchor's view with `giga: true` and leaves the three covered zones empty, so this module reads
-// the mark off the view like the yellow glow: `gigaCellOf` names which of the four cells a zone
-// is — the anchor, a covered cell, or none — and `Zone.tsx` stamps it as `data-giga` for
-// `board.css` to paint (CLAUDE.md rule 7).
+// A GIGA permanent drawn across its four zones (SPEC §3.2, R3546004), or its whole side when it is
+// wide too (R9762003). The engine marks only the anchor's view with `giga: true` and leaves the
+// covered zones empty, so this module reads the mark off the view like the yellow glow:
+// `gigaCellOf` names which of its cells a zone is — the anchor, a covered cell, or none — and
+// `Zone.tsx` stamps it as `data-giga` for `board.css` to paint (CLAUDE.md rule 7).
 
-import { WIDE_LANES } from "@jackioh/engine/config";
+import { GIGA_LANES, UNIT_ZONES, WIDE_LANES } from "@jackioh/engine/config";
 import type { PlayerView, Row } from "@jackioh/shared";
 
 import { hasKeyword } from "../wire/catalog.ts";
@@ -13,27 +13,35 @@ import { laneIndex, sideView, testid, type Highlight, type Side } from "./contra
 
 export type GigaCell = "anchor" | "covered";
 
-/** Whether the unit or backrow entry in this zone carries the GIGA mark. */
-function marked(view: PlayerView, side: Side, row: Row, lane: number): boolean {
-  if (lane < 1) return false;
-  const seat = sideView(view, side);
-  const entry = row === "units" ? seat.units[laneIndex(lane)] : seat.backrow[laneIndex(lane)];
-  return entry !== null && entry !== undefined && entry.giga === true;
+/** R3546000, R9762000: the lanes a GIGA card fills, every one of its side's when it is wide too. */
+function gigaLanes(card: { wide?: true }): number {
+  return card.wide === true ? UNIT_ZONES : GIGA_LANES;
 }
 
-/** #4995: one offered placement of a GIGA card: the anchor lane L of its row. */
-export type GigaAnchor = { row: Row; lane: number };
+/** The lanes the unit or backrow entry in this zone fills in both rows if it is GIGA, else none. */
+function lanesFrom(view: PlayerView, side: Side, row: Row, lane: number): number {
+  if (lane < 1) return 0;
+  const seat = sideView(view, side);
+  const entry = row === "units" ? seat.units[laneIndex(lane)] : seat.backrow[laneIndex(lane)];
+  return entry?.giga === true ? gigaLanes(entry) : 0;
+}
+
+/** #4995: one offered placement of a GIGA card: the anchor lane L of its row, and the lanes it takes from there. */
+export type GigaAnchor = { row: Row; lane: number; lanes?: number };
 
 /**
- * #4995: the four zones a GIGA played at `anchor` will take (SPEC §3.2): the anchor, the other
- * row's same lane, and both rows' lane L+1.
+ * #4995: the zones a GIGA played at `anchor` will take (SPEC §3.2), lane by lane: the anchor, the
+ * other row's same lane, and both rows' next lanes, up to its `lanes`.
  */
 export function gigaFootprint(anchor: GigaAnchor): GigaAnchor[] {
   const other: Row = anchor.row === "units" ? "backrow" : "units";
-  return [anchor, { row: other, lane: anchor.lane }, { row: anchor.row, lane: anchor.lane + 1 }, { row: other, lane: anchor.lane + 1 }];
+  return Array.from({ length: anchor.lanes ?? GIGA_LANES }, (_, at) => anchor.lane + at).flatMap((lane) => [
+    { row: anchor.row, lane },
+    { row: other, lane },
+  ]);
 }
 
-/** #4995: the viewer-relative testids of the four zones a GIGA played at `anchor` will take. */
+/** #4995: the viewer-relative testids of the zones a GIGA played at `anchor` will take. */
 export function gigaFootprintTestids(side: Side, anchor: GigaAnchor): string[] {
   return gigaFootprint(anchor).map((cell) => testid.zone(side, cell.row, cell.lane));
 }
@@ -55,32 +63,29 @@ export function anchorOfTestid(id: string): GigaAnchor | null {
 }
 
 /**
- * #4995: whether the hand card `instanceId` is a GIGA now. `CardView.keywords` is override-only
- * (B5 E38): when it is set it answers alone, covering hand-granted GIGA; otherwise the printed
- * face answers, covering printed GIGA with no live override.
+ * #4995: the lanes the hand card `instanceId` takes as the GIGA it is now, or null if it is none.
+ * `CardView.keywords` is override-only (B5 E38): when it is set it answers alone, covering
+ * hand-granted GIGA; otherwise the printed face answers, covering printed GIGA with no live override.
  */
-export function isGigaHandCard(view: PlayerView, lookup: CardLookup | null, instanceId: string): boolean {
+export function gigaHandLanes(view: PlayerView, lookup: CardLookup | null, instanceId: string): number | null {
   const hand = view.you.hand;
-  if (!Array.isArray(hand)) return false;
+  if (!Array.isArray(hand)) return null;
   const found = hand.find((entry) => entry.instanceId === instanceId);
-  if (found === undefined) return false;
-  if (found.keywords !== undefined) return hasKeyword(found.keywords, "GIGA");
+  if (found === undefined) return null;
   const printed = withMatchDefs(lookup, view.defs)?.(found.defId, found.radiant)?.def;
-  if (printed === undefined) return false;
-  const face = found.radiant ? printed.radiant : printed.base;
-  return hasKeyword(face.keywords, "GIGA");
+  const keywords = found.keywords ?? (found.radiant ? printed?.radiant : printed?.base)?.keywords;
+  return keywords !== undefined && hasKeyword(keywords, "GIGA") ? gigaLanes(found) : null;
 }
 
 export function gigaCellOf(view: PlayerView, side: Side, row: Row, lane: number): GigaCell | null {
-  if (marked(view, side, row, lane)) return "anchor";
-  const other: Row = row === "units" ? "backrow" : "units";
-  if (marked(view, side, other, lane) || marked(view, side, "units", lane - 1) || marked(view, side, "backrow", lane - 1)) {
-    return "covered";
+  if (lanesFrom(view, side, row, lane) > 0) return "anchor";
+  for (let back = 0; back < lane; back += 1) {
+    if (Math.max(lanesFrom(view, side, "units", lane - back), lanesFrom(view, side, "backrow", lane - back)) > back) return "covered";
   }
   return null;
 }
 
-/** #6904: the hit target pad at the midpoint of the four zones a GIGA played at this anchor takes. */
+/** #6904: the hit target pad at the midpoint of the zones a GIGA played at this anchor takes. */
 export function gigaTargetTestid(row: Row, lane: number): string {
   return `giga-target-${row}-${lane}`;
 }
@@ -104,9 +109,15 @@ const HAND_CARD_PREFIX = "hand-card-";
  * A graveyard "Play" selection (`pile-play-<id>`) draws none: only a card picked up from the hand does.
  */
 export function gigaAnchorsOf(view: PlayerView, lookup: CardLookup | null, highlight: Highlight | undefined): GigaAnchor[] {
-  const selected = [...(highlight?.selected ?? [])].filter((id) => id.startsWith(HAND_CARD_PREFIX));
-  if (!selected.some((id) => isGigaHandCard(view, lookup, id.slice(HAND_CARD_PREFIX.length)))) return [];
-  return [...(highlight?.glow ?? [])].map((id) => anchorOfTestid(id)).filter((anchor): anchor is GigaAnchor => anchor !== null);
+  const lanes = [...(highlight?.selected ?? [])]
+    .filter((id) => id.startsWith(HAND_CARD_PREFIX))
+    .map((id) => gigaHandLanes(view, lookup, id.slice(HAND_CARD_PREFIX.length)))
+    .find((taken) => taken !== null);
+  if (lanes === undefined) return [];
+  return [...(highlight?.glow ?? [])].flatMap((id) => {
+    const anchor = anchorOfTestid(id);
+    return anchor === null ? [] : [{ ...anchor, lanes }];
+  });
 }
 
 /**
@@ -125,10 +136,14 @@ export function withoutGigaAnchors(highlight: Highlight, anchors: readonly GigaA
   };
 }
 
-/** R8389009: which cell of a wide Unit's WIDE_LANES zones a unit zone is, as `gigaCellOf` names a GIGA's. */
+/** R8389009, R9762003: which cell of a wide Unit's WIDE_LANES zones a unit zone is, as `gigaCellOf` names a GIGA's; a wide GIGA's anchor in the backrow is one too. */
 export function wideCellOf(view: PlayerView, side: Side, row: Row, lane: number): GigaCell | null {
-  if (row !== "units" || lane < 1) return null;
-  const units = sideView(view, side).units;
+  if (lane < 1) return null;
+  const { units, backrow } = sideView(view, side);
+  if (row === "backrow") {
+    const entry = backrow[laneIndex(lane)];
+    return entry?.giga === true && entry.wide === true ? "anchor" : null;
+  }
   const wideAt = (at: number): boolean => at >= 1 && units[laneIndex(at)]?.wide === true;
   if (wideAt(lane)) return "anchor";
   for (let back = 1; back < WIDE_LANES; back += 1) {

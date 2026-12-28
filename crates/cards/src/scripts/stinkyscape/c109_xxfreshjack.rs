@@ -130,6 +130,7 @@ fn casting_from(pool: fn() -> CatalogQueryArgs, prompt: &'static str) -> CardScr
                     step: PICKED.to_string(),
                     query: Some(pool()),
                     prompt: Some(prompt.to_string()),
+                    radiant: Some(true),
                     ..DiscoverFromCatalogArgs::default()
                 })]
             })),
@@ -171,6 +172,7 @@ pub fn script_v0_5_13g() -> CardScripts {
                     "step": PICKED,
                     "query": { "busted": true, "everySet": true },
                     "prompt": "xxFreshJack: Discover a Radiant BUSTED card to cast",
+                    "radiant": true,
                 })))]
             })),
             resume: IndexMap::from([(

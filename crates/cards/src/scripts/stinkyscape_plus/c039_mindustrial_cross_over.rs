@@ -38,6 +38,7 @@ fn cross_over(radiant: bool, with_equip: bool) -> Script {
                 } else {
                     "Discover a Mindustrial Unit"
                 },
+                "radiant": radiant,
             })))]
         })),
         resume: IndexMap::from([(

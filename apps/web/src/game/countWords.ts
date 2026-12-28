@@ -5,7 +5,7 @@
 // Each shape keeps its own literal keys, the dot included, so a language that orders the words otherwise
 // translates the whole phrase (`zh-CN.json`); the dot is never joined on outside `t()`.
 
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, reworded, t } from "../i18n/i18n.ts";
 import { SECONDS_DIGITS, SECONDS_PER_MINUTE } from "./clockConstants.ts";
 
 /** "1 card", "12 cards" (`dot`: "· 1 card", "· 12 cards"), the number in the reader's digits. The language is read at call time. */
@@ -55,7 +55,7 @@ export function pileLabelWord(title: string, count: number, order: string | unde
   if (order === undefined) {
     return count === 1 ? t("{title}: {count} card. Show them", { title, count: shown }) : t("{title}: {count} cards. Show them", { title, count: shown });
   }
-  const lower = order.toLowerCase();
+  const lower = reworded(order, (own, locale) => own.toLocaleLowerCase(locale));
   return count === 1
     ? t("{title}: {count} card, {order}. Show them", { title, count: shown, order: lower })
     : t("{title}: {count} cards, {order}. Show them", { title, count: shown, order: lower });

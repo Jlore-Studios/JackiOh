@@ -1,0 +1,22 @@
+{
+  "title": "Mr. Wide and The Great Wall fill your whole side when GIGA",
+  "sources": "#9762",
+  "notes": "R9762000 to R9762003: a wide Unit that is GIGA fills all ten zones of its side, a wide Unit moves whole and holds its zones as a GIGA does, The Great Wall stands wide and has no Cry, and the board draws each over the zones it fills. A game before this folds with the Wall's kept script (R767000); one that had a GIGA Mr. Wide on the field is refused as rules_changed.",
+  "player": {
+    "title": "The Great Wall gets wide",
+    "new": [],
+    "balance": [
+      "The Great Wall takes up 3 unit zones, and no longer Locks every unit zone on your side."
+    ],
+    "changes": [
+      "Mr. Wide and The Great Wall take up your whole side of the board while GIGA, so you can only play one that is GIGA onto an empty side."
+    ],
+    "text": [],
+    "fixes": [
+      "Mr. Wide is drawn across all 3 of his zones on a desktop."
+    ]
+  },
+  "cards": [
+    "meditative-097-7"
+  ]
+}

@@ -2,7 +2,7 @@
 //! the web's `t(english, params)` did (`i18n.ts`), and the capital a line opens with.
 
 use crate::face::tuning::MINUS;
-use crate::face::types::{RichText, Span};
+use crate::face::types::{Locale, RichText, Span};
 use crate::face::words::Words;
 
 pub enum Part {
@@ -111,35 +111,50 @@ fn opens_with_own_words(text: &str) -> bool {
     })
 }
 
-pub fn capitalised(text: &str) -> String {
-    if !opens_with_own_words(text) {
+/// An English phrase as a line opens with it. In a `Language` the phrase stays as written: its words may
+/// stand anywhere in the line, which `opening_capital` opens (R9596000).
+pub fn capitalised(words: Words, text: &str) -> String {
+    if words.language.is_some() || !opens_with_own_words(text) {
         return text.to_string();
     }
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
-        None => String::new(),
-    }
+    opening(words.locale, text)
 }
 
-pub fn capitalised_spans(mut spans: Vec<Span>) -> Vec<Span> {
-    if opens_with_own_words(&plain_words(&spans)) {
-        capitalise_first(&mut spans);
+/// `capitalised`, of a line's spans.
+pub fn capitalised_spans(words: Words, mut spans: Vec<Span>) -> Vec<Span> {
+    if words.language.is_none() && opens_with_own_words(&plain_words(&spans)) {
+        capitalise_first(words.locale, &mut spans);
     }
     spans
 }
 
-fn capitalise_first(spans: &mut [Span]) -> bool {
+/// R9596000: a finished line opening with a capital, by the letters of `locale`.
+pub fn opening_capital(locale: Locale, mut spans: Vec<Span>) -> Vec<Span> {
+    capitalise_first(locale, &mut spans);
+    spans
+}
+
+/// `text` with its first letter a capital: a Turkish "i" is "İ".
+fn opening(locale: Locale, text: &str) -> String {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some('i') if locale == Locale::Tr => format!("İ{}", chars.as_str()),
+        Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str()),
+        None => String::new(),
+    }
+}
+
+fn capitalise_first(locale: Locale, spans: &mut [Span]) -> bool {
     for span in spans {
         match span {
             Span::Text { text } | Span::Number { text, .. } | Span::Value { text, .. } => {
-                if let Some(first) = text.chars().next() {
-                    *text = format!("{}{}", first.to_ascii_uppercase(), &text[first.len_utf8()..]);
+                if !text.is_empty() {
+                    *text = opening(locale, text);
                     return true;
                 }
             }
             Span::Keyword { children, .. } | Span::Card { children, .. } | Span::Mark { children } => {
-                if capitalise_first(children) {
+                if capitalise_first(locale, children) {
                     return true;
                 }
             }
@@ -159,7 +174,6 @@ pub fn rich(spans: Vec<Span>) -> RichText {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::face::types::Locale;
 
     #[test]
     fn a_sentence_fills_its_tokens_in_the_readers_words() {
@@ -212,18 +226,23 @@ mod tests {
 
     #[test]
     fn only_the_logs_own_words_take_a_capital() {
-        assert_eq!(capitalised("your hero"), "Your hero");
-        assert_eq!(capitalised("the opponent's lane 1"), "The opponent's lane 1");
-        assert_eq!(capitalised("a unit"), "A unit");
-        assert_eq!(capitalised("an effect"), "An effect");
-        assert_eq!(capitalised("a"), "A");
-        assert_eq!(capitalised("another card"), "another card");
-        assert_eq!(capitalised("theatre"), "theatre");
-        assert_eq!(capitalised("Pointmaster"), "Pointmaster");
-        let spans = capitalised_spans(vec![
-            Span::Text { text: "your".into() },
-            Span::Text { text: " hero".into() },
-        ]);
+        let english = Words::new(Locale::En);
+        let cap = |text: &str| capitalised(english, text);
+        assert_eq!(cap("your hero"), "Your hero");
+        assert_eq!(cap("the opponent's lane 1"), "The opponent's lane 1");
+        assert_eq!(cap("a unit"), "A unit");
+        assert_eq!(cap("an effect"), "An effect");
+        assert_eq!(cap("a"), "A");
+        assert_eq!(cap("another card"), "another card");
+        assert_eq!(cap("theatre"), "theatre");
+        assert_eq!(cap("Pointmaster"), "Pointmaster");
+        let spans = capitalised_spans(
+            english,
+            vec![
+                Span::Text { text: "your".into() },
+                Span::Text { text: " hero".into() },
+            ],
+        );
         assert_eq!(plain_words(&spans), "Your hero");
     }
 }

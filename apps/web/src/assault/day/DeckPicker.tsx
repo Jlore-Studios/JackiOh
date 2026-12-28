@@ -7,7 +7,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 import type { AssaultDeckSource } from "@jackioh/run";
 
 import { TryAgainButton } from "../../auth/AccountError.tsx";
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../../i18n/i18n.ts";
 import { loginPath, paths } from "../../net/navigate.ts";
 import {
   PRACTICE_PRESETS,
@@ -109,11 +109,12 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
       break;
     case "anonymous": {
       const to = loginPath();
-      const [before = "", after = ""] = t("{signIn} and save a deck to bring one of your own decks.").split("{signIn}");
+      const [sentence = "", signIn = ""] = together("{signIn} and save a deck to bring one of your own decks.", "Sign in");
+      const [before = "", after = ""] = sentence.split("{signIn}");
       body = (
         <p>
           {before}
-          <a href={to} onClick={followInApp(to)}>{t("Sign in")}</a>
+          <a href={to} onClick={followInApp(to)}>{signIn}</a>
           {after}
         </p>
       );
@@ -126,11 +127,12 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
       body = <p>{t("Your saved decks show up once your account is active.")}</p>;
       break;
     case "none": {
-      const [before = "", after = ""] = t("Save a deck in {decks} to play one of your own decks here.").split("{decks}");
+      const [sentence = "", decks = ""] = together("Save a deck in {decks} to play one of your own decks here.", "Decks");
+      const [before = "", after = ""] = sentence.split("{decks}");
       body = (
         <p>
           {before}
-          <a href={paths.decks} onClick={followInApp(paths.decks)}>{t("Decks")}</a>
+          <a href={paths.decks} onClick={followInApp(paths.decks)}>{decks}</a>
           {after}
         </p>
       );

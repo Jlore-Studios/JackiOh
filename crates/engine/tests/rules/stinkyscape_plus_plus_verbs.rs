@@ -184,6 +184,7 @@ mod discover {
                     count: None,
                     prompt: None,
                     data: None,
+                    radiant: None,
                 })]
             })),
             resume: IndexMap::from([(
@@ -223,6 +224,7 @@ mod r5681001_discover_resource {
                 count: None,
                 prompt: None,
                 data: None,
+                radiant: None,
             }),
             P1,
         );
@@ -246,6 +248,31 @@ mod r5681001_discover_resource {
         let pending = must(s.state().pending.as_ref(), "the Discover's prompt");
         assert_eq!(pending.kind, PromptKind::Discover);
         assert_eq!(pending.player_id, P1);
+    }
+
+    #[test]
+    fn r9722000_a_radiant_resource_discover_marks_every_option() {
+        let offer = |radiant: Option<bool>| {
+            let mut s = board("r9722000-resource", json!({}), json!({}));
+            run_effect(
+                s.state_mut(),
+                effects::discover_resource(DiscoverResourceArgs {
+                    step: "picked".to_string(),
+                    radiant,
+                    ..DiscoverResourceArgs::default()
+                }),
+                P1,
+            );
+            let pending = must(s.state().pending.as_ref(), "the Discover's prompt");
+            let marks: Vec<Option<bool>> = pending.options.iter().map(|option| option.radiant).collect();
+            (s.prompt_modes(), marks)
+        };
+        let (normal, unmarked) = offer(None);
+        let (radiant, marked) = offer(Some(true));
+        assert_eq!(radiant, normal, "the same Resources in the same order");
+        assert_eq!(unmarked, vec![None; DISCOVER_OPTIONS as usize]);
+        assert_eq!(marked, vec![Some(true); DISCOVER_OPTIONS as usize]);
+        assert_eq!(offer(Some(false)).1, unmarked, "absent, never `Some(false)`");
     }
 
     #[test]

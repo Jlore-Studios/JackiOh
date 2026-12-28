@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
-import { formatDay, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { formatDay, formatNumber, joined, t, useLocale } from "../../i18n/i18n.ts";
 import { assaultAttemptsWord, boostsWord, daysAndTimeWord } from "../../game/countWords.ts";
 import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
@@ -109,7 +109,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
                 checkpoints:
                   record.checkpoints.length === 0
                     ? t("none")
-                    : record.checkpoints.map((checkpoint) => formatNumber(checkpoint)).join(t(", ")),
+                    : joined(record.checkpoints.map((checkpoint) => formatNumber(checkpoint)), t(", ")),
               })}
             </p>
           </section>

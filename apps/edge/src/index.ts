@@ -522,6 +522,7 @@ function server(env: Env): DurableObjectStub<Server> {
 function ownAnswer(body: string, status: number): Response {
   const headers = new Headers();
   withSecurityHeaders(headers);
+  headers.set("Cache-Control", "no-store");
   return new Response(body, { status, headers });
 }
 
