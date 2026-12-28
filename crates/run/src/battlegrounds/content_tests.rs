@@ -9,7 +9,7 @@ use jackioh_engine::wire::{
     has_keyword,
 };
 
-use super::combat::{CombatInput, Warband, WarbandCard, WarbandPerk, WarbandUnit, run_combat, watch_combat};
+use super::combat::{CombatInput, Warband, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
     BgUnit, IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
