@@ -61,7 +61,8 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made.vanilla).toBe(true);
     expect(made.text.full).not.toContain("destroys");
     expect(made.keywords.map((keyword) => keyword.kind)).toEqual(["Taunt"]);
-    expect(made.glossary.map((entry) => entry.id)).toEqual(["Taunt"]);
+    expect(made.glossary.map((entry) => entry.id)).toEqual(expect.arrayContaining(["Taunt", "Vanilla", "Human"]));
+    expect(made.glossary.find(({ id }) => id === "Vanilla")?.rule).toContain("all it gained");
     expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
   });
 
@@ -98,7 +99,7 @@ describe("R9260002 a Battlegrounds face", () => {
 
   it("R9264002 a Starship Piece is explained as the mode plays it, in both languages", async () => {
     const rule = (): string | undefined => face("bg-more-padding").glossary.find((entry) => entry.id === "Starship Piece")?.rule;
-    expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more of them launch`);
+    expect(rule()).toContain(`${String(bgConstants().starshipPieces)} or more launch as your Starship`);
     expect(rule()).not.toContain("Dormant");
     await setLocale("zh-CN");
     expect(rule()).toContain("一半的攻击力和生命值");

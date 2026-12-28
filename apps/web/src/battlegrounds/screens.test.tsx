@@ -327,13 +327,31 @@ describe("the shop, by drag and by tap", () => {
     expect(at(bgTestid.hint).textContent).not.toContain("Freeze Ray");
   });
 
-  it("R9264002 counts the Starship Pieces on the board against those a Starship needs", () => {
-    show(shopView({ board: lanes(card(STEVEN), card("bg-more-padding"), card("bg-salvage-tug")) }));
+  it("R9945001 each Starship Piece on the board shows how many of a Starship's stand there", () => {
     const { starshipPieces } = bgConstants();
-    expect(at(bgTestid.hint).textContent).toBe(`Starship Pieces on your board: 2. Your Starship needs ${String(starshipPieces)} to launch.`);
-    cleanup();
-    show(shopView({ board: lanes(card(STEVEN)) }));
+    const pieces = [card("bg-more-padding"), card("bg-salvage-tug"), card("bg-more-padding"), card("bg-salvage-tug")];
+    const countOn = (uid: number): string | null | undefined => at(bgTestid.card(uid)).querySelector(".bg-pieces")?.textContent;
+    const held = card("bg-more-padding");
+    const plain = card(STEVEN);
+    show(shopView({ hand: [held], board: lanes(plain, ...pieces.slice(0, 2)) }));
+    for (const { uid } of pieces.slice(0, 2)) {
+      expect(countOn(uid)).toBe(`2/${String(starshipPieces)}`);
+      expect(pressOf(uid).getAttribute("aria-label")).toContain(`2 of ${String(starshipPieces)} Starship Pieces`);
+    }
+    expect([countOn(plain.uid), countOn(held.uid)]).toEqual([undefined, undefined]);
     expect(at(bgTestid.hint).textContent).not.toContain("Starship");
+    cleanup();
+    show(shopView({ board: lanes(plain, ...pieces) }));
+    expect(countOn(pieces[0]?.uid ?? 0)).toBe(`${String(starshipPieces)}/${String(starshipPieces)}`);
+  });
+
+  it("R9945001 no count where the hero brings a Starship of its own", () => {
+    const hero = Object.values(bgContent().heroes).find(({ power }) => power.passives?.some(({ type }) => type === "starship"));
+    if (hero === undefined) throw new Error("no such hero");
+    const piece = card("bg-more-padding");
+    const view = shopView({ board: lanes(piece) });
+    show({ ...view, seats: view.seats.map((seat) => (seat.seat === view.seat ? { ...seat, hero: hero.id } : seat)) });
+    expect(at(bgTestid.card(piece.uid)).querySelector(".bg-pieces")).toBeNull();
   });
 
   it("a Unit let go on a card for sale is sold, and a card for sale let go on the hand is bought", () => {

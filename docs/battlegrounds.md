@@ -172,6 +172,7 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
 ## BG9. Combat
 
 The real engine plays it (`crates/engine`), so keywords, Death effects, auras and Traps work as players know them.
+Where a word means something else here, the mode says so in its own (`apps/web/src/battlegrounds/terms.ts`).
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.

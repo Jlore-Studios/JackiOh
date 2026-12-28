@@ -2,11 +2,11 @@
 
 use jackioh_engine::PlayerId;
 use jackioh_engine::config::{PERCENT, SKIRMISH_PIECES_LEAST};
-use jackioh_engine::wire::Keyword;
+use jackioh_engine::wire::{Keyword, KeywordKind};
 use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatResult, WarbandUnit};
-use super::content::{BgContent, BgEffect, BgTrigger};
+use super::content::{BgContent, BgEffect, BgTrigger, combat_pool};
 use super::offers::augments_left;
 use super::rules::{Source, targets_of, tribes_of};
 use super::shop::{
@@ -642,6 +642,8 @@ pub struct BgConstants {
     pub starship_pieces: usize,
     /// The places a ranked game counts and pays as a win.
     pub top_places: i32,
+    /// What a random combat keyword can be.
+    pub combat_keywords: Vec<KeywordKind>,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -674,5 +676,6 @@ pub fn bg_constants() -> BgConstants {
         damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
         starship_pieces: SKIRMISH_PIECES_LEAST,
         top_places: BG_TOP_PLACES,
+        combat_keywords: combat_pool().iter().map(Keyword::kind).collect(),
     }
 }
