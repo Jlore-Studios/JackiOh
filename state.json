@@ -74538,7 +74538,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10080": {
+        "at": "2026-12-28T23:07:27Z",
+        "why": "1v1 setup checks after+hidden+listed only (fuzz.rs:1998-2002) while in-loop I8 runs every 100 states (fuzz.rs:2140-2142) and is safe empty with no seat (invariants.rs:8058-8061), so the mulligan listing is never forged-probed, unlike Duos setup (duos_fuzz.rs:830)."
+      }
+    },
     "auto_approved": [
       "2026-12-27T23:13:24Z",
       "2026-12-27T23:13:24Z",
