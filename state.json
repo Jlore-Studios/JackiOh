@@ -66951,6 +66951,10 @@
       "9858": {
         "at": "2026-12-28T09:42:23Z",
         "why": "Confirmed black-hole-count has no tabular-nums in board.css:1525 and pile-cap and pile-marked have no rule at all while pile-n does in board.css:626 with all three rendered through formatNumber in geometry.ts:26 and Hand.tsx:251, so the plan audits every formatNumber site and holds it with one small assertion."
+      },
+      "9860": {
+        "at": "2026-12-28T09:42:36Z",
+        "why": "Confirmed Prompt.tsx:1401 builds the budget line inline with two formatNumber calls while importing only two helpers in Prompt.tsx:107, so adding one budgetWord beside them keeps the exact string and key with unit cover for zero one and over-budget."
       }
     },
     "auto_approved": [
