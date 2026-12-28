@@ -45573,6 +45573,13 @@
         "sha": "f0bdbc45ea558c70302d2881806ea78aa605a8e6",
         "tiers": {}
       }
+    },
+    "9995": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-28T14:55:54Z",
+      "issue": 9937,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
