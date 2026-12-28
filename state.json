@@ -64685,7 +64685,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9800": {
+        "at": "2026-12-28T05:00:30Z",
+        "why": "Five scenarios sit at floor 0 in apps/web/src/perf/legibility.ts:181 with no renderer emitting data-link-from/to, so stamping the existing markers is the documented part-3 fix daily spec 64 holds."
+      }
+    },
     "auto_approved": [
       "2026-12-27T05:10:44Z",
       "2026-12-27T05:10:44Z",
