@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BOARD_MOVED_EVENT } from "../fx/anchors.ts";
 import { __resetSettingsForTests } from "../settings/index.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
+import Board from "./Board.tsx";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import Game from "./Game.tsx";
@@ -528,6 +529,51 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     await user.keyboard(" ");
     expect(onAction).toHaveBeenCalledTimes(2);
     expect(onAction).toHaveBeenLastCalledWith(legal[1]);
+  });
+});
+
+describe("R9762003 a wide GIGA's landing is its whole side", () => {
+  const LANES = 5;
+
+  /** `gigaView`'s hand card, wide too, as the engine marks it. */
+  const wideView = (): PlayerView =>
+    baseView({
+      you: emptySide("p1", { hand: [card({ instanceId: "g1", defId: "vainglorious-071", cost: 2, keywords: [{ kind: "GIGA" }], wide: true })] }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+    });
+
+  it("R9762003 its one placement is drawn over all ten zones, its pad at their midpoint", () => {
+    const anchor = new Set(["zone-you-units-1"]);
+    const highlight = { selected: new Set(["hand-card-g1"]), legal: anchor, glow: anchor };
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Board view={wideView()} highlight={highlight} />
+      </CatalogContext.Provider>,
+    );
+    const out = LANE_PICK_OUTSET_PX;
+    const width = LANE_PITCH * (LANES - 1) + ZONE_WIDTH;
+    expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual({
+      ...blockPlaced(1),
+      width: `${width + 2 * out}px`,
+    });
+    expect(padCentre(gigaTargetTestid("units", 1))).toEqual({ x: LANE_PITCH + width / 2, y: blockCentre(1).y });
+    expect(screen.getByRole("button", { name: "GIGA placement: units lanes 1 to 5" })).toBe(el(gigaTargetTestid("units", 1)));
+  });
+
+  it("R9762003 dragged over its pad, its reticle spans the whole side and the drop plays it", () => {
+    const legal = [playAt("units", 1)];
+    const { onAction } = renderGame(legal, wideView());
+    over(el("hand-card-g1"));
+    press(el("hand-card-g1"));
+    move(START.x, START.y - DRAG_THRESHOLD_PX);
+    over(el(gigaTargetTestid("units", 1)));
+    move(340, 175);
+    const reticle = el("drag-reticle");
+    expect(reticle).toHaveAttribute("data-shape", "pad");
+    expect(reticle.style.width).toBe(`${LANE_PITCH * (LANES - 1) + ZONE_WIDTH}px`);
+    expect(reticle.style.height).toBe(`${ROW_PITCH + ZONE_HEIGHT}px`);
+    release(340, 175);
+    expect(onAction).toHaveBeenCalledExactlyOnceWith(legal[0]);
   });
 });
 

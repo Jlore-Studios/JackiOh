@@ -4202,11 +4202,7 @@ fn discard_room(state: &GameState, card: &CardInstance) -> bool {
     if crate::faces::card_type_of(state, card) != CardType::Unit {
         return true;
     }
-    if crate::giga::enters_giga(state, card) {
-        return crate::giga::first_anchor(card.owner, Row::Units, |slot| crate::zones::is_open(state, slot))
-            .is_some();
-    }
-    crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()
+    crate::giga::open_anchor(state, card.owner, card, Row::Units).is_some()
 }
 
 /// I31: a discarded flag card whose cast is owed, with what a settled state cannot show.

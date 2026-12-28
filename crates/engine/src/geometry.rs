@@ -385,7 +385,7 @@ pub(crate) fn step_row_right(state: &mut GameState, player: PlayerId) -> Vec<(St
             && crate::zones::is_empty(&stepped, to)
             && !contents
                 .iter()
-                .any(|card| crate::giga::is_giga(card) || crate::giga::is_wide(card));
+                .any(|card| crate::giga::size_of(card) != crate::giga::Size::One);
         if !takes || !place_contents(&mut stepped, &contents, carried.as_deref(), &to) {
             return Vec::new();
         }
@@ -469,12 +469,8 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
             let Some(from_slot) = crate::zones::slot_of(sink.state, &top) else {
                 continue;
             };
-            // A GIGA steps whole from its anchor; anything else from the lane it was met in.
-            let anchor = if crate::giga::is_giga(&top) {
-                from_slot.lane
-            } else {
-                from
-            };
+            // A GIGA or a wide Unit steps whole, from its anchor.
+            let anchor = from_slot.lane;
             let step = if anchor < lane { 1 } else { -1 };
             let before: Vec<i32> = crate::giga::lanes_of(&top);
             let shifted: Vec<i32> = before.iter().map(|lane| lane + step).collect();
@@ -490,16 +486,12 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
                 row: from_slot.row,
                 lane: anchor + step,
             };
-            let entry_ok = if crate::giga::is_giga(&top) {
-                crate::giga::spanned_slots(to_slot).is_some_and(|span| {
-                    span.into_iter().all(|slot| {
-                        crate::zones::takes_move(sink.state, slot)
-                            || crate::giga::covering(sink.state, slot).is_some_and(|found| found.id == top.id)
-                    })
-                })
-            } else {
-                crate::zones::takes_move(sink.state, to_slot)
-            };
+            let entry_ok = crate::giga::size_of(&top).fits(to_slot, |slot| {
+                crate::zones::takes_move(sink.state, slot)
+                    || crate::zones::card_at(sink.state, slot)
+                        .or_else(|| crate::giga::covering(sink.state, slot))
+                        .is_some_and(|found| found.id == top.id)
+            });
             if !entry_ok {
                 continue;
             }

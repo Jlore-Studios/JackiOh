@@ -113,12 +113,7 @@ fn place_glitch_entry(state: &mut GameState, player: PlayerId, entry: &LastBoard
     } else {
         Row::Backrow
     };
-    let slot = if crate::giga::enters_giga(state, &card) {
-        crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot))
-    } else {
-        crate::zones::first_free_zone(state, player, row)
-    };
-    let Some(slot) = slot else {
+    let Some(slot) = crate::giga::open_anchor(state, player, &card, row) else {
         return;
     };
     if !crate::zones::place_on_field(state, &mut card, slot, Default::default()) {

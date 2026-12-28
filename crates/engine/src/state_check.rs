@@ -935,20 +935,17 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
             && let Some(at) = card.at
         {
             crate::zones::reserve_zone(sink.state, at);
-            // R3546003: a GIGA holds its other three zones.
-            let giga_zones = if crate::giga::is_giga(&card.snapshot) {
-                let rest: Vec<ZoneRef> = crate::giga::spanned_slots(at)
-                    .unwrap_or_default()
-                    .into_iter()
-                    .filter(|slot| *slot != at)
-                    .collect();
-                for slot in &rest {
-                    crate::zones::reserve_zone(sink.state, *slot);
-                }
-                if rest.is_empty() { None } else { Some(rest) }
-            } else {
-                None
-            };
+            // R3546003, R9762001: a GIGA or a wide Unit holds every other zone it fills.
+            let rest: Vec<ZoneRef> = crate::giga::size_of(&card.snapshot)
+                .slots(at)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|slot| *slot != at)
+                .collect();
+            for slot in &rest {
+                crate::zones::reserve_zone(sink.state, *slot);
+            }
+            let giga_zones = (!rest.is_empty()).then_some(rest);
             // R175: a token in no pile, its summoned X/X off the snapshot (R78).
             let face = reborn_face_of(sink.state, &card.snapshot);
             pass.reborn.push(RebornEntry {

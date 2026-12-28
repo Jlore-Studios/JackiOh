@@ -74,9 +74,8 @@ use crate::wire::{
 };
 use crate::work::{begin_work_cascade, drain_work, drop_work, paused, paused_of, push_work};
 use crate::zones::{
-    PlaceOnFieldOptions, ZoneSlot, card_at, cease_to_exist, first_free_zone, fresh_face_down_id, is_open,
-    lands_face_down, live_or, place_on_field, place_standing_on_field, release_zone, remove_from_any_zone,
-    reserve_zone,
+    PlaceOnFieldOptions, ZoneSlot, card_at, cease_to_exist, fresh_face_down_id, is_open, lands_face_down,
+    live_or, place_on_field, place_standing_on_field, release_zone, remove_from_any_zone, reserve_zone,
 };
 
 /// Re-exported so the crate root's globs see one type.
@@ -811,36 +810,26 @@ fn handed_over_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Op
     }
     let zone = run.zone?;
     let flags = crate::scripts::flags_of(state, card);
+    let opponent = opponent_of(run.player);
+    // R6383000: a hand-over takes their leftmost fit at its size, never the named lane first (R3837000); with
+    // none it stays where the play named (R3837001), its step-1 anchor still in `run.zone`.
     if flags.summon_for_opponent == Some(true) {
-        let opponent = opponent_of(run.player);
-        // R6383000: a GIGA hand-over takes their leftmost four-zone fit, never the named lane first (R3837000);
-        // with none it stays where the play named (R3837001), its step-1 anchor still in `run.zone`.
-        if crate::giga::enters_giga(state, card) {
-            return crate::giga::first_anchor(opponent, Row::Units, |slot| is_open(state, slot));
-        }
-        return first_free_zone(state, opponent, Row::Units);
+        return crate::giga::open_anchor(state, opponent, card, Row::Units);
     }
     if run.enemy_tributed != Some(true) || flags.enemy_tribute_hands_over != Some(true) {
         return None;
     }
-    let opponent = opponent_of(run.player);
     let same_lane = ZoneSlot {
         player: opponent,
         row: Row::Units,
         lane: zone.lane,
     };
-    // R4990000: a GIGA Golem: the named lane with four open zones, else the leftmost such, else stays (R360).
-    if crate::giga::enters_giga(state, card) {
-        return if crate::giga::fits(same_lane, |slot| is_open(state, slot)) {
-            Some(same_lane)
-        } else {
-            crate::giga::first_anchor(opponent, Row::Units, |slot| is_open(state, slot))
-        };
-    }
-    if is_open(state, same_lane) {
+    // R4990000: the named lane where it fits at its size, else the leftmost fit, else it stays (R360).
+    let size = crate::giga::entry_size(state, card, Row::Units);
+    if size.fits(same_lane, |slot| is_open(state, slot)) {
         Some(same_lane)
     } else {
-        first_free_zone(state, opponent, Row::Units)
+        crate::giga::open_anchor(state, opponent, card, Row::Units)
     }
 }
 
@@ -948,9 +937,10 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         && !run.tributes.is_empty()
     {
         reserve_zone(sink.state, zone);
-        // R3546003: a GIGA's other three (R210).
-        if crate::giga::enters_giga(sink.state, &card)
-            && let Some(span) = crate::giga::spanned_slots(zone)
+        // R3546003, R9762001: every other zone a GIGA or a wide Unit fills (R210).
+        let size = crate::giga::entry_size(sink.state, &card, zone.row);
+        if size != crate::giga::Size::One
+            && let Some(span) = size.slots(zone)
         {
             let rest: Vec<ZoneSlot> = span.into_iter().filter(|slot| *slot != zone).collect();
             for slot in &rest {
@@ -1295,11 +1285,7 @@ fn cast_zone(state: &GameState, player: PlayerId, card: &CardInstance) -> Option
         CardType::Unit => Row::Units,
         _ => Row::Backrow,
     };
-    if crate::giga::enters_giga(state, card) {
-        crate::giga::first_anchor(player, row, |slot| is_open(state, slot))
-    } else {
-        first_free_zone(state, player, row)
-    }
+    crate::giga::open_anchor(state, player, card, row)
 }
 
 /// R4665000: a stacker's zone: its first target's while that tops it (§3.2).

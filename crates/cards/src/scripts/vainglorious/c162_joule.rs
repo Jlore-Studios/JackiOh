@@ -320,9 +320,9 @@ mod tests {
                 "seed": "joule-wide",
                 "p1": {
                     "field": [
-                        { "def": MR_WIDE, "lane": 2 },
-                        { "def": ARMORED, "lane": 4 },
-                        { "def": ID, "radiant": radiant, "lane": 5, "position": "DEF" },
+                        { "def": MR_WIDE, "lane": 3 },
+                        { "def": ARMORED, "lane": 2 },
+                        { "def": ID, "radiant": radiant, "lane": 1, "position": "DEF" },
                     ],
                     "hand": [FILLER],
                     "library": crate::filler(6),
@@ -331,22 +331,21 @@ mod tests {
             }));
             // Joule set atop Mr. Wide's zone, as a stack puts a Unit on a pile.
             let side = &mut s.state_mut().players.p1;
-            let mut pile = side.units[4].take().expect("Joule in lane 5");
-            let mut beneath = side.units[1].take().expect("Mr. Wide in lane 2");
-            // Stamped as entering the field stamps it (R5865215); the scenario sets the card down unstamped.
-            beneath[0].wide = Some(true);
+            let mut pile = side.units[0].take().expect("Joule in lane 1");
+            let beneath = side.units[2].take().expect("Mr. Wide in lane 3");
+            assert_eq!(beneath[0].wide, Some(true), "PREMISE: he stands in lanes 3 to 5");
             pile[0].zone = beneath[0].zone.clone();
             pile.extend(beneath);
-            side.units[1] = Some(pile);
+            side.units[2] = Some(pile);
             let ids = |s: &Scenario| -> Vec<Option<Vec<String>>> {
                 s.state().players.p1.units.iter()
                     .map(|pile| pile.as_ref().map(|pile| pile.iter().map(|card| card.def_id.clone()).collect()))
                     .collect()
             };
             let before = ids(&s);
-            // Lane 3 is open, but Mr. Wide would stand in lanes 3 to 5, and lane 4 is taken.
-            jump_to(&mut s, 3);
-            assert_eq!(ids(&s), before, "radiant {radiant}: the pile stays whole in lane 2");
+            // Lane 1 is open, but Mr. Wide would stand in lanes 1 to 3, and lane 2 is taken.
+            jump_to(&mut s, 1);
+            assert_eq!(ids(&s), before, "radiant {radiant}: the pile stays whole in lane 3");
             assert!(
                 !s.last_events().iter().any(|event| matches!(event, GameEvent::UnitMoved { .. })),
                 "radiant {radiant}: no unitMoved"

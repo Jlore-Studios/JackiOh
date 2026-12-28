@@ -1,11 +1,14 @@
 // R3546004: a GIGA permanent drawn across its four zones (issue #3546). The engine marks only
 // the anchor's view with `giga: true` and leaves the three covered zones empty, so the board
 // stamps each zone `data-giga` (`game/giga.ts`) and the stylesheet spans the anchor's card.
-// R5053000 (#5053): in Defense Position it lies on its side across the same four zones. jsdom lays
-// nothing out, so those tests read the sheets as text and work the boxes out for a few zone sizes.
+// R5053000 (#5053): in Defense Position it lies on its side across the same four zones. R9762003: a wide
+// Unit and a wide GIGA are drawn as it is, across three zones and their whole side. jsdom lays nothing
+// out, so those tests resolve the sheets' cascade on a rendered card and work the boxes out for a few zone sizes.
 
 import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+
+import type { PlayerView } from "@jackioh/shared";
 
 import { testid } from "./contract.ts";
 import { keyframeBodies, parseDecls, parseSheet, splitTop, type Sheet } from "../test/cssSheet.ts";
@@ -90,58 +93,130 @@ const ZONES: readonly ZoneSize[] = [
 /** A box in a zone: `x` from its left edge, `y` from the edge the GIGA grows away from. */
 type Box = { x: number; y: number; w: number; h: number };
 
-/** The declarations of the top-level rules naming `selector`, the later winning. */
-function declsOf(sheet: Sheet, selector: string): Map<string, string> {
-  const merged = new Map<string, string>();
-  for (const rule of sheet.rules) if (rule.media === null && rule.selectors.includes(selector)) for (const [k, v] of rule.decls) merged.set(k, v);
-  return merged;
-}
-
 function declared(decls: Map<string, string>, name: string): string {
   const value = decls.get(name);
   if (value === undefined) throw new Error(`no ${name}`);
   return value;
 }
 
-/** One of the GIGA rules' lengths in px: `0`, or a `calc()` adding and taking `Ncqw`, `Ncqh`, `N%` (along `axis`) and `var(--gap)`. */
-function px(value: string, zone: ZoneSize, axis: "x" | "y"): number {
-  let total = 0;
-  let sign = 1;
-  for (const token of value.replace(/^calc\((.*)\)$/, "$1").split(" ")) {
-    if (token === "+" || token === "-") {
-      sign = token === "+" ? 1 : -1;
-      continue;
+/** One of these rules' lengths or numbers, lengths in px: sums, products and brackets of `N`, `Ncqw`, `Ncqh`, `N%` (along `axis`), `var(--x)` and `tan(atan2(a, b))`, which is `a / b`. */
+function px(value: string, decls: Map<string, string>, zone: ZoneSize, axis: "x" | "y"): number {
+  const tokens = value.match(/--[\w-]+|[a-z]+[a-z\d]*|\d+(?:\.\d+)?(?:cqw|cqh|%)?|\S/g) ?? [];
+  let at = 0;
+  const eat = (expected: string): void => {
+    if (tokens[at] !== expected) throw new Error(`no ${expected} at ${at} of ${value}`);
+    at += 1;
+  };
+  const sum = (): number => {
+    let total = product();
+    while (tokens[at] === "+" || tokens[at] === "-") {
+      const sign = tokens[at++] === "+" ? 1 : -1;
+      total += sign * product();
     }
-    const length = /^(\d+(?:\.\d+)?)(cqw|cqh|%)$/.exec(token);
-    let part: number;
-    if (token === "0") part = 0;
-    else if (token === "var(--gap)") part = zone.gap;
-    else if (length !== null) part = (Number(length[1]) / 100) * (length[2] === "cqw" || (length[2] === "%" && axis === "x") ? zone.w : zone.h);
-    else throw new Error(`unread length ${token} in ${value}`);
-    total += sign * part;
-  }
+    return total;
+  };
+  const product = (): number => {
+    let total = factor();
+    while (tokens[at] === "*" || tokens[at] === "/") total = tokens[at++] === "*" ? total * factor() : total / factor();
+    return total;
+  };
+  const factor = (): number => {
+    const token = tokens[at++] ?? "";
+    if (token === "calc" || token === "(") {
+      if (token === "calc") eat("(");
+      const inner = sum();
+      eat(")");
+      return inner;
+    }
+    if (token === "var") {
+      eat("(");
+      const name = tokens[at++] ?? "";
+      eat(")");
+      return name === "--gap" ? zone.gap : px(declared(decls, name), decls, zone, axis);
+    }
+    if (token === "tan") {
+      for (const each of ["(", "atan2", "("]) eat(each);
+      const over = sum();
+      eat(",");
+      const under = sum();
+      eat(")");
+      eat(")");
+      return over / under;
+    }
+    const length = /^(\d+(?:\.\d+)?)(cqw|cqh|%)?$/.exec(token);
+    if (length === null) throw new Error(`unread ${token} in ${value}`);
+    const part = Number(length[1]);
+    if (length[2] === undefined) return part;
+    return (part / 100) * (length[2] === "cqw" || (length[2] === "%" && axis === "x") ? zone.w : zone.h);
+  };
+  const total = sum();
+  if (at !== tokens.length) throw new Error(`unread ${tokens.slice(at).join(" ")} in ${value}`);
   return total;
 }
 
-/** A number the turn's rules state: `var(--x)`, `calc(1 / …)` or `tan(atan2(a, b))`, which is `a / b`. */
-function ratio(value: string, decls: Map<string, string>, zone: ZoneSize): number {
-  const ref = /^var\((--[\w-]+)\)$/.exec(value);
-  if (ref !== null) return ratio(declared(decls, ref[1]!), decls, zone);
-  const inverse = /^calc\(1 \/ (.+)\)$/.exec(value);
-  if (inverse !== null) return 1 / ratio(inverse[1]!, decls, zone);
-  const quotient = /^tan\(atan2\((.+)\)\)$/.exec(value);
-  if (quotient === null) throw new Error(`unread ratio ${value}`);
-  const [a, b] = splitTop(quotient[1]!, ",");
-  return px(a!, zone, "x") / px(b!, zone, "x");
+/** A selector's classes, attributes and pseudo-classes: `:is`, `:not` and `:has` count their heaviest, `:where` none. */
+function weight(selector: string): number {
+  let total = 0;
+  let rest = selector;
+  for (let open = /:(is|not|has|where)\(/.exec(rest); open !== null; open = /:(is|not|has|where)\(/.exec(rest)) {
+    const from = open.index + open[0].length;
+    let depth = 1;
+    let to = from;
+    for (; depth > 0; to += 1) depth += rest[to] === "(" ? 1 : rest[to] === ")" ? -1 : 0;
+    if (open[1] !== "where") total += Math.max(...splitTop(rest.slice(from, to - 1), ",").map(weight));
+    rest = rest.slice(0, open.index) + rest.slice(to);
+  }
+  return total + (rest.match(/\.[\w-]+|\[[^[\]]*\]|(?<!:):[a-z-]+/g) ?? []).length;
 }
 
-function boxOf(decls: Map<string, string>, zone: ZoneSize, edge: "top" | "bottom"): Box {
-  return {
-    x: px(declared(decls, "left"), zone, "x"),
-    y: px(declared(decls, edge), zone, "y"),
-    w: px(declared(decls, "width"), zone, "x"),
-    h: px(declared(decls, "height"), zone, "y"),
-  };
+/** What `sheet` declares on `el` in the layout whose media query is `media` (`null`: in every one), the winning rule's last. */
+function cascade(el: Element, sheet: Sheet, media: string | null): Map<string, string> {
+  const hits = sheet.rules.flatMap((rule, order) => {
+    if (rule.media !== null && rule.media !== media) return [];
+    const weights = rule.selectors.filter((selector) => !selector.includes("::") && !selector.includes(":has(") && el.matches(selector)).map(weight);
+    return weights.length === 0 ? [] : [{ rule, order, weight: Math.max(...weights) }];
+  });
+  hits.sort((one, other) => one.weight - other.weight || one.order - other.order);
+  return new Map(hits.flatMap(({ rule }) => [...rule.decls]));
+}
+
+/** The media query of the layout whose rule for `selector` sizes a field card. */
+function layoutOf(selector: string): string {
+  const media = boardCss.rules.find((rule) => rule.media !== null && rule.selectors.includes(selector) && rule.decls.has("width"))?.media;
+  if (media === undefined || media === null) throw new Error(`no layout sizes ${selector}`);
+  return media;
+}
+
+/** Every layout: the base sheet, a desktop's rows and an upright phone's, which each size a field card their own way. */
+const LAYOUTS = [null, layoutOf('.zone[data-row="units"] > .card.cf-host--minion'), layoutOf(".zone > .card")] as const;
+
+type Stands = { side: "you" | "opponent"; row: "units" | "backrow"; position: "ATK" | "DEF"; turning?: true };
+
+const SIZES = [
+  { name: "a GIGA", mark: { giga: true }, lanes: 2, rows: 2 },
+  { name: "a wide Unit", mark: { wide: true }, lanes: 3, rows: 1 },
+  { name: "a wide GIGA", mark: { giga: true, wide: true }, lanes: 5, rows: 2 },
+] as const;
+
+/** The anchor's card on a rendered board, its zone's own declarations under its own. */
+function declsOfCard(mark: { giga?: true; wide?: true }, { side, row, position, turning }: Stands, media: string | null): Map<string, string> {
+  const owner = side === "you" ? "p1" : "p2";
+  const held = row === "units" ? { units: [unit(owner, { ...mark, position }), null, null, null, null] } : { backrow: [faceUpBackrow(owner, mark), null, null, null, null] };
+  const board = renderBoard(baseView({ [side]: { ...emptySide(owner), ...held } }));
+  const zone = board.querySelector(`[data-testid="${testid.zone(side, row, 1)}"]`);
+  const card = zone?.querySelector(":scope > .card");
+  if (zone === null || card === null || card === undefined) throw new Error(`no card in ${side} ${row} 1`);
+  if (turning === true) card.setAttribute("data-animating", "positionSwitched");
+  const decls = new Map([...cascade(zone, boardCss, media), ...cascade(card, boardCss, media), ...(turning === true ? cascade(card, animCss, null) : [])]);
+  cleanup();
+  return decls;
+}
+
+/** The card's own box, its `y` from the edge its span grows away from. */
+function boxOf(decls: Map<string, string>, zone: ZoneSize): Box {
+  const edge = declared(decls, "top") === "auto" ? "bottom" : "top";
+  const read = (name: string, axis: "x" | "y"): number => px(declared(decls, name), decls, zone, axis);
+  return { x: read("left", "x"), y: read(edge, "y"), w: read("width", "x"), h: read("height", "y") };
 }
 
 /** Where `box` shows under `scale(sx, sy)` and then a turn of `quarter` (0 or 90deg), about its centre. */
@@ -156,11 +231,11 @@ function expectSameBox(actual: Box, expected: Box): void {
   for (const key of ["x", "y", "w", "h"] as const) expect(actual[key], key).toBeCloseTo(expected[key], 6);
 }
 
-/** Each side's anchor card selector and the edge its span grows away from (board.css, R3546004). */
-const SIDES = [
-  { cell: '.zone[data-side="you"][data-row="units"][data-giga="anchor"] > .card', edge: "top" },
-  { cell: '.zone[data-side="opponent"][data-row="units"][data-giga="anchor"] > .card', edge: "bottom" },
-] as const;
+function footprintOf(size: (typeof SIZES)[number], zone: ZoneSize): Box {
+  return { x: 0, y: 0, w: size.lanes * zone.w + (size.lanes - 1) * zone.gap, h: size.rows * zone.h + (size.rows - 1) * zone.gap };
+}
+
+const UNIT_SIDES = ["you", "opponent"] as const;
 
 function transformAt(name: string, at: "0%" | "100%"): string | undefined {
   const body = keyframeBodies(animCss).get(name) ?? "";
@@ -171,51 +246,66 @@ function transformAt(name: string, at: "0%" | "100%"): string | undefined {
   return undefined;
 }
 
-describe("R5053000 a GIGA unit in Defense Position lies on its side across its four zones", () => {
-  it("R5053000 turned a quarter at full size, its DEF box covers exactly the four zones its ATK box does", () => {
-    for (const { cell, edge } of SIDES) {
-      const atk = declsOf(boardCss, cell);
-      const def = new Map([...atk, ...declsOf(boardCss, `${cell}[data-position="DEF"]`)]);
-      // Card.tsx turns a DEF card `rotate(90deg) scale(var(--def-scale, 1))`: a pure quarter turn here.
-      expect(def.get("--def-scale"), cell).toBe("1");
-      for (const zone of ZONES) {
-        const footprint = boxOf(atk, zone, edge);
-        expect(footprint.w).toBeCloseTo(2 * zone.w + zone.gap, 6);
-        expect(footprint.h).toBeCloseTo(2 * zone.h + zone.gap, 6);
-        expectSameBox(shown(boxOf(def, zone, edge), true), footprint);
+describe("R9762003 a card of more than one zone is drawn over exactly the zones it fills, in every layout", () => {
+  for (const size of SIZES) {
+    it(`R9762003 R3546004 R8389009 ${size.name} in Attack Position, on either side and in either row it may stand in`, () => {
+      const rows = size.rows === 1 ? (["units"] as const) : (["units", "backrow"] as const);
+      for (const media of LAYOUTS) {
+        for (const side of UNIT_SIDES) {
+          for (const row of rows) {
+            const decls = declsOfCard(size.mark, { side, row, position: "ATK" }, media);
+            expect(declared(decls, "position")).toBe("absolute");
+            expect(declared(decls, "max-width")).toBe("none");
+            expect(declared(decls, "aspect-ratio")).toBe("auto");
+            // The span grows toward its side's other row: down for your units and the enemy backrow.
+            expect(declared(decls, "top"), `${side} ${row}`).toBe((side === "you") === (row === "units") ? "0" : "auto");
+            for (const zone of ZONES) expectSameBox(boxOf(decls, zone), footprintOf(size, zone));
+          }
+        }
       }
-    }
-  });
+    });
+
+    it(`R5053000 R9762003 ${size.name} in Defense Position, turned a quarter at full size`, () => {
+      for (const media of LAYOUTS) {
+        for (const side of UNIT_SIDES) {
+          const def = declsOfCard(size.mark, { side, row: "units", position: "DEF" }, media);
+          // Card.tsx turns a DEF card `rotate(90deg) scale(var(--def-scale, 1))`: a pure quarter turn here.
+          expect(declared(def, "--def-scale")).toBe("1");
+          for (const zone of ZONES) expectSameBox(shown(boxOf(def, zone), true), footprintOf(size, zone));
+        }
+      }
+    });
+
+    it(`R5053000 R9762003 the switch turns ${size.name} from one resting box onto the other, ending inside its zones`, () => {
+      for (const side of UNIT_SIDES) {
+        for (const zone of ZONES) {
+          const toDef = declsOfCard(size.mark, { side, row: "units", position: "ATK", turning: true }, null);
+          const toAtk = declsOfCard(size.mark, { side, row: "units", position: "DEF", turning: true }, null);
+          expect(toDef.get("animation-name")).toBe("jk-rotate-def-giga");
+          expect(toAtk.get("animation-name")).toBe("jk-rotate-atk-giga");
+          const scaled = (decls: Map<string, string>, quarter: boolean): Box =>
+            shown(boxOf(decls, zone), quarter, px("var(--giga-turn-x)", decls, zone, "x"), px("var(--giga-turn-y)", decls, zone, "x"));
+          expectSameBox(scaled(toDef, true), footprintOf(size, zone));
+          expectSameBox(scaled(toAtk, false), footprintOf(size, zone));
+        }
+      }
+    });
+  }
 
   it("R5053000 the anchor zone answers its size to its card while the card is on its side or turning, in every layout", () => {
     const container = boardCss.rules.find((rule) =>
-      rule.selectors.some((s) => s.startsWith('.zone[data-giga="anchor"]:has(') && s.includes('[data-position="DEF"]') && s.includes('[data-animating="positionSwitched"]')),
+      rule.selectors.some((s) => s.startsWith('.zone:is([data-giga="anchor"], [data-wide="anchor"]):has(') && s.includes('[data-position="DEF"]') && s.includes('[data-animating="positionSwitched"]')),
     );
     expect(container?.media).toBeNull();
     expect(container?.decls.get("container-type")).toBe("size");
   });
 
-  it("R5053000 the switch turns a GIGA from one resting box onto the other, ending inside its four zones", () => {
-    const turning = declsOf(animCss, '.zone[data-giga="anchor"] > [data-animating="positionSwitched"]');
-    const back = new Map([...turning, ...declsOf(animCss, '.zone[data-giga="anchor"] > [data-animating="positionSwitched"][data-position="DEF"]')]);
-    expect(turning.get("animation-name")).toBe("jk-rotate-def-giga");
-    expect(back.get("animation-name")).toBe("jk-rotate-atk-giga");
-    // Each starts on its card's resting transform: ATK has none, DEF is a quarter turn at `--def-scale: 1`.
+  it("R5053000 each turn starts on its card's resting transform and ends stretched onto the footprint", () => {
+    // ATK rests on none, DEF on a quarter turn at `--def-scale: 1`.
     expect(transformAt("jk-rotate-def-giga", "0%")).toBe("rotate(0deg) scale(1)");
     expect(transformAt("jk-rotate-atk-giga", "0%")).toBe("rotate(90deg) scale(1)");
     expect(transformAt("jk-rotate-def-giga", "100%")).toBe("rotate(90deg) scale(var(--giga-turn-x), var(--giga-turn-y))");
     expect(transformAt("jk-rotate-atk-giga", "100%")).toBe("rotate(0deg) scale(var(--giga-turn-x), var(--giga-turn-y))");
-    for (const { cell, edge } of SIDES) {
-      const atk = declsOf(boardCss, cell);
-      const def = new Map([...atk, ...declsOf(boardCss, `${cell}[data-position="DEF"]`)]);
-      for (const zone of ZONES) {
-        const footprint = boxOf(atk, zone, edge);
-        const toDef = shown(footprint, true, ratio(declared(turning, "--giga-turn-x"), turning, zone), ratio(declared(turning, "--giga-turn-y"), turning, zone));
-        expectSameBox(toDef, footprint);
-        const toAtk = shown(boxOf(def, zone, edge), false, ratio(declared(back, "--giga-turn-x"), back, zone), ratio(declared(back, "--giga-turn-y"), back, zone));
-        expectSameBox(toAtk, footprint);
-      }
-    }
   });
 
   it("R5053000 on a landscape phone the one-tile gem cap passes a GIGA's anchor by, so its gems keep the face's own size", () => {
@@ -260,10 +350,32 @@ describe("R8389009 a wide Unit drawn across its three unit zones", () => {
     expect(wideOf(board, "opponent", "units", 3)).toBe("covered");
     expect(wideOf(board, "you", "units", 1)).toBeNull();
   });
+});
 
-  it("R8389009 the stylesheet spans the anchor's card over three zones and blanks the covered ones", () => {
-    const css = readSheet("src/game/board.css");
-    expect(css).toMatch(/\.zone\[data-wide="anchor"\] > \.card \{[^}]*width: calc\(300% \+ 2 \* var\(--gap\)\);/);
-    expect(css).toMatch(/\.zone\[data-wide="covered"\] \{[^}]*background: transparent;/);
+describe("R9762003 a wide GIGA drawn across its whole side", () => {
+  const LANES = [1, 2, 3, 4, 5];
+
+  it("R9762003 one unit covers its ten zones and none across the board, and so does a face-down card", () => {
+    const boards: { side: "you" | "opponent"; row: "units" | "backrow"; view: Partial<PlayerView> }[] = [
+      { side: "you", row: "units", view: { you: { ...emptySide("p1"), units: [unit("p1", { giga: true, wide: true }), null, null, null, null] } } },
+      { side: "opponent", row: "backrow", view: { opponent: { ...emptySide("p2"), backrow: [{ faceDown: true, giga: true, wide: true }, null, null, null, null] } } },
+    ];
+    for (const { side, row, view } of boards) {
+      const board = renderBoard(baseView(view));
+      const across = side === "you" ? "opponent" : "you";
+      for (const each of ["units", "backrow"] as const) {
+        for (const lane of LANES) {
+          expect(gigaOf(board, side, each, lane), `${side} ${each} ${lane}`).toBe(each === row && lane === 1 ? "anchor" : "covered");
+          expect(gigaOf(board, across, each, lane)).toBeNull();
+        }
+      }
+      cleanup();
+    }
+  });
+
+  it("R9762003 R8389009 the covered zones of a wide card draw no outline", () => {
+    const covered = boardCss.rules.find((rule) => rule.media === null && rule.selectors.includes('.zone:is([data-giga="covered"], [data-wide="covered"])'));
+    expect(covered?.decls.get("background")).toBe("transparent");
+    expect(covered?.decls.get("border-color")).toBe("transparent");
   });
 });

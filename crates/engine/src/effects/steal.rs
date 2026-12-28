@@ -9,12 +9,13 @@ use crate::combat::{enter_new_side, is_active_on_field};
 use crate::effects::destroy::mark_destroyed_unpreventably;
 use crate::effects::radiant::{RadiantTarget, set_radiant};
 use crate::effects::targets::{TargetSpec, instance_by_id_or_spec, instance_on_its_stay};
+use crate::giga::{Size, entry_anchor, size_of};
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance};
 use crate::wire::{ControlHow, GameEvent, PlayerId, Row, opponent_of};
 use crate::zones::{
-    PlaceOnFieldOptions, ZoneSlot, first_entry_zone, in_units_row_or_standing, is_open, place_beneath_top,
-    place_on_field, place_standing_on_field, remove_from_field, slot_of,
+    PlaceOnFieldOptions, ZoneSlot, in_units_row_or_standing, is_open, place_beneath_top, place_on_field,
+    place_standing_on_field, remove_from_field, slot_of,
 };
 
 /// Which card: a pick (R81) or a captured id (K-Pop Fanatic's delayed steal, R76); plain data (CLAUDE.md rule
@@ -44,9 +45,9 @@ enum MoveOutcome {
     NoRoom,
 }
 
-/// R15: the same lane on the stealer's side if free, else its first free zone. R3546003: a GIGA takes the
-/// same lane whole if all four are free (R64), else the leftmost fit (R64, R688), else nothing (destroyed,
-/// R4205000). R4599016: a carried Unit (`carried`) crosses to the unit row (§5.1).
+/// R15: the same lane on the stealer's side if free, else its first free zone. R3546003, R7619009, R9762001: a
+/// GIGA or a wide Unit takes the same lane whole (R64), else the leftmost fit (R64, R688), else nothing
+/// (destroyed, R4205000). R4599016: a carried Unit (`carried`) crosses to the unit row (§5.1).
 fn destination_for(
     ctx: &EffectContext<'_>,
     thief: PlayerId,
@@ -60,23 +61,11 @@ fn destination_for(
         row,
         lane: from.lane,
     };
-    if crate::giga::is_giga(card) {
-        if crate::giga::fits(same_lane, |slot| is_open(ctx.state, slot)) {
-            return Some(same_lane);
-        }
-        return crate::giga::entry_anchor(ctx.state, thief, row);
-    }
-    // R7619009: a wide Unit (R5865215) needs its whole span from its anchor, as a GIGA does.
-    if row == Row::Units && crate::giga::is_wide(card) {
-        if crate::giga::wide_fits(same_lane, |slot| is_open(ctx.state, slot)) {
-            return Some(same_lane);
-        }
-        return crate::giga::first_wide_anchor(thief, |slot| is_open(ctx.state, slot));
-    }
-    if is_open(ctx.state, same_lane) {
+    let size = size_of(card);
+    if size.fits(same_lane, |slot| is_open(ctx.state, slot)) {
         return Some(same_lane);
     }
-    first_entry_zone(ctx.state, thief, row)
+    entry_anchor(ctx.state, thief, size, row)
 }
 
 /// One card to `ctx.controller`'s side; with no room destroyed in place, unpreventably (R4205000): no
@@ -320,7 +309,7 @@ pub fn capture(args: CaptureArgs) -> Effect {
             return;
         }
         // R3546000, R9699000: no GIGA or wide captor or captive.
-        let whole = |card: &CardInstance| crate::giga::is_giga(card) || crate::giga::is_wide(card);
+        let whole = |card: &CardInstance| size_of(card) != Size::One;
         if whole(holder_live) || whole(&target_card) {
             return;
         }

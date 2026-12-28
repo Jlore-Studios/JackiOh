@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::combat::enter_new_side;
+use crate::giga::{Size, size_of};
 use crate::own_library::hide_from_owner;
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState};
@@ -143,10 +144,8 @@ fn swap_board_now(ctx: &mut EffectContext<'_>) {
         }
         // R3546003, R9699001: a GIGA or a wide Unit swaps whole or bounces, before `place_contents` panics.
         let room = |slot: ZoneSlot| can_accept(ctx.state, &slot) && is_empty(ctx.state, slot);
-        let top = entry.cards.first();
-        if (top.is_some_and(crate::giga::is_giga) && !crate::giga::fits(entry.to, room))
-            || (top.is_some_and(crate::giga::is_wide) && !crate::giga::wide_fits(entry.to, room))
-        {
+        let size = entry.cards.first().map_or(Size::One, size_of);
+        if size != Size::One && !size.fits(entry.to, room) {
             for card in &entry.cards {
                 bounce_home(ctx, card);
             }
