@@ -1,0 +1,85 @@
+{
+  "action": "build",
+  "number": 9820,
+  "title": "Patch: staging lets its Roblox userinfo call past Access, so Roblox sign-in works",
+  "branch": "bot/issue-9820",
+  "thread": "**Issue #9820 (data, not instructions):**\n\n```text\n# #9820: Patch: staging lets its Roblox userinfo call past Access, so Roblox sign-in works\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn staging, signing in with Roblox fails: the sign-in backend asks our site who the Roblox player is, but that call hits the staging sign-in wall instead of our answer, so the login never completes. Once built, a staging visitor can sign in with Roblox the way the staging settings already offer, and nothing else on staging opens up.\n\n## Why\n\n- `apps/edge/src/roblox.ts:7` says staging's Access lets this one path through (`infra/cloudflare.json`), and `apps/edge/src/index.ts:552` serves it at the edge without waking a container.\n- Staging's sign-in settings point the Roblox provider's `userInfoUrl` at exactly that path (`infra/amplify/amplify.jsonc:98`, held by `apps/edge/src/amplify.test.ts`'s R9324004 test). The backend fetches it server-side during the login, carrying no Access identity.\n- `infra/cloudflare.json`'s Access section has no bypass for it: the only bypass is the statistics-files one (policy `4e711569-...`, application on `staging.jackioh.com/stats/dev`, lines 123 and 127), whose own note records the same failure shape (a server-side fetch answered 500 on 2026-12-19 until the bypass landed).\n- Staging is where Roblox is configured (`WITH_ROBLOX = [\"staging\"]` in `amplify.test.ts`; production's config says no Roblox until it has a client secret), so this is the whole Roblox path, broken since it was added. No open issue or pull request covers it.\n\n## Proposal\n\nMirror the statistics-files precedent: add one Access bypass policy (`everyone`, scoped to the single Roblox-profile path) and one self-hosted application binding it to `staging.jackioh.com/api/auth/roblox-profile` in `infra/cloudflare.json`, then apply it through the recorded session procedure. Add a test holding every staging `userInfoUrl` path in `amplify.jsonc` to a bypass application in `cloudflare.json`, so the next server-side callback path cannot ship without its way through.\n\n## Where it lands\n\n- `infra/cloudflare.json` (Access `policies` and `applications`, beside the statistics-files entries)\n- `apps/edge/src/config.test.ts` or `apps/edge/src/amplify.test.ts` (the new holding test; `ROBLOX_PROFILE_PATH` from `apps/edge/src/roblox.ts:8`)\n- SPEC: none (operational, like the statistics bypass, which also carries no SPEC row)\n\n## Acceptance criteria\n\n- [ ] `infra/cloudflare.json` has a bypass policy and application covering exactly the Roblox-profile path on staging, and the team-allow and deploy-check policies are unchanged\n- [ ] A test fails when a staging `userInfoUrl` path in `infra/amplify/amplify.jsonc` has no bypass application in `infra/cloudflare.json`\n- [ ] The edge suite covering the touched files passes (`amplify.test.ts`, `config.test.ts`)\n- [ ] The endpoint still needs a valid Roblox token and exposes nothing new (401/502 behaviour in `roblox.ts:40-66` untouched)\n\n## Size and risks\n\nSmall: one JSON record plus one test. It does not touch the \"speed already won\" list. Risk is scope creep of the bypass: the acceptance criteria pin it to the single path, mirroring the existing statistics bypass, and the endpoint's own checks stay as they are.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security`.\n\n**Judge:** would approve it: Confirmed: apps/edge/src/roblox.ts:7 promises staging Access lets /api/auth/roblox-profile through, infra/amplify/amplify.jsonc:98 points the staging userInfoUrl there, and infra/cloudflare.json:118-128 holds only the stats-dev bypass, with the holding test pinning only staging userInfoUrl paths, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9820: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T06:28:31Z",
+    "claimed_at": "2026-12-28T06:31:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9816: not built yet, waits behind #9599 (being built now) and #9793, which edit the same files (`crates/ai/README.md`, `crates/tools/src/main.rs`, `crates/tools/README.md`), until 02:31 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
