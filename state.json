@@ -39816,6 +39816,8 @@
     "9830": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -39823,15 +39825,36 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9820,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The new policy id (d84cec55-...) and application id (a8951161-..., line 129) are made up, and the record presents them as Cloudflare's own ids for objects that do not exist.",
+          "evidence": "infra/README.md says 'Each entry carries the host's own id where the host gives one'. Cloudflare assigns Access ids on creation; the plan on the issue asks for 'a fresh UUID', and the PR says the change still has to be applied. A session that reads or updates access/policies/d84cec55-... finds nothing, and the created objects will have other ids. The repository already has a pattern for this: commit 5c400134c (#9237) wrote the unapplied www record and redirect with no id and said 'Not applied yet ... so it has no id' and 'a person ... adds its id here'. Fix: drop both invented ids and link the application to its policy by something that is not a fake host id (for example the policy's name). Have the new test in apps/edge/src/amplify.test.ts resolve that link, since it now matches on candidate.id.",
+          "severity": "blocking",
+          "where": "infra/cloudflare.json:124"
+        },
+        {
+          "claim": "Nothing in the record says the bypass is not applied, so once this merges the file reads as if staging already lets the path through, while Roblox sign-in there stays broken.",
+          "evidence": "The policy's `why` says in the present tense that the Roblox-profile answer 'answers without a sign-in'. No workflow applies infra/cloudflare.json: infra/README.md says a session applies it through the API and reads it back, and that merged settings once sat unapplied for weeks. The PR closes #9820 and merges unattended, and its only mention of the missing step is a reviewer note in the PR body. Fix: say in the `why` that it is not applied yet, that a person or a session with Cloudflare access creates the policy and the application from #9820, and that they then record the ids Cloudflare returns, as #9237 did. State the same outstanding step plainly in the report.",
+          "severity": "blocking",
+          "where": "infra/cloudflare.json:124"
+        },
+        {
+          "claim": "The README still says Access keeps all of staging to the team except the statistics files, which this change makes false.",
+          "evidence": "Line 15 reads 'the Access applications and policies that keep staging to the team (all but its statistics files at `/stats/dev/`, which its server fetches with no sign-in, R8150006)'. That is a complete list of what is reachable without a sign-in, and the diff adds a second public path without updating it. CLAUDE.md makes infra/README.md a contract. Fix: add `/api/auth/roblox-profile`, which Amplify's backend fetches with no sign-in (R9324004, #9820), to that parenthetical.",
+          "severity": "blocking",
+          "where": "infra/README.md:15"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-28T07:25:33Z",
+      "queued_at": "2026-12-28T07:39:24Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52248423797",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-28T07:30:41Z",
       "stop_requested": false,
       "taken_asks": [],
