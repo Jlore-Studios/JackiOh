@@ -74547,6 +74547,10 @@
       "10080": {
         "at": "2026-12-28T23:07:27Z",
         "why": "1v1 setup checks after+hidden+listed only (fuzz.rs:1998-2002) while in-loop I8 runs every 100 states (fuzz.rs:2140-2142) and is safe empty with no seat (invariants.rs:8058-8061), so the mulligan listing is never forged-probed, unlike Duos setup (duos_fuzz.rs:830)."
+      },
+      "10081": {
+        "at": "2026-12-28T23:07:34Z",
+        "why": "Four card tests repeat the same drawn/aura helpers (c111_shockwave447.rs:119, t_drone_interceptor.rs:102, t_drone_corvette.rs:102, c065_keymaster_keenus.rs:117) that belong once in the shared card-test prelude (testing.rs) with no behavior change."
       }
     },
     "auto_approved": [
