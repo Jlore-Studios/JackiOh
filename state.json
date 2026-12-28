@@ -36365,9 +36365,11 @@
     "9752": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T00:02:33Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T00:35:39Z",
         "family": "muse",
@@ -36377,6 +36379,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Puzzles hub's difficulty switch sits with Infinite and says what it sets\"} -->\n- The hub's difficulty switch now lives under Infinite's card with a visible \"Difficulty\" label, so it reads as Infinite's setting rather than the whole page's.\n- What changed:\n- - [Hub.tsx](/home/runner/work/_temp/work/item-9714/apps/web/src/puzzles/Hub.tsx): the picker moved from above all cards into Infinite's own list item, after its button (the button markup was split into `CardButton` so the item can hold both). The first list gets `puzzles-cards--hub`; the second is \u2026\n- - [TierPicker.tsx](/home/runner/work/_temp/work/item-9714/apps/web/src/puzzles/TierPicker.tsx): the switch is wrapped in `div.puzzles-tier` with a visible `span` reading `t(\"Difficulty\")` over the group, which keeps its `aria-label`. `Segmented.tsx` is untouched and test ids are unchanged, so Infin\u2026\n- - [puzzles.css](/home/runner/work/_temp/work/item-9714/apps/web/src/puzzles/puzzles.css): new classes for the label (grid, `--space-2`, bold, mirroring `.daily-field`), the switch wrap, the `--space-4` gap between card and switch, and `align-items: start` scoped to the hub's first list so cards kee\u2026\n- - [spec/17-puzzles.md](/home/runner/work/_temp/work/item-9714/spec/17-puzzles.md): the \u00a717.12 hub bullet now places the picker \"under Infinite's card labeled Difficulty\". No new ruling or translation.\n- - Tests: two new cases in [PuzzlesPage.test.tsx](/home/runner/work/_temp/work/item-9714/apps/web/src/puzzles/PuzzlesPage.test.tsx) (placement in Infinite's `li` and nowhere else; visible \"Difficulty\"/\"\u96be\u5ea6\" text on hub and Infinite's loading screen, found by text rather than `aria-label`), and in [hi\u2026\n- How it was checked (all observed): `pnpm --dir apps/web test src/puzzles/PuzzlesPage.test.tsx` \u2192 63/63 pass; `pnpm --dir apps/web typecheck` \u2192 clean (after `sh scripts/build-wasm.sh`, which the pretest also runs); `pnpm --dir e2e typecheck:component` \u2192 clean; `pnpm exec eslint` on the four touched \u2026\n- Decisions the issue left open: label above the switch (not beside it) since a column can be as narrow as 14rem; new `puzzles-*` class names instead of reusing `daily.css`, which these pages don't load; the sideways-scroll assertion measures `.one-screen__body` and the lists rather than the hub root\u2026\n- Worth a second look: the Cypress sideways-scroll check can't see production's body-level clipping, so it proves the switch fits its region, not the whole page; and the Chinese assertions rely on the pre-existing \"\u96be\u5ea6\" entry, which I verified exists but did not add.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9714 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9714/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9714,
       "kind": "review",
       "live": "reviewing",
