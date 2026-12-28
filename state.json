@@ -39346,6 +39346,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "9818": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T05:01:50Z",
@@ -39359,8 +39361,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hit markers carry the card that caused them, and the legibility floors rise\"} -->\n- Damage splats now stamp their cause-to-target edge, and the benchmark floors rose to the measured recall.\n- **What changed:** `FxSplatCue` gained an optional `link: { from, to }` ([types.ts](/home/runner/work/_temp/work/item-9800/apps/web/src/fx/types.ts:110)); `mountDomEffect` writes it as `data-link-from`/`data-link-to` on the splat element, nothing else about the element changed ([dom.ts](/home/runner\u2026\n- **Floors** ([legibility.ts](/home/runner/work/_temp/work/item-9800/apps/web/src/perf/legibility.ts:181)): plain-turn 0\u21921, trap-chain 0\u21920.43, death-chain 0\u21921; board-wipe and worst-1 stay 0; joggs-box/worst-2/worst-3 unchanged.\n- **How tested:** new unit tests for linked row + sweep splats and hidden-source stamping ([cues.test.ts](/home/runner/work/_temp/work/item-9800/apps/web/src/fx/cues.test.ts:500)), linked vs unlinked mounting ([dom.test.ts](/home/runner/work/_temp/work/item-9800/apps/web/src/fx/dom.test.ts:160)), mot\u2026\n- **Decisions the issue left open:** self-links (cause == target) are stamped rather than skipped, since they're truthful and recover cause==target edges; motif cause uses `sourceOf` (the gather/shot origin the player sees) rather than the row's `sourceAnchor`. worst-1 still scores 0 because a resolv\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9800 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9800/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9800,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T06:11:33Z",
         "from_run": "52228420686",
         "gates": [
           {
@@ -39479,7 +39484,14 @@
         "source": "build",
         "until": "2026-12-28T06:40:15Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-28T06:10:15Z",
+      "run_id": "pending:81abc2bb-1798438254",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T06:11:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -39493,9 +39505,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T06:07:10Z",
+    "at": "2026-12-28T06:11:33Z",
     "url": "",
-    "what": "suggestions (server) on muse-2"
+    "what": "review #9818 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-28T05:51:40Z",
