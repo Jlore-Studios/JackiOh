@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9899,
+  "title": "Patch: follow-up to #9881 from the after-merge spot-check",
+  "branch": "bot/issue-9899",
+  "thread": "**Issue #9899 (data, not instructions):**\n\n```text\n# #9899: Patch: follow-up to #9881 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #9881 -->\nThe after-merge spot-check of #9881 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52288088602)) found 1 blocking problem(s) in the change as it merged (`e916330bfc88`). `claude-8` (claude, `opus`, strong) reviewed it. #9881 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/ai/tests/ai/held_effects.rs:523`: `r9127000_hard_keeps_no_turning_back_over_a_winning_board` checks only the first decision of the turn, so it passes if Hard attacks with an 8/8 and then casts No Turning Back later that turn, which is the harm it is meant to guard against. R9127000's new sentence that three 8/8s keep the card in hand rests on the same first-play reading. Fix: play the whole turn on each cursor for both faces, with `play_ai_turn` as `turn_plays` in `crates/ai/tests/ai/last_resort.rs` or `ai_plays` in `competence_plays.rs` does, and assert that no decision plays the card. If Hard does cast it after attacking, do not tune the scene: correct the sentence in `spec/rulings/R9127000.md` and report the finding.\n  Evidence: `first_plays` (held_effects.rs:119) calls `decide` once per cursor and returns `None` for any action that is not a `Play`, attacks included; the new test asserts `vec![None; CURSORS]`. The scene gives the AI three 8/8s through `field`, and `crates/engine/src/testkit/scenario.rs` lines 11-12 say field units are not summoning sick and have both exertions unspent, so all three can attack. `in_move_order` (crates/ai/src/candidates.rs:1425) ranks hero attacks and winning trades ahead of plays, and the card exiles its caster's own board, so attack-then-cast is the natural order for a line that casts it. The file's earlier `first_plays` tests all assert `Some(card)`, which an attack fails; this is the only one that accepts `None`. The PR text says only that \"Hard's first play was the same\", while R9127000 now says the board was \"keeping it in hand on both\".\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-1` (`claude`) built #9881 and `claude-1` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9899: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T11:55:56Z",
+    "claimed_at": "2026-12-28T11:57:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9864 has no open bot PR any more",
+    "#9899 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
