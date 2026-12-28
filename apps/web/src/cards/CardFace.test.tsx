@@ -1102,6 +1102,24 @@ describe("R9598000: the type line and the tags row have room for a longer langua
     expect(sheet).toContain("font-size: calc(3cqh * var(--cf-fit, 1));");
   });
 
+  it("R9598000 a full-art face fits its type line once full art is turned off", () => {
+    // jsdom lays nothing out: a width is all a fit needs to run, and it leaves its factor on what it fitted.
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    try {
+      writeCardSettings({ fullArt: true });
+      const { container } = render(<CardFace face={faceModel({ defId: "core-001", def: def("core-001"), radiant: false })} />);
+      flushFits();
+      expect(container.querySelector(".card-type")).toBeNull();
+      act(() => {
+        writeCardSettings({ fullArt: false });
+      });
+      flushFits();
+      expect(one(container, ".card-type").style.getPropertyValue("--cf-fit")).toBe("1");
+    } finally {
+      width.mockRestore();
+    }
+  });
+
   it("R9598000 no catalog card's English tags are crowded into two rows", () => {
     const crowded = Object.values(CATALOG).filter((card) => crowdsTagRow(faceModel({ defId: card.id, def: card, radiant: false }).tagChips.map(({ text }) => text)));
     expect(crowded.map(({ id }) => id)).toEqual([]);

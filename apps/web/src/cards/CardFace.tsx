@@ -444,8 +444,9 @@ function CardFace({
   // that prints less than its text clamps at once, its art whole (#1017; fit.ts).
   useFitText(textRef, full ? printed : "", { floorPx: FIT_FLOOR_PX, long: !less, lang });
 
-  // R9598000: a longer language's type line ("Token Field Spell") shrinks to its one line.
-  useFitText(typeRef, face.typeLine, { lang });
+  // R9598000: a longer language's type line ("Token Field Spell") shrinks to its one line, keyed on being drawn at all.
+  const showsType = !fullArt && !artFirst;
+  useFitText(typeRef, showsType ? face.typeLine : "", { lang });
 
   const scales = { "--cf-name-scale": String(TIER_SCALE[names]), "--cf-text-scale": String(TIER_SCALE[texts]) } as CSSProperties;
   const rarity = frameRarity(face);
@@ -785,7 +786,7 @@ function CardFace({
 
         {stamp !== null && <ProficiencyStamp level={stamp} />}
 
-        {!fullArt && !artFirst && (
+        {showsType && (
           // No stats stand in the corners beside it, so the line takes their width.
           <span className="card-type" ref={typeRef} data-wide={face.stats === null ? "true" : undefined}>
             {face.typeLine}

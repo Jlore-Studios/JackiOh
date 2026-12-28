@@ -12,6 +12,7 @@ import type { ReactElement } from "react";
 import { CardFace, faceModel, faceText } from "../../../apps/web/src/cards/index.ts";
 import { loadCardTables } from "../../../apps/web/src/cards/chinese.ts";
 import { FIT_FLOOR_PX } from "../../../apps/web/src/cards/constants.ts";
+import { showsFullArt } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
@@ -53,6 +54,8 @@ const DEFS: readonly CardDef[] = Object.values(CATALOG);
 /** Whether `def` prints an attack and a health though it is no Unit: they stand beside its type line. */
 const statsOf = (def: CardDef): boolean => faceModel({ defId: def.id, def, radiant: false }).stats !== null;
 
+const typeLineOf = (def: CardDef): string => faceModel({ defId: def.id, def, radiant: false }).typeLine;
+
 /**
  * The cards with the longest type line, with stats beside it and without, and those with the widest tags, a Unit and not:
  * the parts `longest()`'s cards print short.
@@ -60,7 +63,7 @@ const statsOf = (def: CardDef): boolean => faceModel({ defId: def.id, def, radia
 function longestFrames(): CardDef[] {
   const by = (what: string, size: (def: CardDef) => number, among: (def: CardDef) => boolean): CardDef =>
     must(DEFS.filter(among).sort((a, b) => size(b) - size(a))[0], what);
-  const typeLine = (def: CardDef): number => faceModel({ defId: def.id, def, radiant: false }).typeLine.length;
+  const typeLine = (def: CardDef): number => typeLineOf(def).length;
   const tags = (def: CardDef): number => def.tags.join("").length;
   const cards = [
     by("a type line", typeLine, (def) => !statsOf(def)),
@@ -69,7 +72,7 @@ function longestFrames(): CardDef[] {
     by("a Unit's tags", tags, (def) => def.type === "Unit"),
     by("another card's tags", tags, (def) => def.type !== "Unit"),
   ];
-  expect(cards.slice(0, 2).map((def) => faceModel({ defId: def.id, def, radiant: false }).typeLine)).to.deep.eq(["Token Field Spell", "Token Field Spell"]);
+  expect(cards.slice(0, 2).map(typeLineOf)).to.deep.eq(["Token Field Spell", "Token Field Spell"]);
   return [...new Set(cards)];
 }
 
@@ -260,6 +263,27 @@ describe("R9598000 the longest card of each type", () => {
       evidenceShot(`languages/stretched-frames-${String(width)}`);
     });
   }
+
+  it("R9598000 a face whose full art is turned off fits the words it then prints", () => {
+    const width = 270;
+    // The full arts with the longest type lines: a full-art face draws no type line, so each mounts after its face.
+    const defs = DEFS.filter((def) => showsFullArt(faceModel({ defId: def.id, def, radiant: false }), true))
+      .sort((a, b) => typeLineOf(b).length - typeLineOf(a).length)
+      .slice(0, 6);
+    cy.viewport(1280, 1200);
+    cy.wrap(null).then(() => {
+      speakStretched();
+      writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, fullArt: true });
+    });
+    cy.mount(<Faces defs={defs} width={width} />);
+    cy.get(".cf[data-full-art]").should("have.length", defs.length);
+    cy.get(".card-type").should("not.exist");
+    cy.wrap(null).then(() => {
+      writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, fullArt: false });
+    });
+    cy.get(".card-type").should("have.length", defs.length);
+    expectFacesFit(defs, width, false);
+  });
 });
 
 describe("R9598000 the screens hold the stretched language", () => {
