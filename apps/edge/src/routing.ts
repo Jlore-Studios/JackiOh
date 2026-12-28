@@ -451,7 +451,7 @@ export const WAKES_KEPT = 20;
 function isWake(value: unknown): value is Wake {
   if (typeof value !== "object" || value === null) return false;
   const { kind, at } = value as { kind?: unknown; at?: unknown };
-  return (kind === "start" || kind === "stop") && typeof at === "number" && Number.isFinite(at);
+  return (kind === "start" || kind === "stop") && Number.isFinite(at);
 }
 
 /** #6022: the valid stored wakes, newest first. */
@@ -501,6 +501,20 @@ export function nextDueOf(body: unknown): number | null | undefined {
   const at = body.nextDueAt;
   if (at === null) return null;
   return Number.isFinite(at) ? (at as number) : undefined;
+}
+
+/**
+ * R9833000: what the Worker asks the server as it goes to sleep and after each sweep: its counts by day and
+ * how many people have accounts (crates/server's `admin::daily::summary_route`), kept for the studio's
+ * staff dashboard. Outside `/api` and `/ws`, as the sweep's path is.
+ */
+export const DASHBOARD_SUMMARY_PATH = "/dashboard-summary";
+
+/** R9833000: whether `body` is a summary worth keeping over the last one. */
+export function isSummary(body: unknown): boolean {
+  if (typeof body !== "object" || body === null) return false;
+  const { asOf, accounts, rows } = body as { asOf?: unknown; accounts?: unknown; rows?: unknown };
+  return Number.isFinite(asOf) && typeof accounts === "object" && accounts !== null && Array.isArray(rows);
 }
 
 /** The server's settings that wrangler.jsonc's `vars` hold, one set per environment. */

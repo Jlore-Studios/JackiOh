@@ -245,6 +245,65 @@ fn r5236010_a_fragile_attacker_a_strike_back_damages_makes_no_later_swing() {
     }
 }
 
+/// §4.4 step 2: the AI's First Strike, Poisonous 1/8 wall strikes the human's 8/8 first. Its 1 destroys the 8/8,
+/// as it does the 2/1: 0. An Armor of 1 takes the 1 whole, so Poisonous has no damage to destroy it with, and it
+/// fells the wall for the 2/1: 2.
+#[test]
+fn r5236010_a_poisonous_first_strike_armor_takes_whole_fells_no_attacker() {
+    let guarded = |seed: &str, more: &[Keyword]| {
+        let mut s = game(
+            seed,
+            side(json!([wall(3, 1, 8)])),
+            side(json!([body(OOMEN, 1, 2, 1), body(VANILLA, 4, 8, 8)])),
+        );
+        grant(&mut s, AI, 3, &[Keyword::FirstStrike, Keyword::Poisonous]);
+        grant(&mut s, HUMAN, 4, more);
+        s
+    };
+    let mut s = guarded("ai-poisonous-first-strike", &[]);
+    assert_eq!(face_threat(s.state(), HUMAN), 0);
+    let (wall, big) = (s.unit_at(AI, 3), s.unit_at(HUMAN, 4));
+    s.end_turn();
+    s.attack(&big, &wall)
+        .expect_in_zone(&big, "graveyard")
+        .expect_in_zone(&wall, "field");
+
+    let mut s = guarded("ai-poisonous-first-strike-armor", &[Keyword::Armor { n: 1 }]);
+    assert_eq!(face_threat(s.state(), HUMAN), 2);
+    let (wall, big) = (s.unit_at(AI, 3), s.unit_at(HUMAN, 4));
+    let after = played(&mut s, &[(4, Some(3)), (1, None)]);
+    s.expect_in_zone(&wall, "graveyard").expect_in_zone(&big, "field");
+    assert_eq!(after, LIFE - 2);
+}
+
+/// R4402000: the AI's Poisonous 1/2 wall's strike back of 1 destroys the human's 2/8 Windfury Vanilla, health to
+/// spare, as its hit destroys the wall (R59), so it swings no second time: 0. Without Poisonous it does: 2.
+#[test]
+fn r4402000_a_poisonous_strike_back_ends_a_windfury_attackers_swings() {
+    let windfury = |seed: &str, more: &[Keyword]| {
+        let mut s = game(
+            seed,
+            side(json!([wall(3, 1, 2)])),
+            side(json!([body(VANILLA, 4, 2, 8)])),
+        );
+        grant(&mut s, AI, 3, more);
+        grant(&mut s, HUMAN, 4, &[Keyword::Windfury]);
+        s
+    };
+    let mut s = windfury("ai-poisonous-strike-back", &[Keyword::Poisonous]);
+    assert_eq!(face_threat(s.state(), HUMAN), 0);
+    let (wall, vanilla) = (s.unit_at(AI, 3), s.unit_at(HUMAN, 4));
+    s.end_turn();
+    s.attack(&vanilla, &wall)
+        .expect_in_zone(&wall, "graveyard")
+        .expect_in_zone(&vanilla, "graveyard");
+
+    let mut s = windfury("ai-plain-strike-back", &[]);
+    assert_eq!(face_threat(s.state(), HUMAN), 2);
+    let after = played(&mut s, &[(4, Some(3)), (4, None)]);
+    assert_eq!(after, LIFE - 2);
+}
+
 /// R5236010 under the ticks (R3540001, R4154000): a Burn or Toxic tick dealing a Fragile Unit 1 or more
 /// destroys it, so `afflicted` (R3822000) and `afflicted_before_swing` (R4065000) read it as its death. Each
 /// tick meets the unit as `afflicted::tick_burn_at_turn_end` and `tick_at_turn_start` do.

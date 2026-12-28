@@ -4,7 +4,7 @@
 // tutorial suites; here the adapter's own shape is pinned, so a dropped re-export or an
 // emptied table fails colocated with the source.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   beginGame,
@@ -30,6 +30,20 @@ describe("subsystems", () => {
     expect(subsystems.CHAOS_EFFECTS.length).toBeGreaterThan(0);
     expect(subsystems.CHAOS_PLUS_EFFECTS.length).toBeGreaterThan(0);
     expect(subsystems.CHAOS_MED_EFFECTS.length).toBeGreaterThan(0);
+  });
+
+  it("holds its five tables and the random policy when imported afresh", async () => {
+    vi.resetModules();
+    const fresh = await import("./engine.ts");
+    expect(Object.keys(fresh.subsystems)).toEqual(Object.keys(subsystems));
+    expect(Object.keys(fresh.subsystems)).toEqual([
+      "CHAOS_EFFECTS",
+      "CHAOS_PLUS_EFFECTS",
+      "CHAOS_MED_EFFECTS",
+      "HERO_POWER_NAMES",
+      "HERO_POWERS",
+      "chooseAction",
+    ]);
   });
 
   it("reads the Heroic Power table by name", () => {

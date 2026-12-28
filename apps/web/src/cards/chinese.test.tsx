@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
+import { GLITCH_DEF_ID } from "@jackioh/engine/config";
 import type { CardView, UnitView } from "@jackioh/shared";
 
 import { lookupFromDefs, type CardInfo } from "../game/catalog.ts";
@@ -17,15 +18,17 @@ import { CardFace } from "./CardFace.tsx";
 import {
   CHINESE,
   CHINESE_TERMS,
+  addCardTable,
   cardTablesReady,
   chineseDef,
   chineseName,
   loadCardTables,
+  readerKeyword,
   readerName,
   readerTerms,
   resetCardTablesForTests,
 } from "./chinese.ts";
-import { LOCALE_STORAGE_KEY, getLocale, initLocale, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { LOCALE_STORAGE_KEY, getLocale, inLanguage, initLocale, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { resetCosmeticsForTests, writeCardLevel } from "./cosmetics.ts";
 import { DORMANT_STARSHIP_ID } from "./fused.ts";
 import { Glossary } from "./inspect/Glossary.tsx";
@@ -144,6 +147,49 @@ describe("#4180 the card tables on demand", () => {
     expect(cardTablesReady()).toBe(true);
     const root = draw(inPlay(card({ defId: "core-002", cost: 3, chinese: true })));
     expect(text(root, ".card-name")).toBe(zh("core-002").name);
+  });
+});
+
+describe("R711000 a keyword in a tuning change", () => {
+  it("R711000 an exact term reads as its label: every keyword's as the frame's own word for it, and a glossary term's", async () => {
+    await setLocale("zh-CN");
+    expect(readerKeyword("Taunt")).toBe("嘲讽");
+    expect(readerKeyword("Discover")).toBe("发现");
+    for (const [keyword, word] of Object.entries(CHINESE_TERMS.keywords)) expect(readerKeyword(keyword), keyword).toBe(word);
+  });
+
+  it("R711000 a term with a number keeps the number, with no space before it", async () => {
+    await setLocale("zh-CN");
+    expect(readerKeyword("Armor 2")).toBe("护甲2");
+  });
+
+  it("R711000 the longest of two matching terms is the one read, whichever the table lists first", async () => {
+    await setLocale("zh-CN");
+    const listed = Object.keys(CHINESE_TERMS.glossary);
+    expect(listed.indexOf("Animated")).toBeLessThan(listed.indexOf("Animated on your turn"));
+    expect(readerKeyword("Animated on your turn")).toBe("你的回合活化");
+    expect(listed.indexOf("Starship Piece")).toBeLessThan(listed.indexOf("Starship"));
+    expect(readerKeyword("Starship Piece")).toBe("星舰部件");
+  });
+
+  it("R711000 a text that names no term comes back as given, one that only starts with a term's letters among them", async () => {
+    await setLocale("zh-CN");
+    for (const text of ["Nonesuch 2", "Rushing", "2 Armor"]) expect(readerKeyword(text)).toBe(text);
+  });
+
+  it("R9596000 a language whose glossary lacks a keyword reads it from its keywords, the number spaced as in English", () => {
+    addCardTable("pt-BR", { terms: { keywords: { Armor: "Armaĵo" }, glossary: { Discover: "Malkovri" } } });
+    inLanguage("pt-BR", {}, () => {
+      expect(readerKeyword("Armor 2")).toBe("Armaĵo 2");
+      expect(readerKeyword("Discover")).toBe("Malkovri");
+      expect(readerKeyword("Taunt"), "a keyword it lacks").toBe("Taunt");
+    });
+  });
+
+  it("R711000 a reader of English reads the English", () => {
+    expect(getLocale()).toBe("en");
+    expect(cardTablesReady()).toBe(true);
+    for (const text of ["Taunt", "Armor 2"]) expect(readerKeyword(text)).toBe(text);
   });
 });
 
@@ -278,6 +324,18 @@ describe("R1301 a Chinese card in a match", () => {
     // (R4747000), is what the glossary reads.
     const [, ...corpseEater] = def("core-089").base.text.split("\n");
     expect(base.englishText).toBe(["Brittle 1, Rush, First Strike", ...corpseEater].join("\n"));
+  });
+
+  it("R1301 Glitch keeps the words it is given, though the table names it", () => {
+    const glitch = def(GLITCH_DEF_ID);
+    expect(zh(GLITCH_DEF_ID).name).not.toBe(glitch.name);
+    expect(chineseDef(glitch)).toBe(glitch);
+    expect(chineseName(GLITCH_DEF_ID, "as given")).toBe("as given");
+  });
+
+  it("R468 a fused Chinese card's Radiant face joins its ingredients' Radiant texts and keeps the rest of the face", () => {
+    const fused = fusedDef([def("core-011"), def("core-089")]);
+    expect(chineseDef(fused).radiant).toEqual({ ...fused.radiant, text: `${zh("core-011").radiant}\n${zh("core-089").radiant}` });
   });
 
   it("R3045000 a fused Dormant Starship is named for the hull in Chinese, a launched one for its drawn name", () => {

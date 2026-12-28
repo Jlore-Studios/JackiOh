@@ -18,6 +18,7 @@ import {
   DAILY_NEXT_PATH,
   DAILY_SWEEP_CRON,
   DAILY_SWEEP_PATH,
+  DASHBOARD_SUMMARY_PATH,
   HEALTH_PATH,
   READY_PATH,
   SERVER_PORT,
@@ -31,6 +32,7 @@ import {
   isLoadingCheck,
   isModulePath,
   isRoutedRequest,
+  isSummary,
   keptOnlyIfFound,
   loadingCheck,
   nextDueOf,
@@ -76,6 +78,12 @@ export const DAILY_NEXT_DUE_KEY = "jackioh:daily.sweep:nextDueAt";
 
 /** R4691000: timeout for the `/daily-next` ask at sleep; past it, nothing is kept. */
 export const DAILY_NEXT_TIMEOUT_MS = 5_000;
+
+/** R9833000: storage key for the server's newest summary, as JSON text; a start leaves it be. */
+export const SUMMARY_KEY = "jackioh:dashboard.summary";
+
+/** R9833000: timeout for the summary's ask; past it, the last one stays. */
+export const SUMMARY_TIMEOUT_MS = 10_000;
 
 /** #6022: the kept wakes. */
 export const WAKES_KEY = "jackioh:server.wakes";
@@ -189,13 +197,14 @@ export class Server extends Container<Env> {
     };
   }
 
-  /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer. */
+  /** R4691000: going to sleep, asks the server when a sweep is next due and keeps a readable answer; R9833000: its summary too. */
   override async onActivityExpired(): Promise<void> {
     this.activity.expired();
     if (this.ctx.container?.running) {
       const since = Date.now();
       await this.rememberNextDue();
-      // R8413000: the ask is a container round-trip, so a person may have arrived during it; the library's stop
+      await this.rememberSummary();
+      // R8413000: each ask is a container round-trip, so a person may have arrived during it; the library's stop
       // would cut them off. The kept answer stays (as on #7765's path) and the sleep starts over.
       if (this.activity.personArrivedSince(since)) {
         this.renewActivityTimeout();
@@ -223,6 +232,27 @@ export class Server extends Container<Env> {
     } catch (error) {
       console.warn("server.daily_next_failed", error);
     }
+  }
+
+  /** R9833000: keeps the server's newest summary; an unreadable answer leaves the last one. Never rejects. */
+  private async rememberSummary(): Promise<void> {
+    try {
+      const said = await this.ask({ path: DASHBOARD_SUMMARY_PATH, timeoutMs: SUMMARY_TIMEOUT_MS }, async (answer) =>
+        answer.ok ? answer.text() : answer.status,
+      );
+      if (typeof said === "number" || !isSummary(JSON.parse(said))) {
+        console.warn("server.summary_unreadable", typeof said === "number" ? said : "shape");
+        return;
+      }
+      await this.ctx.storage.put(SUMMARY_KEY, said);
+    } catch (error) {
+      console.warn("server.summary_failed", error);
+    }
+  }
+
+  /** R9833000: the kept summary, or null before the first; from this object alone, never the container. */
+  async keptSummary(): Promise<string | null> {
+    return (await this.ctx.storage.get<string>(SUMMARY_KEY)) ?? null;
   }
 
   /**
@@ -300,7 +330,8 @@ export class Server extends Container<Env> {
       // An explicit stop bypasses the expiry that keeps the next due time, so keep it first; the sweep's
       // own status is the answer whatever the keep or the stop does.
       await this.rememberNextDue();
-      // #7765: the keep is a container round-trip, so a person may have arrived during it; check again
+      await this.rememberSummary();
+      // #7765: each keep is a container round-trip, so a person may have arrived during it; check again
       // immediately before stopping, or a request in between would still be stopped.
       if (this.ctx.container?.running === true && !this.activity.personSince(since)) {
         try {
@@ -309,6 +340,9 @@ export class Server extends Container<Env> {
           console.warn("server.daily_sweep_stop_failed", error);
         }
       }
+    } else {
+      // R9833000: here as well as at sleep, so a server that stays up all day is counted hourly.
+      await this.rememberSummary();
     }
     return status;
   }
@@ -570,10 +604,21 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   return server(env).fetch(forServer(request));
 }
 
-/** #6022: only another Worker's binding reaches a named entrypoint, and none does now (R9312000); it adds the dashboard's API (`ADMIN_PREFIX`), `AWAKE_PATH` among it. */
+/** #6022: only another Worker's binding reaches a named entrypoint, and none binds this one now (R9312000); it adds the dashboard's API (`ADMIN_PREFIX`), `AWAKE_PATH` among it. */
 export class Admin extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return handle(request, this.env, this.ctx, true);
+  }
+}
+
+/**
+ * R9833000: the studio's staff dashboard, a Worker of its own on this account, binds this entrypoint and may
+ * ask it this one thing: the server's counts by day, which name nobody. Starts and asks no container.
+ */
+export class Dashboard extends WorkerEntrypoint<Env> {
+  /** The server's `/dashboard-summary` answer as JSON text, or null before the first. */
+  async summary(): Promise<string | null> {
+    return await server(this.env).keptSummary();
   }
 }
 

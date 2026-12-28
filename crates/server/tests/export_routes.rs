@@ -18,8 +18,13 @@ const WORKER_PREFIXES: [&str; 2] = ["/api/", "/ws/"];
 
 /// The routes the Worker's own cron and object call, never a caller from outside: they stay routed here
 /// and off the Worker's list (CLAUDE.md rule 13).
-const WORKER_ONLY: [(&str, &str); 4] =
-    [("GET", "/healthz"), ("GET", "/readyz"), ("POST", "/daily-sweep"), ("GET", "/daily-next")];
+const WORKER_ONLY: [(&str, &str); 5] = [
+    ("GET", "/healthz"),
+    ("GET", "/readyz"),
+    ("POST", "/daily-sweep"),
+    ("GET", "/daily-next"),
+    ("GET", "/dashboard-summary"),
+];
 
 /// Every route the server answers as `(method, path pattern)`: `ROUTES` in order, then the sockets, each
 /// a `GET` upgrade.

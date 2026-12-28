@@ -75,6 +75,43 @@ describe("R2722001 a readable Mythic's entrance holds its entry for the takeover
     expect(plan([set])[0]?.entrance).toBeUndefined();
     // A Trap's play is its set, and makes no entrance either.
     expect(plan([play("trap-mythic")])[0]?.entrance).toBeUndefined();
+    expect(plan([play("trap-legend")])[0]?.entrance).toBeUndefined();
+  });
+
+  it("R202 a hidden Unit's landing enters nothing, whatever a resolver would say of it", () => {
+    const entries = planEntries([summon("hidden", "hidden", "p2")], p1, false);
+    expect(entranceEntries(entries, () => ({ type: "Unit", rarity: "Mythic" }), { seen: new Set() })[0]?.entrance).toBeUndefined();
+  });
+
+  it("R2722001 a card the catalog does not know enters nothing, played or put onto either row", () => {
+    const backrow: GameEvent = { type: "summoned", player: "p1", instanceId: "gone", defId: "no-card", row: "backrow", lane: 2 };
+    for (const event of [play("no-card"), summon("no-card"), backrow]) expect(plan([event])[0]?.entrance).toBeUndefined();
+  });
+
+  it("R3345000 a takeover's short hold is half its full one, and an entry with a slam alone leads by its anticipation", () => {
+    const [entry] = plan([play("spell-mythic")]);
+    if (entry === undefined) throw new Error("an entry");
+    expect(takeoverClaim(entry)).toMatchObject({ holdMs: TAKEOVER_HOLD_MS, shortHoldMs: 500 });
+    expect(leadMs({ slam: { instanceId: "u", side: "you", zone: null, tier: "tiny", hitStopMs: 0, shakePx: 0, shakeMs: 0, anticipationMs: 120 } })).toBe(120);
+  });
+
+  it("R2722001 R3389000 the entrance centres on the zone its own card lands in, among everything its entry holds", () => {
+    const anchorOf = (events: GameEvent[]): string | null | undefined => {
+      const [entry] = planEntries(events.slice(0, 1), p1, false);
+      if (entry === undefined) throw new Error("an entry");
+      return entranceEntries([{ ...entry, events }], resolve, { seen: new Set() })[0]?.entrance?.anchor;
+    };
+    const backrow = (defId: string, extra: { formerId?: string } = {}): GameEvent => ({ type: "summoned", player: "p1", instanceId: "own", defId, row: "backrow", lane: 4, ...extra });
+    const other: GameEvent = { type: "summoned", player: "p1", instanceId: "other", defId: "unit-epic", row: "units", lane: 5 };
+    // Another card's landing comes first; its own is the one read.
+    expect(anchorOf([play("unit-mythic", "own"), other, summon("unit-mythic", "own")])).toBe("zone-you-units-2");
+    expect(anchorOf([play("field-mythic", "own"), other, backrow("field-mythic")])).toBe("zone-you-backrow-4");
+    // With no such landing it centres where its play does: a firing is none, nor a Field Spell set face down (R227),
+    // nor the backrow for a card that is no Field Spell.
+    const alone = anchorOf([play("field-mythic", "own")]);
+    expect(anchorOf([play("field-mythic", "own"), fired("field-mythic", "own")])).toBe(alone);
+    expect(anchorOf([play("field-mythic", "own"), backrow("field-mythic", { formerId: "c1" })])).toBe(alone);
+    expect(anchorOf([play("unit-mythic", "own"), backrow("unit-mythic")])).toBe(anchorOf([play("unit-mythic", "own")]));
   });
 
   it("R2722001 one hold per action, pinned, speed-scaled, none reduced or with the effects off", () => {

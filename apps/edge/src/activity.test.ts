@@ -14,7 +14,7 @@ import {
 } from "./activity.ts";
 import { FAKE_SOCKETS, FakeContainer, FakeSocket, fakePair, socketAnswer } from "./container.fake.ts";
 import { DAILY_NEXT_DUE_KEY, SLEEP_AFTER, Server } from "./index.ts";
-import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, HEALTH_PATH, READY_PATH, settingsFingerprint } from "./routing.ts";
+import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, DASHBOARD_SUMMARY_PATH, HEALTH_PATH, READY_PATH, settingsFingerprint } from "./routing.ts";
 
 vi.mock("@cloudflare/containers", async () => ({ Container: (await import("./container.fake.ts")).FakeContainer }));
 // Cloudflare's runtime module, for an entrypoint index.ts may export beside `Server` (#6022); unused here.
@@ -66,6 +66,7 @@ describe("activityCause", () => {
     expect(activityCause(READY_PATH)).toBe("cron");
     expect(activityCause(HEALTH_PATH)).toBe("image-check");
     expect(activityCause(DAILY_NEXT_PATH)).toBe("next-due");
+    expect(activityCause(DASHBOARD_SUMMARY_PATH)).toBe("summary");
     expect(activityCause("/elsewhere")).toBe("other");
   });
 });
