@@ -19163,6 +19163,8 @@ battlegrounds-045: # Prepare For Liftoff
     radiant: "当你的一个星舰部件死亡时揭示：发射你的星舰。对所有敌方单位造成{damage}点伤害。"
 battlegrounds-046: # Plagiarized: Overflow Error
   zh:
+    previews:
+      "your third Unit dies in a combat": "你的第三个单位在一场战斗中死亡"
     name: "抄袭：溢出错误"
     base: "当你的第三个单位在一场战斗中死亡时揭示：对所有敌方单位造成{damage}点伤害。"
     radiant: "当你的第三个单位在一场战斗中死亡时揭示：对所有敌方单位造成{damage}点伤害。"
@@ -19204,8 +19206,8 @@ battlegrounds-053: # Doom Shroom
 battlegrounds-054: # My Pawn
   zh:
     name: "我的棋子"
-    base: "当你的最后一个单位死亡时揭示：在本场战斗中，偷取攻击力最高的敌方单位。"
-    radiant: "当你的最后一个单位死亡时揭示：在本场战斗中，偷取攻击力最高的{units}个敌方单位。"
+    base: "当你的最后一个单位死亡时揭示：在本场战斗中，夺取攻击力最高的敌方单位。"
+    radiant: "当你的最后一个单位死亡时揭示：在本场战斗中，夺取攻击力最高的{units}个敌方单位。"
 battlegrounds-055: # Tesla
   zh:
     name: "特斯拉"
@@ -19219,7 +19221,7 @@ battlegrounds-056: # Plagiarized: Compute Cluster
 battlegrounds-057: # Corpse Recycler
   zh:
     previews:
-      "a friendly non-Token Unit dies each combat": "每场战斗中已有友方非衍生物单位死亡"
+      "a friendly non-Token Unit dies each combat": "有友方非衍生物单位死亡"
     name: "尸体回收站"
     base: "每场战斗中，前{times}次有友方非衍生物单位死亡时，召唤一个突袭衍生物。"
     radiant: "每场战斗中，前{times}次有友方非衍生物单位死亡时，召唤一个突袭衍生物。"

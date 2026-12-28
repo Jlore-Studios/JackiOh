@@ -61,6 +61,7 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::skirmish::{Skirmish, launch_waiting};
 
+    /// A 3/3: it hits back for 3 as it dies.
     const PIECE: &str = "stinkyscapeplusplus-028";
 
     /// Whether p1's ship launches with a Unit still standing, after its Unit in lane 1 dies, and p2's Unit then.
@@ -76,12 +77,12 @@ mod tests {
 
     #[test]
     fn base_a_dead_piece_launches_the_ship_while_a_unit_stands() {
-        assert_eq!(launches(false, PIECE), (true, vec![(90, 90)]));
+        assert_eq!(launches(false, PIECE), (true, vec![(90, 87)]));
     }
 
     #[test]
     fn radiant_deals_3_to_every_enemy_too() {
-        assert_eq!(launches(true, PIECE), (true, vec![(90, 87)]));
+        assert_eq!(launches(true, PIECE), (true, vec![(90, 84)]));
     }
 
     #[test]
