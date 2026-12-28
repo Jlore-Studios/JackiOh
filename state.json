@@ -39988,9 +39988,11 @@
         "by": "`claude` (strong)",
         "sha": "9bf854c9e9977d3cbb4f8c111b9bceaacc650f32"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T07:10:56Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T07:43:01Z",
         "family": "claude",
@@ -40000,6 +40002,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cat apps/web/src/audio/AudioControls.tsx apps/web/src/audio/AudioToggle.tsx; cat apps/web/src/audio/AudioControls.test.tsx\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/audio/AudioControls.tsx'\\ns=open(p).read()\\nold='''// priority, never over a card.\\n'''\\nnew='''// priority, never over a card. Unchecking Mute all \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/audio/AudioControls.tsx apps/web/src/audio/AudioControls.test.tsx; echo eslint=$?; cargo jackioh comments chec\u2026\n- said: The typecheck run died with a Node abort (exit 134). I'll check whether it ran out of heap and run it again with more memory.\n- Bash: {\"command\": \"grep -n '\\\"typecheck\\\"' apps/web/package.json; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc-9828.log 2>&1; echo exit=$?; grep -m5 -i \\\"heap\\\\|error\\\" /t\u2026\n- said: The first run had crashed before it could report a real type error in my test: the `playSfx` mock has to return a boolean. I'll fix that and run everything again.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/audio/AudioControls.test.tsx'\\ns=open(p).read()\\nold=''' mutedAtPlay.push(readAudioSettings().muted);\\n });'''\\nnew=''' mutedAtPlay.push(readAudioSe\u2026\n- said: Everything is green. As a last check, I'll confirm the new unmute test fails when the click is removed.\n- Bash: {\"command\": \"f=apps/web/src/audio/AudioControls.tsx; cp $f /tmp/AudioControls.9828.bak; sed -i '/if (!next.muted) getAudioEngine().playSfx(\\\"uiClick\\\");/d' $f; pnpm --dir apps/web exec vitest run src\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: unchecking Mute all sound in settings plays the same confirmation click as the HUD toggle\"} --> Unchecking **Mute all sound** in the settings panel now plays one `uiClick`, the same confirmation as unmuting from the HUD speaker button. Checking it is st\u2026"
       },
+      "interruptions": 0,
       "issue": 9828,
       "kind": "review",
       "live": "reviewing",
