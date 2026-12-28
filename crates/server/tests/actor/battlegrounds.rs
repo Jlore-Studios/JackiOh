@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use tokio::time::Duration;
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgFightView, BgPace, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view,
+    BgAction, BgFightView, BgPace, BgPhase, BgStatKind, BgState, bg_bot_action, bg_shop_seconds, bg_view,
 };
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
 use jackioh_server::api::http::ApiError;
@@ -17,14 +17,17 @@ use jackioh_server::battlegrounds::actor::BgActor;
 use jackioh_server::battlegrounds::queue;
 use jackioh_server::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
 use jackioh_server::battlegrounds::registry::registry;
-use jackioh_server::battlegrounds::store::BgGameRow;
+use jackioh_server::battlegrounds::store::{BgGameRow, BgTables};
 use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
     BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS, DISCONNECT_GRACE_MS,
     MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
 };
+use jackioh_server::economy::store::{EconomyTables, JloreGrant, JloreReason};
 use jackioh_server::seats::Seat;
+use jackioh_shared::config::{XP_GAME_CAP, XP_PER_BATTLEGROUNDS_ROUND};
 use jackioh_shared::host::battlegrounds::BgServerMessage;
+use jackioh_shared::ranked::battlegrounds_stats::{BgTally, stats_patch};
 
 use jackioh_server::actor::ws_server::SOCIAL_PATH;
 use jackioh_server::db::fake::FakeTables;
@@ -494,6 +497,200 @@ async fn r9257001_a_deleted_accounts_seat_is_left_out() {
     assert_eq!(ratings(&h.app).await.len(), BG_SEATS_MAX - 1);
 }
 
+// Its statistics and its pay (R9259000 to R9259002)
+
+/// What a game's end leaves its people beside their ratings.
+async fn left_behind(app: &App) -> (BgTables, EconomyTables) {
+    let tables = fake_lock(app).await.tables.clone();
+    let (games, lobbies, ratings, tickets) = Default::default();
+    (BgTables { games, lobbies, ratings, tickets, ..tables.battlegrounds }, tables.economy)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9259000_a_ranked_game_counts_and_pays_its_people_in_the_write_that_ends_it() {
+    let h = ranked_lobby(2).await;
+    let row = h.row().await;
+    let [mine, theirs] = [0, 1].map(|who| row.seat_of(&h.people[who].id).expect("a seat"));
+    let (me, other) = (h.seat(0).await, h.seat(1).await);
+    // One stays to the end. The other fights a round and is gone for good.
+    let first = in_phase(1, BgPhase::Combat);
+    tokio::join!(h.play(&me, mine, &first), h.play(&other, theirs, &first));
+    other.hang_up().await;
+    let before = left_behind(&h.app).await;
+    let logs = record_logs();
+    fail_on(&h.app, "battlegrounds.totalsAdd", "the store is away").await;
+    let to_the_end = async {
+        h.play(&me, mine, over).await;
+        h.wait_until(over).await;
+    };
+    let back = async {
+        while !over(&h.state()) {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(left_behind(&h.app).await, before, "nothing of a write that failed");
+        assert!(ratings(&h.app).await.is_empty() && h.row().await.ended_at.is_none());
+        stop_failing(&h.app).await;
+    };
+    tokio::join!(to_the_end, back);
+    h.actor().idle().await;
+    assert_eq!(logs.named("battlegrounds.save.failed").len(), 1);
+
+    let (state, row) = (h.state(), h.row().await);
+    let (bg, economy) = left_behind(&h.app).await;
+    assert_eq!((bg.histories.len(), bg.heroes.len()), (2, 2), "nobody but the people");
+    assert!(state.seats[theirs].bot.is_some() && state.seats[mine].bot.is_none());
+    assert_eq!(state.seats[mine].rounds, state.seats[mine].results.len() as i32, "every round they fought");
+    assert!((1..state.seats[theirs].results.len() as i32).contains(&state.seats[theirs].rounds));
+    for (who, seat) in h.people.iter().zip([mine, theirs]) {
+        let kept = bg.histories.iter().find(|kept| kept.profile_id == who.id).expect("their game");
+        let own = &state.seats[seat];
+        assert_eq!((Some(kept.place), &kept.hero, kept.rated), (own.place, &own.hero, row.seats[seat].rated));
+        assert_eq!((&kept.game_id, Some(kept.ended_at)), (&h.id, row.ended_at));
+        let shown = bg_view(&state, content(), seat).seats[seat].finish.clone().expect("how they finished");
+        assert_eq!(kept.finish, shown, "the board their own screen ends on");
+        let mine = |grant: &&JloreGrant| grant.profile_id == who.id && grant.reason == JloreReason::Game;
+        let paid: i64 = economy.jlore_grants.iter().filter(mine).map(|grant| grant.delta).sum();
+        assert_eq!(paid, if kept.place <= 4 { 20 } else { 10 }, "place {}", kept.place);
+        let xp: i64 = economy
+            .track_grants
+            .iter()
+            .filter(|grant| grant.profile_id == who.id)
+            .map(|grant| grant.xp)
+            .sum();
+        assert_eq!(
+            xp,
+            (i64::from(XP_PER_BATTLEGROUNDS_ROUND) * i64::from(own.rounds)).min(XP_GAME_CAP.into())
+        );
+    }
+    assert_eq!(economy.held_quests, before.1.held_quests);
+    assert_eq!(economy.quest_grants, before.1.quest_grants, "no quest arrives or moves");
+    let paid: BTreeSet<&str> = economy
+        .jlore_grants
+        .iter()
+        .skip(before.1.jlore_grants.len())
+        .map(|grant| grant.profile_id.as_str())
+        .collect();
+    assert_eq!(paid, h.people.iter().map(|who| who.id.as_str()).collect(), "no bot is paid");
+
+    // The totals, against a count by hand of the one seat its person finished.
+    let own = &state.seats[mine];
+    let tally = BgTally::of(own.place.expect("a place"));
+    assert!(bg.totals.values().all(|total| [BgTally::default(), tally].contains(&total.tally)));
+    let total = |kind: BgStatKind, id: &str| {
+        let found = bg.totals.iter().find(|((_, held, name), _)| (*held, name.as_str()) == (kind, id));
+        found.map(|(_, total)| total.clone()).unwrap_or_else(|| panic!("no {kind:?} {id}"))
+    };
+    for id in &own.hero_offer {
+        let picked = own.hero.as_ref() == Some(id);
+        let hero = total(BgStatKind::Hero, id);
+        assert_eq!((hero.offers, hero.picks, hero.tally.games), (1, i64::from(picked), i64::from(picked)));
+    }
+    let units: BTreeSet<&str> = own
+        .fielded
+        .iter()
+        .flat_map(|fielded| &fielded.warband.units)
+        .filter_map(|unit| content().unit_of_def(&unit.card))
+        .filter(|unit| !unit.token)
+        .map(|unit| unit.id.as_str())
+        .collect();
+    let counted: BTreeSet<&str> = bg
+        .totals
+        .iter()
+        .filter(|((_, kind, _), total)| *kind == BgStatKind::Unit && total.tally.games > 0)
+        .map(|((_, _, id), _)| id.as_str())
+        .collect();
+    assert_eq!(counted, units, "the Units of the final warband, each once");
+    let taken: i64 = own.seen.values().map(|seen| i64::from(seen.picks)).sum();
+    assert_eq!(bg.totals.values().map(|total| total.picks).sum::<i64>(), taken);
+    let augments: i64 =
+        bg.totals.values().filter(|total| total.kind == BgStatKind::Augment).map(|total| total.picks).sum();
+    assert_eq!(augments, own.augments.len() as i64);
+    let patch = stats_patch(&h.app.catalog.version);
+    assert!(bg.totals.keys().all(|(held, ..)| held == patch));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9259000_an_unranked_or_voided_game_counts_for_nothing_and_pays_nothing() {
+    let h = lobby(2).await;
+    let before = left_behind(&h.app).await;
+    h.wait_until(over).await;
+    settle().await;
+    assert_placed(&h.state(), &h.row().await);
+    assert_eq!(left_behind(&h.app).await, before);
+
+    let h = ranked_lobby(1).await;
+    let before = left_behind(&h.app).await;
+    h.wait_until(in_phase(1, BgPhase::Shop)).await;
+    registry(&h.app).stop_all().await;
+    fake_lock(&h.app).await.tables.battlegrounds.games[0].state = Some("not a lobby".to_string());
+    assert!(registry(&h.app).actor_for(&h.app, &h.id).await.is_err());
+    assert!(h.row().await.voided);
+    assert_eq!(left_behind(&h.app).await, before);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9259002_who_queues_and_never_plays_is_paid_nothing() {
+    let h = ranked_lobby(3).await;
+    let row = h.row().await;
+    let seats = [0, 1, 2].map(|who| row.seat_of(&h.people[who].id).expect("a seat"));
+    // One plays, one picks a hero and closes the tab, one never opens it.
+    let (me, closes) = (h.seat(0).await, h.seat(1).await);
+    let shop = in_phase(1, BgPhase::Shop);
+    tokio::join!(h.play(&me, seats[0], &shop), h.play(&closes, seats[1], &shop));
+    closes.hang_up().await;
+    let before = left_behind(&h.app).await.1;
+    h.play(&me, seats[0], over).await;
+    h.wait_until(over).await;
+    settle().await;
+    let state = h.state();
+    assert_eq!(seats.map(|seat| state.seats[seat].rounds > 0), [true, false, false]);
+    let (bg, economy) = left_behind(&h.app).await;
+    assert_eq!(bg.histories.len(), 3, "it is in their history all the same");
+    let paid: BTreeSet<&str> = economy
+        .jlore_grants
+        .iter()
+        .skip(before.jlore_grants.len())
+        .map(|grant| grant.profile_id.as_str())
+        .chain(
+            economy
+                .track_grants
+                .iter()
+                .skip(before.track_grants.len())
+                .map(|grant| grant.profile_id.as_str()),
+        )
+        .collect();
+    assert_eq!(paid, BTreeSet::from([h.people[0].id.as_str()]));
+    let heroes = bg.totals.values().filter(|total| total.kind == BgStatKind::Hero);
+    assert_eq!(heroes.map(|total| total.tally.games).sum::<i64>(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9259001_a_deleted_account_leaves_no_history_and_the_totals_stay() {
+    let h = ranked_lobby(2).await;
+    let row = h.row().await;
+    let seats = [0, 1].map(|who| row.seat_of(&h.people[who].id).expect("a seat"));
+    let (me, gone) = (h.seat(0).await, h.seat(1).await);
+    let shop = in_phase(2, BgPhase::Shop);
+    tokio::join!(h.play(&me, seats[0], &shop), h.play(&gone, seats[1], &shop));
+    // Out, and deleted before the game ends: it leaves neither a history nor a count.
+    assert_eq!(answer_to(&gone, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.actor().idle().await;
+    assert!(q!(h.app, profiles_remove(&h.people[1].id)));
+    h.play(&me, seats[0], over).await;
+    h.wait_until(over).await;
+    settle().await;
+    let (bg, _) = left_behind(&h.app).await;
+    assert_eq!(bg.histories.iter().map(|kept| &kept.profile_id).collect::<Vec<_>>(), [&h.people[0].id]);
+    let heroes: i64 =
+        bg.totals.values().filter(|total| total.kind == BgStatKind::Hero).map(|t| t.tally.games).sum();
+    assert_eq!(heroes, 1);
+
+    assert!(q!(h.app, profiles_remove(&h.people[0].id)));
+    let (after, _) = left_behind(&h.app).await;
+    assert!(after.histories.is_empty() && after.heroes.is_empty());
+    assert_eq!(after.totals, bg.totals);
+}
+
 /// The account's sign-in on another app over the same store.
 fn signed_in_again(app: &App, who: &Account) {
     let user = who.token.strip_prefix("token-").unwrap_or(&who.token).to_string();
@@ -901,7 +1098,7 @@ async fn r9258002_a_custom_bot_says_so_and_a_taken_over_seat_does_not() {
     assert_eq!(marks, [&Value::Null, &Value::Null, &json!(true)]);
 }
 
-/// Every table of the store before a custom game's Start and after its end, the Battlegrounds' own and the presence any
+/// Every table of the store before a custom game's Start and after its end, its own game and lobby and the presence any
 /// request marks emptied.
 async fn tables_around_a_custom_game() -> (FakeTables, FakeTables) {
     let app = empty_test_app().await;
@@ -909,7 +1106,8 @@ async fn tables_around_a_custom_game() -> (FakeTables, FakeTables) {
     let code = filled(&app, &people, 3, "fast").await;
     let tables = async || {
         let mut tables = fake_lock(&app).await.tables.clone();
-        tables.battlegrounds = Default::default();
+        let (games, lobbies) = Default::default();
+        tables.battlegrounds = BgTables { games, lobbies, ..tables.battlegrounds };
         tables.social.presence = Default::default();
         tables
     };

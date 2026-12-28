@@ -1365,6 +1365,12 @@ pub const BG_LIVE_GAMES_MAX: i64 = 50;
 pub const BG_NONCES_KEPT: usize = 64;
 /// R9257003: the rows a page of the leaderboard holds.
 pub const BG_BOARD_PAGE: usize = 50;
+/// R9259004: the games a page of a person's own history holds.
+pub const BG_HISTORY_PAGE: usize = 20;
+/// R9259003: how many more ranked games a patch counts before its public statistics move at all.
+pub const BG_STATS_PUBLISH_GAMES: i64 = 25;
+/// R9259003: how many more people's seats a row of them needs to move with the others.
+pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is

@@ -397,7 +397,7 @@ fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
 }
 
 /// `own`'s last warband and its augments. The board itself is empty by now: a seat gives its cards back as it is placed.
-fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
+pub(super) fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
     let BgFielded { warband, .. } = own.fielded.clone().unwrap_or_default();
     let unit = |unit: &WarbandUnit| {
         let entry = content.unit_of_def(&unit.card)?;

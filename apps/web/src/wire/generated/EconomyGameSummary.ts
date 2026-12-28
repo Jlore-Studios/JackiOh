@@ -13,7 +13,8 @@ export type EconomyGameSummary = { mode: EconomyGameMode, profileId: string, pla
  */
 won: boolean | null, 
 /**
- * How many actions the player took: the log's rows of their seat that [`is_player_action`] counts.
+ * How many actions the player took: the log's rows of their seat that [`is_player_action`] counts,
+ * or of a Battlegrounds seat the rounds its person played (R9259002).
  */
 actions: number, matchId: string, at: number, bot: boolean, tally: GameTally, 
 /**

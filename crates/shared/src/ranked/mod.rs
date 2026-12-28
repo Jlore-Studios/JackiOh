@@ -2,7 +2,7 @@
 //! ladder ([`ladder`]: Grape tiers, pips, placements, Jlorious), the seasons ([`season`]: which season a
 //! build plays in, the soft reset that opens one), one rated game decided as data ([`game`]) and the
 //! integer a leaderboard sorts a rating record by ([`board`]). [`battlegrounds`] is the ranked rules of another
-//! mode, on a rating of its own (SPEC §18.13).
+//! mode, on a rating of its own (SPEC §18.13), and [`battlegrounds_stats`] what its games add up to (§18.14).
 //!
 //! The server reads its store, calls these natively and writes what they return (`crates/server`'s
 //! `api/ranked.rs` and `db/`; the leaderboards' queries and timers stay there). A Roblox host (#2898) keeps
@@ -12,6 +12,7 @@
 //! widenings R609 and R1560000 state: a soft reset and an AI promotion each add to a deviation, once.
 
 pub mod battlegrounds;
+pub mod battlegrounds_stats;
 pub mod board;
 pub mod game;
 pub mod glicko2;

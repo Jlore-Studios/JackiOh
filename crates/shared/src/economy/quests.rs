@@ -346,7 +346,7 @@ fn arrival(
     Some((def, grant))
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
