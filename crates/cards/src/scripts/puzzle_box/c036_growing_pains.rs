@@ -11,11 +11,15 @@ fn spurt(rush: bool) -> Script {
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"], "check": "grows" }))],
         target_checks: IndexMap::from([(
             "grows",
-            target_check(|args| args.candidate.is_some_and(|unit| !is_giga(unit))),
+            target_check(|args| {
+                args.candidate.is_some_and(|unit| {
+                    growth_covers(args.state, Some(args.self_), &unit.id).is_some()
+                })
+            }),
         )]),
         cry: Some(hook(move |ctx| {
             let covers = instance_of(ctx, &TargetSpec::Chosen { index: None })
-                .and_then(|unit| growth_covers(ctx, &unit.id));
+                .and_then(|unit| growth_covers(ctx.sink.state, ctx.self_.as_ref(), &unit.id));
             let Some(covers) = covers else {
                 return vec![];
             };
@@ -97,12 +101,24 @@ mod tests {
     }
 
     #[test]
-    fn a_giga_unit_is_no_target() {
-        let mut s = scenario(json!({
-            "p1": { "field": ["felinorsvshumans-089"], "hand": [ID, FILLER], "library": filler(2), "mana": 1 },
-            "p2": { "library": filler(2) },
-        }));
-        let unit = s.unit_at(P1, 1);
-        s.expect_refused(|s| s.play(ID, pick::targets(pick::instance(&unit))));
+    fn r9983008_a_dormant_unit_a_death_leaves_in_its_way_stops_it() {
+        let s = grown(false, json!(["stand-in (1) 2/2", "felinorsvshumans-097"]), 1);
+        assert!(!is_giga(&s.unit_at(P1, 1)) && s.unit_at(P1, 2).slumber.is_some());
+    }
+
+    #[test]
+    fn r9983008_a_giga_an_immutable_or_a_dormant_neighbors_unit_is_no_target() {
+        for field in [
+            json!(["felinorsvshumans-089"]),
+            json!(["meditative-097-7"]),
+            json!(["stand-in (1) 2/2", { "def": "infiniteassault-213", "slumber": { "turns": 2 } }]),
+        ] {
+            let mut s = scenario(json!({
+                "p1": { "field": field, "hand": [ID, FILLER], "library": filler(2), "mana": 1 },
+                "p2": { "library": filler(2) },
+            }));
+            let unit = s.unit_at(P1, 1);
+            s.expect_refused(|s| s.play(ID, pick::targets(pick::instance(&unit))));
+        }
     }
 }

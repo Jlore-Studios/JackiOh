@@ -83,7 +83,7 @@ export const PUZZLE_BOX_SCENE_CARDS: readonly (readonly [string, readonly SceneP
   ["puzzlebox-026", [{ part: "barrel", x: 50, y: 80, scale: 1.5 }, { part: "blast-rings", x: 50, y: 50, scale: 1.3 }]], // War Drum
   ["puzzlebox-027", [{ part: "coin", x: 50, y: 60, scale: 2 }, { part: "scales", x: 50, y: 88, scale: 0.9 }]], // Weighted Coin
   ["puzzlebox-028", [{ part: "chess-piece", x: 38, y: 82, scale: 1 }, { part: "chess-piece", x: 62, y: 82, scale: 1.6, flip: -1 }, { part: "coin", x: 50, y: 40, scale: 1 }]], // Double or Nothing
-  ["puzzlebox-029", [{ part: "cyclone", x: 50, y: 74, scale: 1.5 }, { part: "chess-piece", x: 50, y: 48, scale: 1.1 }]], // Updraft
+  ["puzzlebox-029", [{ part: "gust", x: 34, y: 78, scale: 1.4 }, { part: "gust", x: 66, y: 66, scale: 1.4, flip: -1 }, { part: "chess-piece", x: 50, y: 48, scale: 1.1 }]], // Updraft
   ["puzzlebox-030", [{ part: "lava-flats", x: 50, y: 86, scale: 1.5 }, { part: "chess-piece", x: 34, y: 74, scale: 0.8 }, { part: "flames", x: 68, y: 80, scale: 1 }]], // The Floor Is Lava
   ["puzzlebox-031", [{ part: "boards", x: 50, y: 70, scale: 1.5 }, { part: "standing-stone", x: 50, y: 88, scale: 0.8 }, { part: "chess-piece", x: 78, y: 46, scale: 0.9 }]], // Seesaw
   ["puzzlebox-032", [{ part: "conveyor", x: 50, y: 82, scale: 1.6 }, { part: "chess-piece", x: 36, y: 66, scale: 0.8 }, { part: "chess-piece", x: 62, y: 66, scale: 0.8 }]], // Conveyor Belt

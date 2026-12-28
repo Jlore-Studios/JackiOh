@@ -6110,6 +6110,16 @@ pub fn create_invariant_monitor(start: &GameState) -> InvariantMonitor {
     InvariantMonitor::new(start)
 }
 
+/// R5865856: whether `id` has an Alt-Attack.
+fn has_alt_attack(state: &GameState, id: &str) -> bool {
+    find_instance(state, id).is_some_and(|card| {
+        crate::scripts::script_of(state, card)
+            .activations
+            .iter()
+            .any(crate::items::is_attack_ability)
+    })
+}
+
 impl InvariantMonitor {
     /// A shadow that starts on `start`'s turn with nothing entered.
     pub fn new(start: &GameState) -> InvariantMonitor {
@@ -6182,6 +6192,24 @@ impl InvariantMonitor {
 
     fn stint_of(&self, id: &str) -> i32 {
         self.stint.get(id).copied().unwrap_or(0)
+    }
+
+    /// An attack `id` spends with no declaration (R1202, R5865856): marked uncounted, unless one is already.
+    fn note_spent_attack(&mut self, id: &str, turn: i32) {
+        let stint = self.stint_of(id);
+        let marked = self
+            .last_attack
+            .get(id)
+            .is_some_and(|mark| mark.turn == turn && mark.stint == stint);
+        if !marked {
+            let mark = AttackMark {
+                turn,
+                stint,
+                count: 0,
+                forced: false,
+            };
+            self.last_attack.insert(id.to_string(), mark);
+        }
     }
 
     /// R3543003: the field units with Frenzy as the action begins, each in its stint (`frenzy`).
@@ -6787,10 +6815,11 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
-                // R5865943, R9663035: a rotation or a raise covers its pile's top, which the step may uncover.
+                // R5865943, R9663035: a rotation, a move or a raise covers its pile's top, which the step may uncover.
                 GameEvent::Activated {
                     instance_id, ability, ..
                 } if ability == crate::effects::ROTATE_PILE_ABILITY
+                    || ability == crate::effects::PILE_MOVE_ABILITY
                     || ability == crate::effects::RAISE_FROM_PILE_ABILITY =>
                 {
                     if let Some(Zone::Field { player, row, lane }) =
@@ -7258,35 +7287,13 @@ impl InvariantMonitor {
         // R5865856: and an Alt-Attack spends one.
         let spender = match action {
             ActionBody::Attack { attacker_id, .. } => Some(attacker_id),
-            ActionBody::Activate { instance_id, .. }
-                if find_instance(state, instance_id).is_some_and(|card| {
-                    crate::scripts::script_of(state, card)
-                        .activations
-                        .iter()
-                        .any(crate::items::is_attack_ability)
-                }) =>
-            {
+            ActionBody::Activate { instance_id, .. } if has_alt_attack(state, instance_id) => {
                 Some(instance_id)
             }
             _ => None,
         };
         if let Some(attacker_id) = spender {
-            let current = self.stint_of(attacker_id);
-            let fresh = match self.last_attack.get(attacker_id) {
-                Some(previous) => previous.turn != state.turn || previous.stint != current,
-                None => true,
-            };
-            if fresh {
-                self.last_attack.insert(
-                    attacker_id.clone(),
-                    AttackMark {
-                        turn: state.turn,
-                        stint: current,
-                        count: 0,
-                        forced: false,
-                    },
-                );
-            }
+            self.note_spent_attack(attacker_id, state.turn);
         }
 
         // I3: nothing is on the field that no event put there.
@@ -7559,6 +7566,10 @@ impl InvariantMonitor {
                 }
                 GameEvent::TrapFired { instance_id, .. } => {
                     self.fired.insert(instance_id.clone());
+                }
+                // R5865856: one used within a step too, as in a turn My Pawn Trap plays out (R84).
+                GameEvent::Activated { instance_id, .. } if has_alt_attack(state, instance_id) => {
+                    self.note_spent_attack(instance_id, self.turn);
                 }
                 // R678: a Glitch's boards redeal both fields silently: all entered this turn.
                 GameEvent::Glitched {

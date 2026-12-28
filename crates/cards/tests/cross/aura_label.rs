@@ -71,6 +71,8 @@ const AURA_FLAGS: &[&str] = &[
     "replacesPlays",
     // R7769003: VG #120 Rivershop's Marketplace.
     "marketShape",
+    // R9983001: PB #27 Weighted Coin's coins.
+    "weighsCoins",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -127,6 +129,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("countsHits", OWN),
     // R9686002: VG #195 Black Hands' own count of the Units each turn summons, which its trigger reads.
     ("countsSummons", TRIGGER),
+    // R9983002, R9983004: where PB #31 Seesaw's dead stood, and the enemy attacks PB #30 The Floor Is Lava hears.
+    ("tellsDeathPlaces", TRIGGER),
+    ("hearsEnemyAttacks", TRIGGER),
     // R9234000: TG #25 Trigor's name its death is counted under.
     ("deathName", OWN),
     // R7781010, R7781000: VG #96.2's "Can't be exiled" and #215.6 Hrimthurr's "Can't be Frozen".

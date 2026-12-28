@@ -5736,6 +5736,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["core-100"]),
                 // FvH's #82.
                 landed(&["felinorsvshumans-082"]),
+                // PB's #37 Flipside and #38 Curtain Call.
+                strings(&["puzzlebox-037", "puzzlebox-038"]),
                 landed(&[
                     "stinkyscape-004-1",
                     "stinkyscape-004-2",

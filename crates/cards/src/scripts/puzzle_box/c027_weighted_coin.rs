@@ -17,9 +17,9 @@ fn weighs(weight: CoinWeight) -> Script {
 fn next_coin(ctx: &ConditionContext<'_>) -> PreviewValue {
     let tails = ctx.self_.memory.get(TAILS_NEXT_KEY).and_then(Value::as_bool) == Some(true);
     PreviewValue {
-        label: "Next coin".into(),
+        label: "starting with heads".into(),
         value: i32::from(!tails),
-        display: Some(if tails { "Tails" } else { "Heads" }.into()),
+        display: Some(if tails { "next: tails" } else { "next: heads" }.into()),
         ids: None,
     }
 }
@@ -59,7 +59,7 @@ mod tests {
         let units: Vec<CardInstance> = (1..=3).map(|lane| s.unit_at(P1, lane)).collect();
         let cursor = s.state().rng_cursor;
         for unit in &units {
-            s.play(BET, pick::targets(pick::instance(&unit)));
+            s.play(BET, pick::targets(pick::instance(unit)));
         }
         if mine.is_some() || theirs == Some(false) {
             assert_eq!(s.state().rng_cursor, cursor, "a decided coin draws nothing");
@@ -71,6 +71,32 @@ mod tests {
     fn r9983001_coins_land_heads_and_tails_in_turn() {
         assert_eq!(bets(Some(false), None), [true, false, true]);
         assert_eq!(bets(None, Some(false)), [true, false, true], "either side's");
+    }
+
+    #[test]
+    fn r9983001_it_shows_how_the_next_coin_lands() {
+        let mut s = scenario(json!({
+            "p1": {
+                "field": ["stand-in (1) 1/1", "stand-in (1) 1/1"],
+                "backrow": [{ "def": ID, "faceUp": true }],
+                "hand": [BET, BET, FILLER],
+                "library": filler(2),
+                "mana": 9,
+            },
+            "p2": { "library": filler(2) },
+        }));
+        let shown = |s: &Scenario| {
+            let coin = s.card(ID).clone();
+            let read = preview_of(s.state(), &coin, P1, ConditionZone::Field).expect("a preview");
+            read[0].display.clone().expect("a word")
+        };
+        let mut read = vec![shown(&s)];
+        for lane in 1..=2 {
+            let unit = s.unit_at(P1, lane);
+            s.play(BET, pick::targets(pick::instance(&unit)));
+            read.push(shown(&s));
+        }
+        assert_eq!(read, ["next: heads", "next: tails", "next: heads"]);
     }
 
     #[test]

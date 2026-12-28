@@ -182,4 +182,36 @@ mod tests {
         assert!(s.activations_of(&trap).is_empty());
         s.expect_refused(|s| s.activate(&trap, raise()));
     }
+
+    #[test]
+    fn r9663035_i4_reads_a_smoke_uncovered_in_the_step_that_moved_it_down() {
+        const MAGIC_JAMMED: &str = "core-036";
+        let mut s = weapon_board(
+            "vgp-smoke-uncovered",
+            json!({
+                "backrow": [{ "def": MANA_WELL, "lane": 1 }, { "def": ID, "lane": 1, "stack": true }],
+                "hand": [MAGIC_JAMMED, FILLER],
+                "mana": 10,
+            }),
+            json!({ "hand": [FILLER] }),
+        );
+        let smoke = s.card(ID).id.clone();
+        let mut monitor = create_invariant_monitor(s.state());
+        let entered = [ID, MANA_WELL].map(|def| GameEvent::Awakened {
+            player: P1,
+            instance_id: s.card(def).id.clone(),
+            def_id: def.to_string(),
+        });
+        monitor.after(&entered, s.state());
+        let seen = s.events().len();
+        s.activate(ID, json!({}));
+        s.end_turn();
+        s.end_turn();
+        let well = s.backrow(P1, 1).expect("the card above");
+        s.play(MAGIC_JAMMED, pick::targets(pick::instance(&well)));
+        let now = s.state().turn;
+        assert_eq!(s.card(&smoke).summoned_turn, Some(now));
+        let found = monitor.after(&s.events()[seen..], s.state());
+        assert!(found.iter().all(|problem| !problem.contains("I4")), "{found:?}");
+    }
 }

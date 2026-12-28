@@ -179,6 +179,7 @@ multiple is another card.
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
 | infiniteassault-209 | Takeoff | double |
+| puzzlebox-028 | Double or Nothing | double |
 | battlegrounds-037 | High Evolutionary | double, triple |
 | battlegrounds-043 | Keel Layer | twice |
 
