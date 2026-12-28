@@ -45482,12 +45482,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-4",
       "queued_at": "2026-12-28T16:18:24Z",
-      "run_id": "52335637526",
+      "run_id": "pending:9700aa5e-1798477332",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1760,
-      "started_at": "2026-12-28T16:20:59Z",
+      "started_at": "2026-12-28T17:02:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -45845,9 +45846,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T17:01:57Z",
+    "at": "2026-12-28T17:02:46Z",
     "url": "",
-    "what": "revise #9990 on claude-6"
+    "what": "spot-check #9992 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-28T16:30:33Z",
@@ -72259,7 +72260,15 @@
         "n": 1760,
         "pr": 9992,
         "queued_at": "2026-12-28T16:56:04Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:9700aa5e-1798477332",
         "sha": "9b7c73bf1ab78cf7de542e6199f61695f92e655a",
+        "started_at": "2026-12-28T17:02:46Z",
         "status": "queued",
         "title": "Patch: the Battlegrounds simulation says which comps are broken, not only which cards",
         "tries": 0
