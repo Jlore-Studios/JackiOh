@@ -178,18 +178,20 @@ describe("the fight on screen", () => {
   it("R9253000 a Starship that launched is on the board, in its side's backrow", () => {
     const fight = fightFrom({
       seed: "ship",
-      p1: { units: [{ card: "battlegrounds-042", lane: 1 }] },
-      p2: { units: [{ card: "core-008", lane: 1, stats: { attack: 9, health: 3 } }] },
+      p1: { units: [1, 2, 3].map((lane) => ({ card: "battlegrounds-042", lane })) },
+      p2: { units: [{ card: "core-008", lane: 1, stats: { attack: 3, health: 7 } }] },
     });
     const playback = playbackOf(fight);
-    const backrow = playback.kind === "steps" ? (playback.views.at(-1)?.you.backrow ?? []) : [];
+    // As it launched: the board still draws the last attack, which hurts it, when the last step begins.
+    const views = playback.kind === "steps" ? playback.views : [];
+    const launched = views.findIndex((view) => view.you.backrow.some((card) => card !== null));
+    const backrow = views[launched]?.you.backrow ?? [];
     const lane = backrow.findIndex((card) => card !== null) + 1;
     const entry = backrow[lane - 1];
     if (entry?.faceDown !== false || entry.unit === undefined) throw new Error("no Starship in the backrow");
     const { attack, health } = entry.unit;
     show({ view: everyFight()[0]?.view ?? shopView(), fight });
-    const steps = Number(at(bgTestid.battle).dataset["steps"]);
-    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && at(bgTestid.battle).dataset["step"] !== String(steps - 1); ms += TICK_MS) {
+    for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && at(bgTestid.battle).dataset["step"] !== String(views.length - 1); ms += TICK_MS) {
       wait(TICK_MS);
     }
     const ship = at(testid.card(entry.instanceId));

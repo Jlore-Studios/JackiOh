@@ -3418,6 +3418,8 @@ pub struct AiMulliganCurve {
 pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
     on: true,
     first_turn_max_cost: 1,
+    // #9853, at 1, after the mana-5 repricing: 400 games on improve-dev, 192-208, edge -0.040 (-0.108 to
+    // +0.028), 48 decided (20–28), 130 diverged vs control 63a9ad132: reverted.
     max_first_turn: 2,
     early_turn: 2,
     // #7343, at 2: 400 games on improve-dev, 200-200, edge +0.000 (+0.000 to +0.000), 0 decided (0–0),
@@ -3428,7 +3430,10 @@ pub const AI_MULLIGAN_CURVE: AiMulliganCurve = AiMulliganCurve {
 
 /// R3936000: what a Tribute card's units add to its mulligan cost (`mulligan_cost`): a card that asks
 /// for X units to sacrifice costs the AI's mulligan at least X plus this, the turn after one unit a turn
-/// has laid X down. The greedy baseline's mulligan never reads it.
+/// has laid X down. The greedy baseline's mulligan never reads it. No screen can measure it (#9853): after
+/// the mana-5 repricing, 0 and 2 change a keep in 16 and 14 of improve-dev's deals 1 to 1,000, all a screen
+/// with `--extend` plays, and a deal whose keeps match is never decided, so neither reaches 20 decided
+/// (R4319000) and its scenes settle it.
 pub const AI_MULLIGAN_TRIBUTE_ALLOWANCE: i32 = 1;
 
 /// `AI_DETERMINIZE`'s shape.

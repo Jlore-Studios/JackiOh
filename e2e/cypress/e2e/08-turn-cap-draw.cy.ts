@@ -76,5 +76,6 @@ describe("BUILD M8 08 — two decks that never fatigue run out the turn cap as a
     cy.expectResult("Draw");
     cy.handOver();
     cy.expectResult("Draw");
+    cy.replayCheck("08-turn-cap-draw");
   });
 });

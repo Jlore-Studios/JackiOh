@@ -25,11 +25,14 @@ export const TURN_CLOCK_FINAL_MS = 30 * MS_PER_SECOND;
  */
 export const TURN_CLOCK_LEAD_MS = 5 * MS_PER_SECOND;
 
-/** How often the readout repaints in the urgent stretch, its lead-in and while a prompt or the mulligan shows. */
+/** How often the readout repaints in the urgent stretch, its lead-in and while a prompt or an unanswered mulligan (R268) shows. */
 export const CLOCK_FAST_TICK_MS = 200;
 
 /** How often the readout repaints otherwise: its text changes once a second (`formatClock` rounds up). */
 export const CLOCK_SLOW_TICK_MS = MS_PER_SECOND;
+
+/** How often `DeadlineAlarm` reads its deadline, which draws nothing. */
+export const DEADLINE_ALARM_TICK_MS = 250;
 
 /** R439: the last stretch inside it, where the tick sharpens and the heartbeat quickens ("10s"). */
 export const TURN_CLOCK_LAST_MS = 10 * MS_PER_SECOND;

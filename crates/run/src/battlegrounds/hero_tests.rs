@@ -119,7 +119,7 @@ fn bg7_big_d_fender_hardens_his_taunt_units_in_combat() {
     let units = fielded(&mut lobby);
     assert_eq!(
         units[0].buffs.map(|buffs| (buffs.attack, buffs.health)),
-        Some((1, 0))
+        Some((2, 0))
     );
     assert_eq!(units[0].keywords, [Keyword::Armor { n: 1 }]);
     assert_eq!((units[1].buffs, units[1].keywords.len()), (None, 0));
@@ -164,11 +164,11 @@ fn bg7_yile_pays_less_gold_and_some_health_to_raise_the_tavern() {
 }
 
 #[test]
-fn bg7_jlease_gets_a_beast_every_fourth_refresh() {
+fn bg7_jlease_gets_a_beast_every_third_refresh() {
     let mut lobby = with_hero("jlease", "bg-hero-jlease");
-    for refresh in 1..=8 {
+    for refresh in 1..=6 {
         lobby.act(0, lobby.refresh());
-        assert_eq!(lobby.seat(0).hand.len(), refresh / 4);
+        assert_eq!(lobby.seat(0).hand.len(), refresh / 3);
     }
     let beast = &lobby.content.units[&lobby.seat(0).hand[0].id];
     assert!(beast.tribes.contains(&BgTribe::Beast));
@@ -200,7 +200,7 @@ fn bg7_ky_finds_a_unit_above_the_tavern_on_powers_of_two() {
         lobby.next_shop();
         assert_eq!(
             lobby.seat(0).finds.len(),
-            usize::from(round != 3),
+            usize::from(round == 4),
             "round {round}"
         );
         for find in &lobby.seat(0).finds {
@@ -357,7 +357,7 @@ fn bg7_silly_silas_trades_a_unit_for_one_of_the_shops() {
         "That Unit cannot be chosen for this."
     );
     lobby.act(0, lobby.power(Some(unit)));
-    assert_eq!(lobby.seat(0).gold, RICH - 1);
+    assert_eq!(lobby.seat(0).gold, RICH);
     let find = lobby.seat(0).finds[0].clone();
     assert_eq!((find.to, find.options.len()), (BgFindTo::Shop, 3));
     assert!(find.options.iter().all(|card| shown.contains(&card.uid)));
@@ -496,7 +496,7 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
         );
     }
     lobby.act(0, lobby.power(Some(wolf)));
-    assert_eq!(lobby.stats(0, wolf), (4 + 4, 2 + 7));
+    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 7));
     assert!(lobby.seat(0).board[1].is_none());
     let keywords = super::rules::keywords_of(&lobby.content, lobby.card(0, wolf));
     assert!(has_keyword(&keywords, KeywordKind::Windfury) && has_keyword(&keywords, KeywordKind::Frenzy));

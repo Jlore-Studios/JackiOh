@@ -12,7 +12,7 @@ import { DISCONNECT_GRACE_SECONDS, SERIES_POLL_SECONDS } from "@jackioh/server-c
 
 import { BoardScopeContext } from "../audio/boardScope.ts";
 import { getAudioEngine, useTurnClockAlarm } from "../audio/index.ts";
-import type { AudioScope } from "../audio/types.ts";
+import { useAlarmScope } from "../audio/useAlarmScope.ts";
 import { CatalogContext } from "../game/catalog.ts";
 import { holdsSeat, useFrameFor, useReducedMotion, useSeatFrame } from "../game/Clock.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
@@ -106,20 +106,6 @@ function RoundClock({ clock }: { clock: DuosClockReading | null }): ReactElement
       </span>
     </span>
   );
-}
-
-/** R5633000: the alarm's own scope; it closes when the board leaves, cutting booked beats. */
-function useAlarmScope(): AudioScope {
-  const scopeRef = useRef<AudioScope | null>(null);
-  const scope = (scopeRef.current ??= getAudioEngine().scope());
-  useEffect(() => {
-    if (scopeRef.current === null) scopeRef.current = getAudioEngine().scope();
-    return () => {
-      scopeRef.current?.close();
-      scopeRef.current = null;
-    };
-  }, []);
-  return scope;
 }
 
 /** R6224000: the round clock's beats and buzz, fed by the ms left and gated as `RoundAlarm` says. */

@@ -86,6 +86,11 @@ export default function HowToPlay(): ReactElement {
               alive: number(rules.damageUncappedAlive),
             })}
           </p>
+          <p>
+            {t("Starship Pieces that die in a fight wait together. Once your last Unit is gone, {pieces} or more of them launch as your Starship, with half of each one's Attack and Health.", {
+              pieces: number(rules.starshipPieces),
+            })}
+          </p>
           <p>{t("Your Units are back for the next round, whatever happened in the fight.")}</p>
         </Part>
       </div>

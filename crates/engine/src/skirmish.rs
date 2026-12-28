@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::{PoolHold, find_def};
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
-use crate::config::{SKIRMISH_HISTORY, SKIRMISH_TURN};
+use crate::config::{SKIRMISH_HISTORY, SKIRMISH_PIECES_LEAST, SKIRMISH_TURN};
 use crate::effects::summon::{SummonCopyArgs, summon_copy_of};
 use crate::effects::targets::TargetSpec;
 use crate::loop_cap;
@@ -53,8 +53,10 @@ pub type SkirmishNumbers = BTreeMap<String, FaceNumbers>;
 pub struct WaitingStarship {
     /// Oldest first.
     pub pieces: Vec<StarshipPieceRecord>,
-    /// A card asked for its launch before the side's last Unit is gone.
+    /// A card asked for a copy to launch at the next step (R9264003).
     pub asked: bool,
+    /// It waited before the skirmish began, so it needs no more pieces (R9264002).
+    pub ready: bool,
     pub launched: bool,
 }
 
@@ -238,8 +240,8 @@ pub fn attack(state: &mut GameState, attacker_id: &str, target_id: &str) -> Resu
     })
 }
 
-/// R9253000: whether `player`'s Starship launches now: no Unit left, a card asked, or one that needs no more
-/// pieces than it has; and there is a zone for it.
+/// R9253000: whether `player`'s Starship launches now: no Unit left and pieces enough (R9264002), a card asked, or
+/// one that needs no more pieces than it has; and there is a zone for it.
 fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
     let Some(waiting) = state
         .skirmish
@@ -252,6 +254,7 @@ fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
         return false;
     }
     let fighters = fighters_of(state, player);
+    let last_stand = fighters.is_empty() && (waiting.ready || waiting.pieces.len() >= SKIRMISH_PIECES_LEAST);
     let enough = |unit: &&CardInstance| {
         crate::scripts::flags_of(state, unit)
             .launches_starship_at
@@ -260,7 +263,7 @@ fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
                 waiting.pieces.len() >= n.max(1) as usize
             })
     };
-    (waiting.asked || fighters.is_empty() || fighters.iter().any(enough))
+    (waiting.asked || last_stand || fighters.iter().any(enough))
         && (crate::starship::open_starship_zone(state, player).is_some()
             || (fighters.is_empty() && crate::starship::may_top_a_full_board(state, player)))
 }
