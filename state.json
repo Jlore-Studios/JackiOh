@@ -63133,13 +63133,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -64531,15 +64524,17 @@
         "title": "Patch: a draw offer's Accept and Decline wait for the board that they answer",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T02:04:12Z",
+        "number": 9767,
+        "reason": "The count is off: 33 same-valued SPELL copies exist in scripts, e.g. crates/cards/src/scripts/vainglorious/c062_1_second_jolt.rs:40, so deleting the listed five cannot make its grep-prints-nothing check pass",
+        "title": "Patch: the card tests share their GIGA and Spell stand-ins instead of copying them",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
@@ -65733,6 +65728,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-28T02:04:12Z",
+        "number": 9767,
+        "reason": "The count is off: 33 same-valued SPELL copies exist in scripts, e.g. crates/cards/src/scripts/vainglorious/c062_1_second_jolt.rs:40, so deleting the listed five cannot make its grep-prints-nothing check pass",
+        "salvage": "Add shared GIGA_BODY beside SPELL in crates/cards/src/testing.rs:20 and use it and SPELL for all 8 identical GIGA_BODY and all 33 identical SPELL copies.",
+        "title": "Patch: the card tests share their GIGA and Spell stand-ins instead of copying them",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
