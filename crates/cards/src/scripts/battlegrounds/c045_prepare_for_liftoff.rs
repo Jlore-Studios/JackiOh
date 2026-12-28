@@ -76,7 +76,7 @@ mod tests {
     }
 
     #[test]
-    fn base_a_dead_piece_launches_a_copy_of_the_ship_while_a_unit_stands() {
+    fn r9264003_base_a_dead_piece_launches_a_copy_of_the_ship_while_a_unit_stands() {
         assert_eq!(launches(false, PIECE), (true, vec![(90, 87)]));
     }
 
