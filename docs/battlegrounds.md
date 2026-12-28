@@ -74,7 +74,7 @@ Read into those, and open to a veto:
 | --- | --- |
 | Hero pick | 30 s |
 | Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
-| Gold | 4 on round 1, 1 more each round, 10 at most; unspent gold is lost |
+| Gold | 3 on round 1, 1 more each round, 10 at most; unspent gold is lost |
 | Combat | played back in at most 25 s; the shop's clock starts after it |
 
 A shop ends early when every person alive has pressed Ready. **The shop's clock starts when the playback ends**,
@@ -92,9 +92,9 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 | 1 | 3 | — | 16 | 1 |
 | 2 | 4 | 5 | 15 | 2 |
 | 3 | 4 | 7 | 13 | 2 |
-| 4 | 5 | 8 | 11 | 3 |
-| 5 | 5 | 9 | 9 | 4 |
-| 6 | 5 | 10 | 7 | 5 |
+| 4 | 5 | 9 | 11 | 3 |
+| 5 | 5 | 10 | 9 | 4 |
+| 6 | 5 | 11 | 7 | 5 |
 
 - Beside the Units each shop holds **one tavern spell and one backrow card**, at your tier or below.
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.

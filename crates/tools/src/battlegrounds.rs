@@ -856,6 +856,28 @@ mod tests {
     }
 
     #[test]
+    fn r9969000_ties_count_from_round_2() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let misses = |round: usize| {
+            let mut game = play(&args, &content, 0).expect("a game");
+            for (at, note) in game.rounds.iter_mut().enumerate() {
+                note.ties = if at + 1 == round { note.fights } else { 0 };
+            }
+            let report = report(&args, &content, &[Ok(game)]);
+            assert_eq!(
+                report.rounds[round - 1].ties,
+                1.0,
+                "the round's own share is shown"
+            );
+            let mut misses = report.misses.iter();
+            misses.any(|miss| miss.starts_with("fights tied"))
+        };
+        assert!(!misses(1));
+        assert!(misses(2));
+    }
+
+    #[test]
     fn r9264004_a_few_lobbies_stay_inside_the_widest_targets() {
         assert_eq!(missed_by(20, "daily"), Vec::<String>::new());
     }
@@ -918,7 +940,6 @@ mod tests {
     fn a_weighed_sim_says_what_the_cards_of_its_fights_add() {
         jackioh_cards::register_all();
         let weighed = SimArgs {
-            games: 1,
             weigh: Some(8),
             ..args(4)
         };

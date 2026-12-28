@@ -28,7 +28,7 @@
     "tier": 1,
     "tribes": ["Human"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "The first time you play a tavern spell, gain +2 Attack and Divine Shield.",
     "radiantText": "After you play a tavern spell, gain +4 Attack and Divine Shield.",
     "rules": [{"on": "spellCast", "once": "game", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "keywords": [{"kind": "Divine Shield"}]}]}],

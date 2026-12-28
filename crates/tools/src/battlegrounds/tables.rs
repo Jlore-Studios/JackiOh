@@ -8,7 +8,7 @@ use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
 use super::comps::{COMP_SEATS_MIN, CompRow, Comps, comps};
-use super::targets::{ALIKE, TARGETS, missed};
+use super::targets::{ALIKE, TARGETS, TIES_FROM, missed};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
 
@@ -151,6 +151,8 @@ pub struct Report {
     pub average_steps: f64,
     pub fights: usize,
     pub ties: f64,
+    /// The share tied of the fights from round `TIES_FROM`, which the target is for (R9969000).
+    pub later_ties: f64,
     pub silent: f64,
     pub longest_fight: usize,
     pub capped: Vec<String>,
@@ -498,6 +500,11 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         .collect();
     let notes = || games.iter().flat_map(|game| &game.rounds);
     let fights: usize = notes().map(|note| note.fights).sum();
+    let later = || {
+        games
+            .iter()
+            .flat_map(|game| game.rounds.iter().skip(TIES_FROM - 1))
+    };
     let mut weighed = Weighed::default();
     for game in &games {
         weighed.join(&game.weighed);
@@ -519,6 +526,10 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
         average_steps: mean(games.iter().map(|game| game.steps as f64)),
         fights,
         ties: share(notes().map(|note| note.ties).sum(), fights),
+        later_ties: share(
+            later().map(|note| note.ties).sum(),
+            later().map(|note| note.fights).sum(),
+        ),
         silent: share(notes().map(|note| note.silent).sum(), fights),
         longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
         capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
@@ -642,9 +653,10 @@ pub fn print(report: &Report) {
     );
     print_listed(&report.comps);
     println!(
-        "{} fights, {:.1}% ties, {:.1}% with no attack, the longest {} attacks",
+        "{} fights, {:.1}% ties ({:.1}% from round {TIES_FROM} on), {:.1}% with no attack, the longest {} attacks",
         report.fights,
         100.0 * report.ties,
+        100.0 * report.later_ties,
         100.0 * report.silent,
         report.longest_fight
     );
