@@ -10,6 +10,7 @@ import { MENU_TRACK } from "../audio/musicData.ts";
 import { holdMenuMusic } from "../audio/musicScene.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
+import { settle } from "../test/settle.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { stingOf } from "./modeMusic.ts";
 import { BattlegroundsContext } from "./store.ts";
@@ -67,13 +68,6 @@ function show(view: BgView, fight: BgFightView | null = null): TestStore {
   );
   return store;
 }
-
-/** The page's own changes reach the music on a microtask. */
-const settle = async (): Promise<void> => {
-  await act(async () => {
-    await Promise.resolve();
-  });
-};
 
 async function change(store: TestStore, changes: Parameters<TestStore["set"]>[0]): Promise<void> {
   act(() => {
