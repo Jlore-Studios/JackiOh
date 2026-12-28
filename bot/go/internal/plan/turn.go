@@ -3,7 +3,7 @@ package plan
 // A pull request's turn (#2948, section 2; `queue/turn.go` has the rules). Its own review run approved it, and
 // deliver kept it waiting behind a pull request ahead of it (`waiting_turn`, `bot:waiting-turn`). `SyncTurns`,
 // in every plan's housekeeping, in the sweep and when a pull request closes (`events.OnPullClosed`), takes it
-// up again once each it waits behind has closed, or its wait has run out (`hold_minutes`): `TakeTurn` queues
+// up again once each it waits behind has closed, or its wait has run out (`overlap_minutes`): `TakeTurn` queues
 // its conflict revision for the subscription that approved it, on the same model, with its lane kept.
 
 import (
@@ -83,7 +83,7 @@ func syncTurn(ctx *hctx.Context, number int, waiting *pyjson.Object, closed int)
 	}
 	if ends := clock.ParseISOValue(waiting.Get("ends")); !ends.IsZero() && !ctx.Now().Before(ends) {
 		return TakeTurn(ctx, number, fmt.Sprintf("it waited %d minutes for %s, the most a pull request "+
-			"waits its turn (`hold_minutes`), so it goes ahead anyway", ctx.Cfg.HoldMinutes, refsOf(open)))
+			"waits its turn (`overlap_minutes`), so it goes ahead anyway", ctx.Cfg.OverlapMinutes, refsOf(open)))
 	}
 	return ""
 }

@@ -440,7 +440,8 @@ func TestSessions_ASessionOverTheCapIsNotKept(t *testing.T) {
 func TestSessions_TheSwitchTurnsItOff(t *testing.T) {
 	on := testsupport.MakeConfig()
 	off := testsupport.MakeConfig(testsupport.Config{Overrides: pyjson.New("resume_sessions", false)})
-	assertTrue(t, on.ResumeSessions) // the night bot's `.harness/config.json`
+	assertTrue(t, on.ResumeSessions) // the tests' own (`testsupport.OwnerSwitches`)
+	assertFalse(t, config.Load("", map[string]string{}).ResumeSessions, "off on the night bot since #9822")
 	assertFalse(t, off.ResumeSessions)
 	fetch := func(*pyjson.Object) (string, error) { return "", nil }
 	assertTrue(t, work.NewSessions(on, on.Pool.Get("claude-1"), "s", "/config", fetch) != nil)

@@ -346,7 +346,7 @@ var LabelWaiting = LabelPrefix + "waiting"
 
 // LabelWaitingTurn is an approved draft that waits for an overlapping pull request ahead of it to
 // merge first (#2948, section 2). A state label (`queue.StateLabels`): when that pull request
-// merges, or the wait runs out (`hold_minutes`), it is taken up again as a conflict revision on
+// merges, or the wait runs out (`overlap_minutes`), it is taken up again as a conflict revision on
 // the same subscription and model (`plan.TakeTurn`).
 var LabelWaitingTurn = LabelPrefix + "waiting-turn"
 
@@ -508,6 +508,10 @@ const EscalatedTier = "strong"
 const ConsultEffort = "xhigh"
 
 const EscalatedEffort = "high"
+
+// SpotCheckEffort is the effort of an after-merge spot-check (#9822), whatever its subscription's
+// `review_effort`: the check measures the reviews, so a change of theirs must not change it too.
+const SpotCheckEffort = "high"
 
 // LabelPriorityHigh is the first of the pickup tiers; a thread with no priority label sits
 // between medium and low (#90). Like `human`, these match whatever their case.
@@ -679,7 +683,11 @@ type Config struct {
 	// one's 5-hour window keeps it from starting (#2748, section 1; `hold.go`, `plan.Owning`); 0 holds
 	// nothing.
 	HoldMinutes int
-	HoldExempt  []string
+	// OverlapMinutes: how long an item, or an approved pull request, waits behind another that changes the
+	// same files (`plan/behind.go`, `plan/turn.go`); 0 waits for none. `HoldMinutes` when the config names
+	// none (#9822).
+	OverlapMinutes int
+	HoldExempt     []string
 	// SpotCheckEvery: every how many merged medium bot pull requests one gets the after-merge
 	// spot-check (#2748, section 5; `internal/spotcheck`); 0 samples none.
 	SpotCheckEvery int

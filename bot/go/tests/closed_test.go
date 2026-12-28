@@ -48,7 +48,7 @@ func TestClosed_ItsRunKeepsItsLane(t *testing.T) {
 	assertEqual(t, planned.Get("action"), "none")
 	assertIn(t, "`gpt` is busy", planned.Str("reason")) // its lane is still the closed #5's
 	text := status.Report(ctx)
-	assertIn(t, "0 of 16 lanes on GitHub's runners, 16 free; 6 of "+
+	assertIn(t, "0 of 20 lanes on GitHub's runners, 20 free; 6 of "+
 		fmt.Sprintf("%d on the night box", ctx.Cfg.Pool.MachineParallel), text)
 	assertIn(t, "`gpt` (codex", text)
 }
