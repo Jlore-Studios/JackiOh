@@ -356,6 +356,7 @@ describe("38 — axe finds no serious or critical violation on any route (issue 
         // The board with a unit in a lane, whose zone is then a group around a card that takes focus.
         expectNoBlockingViolations("hotseat board, a unit in play");
       });
+      cy.replayCheck("38-accessibility");
     });
   });
 });
