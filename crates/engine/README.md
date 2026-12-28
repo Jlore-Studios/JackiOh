@@ -137,9 +137,10 @@ copy starts without them), and no rule may read a thing from them that it could 
 - `texts` (`texts.rs`): a bit for each hook and flag the scripts of the game's cards declare and each event their
   triggers answer. `state.may_have(Feature::…)` is false only when no card of the game has that text, so a walk of
   the board for one is skipped. `features!` lists them by field name, so a hook or flag added to `Script` or
-  `StaticFlags` fails the build until it is listed there too. `reduce` indexes a state on entry (`index_texts`) and
-  every write that brings in a card notes it (`note_card_text`, `note_text`); a state without an index answers
-  true. A debug or testkit build checks the index against the cards after every step (`assert_texts_whole`).
+  `StaticFlags` fails the build until it is listed there too. `reduce` indexes a state on entry (`index_texts`), or a
+  search's next step starts from the index its state kept (`carry_texts`), and every write that brings in a card
+  notes it (`note_card_text`, `note_text`); a state without an index answers true. A debug build checks the index
+  against the cards after every step, a release testkit build after every real move (`assert_texts_whole`).
 - `views` (`views.rs`): the unit views (§10.4) of a state that stands still. `hold_still` turns them on for a state
   nobody will write to, as `reduce_searching` does for the AI, and `stir` drops them. A view is lent only for the
   very card the state holds, and a debug build works each out again and compares.

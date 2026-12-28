@@ -421,6 +421,7 @@ pub const TRUNCATE: &str = "truncate
   public.card_totals, public.card_rollups, public.card_thin_tallies, public.decklist_totals,
   public.game_totals, public.stats_answers,
   public.stats_totals_generation,
+  public.battlegrounds_games, public.battlegrounds_card_totals, public.battlegrounds_published_stats,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
   public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,

@@ -4,7 +4,8 @@
 // covering the tab bar until the measure clipped the band as the browser does. The root's and the body's overflow
 // is the window's and clips no box of theirs: a control a scrolled page shows is measured (#9230).
 // And the tap band of a link in a tight column's prose (auth/tavern.css's `--prose-reach`, #9428) on the two screens
-// whose columns shorten it: practice's deck hint and the Puzzles hub's sign-in line cover no picker next to them.
+// whose columns shorten it: practice's deck hint covers no picker next to it, and the Puzzles hub's sign-in line
+// covers no card or difficulty button next to it (#9714).
 
 import type { ReactElement } from "react";
 
@@ -139,9 +140,65 @@ describe("a link in a tight column's prose (R2122000, #9428)", () => {
     }
   });
 
-  it("R2122000 the Puzzles hub's sign-in link covers no difficulty button", () => {
+  it("R2122000 the Puzzles hub's sign-in link covers no card or difficulty button", () => {
     cy.intercept("GET", "/api/puzzles/daily*", { day: "2026-12-26", puzzles: [] });
     mountOnPhone(<Hub who="guest" />);
-    expectLinkCoversNothing(`[data-testid="${puzzlesTestid.signIn}"]`, PICKED_TIERS.map(puzzlesTestid.tier));
+    expectLinkCoversNothing(`[data-testid="${puzzlesTestid.signIn}"]`, [puzzlesTestid.infinite, ...PICKED_TIERS.map(puzzlesTestid.tier)]);
   });
+});
+
+/** A box may fall this far past its mark (a sub-pixel border, a rounded width) and still be at it. */
+const BOX_SLACK_PX = 0.5;
+
+describe("#9714 the hub's difficulty switch", () => {
+  for (const width of [390, 800, 1280]) {
+    it(`#9714 the hub's difficulty switch stays in Infinite's list item and covers no card (${String(width)} px)`, () => {
+      cy.intercept("GET", "/api/puzzles/daily*", { day: "2026-12-26", puzzles: [] });
+      cy.viewport(width, 844);
+      cy.mount(<Hub who="guest" />);
+      cy.get(`[data-testid="${puzzlesTestid.hub}"]`).should("be.visible");
+      cy.window().should((win) => {
+        const doc = win.document;
+        const infinite = doc.querySelector(`[data-testid="${puzzlesTestid.infinite}"]`);
+        if (infinite === null) throw new Error("Infinite's card is not drawn");
+        const item = infinite.closest("li");
+        if (item === null) throw new Error("Infinite's list item is not drawn");
+        const label = doc.querySelector(".puzzles-tier__label");
+        if (label === null) throw new Error("the Difficulty label is not drawn");
+        const tiers = PICKED_TIERS.map((tier) => {
+          const button = doc.querySelector(`[data-testid="${puzzlesTestid.tier(tier)}"]`);
+          if (button === null) throw new Error(`the ${tier} button is not drawn`);
+          return button;
+        });
+        const itemBox = item.getBoundingClientRect();
+        for (const piece of [label, ...tiers]) {
+          const box = piece.getBoundingClientRect();
+          expect(box.left, "the switch stays inside its list item across").to.be.at.least(itemBox.left - BOX_SLACK_PX);
+          expect(box.right, "the switch stays inside its list item across").to.be.at.most(itemBox.right + BOX_SLACK_PX);
+          expect(box.top, "the switch stays inside its list item down").to.be.at.least(itemBox.top - BOX_SLACK_PX);
+          expect(box.bottom, "the switch stays inside its list item down").to.be.at.most(itemBox.bottom + BOX_SLACK_PX);
+        }
+        const cards = Array.from(doc.querySelectorAll(".puzzles-card"));
+        expect(cards.length, "the hub's cards are drawn").to.be.greaterThan(0);
+        for (const piece of [label, ...tiers]) {
+          const box = piece.getBoundingClientRect();
+          for (const card of cards) {
+            const other = card.getBoundingClientRect();
+            const across = Math.min(box.right, other.right) - Math.max(box.left, other.left);
+            const down = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
+            expect(across <= BOX_SLACK_PX || down <= BOX_SLACK_PX, "the switch overlaps no card").to.eq(true);
+          }
+        }
+        // The hub's scrolling region is `.one-screen__body` (index.css: it scrolls inside itself while the page
+        // never does, `body { overflow-x: hidden }`). The hub root is not the measure: the switch and its label
+        // are contained in the lists checked above, which fit, so the root's extra width in this harness (which
+        // loads neither index.css nor the shell around the hub) is not them.
+        const body = doc.querySelector(".one-screen__body");
+        if (body === null) throw new Error("the hub's scrolling region is not drawn");
+        for (const region of [body, ...Array.from(doc.querySelectorAll(".puzzles-cards"))]) {
+          expect(region.scrollWidth, "the hub scrolls no wider inside than out").to.be.at.most(region.clientWidth + BOX_SLACK_PX);
+        }
+      });
+    });
+  }
 });
