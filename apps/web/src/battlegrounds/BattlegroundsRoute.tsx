@@ -2,8 +2,9 @@
 // they read; this adds what only a live game has: its connection, the way out, and the end as the server told the
 // viewer alone (R9262001). Rule 7: intent in, views out.
 
-import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
+import type { BgView } from "@jackioh/run";
 import { DISCONNECT_GRACE_SECONDS } from "@jackioh/server-config";
 
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
@@ -15,6 +16,7 @@ import { getBattlegroundsGame, getMyBattlegroundsLobby, type BgOwnGame } from ".
 import { attempt } from "../net/errors.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
+import { finishBattlegroundsGame, keepBattlegroundsGame } from "../stats/battlegroundsCount.ts";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { enterRanked } from "./Door.tsx";
@@ -77,6 +79,29 @@ function useOwnEnd(gameId: string, stage: "in" | "out" | "over"): OwnEnd | null 
   return end;
 }
 
+/**
+ * R9961000: the device counts a game once the viewer has a place in it, which most have before it is over. The first
+ * view that shows them still in keeps it open.
+ */
+function useTally(gameId: string, view: BgView | null): void {
+  // Per game: the board stays mounted when the address moves to another.
+  const seen = useRef({ gameId: "", live: false, kept: false, done: false });
+  useEffect(() => {
+    if (view === null) return;
+    if (seen.current.gameId !== gameId) seen.current = { gameId, live: false, kept: false, done: false };
+    const game = seen.current;
+    if (game.done) return;
+    if ((view.seats[view.seat]?.place ?? null) === null) {
+      if (game.live) return;
+      game.live = true;
+      game.kept = keepBattlegroundsGame(gameId);
+      return;
+    }
+    game.done = true;
+    finishBattlegroundsGame(gameId, game.live && !game.kept);
+  }, [gameId, view]);
+}
+
 function RatingChange({ end }: { end: OwnEnd | null }): ReactElement | null {
   if (end?.ranked !== true) return null;
   if (end.rating === null) return end.over ? null : <p>{t("Your rating changes once the game is over.")}</p>;
@@ -109,7 +134,10 @@ function Gone({ gameId }: { gameId: string }): ReactElement {
     let canceled = false;
     attempt(() => readEnd(gameId)).then(
       (answer) => {
-        if (!canceled) setEnd(answer);
+        if (canceled) return;
+        // R9961000: a game that ended while its board was closed counts when it is next opened.
+        if (answer.place !== null) finishBattlegroundsGame(gameId);
+        setEnd(answer);
       },
       () => undefined,
     );
@@ -148,6 +176,7 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
   const held = connection === "open" || connection === "connecting" || connection === "reconnecting";
   const atStake = view !== null && !out && held;
   const end = useOwnEnd(gameId, over ? "over" : out ? "out" : "in");
+  useTally(gameId, view);
   // R9562000
   useScreenAwake(atStake);
   const [leaving, setLeaving] = useLeaveGuard(atStake);
