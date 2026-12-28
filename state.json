@@ -36222,7 +36222,7 @@
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-28T00:36:05Z",
+      "queued_at": "2026-12-28T01:01:36Z",
       "review_floor": "strong",
       "run_id": "52196239404",
       "runs_on": "ubuntu-latest",
