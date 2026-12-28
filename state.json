@@ -39543,7 +39543,8 @@
     "9821": {
       "owner": "muse-2",
       "owner_since": "2026-12-28T06:28:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -66002,13 +66003,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -67399,6 +67393,13 @@
         "at": "2026-12-28T06:28:29Z",
         "number": 9820,
         "title": "Patch: staging lets its Roblox userinfo call past Access, so Roblox sign-in works",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T06:28:36Z",
+        "number": 9821,
+        "title": "Patch: a rebuild tracks the bots' last moves in a pass it already walks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
