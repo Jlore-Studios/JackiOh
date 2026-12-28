@@ -48,6 +48,7 @@ import { getDuosLive } from "../net/duos.ts";
 import { getFriends, type FriendsList } from "../net/social.ts";
 import { upTo } from "../breakpoints.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
+import { openMode } from "../test/playMode.ts";
 import { settle } from "../test/settle.ts";
 import { at, must } from "../test/stubServer.ts";
 import { dialogTestid } from "../game/Dialog.tsx";
@@ -245,13 +246,6 @@ afterEach(() => {
   }
 });
 
-/** R3729000, R9987000: an Online card opens its mode's panel, where the picks and Find a match are: pressed once it is picked, and again it opens. */
-function pickMode(mode: QueueMode): void {
-  const card = screen.getByTestId(playModeTestid(mode));
-  if (card.getAttribute("aria-current") !== "true") fireEvent.click(card);
-  fireEvent.click(card);
-}
-
 /** R9987000: picks a card the hub shows beside it, and yields the details panel. */
 function pickCard(testid: string): HTMLElement {
   const card = screen.getByTestId(testid);
@@ -273,7 +267,7 @@ async function reopen(mode: QueueMode): Promise<void> {
   await waitFor(() => {
     expect(screen.getByTestId(playModeTestid(mode))).not.toBeDisabled();
   });
-  pickMode(mode);
+  openMode(mode);
   await screen.findByTestId(playTestid.queuePanel);
 }
 
@@ -285,7 +279,7 @@ async function renderLobby(open: QueueMode | null = "bo1"): Promise<void> {
   });
   await screen.findByTestId(playTestid.hub);
   if (open === null) return;
-  pickMode(open);
+  openMode(open);
   await screen.findByTestId(playTestid.queuePanel);
   if (open === "bo1") await screen.findByTestId(playTestid.deckSelect);
   if (open === "bo3") await screen.findByTestId(playTestid.trioSelect);
@@ -478,7 +472,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
 
     expect(screen.queryByTestId(playTestid.queuePanel)).toBeNull();
     expect(screen.queryByTestId(playTestid.queue)).toBeNull();
-    pickMode("bo1");
+    openMode("bo1");
     const panel = await screen.findByTestId(playTestid.queuePanel);
     expect(panel).toHaveAttribute("role", "dialog");
     expect(within(panel).getByRole("heading", { name: "Best of 1" })).toBeInTheDocument();
@@ -693,7 +687,7 @@ describe("R3729000 the private lobby card", () => {
     vi.mocked(getDuosLive).mockResolvedValue({ matchId: null });
     await renderLobby();
     // Best of 1 is the card's panel; pick Conquest, close its panel, and open the lobby with it chosen.
-    pickMode("bo3");
+    openMode("bo3");
     await screen.findByTestId(playTestid.trioSelect);
     fireEvent.click(screen.getByTestId(dialogTestid.close));
     expect(screen.queryByTestId(lobbyTestid.panel)).toBeNull();
@@ -751,15 +745,15 @@ describe("R661 the lobby's rank", () => {
     pickCard(playModeTestid("random"));
     await waitFor(() => expect(screen.getByTestId(playCardRankTestid("random"))).toHaveTextContent("Golden Grape II"));
 
-    pickMode("random");
+    openMode("random");
     await waitFor(() => expect(screen.getByTestId(playTestid.rank)).toHaveAttribute("data-ladder", "random"));
     expect(screen.getByTestId(playTestid.rank)).toHaveTextContent("All random · Golden Grape II");
     expect(screen.getByTestId(playTestid.leaderboard)).toHaveAttribute("href", `${paths.leaderboard}?ladder=random`);
 
     // Moving between the modes reads nothing again: one read per ladder, at mount.
-    pickMode("bo3");
+    openMode("bo3");
     await waitFor(() => expect(screen.getByTestId(playTestid.rank)).toHaveAttribute("data-ladder", "constructed"));
-    pickMode("bo1");
+    openMode("bo1");
     expect(vi.mocked(getOwnRank).mock.calls).toEqual([
       [TOKEN, "constructed"],
       [TOKEN, "random"],
@@ -832,13 +826,13 @@ describe("the lobby's modes", () => {
     expect(deckSelect.value).toBe(AGGRO.id);
     expect(screen.queryByTestId(playTestid.trioSelect)).toBeNull();
 
-    pickMode("bo3");
+    openMode("bo3");
     expect(screen.getByTestId(playTestid.queuePanel)).toHaveAttribute("data-mode", "bo3");
     expect(screen.queryByTestId(playTestid.deckSelect)).toBeNull();
     const trioSelect = screen.getByTestId(playTestid.trioSelect) as HTMLSelectElement;
     expect(Array.from(trioSelect.options).map((option) => option.textContent)).toEqual(["Main trio", "Loose trio"]);
 
-    pickMode("random");
+    openMode("random");
     expect(screen.getByTestId(playTestid.queuePanel)).toHaveAttribute("data-mode", "random");
     expect(screen.queryByTestId(playTestid.deckSelect)).toBeNull();
     expect(screen.queryByTestId(playTestid.trioSelect)).toBeNull();
@@ -863,7 +857,7 @@ describe("the lobby's modes", () => {
     await waitFor(() => {
       expect(screen.getByTestId(playModeTestid("bo3"))).not.toBeDisabled();
     });
-    pickMode("bo3");
+    openMode("bo3");
     fireEvent.change(screen.getByTestId(playTestid.trioSelect), { target: { value: LOOSE.id } });
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await waitFor(() => {
@@ -875,7 +869,7 @@ describe("the lobby's modes", () => {
     await waitFor(() => {
       expect(screen.getByTestId(playModeTestid("random"))).not.toBeDisabled();
     });
-    pickMode("random");
+    openMode("random");
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await waitFor(() => {
       expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random" });
@@ -890,10 +884,10 @@ describe("the lobby's modes", () => {
     expect(screen.getByTestId(playModeTestid("bo3"))).toHaveAttribute("data-last", "true");
     expect(within(screen.getByTestId(playModeTestid("bo3"))).getByTestId(playTestid.lastUsed)).toHaveTextContent("Last used");
     expect(screen.getAllByTestId(playTestid.lastUsed)).toHaveLength(1);
-    pickMode("bo3");
+    openMode("bo3");
     const trioSelect = (await screen.findByTestId(playTestid.trioSelect)) as HTMLSelectElement;
     expect(trioSelect.value).toBe(LOOSE.id);
-    pickMode("bo1");
+    openMode("bo1");
     expect((screen.getByTestId(playTestid.deckSelect) as HTMLSelectElement).value).toBe(RAMP.id);
 
     await waitFor(() => {
@@ -919,7 +913,7 @@ describe("the lobby's modes", () => {
     // UX only: the server decides.
     expect(screen.getByTestId(playTestid.queue)).not.toBeDisabled();
 
-    pickMode("bo3");
+    openMode("bo3");
     fireEvent.change(screen.getByTestId(playTestid.trioSelect), { target: { value: LOOSE.id } });
     const looseIssues = messagesOf(
       validateTrio({
@@ -945,7 +939,7 @@ describe("the lobby's modes", () => {
   it("a player with no decks is sent to /decks, and has nothing to queue a Best of 1 with", async () => {
     vi.mocked(getDecks).mockResolvedValue(decksAnswer([], []));
     await renderLobby(null);
-    pickMode("bo1");
+    openMode("bo1");
 
     const link = await screen.findByTestId(playTestid.decksLink);
     expect(link).toHaveAttribute("href", "/decks");
@@ -953,7 +947,7 @@ describe("the lobby's modes", () => {
     expect(screen.getByTestId(playTestid.queue)).toBeDisabled();
 
     // All random needs no deck at all.
-    pickMode("random");
+    openMode("random");
     expect(screen.getByTestId(playTestid.queue)).not.toBeDisabled();
   });
 
@@ -993,7 +987,7 @@ describe("the lobby's modes", () => {
 
   it("R433 All random names no card of the deck it will deal: that deck is dealt when the game starts", async () => {
     await renderLobby();
-    pickMode("random");
+    openMode("random");
     const setup = screen.getByTestId(playTestid.queuePanel);
     expect(setup).toHaveTextContent("No deck needed: the server deals both of you one when the game starts.");
     expect(within(setup).queryByTestId(playTestid.deckSelect)).toBeNull();
@@ -1046,7 +1040,7 @@ describe("the lobby's modes", () => {
     vi.mocked(getDecks).mockRejectedValueOnce(new Error("decks unavailable"));
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
-    pickMode("bo1");
+    openMode("bo1");
 
     const what = await screen.findByText("Your decks didn't load.");
     expectLoadFailed(what, "Your decks didn't load.");
@@ -1072,7 +1066,7 @@ describe("the lobby's modes", () => {
     );
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
-    pickMode("bo1");
+    openMode("bo1");
     expect(await screen.findByText("Your decks didn't load.")).toBeInTheDocument();
     expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent("Too many requests at once. You can try again in 60 s.");
     const held = screen.getByTestId(playTestid.decksRetry);
@@ -1086,7 +1080,7 @@ describe("the lobby's modes", () => {
     vi.mocked(getDecks).mockRejectedValueOnce(new ApiRequestError(503, { code: "internal", message: "down" }));
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
-    pickMode("bo1");
+    openMode("bo1");
     // R7364000: a 5xx says something went wrong on our side, with its status and words.
     expect(await screen.findByText("Your decks didn't load.")).toBeInTheDocument();
     expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent("Something went wrong on our side. Try again in a moment.");
@@ -1122,7 +1116,7 @@ describe("the lobby's modes", () => {
       vi.mocked(getDecks).mockRejectedValueOnce(cause);
       render(<PlayRoute token={TOKEN} />);
       await screen.findByTestId(playTestid.hub);
-      pickMode("bo1");
+      openMode("bo1");
 
       const root = expectLoadFailed(await screen.findByText("Your decks didn't load."), "Your decks didn't load.");
       expect(root).toHaveAttribute("role", "alert");
@@ -1138,7 +1132,7 @@ describe("the lobby's modes", () => {
     vi.mocked(getDecks).mockRejectedValueOnce(new ApiUnreachableError(new TypeError("Failed to fetch")));
     render(<PlayRoute token={TOKEN} />);
     await screen.findByTestId(playTestid.hub);
-    pickMode("bo1");
+    openMode("bo1");
 
     expect(await screen.findByText("Couldn't reach JackiOh. Check your connection, then try again.")).toBeInTheDocument();
     expect(screen.getByTestId(playTestid.queue)).toBeDisabled();
@@ -1159,7 +1153,7 @@ describe("the lobby's modes", () => {
       await setLocale("zh-CN");
       render(<PlayRoute token={TOKEN} />);
       await screen.findByTestId(playTestid.hub);
-      pickMode("bo1");
+      openMode("bo1");
 
       expect(await screen.findByText("你的卡组未能加载。")).toBeInTheDocument();
       expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(t("Couldn't reach JackiOh. Check your connection, then try again."));
@@ -1240,7 +1234,7 @@ describe("the lobby's answers", () => {
       seriesId: "series-1",
     });
     await renderLobby();
-    pickMode("bo3");
+    openMode("bo3");
     fireEvent.click(screen.getByTestId(playTestid.queue));
 
     await waitFor(
@@ -1257,12 +1251,12 @@ describe("R1372 R924000 All random's more cards from", () => {
   it("R1372 R924000 the picker is All random's alone, names the newest set and starts at none", async () => {
     await renderLobby();
     expect(screen.queryByTestId(playTestid.leanNewest)).toBeNull();
-    pickMode("random");
+    openMode("random");
     const picker = screen.getByTestId(playTestid.leanNewest) as HTMLSelectElement;
     expect(picker.value).toBe("");
     expect(picker.closest("label")).toHaveTextContent(leanLabel());
     expect(within(picker).getByText(`The newest set (${newestShippedSet()})`)).toBeInTheDocument();
-    pickMode("bo3");
+    openMode("bo3");
     expect(screen.queryByTestId(playTestid.leanNewest)).toBeNull();
   });
 
@@ -1273,7 +1267,7 @@ describe("R1372 R924000 All random's more cards from", () => {
       expect(vi.mocked(getDecks)).toHaveBeenCalled();
     });
     await screen.findByTestId(playTestid.hub);
-    pickMode("random");
+    openMode("random");
     return (await screen.findByTestId(playTestid.leanNewest)) as HTMLSelectElement;
   }
 
@@ -1352,7 +1346,7 @@ describe("R6371000 the Format picker at the Play hub", () => {
       expect(vi.mocked(getDecks)).toHaveBeenCalled();
     });
     await screen.findByTestId(playTestid.hub);
-    pickMode("random");
+    openMode("random");
     await screen.findByTestId(playTestid.format);
   }
 
@@ -1506,7 +1500,7 @@ describe("the lobby's queue state", () => {
     vi.mocked(enqueue).mockResolvedValue(openTicket("random"));
     vi.mocked(dequeue).mockResolvedValue({ cancelled: true, ticketId: "tk-1" });
     await renderLobby();
-    pickMode("random");
+    openMode("random");
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await screen.findByTestId(playTestid.searching);
     expect(readQueued()).toBe("random");
@@ -1630,7 +1624,7 @@ describe("the lobby's queue state", () => {
       expect(vi.mocked(getDecks)).toHaveBeenCalled();
     });
     await screen.findByTestId(playTestid.hub);
-    pickMode("bo1");
+    openMode("bo1");
     await screen.findByTestId(playTestid.deckSelect);
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await screen.findByText(/In the Best of 1 queue/);
@@ -1663,7 +1657,7 @@ describe("the lobby's queue state", () => {
         </MenuShellContext.Provider>,
       );
       await screen.findByTestId(playTestid.hub);
-      pickMode("bo1");
+      openMode("bo1");
       await screen.findByTestId(playTestid.deckSelect);
       fireEvent.click(screen.getByTestId(playTestid.queue));
       await screen.findByTestId(playTestid.searching);
