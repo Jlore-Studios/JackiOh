@@ -1,6 +1,6 @@
 # Card text audit (issue #8716)
 
-A record of one pass over the rules text of every catalog entry, both faces: 1810 entries read, 365 reworded, 1445 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
+A record of one pass over the rules text of every catalog entry, both faces: 1810 entries read, 366 reworded, 1444 kept. The wordings it settled are §5.4's (R8716000); this page is their history, no rule reads it, and later cards owe it nothing.
 
 Sets read: Vainglorious, Felinors vs Humans, Stinkyscape++, Infinite Assault, Stinkyscape+, Stinkyscape, Meditative, Meditative+, Classic+, Classic, Core, Training Grounds, Puzzle Box. None is unread.
 
@@ -688,7 +688,7 @@ No script was found to disagree with its card's rules.
 
 ## Stinkyscape++
 
-46 entries: 6 changed, 40 kept.
+46 entries: 7 changed, 39 kept.
 
 | Entry | Verdict | Why | Before | After |
 |---|---|---|---|---|
@@ -702,7 +702,7 @@ No script was found to disagree with its card's rules.
 | S++ #7 Moonmelon | changed | Now "It costs (N)." as its own sentence. | Radiant: Add {cards} random Radiant Other-Origins cards to your hand. Each costs ({discount}) less. | Radiant: Add {cards} random Radiant Other-Origins cards to your hand. They cost ({discount}) less. |
 | S++ #8 Catalyst Conference | changed | The same rule in the words other cards use. | Summon {units} random Catalyst Units. Each triggers its Cry.<br>Radiant: Summon {units} random Radiant Catalyst Units. Each triggers its Cry. | Summon {units} random Catalyst Units and trigger their Cries.<br>Radiant: Summon {units} random Radiant Catalyst Units and trigger their Cries. |
 | S++ #9 Circle Back Next Q | changed | The same rule in the words other cards use. | Make every face-up permanent Dormant for {turns} turns.<br>Radiant: Make every face-up enemy permanent Dormant for {turns} turns. | Make all face-up permanents Dormant for {turns} turns.<br>Radiant: Make all face-up enemy permanents Dormant for {turns} turns. |
-| S++ #10 Wax Rager | kept | One short effect that names what it hits or gives. | | |
+| S++ #10 Wax Rager | changed | The text states when its Death summons nothing (issue #9723). | Death: Summon a Wax Rager.<br>Radiant: Death: Summon a Radiant Wax Rager. | Death: Summon a Wax Rager, unless a Wax Rager's Death summoned this one this turn.<br>Radiant: Death: Summon a Radiant Wax Rager, unless a Wax Rager's Death summoned this one this turn. |
 | S++ #11 Snomflake | kept | Only a keyword line. | | |
 | S++ #12 Psy Op | changed | The same rule in the words other cards use. | Give every Unit Brittle {brittle}. | Give all Units Brittle {brittle}. |
 | S++ #13 Precision Miner mk4 | kept | One short effect that names what it hits or gives. | | |
@@ -1260,8 +1260,8 @@ No script was found to disagree with its card's rules.
 | S #20 Tnack Trav | kept | One short effect that names what it hits or gives. | | |
 | S #21 Moonberry | kept | One short effect that names what it hits or gives. | | |
 | S #22 Gatinsir | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
-| S #23 Warp Disruptor | changed | Now "friendly Unit", "your Units". | After your opponent summons a Unit, a random Unit of yours attacks it. | After your opponent summons a Unit, a random friendly Unit attacks it. |
-| S #24 Warp Disruptor II | kept | 3 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
+| S #23 Warp Disruptor | changed | Now "friendly Unit", "your Units"; its attack limits are in its long description. | After your opponent summons a Unit, a random Unit of yours attacks it. | After your opponent summons a Unit, a random friendly Unit attacks it. |
+| S #24 Warp Disruptor II | kept | 3 effects, each in §5.4's words, with nothing to cut that a player doesn't need; its attack limits are in its long description, as S #23's are. | | |
 | S #25 KY's Tricknology | flavor | Flavor: "Its Jacobian stretches a unit square." stays word for word. | | |
 | S #26 ZolarKeth | changed | The same rule in fewer words (40 to 38 over both faces). | Cry: Choose one: summon a University, or this gains "End of turn: Summon 2 random Starship Pieces."<br>Radiant: Cry: Choose one: summon a Radiant University, or this gains "End of turn: Summon 2 random Radiant Starship Pieces." | Cry: Choose one: summon a University, or gain "End of turn: Summon 2 random Starship Pieces."<br>Radiant: Cry: Choose one: summon a Radiant University, or gain "End of turn: Summon 2 random Radiant Starship Pieces." |
 | S #27 Drone Core I | kept | One short effect that names what it hits or gives. | | |
@@ -1390,7 +1390,7 @@ No script was found to disagree with its card's rules.
 | S #148 Alteran Reach | changed | Now "Health". | Its other nodes are in a random order: 7 Empty Space, 3 Asteroids (add a random Stinkyscape Resource to your hand), 3 Healing Mist (restore 3 health to your hero), 3 Supply Crates (draw a card), a Friendly Drone (summon a Drone Interceptor), a Jade Comet (add an Auspicious Rock to your hand) and a Spice Crate (add a Spice to your hand; it costs (0)). | Its other nodes are in a random order: 7 Empty Space, 3 Asteroids (add a random Stinkyscape Resource to your hand), 3 Healing Mist (heal your hero 3), 3 Supply Crates (draw a card), a Friendly Drone (summon a Drone Interceptor), a Jade Comet (add an Auspicious Rock to your hand) and a Spice Crate (add a Spice to your hand; it costs (0)). |
 | S #148.1 Edge of the Universe | flavor | Flavor: "Escape the Universe" stays word for word. | | |
 | S #149 Wildar | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
-| S #150 Call to Chaos (Stinky Edition) | kept | A Call to Chaos list keeps its rolls' labels (R436). | | |
+| S #150 Call to Chaos (Stinky Edition) | kept | A Call to Chaos list keeps its rolls' labels (R436); its caps are in its long description. | | |
 | S #150.1 Stinkyscape Golem | kept | Only a keyword line. | | |
 | S #151 Call to Chaos (Scape Edition) | kept | A Call to Chaos list keeps its rolls' labels (R436). | | |
 | S #152 Sanctum | kept | One short effect that names what it hits or gives. | | |

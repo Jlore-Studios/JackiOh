@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { inLanguage, t } from "../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { cardsWord } from "./countWords.ts";
+import { cardsWord, pileLabelWord } from "./countWords.ts";
 
 describe("cardsWord (#7903)", () => {
   it("is singular for one and plural for the rest", () => {
@@ -27,5 +28,25 @@ describe("cardsWord (#7903)", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("pileLabelWord", () => {
+  it("R9596000 lowers the pile's order by the reader's own letters", () => {
+    expect(pileLabelWord("Your library", 2, "Order hidden")).toBe("Your library: 2 cards, order hidden. Show them");
+    expect(inLanguage("tr", {}, () => pileLabelWord("Deste", 2, "Isı İle Sıralı"))).toBe("Deste: 2 cards, ısı ile sıralı. Show them");
+  });
+
+  it("R9596000 is English whole where the pile's order or the sentence around it has no words", () => {
+    const parts = { "Your deck": "Tu mazo", "Order hidden": "Orden oculto" };
+    const outer = {
+      "{title}: {count} card, {order}. Show them": "{title}: {count} carta, {order}. Mostrarla",
+      "{title}: {count} cards, {order}. Show them": "{title}: {count} cartas, {order}. Mostrarlas",
+    };
+    const label = (count: number) => (): string => pileLabelWord(t("Your deck"), count, t("Order hidden"));
+    expect(inLanguage("es", { ...parts, ...outer }, label(2))).toBe("Tu mazo: 2 cartas, orden oculto. Mostrarlas");
+    expect(inLanguage("es", { ...parts, ...outer }, label(1))).toBe("Tu mazo: 1 carta, orden oculto. Mostrarla");
+    expect(inLanguage("es", { "Your deck": "Tu mazo", ...outer }, label(2)), "no words for the order").toBe("Your deck: 2 cards, order hidden. Show them");
+    expect(inLanguage("es", parts, label(2)), "no words for the sentence").toBe("Your deck: 2 cards, order hidden. Show them");
   });
 });

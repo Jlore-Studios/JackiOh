@@ -28,6 +28,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+#[path = "src/face/pattern_keys.rs"]
+mod pattern_keys;
+
 fn read(path: &Path) -> Value {
     println!("cargo:rerun-if-changed={}", path.display());
     let text = std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
@@ -262,9 +265,7 @@ fn main() {
     // The Chinese dictionary, and the keys that also match a finished sentence, most specific first.
     let zh = read(&data.join("zh-CN.json"));
     writeln!(out, "pub static ZH_CN: &[(&str, &str)] = {};", pairs(&zh)).unwrap();
-    let mut keys: Vec<&String> = object(&zh).keys().filter(|key| patterned(key)).collect();
-    // Longest literal first; the stable sort over byte order settles a tie the same way.
-    keys.sort_by_key(|key| std::cmp::Reverse(literal_len(key)));
+    let keys = pattern_keys::matching_order(object(&zh).keys());
     writeln!(
         out,
         "pub static ZH_CN_PATTERNS: &[&str] = &[{}];",
@@ -355,57 +356,5 @@ fn main() {
     let target = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets it")).join("face_data.rs");
     std::fs::write(&target, out).unwrap_or_else(|error| panic!("{}: {error}", target.display()));
     println!("cargo:rerun-if-changed=build.rs");
-}
-
-fn tokens(key: &str) -> Vec<(usize, usize)> {
-    let bytes = key.as_bytes();
-    let mut found = Vec::new();
-    let mut at = 0;
-    while at < bytes.len() {
-        if bytes[at] == b'{' {
-            let mut to = at + 1;
-            while to < bytes.len() && (bytes[to].is_ascii_alphanumeric() || bytes[to] == b'_') {
-                to += 1;
-            }
-            if to > at + 1 && bytes.get(to) == Some(&b'}') {
-                found.push((at, to + 1));
-                at = to + 1;
-                continue;
-            }
-        }
-        at += 1;
-    }
-    found
-}
-
-fn literal_len(key: &str) -> usize {
-    let mut length = key.chars().count();
-    for (from, to) in tokens(key) {
-        length -= key[from..to].chars().count();
-    }
-    length
-}
-
-/// Whether a key may match a finished sentence (`i18n.ts`'s `patternsOf`): it holds tokens and at least two
-/// words of its own, or every token stands in parentheses and it has one.
-fn patterned(key: &str) -> bool {
-    let tokens = tokens(key);
-    if tokens.is_empty() {
-        return false;
-    }
-    let mut stripped = String::new();
-    let mut last = 0;
-    let mut enclosed = true;
-    for (from, to) in &tokens {
-        stripped.push_str(&key[last..*from]);
-        stripped.push(' ');
-        last = *to;
-        enclosed &= key[..*from].ends_with('(') && key[*to..].starts_with(')');
-    }
-    stripped.push_str(&key[last..]);
-    let words = stripped
-        .split(|c: char| !c.is_alphabetic())
-        .filter(|word| !word.is_empty())
-        .count();
-    words >= 2 || (enclosed && words > 0)
+    println!("cargo:rerun-if-changed=src/face/pattern_keys.rs");
 }

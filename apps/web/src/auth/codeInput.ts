@@ -5,7 +5,7 @@
 import { excludedCharacters, type CodeFormat, type CodeInputProblem, type CodeInputReading } from "@jackioh/shared";
 
 import { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, joined, t } from "../i18n/i18n.ts";
 
 export { INVITE_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
 
@@ -33,7 +33,7 @@ export function placeholderFor(format: CodeFormat): string {
 function listInWords(items: readonly string[], last: "or" | "and" = "or"): string {
   if (items.length === 0) return "";
   if (items.length === 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(t(", "))} ${last === "or" ? t("or") : t("and")} ${items[items.length - 1] ?? ""}`;
+  return joined([joined(items.slice(0, -1), t(", ")), last === "or" ? t("or") : t("and"), items[items.length - 1] ?? ""], " ");
 }
 
 function visibleCharacter(character: string): string {
@@ -77,7 +77,7 @@ function alphabetInWords(format: CodeFormat): string {
         : t("the digits {lo}–{hi} except {missing}", { lo, hi, missing: listInWords(digits.missing, "and") }),
     );
   }
-  return parts.join(t(", and "));
+  return joined(parts, t(", and "));
 }
 
 function isNonLatinLetter(character: string): boolean {

@@ -1,0 +1,35 @@
+# R9596000: a made-up language, small on purpose: a card, a sentence and a plural it has, and cards, faces,
+# terms and sentences it lacks. It stands under a tag of its own, and nothing ships it.
+terms:
+  types:
+    Unit: Ulo
+  tags:
+    Human: Homo
+  keywords:
+    Taunt: Moko
+  glossary:
+    Taunt: Moko
+  comma: ", "
+  separator: "; "
+  radiantName: "{name} brila"
+sentences:
+  "Enemies must attack Taunt units first": Malamikoj unue ataku la mokantojn
+  "Brittle {n}: crumbles at 0": "Rompiĝema {n}: falas je 0"
+  "{seat} drew a card": "{seat} prenis karton"
+  You: Vi
+cards:
+  core-001:
+    from: "e93097b5"
+    name: Granda D
+    base: "Aŭro: Viaj Uloj en Defendo havas +{attack} Atakon kaj +{armor} Armaĵon."
+    radiant: "Aŭro: Viaj Uloj en Defendo havas +{attack} Atakon kaj +{armor} Armaĵon."
+  core-019:
+    from: "b6016407"
+    name: Meza Minaco
+    base: "Moko\nFino de vico: Resanigu ĉi tion."
+  classicplus-036:
+    from: "64ebb26f"
+    name: Elvoki Ostojn
+    base: "Miksu {count|Osta Ŝtormo|Ostaj Ŝtormoj} en vian kartaron.\nPligranda (+2): {paidCount} anstataŭe."
+  classicplus-036-1:
+    name: Osta Ŝtormo

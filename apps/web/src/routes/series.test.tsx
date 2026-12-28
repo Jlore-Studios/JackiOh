@@ -20,6 +20,7 @@ import { must } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 import SeriesRoute, { endReasonWords, seriesTestid } from "./series.tsx";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
+import { expectOneLanguage } from "../test/oneLanguage.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/api.ts")>();
@@ -684,5 +685,26 @@ describe("the series screen", () => {
     expect(vi.mocked(getSeries).mock.calls.length).toBe(reads + 1);
     await screen.findByTestId(seriesTestid.score);
     expect(screen.queryByTestId(seriesTestid.error)).toBeNull();
+  });
+});
+
+describe("R9596000 a game of the series", () => {
+  it("R9596000 its line and its result read in one language", async () => {
+    const base = game2();
+    vi.mocked(getSeries).mockResolvedValue({ ...base, games: [{ ...base.games[0]!, result: null }] });
+    const { rerender } = render(<SeriesRoute seriesId={SERIES_ID} token={TOKEN} />);
+    await screen.findByTestId(seriesTestid.score);
+    await settle({ ticks: 1 });
+    expectOneLanguage(
+      {
+        "Game {game}: {deck} vs their deck {theirs} —": "Partida {game}: {deck} contra su mazo {theirs} —",
+        "in progress": "en curso",
+        "you went first": "empezaste",
+      },
+      () => {
+        rerender(<SeriesRoute seriesId={SERIES_ID} token={TOKEN} />);
+        return screen.getByTestId(seriesTestid.game(1)).textContent;
+      },
+    );
   });
 });

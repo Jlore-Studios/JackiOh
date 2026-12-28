@@ -5,7 +5,7 @@
 import type { ActionBody, CardDef, CombatForecast, GameEvent, PlayerView, Row } from "@jackioh/shared";
 
 import type { Side } from "../game/contract.ts";
-import { t, type Params } from "../i18n/i18n.ts";
+import { openingCapital, type Params, t } from "../i18n/i18n.ts";
 import { TUTORIAL_BUBBLES_PER_MOVE_MAX, TUTORIAL_MOMENT_TURNS_MAX, TUTORIAL_STEP_TURNS_MAX } from "./config.ts";
 import { FIELD_GUIDE, type Discovery } from "./discoveries.ts";
 import { lessonById } from "./lessons.ts";
@@ -385,8 +385,7 @@ export type CoachDisplay =
 
 /** An entry's rule as a sentence of its own: it is written to follow "You found {name}:". */
 export function ruleSentence(entry: Discovery): string {
-  const rule = t(entry.rule, entry.params);
-  return rule.charAt(0).toUpperCase() + rule.slice(1);
+  return openingCapital(t(entry.rule, entry.params));
 }
 
 export function isBubble(display: CoachDisplay): display is Bubble {
