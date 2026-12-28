@@ -45394,6 +45394,8 @@
       }
     },
     "9993": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T15:01:55Z",
@@ -45407,8 +45409,11 @@
         "trail": "l has to leave those out too, or they'd draw with no words or stats. Fixing the pool and its test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961 && python3 - <<'EOF'\\ndef edit(p, a, b):\\n s=open(p).read()\\n assert s.count(a)==1,(p,a)\\n open(p,'w').write(s.replace(a,b))\\np='apps/web/src/ba\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961/e2e && rm -rf cypress/component/zz-tmp-9961.cy.tsx \\\"artifacts/component/screenshots/zz-tmp-9961.cy.tsx\\\" && (timeout 580 pnpm exec cypress run \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9961/e2e/artifacts/component/screenshots/landing-and-code-field.cy.tsx/landing-fan-bare-390x844.png\"}\n- said: The existing card-game hand has the same layout, so the overlap isn't new. Now the spec side: the ruling, its \u00a711 paragraph, and the sections and README that describe this behavior.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961 && grep -n \\\"Adding a ruling\\\" -A40 spec/README.md; head -5 spec/pending/9265.md; sed -n 1,3p spec/pending/9263.md; sed -n 49p spec/10-engine-gu\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R9961000.md <<'EOF'\\n---\\nid: R9961000\\ntitle: \\\"The homescreen's hand follows the mode the player plays (amends R639)\\\"\\ncards: \\\"\\u00a79.11, \\u00a710.10, \\u00a718.12\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/routes/landing.tsx'\\ns=open(p).read()\\na=''' setBg(module);\\n if (battlegroundsOpenNow() === null) await module.askBattlegroundsOpen(request.signal);\\n\u2026\n- said: Nothing else resets the tally. Now typecheck and lint across web and e2e.\n- Bash: {\"command\": \"export NODE_OPTIONS=--max-old-space-size=8192; pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm --dir e2e typecheck 2>&1 | tail -5; pnpm --dir e2e typecheck:component 2>&1 | tail -8; p\u2026\n- said: All clean. Next, a production-style build. The first-load test's size budget had only about 3 KB to spare and needs a real `dist` to check.\n- Bash: {\"command\": \"export NODE_OPTIONS=--max-old-space-size=8192; (timeout 590 pnpm --dir apps/web build --mode development > /tmp/build.log 2>&1); echo rc=$?; grep -i \\\"landingFan\\\\|assets/index-.*\\\\.js\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961 && sh scripts/worktree.sh base9961 HEAD 2>&1 | tail -3; mkdir -p ../jackioh-wt/base9961/apps/web/src/wasm && cp -r apps/web/src/wasm/pkg ../jack\u2026\n- Bash: {\"command\": \"cat apps/web/src/game/faces.ts | sed -n '/export function useFaceModel/,+30p'; sed -n 1,40p apps/web/src/game/faces.ts | grep -n \\\"import\\\"\"}\n- Bash: {\"command\": \"cat > apps/web/src/stats/battlegroundsTally.ts <<'EOF'\\n// R9961000: the device's count of finished Battlegrounds games, which the homescreen's hand reads for the mode's share\\n// of the\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961 && export NODE_OPTIONS=--max-old-space-size=8192; pnpm exec eslint apps/web/src/routes apps/web/src/battlegrounds apps/web/src/stats apps/web/sr\u2026\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-9961/.bot-notes.md <<'EOF'\\n## State (builder, sonnet)\\nDone: tally (stats/battlegroundsTally.ts read side + battlegroundsCount.ts writes), count\u2026\n- said: While the gate runs, I'm reading over the final landing diff.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961 && git diff apps/web/src/routes/landing.tsx | sed -n '/^@@.*const EMBER_COUNT\\\\|LandingRoute({/,$p' | head -200\"}\n- said: The diff reads as intended. Waiting for the gate to finish.\n- Bash: {\"command\": \"until grep -q \\\"^rc=\\\" /tmp/gate.log; do sleep 15; done; grep -E \\\"^rc=|Test Files|^\\\\s+Tests |\\u00d7| FAIL |web-gate|took|selected\\\" /tmp/gate.log | head -60\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9961/a891d661-2431-4bb4-bb2e-d74c987ba646/tasks/bdtgjwdpi.output | tail -20; ls -la /tmp/*.log; ps aux | grep -E \\\"web-gate|vitest\\\u2026\n- Bash: {\"command\": \"cat /tmp/gate.log; ps aux | grep -E \\\"vitest|cargo|rustc|build-wasm\\\" | grep -v grep | head -5 | cut -c1-250\"}\n- said: One failure so far: an e2e-selection test that checks each spec's declared folders against its imports. My new import in `card-faces.cy.tsx` is the likely cause.\n- Bash: {\"command\": \"sed -n '/#6013 each spec/,+40p' apps/web/src/net/e2e-smoke-selection.test.ts; grep -n \\\"battlegrounds\\\\|card-faces\\\\|landing-and-code-field\\\" scripts/ci-scope.sh e2e/*.json e2e/*.mjs e2e\u2026\n- Bash: {\"command\": \"sed -n 975,1000p e2e/scripts/spec-map.json; sed -n 1402,1430p e2e/scripts/spec-map.json; head -30 e2e/scripts/spec-map.json; grep -n \\\"spec-map\\\\|--write\\\\|generate\\\" e2e/scripts/spec-ma\u2026\n- Bash: {\"command\": \"git checkout e2e/cypress/component/card-faces.cy.tsx && python3 - <<'EOF'\\ndef edit(p, a, b):\\n s=open(p).read()\\n assert s.count(a)==1,(p,a)\\n open(p,'w').write(s.replace(a,b))\\np='e2e/\u2026\n- Bash: {\"command\": \"grep -E \\\"^rc=|Test Files|^ +Tests |\\u00d7| FAIL |took\\\" /tmp/gate.log | head -30\"}\n- said: The gate ran 9,477 web tests, and that selection check was the only failure. I've fixed it, so I'm re-running the e2e-scripts tests, my own tests, `spec check` and the budget on a final build.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9961 && export NODE_OPTIONS=--max-old-space-size=8192; (cd apps/web && timeout 560 pnpm exec vite build --mode development > /tmp/build.log 2>&1; ech\u2026\n- said: 972 tests pass on the final build, the size budget included, and the spec, format and patch checks are clean. Cleaning up the throwaway worktree and the local build.\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/base9961 && git branch -D wt/base9961 && rm -rf apps/web/dist; git worktree list | grep -c jackioh-wt; git status --short | wc -l; git diff --st\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the title screen's fan shows Battlegrounds cards as often as the player plays Battlegrounds\"} --> Each visit to `/`, the fan is now Battlegrounds cards with a chance equal to the share of the device's finished games that were Battlegrounds (new ruling R\u2026"
       },
       "issue": 9961,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T16:21:50Z",
         "from_run": "52321280003",
         "gates": [
           {
@@ -45527,7 +45532,14 @@
         "source": "build",
         "until": "2026-12-28T16:49:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-28T16:19:37Z",
+      "run_id": "pending:09b9cd7a-1798474875",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T16:21:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45541,9 +45553,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T16:20:59Z",
+    "at": "2026-12-28T16:21:50Z",
     "url": "",
-    "what": "review #9992 on claude-6"
+    "what": "review #9993 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-28T16:03:25Z",
