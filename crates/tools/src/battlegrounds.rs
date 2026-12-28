@@ -1,7 +1,8 @@
 //! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]
-//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE]` (docs/battlegrounds.md BG11): whole lobbies of bots
-//! (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), and what misses
-//! the balance pass's targets (`targets`, #9264).
+//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE] [--from N] [--save FILE]`
+//! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), which cards
+//! and comps are out of line (`comps`, #9955), and what misses the balance pass's targets (`targets`, #9264).
+//! `battlegrounds add FILE…` reports several `--save`d runs as one (`saved`).
 //!
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
 //! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step
@@ -21,6 +22,8 @@
 //! cargo jackioh battlegrounds sim --games 400 --strengths 1,1,2,2,3,3,4,5
 //! cargo jackioh battlegrounds sim --games 50 --seats 2 --seed tune --json
 //! cargo jackioh battlegrounds sim --games 2000 --deal --lean 80 --weigh 20
+//! cargo jackioh battlegrounds sim --games 1000 --from 1000 --deal --lean 80 --save b.jsonl
+//! cargo jackioh battlegrounds add a.jsonl b.jsonl
 //! ```
 
 use std::collections::BTreeMap;
@@ -37,13 +40,17 @@ use jackioh_run::battlegrounds::{
 };
 use jackioh_run::config::{BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod comps;
+mod saved;
 mod tables;
 mod targets;
 mod weigh;
 
+use comps::Stood;
+use saved::{Played, join, lines, read};
 use tables::{STEP_SECONDS, print, report, step_seconds};
 use weigh::{Weighed, weigh};
 
@@ -62,20 +69,36 @@ pub struct Args {
 enum Command {
     /// Lobbies of bots, and how each strength, hero, tribe, augment, Unit and backrow card places.
     Sim(SimArgs),
+    /// Several runs of `sim --save` reported as one run of all their games.
+    Add(AddArgs),
 }
 
-#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(clap::Args, Debug)]
+struct AddArgs {
+    /// What `sim --save` wrote: runs of the same options and content that share no game.
+    #[arg(required = true)]
+    files: Vec<PathBuf>,
+    /// The report as JSON.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(clap::ValueEnum, Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 enum Gift {
     Unit,
     Spell,
     Backrow,
 }
 
-#[derive(clap::Args, Clone, Debug)]
+/// Saved with a run, but for what changes neither its games nor its report.
+#[derive(clap::Args, Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct SimArgs {
     /// At least 1.
     #[arg(long)]
     games: u32,
+    /// The first game's number, so that runs of one seed share no game.
+    #[arg(long, default_value_t = 0)]
+    from: u32,
     #[arg(long, default_value_t = BG_SEATS_MAX)]
     seats: usize,
     /// What the games' seeds start with.
@@ -101,24 +124,32 @@ struct SimArgs {
     weigh: Option<u32>,
     /// Leaves out the check that each game's log folds back to its state, which takes as long as the game.
     #[arg(long)]
+    #[serde(skip)]
     quick: bool,
     /// Plays the content with this JSON file merged onto it, so a number is tried without a build:
     /// `{"units": {"bg-krul": {"health": 9}}}`; a null takes a field or an entry away.
     #[arg(long = "try")]
+    #[serde(skip)]
     trial: Option<PathBuf>,
     /// Writes a line of JSON a seat, for a question no table answers.
     #[arg(long)]
+    #[serde(skip)]
     raw: Option<PathBuf>,
+    /// Writes the games themselves, for `battlegrounds add`.
+    #[arg(long)]
+    #[serde(skip)]
+    save: Option<PathBuf>,
     /// What a bot's shop costs too, in microseconds.
     #[arg(long)]
     time: bool,
     /// The report as JSON.
     #[arg(long)]
+    #[serde(skip)]
     json: bool,
 }
 
 /// One seat at the end of its game.
-#[derive(Serialize, Default)]
+#[derive(Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 struct Finish {
     game: u32,
@@ -147,10 +178,12 @@ struct Finish {
     health: Vec<i32>,
     /// What `--gift` gave it, on which round and at which tavern tier.
     gifts: Vec<(String, i32, i32)>,
+    /// What it fielded in each round it lived to.
+    warbands: Vec<Stood>,
 }
 
 /// One round of a game.
-#[derive(Clone, Copy, Default)]
+#[derive(Serialize, Deserialize, Clone, Copy, Default)]
 struct RoundNote {
     fights: usize,
     ties: usize,
@@ -171,6 +204,7 @@ struct RoundNote {
     out: usize,
 }
 
+#[derive(Serialize, Deserialize)]
 struct Game {
     seats: Vec<Finish>,
     rounds: Vec<RoundNote>,
@@ -184,9 +218,28 @@ struct Game {
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
-    let Command::Sim(args) = args.command;
+    match args.command {
+        Command::Sim(args) => sim(&args),
+        Command::Add(args) => add(&args),
+    }
+}
+
+fn add(args: &AddArgs) -> anyhow::Result<()> {
+    let runs = args
+        .files
+        .iter()
+        .map(|path| read(path))
+        .collect::<anyhow::Result<_>>()?;
+    let (played_as, content, played) = join(runs).context("battlegrounds add")?;
+    show(&played_as, &content, &played, args.json)
+}
+
+fn sim(args: &SimArgs) -> anyhow::Result<()> {
     if args.games == 0 {
         bail!("battlegrounds sim: --games must be at least 1");
+    }
+    if args.from.checked_add(args.games).is_none() {
+        bail!("battlegrounds sim: --from and --games go past the last game's number");
     }
     if args.weigh == Some(0) {
         bail!("battlegrounds sim: --weigh must be at least 1");
@@ -194,25 +247,33 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     if !(BG_SEATS_MIN..=BG_SEATS_MAX).contains(&args.seats) {
         bail!("battlegrounds sim: --seats is between {BG_SEATS_MIN} and {BG_SEATS_MAX}");
     }
-    check_strengths(&args)?;
+    check_strengths(args)?;
     jackioh_cards::register_all();
     let mut content = bg_content();
     if let Some(path) = &args.trial {
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         content = tried(&content, serde_json::from_str(&text)?)?;
     }
-    let played = play_all(&args, &content);
+    let played = play_all(args, &content);
     if let Some(path) = &args.raw {
         std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
     }
-    let report = report(&args, &content, &played);
-    if args.json {
+    if let Some(path) = &args.save {
+        std::fs::write(path, lines(args, &content, &played)?)
+            .with_context(|| format!("writing {}", path.display()))?;
+    }
+    show(args, &content, &played, args.json)
+}
+
+fn show(args: &SimArgs, content: &BgContent, played: &Played, json: bool) -> anyhow::Result<()> {
+    let report = report(args, content, played);
+    if json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
         print(&report);
     }
     if !report.faults.is_empty() {
-        bail!("battlegrounds sim: {} faults", report.faults.len());
+        bail!("battlegrounds: {} faults", report.faults.len());
     }
     Ok(())
 }
@@ -385,12 +446,15 @@ fn printed_stats(state: &BgState, content: &BgContent) -> i32 {
         .sum()
 }
 
-fn play_all(args: &SimArgs, content: &BgContent) -> Vec<Result<Game, String>> {
+fn play_all(args: &SimArgs, content: &BgContent) -> Played {
+    let games = args.from..args.from + args.games;
     if args.time {
-        return (0..args.games).map(|index| play(args, content, index)).collect();
+        return games.map(|index| play(args, content, index)).collect();
     }
-    let all = (0..args.games).into_par_iter();
-    all.map(|index| play(args, content, index)).collect()
+    games
+        .into_par_iter()
+        .map(|index| play(args, content, index))
+        .collect()
 }
 
 /// One lobby from its seed to its end.
@@ -478,6 +542,11 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                 };
                 note_round(&state, &mut note);
                 rounds.push(note);
+                for (seat, own) in seats.iter_mut().zip(&state.seats) {
+                    if own.alive() {
+                        seat.warbands.push(stood(content, own, state.round));
+                    }
+                }
                 if let Some(each) = args.weigh {
                     weigh(&mut weighed, content, &state, each);
                 }
@@ -584,6 +653,19 @@ fn finish(seat: &mut Finish, content: &BgContent, own: &BgSeat) {
     seat.backrow = backrow.filter_map(|card| named(&card.card)).collect();
 }
 
+/// What a living seat fights the round with.
+fn stood(content: &BgContent, own: &BgSeat, round: i32) -> Stood {
+    let mut seat = Finish::default();
+    finish(&mut seat, content, own);
+    Stood {
+        round,
+        tier: own.tier,
+        units: seat.units.into_iter().map(|(name, ..)| name).collect(),
+        backrow: seat.backrow,
+        tribes: seat.tribes,
+    }
+}
+
 /// What the tables call a hero or an augment.
 fn offer_name(content: &BgContent, id: &str) -> String {
     match (content.heroes.get(id), content.augments.get(id)) {
@@ -595,18 +677,20 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::saved::parse;
     use super::tables::{Report, Row};
     use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
     use super::*;
     use jackioh_run::config::BG_HERO_OPTIONS;
 
-    fn sim(args: &SimArgs, content: &BgContent) -> Report {
+    fn told(args: &SimArgs, content: &BgContent) -> Report {
         report(args, content, &play_all(args, content))
     }
 
     fn args(seats: usize) -> SimArgs {
         SimArgs {
             games: 2,
+            from: 0,
             seats,
             seed: "tools-test".into(),
             strength: None,
@@ -618,6 +702,7 @@ mod tests {
             quick: false,
             trial: None,
             raw: None,
+            save: None,
             time: false,
             json: false,
         }
@@ -628,7 +713,7 @@ mod tests {
         jackioh_cards::register_all();
         let content = bg_content();
         for seats in [2, 8] {
-            let report = sim(&args(seats), &content);
+            let report = told(&args(seats), &content);
             assert_eq!(report.faults, Vec::<String>::new());
             assert_eq!(report.games, 2);
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
@@ -641,7 +726,7 @@ mod tests {
     fn a_sim_counts_what_was_offered_and_picked() {
         jackioh_cards::register_all();
         let content = bg_content();
-        let report = sim(&args(8), &content);
+        let report = told(&args(8), &content);
         let offered = |rows: &[Row]| rows.iter().map(|row| row.offered.unwrap_or(0)).sum::<u32>();
         assert!(
             report
@@ -667,7 +752,7 @@ mod tests {
     #[test]
     fn r9250001_strengths_1_3_and_5_finish_in_that_order() {
         jackioh_cards::register_all();
-        let report = sim(
+        let report = told(
             &SimArgs {
                 games: 80,
                 strengths: Some(vec![1, 3, 5, 1, 3, 5, 1, 5]),
@@ -684,7 +769,7 @@ mod tests {
     #[ignore = "daily: 500 whole lobbies; r9250001_strengths_1_3_and_5_finish_in_that_order keeps the order per pull request"]
     fn every_strength_places_better_than_the_last() {
         jackioh_cards::register_all();
-        let report = sim(
+        let report = told(
             &SimArgs {
                 games: 500,
                 ..args(8)
@@ -714,7 +799,7 @@ mod tests {
             lean: Some(LEAN),
             ..own.clone()
         };
-        let [own, dealt] = [own, dealt].map(|args| sim(&args, &content));
+        let [own, dealt] = [own, dealt].map(|args| told(&args, &content));
         assert_eq!([&own.faults, &dealt.faults], [&Vec::<String>::new(); 2]);
         [missed_own(&own, &DAILY), missed_dealt(&dealt, &DAILY)].concat()
     }
@@ -764,7 +849,7 @@ mod tests {
                 gift: Some(gift),
                 ..args(4)
             };
-            let report = sim(&given, &content);
+            let report = told(&given, &content);
             assert_eq!(report.faults, Vec::<String>::new());
             let known = |name: &str| match gift {
                 Gift::Unit => content.units.values().any(|card| card.name == name),
@@ -786,7 +871,7 @@ mod tests {
             weigh: Some(8),
             ..args(4)
         };
-        let report = sim(&weighed, &bg_content());
+        let report = told(&weighed, &bg_content());
         assert_eq!(report.faults, Vec::<String>::new());
         assert!(!report.units_add.is_empty() && !report.backrow_adds.is_empty());
     }
@@ -821,6 +906,135 @@ mod tests {
         jackioh_cards::register_all();
         let content = bg_content();
         let json = |report: &Report| serde_json::to_string(report).expect("a report serializes");
-        assert_eq!(json(&sim(&args(4), &content)), json(&sim(&args(4), &content)));
+        assert_eq!(json(&told(&args(4), &content)), json(&told(&args(4), &content)));
+    }
+
+    /// Runs of `args`, saved and read back.
+    fn saved(runs: &[(&str, SimArgs)], content: &BgContent) -> anyhow::Result<(SimArgs, BgContent, Played)> {
+        let read = runs.iter().map(|(name, args)| {
+            let text = lines(args, content, &play_all(args, content))?;
+            parse(name, &text)
+        });
+        join(read.collect::<anyhow::Result<_>>()?)
+    }
+
+    fn json((args, content, played): &(SimArgs, BgContent, Played)) -> Value {
+        serde_json::to_value(report(args, content, played)).expect("a report serializes")
+    }
+
+    #[test]
+    fn three_runs_added_are_one_run_of_all_their_games() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let whole = SimArgs {
+            games: 7,
+            weigh: Some(4),
+            quick: true,
+            ..args(8)
+        };
+        let part = |from, games| SimArgs {
+            from,
+            games,
+            ..whole.clone()
+        };
+        let runs = [("c", part(5, 2)), ("a", part(0, 3)), ("b", part(3, 2))];
+        let (played_as, on, played) = saved(&runs, &content).expect("they add");
+        let added = report(&played_as, &on, &played);
+        assert_eq!((added.games, added.faults.len()), (7, 0));
+        assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
+        let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
+        assert_eq!(text(&added), text(&told(&whole, &content)));
+    }
+
+    #[test]
+    fn runs_of_other_seeds_add_up() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let named = |seed: &str| SimArgs {
+            seed: seed.into(),
+            ..args(4)
+        };
+        let both = saved(&[("a", named("a")), ("b", named("b"))], &content).expect("they add");
+        let turned = saved(&[("b", named("b")), ("a", named("a"))], &content).expect("they add");
+        let report = json(&both);
+        assert_eq!(report["games"], 4);
+        let heroes = report["heroes"].as_array().expect("rows");
+        assert_eq!(
+            heroes.iter().filter_map(|row| row["seats"].as_u64()).sum::<u64>(),
+            16
+        );
+        assert_eq!(report, json(&turned));
+    }
+
+    #[test]
+    fn add_refuses_other_settings_and_a_game_twice() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let own = SimArgs {
+            quick: true,
+            ..args(2)
+        };
+        let text = |args: &SimArgs, content: &BgContent| {
+            lines(args, content, &play_all(args, content)).expect("they serialize")
+        };
+        let trial = serde_json::json!({ "units": { "bg-krul": { "health": 90 } } });
+        let changed = tried(&content, trial).expect("valid content");
+        let later = SimArgs {
+            from: 2,
+            ..own.clone()
+        };
+        let dealt = SimArgs {
+            deal: true,
+            ..later.clone()
+        };
+        let again = SimArgs {
+            from: 1,
+            ..own.clone()
+        };
+        let first = text(&own, &content);
+        let refused = |other: &str| {
+            let runs = [("first", first.as_str()), ("other", other)].map(|(name, text)| parse(name, text));
+            let runs = runs.into_iter().collect::<anyhow::Result<_>>();
+            runs.and_then(join).err().map(|error| error.to_string())
+        };
+        assert_eq!(refused(&text(&later, &content)), None);
+        for (other, why) in [
+            (text(&later, &changed), "other content"),
+            (text(&dealt, &content), "other options"),
+            (text(&again, &content), "both hold game tools-test-1"),
+            (first.clone(), "both hold game tools-test-0"),
+        ] {
+            let error = refused(&other).expect("it is refused");
+            assert!(
+                error.contains("first and other") && error.contains(why),
+                "{error}"
+            );
+        }
+        let cut = first.trim_end().rsplit_once('\n').expect("two games").0;
+        assert!(refused(cut).expect("it is refused").contains("1 of its 2 games"));
+    }
+
+    /// In 50 lobbies the card stood six of its errors better than its like, over a bar of under four.
+    #[test]
+    fn a_card_made_far_too_strong_tops_the_list() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let dealt = SimArgs {
+            games: 50,
+            deal: true,
+            lean: Some(LEAN),
+            quick: true,
+            ..args(8)
+        };
+        let top = |content: &BgContent| {
+            let report = told(&dealt, content);
+            assert_eq!(report.faults, Vec::<String>::new());
+            let first = report.comps.listed.first();
+            first.map(|one| (one.row.name.clone(), one.strong))
+        };
+        let trial = serde_json::json!({ "units": { "bg-nurse-cleaver": { "attack": 40, "health": 40 } } });
+        let strong = Some(("Nurse Cleaver".to_string(), true));
+        assert_eq!(top(&tried(&content, trial).expect("valid content")), strong);
+        assert_ne!(top(&content), strong);
     }
 }
