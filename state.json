@@ -3331,6 +3331,13 @@
         "tiers": {}
       }
     },
+    "10068": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T21:02:54Z",
+      "issue": 10063,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
