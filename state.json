@@ -44400,6 +44400,13 @@
     "9977": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T16:15:42Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Small UI polish in one web component: no engine rules, AI, cross-crate, migration, or large-file signal, so the hard rule never fires."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
