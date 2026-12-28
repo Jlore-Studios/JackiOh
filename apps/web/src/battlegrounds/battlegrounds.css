@@ -271,6 +271,23 @@
   }
 }
 
+/* R9254004: a Unit the next shop has too, between its tier and its price, off its stats. */
+.bg-kept {
+  position: absolute;
+  z-index: var(--z-content);
+  inset-block-start: 0;
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--pal-gold-300);
+  color: var(--pal-brass-950);
+  font-size: var(--type-xs);
+  text-align: center;
+  pointer-events: none;
+}
+
 .bg-price {
   position: absolute;
   z-index: var(--z-content);

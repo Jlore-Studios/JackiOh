@@ -1401,6 +1401,10 @@ pub struct DeclaredAttack {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub copies_for: Option<PlayerId>,
+    /// R9254007: the card its attacker becomes once the attack is over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub becomes: Option<String>,
 }
 
 /// MD-D28, R1125: whether an opponent's play was their best-scored card, judged pre-play from their view;

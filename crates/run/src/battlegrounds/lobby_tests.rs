@@ -948,6 +948,8 @@ fn a_seat_knows_the_first_of_its_units_that_fell_until_it_leaves() {
                 random: None,
             },
         }],
+        in_shop: false,
+        most: None,
     };
     let sore = lobby.content.augments.get_mut("bg-aug-sore-loser").expect("it");
     sore.rules = vec![copies];

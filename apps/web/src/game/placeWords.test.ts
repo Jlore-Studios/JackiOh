@@ -101,6 +101,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand size {cap} for the rest of the game", why: "the hand-size cap's words, not a place label" },
+  { file: "battlegrounds/face.ts", text: "Death: Add a {name} to your hand.", why: "a line of the card's own text, not a place label" },
   { file: "battlegrounds/FindPick.tsx", text: "Pick a card for your hand", why: "the find's title: what the pick does, not a place the player picks" },
   { file: "battlegrounds/HeroPick.tsx", text: "Pick your hero", why: "the hero pick's title: a hero to play, not the board's" },
   { file: "battlegrounds/HowToPlay.tsx", text: "Most Units cost {price} gold and sell for {sale}. A refresh costs {refresh} and shows you new cards. Freeze keeps the shop for the next round.", why: "How to play's rule, said whole once and never picked on the board" },

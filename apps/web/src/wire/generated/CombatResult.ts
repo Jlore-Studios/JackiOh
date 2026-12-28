@@ -16,7 +16,11 @@ first: PlayerId,
 /**
  * The attacks declared, a Windfury's second counted.
  */
-attacks: number, survivors: PerPlayer<Array<Survivor>>, 
+attacks: number, 
+/**
+ * The other steps after both starts of combat, and the opening Spells: its thaws, launches and Burns.
+ */
+others: number, survivors: PerPlayer<Array<Survivor>>, 
 /**
  * `hash_state` of the final board, for a client to check its own fight by.
  */

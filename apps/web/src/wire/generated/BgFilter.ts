@@ -15,6 +15,14 @@ plain?: boolean,
  */
 cry?: boolean, 
 /**
+ * Has a tribe.
+ */
+tribal?: boolean, 
+/**
+ * Is no Token.
+ */
+noToken?: boolean, 
+/**
  * Says something `BgEffect::Vanilla` would take from it.
  */
 text?: boolean, 

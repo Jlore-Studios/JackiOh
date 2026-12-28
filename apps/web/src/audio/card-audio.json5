@@ -9404,6 +9404,21 @@
       death: { voice: "sapi-rasp" },
       hurt: { effect: "rattle" },
     },
+    "battlegrounds-061": { // Surprise Audit
+      cast: { voice: "sapi-bureaucrat", effect: "gong" },
+    },
+    "battlegrounds-062": { // Insurance Fraud
+      cast: { voice: "hustler", effect: "crumble" },
+    },
+    "battlegrounds-063": { // Motion Sensor
+      cast: { voice: "robot", effect: "alarm" },
+    },
+    "battlegrounds-064": { // Frequent Buyer Card
+      cast: { voice: "sapi-diner", effect: "bell" },
+    },
+    "battlegrounds-065": { // Rain Check
+      cast: { voice: "sapi-heroine", effect: "ping" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

@@ -288,6 +288,29 @@ describe("the shop, by drag and by tap", () => {
     });
   });
 
+  it("R9254004 Rain Check asks for a Unit of the shop, and a kept one says so", () => {
+    const [wanted, kept, own] = [card(STEVEN, { gold: 3 }), card(TRAINER, { gold: 3, kept: true }), card(STEVEN)];
+    const check = card("bg-rain-check", { targets: [wanted.uid] });
+    const store = show(shopView({ hand: [check], board: lanes(own), shop: { ...shopView().own.shop, units: [wanted, kept] } }));
+    expect(within(at(bgTestid.card(kept.uid))).getByText("Kept")).toBeTruthy();
+    expect(pressOf(kept.uid).getAttribute("aria-label")).toContain("In your next shop too");
+    expect(within(at(bgTestid.card(wanted.uid))).queryByText("Kept")).toBeNull();
+    tap(bgTestid.card(check.uid));
+    tap(bgTestid.cast);
+    expect(at(bgTestid.hint).textContent).toBe("Choose a Unit in the shop.");
+    expect(at(bgTestid.card(own.uid)).dataset["legal"]).toBeUndefined();
+    tap(bgTestid.card(wanted.uid));
+    expect(store.acted).toEqual([{ type: "play", uid: check.uid, target: wanted.uid }]);
+  });
+
+  it("R9254000 says what the next combat starts with, until a card is chosen", () => {
+    const own = card(STEVEN);
+    show(shopView({ board: lanes(own), opening: ["bg-freeze-ray", "bg-hit-job"] }));
+    expect(at(bgTestid.hint).textContent).toBe("Your next combat starts with Freeze Ray, Hit Job.");
+    tap(bgTestid.card(own.uid));
+    expect(at(bgTestid.hint).textContent).not.toContain("Freeze Ray");
+  });
+
   it("a Unit let go on a card for sale is sold, and a card for sale let go on the hand is bought", () => {
     const [own, wanted, held] = [card(STEVEN), card(TRAINER, { gold: 3 }), card(COIN)];
     const store = show(shopView({ hand: [held], board: lanes(own), shop: { ...shopView().own.shop, units: [wanted] } }));

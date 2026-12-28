@@ -3,7 +3,7 @@
 use jackioh_engine::effects::{damage_all, grant_keyword, summon};
 use jackioh_engine::query::is_unit_death;
 use jackioh_engine::script::Effect;
-use jackioh_engine::skirmish::{act, death_again, fighters_of, summon_again};
+use jackioh_engine::skirmish::{act, death_again, fighters_of, set_down, summon_again};
 use jackioh_engine::state::{CardInstance, GameState, find_instance};
 use jackioh_engine::traps::is_field_trap;
 use jackioh_engine::wire::{
@@ -111,7 +111,7 @@ impl Perks {
                 again: None,
                 ..
             } if *controller == player => {
-                if let Some(trap) = self.stood(instance_id).filter(|card| !is_field_trap(state, card))
+                if let Some(trap) = self.stood(instance_id)
                     && self.spend(&WarbandPerk::ResetTrap)
                 {
                     self.owed.push(Owed::Trap(trap));
@@ -133,9 +133,15 @@ fn args<T: serde::de::DeserializeOwned>(args: Value) -> T {
 }
 
 impl Fight<'_> {
+    /// A step that is no attack was made (R9254008).
+    pub(super) fn stepped(&mut self) {
+        self.others += 1;
+        self.shown();
+    }
+
     /// A step was made: it is watched, and what it sets off follows, each a step too. A perk is spent before its
     /// step, so this ends.
-    pub(super) fn stepped(&mut self) {
+    pub(super) fn shown(&mut self) {
         (self.watch)(&mut self.state);
         let sides = [self.first, opponent_of(self.first)];
         for player in sides {
@@ -171,8 +177,11 @@ impl Fight<'_> {
         act(&mut self.state, player, &[effect]).is_ok()
     }
 
-    /// Back on its lane, unless its own text took it elsewhere than the graveyard.
+    /// Back on its lane, unless its own text took it elsewhere than the graveyard. A Field Trap never left it.
     fn set_again(&mut self, player: PlayerId, trap: &CardInstance) -> bool {
+        if is_field_trap(&self.state, trap) {
+            return set_down(&mut self.state, &trap.id).is_ok();
+        }
         let spent = find_instance(&self.state, &trap.id);
         let Zone::Field { lane, .. } = trap.zone else {
             return false;

@@ -28,6 +28,8 @@ mod view;
 #[cfg(test)]
 mod augment_tests;
 #[cfg(test)]
+mod backrow_tests;
+#[cfg(test)]
 mod bot_tests;
 #[cfg(test)]
 mod call_tests;
@@ -63,7 +65,7 @@ use serde::{Deserialize, Serialize};
 
 pub use bot::{bg_bot_action, bg_bot_step};
 pub use call::{BgAnswer, BgCall, bg_call};
-use combat::{CombatInput, CombatResult, Warband};
+use combat::{CombatInput, CombatResult, Warband, WarbandCast};
 pub use content::{
     BG_TRIBES, BgAugment, BgAugmentCategory, BgAugmentTier, BgBackrow, BgBackrowKind, BgCondition, BgContent,
     BgDiscount, BgEffect, BgFilter, BgHero, BgKind, BgOnce, BgPassive, BgPick, BgPower, BgRule, BgSelect,
@@ -240,6 +242,18 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub eaten: Option<BgMeal>,
+    /// The entry id of the tavern spell it brings when it dies (`BgEffect::Will`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub will: Option<String>,
+    /// A shop's Unit kept for the next shop, and what it will cost less there (`BgEffect::Keep`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub kept: Option<i32>,
+    /// What it costs less in this shop.
+    #[serde(skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub less: i32,
     /// Its text is gone (R9255002).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
@@ -530,6 +544,8 @@ pub struct BgSeat {
     pub place: Option<i32>,
     /// The uids of the Units it fielded that died in its last combat, the first to fall first.
     pub fallen: Vec<u32>,
+    /// The Spells its warband opens with (`BgEffect::Opening`): written only on the copy a warband is built from.
+    pub opening: Vec<WarbandCast>,
     /// The rounds whose shop its own person took an action in (R9259002).
     pub rounds: i32,
     /// What its own person was offered and took, no bot, by entry id (R9259001).

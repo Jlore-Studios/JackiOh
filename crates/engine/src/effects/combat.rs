@@ -299,6 +299,17 @@ pub(crate) fn redirect_open_attack(ctx: &mut EffectContext<'_>, to: &str, copy_d
     });
 }
 
+/// R9254007: in §4.2 step 4's window, the attacker Transforms into `def_id` once its attack is over, however
+/// it ends; the first to ask has it. Outside a window it fizzles.
+pub fn attacker_becomes(def_id: &str) -> Effect {
+    let def_id = def_id.to_string();
+    Effect::new("attackerBecomes", move |ctx| {
+        if let Some(open) = ctx.state.declared_attack.as_mut() {
+            open.becomes.get_or_insert_with(|| def_id.clone());
+        }
+    })
+}
+
 /// `ai_plays_out_turn`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
