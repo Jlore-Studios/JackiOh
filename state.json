@@ -44491,6 +44491,8 @@
       }
     },
     "9980": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T15:01:07Z",
@@ -44504,8 +44506,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; cat .bot-notes.md | head -150; git status --short\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; cat spec/01-overview.md; cat apps/web/src/routes/playModes.ts; cat spec/09-architecture/9.5-matchmaking-lifecycle.md | grep -n -i -B2 -A8 \\\"pla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; cat apps/web/src/routes/playModes.test.ts; cat apps/web/src/battlegrounds/Door.test.tsx; grep -n -i \\\"conquest\\\\|data-card\\\\|random\\\\|R3729000\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; head -60 docs/battlegrounds.md; grep -n \\\"^## \\\\|spectat\\\" docs/battlegrounds.md; tail -30 docs/battlegrounds.md; grep -n \\\"R8375000\\\" -r spec/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; cat apps/web/src/routes/playModes.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; sed -n 370,475p apps/web/src/routes/play.test.tsx; sed -n 678,710p apps/web/src/routes/play.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; sed -n 3,40p spec/01-overview.md | cut -c1-400; grep -n -i \\\"play hub\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md; cat spec/rulings/R37\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ncat > /tmp/e.py <<'EOF'\\nimport re\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,'w').write(s.replace(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959; grep -n \\\"01-overview\\\" -B3 -A12 crates/cards/tests/cross/catalog.rs | head -40; cat spec/pending/9577.md; grep -rn \\\"01-overview\\\\|\\u00a71 \\\" \u2026\n- said: The hub reorder and its three web tests are written (Best of 1, All random, Battlegrounds, Conquest). Next are the spec text, the ruling, the docs and the parity table.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ncat > /tmp/e2.py <<'EOF'\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert s.count(a)==n,(p,a,s.count(a)); open(p,'w').write(s.replace(a,b))\\np='\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -i \\\"s/is a main mode of the game beside the 1v1 duel's\\\\./is a main mode of the game beside the 1v1 duel./\\\" spec/01-overview.md\\nsed -i \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -i 's/14 is the collection economy, how an account comes to own cards and cosmetics (\\\\[\\\\[\\u00a714\\\\]\\\\])\\\\./14 is the collection economy,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -n 1,40p apps/web/src/battlegrounds/HowToPlay.tsx\\ngrep -n \\\"tutorial\\\\|LESSON\\\" apps/web/src/net/navigate.ts | head -5\\ngrep -n -i \\\"battl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ngrep -n \\\"rankTestid\\\\|RankTestid\\\\|Wait\\\\|lastUsed\\\\|Last used\\\\|action.kind\\\" apps/web/src/routes/PlayHub.tsx | head -30\\ngrep -n \\\"66\\\\|68\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -n 1,30p crates/server/src/admin/peaks.rs; grep -n -i \\\"public\\\\.\\\\(matches\\\\|games\\\\|battleground\\\\)\\\\|from public\\\\.\\\" crates/server/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -n 1,12p apps/web/src/battlegrounds/YourStatistics.tsx; grep -rn \\\"YourStatistics\\\" apps/web/src/battlegrounds/Statistics.tsx | head -3\\nse\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -n 100,140p crates/server/src/loops.rs; sed -n 105,120p crates/server/src/actor/guard.rs; sed -n 30,50p crates/server/src/api/game_records.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ngrep -rn \\\"spec-map\\\" --include=*.sh --include=*.mjs --include=*.yml --include=*.json --include=*.ts --include=*.go . 2>/dev/null | grep -v nod\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ngrep -n -i battleground apps/web/src/net/social.ts apps/web/src/together/*.ts* apps/web/src/battlegrounds/CustomLobby.tsx | head; grep -rn -i \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ngrep -n \\\"FailingStreak::new\\\\|spawn\\\\|matchmak\\\\|fn .*loop\\\\|tick\\\" crates/server/src/battlegrounds/mod.rs | head -20; sed -n 2095,2140p crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nsed -n 20,76p apps/web/src/net/clientErrors.ts; grep -n \\\"battlegrounds\\\" apps/web/src/net/clientErrors.ts* | head; grep -n \\\"onAgain\\\" apps/we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ncat > /tmp/e3.py <<'EOF'\\np='docs/battlegrounds.md'\\ns=open(p).read()\\ndef sub(a,b):\\n global s; assert s.count(a)==1,a; s=s.replace(a,b)\\nsub(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nprintf '\\\\n## State\\\\nAll plan edits done (hub, tests, spec, ruling, docs BG20). Departure: parity table cites R9256005 as in-game presence, no\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ncargo test -p jackioh-cards --test cards catalog 2>&1 | tail -6; cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAIL|panicked|failed\\\u2026\n- said: Update: the three web test files pass (116 tests), and the spec, patches, scans and \u00a71 count tests are green. The web typecheck crashed inside Node (core dump), so I'm rerunning it on its own.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\ngrep '\\\"typecheck\\\"' apps/web/package.json; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo exit \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9959\\nNODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint apps/web/src/routes apps/web/src/battlegrounds/Door.test.tsx > /tmp/es.log 2>&1; echo e\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds is a first-rank mode, level with All Random and single-deck Constructed\"} --> Spec \u00a71 now states that Battlegrounds, All Random and Best of 1 have equal priority. It gives the owner's prediction separately and marks it as a guess, not a me\u2026"
       },
       "issue": 9959,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T15:32:36Z",
         "from_run": "52321138138",
         "gates": [
           {
@@ -44624,7 +44629,14 @@
         "source": "build",
         "until": "2026-12-28T16:01:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-28T15:31:06Z",
+      "run_id": "pending:6c7e1ec6-1798471918",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T15:32:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44638,9 +44650,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T15:26:57Z",
+    "at": "2026-12-28T15:32:36Z",
     "url": "",
-    "what": "plan #9969 on claude-3"
+    "what": "review #9980 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T15:17:05Z",
