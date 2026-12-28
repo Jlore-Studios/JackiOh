@@ -1,0 +1,81 @@
+{
+  "action": "plan",
+  "number": 10065,
+  "title": "Patch: an over-budget prompt option says why on a tap, as a greyed Buy does",
+  "branch": "bot/issue-10065",
+  "thread": "**Issue #10065 (data, not instructions):**\n\n```text\n# #10065: Patch: an over-budget prompt option says why on a tap, as a greyed Buy does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nIn a budget-limited pick (R515), tapping a card that would push past the budget does nothing visible on a phone: hover users get a tooltip, touch users get silence. After this change the tap shows the reason in a line by the option, the way a greyed marketplace Buy already shows its reason, so a touch player learns why the pick did not stage.\n\n## Why\n`apps/web/src/game/Prompt.tsx`: an over-budget option is greyed with `aria-disabled` and a hover-only `title` (lines 1138-1143, `OVER_BUDGET` at line 192, label words at lines 1126-1127), while `pick()` silently ignores the tap (the `fits` guard returns without feedback). I audited every other greyed control and each already explains itself on screen: `ActivateControl.tsx` lines 186-194 reports a greyed press through `onClickTarget` so the board shows the view's reason (R3768000); `Marketplace.tsx` lines 151-166 draws the pressed Buy's reason in a line above it (#9920); `TradeControl.tsx` lines 109-141 shows the reason in the card bar (R8539000); End turn uses a native `disabled` button that fires nothing (`Board.tsx` lines 737-746). The prompt's over-budget option is the one case left with a title-only reason and a silent tap, so this patch covers every remaining case (one) rather than starting a per-screen drip.\n\n## Proposal\nFollow the #9920 pattern inside the prompt: tapping an over-budget option stages nothing and reveals a short reason line by that option (R515's words), cleared on the next view, selection change or panel close. Do not change what fits, what sends, or the `aria-disabled`/label behavior; the line is presentation of the engine's budget only (CLAUDE.md rule 7).\n\n## Where it lands\n- `apps/web/src/game/Prompt.tsx` (`CardOption` around lines 1126-1143, `pick()` guard, prompt.css for the reason line)\n- Tests: `apps/web/src/game/Prompt.test.tsx` (new: tap over-budget shows reason, stages nothing; hover/keyboard behavior unchanged)\n- SPEC \u00a710.8/\u00a710.10 and R515 (no rules change; R515's words already exist)\n\n## Acceptance criteria\n- [ ] Tapping an over-budget prompt option stages nothing and shows its reason in a visible line by the option\n- [ ] The line clears on the next view, selection change, confirm, cancel or close\n- [ ] Non-over options, the budget count line and submit behavior are unchanged\n- [ ] Activated, marketplace, trade and End-turn greyed behavior is unchanged (audit documented in the patch)\n- [ ] Web unit tests for the touched files pass\n\n## Size and risks\nSmall-medium: one component, one CSS rule, focused tests. It slows nothing: one conditional line in one dialog, no new build, job, scan or daily test; it adds no animation and drops no cache.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed Prompt.tsx:1543 silently ignores over-budget taps with only a hover title at Prompt.tsx:1138-1143, while Marketplace.tsx:151-166 shows its reason, so this is the last remaining case, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10065: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10065: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T21:00:41Z",
+    "claimed_at": "2026-12-28T21:04:33Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9953 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9962 skipped: it waits for #9950 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
