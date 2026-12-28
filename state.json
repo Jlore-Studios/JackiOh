@@ -40430,7 +40430,8 @@
     "9855": {
       "owner": "muse-3",
       "owner_since": "2026-12-28T09:12:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -66907,13 +66908,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -68303,6 +68297,13 @@
         "at": "2026-12-28T09:12:12Z",
         "number": 9854,
         "title": "Patch: the bot sweep, Rush answers and the puzzle pool keep their one-query shape in tests",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T09:12:20Z",
+        "number": 9855,
+        "title": "Patch: the Worker's Roblox profile answer is rate-limited per address",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
