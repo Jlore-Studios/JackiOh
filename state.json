@@ -40617,7 +40617,7 @@
     "9861": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "audit_waits": "f72e3a48c877fe04139bf55150c9ae99c3f9c5e5",
       "cleared": {
         "approver": {
@@ -40631,7 +40631,7 @@
         "by": "`claude` (strong)",
         "sha": "f72e3a48c877fe04139bf55150c9ae99c3f9c5e5"
       },
-      "cross_rounds": 1,
+      "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -40639,14 +40639,21 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9855,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The per-address allowance is keyed on the whole CF-Connecting-IP string, so an IPv6 caller gets a fresh allowance for every address in its own block; R190 requires a per-IP limit to count an IPv6 address by its first IPV6_RATE_LIMIT_PREFIX_BITS (56) bits.",
+          "evidence": "`const address = request.headers.get(\"CF-Connecting-IP\") ?? \"unknown\"` goes straight into `waitMs(refusalsByAddress, address, ...)` and `hit(refusalsByAddress, address, ...)`. spec/rulings/R0190.md: 'The address is then keyed as a network, not a host: an IPv4 address whole, an IPv6 address by its first IPV6_RATE_LIMIT_PREFIX_BITS bits (... the full address would give one host 2^64 buckets ...) and an IPv4-mapped IPv6 address as its IPv4 address'. The client-errors limit the issue names as its model follows this through `address_key` and `rate_limit_address` (crates/server/src/api/http.rs, constant at crates/server/src/config.rs:267). Here a script on one IPv6 host that changes its source address and sends a new junk token each time never reaches a 429, and each call costs a Roblox fetch, which is what #9855 asks to stop. The per-token limit does not help, because each junk token is new. Fix: normalise the address before both the check and the hit (IPv6 to its /56, IPv4-mapped to IPv4, IPv4 whole), take the prefix length from the server's constant through the generated serverConfig.ts rather than restating 56, and add a test that two addresses in one /56 share an allowance while two in different /56s do not.",
+          "severity": "blocking",
+          "where": "apps/edge/src/roblox.ts:97"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-28T10:45:43Z",
+      "queued_at": "2026-12-28T11:08:37Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
@@ -40669,7 +40676,7 @@
         "provider": "claude-8",
         "run": "52273306022"
       },
-      "source": "",
+      "source": "cross-review",
       "started_at": "2026-12-28T10:53:36Z",
       "stop_requested": false,
       "taken_asks": [],
