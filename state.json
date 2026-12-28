@@ -66822,7 +66822,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9854": {
+        "at": "2026-12-28T09:12:00Z",
+        "why": "It pins the one-query shape PRs #9792/#9725/#9787 built (batched read at pg.rs:8270 via queue.rs:1209) in fake-store budgets, since fake.rs:4551 counts nothing today, keeping upkeep to three numbers."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
