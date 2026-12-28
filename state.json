@@ -39319,27 +39319,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "52237399383",
-            "tier": "medium"
-          }
-        ],
-        "sha": "2f2dc7ca37d30fa9b25a47c800e5fdfd433b9e60",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9300d76d424cdf4ec77ccd753ef0e73d60a11a5f",
+        "tiers": {}
       }
     },
     "9819": {
