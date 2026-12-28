@@ -4,7 +4,7 @@
 // the run crate's own `assaultWeekStart`.
 
 import { useVisibleNow } from "./game/visibleNow.ts";
-import { formatNumber, t } from "./i18n/i18n.ts";
+import { formatNumber } from "./i18n/i18n.ts";
 
 /** Unit conversions, not configuration. */
 const MS_PER_MINUTE = 60_000;
@@ -30,20 +30,21 @@ export function nextUtcWeek(now: number): number {
   return nextUtcDay(now) + (DAYS_PER_WEEK - 1 - sinceMonday) * MS_PER_DAY;
 }
 
+/** "8h", in the reader's language and digits. The units are `Intl`'s and no template's: one as short as "{hours}h" would match a card's own words (R711000). */
+function unit(value: number, name: "day" | "hour" | "minute", digits = 1): string {
+  return formatNumber(value, { style: "unit", unit: name, unitDisplay: "narrow", minimumIntegerDigits: digits });
+}
+
 /** A time left in its two largest units: "6d 8h", "8h 05m", "12m". It rounds up, so it never says "0m". */
 export function timeLeftShort(ms: number): string {
   const minutes = Math.max(1, Math.ceil(ms / MS_PER_MINUTE));
   if (minutes >= MINUTES_PER_DAY) {
-    const hours = Math.floor((minutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR);
-    return t("{days}d {hours}h", { days: formatNumber(Math.floor(minutes / MINUTES_PER_DAY)), hours: formatNumber(hours) });
+    return `${unit(Math.floor(minutes / MINUTES_PER_DAY), "day")} ${unit(Math.floor((minutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR), "hour")}`;
   }
   if (minutes >= MINUTES_PER_HOUR) {
-    return t("{hours}h {minutes}m", {
-      hours: formatNumber(Math.floor(minutes / MINUTES_PER_HOUR)),
-      minutes: formatNumber(minutes % MINUTES_PER_HOUR, { minimumIntegerDigits: MINUTE_DIGITS }),
-    });
+    return `${unit(Math.floor(minutes / MINUTES_PER_HOUR), "hour")} ${unit(minutes % MINUTES_PER_HOUR, "minute", MINUTE_DIGITS)}`;
   }
-  return t("{minutes}m", { minutes: formatNumber(minutes) });
+  return unit(minutes, "minute");
 }
 
 /** What turns over: the UTC day, or The Tower's week. */

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 
+import { resetLocaleForTests, setLocale } from "./i18n/i18n.ts";
 import { RESET_TAG_TESTID, ResetLine, ResetTag } from "./plaque/ResetTag.tsx";
 import { RESET_REDRAW_MS, nextUtcDay, nextUtcWeek, timeLeftShort } from "./resetClock.ts";
 import { arabicDigits, writeArabicDigits } from "./test/otherDigits.ts";
@@ -48,6 +49,15 @@ describe("R9987002 when a menu's day and week turn over", () => {
     expect(timeLeftShort(12 * MINUTE)).toBe("12m");
     expect(timeLeftShort(1)).toBe("1m");
     expect(timeLeftShort(0)).toBe("1m");
+  });
+
+  it("R711000 R9987002 a time left is in the reader's language, from Intl's own units", async () => {
+    try {
+      await setLocale("zh-CN");
+      expect(timeLeftShort(6 * DAY + 8 * HOUR)).toBe("6天 8小时");
+    } finally {
+      resetLocaleForTests();
+    }
   });
 
   it("R711000 R9987002 a time left prints in the reader's digits", () => {
