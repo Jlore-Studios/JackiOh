@@ -43055,17 +43055,18 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-28T14:45:31Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52318584274",
+      "run_id": "pending:7caee430-1798473678",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1755,
-      "started_at": "2026-12-28T14:46:36Z",
+      "started_at": "2026-12-28T16:01:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -45193,9 +45194,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T16:01:02Z",
+    "at": "2026-12-28T16:01:52Z",
     "url": "",
-    "what": "review #9989 on claude-6"
+    "what": "spot-check #9920 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T15:50:32Z",
@@ -71611,7 +71612,15 @@
         "n": 1755,
         "pr": 9920,
         "queued_at": "2026-12-28T15:49:01Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:7caee430-1798473678",
         "sha": "6287b30b3cba8ac66bcf087a6e645daae6403786",
+        "started_at": "2026-12-28T16:01:52Z",
         "status": "queued",
         "title": "Patch: a greyed marketplace Buy explains itself without moving the offers",
         "tries": 0
