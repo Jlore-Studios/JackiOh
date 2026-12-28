@@ -40328,6 +40328,13 @@
     "9855": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T09:43:40Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: single-app Worker change in two files, no engine rules, AI, cross-crate design, migration, or 40-file breadth."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
