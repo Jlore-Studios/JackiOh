@@ -99,7 +99,7 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
 - Going up a tier costs 1 less for each round you wait. Tier 6 is the top. Players read "tier up", never "upgrade", which is the old word for Buff (R1320).
 - **One pool.** The whole lobby draws Units from the same copies, whatever its size. Sold Units go back, a
-  Radiant copy as three; a dead player's Units go back too. Spells and backrow cards are not limited.
+  Radiant copy as the copies it took from the pool (a Created one took none); a dead player's Units go back too. Spells and backrow cards are not limited.
 - Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between
   lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
 
@@ -116,9 +116,10 @@ The numbers were tuned over simulated lobbies (#9264). `crates/tools/src/battleg
   keywords: both are read from the card, so a card reworded in the card game is reworded here. A copy fails a test.
 - **A Cry** happens when the Unit is played from hand in the shop, never in combat, and is written as shop rules.
 - **Tribes.** Five, all in every game, plus tribeless Units: see the content files for the lists.
-- **Radiant copies.** Three copies of a Unit across your hand and board fuse at once into its Radiant copy: twice
-  the entry's stats, plus every lasting buff the three had, on its Radiant face. Playing it finds a Unit: pick 1
-  of 3 from the tier above yours (6 at most), fixed when the copy was made. Radiant copies never fuse again.
+- **Radiant copies.** Three copies of a Unit across your hand and board, Created ones and tokens too, fuse at once
+  into its Radiant copy: twice the entry's stats, plus every lasting buff the three had, on its Radiant face.
+  Playing it finds a Unit: pick 1 of 3 from the tier above yours (6 at most), fixed when the copy was made.
+  Radiant copies never fuse again.
 
 **Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
 `bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
