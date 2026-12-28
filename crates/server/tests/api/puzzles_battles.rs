@@ -1073,6 +1073,78 @@ async fn r8359004_rated_battles_move_the_rating_and_friend_battles_do_not() {
     assert_eq!([now[0].puzzle_rated, now[1].puzzle_rated], [0, 0], "the puzzle rating is another");
 }
 
+/// #9854: one score check of a live friend battle stays one transaction. The caller lookup
+/// (`profiles.getByUserId`) and the battle, its runs and both names (`rushBattles.get`,
+/// `rushBattles.runs`, `profiles.getMany`): 4 calls in 2 transactions. A second transaction for the
+/// names, or a per-profile name read, fails the totals; settling first would add the settle's writes,
+/// so the fixture stays live. A change that needs a genuinely new read here updates the numbers with
+/// a line saying why.
+const BATTLE_SCORE_CHECK_CALLS: usize = 4;
+const BATTLE_SCORE_CHECK_BEGINS: usize = 2;
+
+/// #9854: one answer on that battle stays merged the same way. The caller lookup, the run and its
+/// waiting puzzle (`rush.get`, `puzzles.get`), the next puzzle off the battle's list
+/// (`rushBattles.get`, `puzzles.get`), the record (`puzzleProfiles.lock`, `rush.get`, `puzzles.get`,
+/// `puzzleAttempts.prior`, `puzzles.countAttempt`, `puzzleAttempts.insert`, `rush.put`) and the next
+/// deal's read (`puzzles.get`): 13 calls in 5 transactions. An extra read in the answer fails the
+/// totals, as does dealing through the solo pick (`rush.candidatesNear`); a change that needs a
+/// genuinely new read here updates the numbers with a line saying why.
+const BATTLE_ANSWER_CALLS: usize = 13;
+const BATTLE_ANSWER_BEGINS: usize = 5;
+
+#[tokio::test]
+async fn pins_a_rush_battle_answer_and_score_check() {
+    let (app, ada, bea) = arena(4).await;
+    let id = friends_battle(&app, &ada, &bea).await;
+    begin(&app, &id).await;
+    let state = run(&app, &ada, &id).await;
+    // The score check: the battle is live, so nothing settles and the read is one transaction.
+    fake_lock(&app).await.take_counts();
+    let body = read(&app, &ada, &id).await;
+    assert_eq!(body["state"], "playing", "{body}");
+    let (calls, begins) = fake_lock(&app).await.take_counts();
+    assert_eq!(
+        calls.values().sum::<usize>(),
+        BATTLE_SCORE_CHECK_CALLS,
+        "store calls of one Rush battle score check: {calls:?}"
+    );
+    assert_eq!(begins, BATTLE_SCORE_CHECK_BEGINS, "transactions of one Rush battle score check");
+    assert_eq!(calls.get("rushBattles.get").copied().unwrap_or(0), 1, "the battle is read once: {calls:?}");
+    assert_eq!(
+        calls.get("profiles.getMany").copied().unwrap_or(0),
+        1,
+        "both names come from one read: {calls:?}"
+    );
+    // The answer: thought through, so it scores and deals the next puzzle off the battle's list.
+    advance(THINKING_MS).await;
+    let (status, answered) = submit(&app, &ada, &state, true).await;
+    assert_eq!(status, 200, "{answered}");
+    assert_eq!(answered["score"], json!(1), "{answered}");
+    assert_eq!(answered["strikes"], json!(0), "{answered}");
+    let (calls, begins) = fake_lock(&app).await.take_counts();
+    assert_eq!(
+        calls.values().sum::<usize>(),
+        BATTLE_ANSWER_CALLS,
+        "store calls of one Rush battle answer: {calls:?}"
+    );
+    assert_eq!(begins, BATTLE_ANSWER_BEGINS, "transactions of one Rush battle answer");
+    assert_eq!(
+        calls.get("rushBattles.get").copied().unwrap_or(0),
+        1,
+        "the next puzzle comes from one battle read: {calls:?}"
+    );
+    assert_eq!(
+        calls.get("puzzleAttempts.insert").copied().unwrap_or(0),
+        1,
+        "the answer is recorded once: {calls:?}"
+    );
+    assert_eq!(
+        calls.get("rush.candidatesNear").copied().unwrap_or(0),
+        0,
+        "a battle answer never deals through the solo pick: {calls:?}"
+    );
+}
+
 #[tokio::test]
 async fn r8359004_a_simulated_opponents_rating_never_moves() {
     let (app, ada, _) = arena(4).await;
