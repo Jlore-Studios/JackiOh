@@ -72218,43 +72218,11 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-28T11:54:09Z,claude-3,stream,call,52289163337,32,2026-12-28T12:30:00Z,,,allowed,,,",
-      "2026-12-28T11:54:24Z,claude-3,stream,call,52289163337,33,2026-12-28T12:30:00Z,,,allowed,,,",
-      "2026-12-28T12:01:54Z,claude-3,stream,call,52289163337,34,2026-12-28T12:30:00Z,,,allowed,,,",
-      "2026-12-28T12:02:19Z,claude-3,stream,call,52289163337,35,2026-12-28T12:30:00Z,,,allowed,,,",
-      "2026-12-28T12:13:04Z,claude-3,stream,call,52289163337,36,2026-12-28T12:30:00Z,,,allowed,,,",
-      "2026-12-28T12:34:15Z,claude-3,stream,call,52289163337,0,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T12:49:47Z,claude-6,ping,before,52298236696,3,2026-12-28T17:00:00Z,,,allowed,70,,",
-      "2026-12-28T12:52:06Z,claude-6,stream,call,52298236696,4,2026-12-28T17:00:00Z,,,allowed,70,,",
-      "2026-12-28T12:43:21Z,claude-3,stream,call,52297136946,0,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T12:48:51Z,claude-3,stream,call,52297136946,1,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T12:41:26Z,claude-8,ping,before,52296897738,19,2026-12-28T14:30:00Z,,,allowed,85,,",
-      "2026-12-28T12:55:49Z,claude-8,stream,call,52296897738,20,2026-12-28T14:30:00Z,,,allowed,85,,",
-      "2026-12-28T12:42:23Z,claude-1,ping,before,52297024169,47,2026-12-28T16:00:00Z,,,allowed,100,,",
-      "2026-12-28T12:51:45Z,claude-1,stream,call,52297024169,52,2026-12-28T16:00:00Z,,,allowed,100,,",
-      "2026-12-28T12:59:35Z,claude-1,stream,call,52297024169,59,2026-12-28T16:00:00Z,,,allowed,100,,",
-      "2026-12-28T12:55:45Z,claude-3,stream,call,52299118361,1,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T13:03:15Z,claude-3,stream,call,52299118361,2,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T13:14:54Z,claude-3,stream,call,52302344338,2,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T13:16:09Z,claude-3,stream,call,52302344338,3,2026-12-28T17:30:00Z,,,allowed,,,",
-      "2026-12-28T13:17:06Z,claude-3,stream,call,52302344338,4,2026-12-28T17:30:00Z,,,allowed,,,",
       "2026-12-28T12:46:20Z,claude-6,ping,before,52297646829,3,2026-12-28T17:00:00Z,,,allowed,70,,",
       "2026-12-28T12:52:27Z,claude-6,stream,call,52297646829,5,2026-12-28T17:00:00Z,,,allowed,70,,",
       "2026-12-28T13:17:05Z,claude-6,stream,call,52297646829,5,2026-12-28T17:00:00Z,,,allowed,70,,"
     ],
-    "runs": [
-      "2026-12-28T12:40:34Z,52288217047,claude-6,sonnet+opus,build,9891,medium,built,,41.7,42,15032,1017697,1.1071,26,3,,,2.6,,fresh,other,2,,,",
-      "2026-12-28T12:44:09Z,52295904934,muse-2,muse-spark-1.3-contributor,review,9909,medium,approved,,5.3,0,0,0,,,,,,1.2,,none,,1,,,",
-      "2026-12-28T12:50:15Z,52289163337,claude-3,sonnet+opus,build,9893,medium,built,,40.3,36,10418,850948,0.8993,32,0,,,4.1,,fresh,other,2,,,",
-      "2026-12-28T12:52:41Z,52298236696,claude-6,opus,review,9909,medium,reviewed,,2.8,8,7322,234799,0.7578,3,4,,,1.1,muse-2,none,,1,,,",
-      "2026-12-28T12:54:46Z,52294130765,muse-4,muse-spark-1.3-contributor,build,9905,medium,built,,21.2,0,0,0,,,,,,2,,none,,2,,,",
-      "2026-12-28T12:55:24Z,52297136946,claude-3,sonnet+opus,review,9912,medium,approved,,12.2,6,2704,118493,0.39,0,1,,,4.2,,none,,1,,,",
-      "2026-12-28T12:56:02Z,52296897738,claude-8,opus,review,9911,hard,approved,,14.4,10,4286,210076,0.4366,19,20,,,4.1,,none,,1,,,",
-      "2026-12-28T12:59:40Z,52297024169,claude-1,opus,review,9913,hard,approved,,17.1,6,2050,119925,0.3427,47,59,,,2,,none,,1,,,",
-      "2026-12-28T13:03:52Z,52299118361,claude-3,sonnet+opus,review,9916,medium,approved,,8.3,10,3036,268025,0.5588,1,2,,,1.1,,none,,1,,,",
-      "2026-12-28T13:05:27Z,52298351077,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,10.4,0,0,0,,,,,,,,none,,2,1,1,4",
-      "2026-12-28T13:17:06Z,52302344338,claude-3,opus,review,9909,medium,reviewed,,2.4,8,9664,297842,0.9933,2,4,,,,,none,,1,,,"
-    ]
+    "runs": []
   },
   "version": 1
 }
