@@ -17,6 +17,27 @@ regeneration of the card art. Agents read and write it; no person maintains it. 
   rarity gets, and what is never painted.
 - `seen.json`: a fingerprint of each card as it read when its brief was accepted. The script writes it.
 
+## Look at Hearthstone first
+
+Before a session paints its first card, it looks at Hearthstone's card art in a browser, so that it paints from what it
+saw and not from memory:
+
+1. Open the official card library, `https://hearthstone.blizzard.com/en-us/cards`, with Playwright:
+   `sh scripts/browse.sh open <url>`, then its `click` and `screenshot`. If Playwright cannot do it, use
+   any browser the session can click through and see, such as Claude in Chrome or computer use on a person's machine.
+   A cloud session also needs its environment's network to allow the site and the hosts its images load from.
+2. Open about ten cards near the group's subjects, across rarities, large and then at board size. Look at how they are
+   painted: shapes and proportions, how the subject fills the frame, light and rim light, color, brushwork, how much
+   detail the backdrop keeps, and what still reads when small.
+3. Paint toward that. Where `direction.json`'s `style` or `composition` misses something you saw, add it there in plain
+   words, so that `show` gives it to every later picture.
+4. Paint one Common, put it beside the screenshots, and correct the style before the rest of the group.
+
+Emulate the style, never a picture: `forbidden` still holds, so no character, creature or composition of theirs, no
+picture of theirs given to an image model, and no naming the game in a prompt. Keep the screenshots out of the repository.
+
+If no browser reaches the site, say so in the handoff and paint from `style` as it stands.
+
 ## Working a group
 
 ```
@@ -52,8 +73,8 @@ By the owner, in issue #8876:
 2. **They move.** A picture is delivered flat and in layers, and the client gives the layers their parallax and motion
    (`ART.md`, A delivery in layers). `check` refuses an Epic, Legendary or Mythic, or a token printed as one, that is
    `done` without its layers. They are optional for the rest.
-3. **The style is close to Hearthstone's.** `style` says it in words of its own, because a prompt names no other game and
-   no artist, and no picture copies one of theirs.
+3. **The style is close to Hearthstone's**, studied from the cards themselves (above). `style` says it in words of its own,
+   because a prompt names no other game and no artist, and no picture copies one of theirs.
 4. **No separate Radiant pictures.**
 
 Two kinds of picture follow the game's state, and stay drawn whatever is delivered: a launched or Dormant Starship is
