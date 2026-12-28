@@ -65591,7 +65591,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9823": {
+        "at": "2026-12-28T06:56:03Z",
+        "why": "Confirmed on main: ShopClock ticks at 250ms with a 10s urgent flag but no alarm or buzz (ShopClock.tsx:13-22) while the match clock beats and buzzes (Clock.tsx:439-440); Rush matches the silent shape (RushClock.tsx:18-20)."
+      }
+    },
     "auto_approved": [
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:36:44Z",
