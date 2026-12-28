@@ -41096,9 +41096,11 @@
     "9869": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T09:14:14Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-28T10:18:22Z",
         "family": "muse",
@@ -41108,6 +41110,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the bot sweep, Rush answers and the puzzle pool keep their one-query shape in tests\"} -->\n- What changed: the fake store now counts every store call by method plus every transaction begin, and three budget tests pin the batched shapes. `crates/server/src/db/fake.rs` gains `call_counts`/`begin_count` on `FakeData` with a `take_counts()` drain (cleared by `reset`); counting lands in `call_c\u2026\n- How I tested it: the budget numbers came from probe tests run twice with identical output (sweep `begins=17 total=59`, battle-read `2/4`, battle-answer `5/13`, solo `4/8`), then converted in place to the final asserts. Each tripwire was verified with a temporary source edit that failed its test and\u2026\n- Decisions I made: counting in `call_cas` rather than `call` so the two direct compare-and-set callers count too, still one line and no per-method wiring; `begin` restructured to a single exit for exactly-once counting on the held path; exact-equality consts with a comment decomposing each leg, sinc\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9854 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9854/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9854,
       "kind": "review",
       "live": "reviewing",
