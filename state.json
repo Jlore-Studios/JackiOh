@@ -42965,6 +42965,8 @@
       }
     },
     "9913": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-28T11:30:36Z",
@@ -42978,8 +42980,11 @@
         "trail": "- Bash: {\"command\": \"cat > /tmp/edit9887.py <<'E'\\nimport re\\np='crates/engine/src/game_summary.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a)\\n s=s.replace(a,b)\\ndef c\u2026\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; df -h . | tail -1; echo \\\"- compiling rules/golden/cards test binaries together, clippy beside\\\" >> .bot-notes.md; cargo fmt --check && echo fmt ok\"}\n- Bash: {\"command\": \"cargo test -p jackioh-engine -p jackioh-cards --features jackioh-engine/testkit --test 'rules*' --test golden --test cards --no-run 2>&1 | tail -15\", \"timeout\": 2400000, \"run_in_backgrou\u2026\n- Bash: {\"command\": \"CARGO_TARGET_DIR=/tmp/clippy9887 cargo clippy -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -30 && CARGO_TARGET_DIR=/tmp/clippy9887 cargo clippy -p jackioh-engine --all-targ\u2026\n- said: The test build and clippy are both running in the background, and `cargo fmt --check` is clean. I'll run the suites once the binaries are ready.\n- Bash: {\"command\": \"tail -4 /tmp/claude-1001/-home-runner-work--temp-work-item-9887/6a534bd1-eb78-4f7d-ae90-532578856444/tasks/b6xv82sn6.output; rm -rf /tmp/clippy9887; echo \\\"- clippy green with and withou\u2026\n- said: Clippy is clean with and without `testkit`, and the comment-density and spec checks pass. I'm still waiting on the test binaries.\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9887/6a534bd1-eb78-4f7d-ae90-532578856444/tasks/bpapolo3h.output\\ncat $O; W=$PWD; mkdir -p /tmp/r9887\\ngrep -o '(/[^)]*)' $O | tr -d \u2026\n- Bash: {\"command\": \"echo \\\"- all suites green; done, only the report is left\\\" >> .bot-notes.md; rm -rf /tmp/r9887 /tmp/edit9887.py\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the game record reads a play's slot through one accessor\"} --> `slot_parts` in `crates/engine/src/game_summary.rs` is now the only function that knows which list a `Slot` indexes. It returns the entry's seat, card, face and variant. It replaces `variant\u2026"
       },
       "issue": 9887,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T12:40:41Z",
         "from_run": "52285852907",
         "gates": [
           {
@@ -43111,7 +43116,11 @@
         "source": "build",
         "until": "2026-12-28T13:08:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-28T12:38:39Z",
+      "run_id": "pending:f8b2d78a-1798461611",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18049642748,
@@ -43129,6 +43138,9 @@
         "provider": "claude-1",
         "run": "52285852907"
       },
+      "started_at": "2026-12-28T12:40:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43142,9 +43154,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T12:39:56Z",
+    "at": "2026-12-28T12:40:41Z",
     "url": "",
-    "what": "review #9911 on claude-8"
+    "what": "review #9913 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-28T12:19:05Z",
