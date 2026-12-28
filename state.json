@@ -38144,6 +38144,8 @@
       }
     },
     "9797": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T03:23:19Z",
@@ -38157,8 +38159,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a friend's challenge that ran out leaves the screen even when the server restarted meanwhile\"} -->\n- What changed and why: the lapse push was a sleeping in-memory task, so a restart lost it and the card stayed until the player pressed Accept. Now both purges answer the rows they delete (`Vec<ChallengeRow>` / `Vec<BattleChallenge>`, via `delete \u2026 returning` on Postgres), and the sweeps that already\u2026\n- How I tested it (all commands run, all green):\n- - New: `cargo test -p jackioh-server --test server r9756000` \u2014 6 passed. Every row goes straight into the store (no timer): challenge lapse at the sweep, answered rows purged in silence, Rush-challenge lapse, friend battle settled by the sweep and by one player's read, rated battle (human and ghost\u2026\n- - Unchanged: full `social_live` suite 55 passed (includes `r3214000_a_lapsed_challenge_leaves_both_sockets` and every `r8359002`/`r8359003` test); `server_store` fake half 1118 passed; `b49_the_sweeper` and all `puzzles_` tests passed; Postgres `sh crates/server/tests/db/run.sh` exit 0, 372 passed;\u2026\n- Decisions the task left open: single-statement `delete \u2026 returning` for the Rush purge (no select-then-delete gap); purge order left unpromised with tests comparing by id; contract assertion written as len + `[0]` because clippy's `cloned_ref_to_slice_refs` rejects comparing against `[x.clone()]`; \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9756 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9756/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9756,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T04:43:30Z",
         "from_run": "52216486317",
         "gates": [
           {
@@ -38277,7 +38282,14 @@
         "source": "build",
         "until": "2026-12-28T05:12:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T04:42:10Z",
+      "run_id": "pending:ae3a584b-1798432969",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T04:43:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -38291,9 +38303,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T04:38:21Z",
+    "at": "2026-12-28T04:43:30Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "review #9797 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T04:24:23Z",
