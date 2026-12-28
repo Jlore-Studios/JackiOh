@@ -1358,6 +1358,13 @@
     }
   },
   "items": {
+    "10001": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T16:12:28Z",
+      "issue": 9978,
+      "kind": "revise"
+    },
     "7865": {
       "failures": 0,
       "forced": false,
