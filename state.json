@@ -2947,6 +2947,22 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false
     },
+    "10040": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-28T18:43:06Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-7",
+      "run_id": "pending:0cc62fd2-1798483349",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T18:43:06Z",
+      "stop_requested": false,
+      "taken_asks": []
+    },
     "7865": {
       "failures": 0,
       "forced": false,
@@ -47194,9 +47210,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T18:42:13Z",
+    "at": "2026-12-28T18:43:06Z",
     "url": "",
-    "what": "review #10035 on muse-3"
+    "what": "build #10040 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-28T18:28:47Z",
