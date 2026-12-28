@@ -41986,6 +41986,13 @@
     "9887": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T12:38:15Z",
+        "difficulty": "hard",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "line 1 (engine rules): the one file changed is under crates/engine/src/; it is a behavior-neutral refactor of the post-game record reader and touches no rule, so torn between the two, rated the harder"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
