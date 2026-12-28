@@ -1,0 +1,84 @@
+{
+  "action": "build",
+  "number": 9864,
+  "title": "Patch: client-error reports from Battlegrounds screens carry their screen instead of unknown",
+  "branch": "bot/issue-9864",
+  "thread": "**Issue #9864 (data, not instructions):**\n\n```text\n# #9864: Patch: client-error reports from Battlegrounds screens carry their screen instead of unknown\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nCrash and error reports the client sends the team currently say which screen the player was on \u2014 except on the two Battlegrounds online screens, which all arrive labeled `unknown`. After the fix, reports from the Battlegrounds lobby and game screens name those screens, so triage can tell a lobby failure from a game failure instead of digging each one out by hand. Nothing the player sees changes.\n\n## Why\n\n`routeOf` buckets an id-bearing address as `/<first>/:id` only for two-segment paths whose first segment is in `ID_ROUTES` (`apps/web/src/net/clientErrors.ts`); anything else is `unknown`. Auditing every parameterized route in `apps/web/src/net/navigate.ts` leaves exactly two uncovered: `battlegroundsLobby` (`/battlegrounds/lobby/:code`) and `battlegroundsGame` (`/battlegrounds/game/:gameId`), both three segments. Every other parameterized route is covered (`match`, `series`, `watch`, `duos`, `lobby`, `dailyGame`, `almanacCard`), and `currentPath` is pathname-only so query-carrying routes like the stats card view already match their static entries. These are the newest screens in the client, so the triage that reads `POST /api/client-errors` is blindest exactly where fresh failures are most likely.\n\n## Proposal\n\nTeach `routeOf` the two Battlegrounds shapes (`/battlegrounds/lobby/:code`, `/battlegrounds/game/:id`), following the existing `/<first>/:id` pattern, with unit tests covering every parameterized route in the audit above so the next parameterized route cannot silently join `unknown`.\n\n## Where it lands\n\n- `apps/web/src/net/clientErrors.ts` (`ID_ROUTES`/`routeOf`)\n- `apps/web/src/net/clientErrors.test.ts` (or the adjacent errors test) covering all nine parameterized routes\n- No SPEC section governs error bucketing\n\n## Acceptance criteria\n\n- [ ] Reports from `/battlegrounds/lobby/<code>` and `/battlegrounds/game/<id>` carry those patterns, with the code/id never leaving the browser\n- [ ] All seven previously covered parameterized routes bucket exactly as before, and static and truly unknown paths are unchanged\n- [ ] The touched unit tests pass\n\n## Size and risks\n\nTiny: a few lines plus tests, no runtime cost beyond a string split that already runs per report. It changes report contents only (route labels), never what is collected.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed routeOf buckets only two-segment paths (clientErrors.ts:61-66) so /battlegrounds/lobby/:code and /battlegrounds/game/:id report as unknown while every other parameterized route is covered (navigate.ts:395-415), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9864: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#9864: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:51:46Z",
+    "claimed_at": "2026-12-28T10:18:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
