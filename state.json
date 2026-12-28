@@ -37578,7 +37578,8 @@
     "9782": {
       "owner": "muse-2",
       "owner_since": "2026-12-28T03:16:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -64048,13 +64049,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -65445,6 +65439,13 @@
         "at": "2026-12-28T03:17:07Z",
         "number": 9781,
         "title": "Patch: the Worker's own 404 and 405 answers say not to cache them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-28T03:17:15Z",
+        "number": 9782,
+        "title": "Patch: the seat ledger marks a profile changed only when its seat changes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
