@@ -1,6 +1,7 @@
-//! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]`
-//! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), and how each strength, hero, augment and Unit
-//! places.
+//! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]
+//! [--deal] [--lean N] [--gift unit|spell|backrow] [--weigh N] [--raw FILE]` (docs/battlegrounds.md BG11): whole lobbies of bots
+//! (`bg_bot_step`), how each strength, hero, tribe, augment, Unit and backrow card places (`tables`), and what misses
+//! the balance pass's targets (`targets`, #9264).
 //!
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
 //! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step
@@ -9,29 +10,47 @@
 //! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`,
 //! which plays the games one after another and says what a bot's shop costs.
 //!
+//! What the bots like biases a table of what they chose: a hero only the best bot takes looks strong. Four options
+//! take the choice from them: `--deal` deals each hero and augment at random among those offered, `--lean N` has each
+//! bot like a Unit of the tribe it was dealt by N, so the table says what aiming at one is worth, `--gift` puts one
+//! random card of a kind in every hand each second round and tables what each was worth, and `--weigh N` fights one
+//! fight in N again with each of its cards taken out (`weigh`).
+//!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
 //! cargo jackioh battlegrounds sim --games 400 --strengths 1,1,2,2,3,3,4,5
 //! cargo jackioh battlegrounds sim --games 50 --seats 2 --seed tune --json
+//! cargo jackioh battlegrounds sim --games 2000 --deal --lean 80 --weigh 20
 //! ```
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::time::Instant;
 
-use anyhow::bail;
+use anyhow::{Context, bail};
+use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
-    BgContent, BgEntry, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_action, bg_bot_step,
-    bg_content, bg_create, bg_fold, bg_offer_stands, bg_step,
+    BgAction, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgPhase, BgSeat, BgSeatSetup, BgSetup,
+    BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_content, bg_create,
+    bg_fold, bg_offer_stands, bg_step,
 };
-use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
+use jackioh_run::config::{BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
 use serde::Serialize;
+use serde_json::Value;
+
+mod tables;
+mod targets;
+mod weigh;
+
+use tables::{STEP_SECONDS, print, report, step_seconds};
+use weigh::{Weighed, weigh};
 
 /// Far more steps than a lobby of eight takes to end: past it a bot is stuck.
 const STEPS_MAX: usize = 20_000;
-/// The rows each table prints at most.
-const ROWS_MAX: usize = 80;
+/// `--gift` gives on each round this divides.
+const GIFT_EVERY: i32 = 2;
 
 #[derive(clap::Args, Debug)]
 pub struct Args {
@@ -41,11 +60,18 @@ pub struct Args {
 
 #[derive(clap::Subcommand, Debug)]
 enum Command {
-    /// Lobbies of bots, and how each strength, hero, augment and Unit places.
+    /// Lobbies of bots, and how each strength, hero, tribe, augment, Unit and backrow card places.
     Sim(SimArgs),
 }
 
-#[derive(clap::Args, Debug)]
+#[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+enum Gift {
+    Unit,
+    Spell,
+    Backrow,
+}
+
+#[derive(clap::Args, Clone, Debug)]
 struct SimArgs {
     /// At least 1.
     #[arg(long)]
@@ -61,6 +87,28 @@ struct SimArgs {
     /// A strength for each seat, dealt on by a seat each game.
     #[arg(long, value_delimiter = ',')]
     strengths: Option<Vec<usize>>,
+    /// Heroes and augments at random among those offered, whatever the bots like.
+    #[arg(long)]
+    deal: bool,
+    /// How much each bot likes a Unit of the tribe it leans to, instead of the little it does by itself.
+    #[arg(long)]
+    lean: Option<i32>,
+    /// One random card of a kind for every seat each second round, and what each was worth.
+    #[arg(long)]
+    gift: Option<Gift>,
+    /// Fights one fight in N again with each of its Units and backrow cards taken out.
+    #[arg(long)]
+    weigh: Option<u32>,
+    /// Leaves out the check that each game's log folds back to its state, which takes as long as the game.
+    #[arg(long)]
+    quick: bool,
+    /// Plays the content with this JSON file merged onto it, so a number is tried without a build:
+    /// `{"units": {"bg-krul": {"health": 9}}}`; a null takes a field or an entry away.
+    #[arg(long = "try")]
+    trial: Option<PathBuf>,
+    /// Writes a line of JSON a seat, for a question no table answers.
+    #[arg(long)]
+    raw: Option<PathBuf>,
     /// What a bot's shop costs too, in microseconds.
     #[arg(long)]
     time: bool,
@@ -70,82 +118,69 @@ struct SimArgs {
 }
 
 /// One seat at the end of its game.
+#[derive(Serialize, Default)]
+#[serde(rename_all = "camelCase")]
 struct Finish {
+    game: u32,
     place: i32,
     strength: usize,
     hero: String,
-    augments: Vec<String>,
+    tier: i32,
+    /// The round it went out or won in.
+    round: i32,
+    /// Each with the round it was picked in.
+    augments: Vec<(String, i32)>,
     /// Every hero and augment it was shown.
     offered: Vec<String>,
-    units: Vec<String>,
+    /// Its last warband: each Unit's name, whether it is Radiant, and the Attack and Health it had gained.
+    units: Vec<(String, bool, i32)>,
+    /// The backrow of that warband.
+    backrow: Vec<String>,
+    /// The tribe it leaned to, whatever it ended with.
+    lean: Option<BgTribe>,
+    /// How many of its Units are of each tribe.
+    tribes: BTreeMap<BgTribe, usize>,
+    traps_bought: u32,
+    fields_bought: u32,
+    spells_bought: u32,
+    /// Its Health and Armor as each round starts, from round 2.
+    health: Vec<i32>,
+    /// What `--gift` gave it, on which round and at which tavern tier.
+    gifts: Vec<(String, i32, i32)>,
+}
+
+/// One round of a game.
+#[derive(Clone, Copy, Default)]
+struct RoundNote {
+    fights: usize,
+    ties: usize,
+    /// Fights with no attack in them.
+    silent: usize,
+    /// The steps of its longest fight, which its time is made of.
+    steps: usize,
+    /// The steps of all its fights.
+    all_steps: usize,
+    /// Fights whose steps are shown for less than `STEP_SECONDS` each.
+    hurried: usize,
+    damage: i32,
+    /// The living seats and, over them, their tavern tiers, Units and those Units' Attack and Health.
+    alive: usize,
+    tiers: i32,
+    units: usize,
+    stats: i32,
+    out: usize,
 }
 
 struct Game {
     seats: Vec<Finish>,
-    rounds: i32,
-    fights: usize,
-    ties: usize,
+    rounds: Vec<RoundNote>,
     longest: usize,
     /// Each fight cut off at the attack cap or stuck, by the Units in it.
     capped: Vec<String>,
     steps: usize,
     /// Each seat's shops, in nanoseconds; empty without `--time`.
     shops: Vec<u64>,
-}
-
-/// How often something was there and how it placed.
-#[derive(Default, Clone, Copy)]
-struct Tally {
-    seats: u32,
-    places: i32,
-    top: u32,
-    first: u32,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Row {
-    name: String,
-    seats: u32,
-    /// The seats that were offered it.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    offered: Option<u32>,
-    average_place: f64,
-    /// The better half's share: the top 4 of eight.
-    top_half: f64,
-    first: f64,
-}
-
-/// What a bot's shop takes to think through, from its first action to its Ready.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Timing {
-    shops: usize,
-    mean_micros: f64,
-    worst_micros: f64,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Report {
-    games: usize,
-    seats: usize,
-    average_rounds: f64,
-    longest_game: i32,
-    average_steps: f64,
-    fights: usize,
-    ties: f64,
-    longest_fight: usize,
-    capped: Vec<String>,
-    faults: Vec<String>,
-    /// The heroes and augments no seat was offered, or none picked.
-    unpicked: Vec<String>,
-    strengths: Vec<Row>,
-    heroes: Vec<Row>,
-    augments: Vec<Row>,
-    units: Vec<Row>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    shop: Option<Timing>,
+    weighed: Weighed,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -153,12 +188,24 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     if args.games == 0 {
         bail!("battlegrounds sim: --games must be at least 1");
     }
+    if args.weigh == Some(0) {
+        bail!("battlegrounds sim: --weigh must be at least 1");
+    }
     if !(BG_SEATS_MIN..=BG_SEATS_MAX).contains(&args.seats) {
         bail!("battlegrounds sim: --seats is between {BG_SEATS_MIN} and {BG_SEATS_MAX}");
     }
     check_strengths(&args)?;
     jackioh_cards::register_all();
-    let report = sim(&args, &bg_content());
+    let mut content = bg_content();
+    if let Some(path) = &args.trial {
+        let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        content = tried(&content, serde_json::from_str(&text)?)?;
+    }
+    let played = play_all(&args, &content);
+    if let Some(path) = &args.raw {
+        std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
+    }
+    let report = report(&args, &content, &played);
     if args.json {
         println!("{}", serde_json::to_string_pretty(&report)?);
     } else {
@@ -168,6 +215,37 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         bail!("battlegrounds sim: {} faults", report.faults.len());
     }
     Ok(())
+}
+
+/// What `--raw` writes: each seat of each game on a line of its own.
+fn raw_lines(played: &[Result<Game, String>]) -> anyhow::Result<String> {
+    let mut lines = String::new();
+    for seat in played.iter().flatten().flat_map(|game| &game.seats) {
+        lines.push_str(&serde_json::to_string(seat)?);
+        lines.push('\n');
+    }
+    Ok(lines)
+}
+
+/// `content` with `trial` merged onto it.
+fn tried(content: &BgContent, trial: Value) -> anyhow::Result<BgContent> {
+    let mut whole = serde_json::to_value(content)?;
+    merge(&mut whole, trial);
+    serde_json::from_value(whole).context("the trial leaves no valid content")
+}
+
+fn merge(into: &mut Value, from: Value) {
+    let (Value::Object(own), Value::Object(new)) = (&mut *into, &from) else {
+        *into = from;
+        return;
+    };
+    for (key, value) in new {
+        if value.is_null() {
+            own.remove(key);
+        } else {
+            merge(own.entry(key).or_insert(Value::Null), value.clone());
+        }
+    }
 }
 
 fn check_strengths(args: &SimArgs) -> anyhow::Result<()> {
@@ -199,21 +277,120 @@ fn strength_of(args: &SimArgs, seat: usize, index: u32) -> usize {
     }
 }
 
-/// `bg_bot_step`, the time each shop's seat takes to answer added to its own in `open`.
-fn timed_step(state: &BgState, content: &BgContent, open: &mut [u64]) -> Option<BgStep> {
+/// `bg_bot_leaning_step`, the time each shop's seat takes to answer added to its own in `open`.
+fn timed_step(state: &BgState, content: &BgContent, liking: i32, open: &mut [u64]) -> Option<BgStep> {
     if state.phase != BgPhase::Shop {
-        return bg_bot_step(state, content);
+        return bg_bot_leaning_step(state, content, liking);
     }
     for (seat, own) in state.seats.iter().enumerate() {
         let Some(strength) = own.bot else { continue };
         let start = Instant::now();
-        let action = bg_bot_action(state, content, seat, strength);
+        let action = bg_bot_leaning(state, content, seat, strength, liking);
         if let Some(action) = action {
             open[seat] += start.elapsed().as_nanos() as u64;
             return Some(BgStep::Act { seat, action });
         }
     }
-    bg_bot_step(state, content)
+    bg_bot_leaning_step(state, content, liking)
+}
+
+/// The step `--deal` takes in the bots' stead: the next hero or augment to pick, any of those offered.
+fn dealt_step(state: &BgState, seed: &str) -> Option<BgStep> {
+    let mut rng = Rng::new(&format!("deal-{seed}-{}", state.steps), 0);
+    state.seats.iter().enumerate().find_map(|(seat, own)| {
+        let action = match (&own.offer, state.phase) {
+            (_, BgPhase::Hero) if own.hero.is_none() => BgAction::PickHero {
+                id: rng.pick(&own.hero_offer)?.clone(),
+            },
+            (Some(offer), BgPhase::Shop) if own.alive() => BgAction::PickAugment {
+                id: rng.pick(&offer.options)?.clone(),
+            },
+            _ => return None,
+        };
+        Some(BgStep::Act { seat, action })
+    })
+}
+
+/// A random card of `gift`'s kind and of its tavern tier or lower into each hand; the name of each, by seat.
+fn give(state: &mut BgState, content: &BgContent, gift: Gift, seed: &str) -> Vec<Option<String>> {
+    let mut rng = Rng::new(&format!("gift-{seed}-{}", state.steps), 0);
+    let mut one = |own: &mut BgSeat| {
+        if !own.alive() || own.hand.len() >= BG_HAND_MAX {
+            return None;
+        }
+        let units = content
+            .units
+            .values()
+            .map(|unit| (unit.tier, !unit.token, &unit.id, &unit.name));
+        let spells = content
+            .spells
+            .values()
+            .map(|spell| (spell.tier, !spell.token, &spell.id, &spell.name));
+        let backrow = content
+            .backrow
+            .values()
+            .map(|card| (card.tier, true, &card.id, &card.name));
+        let kind: Vec<_> = match gift {
+            Gift::Unit => units.collect(),
+            Gift::Spell => spells.collect(),
+            Gift::Backrow => backrow.collect(),
+        };
+        let fit: Vec<_> = kind
+            .into_iter()
+            .filter(|(tier, dealt, ..)| *dealt && *tier <= own.tier)
+            .collect();
+        let (.., id, name) = rng.pick(&fit)?;
+        own.next_uid += 1;
+        own.hand.push(BgCard {
+            uid: own.next_uid,
+            id: (*id).clone(),
+            dormant: content.units.get(*id).map_or(0, |unit| unit.dormant),
+            ..BgCard::default()
+        });
+        Some((*name).clone())
+    };
+    state.seats.iter_mut().map(&mut one).collect()
+}
+
+/// What the round's fights and the warbands in them say of it.
+fn note_round(state: &BgState, note: &mut RoundNote) {
+    for fight in &state.fights {
+        let result = &fight.result;
+        note.fights += 1;
+        note.ties += usize::from(fight.damage == 0);
+        note.silent += usize::from(result.attacks == 0);
+        let steps = result.attacks + result.others;
+        note.steps = note.steps.max(steps);
+        note.all_steps += steps;
+        note.hurried += usize::from(step_seconds(steps) < STEP_SECONDS);
+        note.damage += fight.damage;
+    }
+    for own in state.seats.iter().filter(|own| own.alive()) {
+        note.alive += 1;
+        note.tiers += own.tier;
+        for unit in own.board.iter().flatten() {
+            note.units += 1;
+            note.stats += unit.attack + unit.health;
+        }
+    }
+}
+
+/// The attacks of a warband's Units and Health, printed and gained.
+fn printed_stats(state: &BgState, content: &BgContent) -> i32 {
+    let living = state.seats.iter().filter(|own| own.alive());
+    let units = living.flat_map(|own| own.board.iter().flatten());
+    units
+        .filter_map(|card| Some(content.units.get(&card.id)?.stats(card.radiant)))
+        .map(|(attack, health)| attack + health)
+        .sum()
+}
+
+fn play_all(args: &SimArgs, content: &BgContent) -> Vec<Result<Game, String>> {
+    if args.time {
+        return (0..args.games).map(|index| play(args, content, index)).collect();
+    }
+    let all = (0..args.games).into_par_iter();
+    all.map(|index| play(args, content, index)).collect()
 }
 
 /// One lobby from its seed to its end.
@@ -232,16 +409,30 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let named = |error: String| format!("{}: {error}", setup.seed);
     let mut state = bg_create(&setup, content).map_err(named)?;
     let mut steps = Vec::new();
-    let (mut fights, mut ties, mut longest) = (0, 0, 0);
+    let mut seats: Vec<Finish> = (0..args.seats).map(|_| Finish::default()).collect();
+    let mut rounds: Vec<RoundNote> = Vec::new();
+    let mut longest = 0;
+    let mut weighed = Weighed::default();
     let units_of = |card: &str| content.unit_of_def(card).map(|unit| unit.name.clone());
     let mut capped = Vec::new();
     let mut shops = Vec::new();
     let mut open = vec![0; args.seats];
-    while let Some(step) = if args.time {
-        timed_step(&state, content, &mut open)
-    } else {
-        bg_bot_step(&state, content)
-    } {
+    let liking = args.lean.unwrap_or(BG_BOT_TASTE_TRIBE);
+    while let Some(step) = args
+        .deal
+        .then(|| dealt_step(&state, &setup.seed))
+        .flatten()
+        .or_else(|| {
+            if args.time {
+                timed_step(&state, content, liking, &mut open)
+            } else {
+                bg_bot_leaning_step(&state, content, liking)
+            }
+        })
+    {
+        if let BgStep::Act { seat, action } = &step {
+            count(&mut seats[*seat], content, &state, *seat, action);
+        }
         let entry = BgEntry {
             salt: steps.len().to_string(),
             step: step.clone(),
@@ -260,13 +451,11 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         }
         if step == BgStep::EndPhase {
             shops.extend(open.iter_mut().map(std::mem::take).filter(|nanos| *nanos > 0));
-            fights += state.fights.len();
             for fight in &state.fights {
                 if let Some(error) = &fight.refused {
                     return Err(named(format!("round {}, a fight refused: {error}", state.round)));
                 }
                 longest = longest.max(fight.result.attacks);
-                ties += usize::from(fight.damage == 0);
                 if matches!(fight.result.end, CombatEnd::AttackCap | CombatEnd::Stuck) {
                     let sides = [&fight.input.p1, &fight.input.p2].map(|side| {
                         let names: Vec<String> = side
@@ -280,6 +469,34 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                         "round {}, {:?}: {} against {}",
                         state.round, fight.result.end, sides[0], sides[1]
                     )));
+                }
+            }
+            if state.phase == BgPhase::Combat {
+                let mut note = RoundNote {
+                    stats: printed_stats(&state, content),
+                    ..RoundNote::default()
+                };
+                note_round(&state, &mut note);
+                rounds.push(note);
+                if let Some(each) = args.weigh {
+                    weigh(&mut weighed, content, &state, each);
+                }
+            } else {
+                let alive = state.seats.iter().filter(|own| own.alive()).count();
+                if let Some(note) = rounds.last_mut() {
+                    note.out = note.alive - alive;
+                }
+                for (seat, own) in seats.iter_mut().zip(&state.seats) {
+                    seat.health.push(own.health + own.armor);
+                }
+                if let Some(gift) = args.gift
+                    && state.phase == BgPhase::Shop
+                    && state.round % GIFT_EVERY == 0
+                {
+                    let given = give(&mut state, content, gift, &setup.seed);
+                    for ((seat, name), own) in seats.iter_mut().zip(given).zip(&state.seats) {
+                        seat.gifts.extend(name.map(|name| (name, state.round, own.tier)));
+                    }
                 }
             }
         }
@@ -296,50 +513,75 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         setup: setup.clone(),
         steps,
     };
-    if bg_fold(&file, content).map_err(named)? != state {
+    // A gift is no step of the log.
+    if args.gift.is_none() && !args.quick && bg_fold(&file, content).map_err(named)? != state {
         return Err(named("its log folds to another state".into()));
     }
-    let seats = state
-        .seats
-        .iter()
-        .zip(&setup.seats)
-        .map(|(own, seat)| Finish {
-            place: own.place.unwrap_or(0),
-            strength: seat.bot.unwrap_or(0),
-            hero: own
-                .hero
-                .as_ref()
-                .map(|id| offer_name(content, id))
-                .unwrap_or_default(),
-            augments: own
-                .augments
-                .iter()
-                .map(|held| offer_name(content, &held.id))
-                .collect(),
-            offered: own
-                .hero_offer
-                .iter()
-                .chain(&own.seen_augments)
-                .map(|id| offer_name(content, id))
-                .collect(),
-            units: own
-                .fielded
-                .iter()
-                .flat_map(|fielded| &fielded.warband.units)
-                .filter_map(|unit| units_of(&unit.card))
-                .collect(),
-        })
-        .collect();
+    for ((seat, own), dealt) in seats.iter_mut().zip(&state.seats).zip(&setup.seats) {
+        finish(seat, content, own);
+        (seat.game, seat.strength) = (index, dealt.bot.unwrap_or(0));
+    }
+    for (at, seat) in seats.iter_mut().enumerate() {
+        seat.lean = Some(bg_bot_lean(&state, at));
+    }
     Ok(Game {
         seats,
-        rounds: state.round,
-        fights,
-        ties,
+        rounds,
         longest,
         capped,
         steps: count,
         shops,
+        weighed,
     })
+}
+
+/// What `action`, about to be taken in `state`, adds to its seat's counts.
+fn count(seat: &mut Finish, content: &BgContent, state: &BgState, at: usize, action: &BgAction) {
+    let own = &state.seats[at];
+    match action {
+        BgAction::PickAugment { id } => seat.augments.push((offer_name(content, id), state.round)),
+        BgAction::Buy { uid } => {
+            let mut shown = own.shop.spell.iter().chain(&own.shop.backrow);
+            let Some(card) = shown.find(|card| card.uid == *uid) else {
+                return;
+            };
+            match content.backrow.get(&card.id).map(|entry| entry.kind) {
+                Some(BgBackrowKind::Trap) => seat.traps_bought += 1,
+                Some(BgBackrowKind::FieldTrap | BgBackrowKind::FieldSpell) => seat.fields_bought += 1,
+                None => seat.spells_bought += 1,
+            }
+        }
+        _ => {}
+    }
+}
+
+fn finish(seat: &mut Finish, content: &BgContent, own: &BgSeat) {
+    seat.place = own.place.unwrap_or(0);
+    seat.tier = own.tier;
+    seat.round = own.results.last().map_or(0, |result| result.round);
+    let hero = own.hero.as_ref();
+    seat.hero = hero.map(|id| offer_name(content, id)).unwrap_or_default();
+    let offered = own.hero_offer.iter().chain(&own.seen_augments);
+    seat.offered = offered.map(|id| offer_name(content, id)).collect();
+    for fielded in own.fielded.iter().flat_map(|fielded| &fielded.warband.units) {
+        let Some(unit) = content.unit_of_def(&fielded.card) else {
+            continue;
+        };
+        for tribe in &unit.tribes {
+            *seat.tribes.entry(*tribe).or_default() += 1;
+        }
+        let gained = fielded.buffs.map_or(0, |buffs| buffs.attack + buffs.health);
+        seat.units.push((unit.name.clone(), fielded.radiant, gained));
+    }
+    let named = |def: &str| {
+        content
+            .backrow
+            .values()
+            .find(|card| card.def == def)
+            .map(|card| card.name.clone())
+    };
+    let backrow = own.fielded.iter().flat_map(|fielded| &fielded.warband.backrow);
+    seat.backrow = backrow.filter_map(|card| named(&card.card)).collect();
 }
 
 /// What the tables call a hero or an augment.
@@ -351,162 +593,16 @@ fn offer_name(content: &BgContent, id: &str) -> String {
     }
 }
 
-fn sim(args: &SimArgs, content: &BgContent) -> Report {
-    let played: Vec<Result<Game, String>> = if args.time {
-        (0..args.games).map(|index| play(args, content, index)).collect()
-    } else {
-        (0..args.games)
-            .into_par_iter()
-            .map(|index| play(args, content, index))
-            .collect()
-    };
-    let faults: Vec<String> = played
-        .iter()
-        .filter_map(|game| game.as_ref().err().cloned())
-        .collect();
-    let games: Vec<&Game> = played.iter().filter_map(|game| game.as_ref().ok()).collect();
-    let rows = |names: &dyn Fn(&Finish) -> Vec<String>| tallied(&games, args.seats, names);
-    let mut offers: BTreeMap<&str, u32> = BTreeMap::new();
-    for name in games
-        .iter()
-        .flat_map(|game| &game.seats)
-        .flat_map(|seat| &seat.offered)
-    {
-        *offers.entry(name).or_default() += 1;
-    }
-    let with_offers = |mut rows: Vec<Row>| {
-        for row in &mut rows {
-            row.offered = Some(offers.get(row.name.as_str()).copied().unwrap_or(0));
-        }
-        rows
-    };
-    let heroes = with_offers(rows(&|seat| vec![seat.hero.clone()]));
-    let augments = with_offers(rows(&|seat| seat.augments.clone()));
-    let ids = content.heroes.keys().chain(content.augments.keys());
-    let unpicked = ids
-        .map(|id| offer_name(content, id))
-        .filter(|name| !heroes.iter().chain(&augments).any(|row| row.name == *name))
-        .collect();
-    let mean = |total: usize| total as f64 / games.len().max(1) as f64;
-    let fights: usize = games.iter().map(|game| game.fights).sum();
-    let ties: usize = games.iter().map(|game| game.ties).sum();
-    let shops: Vec<u64> = games.iter().flat_map(|game| &game.shops).copied().collect();
-    let shop = args.time.then(|| Timing {
-        shops: shops.len(),
-        mean_micros: shops.iter().sum::<u64>() as f64 / shops.len().max(1) as f64 / 1000.0,
-        worst_micros: shops.iter().max().copied().unwrap_or(0) as f64 / 1000.0,
-    });
-    Report {
-        games: games.len(),
-        seats: args.seats,
-        average_rounds: mean(games.iter().map(|game| game.rounds as usize).sum()),
-        longest_game: games.iter().map(|game| game.rounds).max().unwrap_or(0),
-        average_steps: mean(games.iter().map(|game| game.steps).sum()),
-        fights,
-        ties: ties as f64 / fights.max(1) as f64,
-        longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
-        capped: games.iter().flat_map(|game| game.capped.clone()).collect(),
-        faults,
-        unpicked,
-        strengths: rows(&|seat| vec![format!("strength {}", seat.strength)]),
-        heroes,
-        augments,
-        units: rows(&|seat| {
-            let mut units = seat.units.clone();
-            units.sort();
-            units.dedup();
-            units
-        }),
-        shop,
-    }
-}
-
-/// Each name's tally, the best average place first.
-fn tallied(games: &[&Game], seats: usize, names: &dyn Fn(&Finish) -> Vec<String>) -> Vec<Row> {
-    let half = (seats / 2) as i32;
-    let mut tallies: BTreeMap<String, Tally> = BTreeMap::new();
-    for seat in games.iter().flat_map(|game| &game.seats) {
-        for name in names(seat) {
-            let tally = tallies.entry(name).or_default();
-            tally.seats += 1;
-            tally.places += seat.place;
-            tally.top += u32::from(seat.place <= half);
-            tally.first += u32::from(seat.place == 1);
-        }
-    }
-    let mut rows: Vec<Row> = tallies
-        .into_iter()
-        .map(|(name, tally)| {
-            let of = |count: u32| f64::from(count) / f64::from(tally.seats);
-            Row {
-                name,
-                seats: tally.seats,
-                offered: None,
-                average_place: f64::from(tally.places) / f64::from(tally.seats),
-                top_half: of(tally.top),
-                first: of(tally.first),
-            }
-        })
-        .collect();
-    rows.sort_by(|a, b| a.average_place.total_cmp(&b.average_place));
-    rows
-}
-
-fn print(report: &Report) {
-    println!(
-        "battlegrounds sim: {} games of {} bots, {:.1} rounds a game (longest {}), {:.0} steps a game",
-        report.games, report.seats, report.average_rounds, report.longest_game, report.average_steps
-    );
-    println!(
-        "{} fights, {:.1}% ties, the longest {} attacks",
-        report.fights,
-        100.0 * report.ties,
-        report.longest_fight
-    );
-    println!("{} fights hit the attack cap or got stuck", report.capped.len());
-    for fight in &report.capped {
-        println!("  {fight}");
-    }
-    if let Some(shop) = &report.shop {
-        println!(
-            "{} shops of a bot, {:.1} µs each, the worst {:.1} µs",
-            shop.shops, shop.mean_micros, shop.worst_micros
-        );
-    }
-    for (title, rows) in [
-        ("Strength", &report.strengths),
-        ("Hero", &report.heroes),
-        ("Augment", &report.augments),
-        ("Unit in the last warband", &report.units),
-    ] {
-        println!(
-            "\n{title:<44}{:>8}{:>7}{:>8}{:>8}{:>7}",
-            "offered", "seats", "place", "top", "1st"
-        );
-        for row in rows.iter().take(ROWS_MAX) {
-            println!(
-                "{:<44}{:>8}{:>7}{:>8.2}{:>7.0}%{:>6.0}%",
-                row.name,
-                row.offered.map(|offered| offered.to_string()).unwrap_or_default(),
-                row.seats,
-                row.average_place,
-                100.0 * row.top_half,
-                100.0 * row.first
-            );
-        }
-    }
-    if !report.unpicked.is_empty() {
-        println!("\nNever picked: {}", report.unpicked.join(", "));
-    }
-    for fault in &report.faults {
-        println!("FAULT {fault}");
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use super::tables::{Report, Row};
+    use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
     use super::*;
     use jackioh_run::config::BG_HERO_OPTIONS;
+
+    fn sim(args: &SimArgs, content: &BgContent) -> Report {
+        report(args, content, &play_all(args, content))
+    }
 
     fn args(seats: usize) -> SimArgs {
         SimArgs {
@@ -515,6 +611,13 @@ mod tests {
             seed: "tools-test".into(),
             strength: None,
             strengths: None,
+            deal: false,
+            lean: None,
+            gift: None,
+            weigh: None,
+            quick: false,
+            trial: None,
+            raw: None,
             time: false,
             json: false,
         }
@@ -596,6 +699,37 @@ mod tests {
         assert!(places[0] - places[places.len() - 1] >= 2.0, "{places:?}");
     }
 
+    /// The two runs the targets are read from: the bots' own choices, and what each choice is worth dealt at random.
+    fn missed_by(games: u32, seed: &str) -> Vec<String> {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let own = SimArgs {
+            games,
+            seed: seed.into(),
+            quick: true,
+            ..args(8)
+        };
+        let dealt = SimArgs {
+            deal: true,
+            lean: Some(LEAN),
+            ..own.clone()
+        };
+        let [own, dealt] = [own, dealt].map(|args| sim(&args, &content));
+        assert_eq!([&own.faults, &dealt.faults], [&Vec::<String>::new(); 2]);
+        [missed_own(&own, &DAILY), missed_dealt(&dealt, &DAILY)].concat()
+    }
+
+    #[test]
+    fn r9264004_a_few_lobbies_stay_inside_the_widest_targets() {
+        assert_eq!(missed_by(20, "daily"), Vec::<String>::new());
+    }
+
+    #[test]
+    #[ignore = "daily: 800 whole lobbies; r9264004_a_few_lobbies_stay_inside_the_widest_targets keeps the length, the ties and the backrow per pull request"]
+    fn r9264004_the_mode_stays_inside_the_widest_targets() {
+        assert_eq!(missed_by(400, "daily"), Vec::<String>::new());
+    }
+
     #[test]
     fn strengths_are_dealt_in_turn_over_the_seats() {
         let named = |strengths: Vec<usize>| SimArgs {
@@ -618,6 +752,68 @@ mod tests {
             };
             assert!(check_strengths(&every).is_err());
         }
+    }
+
+    #[test]
+    fn a_gift_is_counted_for_each_seat_it_went_to() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        for gift in [Gift::Unit, Gift::Spell, Gift::Backrow] {
+            let given = SimArgs {
+                games: 1,
+                gift: Some(gift),
+                ..args(4)
+            };
+            let report = sim(&given, &content);
+            assert_eq!(report.faults, Vec::<String>::new());
+            let known = |name: &str| match gift {
+                Gift::Unit => content.units.values().any(|card| card.name == name),
+                Gift::Spell => content.spells.values().any(|card| card.name == name),
+                Gift::Backrow => content.backrow.values().any(|card| card.name == name),
+            };
+            assert!(!report.gifts.is_empty(), "{gift:?}");
+            for row in &report.gifts {
+                assert!(known(&row.name) && row.seats > 0, "{gift:?}: {}", row.name);
+            }
+        }
+    }
+
+    #[test]
+    fn a_weighed_sim_says_what_the_cards_of_its_fights_add() {
+        jackioh_cards::register_all();
+        let weighed = SimArgs {
+            games: 1,
+            weigh: Some(8),
+            ..args(4)
+        };
+        let report = sim(&weighed, &bg_content());
+        assert_eq!(report.faults, Vec::<String>::new());
+        assert!(!report.units_add.is_empty() && !report.backrow_adds.is_empty());
+    }
+
+    #[test]
+    fn a_trial_changes_what_it_names_and_takes_away_a_null() {
+        let content = bg_content();
+        let trial = serde_json::json!({ "units": { "bg-krul": { "health": 90 }, "bg-siva-2": null } });
+        let changed = tried(&content, trial).expect("valid content");
+        let (was, now) = (&content.units["bg-krul"], &changed.units["bg-krul"]);
+        assert_eq!((now.attack, now.health), (was.attack, 90));
+        assert!(!changed.units.contains_key("bg-siva-2"));
+        assert_eq!(changed.units.len() + 1, content.units.len());
+        let broken = serde_json::json!({ "units": { "bg-krul": { "health": "much" } } });
+        assert!(tried(&content, broken).is_err());
+    }
+
+    #[test]
+    fn raw_lines_are_one_a_seat() {
+        jackioh_cards::register_all();
+        let lines = raw_lines(&play_all(&args(3), &bg_content())).expect("they serialize");
+        let seats: Vec<Value> = lines
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("JSON"))
+            .collect();
+        assert_eq!(seats.len(), 2 * 3);
+        assert!(seats.iter().all(|seat| seat["place"].as_i64() >= Some(1)));
     }
 
     #[test]

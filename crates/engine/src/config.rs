@@ -2399,6 +2399,10 @@ pub const PUZZLE_POLICY_MAX_ACTIONS: i32 = 40;
 // ---- A skirmish (`skirmish.rs`) ----
 
 pub const SKIRMISH_TURN: i32 = 1;
+/// R9264002: the percent of its own Attack and Health, rounded up, a piece brings into a skirmish's Starship.
+pub const SKIRMISH_PIECE_SHARE: i32 = 50;
+/// R9264002: the pieces a skirmish's Starship needs to launch by itself.
+pub const SKIRMISH_PIECES_LEAST: usize = 3;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.

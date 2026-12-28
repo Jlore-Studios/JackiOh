@@ -23,6 +23,7 @@ pub const BEASTS: &[&str] = &[
     "classic-082",
     "felinorsvshumans-014",
     "meditative-002",
+    "meditative-087",
     "stinkyscape-091",
     "stinkyscapeplus-002",
     "stinkyscapeplus-027",
