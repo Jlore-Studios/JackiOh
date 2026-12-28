@@ -1,5 +1,6 @@
 // #9823: a clock that is only a deadline warns as the match clock does (R439, R506, R6125000), in a hidden tab too.
 
+import { Profiler } from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -33,6 +34,20 @@ describe("DeadlineAlarm", () => {
     expect(alarm.beats()).toEqual([]);
     await pass(32_000);
     expect(alarm.beats()).toEqual([...HEARTBEATS, ...TEN_TICKS]);
+  });
+
+  it("the alarm driver repaints once a second outside its warning, where no beat is scheduled", async () => {
+    let commits = 0;
+    render(
+      <Profiler id="deadline-alarm" onRender={() => (commits += 1)}>
+        <DeadlineAlarm until={Date.now() + 62_000} from={TURN_CLOCK_FINAL_MS} />
+      </Profiler>,
+    );
+    const settled = commits;
+    // Finer than the pace, so no two ticks share a step.
+    await pass(10_000, 250);
+    expect(commits - settled).toBeLessThanOrEqual(10);
+    expect(alarm.beats()).toEqual([]);
   });
 
   it("R506 plans every beat in a hidden tab, whose timers run once a second", async () => {

@@ -5,17 +5,19 @@
 // in-flight `Interaction` with `view.pending` null, and submit a `play`.
 
 import { CATALOG } from "@jackioh/cards";
-import { MAX_MANA } from "@jackioh/engine/config";
+import { KY_COMPETITION_SECONDS, MAX_MANA } from "@jackioh/engine/config";
 import type { ActionBody, CraftRecipe, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatSeconds } from "../i18n/i18n.ts";
 import Prompt from "./Prompt.tsx";
 import { IDLE, type Interaction } from "./actions.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, testid } from "./contract.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide, faceDownBackrow, pendingFor, unit, waitingPending } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { closeSequence } from "./sequenceClock.ts";
 
 afterEach(cleanup);
 
@@ -1860,6 +1862,46 @@ describe("#6937 the prompt's leftover digits", () => {
       expect(screen.getByTestId(testid.mulliganWaiting)).toHaveAttribute("data-returning", "2");
     } finally {
       restore();
+    }
+  });
+});
+
+describe("the sequence countdown's repaint pace", () => {
+  const T = 1_700_000_000_000;
+
+  function sequenceView(): PlayerView {
+    return viewWith({
+      pending: pendingFor(
+        "answer",
+        [
+          { key: "mode:A", label: "First" },
+          { key: "mode:B", label: "Second" },
+        ],
+        { prompt: "Question?", streak: 0 },
+      ),
+    });
+  }
+
+  it("the sequence countdown shows the whole seconds left at each tick", () => {
+    try {
+      closeSequence();
+      vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+      vi.setSystemTime(T);
+      render(<Prompt view={sequenceView()} onAction={vi.fn()} />);
+      const countdown = screen.getByTestId("prompt-sequence-clock");
+      expect(countdown).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
+      expect(countdown).toHaveTextContent(`Time left: ${formatSeconds(KY_COMPETITION_SECONDS)}`);
+      for (let step = 0; step < 5; step += 1) {
+        act(() => {
+          vi.advanceTimersByTime(1_000);
+        });
+        const left = KY_COMPETITION_SECONDS - 1 - step;
+        expect(countdown).toHaveAttribute("data-seconds", String(left));
+        expect(countdown).toHaveTextContent(`Time left: ${formatSeconds(left)}`);
+      }
+    } finally {
+      closeSequence();
+      vi.useRealTimers();
     }
   });
 });
