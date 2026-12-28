@@ -74556,6 +74556,10 @@
       "10081": {
         "at": "2026-12-28T23:07:34Z",
         "why": "Four card tests repeat the same drawn/aura helpers (c111_shockwave447.rs:119, t_drone_interceptor.rs:102, t_drone_corvette.rs:102, c065_keymaster_keenus.rs:117) that belong once in the shared card-test prelude (testing.rs) with no behavior change."
+      },
+      "10082": {
+        "at": "2026-12-28T23:07:41Z",
+        "why": "roll_packs walks the unchanged pool four times (lib.rs:1656-1659) and the Tag arm rescans it per candidate inside open_pack (lib.rs:1684 via lib.rs:1701), so one pass per roll and one tag check per pack keep identical packs outside any hot path."
       }
     },
     "auto_approved": [
