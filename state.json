@@ -39103,17 +39103,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9793,
-          9599
+          9834,
+          9793
         ],
-        "building": [
-          9599
-        ],
+        "building": [],
         "ends": "2026-12-28T08:31:17Z",
         "paths": [
-          "crates/ai/README.md",
           "crates/tools/src/main.rs",
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "crates/ai/README.md"
         ],
         "since": "2026-12-28T06:31:17Z"
       },
