@@ -41155,6 +41155,13 @@
         "sha": "d44962826819e7eed339737306ff3bc2422dddf5",
         "tiers": {}
       }
+    },
+    "9869": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-28T09:14:14Z",
+      "issue": 9854,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
