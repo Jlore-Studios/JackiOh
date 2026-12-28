@@ -76,6 +76,7 @@ export default defineConfig({
       config.browsers = await pinChrome(config.browsers, resolve(config.projectRoot, ".."));
       launchAtWindowSize(on);
       // #9845: an e2e page that never returns fails its own spec, not the whole shard.
+      // Cypress 16.6 runs every handler of a spec or launch event in turn, so registerTasks' and launchAtWindowSize's stay.
       watchForStalls(on, specWeight);
       return config;
     },
