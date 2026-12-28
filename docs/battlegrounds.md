@@ -277,8 +277,8 @@ Opening production is a part of its own, and it waits for the owner's word. It i
 4. The owner naming #9248 in `SYSTEM_RELEASES` (`crates/tools/src/classify.rs`), which the note claims and `patches check` asks for (R2529000).
 
 Before it, on staging: measure the server's real delay to its database, the `medianMs` of the `db.round_trip` line it logs as it starts. The load
-test ran on guesses, 3 and 12 ms, and a ranked game's end is some 300 round trips one after another (R9258005), which its last two players
-wait out before they see their places: 0.8 s at 3 ms, 3.7 s at 12 ms, and some 7 s at the 22 ms that a boot of production's old database
+test ran on guesses, and a ranked game's end is some 300 round trips one after another (R9258005), which its last two players
+wait out before they see their places: 1.0 s at 3 ms, 4.1 s at 12 ms, and 6.7 s at the 22 ms that a boot of production's old database
 came to at most. If the measured delay times 300 is over 2 s, fewer round trips come before the opening: in the transaction that ends the
 game (`crates/server/src/battlegrounds/records.rs`), one statement of many rows for the ratings, the statistics and the pay each, in place
 of one statement a row.
