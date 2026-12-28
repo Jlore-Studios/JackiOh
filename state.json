@@ -37035,6 +37035,13 @@
     "9771": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T03:04:21Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2, the AI: the issue targets the AI's decisions and search in crates/ai/src; the plan found no misplay to fix there and narrows the work to tests and a record, but judging that is still AI work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
