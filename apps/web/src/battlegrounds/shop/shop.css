@@ -58,6 +58,9 @@
 }
 
 .bg-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
   font-size: var(--type-xl);
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-bold);
@@ -66,6 +69,13 @@
 
 .bg-clock[data-urgent="true"] {
   color: var(--pal-lacquer-300);
+}
+
+.bg-clock__label {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.2;
 }
 
 .bg-ready {
@@ -319,6 +329,9 @@
   }
 
   .bg-clock {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
     font-size: clamp(var(--type-4xl), 5dvh, var(--type-6xl));
     line-height: 1;
   }
