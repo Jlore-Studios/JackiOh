@@ -1297,7 +1297,7 @@ describe("R2881000 watching a friend's co-op game", () => {
 
   it("R2881000 a co-op friend's watch link carries coop=1, which watchCoopOf reads", () => {
     const searchOf = (link: string): string => new URL(link, "https://jackioh.test").search;
-    const coop = watchLink("m-watch", "f-ann", true);
+    const coop = watchLink("m-watch", "f-ann", { coop: true });
     const plain = watchLink("m-watch", "f-ann");
 
     expect(new URL(coop, "https://jackioh.test").pathname).toBe(new URL(plain, "https://jackioh.test").pathname);

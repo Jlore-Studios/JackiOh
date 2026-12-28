@@ -4,7 +4,8 @@
 //! hello. It is let in when the two accounts are friends with neither blocking the other and the friend
 //! holds a seat in the live 1v1 it names, or a person's seat in the live co-op game it names (R2881000),
 //! in which the watcher holds none and whose other person neither blocks nor is blocked by the watcher;
-//! no setting turns watching off (R2615000). The match's actor then judges room (SPECTATORS_PER_MATCH)
+//! no setting turns watching off (R2615000). A live Battlegrounds game is watched so too, by a friend with no seat in
+//! it who is blocked with nobody who has one (R9939001, `battlegrounds::spectate`). The match's actor then judges room (SPECTATORS_PER_MATCH)
 //! and sends the friend's seat's views, each SPECTATE_DELAY_MS after the state it shows, `legal: []`.
 //!
 //! Every refusal is one `forbidden` frame and a close with R148's 4403 (4401 before sign-in, 4429 past
@@ -20,7 +21,8 @@
 //! socket at once, as does a block between a co-op watcher and the friend's teammate.
 //!
 //! S7's `Friend.watchable` is `social::presence::standings`'s, which judges these checks for every
-//! friend at once (`Tx::presence_watchable`, `Tx::presence_in_duos`, `Tx::presence_duos_blocked`).
+//! friend at once (`Tx::presence_watchable`, `Tx::presence_in_duos`, `Tx::presence_duos_blocked`,
+//! `Tx::battlegrounds_watchable`).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -37,6 +39,7 @@ use crate::actor::registry::AttachError;
 use crate::actor::ws_server::{Socket, UpgradeFailure, WATCH_PATH, WS_CLOSE, authenticate_upgrade};
 use crate::api::http::SOCKET_METHOD;
 use crate::app::App;
+use crate::battlegrounds;
 use crate::config::{
     SPECTATOR_EMOTE_COOLDOWN_MS, SPECTATOR_EMOTE_HAND_SIZE, SPECTATOR_EMOTE_WINDOW_MAX,
     SPECTATOR_EMOTE_WINDOW_MS,
@@ -49,6 +52,7 @@ use crate::social::friends::are_friends;
 pub enum Watched {
     Match,
     Duos,
+    Battlegrounds,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -286,6 +290,11 @@ async fn admit(
                 .attach_watcher(app, match_id, friend_id, &watcher.id, &name, socket.clone())
                 .await
         }
+        Watched::Battlegrounds => {
+            battlegrounds::registry::registry(app)
+                .attach_watcher(app, match_id, friend_id, &watcher.id, socket.clone())
+                .await
+        }
     };
     match attached {
         Ok(()) => {
@@ -296,9 +305,12 @@ async fn admit(
                 let this_one = |watcher_id: &str, friend_id: &str| {
                     watcher_id == watcher.id && friend_id == hello.friend_id
                 };
-                revoke(app, this_one, |watcher_id, friend_id, _| {
-                    this_one(watcher_id, friend_id)
-                });
+                revoke(
+                    app,
+                    this_one,
+                    |watcher_id, friend_id, _| this_one(watcher_id, friend_id),
+                    |watcher_id, friend_id, _| this_one(watcher_id, friend_id),
+                );
             }
             Ok(())
         }
@@ -310,56 +322,76 @@ async fn admit(
     }
 }
 
-/// B50, as the store answers it: `watcher_id` may watch `hello`'s friend in `hello`'s match, 1v1 or
-/// co-op (R2881000), or none. Room is the actor's to judge, under its own lock.
+/// B50, as the store answers it: `watcher_id` may watch `hello`'s friend in `hello`'s match, 1v1,
+/// co-op (R2881000) or Battlegrounds (R9939001), or none. Room is the actor's to judge, under its own lock.
 pub async fn may_watch(
     app: &App,
     watcher_id: &str,
     hello: &WatchHello,
 ) -> Result<Option<Watched>, StoreError> {
     let mut tx = app.db.begin(Some(watcher_id)).await?;
-    let allowed = watchable_in(&mut tx, watcher_id, &hello.friend_id, &hello.match_id).await?;
+    let mut allowed = watchable_in(&mut tx, watcher_id, &hello.friend_id, &hello.match_id).await?;
+    if allowed == Some(Watched::Battlegrounds) && !battlegrounds::is_open(app) {
+        allowed = None;
+    }
     tx.commit().await?;
     Ok(allowed)
 }
 
 pub fn watcher_count(app: &App, match_id: &str) -> usize {
-    app.matches.watcher_count(match_id) + registry_if_made(app).map_or(0, |duos| duos.watcher_count(match_id))
+    app.matches.watcher_count(match_id)
+        + registry_if_made(app).map_or(0, |duos| duos.watcher_count(match_id))
+        + battlegrounds::registry::registry_if_made(app).map_or(0, |games| games.watcher_count(match_id))
 }
 
 /// B50, B45: `x` and `y` are no longer friends: a socket of either watching the other's seat is let go.
 pub fn revoke_between(app: &App, x: &str, y: &str) -> usize {
     let between = |a: &str, b: &str| (a == x && b == y) || (a == y && b == x);
-    revoke(app, between, |watcher, friend, _| between(watcher, friend))
+    revoke(
+        app,
+        between,
+        |watcher, friend, _| between(watcher, friend),
+        |watcher, friend, _| between(watcher, friend),
+    )
 }
 
 /// B50, B46: one of `x` and `y` blocked the other: as `revoke_between`, and a socket of either watching
-/// a co-op seat whose teammate is the other goes too (§13.6, R2881000).
+/// a co-op seat whose teammate is the other goes too (§13.6, R2881000), or a Battlegrounds game the other was
+/// dealt a seat in (R9939001).
 pub fn revoke_blocked(app: &App, x: &str, y: &str) -> usize {
     let between = |a: &str, b: &str| (a == x && b == y) || (a == y && b == x);
-    revoke(app, between, |watcher, friend, teammate| {
-        between(watcher, friend) || between(watcher, teammate)
-    })
+    revoke(
+        app,
+        between,
+        |watcher, friend, teammate| between(watcher, friend) || between(watcher, teammate),
+        |watcher, _, everyone| everyone.iter().any(|seated| between(watcher, seated)),
+    )
 }
 
-/// B50: every watch by `profile_id` is let go (its account is deleted).
+/// B50: every watch by `profile_id` is let go (its account is deleted), and every watch of it, which only a
+/// Battlegrounds game can still have, once they are out of it (R9939001).
 pub fn revoke_watcher(app: &App, profile_id: &str) -> usize {
     revoke(
         app,
         |watcher, _| watcher == profile_id,
         |watcher, _, _| watcher == profile_id,
+        |watcher, friend, _| watcher == profile_id || friend == profile_id,
     )
 }
 
 /// Lets go every watcher of a 1v1 match for which `in_match(watcher's, friend's)` holds, and of a
-/// co-op game (R2881000) for which `in_duos(watcher's, friend's, friend's teammate's)` does.
+/// co-op game (R2881000) for which `in_duos(watcher's, friend's, friend's teammate's)` does, and of a
+/// Battlegrounds game for which `in_battlegrounds(watcher's, friend's, everyone's in it)` does (R9939001).
 fn revoke(
     app: &App,
     in_match: impl Fn(&str, &str) -> bool,
     in_duos: impl Fn(&str, &str, &str) -> bool,
+    in_battlegrounds: impl Fn(&str, &str, &[&str]) -> bool,
 ) -> usize {
     app.matches.revoke_watchers(in_match)
         + registry_if_made(app).map_or(0, |duos| duos.revoke_watchers(in_duos))
+        + battlegrounds::registry::registry_if_made(app)
+            .map_or(0, |games| games.revoke_watchers(in_battlegrounds))
 }
 
 /// B50's store checks, in one transaction: `viewer_id` and `friend_id` are friends with neither
@@ -379,7 +411,7 @@ async fn watchable_in(
     let Some(seats) = tx.matches_seats(match_id).await? else {
         // R2881000: no 1v1 match; a co-op game, perhaps.
         let Some(row) = tx.duos_matches_get(match_id).await? else {
-            return Ok(None);
+            return battlegrounds_watchable_in(tx, viewer_id, friend_id, match_id).await;
         };
         // R3731002: a 2v2's team B people may be watched as team A's are.
         let Some(seat) = row.seat_of(friend_id) else {
@@ -401,6 +433,31 @@ async fn watchable_in(
     let seated = |id: &str| row.players.0 == id || row.players.1 == id;
     let live = row.status == MatchStatus::Live && seated(friend_id) && !seated(viewer_id);
     Ok(live.then_some(Watched::Match))
+}
+
+/// R9939001: for two friends, whether the game is live, the friend was dealt a seat in it and the viewer none, and no
+/// block stands between the viewer and anyone who was. A friend who is out counts, so a watch that goes on after
+/// their place outlives a dropped socket.
+async fn battlegrounds_watchable_in(
+    tx: &mut Tx<'_>,
+    viewer_id: &str,
+    friend_id: &str,
+    game_id: &str,
+) -> Result<Option<Watched>, StoreError> {
+    let Some(row) = tx.battlegrounds_get(game_id).await? else {
+        return Ok(None);
+    };
+    let owners: Vec<String> = row
+        .seats
+        .iter()
+        .filter_map(|seat| seat.owner().map(str::to_string))
+        .collect();
+    let dealt = |id: &str| owners.iter().any(|owner| owner == id);
+    if row.ended_at.is_some() || !dealt(friend_id) || dealt(viewer_id) {
+        return Ok(None);
+    }
+    let blocked = tx.blocks_with(viewer_id, &owners).await?;
+    Ok(blocked.is_empty().then_some(Watched::Battlegrounds))
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@
 
 pub mod aim;
 pub mod battlegrounds;
+mod battlegrounds_watch;
 pub mod bot_reference;
 pub mod bot_seat;
 pub mod bot_token_seat;

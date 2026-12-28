@@ -16,11 +16,13 @@
 //!
 //! `watchable` (B50): the viewer may watch the friend's live 1v1 match, ranked or unranked, or their live
 //! co-op game when the viewer is no teammate in it and blocked with neither of its people (R2881000,
-//! `duos` then true), with fewer than `SPECTATORS_PER_MATCH` watchers; no setting of the friend's refuses
+//! `duos` then true), or the live Battlegrounds game they are not yet out of when the viewer has no seat in it and
+//! is blocked with nobody who has (R9939001, `battlegrounds` then true), with fewer than `SPECTATORS_PER_MATCH` watchers; no setting of the friend's refuses
 //! it (R2615000), and the watch socket judges it again at its hello (`social::watch`). `standings` reads
 //! every friend's at once, by a fixed number of set-based reads, from the viewer's friends only, so a
 //! co-op game's `watchable` reads no friendship of its own.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
@@ -184,9 +186,9 @@ pub(crate) async fn standings(
     let in_series = tx.presence_in_series(&idle).await?;
     let in_duos = tx.presence_in_duos(&duos_ids).await?;
     let in_battlegrounds = if battlegrounds::is_open(app) {
-        tx.battlegrounds_playing(&idle).await?
+        tx.battlegrounds_watchable(viewer_id, &idle).await?
     } else {
-        Vec::new()
+        BTreeMap::new()
     };
     let watchable = tx.presence_watchable(viewer_id, &in_match).await?;
     // R2881000: a watcher is shown the friend's teammate's duel too (§13.6): a block with the teammate
@@ -212,13 +214,24 @@ pub(crate) async fn standings(
                 },
                 last_seen: None,
             }
-        } else if in_series.contains(&profile.id) || in_battlegrounds.contains(&profile.id) {
+        } else if let Some(game) = in_battlegrounds.get(&profile.id) {
+            // R9939001
+            Standing {
+                status: Status::InMatch,
+                match_id: Some(game.game_id.clone()),
+                watchable: !game.closed && watcher_count(app, &game.game_id) < SPECTATORS_PER_MATCH,
+                duos: false,
+                battlegrounds: true,
+                turn: None,
+                last_seen: None,
+            }
+        } else if in_series.contains(&profile.id) {
             Standing {
                 status: Status::InMatch,
                 match_id: None,
                 watchable: false,
                 duos: false,
-                battlegrounds: in_battlegrounds.contains(&profile.id),
+                battlegrounds: false,
                 turn: None,
                 last_seen: None,
             }

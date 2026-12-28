@@ -722,6 +722,22 @@ describe("#1831 the panel", () => {
   );
 
   it(
+    "R9939001 a Battlegrounds friend's Watch opens that game's watch",
+    async () => {
+      signIn("tok-watch");
+      const dee = friend("f-dee", "Dee#5", "inMatch", { matchId: "bg-dee", watchable: true, battlegrounds: true });
+      serve(world({ friends: [dee] }));
+      shell();
+      const panel = await openPanel();
+      await within(panel).findByText(wholeText("Dee#5"), undefined, SLOW);
+      fireEvent.click(within(panel).getByTestId(togetherTestid.watch));
+      expect(window.location.pathname).toBe("/watch/bg-dee");
+      expect(window.location.search).toBe("?friend=f-dee&battlegrounds=1");
+    },
+    TEST_MS,
+  );
+
+  it(
     "#1831 See all friends closes the panel and goes to /together",
     async () => {
       signIn("tok-all");

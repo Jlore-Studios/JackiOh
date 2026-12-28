@@ -423,22 +423,30 @@ pub enum BgWatchTurn {
 }
 
 /// The living seat `seat` watches once it is out (R9939000), none while it plays or once the game is over. `now` is
-/// the one it watched, kept while it lives unless `turn` moves on from it. The order is the seats', round and round.
+/// the one it watched.
 pub fn bg_watched(
     state: &BgState,
     seat: usize,
     now: Option<usize>,
     turn: Option<BgWatchTurn>,
 ) -> Option<usize> {
-    let living = |at: &usize| state.seats[*at].alive();
-    if state.phase == BgPhase::Over || state.seats.get(seat)?.alive() {
+    if state.seats.get(seat)?.alive() {
         return None;
     }
-    if turn.is_none() && now.is_some_and(|now| living(&now)) {
-        return now;
-    }
-    let from = now.unwrap_or(seat);
+    bg_living(state, now.unwrap_or(seat), turn)
+}
+
+/// `from` while it lives, unless `turn` moves on from it; else the next living seat in seat order, round and round.
+/// None once the game is over.
+pub fn bg_living(state: &BgState, from: usize, turn: Option<BgWatchTurn>) -> Option<usize> {
+    let living = |at: &usize| state.seats[*at].alive();
     let count = state.seats.len();
+    if state.phase == BgPhase::Over || from >= count {
+        return None;
+    }
+    if turn.is_none() && living(&from) {
+        return Some(from);
+    }
     (1..=count)
         .map(|step| match turn {
             Some(BgWatchTurn::Previous) => (from + count - step) % count,

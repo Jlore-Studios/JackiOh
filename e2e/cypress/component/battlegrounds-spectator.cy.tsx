@@ -6,6 +6,7 @@
 
 import { loadCardTables } from "../../../apps/web/src/cards/chinese.ts";
 import BattlegroundsScreen from "../../../apps/web/src/battlegrounds/BattlegroundsScreen.tsx";
+import { Spectator } from "../../../apps/web/src/battlegrounds/Spectator.tsx";
 import { BattlegroundsContext, type BgWatched } from "../../../apps/web/src/battlegrounds/store.ts";
 import { fightWhere, shopView, spectating, testStore } from "../../../apps/web/src/battlegrounds/test/fixtures.ts";
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
@@ -33,7 +34,7 @@ const LONG_NAME = "Bartholomew_Featherston";
 /** The controls of the pop-up. */
 const CONTROLS = [bgTestid.watchPrevious, bgTestid.watchNext, bgTestid.again, bgTestid.leave];
 
-type Stage = { name: "shop" | "fight"; watched: () => BgWatched; board: string; cards: string };
+type Stage = { name: "shop" | "fight" | "friends-shop"; watched: () => BgWatched; board: string; cards: string; seatless?: boolean };
 
 function named({ view, fight }: BgWatched): BgWatched {
   return { view: { ...view, seats: view.seats.map((seat) => (seat.seat === view.seat ? { ...seat, name: LONG_NAME } : seat)) }, fight };
@@ -41,18 +42,21 @@ function named({ view, fight }: BgWatched): BgWatched {
 
 const late = (): BgWatched => fightWhere((fight) => fight.round > 5 && fight.input.p1.units.length > 3 && fight.input.p2.units.length > 3);
 
-const STAGES: readonly Stage[] = [
-  {
-    name: "shop",
-    watched: () => {
-      const { view } = late();
-      const first = shopView().own;
-      const own = { ...first, board: view.own.board, backrow: view.own.backrow, hand: first.shop.units };
-      return named({ view: { ...view, phase: "shop", own }, fight: null });
-    },
-    board: ts(bgTestid.watchedShop),
-    cards: `${ts(bgTestid.watchedShop)} .bg-row[data-area="units"] .bg-card, ${ts(bgTestid.tavern)} .bg-card`,
+const SHOP = {
+  watched: (): BgWatched => {
+    const { view } = late();
+    const first = shopView().own;
+    const own = { ...first, board: view.own.board, backrow: view.own.backrow, hand: first.shop.units };
+    return named({ view: { ...view, phase: "shop", own }, fight: null });
   },
+  board: ts(bgTestid.watchedShop),
+  cards: `${ts(bgTestid.watchedShop)} .bg-row[data-area="units"] .bg-card, ${ts(bgTestid.tavern)} .bg-card`,
+};
+
+const STAGES: readonly Stage[] = [
+  { name: "shop", ...SHOP },
+  // R9939001: a friend's game, in which the viewer has no place and nothing to play again.
+  { name: "friends-shop", ...SHOP, seatless: true },
   { name: "fight", watched: () => named(late()), board: ".bg-battle .field", cards: ".bg-battle .zone .card" },
 ];
 
@@ -65,7 +69,7 @@ function mount(stage: Stage): void {
   store.set({ ...table, deadline: Date.now() + 3_600_000 });
   cy.mount(
     <BattlegroundsContext.Provider value={store}>
-      <BattlegroundsScreen onAgain={() => undefined} onLeave={() => undefined} result={<p>Your rating changes once the game is over.</p>} />
+      {stage.seatless === true ? <Spectator seatless onLeave={() => undefined} result={<p>5 s behind</p>} /> : <BattlegroundsScreen onAgain={() => undefined} onLeave={() => undefined} result={<p>Your rating changes once the game is over.</p>} />}
     </BattlegroundsContext.Provider>,
   );
 }
@@ -106,7 +110,7 @@ describe("R9939000 the spectator's screen", () => {
           expectInside(win, "the board", board);
           expect(overlaps(rectOf(panel), rectOf(board)), "the pop-up is over the board").to.eq(false);
           expectInside(win, "the name", must(doc.querySelector(ts(bgTestid.watchName)), "the name"));
-          for (const id of CONTROLS) {
+          for (const id of CONTROLS.filter((id) => stage.seatless !== true || id !== bgTestid.again)) {
             const control = must(doc.querySelector(ts(id)), id);
             const box = rectOf(control);
             expectInside(win, id, control);

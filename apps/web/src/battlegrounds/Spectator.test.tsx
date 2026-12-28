@@ -35,9 +35,9 @@ function show(watched: BgWatched, viewer: number, ways: FinalScreenProps = {}): 
 }
 
 /** The key as the browser would send it to what has the focus; whether its own move of the focus was called off. */
-function press(key: string, shiftKey = false): boolean {
+function press(key: string, shiftKey = false, repeat = false): boolean {
   const target = document.activeElement ?? document.body;
-  const event = createEvent.keyDown(target, { key, shiftKey });
+  const event = createEvent.keyDown(target, { key, shiftKey, repeat });
   fireEvent(target, event);
   return event.defaultPrevented;
 }
@@ -120,6 +120,18 @@ describe("the keyboard", () => {
     expect(press("Tab", true)).toBe(false);
     expect(press("Enter"), "the button's own").toBe(false);
     expect(store.turns).toHaveLength(2);
+  });
+
+  it("R9939000 a held Tab or Enter is one press", () => {
+    const store = show(theirShop(), 0, { onLeave: () => undefined });
+    press("Tab");
+    for (let n = 0; n < 30; n += 1) expect(press("Tab", false, true), "the focus stays").toBe(true);
+    expect(store.turns).toEqual(["next"]);
+    press("Enter");
+    expect(at(bgTestid.watchPrevious)).toHaveFocus();
+    // A keydown let through is a click on the button.
+    expect(press("Enter", false, true)).toBe(true);
+    expect(press("Enter")).toBe(false);
   });
 
   it("R9939000 leaves Tab to a dialog that is open, and to the browser's own shortcuts", () => {

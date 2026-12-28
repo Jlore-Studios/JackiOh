@@ -12,10 +12,11 @@ import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { BgServerMessage } from "../wire/generated/BgServerMessage.ts";
 import type { BgWatchTurn } from "../wire/generated/BgWatchTurn.ts";
 import { isRecord } from "../wire/json.ts";
-import { SEEN_AGAIN_MS } from "./config.ts";
+import { SEEN_AGAIN_MS, WATCH_TURN_MS } from "./config.ts";
 import type { BgRefusal, BgStore, BgTable } from "./store.ts";
 
 const BATTLEGROUNDS_PATH = "/ws/battlegrounds";
+const WATCH_PATH = "/ws/watch";
 
 export function battlegroundsSocketUrl(base: string = matchSocketUrl()): string {
   return serverSocketUrl(BATTLEGROUNDS_PATH, base);
@@ -50,7 +51,12 @@ export type OnlineGame = Omit<BgStore, "table" | "watch"> & {
   setToken: (token: string) => void;
 };
 
-export type OnlineGameOptions = SocketSeams & { gameId: string; baseUrl?: string };
+export type OnlineGameOptions = SocketSeams & {
+  gameId: string;
+  /** Watches this friend's game, in which the viewer has no seat (R9939001): the table is the watched player's. */
+  friendId?: string;
+  baseUrl?: string;
+};
 
 /** A socket in one of these brings no more views until someone asks for another. */
 const ENDED: readonly (SocketState["connection"] | undefined)[] = ["refused", "closed", "elsewhere"];
@@ -66,11 +72,13 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
   /** The round whose fight has been seen, and the socket that said so: another one says it again. */
   let seen: { round: number; on: SocketLike | null } | null = null;
   let sayingAgain: unknown = null;
+  let turnedAt = -Infinity;
+  const { friendId } = options;
 
   const socket = createGameSocket({
     ...options,
-    url: options.baseUrl ?? battlegroundsSocketUrl(),
-    hello: { gameId: options.gameId },
+    url: options.baseUrl ?? (friendId === undefined ? battlegroundsSocketUrl() : serverSocketUrl(WATCH_PATH, matchSocketUrl())),
+    hello: friendId === undefined ? { gameId: options.gameId } : { matchId: options.gameId, friendId },
     onText: (text) => {
       const frame = parseBattlegroundsFrame(text);
       if (frame !== null) handle(frame);
@@ -119,7 +127,15 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
   function watched(view: BgView): void {
     const before = snapshot.table?.watching ?? null;
     const same = before !== null && before.view.seat === view.seat && before.view.round === view.round && before.view.phase === view.phase;
-    patch({}, { watching: { view, fight: same ? before.fight : null } });
+    const watching = { view, fight: same ? before.fight : null };
+    if (friendId === undefined) {
+      patch({}, { watching });
+      return;
+    }
+    show(view);
+    // The end is the last there is to have, and the server closes the socket after it.
+    if (view.phase === "over") socket.close();
+    else patch({}, { watching });
   }
 
   function watchedFight(fight: BgFightView): void {
@@ -158,8 +174,14 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
     socket.sendAction({ action });
   }
 
-  /** No action of the game, so it has no nonce: the next player's view is its answer. */
+  /**
+   * No action of the game, so it has no nonce: the next player's view is its answer. One asked too soon after another
+   * is dropped, for the server counts it as a refusal.
+   */
   function watch(turn: BgWatchTurn): void {
+    const at = now();
+    if (Math.abs(at - turnedAt) < WATCH_TURN_MS) return;
+    turnedAt = at;
     try {
       socket.live()?.send(JSON.stringify({ type: "watch", turn }));
     } catch {
@@ -212,8 +234,11 @@ export type OnlineGameResult = OnlineSnapshot & {
 };
 
 /** `token` is the bearer the gate resolved; each renewal reaches the socket (R194, R1115000). */
-export function useOnlineGame(gameId: string, token: string, socketFactory?: SocketFactory): OnlineGameResult {
-  const game = useMemo(() => createOnlineGame({ gameId, ...(socketFactory === undefined ? {} : { socketFactory }) }), [gameId, socketFactory]);
+export function useOnlineGame(gameId: string, token: string, socketFactory?: SocketFactory, friendId?: string): OnlineGameResult {
+  const game = useMemo(
+    () => createOnlineGame({ gameId, ...(socketFactory === undefined ? {} : { socketFactory }), ...(friendId === undefined ? {} : { friendId }) }),
+    [gameId, socketFactory, friendId],
+  );
   // Before connect, so the first socket carries the gate's token.
   useEffect(() => {
     game.setToken(token);

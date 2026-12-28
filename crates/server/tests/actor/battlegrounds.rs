@@ -41,16 +41,16 @@ use crate::support::store::{Account, account, fail_on, fake_lock, from, q, stop_
 
 const PATH: &str = "/ws/battlegrounds";
 /// Under `BG_ACTIONS_PER_SECOND`.
-const PERSON_PACE: Duration = Duration::from_millis(250);
+pub(super) const PERSON_PACE: Duration = Duration::from_millis(250);
 /// How long a person watches what they cannot hurry.
 const PERSON_WAITS: Duration = Duration::from_millis(500);
 const GOING_AWAY: u16 = 1001;
 
-struct Lobby {
-    app: Arc<App>,
-    served: Served,
-    people: Vec<Account>,
-    id: String,
+pub(super) struct Lobby {
+    pub(super) app: Arc<App>,
+    pub(super) served: Served,
+    pub(super) people: Vec<Account>,
+    pub(super) id: String,
 }
 
 fn seats_of(people: &[Account]) -> Vec<Player> {
@@ -70,7 +70,7 @@ fn busy(taken: jackioh_server::seats::Taken) -> ApiError {
 }
 
 /// `count` people in the first seats and bots in the rest.
-async fn lobby(count: u32) -> Lobby {
+pub(super) async fn lobby(count: u32) -> Lobby {
     let app = empty_test_app().await;
     let mut people = Vec::new();
     for n in 1..=count {
@@ -81,15 +81,15 @@ async fn lobby(count: u32) -> Lobby {
 }
 
 impl Lobby {
-    fn actor(&self) -> BgActor {
+    pub(super) fn actor(&self) -> BgActor {
         registry(&self.app).get(&self.id).expect("the game's actor")
     }
 
-    fn state(&self) -> Arc<BgState> {
+    pub(super) fn state(&self) -> Arc<BgState> {
         self.actor().state()
     }
 
-    async fn seat(&self, who: usize) -> WsClient {
+    pub(super) async fn seat(&self, who: usize) -> WsClient {
         let client = self.served.connect(PATH, &self.people[who].token).await;
         client.send_json(json!({ "type": "hello", "gameId": self.id })).await;
         client
@@ -104,7 +104,7 @@ impl Lobby {
     }
 
     /// The seat plays, as a bot of the same strength would, until `done` or its place.
-    async fn play(&self, client: &WsClient, seat: usize, done: impl Fn(&BgState) -> bool) {
+    pub(super) async fn play(&self, client: &WsClient, seat: usize, done: impl Fn(&BgState) -> bool) {
         self.play_at(client, seat, true, done).await;
     }
 
@@ -130,7 +130,7 @@ impl Lobby {
         }
     }
 
-    async fn wait_until(&self, done: impl Fn(&BgState) -> bool) {
+    pub(super) async fn wait_until(&self, done: impl Fn(&BgState) -> bool) {
         while !done(&self.state()) {
             tokio::time::sleep(PERSON_WAITS).await;
             self.actor().idle().await;
@@ -138,7 +138,7 @@ impl Lobby {
     }
 }
 
-fn act(nonce: &str, action: BgAction) -> Value {
+pub(super) fn act(nonce: &str, action: BgAction) -> Value {
     let nonce = if nonce.is_empty() { format!("n{}-{:?}", now_ms(), action) } else { nonce.to_string() };
     json!({ "type": "action", "nonce": nonce, "action": action })
 }
@@ -147,7 +147,7 @@ fn ready(state: &BgState) -> BgAction {
     BgAction::Ready { round: state.round, phase: state.phase }
 }
 
-async fn answer_to(client: &WsClient, sent: Value) -> Value {
+pub(super) async fn answer_to(client: &WsClient, sent: Value) -> Value {
     let from = client.received();
     client.send_json(sent.clone()).await;
     client
@@ -157,11 +157,11 @@ async fn answer_to(client: &WsClient, sent: Value) -> Value {
         .2
 }
 
-fn over(state: &BgState) -> bool {
+pub(super) fn over(state: &BgState) -> bool {
     state.phase == BgPhase::Over
 }
 
-fn in_phase(round: i32, phase: BgPhase) -> impl Fn(&BgState) -> bool {
+pub(super) fn in_phase(round: i32, phase: BgPhase) -> impl Fn(&BgState) -> bool {
     move |state| (state.round, state.phase) == (round, phase)
 }
 
@@ -1181,7 +1181,7 @@ const STURDY: i32 = 99;
 
 /// A game of `count` people and bots in round 2 or later whose first seat has just died in a fight, having sent nothing
 /// since round 1's shop; the others play on, their Health enough for the whole test.
-async fn first_dies(count: u32) -> (Lobby, Vec<WsClient>) {
+pub(super) async fn first_dies(count: u32) -> (Lobby, Vec<WsClient>) {
     let h = lobby(count).await;
     let shop = in_phase(1, BgPhase::Shop);
     let people = 0..count as usize;
@@ -1221,7 +1221,7 @@ async fn others_play(h: &Lobby, clients: &[WsClient], ms: i64) {
 }
 
 /// Everything the lobby has to say has reached its sockets.
-async fn shown(h: &Lobby) {
+pub(super) async fn shown(h: &Lobby) {
     settle().await;
     h.actor().idle().await;
     settle().await;
@@ -1237,7 +1237,7 @@ fn watched(h: &Lobby, client: &WsClient) -> usize {
     seat
 }
 
-fn turn(way: &str) -> Value {
+pub(super) fn turn(way: &str) -> Value {
     json!({ "type": "watch", "turn": way })
 }
 

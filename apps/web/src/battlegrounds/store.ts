@@ -43,6 +43,9 @@ export const BattlegroundsContext = createContext<BgStore | null>(null);
 /** The way off a game that is still on, or null where nothing would be left behind. */
 export const WayOutContext = createContext<(() => void) | null>(null);
 
+/** Whose seat it is for one who watches a friend and has none in the game (R9939001). */
+export const NO_SEAT = -1;
+
 /** The viewer's own seat while the store above is another player's (R9939000); null where they play it themselves. */
 export const SpectatorContext = createContext<number | null>(null);
 
