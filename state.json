@@ -40605,6 +40605,8 @@
       "suggestion": true
     },
     "9861": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T09:14:59Z",
@@ -40618,8 +40620,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Worker's Roblox profile answer is rate-limited per address\"} -->\n- Changed the Worker's Roblox profile route so one internet address gets a small allowance per window (10 calls per 10 minutes, the same shape as the client-errors limits), and callers past it get a 429 that says when to retry. Normal Roblox sign-ins are unaffected; a script hammering the endpoint st\u2026\n- What changed:\n- - [roblox.ts](/home/runner/work/_temp/work/item-9855/apps/edge/src/roblox.ts): added `ROBLOX_PROFILE_REQUESTS_PER_ADDRESS = 10` and `ROBLOX_PROFILE_WINDOW_MS = 10 * 60 * 1000`, a module-level map of address to hit timestamps with per-check pruning, and an allowance check after the method/bearer-sha\u2026\n- - [roblox.test.ts](/home/runner/work/_temp/work/item-9855/apps/edge/src/roblox.test.ts): the `ask()` helper now sends `CF-Connecting-IP` (older tests share one address; each new test uses its own), plus five tests \u2014 allowance then 429 with `Retry-After`/`no-store`/security headers, reset after the \u2026\n- How I tested it: `pnpm exec vitest run --project edge` passes (362/362, including 10/10 in `roblox.test.ts`); `pnpm --dir apps/edge typecheck`, `pnpm exec eslint` on both files, and `cargo fmt --check` are clean; `cargo jackioh spec check` passes (4524 rulings, 109124 citations: ok). No SPEC row, s\u2026\n- Decisions the issue left open: constants live in `roblox.ts` rather than `routing.ts` because they belong to this route alone; refusals (401/405) spend nothing while a failed Roblox fetch (502) still spends its hit, since the check runs before the fetch and the outbound call is the cost being bound\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9855 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9855/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 9855,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-28T09:46:07Z",
         "from_run": "52264041253",
         "gates": [
           {
@@ -40738,7 +40743,14 @@
         "source": "build",
         "until": "2026-12-28T10:14:06Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-28T09:44:06Z",
+      "run_id": "pending:b2f8b8a6-1798451123",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-28T09:46:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40752,9 +40764,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T09:38:23Z",
+    "at": "2026-12-28T09:46:07Z",
     "url": "",
-    "what": "review #9843 on claude-7"
+    "what": "review #9861 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-28T09:28:02Z",
