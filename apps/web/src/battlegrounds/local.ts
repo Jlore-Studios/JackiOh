@@ -20,6 +20,8 @@ export type LocalGameOptions = {
   names: readonly string[];
   /** Start at this round's shop, bots having played the person's seat up to it. */
   skip?: number;
+  /** Each phase waits for the person, its clock shown all the same: for a test that measures a screen for longer. */
+  waits?: boolean;
 };
 
 function stateOf(call: BgCall): BgState {
@@ -44,7 +46,7 @@ function allReady(state: BgState): boolean {
   return answer.answer === "allReady" && answer.ready;
 }
 
-export function createLocalGame({ seed, salt, names, skip }: LocalGameOptions): BgStore {
+export function createLocalGame({ seed, salt, names, skip, waits = false }: LocalGameOptions): BgStore {
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let deadline: number | null = null;
@@ -93,7 +95,7 @@ export function createLocalGame({ seed, salt, names, skip }: LocalGameOptions): 
     if (listeners.size === 0) return;
     if (isOut(state)) {
       if (state.phase !== "over") timer = setTimeout(() => publish(playRound(state)), WATCH_ROUND_MS);
-    } else if (deadline !== null) timer = setTimeout(endPhase, Math.max(0, deadline - Date.now()));
+    } else if (deadline !== null && !waits) timer = setTimeout(endPhase, Math.max(0, deadline - Date.now()));
   }
 
   /** Starts the clock of the phase the state is in. */
