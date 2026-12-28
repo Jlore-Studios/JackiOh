@@ -9,7 +9,8 @@
 //! Telemetry never costs a result: it runs after the result's transaction, and every failure is logged and
 //! swallowed. It is keyed by match id, so a result written twice files the game once; the reaper's ceiling
 //! draws (R112) leave none. R1596000: the retention loop files a failed filing again while the log is held.
-//! R1044000: the store folds each record into the totals in the same transaction.
+//! R1044000: the store folds each record into the totals in the same transaction. R9985000: a log that misses
+//! its result files a bug report only when the match started on the build's own catalog version.
 
 use jackioh_engine::{
     FoldError, GameMode, GameRecord, GameSource, GameSummary, PerPlayer, Pilot, PlayerId, RecordBuild,
@@ -284,25 +285,9 @@ fn build_of(played_on: Option<&str>, seated: &Seated) -> Option<RecordBuild> {
     RecordBuild::of(played_on, generation, &seated.began)
 }
 
-/// R9988000: whether match `row` is a daily game on an older catalog version than this build's: played on
-/// across deploys from its checkpoints, so this build's rules may refuse a row by design (R767000). A read
-/// that fails says no, so the bug report is filed.
-async fn outlived_its_rules(app: &App, row: &MatchRow) -> bool {
-    if row.catalog_version == jackioh_cards::catalog_version() {
-        return false;
-    }
-    let daily = async {
-        let mut tx = app.db.begin(None).await?;
-        let daily = tx.daily_games_get(&row.id).await?;
-        tx.commit().await?;
-        Ok::<bool, StoreError>(daily.is_some())
-    };
-    daily.await.unwrap_or(false)
-}
-
-/// Files the record of a folded match, the shared end of both paths. A fold with no result is a
-/// determinism break and files a bug report instead, but for a daily game older than the build's rules
-/// (R9988000).
+/// Files the record of a folded match, the shared end of both paths. A fold with no result files none: on
+/// the build's own catalog version it is a determinism break and files a bug report, and on an earlier one
+/// it is only logged (R9985000).
 async fn file_game(
     app: &App,
     row: &MatchRow,
@@ -314,14 +299,14 @@ async fn file_game(
 ) -> Result<Option<GameRecord>, String> {
     let Some(game) = folded.game else {
         let actions = log.len();
-        let refused = refused_rows(log, &folded.refused);
-        if outlived_its_rules(app, row).await {
-            let seqs: Vec<i64> = refused.iter().map(|row| row.seq).collect();
+        if row.catalog_version != app.catalog.version {
+            // R9985000: rules changed since the match began may refuse its rows by design (R767000).
             tracing::warn!(
-                event = "game.record.earlier_rules",
+                event = "game.record.rules_changed",
                 matchId = %row.id,
+                catalogVersion = %row.catalog_version,
                 actions = actions,
-                refused = ?seqs,
+                errors = ?folded.refused,
             );
             return Ok(None);
         }
@@ -335,7 +320,7 @@ async fn file_game(
                 found_in: FoundIn::FinishedLog,
                 catalog_version: row.catalog_version.clone(),
                 actions,
-                refused,
+                refused: refused_rows(log, &folded.refused),
             },
         );
         return Ok(None);

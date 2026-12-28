@@ -641,11 +641,10 @@ mod tests {
         }
     }
 
-    /// A Felinor a deck may hold.
     const DECK_FELINOR: &str = "core-043";
 
-    /// An All Random game's log: p1, dealt a deck with the Meow and one Felinor, plays the Meow for its
-    /// printed cost while the Felinor waits unseen in its deck, then concedes. `None`: `seed` deals no such turn.
+    /// A dealt game's log: p1 plays the Meow over an unseen deck Felinor, then concedes. `None`: `seed` deals
+    /// no such turn.
     fn unseen_meow_game(seed: &str, decks: &(Vec<String>, Vec<String>)) -> Option<Vec<Action>> {
         let mut state = begin_game(&create_game(&CreateGameOptions {
             seed: seed.to_string(),
@@ -695,7 +694,6 @@ mod tests {
         None
     }
 
-    /// `DECK_SIZE` cards for each seat: Core Units, and in p1's the Meow and the Felinor.
     fn meow_decks() -> (Vec<String>, Vec<String>) {
         let size = usize::try_from(DECK_SIZE).expect("a deck size");
         let units: Vec<String> = crate::CATALOG
@@ -710,8 +708,7 @@ mod tests {
         (p1, units)
     }
 
-    /// R9988001: the summary starts from the dealt seats, or its fold charges for the unseen Felinor,
-    /// refuses the Meow and lists no play.
+    /// R9988001: without the dealt seats the fold charges for the unseen Felinor and refuses the Meow.
     #[test]
     fn r9988001_a_dealt_decks_meow_is_in_the_games_summary() {
         crate::register_all();
