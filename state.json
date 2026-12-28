@@ -70169,42 +70169,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-19T22:51:45Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8419,
-        "head": "4c95bf2fae26ef15e0027faff923897bda284dec",
-        "issue": 8396,
-        "merged_at": "2026-12-19T22:27:44Z",
-        "n": 1270,
-        "pr": 8406,
-        "queued_at": "2026-12-19T22:27:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50549433503",
-        "sha": "d0b37dc541a8789b8c5d93639255354724da956c",
-        "started_at": "2026-12-19T22:43:25Z",
-        "status": "done",
-        "title": "Patch: a unit shows its Crit once, summed (Crit 60, not Crit 5, Crit 5, Crit 50)",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -73686,7 +73650,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-28T19:36:11Z",
         "every": 5,
+        "findings": 0,
         "head": "533142f26635aa24a86ed3e660c46a050dc309ba",
         "issue": 10022,
         "merged_at": "2026-12-28T19:28:46Z",
@@ -73699,12 +73665,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:b0de4a19-1798486155",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52369022479",
         "sha": "19cc8e45ccde2f46658c96a62eb61b531ba3f0a7",
         "started_at": "2026-12-28T19:29:53Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Show Battlegrounds units as buffed or nerfed against their Battlegrounds stats",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1770
