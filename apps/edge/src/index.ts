@@ -604,7 +604,12 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
   // R9600000: the visitor's country, from the Worker alone.
   if (pathname === COUNTRY_PATH) return countryAnswer(request);
   // R9324004: no server route either, and wakes nothing.
-  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) return robloxProfile(request, env);
+  if (pathname === ROBLOX_PROFILE_PATH && answersRobloxProfile(env)) {
+    const answered = robloxProfile(request, env);
+    // A caller who hangs up would otherwise stop it before its refusal counts, or its place is given back.
+    ctx.waitUntil(answered);
+    return answered;
+  }
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
   if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))
     return notFound();

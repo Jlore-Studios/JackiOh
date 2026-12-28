@@ -87,7 +87,9 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   and a later request asks again, no sooner than `IMAGE_CHECK_RETRY_MS` after the last try.
 - **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
   a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
-  while `AMPLIFY_BACKEND_URL` is empty.
+  while `AMPLIFY_BACKEND_URL` is empty. An address whose tokens Roblox keeps refusing, or a token sent too often,
+  gets a 429 with `Retry-After`. A call Roblox has yet to answer counts as refused until it does, and an IPv6
+  address counts by its /56, as the server's limits do (R190).
 - **It names the visitor's country** (R9600000). `GET /api/country` (`src/country.ts`) answers
   `{ "country": "BR" }`, the two letters Cloudflare works out for each request (`request.cf.country`), or `null`
   where it names none, with `Cache-Control: no-store`. It starts no container, and stores and logs nothing. The page
