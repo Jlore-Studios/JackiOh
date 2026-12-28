@@ -39734,7 +39734,9 @@
         "tier": "medium",
         "why": "no hard line holds: a promotion script plus its test, no engine/AI/cross-crate/migration, far under 40 files"
       },
+      "failures": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-28T07:09:03Z",
@@ -39744,12 +39746,16 @@
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-3",
       "planned_tier": "medium",
+      "pr": 9842,
       "provider": "muse-3",
+      "question": "",
+      "round_tier": "medium",
       "run_id": "52245328736",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-28T07:09:03Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "9834": {
       "action": "review",
