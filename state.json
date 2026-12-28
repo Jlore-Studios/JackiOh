@@ -41995,10 +41995,21 @@
     "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-28T10:53:28Z",
+    "at": "2026-12-28T10:50:09Z",
     "notes": [
-      "started a night run, as a lane was free: #9875 (medium) is queued to build, for `claude-8`: plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
-      "runner gate: started 0 of 3 waiting run(s); run 52279769121 on claude/sweet-archimedes-thwa04: it waits on nothing this account may approve; run 52279224208 on bot/issue-9863: it waits on nothing this account may approve; run 52279418363 on bot/issue-9862: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#9875 needs a plan",
+      "#9861: approved and green, so its strikes are cleared",
+      "delivered review #9873 on muse-1 (run 52278203771): approved",
+      "delivered review #9872 on claude-6 (run 52277279848): approved",
+      "delivered review #9871 on claude-4 (run 52276190886): approved",
+      "delivered review #9869 on muse-3 (run 52275394373): approved",
+      "delivered build #9852 on claude-1 (run 52264844037): built",
+      "delivered review #9840 on claude-3 (run 52262873851): approved",
+      "started review #9881 on claude-1 (run 52281536314)",
+      "started review #9869 on claude-1 (run 52281657445)",
+      "started suggest on muse-1 (run 52281878561)",
+      "started suggest on muse-3 (run 52282017400)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42715,7 +42726,7 @@
     "52281878561": "2026-12-28T11:06:22Z",
     "52282017400": "2026-12-28T11:07:13Z"
   },
-  "loop_tick": "2026-12-28T10:34:07Z",
+  "loop_tick": "2026-12-28T10:50:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
