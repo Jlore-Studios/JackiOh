@@ -255,7 +255,7 @@
 }
 
 .pack-object[data-size="shelf"] .pack-object__name {
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 
 .pack-object[data-size="hero"] .pack-object__name {

@@ -10,13 +10,12 @@ import { DailyBadge } from "../daily/DailyBadge.tsx";
 import { t } from "../i18n/i18n.ts";
 import { ladderOfMode, type Ladder, type OwnRankResponse, type PopulationResponse, type QueueMode } from "../net/api.ts";
 import { SOLO_ANCHOR, navigate, paths } from "../net/navigate.ts";
+import { Plaque } from "../plaque/Plaque.tsx";
 import { ResetTag } from "../plaque/ResetTag.tsx";
 import { followInApp } from "./nav.tsx";
 import { PlayDetail, useWideHub, type PlayStanding } from "./PlayDetail.tsx";
 import { PLAY_GROUPS, groupLabel, type PlayCard, type PlayCardId, type PlayGroup } from "./playModes.ts";
 import { playGroupTestid, playTestid } from "./playTestids.ts";
-
-import "../plaque/plaque.css";
 
 export type PlayHubProps = {
   cards: readonly PlayCard[];
@@ -214,9 +213,21 @@ export function PlayHub({
     const last = mode !== null && mode === lastMode;
     const current = wide && card.id === shown?.id;
     return (
-      <button
-        type="button"
-        className="button-plaque play-card"
+      <Plaque
+        name={card.name}
+        icon={<CardIcon id={card.id} />}
+        end={
+          <>
+            {last ? (
+              <span className="play-card__last" data-testid={playTestid.lastUsed}>
+                {t("Last used")}
+              </span>
+            ) : null}
+            {card.id === "daily" ? <DailyBadge count={dailyWaiting} testid={playTestid.dailyBadge} /> : null}
+            {card.resets === null ? null : <ResetTag period={card.resets} />}
+          </>
+        }
+        className="play-card"
         data-testid={card.testid}
         data-card={card.id}
         data-mode={mode ?? undefined}
@@ -228,19 +239,7 @@ export function PlayHub({
         onClick={() => {
           press(card);
         }}
-      >
-        <CardIcon id={card.id} />
-        <span className="plaque__text">
-          <span className="plaque__name">{card.name}</span>
-        </span>
-        {last ? (
-          <span className="play-card__last" data-testid={playTestid.lastUsed}>
-            {t("Last used")}
-          </span>
-        ) : null}
-        {card.id === "daily" ? <DailyBadge count={dailyWaiting} testid={playTestid.dailyBadge} /> : null}
-        {card.resets === null ? null : <ResetTag period={card.resets} />}
-      </button>
+      />
     );
   };
 

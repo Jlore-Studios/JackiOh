@@ -116,7 +116,7 @@
 }
 
 .pack__hint {
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   opacity: 0.8;
   text-align: center;
 }

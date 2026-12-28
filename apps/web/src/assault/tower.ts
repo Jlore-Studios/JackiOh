@@ -13,8 +13,8 @@ export type TowerVersion = {
   id: string;
   /** Worded at render (R711000). */
   name: () => string;
-  /** One sentence on what the version is, with no count (the run's length lives in the module). */
-  line: () => string;
+  /** When its tower turns over (R9987002), `timeLeft` from now. */
+  line: (timeLeft: string) => string;
   href: string;
   testid: string;
 };
@@ -24,7 +24,7 @@ export const TOWER_VERSIONS: readonly TowerVersion[] = [
   {
     id: "infinite-assault",
     name: () => t("Infinite Assault"),
-    line: () => t("The weekly gauntlet against the AI: climb level by level. New every week."),
+    line: (timeLeft) => t("New tower in {time}", { time: timeLeft }),
     href: paths.towerInfiniteAssault,
     testid: assaultTestid.version("infinite-assault"),
   },

@@ -219,13 +219,13 @@
 }
 
 .tutorial-lesson[data-status="locked"] :is(.tutorial-lesson__title, .tutorial-lesson__summary, .tutorial-lesson__chips) {
-  opacity: 0.62;
+  opacity: 0.85;
 }
 
 .app-shell .tutorial-lesson__kicker {
   margin: 0;
   color: var(--text-dim);
-  font-size: var(--type-xs);
+  font-size: var(--type-md);
   font-weight: var(--weight-bold);
 }
 
@@ -262,8 +262,8 @@
   border-radius: var(--radius-pill);
   background: var(--bg-sunken);
   color: color-mix(in srgb, var(--coach) 30%, var(--text-dim));
-  font-size: var(--type-xs);
-  line-height: 17px;
+  font-size: var(--type-md);
+  line-height: 1.45;
   white-space: nowrap;
 }
 
@@ -285,7 +285,7 @@
   gap: 4px;
   min-width: 0;
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: 1.3;
 }
 

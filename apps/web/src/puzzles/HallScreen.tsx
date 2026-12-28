@@ -11,6 +11,7 @@ import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getPuzzleHall, type AttemptAnswer, type PuzzleHall, type Puzzler } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
+import { Plaque } from "../plaque/Plaque.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { useKeptScroll } from "../shell/useKeptScroll.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -53,7 +54,7 @@ function Reward({ reward, solved }: { reward: PuzzleHall["rewards"][number]; sol
         <CardBack back={reward.cosmeticId} />
       </span>
       <span className="puzzle-reward__words">
-        <span className="puzzles-card__name">{backName(reward.cosmeticId)}</span>
+        <span className="puzzle-reward__name">{backName(reward.cosmeticId)}</span>
         <FillBar
           label={earned ? t("Earned") : t("Solve {count} to earn it", { count: formatNumber(reward.at) })}
           size={reward.at}
@@ -113,7 +114,7 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
       <BackLink to={paths.puzzles} title={t("Puzzle hall of fame")} />
       <section className="panel puzzles-panel one-screen__frame">
         <div className="one-screen__body one-screen__stack" ref={box}>
-          <p>{t("Twenty chosen puzzles, each with one answer. Play them in any order. They move no rating.")}</p>
+          <p>{t("Unrated, and each has one answer.")}</p>
           {read.kind === "loading" ? (
             <Skeleton variant="rows" label={t("Loading the hall of fame…")} testId={puzzlesTestid.loading} />
           ) : read.kind === "failed" ? (
@@ -136,8 +137,8 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
               <ol className="puzzles-cards" aria-label={t("Puzzles")}>
                 {read.value.puzzles.map(({ title, puzzle, solved }, index) => (
                   <li key={puzzle.id}>
-                    <button
-                      type="button"
+                    <Plaque
+                      name={`${formatNumber(index + 1)}. ${t(title)}`}
                       className="puzzles-card"
                       data-testid={puzzlesTestid.hallPuzzle(puzzle.id)}
                       data-state={solved ? "solved" : "unsolved"}
@@ -146,13 +147,12 @@ export function HallScreen({ who, search, hostFactory }: { who: Puzzler; search:
                       navigate(hallPath(puzzle.id));
                     }}
                     >
-                      <span className="puzzles-card__name">{`${formatNumber(index + 1)}. ${t(title)}`}</span>
-                      <span className="puzzles-card__line">
+                      <span className="plaque__line">
                         {solved
                           ? `${t("Solved")} · ${t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}`
                           : t("Rating {rating}", { rating: formatNumber(puzzle.rating) })}
                       </span>
-                    </button>
+                    </Plaque>
                   </li>
                 ))}
               </ol>

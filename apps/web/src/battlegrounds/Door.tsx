@@ -130,7 +130,7 @@ function Ranked(): ReactElement {
 
   return (
     <Panel title={t("Ranked")} testid={bgTestid.ranked}>
-      <p>{t("{count} players, each on their own. The better your place, the more your rating rises.", { count: formatNumber(bgConstants().seatsMax) })}</p>
+      <p>{t("{count} players. A better place earns more rating.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <OwnRating />
       <button type="button" className="button-primary" data-testid={bgTestid.queue} disabled={busy || waiting !== null} aria-busy={busy || undefined} onClick={find}>
         {queued ? t("You're in the queue") : t("Find a match")}
@@ -225,7 +225,6 @@ export default function Door({ signedIn }: { signedIn: boolean }): ReactElement 
       <BackLink to={paths.play} title={t("Battlegrounds")} />
       <div className="play-body one-screen__body">
         <div className="bg-door__lead">
-          <p>{t("Build a warband in the shop, watch it fight, and be the last one left.")}</p>
           <Pages signedIn={signedIn} />
         </div>
         {signedIn ? (

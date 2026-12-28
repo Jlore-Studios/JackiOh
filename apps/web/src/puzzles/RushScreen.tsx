@@ -15,6 +15,7 @@ import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind, type RushRun } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
+import { Plaque } from "../plaque/Plaque.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { useWhenPlayable } from "./boardChunk.ts";
 import { RUSH_KINDS, RUSH_URGENT_MS } from "./config.ts";
@@ -104,8 +105,8 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
       <ul className="puzzles-cards" data-testid={puzzlesTestid.rushPicker}>
         {RUSH_KINDS.map((rush) => (
           <li key={rush}>
-            <button
-              type="button"
+            <Plaque
+              name={rushName(rush)}
               className="puzzles-card"
               data-testid={puzzlesTestid.rushStart(rush)}
               disabled={starting !== null}
@@ -114,20 +115,24 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
                 start(rush);
               }}
             >
-              <span className="puzzles-card__name">{rushName(rush)}</span>
-              {rush === "mixed" ? <span className="puzzles-card__line">{t("Starts easy and gets harder.")}</span> : null}
-              <span {...heldLine(own.kind !== "ready", "puzzles-card__note")}>{t("Your best: {score}", { score: formatNumber(numbers.rushBest[rush]) })}</span>
-            </button>
+              {rush === "mixed" ? <span className="plaque__line">{t("Starts easy and gets harder.")}</span> : null}
+              <span {...heldLine(own.kind !== "ready", "plaque__line")}>{t("Your best: {score}", { score: formatNumber(numbers.rushBest[rush]) })}</span>
+            </Plaque>
           </li>
         ))}
       </ul>
       <h2>{t("Rush battles")}</h2>
       <ul className="puzzles-cards">
         <li>
-          <button type="button" className="puzzles-card" data-testid={puzzlesTestid.battleOpen} data-route={paths.puzzlesBattle} onClick={() => navigate(paths.puzzlesBattle)}>
-            <span className="puzzles-card__name">{t("Rush battle")}</span>
-            <span className="puzzles-card__line">{t("Race an opponent through the same puzzles.")}</span>
-          </button>
+          <Plaque
+            name={t("Rush battle")}
+            className="puzzles-card"
+            data-testid={puzzlesTestid.battleOpen}
+            data-route={paths.puzzlesBattle}
+            onClick={() => navigate(paths.puzzlesBattle)}
+          >
+            <span className="plaque__line">{t("Race an opponent through the same puzzles")}</span>
+          </Plaque>
         </li>
       </ul>
     </>

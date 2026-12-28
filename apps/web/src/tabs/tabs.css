@@ -35,7 +35,7 @@
   background: none;
   color: var(--text-dim);
   font: inherit;
-  font-size: var(--type-sm);
+  font-size: var(--type-lg);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   cursor: var(--cursor-glove-point, pointer);
@@ -78,7 +78,7 @@
   background: var(--bg-raised);
   color: var(--text);
   font: inherit;
-  font-size: var(--type-sm);
+  font-size: var(--type-lg);
   white-space: nowrap;
   cursor: var(--cursor-glove-point, pointer);
 }
@@ -112,11 +112,11 @@
   background: var(--bg-raised);
   color: var(--text);
   font: inherit;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 
 /* iOS Safari zooms into a focused field under 16 px and stays zoomed (#5759): the Statistics page's filter menus are
-   --type-sm (12 px) above, so a touch screen reads --type-lg. */
+   --type-md (14 px) above, so a touch screen reads --type-lg. */
 @media (pointer: coarse), (max-width: 600px) {
   .stats-select {
     font-size: var(--type-lg);

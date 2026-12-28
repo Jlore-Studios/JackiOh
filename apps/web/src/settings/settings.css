@@ -188,7 +188,7 @@
 .settings-hint {
   margin: -3px 0 8px;
   max-width: 34ch;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   line-height: 1.35;
   color: var(--text-dim);
 }

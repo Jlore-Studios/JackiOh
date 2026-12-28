@@ -1,5 +1,5 @@
-// R9987002: the tag on a plaque whose mode turns over, "Resets in 8h 12m". A component of its own, so the clock redraws
-// the tag and not the screen it is on.
+// R9987002: when a mode turns over, "Resets in 8h 12m": a tag on its plaque, or a line on its own screen. Components of
+// their own, so the clock redraws the words and not the screen they are on.
 
 import type { ReactElement } from "react";
 
@@ -16,4 +16,8 @@ export function ResetTag({ period }: { period: ResetPeriod }): ReactElement {
       {t("Resets in {time}", { time: useTimeToReset(period) })}
     </span>
   );
+}
+
+export function ResetLine({ period }: { period: ResetPeriod }): ReactElement {
+  return <>{t("Resets in {time}", { time: useTimeToReset(period) })}</>;
 }

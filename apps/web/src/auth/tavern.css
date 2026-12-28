@@ -36,7 +36,7 @@
   /* Derived: a problem, a dimmed line of prose, the sunken well a field sits in. */
   --tavern-danger: var(--pal-lacquer-400);
   --tavern-danger-text: #ffab96;
-  --tavern-text-dim: color-mix(in srgb, var(--tavern-parchment) 72%, transparent);
+  --tavern-text-dim: color-mix(in srgb, var(--tavern-parchment) 84%, transparent);
   --tavern-well: var(--pal-wood-950);
 
   --tavern-serif: var(--font-display);

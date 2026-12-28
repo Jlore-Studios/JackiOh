@@ -83,24 +83,14 @@
   flex-wrap: wrap;
 }
 
-.app-shell .puzzles-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-start;
-  width: 100%;
+/* A plaque (R9987001); in a row its neighbors' height is its own. */
+.puzzles-card {
   height: 100%;
-  padding: var(--space-4);
-  text-align: start;
+  min-height: 72px;
 }
 
-.puzzles-card__name {
+.puzzle-reward__name {
   font-weight: var(--weight-bold);
-}
-
-.puzzles-card__line,
-.puzzles-card__note {
-  color: var(--text-dim);
 }
 
 /* R9218000: a line whose numbers are still on their way keeps its room, at its own type and wrap, and shows nothing. */
@@ -109,7 +99,7 @@
 }
 
 .puzzles-card[data-state="solved"] {
-  border-color: var(--selected);
+  border-color: var(--pal-verdigris-400);
 }
 
 .puzzle-banner {
