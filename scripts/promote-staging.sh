@@ -207,8 +207,10 @@ report_red() {
 
 # The hold (the header says why).
 if [ "$EVENT" != workflow_dispatch ]; then
+  # A read that fails fails the job naming it: holding or moving on a guess would both be wrong.
   rolled=$(gh issue list --state open --search "in:title \"$HOLD_TITLE\"" --limit 20 --json number,title \
-    --jq 'map(select(.title == env.HOLD_TITLE)) | .[0].number // empty')
+    --jq 'map(select(.title == env.HOLD_TITLE)) | .[0].number // empty') \
+    || fail "Could not list open \"$HOLD_TITLE\" issues (gh issue list)."
   if [ -n "$rolled" ]; then
     echo "$STAGING_BRANCH holds still: #$rolled says staging's last deploy rolled back, so $STAGING_BRANCH and the site differ. It moves once a person closes #$rolled (or by hand)."
     exit 0
@@ -224,7 +226,8 @@ if [ "$EVENT" != workflow_dispatch ]; then
       [.[] | select(.displayTitle != env.REPORT_ONLY_RUN)]
       | ([.[] | select(.status != "completed")] | length) as $busy
       | ([.[] | select(.status == "completed" and .conclusion != "cancelled" and .conclusion != "skipped")][0] // {}) as $last
-      | "\($busy) \($last.conclusion // "none") \($last.headSha // "-") \($last.updatedAt // "-") \($last.url // "-")"')
+      | "\($busy) \($last.conclusion // "none") \($last.headSha // "-") \($last.updatedAt // "-") \($last.url // "-")"') \
+    || fail "Could not list super runs on $STAGING_BRANCH (gh run list $SUPER_WORKFLOW): the freeze cannot tell red from green without it."
   read -r busy conclusion tested ended url <<<"$last"
   if [ "$conclusion" != success ] && [ "$conclusion" != none ]; then
     held="$STAGING_BRANCH holds still: the super run on it ended $conclusion on \`${tested:0:12}\` ($url), so production waits on a fix"
@@ -243,30 +246,40 @@ if [ "$EVENT" != workflow_dispatch ]; then
       --json number,title,state,closedAt --jq '
         map(select(.title == env.GATE_TITLE)) | sort_by(.number)
         | (last // {}) as $newest | (map(select(.state == "CLOSED")) | last // {}) as $fixed
-        | "\($newest.number // "-") \($newest.state // "-") \($newest.closedAt // "-") \($fixed.number // "-") \($fixed.closedAt // "-")"')
+        | "\($newest.number // "-") \($newest.state // "-") \($newest.closedAt // "-") \($fixed.number // "-") \($fixed.closedAt // "-")"') \
+      || fail "Could not list \"$GATE_TITLE\" issues (gh issue list): the freeze cannot tell an open issue from a closed one without it."
     read -r number state closed fixed fixed_at <<<"$issue"
     if [ "$state" = OPEN ]; then
       # #4284: a red run on a commit pushed before the newest closed issue closed never tested that
       # issue's fix, so staging moves to test it as at the close; the open issue stays open.
       seen=-
-      [ "$fixed" = - ] || seen=$(pushed_since "$tested" "$fixed_at")
+      [ "$fixed" = - ] || seen=$(pushed_since "$tested" "$fixed_at") \
+        || fail "Could not check whether \`${tested:0:12}\` was pushed since #$fixed closed (gh run list ci.yml --commit): the freeze cannot tell a tested fix from an untested one without it."
       if [ -n "$seen" ]; then
         echo "$held: #$number. It moves once #$number closes."
         exit 0
       fi
       stale="$held: #$number, but that run tested \`${tested:0:12}\`, pushed before #$fixed closed at $fixed_at"
-      cand=$(green --created ">=$fixed_at")
+      cand=$(green --created ">=$fixed_at") \
+        || fail "Could not list green CI runs since $fixed_at (gh run list ci.yml): the freeze moves staging only to a commit whose CI passed."
       if [ -z "$cand" ]; then
         echo "$stale; it moves to main's first commit after that whose CI passes."
         exit 0
       fi
       attempt=true
       echo "$stale, so it never tested #$fixed's fix: $STAGING_BRANCH moves now to test it."
-    elif [ "$fixed" != - ] && [ "$(epoch "$closed")" -lt "$(epoch "$ended")" ] && [ -z "$(pushed_since "$tested" "$fixed_at")" ]; then
+    elif [ "$fixed" != - ] && [ "$(epoch "$closed")" -lt "$(epoch "$ended")" ] && {
+      # A failed lookup fails the job naming it: reading it as "not pushed since" would
+      # move staging past a red run that never tested the last fix (#6011).
+      seen=$(pushed_since "$tested" "$fixed_at") \
+        || fail "Could not check whether \`${tested:0:12}\` was pushed since #$fixed closed (gh run list ci.yml --commit): the freeze cannot tell a tested fix from an untested one without it."
+      [ -z "$seen" ]
+    }; then
       # #6011: the same run with no issue open. super.yml's report opened none for it (it commented
       # on #$fixed), so no issue is owed here either: staging moves on to test the fix.
       stale="$held, but that run tested \`${tested:0:12}\`, pushed before #$fixed closed at $fixed_at"
-      cand=$(green --created ">=$fixed_at")
+      cand=$(green --created ">=$fixed_at") \
+        || fail "Could not list green CI runs since $fixed_at (gh run list ci.yml): the freeze moves staging only to a commit whose CI passed."
       if [ -z "$cand" ]; then
         echo "$stale; it moves to main's first commit after that whose CI passes."
         exit 0
@@ -282,7 +295,8 @@ if [ "$EVENT" != workflow_dispatch ]; then
       fi
       exit 0
     else
-      cand=$(green --created ">=$closed")
+      cand=$(green --created ">=$closed") \
+        || fail "Could not list green CI runs since $closed (gh run list ci.yml): the freeze moves staging only to a commit whose CI passed."
       if [ -z "$cand" ]; then
         echo "$held. #$number closed at $closed; it moves to main's first commit after that whose CI passes."
         exit 0
@@ -294,11 +308,14 @@ if [ "$EVENT" != workflow_dispatch ]; then
 fi
 
 [ -n "$cand" ] || cand=$INPUT_SHA
-[ -n "$cand" ] || cand=$(green)
+[ -n "$cand" ] || cand=$(green) \
+  || fail "Could not list green CI runs (gh run list ci.yml)."
 [ -n "$cand" ] || fail "No commit of $MAIN_BRANCH has a passing CI run (a merge-queue build or a push run), so there is nothing to move $STAGING_BRANCH to."
 cand=$(git rev-parse -q --verify "$cand^{commit}") || fail "\`$INPUT_SHA\` is not a commit."
 git merge-base --is-ancestor "$cand" "origin/$MAIN_BRANCH" || fail "\`${cand:0:12}\` is not on $MAIN_BRANCH."
-[ -n "$(green --commit "$cand")" ] || fail "\`${cand:0:12}\` has no passing CI run: neither its merge-queue build nor its push-to-$MAIN_BRANCH run passed."
+checked=$(green --commit "$cand") \
+  || fail "Could not list CI runs for \`${cand:0:12}\` (gh run list ci.yml --commit)."
+[ -n "$checked" ] || fail "\`${cand:0:12}\` has no passing CI run: neither its merge-queue build nor its push-to-$MAIN_BRANCH run passed."
 # An older commit (a CI run passing again, by hand, on an old commit makes it the newest green run)
 # is a no-op, never a step back.
 if git merge-base --is-ancestor "$cand" "$current"; then

@@ -431,6 +431,11 @@ button.modifier-badge[data-open="true"] {
   line-height: 1.2;
 }
 
+/* The tray's "+N" (#9858): its count grows as effects pile up. */
+.hero-tray .tray-more {
+  font-variant-numeric: tabular-nums;
+}
+
 /* #4251: the hero's counters ride the tray as labelled chips beside the modifiers, outside the
    overflow allowance. The row stays one line like the modifiers'; a chip keeps its counter's pill
    colors over `.modifier-badge`'s own, with white text and a bold count. */
@@ -625,6 +630,12 @@ button.modifier-badge[data-open="true"] {
 .pile-n {
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-bold);
+}
+
+/* #9858: the hand's size cap (R1143) and marked count (R1141) pills change in place too. */
+.pile-cap,
+.pile-marked {
+  font-variant-numeric: tabular-nums;
 }
 
 /* #3347: a deck riffles when it is shuffled (Board.tsx draws the leaves in the Deck pile only): its top
@@ -887,6 +898,12 @@ button.modifier-badge[data-open="true"] {
    catches up with the play, so it is not in the fan meanwhile. */
 .hand-you .hand-slot[data-landing="true"] {
   visibility: hidden;
+}
+
+/* R9663030: a Unit a Vamos Machine returned, while it can attack from the hand: a gold aura round the card,
+   beside whatever glow says it can be played. */
+.hand-you .hand-slot[data-attacks-from-hand="true"] > .card {
+  filter: drop-shadow(0 0 5px var(--glow-condition)) drop-shadow(0 0 12px var(--glow-condition));
 }
 
 /* Your hero glowing as a target sits above a lifted card, so the lift can never hide it. Only the
@@ -1533,6 +1550,7 @@ button.modifier-badge[data-open="true"] {
   background: color-mix(in srgb, var(--pal-black) 70%, transparent);
   color: var(--pal-amethyst-300);
   font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -2163,6 +2181,7 @@ button.modifier-badge[data-open="true"] {
   translate: -50% 0;
   font-size: var(--type-2xl-em);
   font-weight: var(--weight-heavy);
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 2px var(--pal-black);
   pointer-events: none;
 }
@@ -2850,6 +2869,7 @@ button.modifier-badge[data-open="true"] {
 
 .control {
   max-width: 100%;
+  font-variant-numeric: tabular-nums; /* "Draw blocked (N)" counts down (R36) */
 }
 
 .board-status {

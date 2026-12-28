@@ -14,6 +14,10 @@ everywhere in here:
   (`cy.clock()`/`cy.tick()` for its timers, `realTimePasses(ms)` for `performance.now` and the animation timeline);
 - each spec asserts what BUILD's "Key assertions" column says for its row, quoted verbatim in the
   spec's header comment.
+- a spec that seeds a hotseat game, by `cy.seedGame` or a support helper that calls it, ends one of its
+  games with `cy.replayCheck("<file stem>")`, so the native engine folds the log the browser's WASM game
+  recorded and both reach one hash; `crates/scans` holds it (#9846). In a loop, the label adds what tells
+  the runs apart, since each call writes `artifacts/<label>.json`.
 
 `e2e/` is a member of the root pnpm workspace, so the root `pnpm install` installs it as CI does, and
 it also carries its own `pnpm-workspace.yaml` and lockfile, so `cd e2e && pnpm install` works alone.
@@ -145,9 +149,10 @@ That is how a pull request says whether the component job needs another shard; t
 `.github/workflows/super.yml` and `ci.yml`, a person's to change. After `--write`, bring the two tables' comments
 up to date with the runs it read.
 
-A component spec whose page never returns (a blocked main thread, an endless loop) outlives every Cypress timeout, since
-those run in the page. `support/stallWatch.ts` (#9791) watches from Node: past `STALL_FLOOR_MS` (5 minutes), or
-`STALL_WEIGHT_FACTOR` (2) times its weight in `COMPONENT_WEIGHTS` when that is longer, it prints
+A spec whose page never returns (a blocked main thread, an endless loop) outlives every Cypress timeout, since
+those run in the page. `support/stallWatch.ts` (#9791, #9845) watches from Node in both runs: past `STALL_FLOOR_MS` (5 minutes), or
+`STALL_WEIGHT_FACTOR` (2) times its weight when that is longer — in `WEIGHTS` for an e2e spec, in `COMPONENT_WEIGHTS`
+for a component one — it prints
 `[e2e] stalled: <spec> …` with the CPU each renderer used over a second (near 1 s is a loop, near 0 a wait) and kills
 the page. Cypress then fails that spec as a crashed renderer, plays the next one and exits non-zero. Nothing is retried.
 

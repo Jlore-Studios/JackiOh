@@ -683,7 +683,7 @@ describe("R2784000 the per-set effects tables", () => {
     for (const defId of ["stinkyscapeplusplus-037", "stinkyscapeplusplus-038"]) expect(FX_CARD_TABLE.get(defId)?.kind, defId).toBe("none");
   });
 
-  it("R2787000 R2794000 R3405001 R5264500 R8363000 the sixteen example Field Spells across the sets wear their auras", () => {
+  it("R2787000 R2794000 R3405001 R5264500 R8363000 the seventeen example Field Spells across the sets wear their auras", () => {
   const examples = {
     "core-014": { look: "storm", scope: "side" },
     "core-046": { look: "void", scope: "board" },
@@ -708,8 +708,10 @@ describe("R2784000 the per-set effects tables", () => {
     "vainglorious-005": { look: "holy", scope: "zone" },
     // R8363000: the held Puzzle Box set's Healing Fountain, its file's example: its zone's healing light.
     "puzzlebox-013": { look: "holy", scope: "zone" },
+    // #9663: Vainglorious+'s Smoke, its file's example: its zone's drift.
+    "vaingloriousplus-t-smoke": { look: "drift", scope: "zone" },
   };
-  expect(Object.keys(examples)).toHaveLength(16);
+  expect(Object.keys(examples)).toHaveLength(17);
   // R2794000: Classic's pass gave its two examples their play's motifs beside the aura.
   const hooksOf: Readonly<Record<string, object>> = {
     "classic-042": { cast: { motif: "tally" }, activate: { motif: "tally" } },

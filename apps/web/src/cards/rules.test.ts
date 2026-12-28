@@ -879,7 +879,7 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Nerf: ["Nerfs"],
       Buff: ["Buffs", "buff", "buffs"],
       Redirect: ["redirected"],
-      Exile: ["exile", "exiles", "exiled"],
+      Exile: ["exile", "exiles", "exiled", "Exiled"],
       // R1174000: Freeze's spellings, "Damage also Freezes" among them; Frozen is its own §6.1 status.
       Freeze: ["freeze", "freezes", "Freezes"],
       // R1563000: Bread and Butter prints "Reveals when any player Floats".
@@ -1212,7 +1212,7 @@ describe("R910000: a trigger or verb bolds wherever a card uses it, in every cas
   });
 
   it("R910000 every alias it adds and every plain spelling is one a card prints, and a plain spelling prints plain", () => {
-    const added = ["Tributes", "Tributed", "fuse", "fused", "transform", "transforms", "Locked", "steal", "bounced", "Nerfs", "Buffs", "redirected", "exile", "exiles", "exiled", "marked"];
+    const added = ["Tributes", "Tributed", "fuse", "fused", "transform", "transforms", "Locked", "steal", "bounced", "Nerfs", "Buffs", "redirected", "exile", "exiles", "exiled", "Exiled", "marked"];
     for (const spelling of [...added, ...PLAIN_SPELLINGS]) {
       expect(PLAYED_TEXTS.some(({ text }) => text.includes(spelling)), spelling).toBe(true);
     }

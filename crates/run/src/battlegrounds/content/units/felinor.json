@@ -27,7 +27,7 @@
     "tier": 1,
     "tribes": ["Felinor"],
     "attack": 2,
-    "health": 1,
+    "health": 2,
     "rules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape"}]}],
     "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape", "n": 2}]}]
   },
@@ -37,8 +37,8 @@
     "def": "traininggrounds-022",
     "tier": 2,
     "tribes": ["Felinor"],
-    "attack": 1,
-    "health": 1,
+    "attack": 2,
+    "health": 2,
     "text": "Cry: If this is to the right of a Unit, give this and that Unit +2/+2.",
     "radiantText": "Cry: If this is to the right of a Unit, give this and that Unit +4/+4.",
     "rules": [{"on": "cry", "when": [{"type": "unitLeft"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "left"}, "attack": 2, "health": 2}]}],
@@ -83,7 +83,7 @@
     "tier": 3,
     "tribes": ["Felinor"],
     "attack": 3,
-    "health": 2
+    "health": 3
   },
   {
     "id": "bg-sentient-cat-ears",
@@ -91,8 +91,8 @@
     "def": "meditative-067",
     "tier": 3,
     "tribes": ["Felinor"],
-    "attack": 2,
-    "health": 2,
+    "attack": 3,
+    "health": 3,
     "text": "Equip\nThe Unit this is Equipped to also counts as a Felinor.",
     "radiantText": "Equip\nThe Unit this is Equipped to also counts as a Felinor."
   },
@@ -103,7 +103,7 @@
     "tier": 4,
     "tribes": ["Felinor"],
     "attack": 3,
-    "health": 3
+    "health": 4
   },
   {
     "id": "bg-guerilla-felinor",
@@ -129,8 +129,8 @@
     "def": "battlegrounds-011",
     "tier": 4,
     "tribes": ["Felinor"],
-    "attack": 2,
-    "health": 2
+    "attack": 3,
+    "health": 3
   },
   {
     "id": "bg-shrinking-felinor",
@@ -156,8 +156,8 @@
     "def": "battlegrounds-012",
     "tier": 5,
     "tribes": ["Felinor"],
-    "attack": 3,
-    "health": 5
+    "attack": 4,
+    "health": 6
   },
   {
     "id": "bg-nine-lives-accountant",
@@ -165,8 +165,8 @@
     "def": "battlegrounds-014",
     "tier": 5,
     "tribes": ["Felinor"],
-    "attack": 4,
-    "health": 5,
+    "attack": 5,
+    "health": 6,
     "rules": [{"on": "friendDied", "every": 9, "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "friendDied", "every": 9, "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 4, "health": 4}]}]
   },
@@ -176,8 +176,8 @@
     "def": "battlegrounds-013",
     "tier": 6,
     "tribes": ["Felinor"],
-    "attack": 7,
-    "health": 7
+    "attack": 8,
+    "health": 8
   },
   {
     "id": "bg-felinor-token",

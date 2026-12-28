@@ -672,6 +672,9 @@ const KEPT_IN_HAND: [&str; 1] = ["heroic"];
 /// R65, R226: the choices step 1 stamps on a card, kept where it waits to be announced (`waiting_plays`).
 const KEPT_BY_A_WAITING_PLAY: [&str; 3] = ["x", "embiggened", "setAs"];
 
+/// R9663030: what a first-attack rider (R5865217) lends a card whose attack from the hand is not over.
+const KEPT_BY_A_HAND_ATTACK: [&str; 2] = ["turnBuff", "attackRider"];
+
 /// R5262000, R3546002: a graveyard card's all-GIGA grants (FvH #100), made there since R78's reset drops
 /// field ones; an exiled card keeps them (R215 resets only one from a hand or library).
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
@@ -790,7 +793,13 @@ fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
 
 /// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
 /// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
-fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)], over: bool) -> Vec<String> {
+fn field_state_held(
+    state: &GameState,
+    card: &CardInstance,
+    zone: &Zone,
+    waiting: &[(String, Zone)],
+) -> Vec<String> {
+    let over = state.result.is_some();
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
     // Nearly every card off the field holds nothing the reset takes: no serializing for those.
@@ -812,11 +821,13 @@ fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]
     // R9157007: or did as the game ended.
     let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone)
         || (over && matches!(zone, Zone::Hand { .. } | Zone::Graveyard { .. }));
+    let attacks_here = crate::hand_attack::owes_resummon(state, &card.id);
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
             || (in_hand && KEPT_IN_HAND.contains(&field))
             || (waits_here && KEPT_BY_A_WAITING_PLAY.contains(&field))
+            || (attacks_here && KEPT_BY_A_HAND_ATTACK.contains(&field))
             || (evolved_here && KEPT_BY_AN_EVOLVE.contains(&field))
             || (giga_granted_here && KEPT_BY_A_GIGA_GRANT.contains(&field))
     };
@@ -878,7 +889,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                     ));
                 }
                 let gone = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. });
-                let state_held = field_state_held(card, zone, &waiting, state.result.is_some());
+                let state_held = field_state_held(state, card, zone, &waiting);
                 if !state_held.is_empty() {
                     found.push(format!(
                         "I16 field state off the field: {named} in {slot} still holds {} on turn {turn} (R78)",
@@ -1949,6 +1960,16 @@ fn immune_reach_findings(
                     .filter(|(aura, slot)| **slot == (*player, *row, *lane) && **aura != instance_id.as_str())
                     .map(|(aura, _)| *aura),
             );
+        }
+        // R5560001: an aura card transformed into another is gone.
+        if let GameEvent::Transformed {
+            instance_id,
+            new_instance_id,
+            ..
+        } = event
+            && instance_id != new_instance_id
+        {
+            left.insert(instance_id);
         }
         if let Some((moved, slot)) = field_move_to(event)
             && let Some(at) = slots.get_mut(moved)
@@ -5691,7 +5712,8 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
         }))
 }
 
-/// R5865854: a crit roll (R5865530), a first-attack rider, a delayed or chained hit or a chained side.
+/// R5865854: a crit roll (R5865530), a first-attack rider, a delayed or chained hit, a chained side, or a
+/// taker of friendly damage (R9663010), whose stats a Cleave's first hit moves before its next.
 fn vg_unforeseen(
     state: &GameState,
     attacker: &CardInstance,
@@ -5708,6 +5730,7 @@ fn vg_unforeseen(
             flags.chains_enemies.is_some()
                 || flags.spreads_enemies.is_some()
                 || flags.chains_allies.is_some()
+                || flags.takes_friendly_damage.is_some()
                 || flags.first_attack_rider.is_some()
         })
     };
@@ -5731,7 +5754,8 @@ fn vg_unforeseen(
 /// - no `hookResolving` (R2783000), `trapFired` (R3477000), `attackCancelled` or `redirected` (of the attack,
 ///   R1122, or a hit, §4.4 steps 0a and 4a, R4032000);
 /// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the attack's
-///   (R82).
+///   (R82);
+/// - no exile of the target once an attacker from the hand is resummoned (R9663030).
 fn plain_combat(
     events: &[GameEvent],
     state: &GameState,
@@ -5742,8 +5766,14 @@ fn plain_combat(
         return false;
     }
     let mut declared = 0;
+    let mut resummoned = false;
     for event in events {
         match event {
+            GameEvent::Summoned { instance_id, .. } if *instance_id == entry.attacker_id => resummoned = true,
+            // R9663030: what its return to the field (its aura, S #115's) takes is not the attack's.
+            GameEvent::Exiled { instance_id, .. } if resummoned && *instance_id == entry.target_id => {
+                return false;
+            }
             GameEvent::AttackDeclared {
                 attacker_id,
                 target_id,
@@ -5772,6 +5802,19 @@ fn plain_combat(
         }
     }
     declared == 1
+}
+
+/// Whether `attack`'s own combat dealt a hit since it was last declared.
+fn struck_since_declared(events: &[GameEvent], attack: &ShadowAttack) -> bool {
+    events
+        .iter()
+        .rev()
+        .take_while(|event| {
+            !matches!(event, GameEvent::AttackDeclared { attacker_id, .. } if *attacker_id == attack.attacker_id)
+        })
+        .any(|event| {
+            matches!(event, GameEvent::Damage { source_id: Some(id), combat: true, .. } if *id == attack.attacker_id)
+        })
 }
 
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
@@ -5805,7 +5848,7 @@ pub struct InvariantMonitor {
     unsettled_credits: IndexSet<String>,
     /// R424: the latest attack, and whether its attacker destroyed its target (R42).
     attack: Option<ShadowAttack>,
-    /// R1203: Primes' attacks held behind their joiners' forced ones, outermost first (fuzz seed 867).
+    /// R1203: attacks held behind forced ones, a Prime's behind its joiners' (fuzz seed 867), outermost first.
     behind_joiners: Vec<ShadowAttack>,
     /// R424, R1869002: the last action left a prompt or work owed, so its attack is kept, maybe resolving.
     attack_open: bool,
@@ -6744,10 +6787,12 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
-                // R5865943: a rotation covers its pile's top, which the step may uncover.
+                // R5865943, R9663035: a rotation or a raise covers its pile's top, which the step may uncover.
                 GameEvent::Activated {
                     instance_id, ability, ..
-                } if ability == crate::effects::ROTATE_PILE_ABILITY => {
+                } if ability == crate::effects::ROTATE_PILE_ABILITY
+                    || ability == crate::effects::RAISE_FROM_PILE_ABILITY =>
+                {
                     if let Some(Zone::Field { player, row, lane }) =
                         find_instance(state, instance_id).map(|card| card.zone.clone())
                     {
@@ -7718,15 +7763,19 @@ impl InvariantMonitor {
                     }
                     // R7167000: a forced attack spends (below), readies nothing (R424), may earn a credit.
                     let previous = self.attack.take();
-                    // R1203: a Prime's attack waits behind its joiners' forced ones.
+                    // R1203: a Prime's attack waits behind its joiners' forced ones; any attack not yet fought
+                    // waits behind those a Trap it met makes (Duos fuzz seed 221).
                     if *forced {
-                        self.behind_joiners.retain(|prime| prime.target_id == *target_id);
+                        let unfought = |held: &ShadowAttack| !struck_since_declared(&events[..index], held);
+                        self.behind_joiners
+                            .retain(|prime| prime.target_id == *target_id || unfought(prime));
                         if let Some(prime) = previous.filter(|prime| {
                             !prime.killed
-                                && prime.target_id == *target_id
-                                && find_instance(state, &prime.attacker_id).is_some_and(|card| {
-                                    crate::scripts::flags_of(state, card).attack_joiners == Some(true)
-                                })
+                                && (unfought(prime)
+                                    || prime.target_id == *target_id
+                                        && find_instance(state, &prime.attacker_id).is_some_and(|card| {
+                                            crate::scripts::flags_of(state, card).attack_joiners == Some(true)
+                                        }))
                         }) {
                             self.behind_joiners.push(prime);
                         }

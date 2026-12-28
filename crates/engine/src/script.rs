@@ -516,6 +516,9 @@ pub struct StaticFlags {
     /// R101: only a card that says so may pay its Tribute with the opponent's units (§8 #55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_enemies: Option<bool>,
+    /// R9663143: its controller's backrow cards may pay its Tribute too (VG+ #16).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tribute_backrow: Option<bool>,
     /// R360: a play whose Tribute took an opposing unit summons this card for the opponent (§8 #55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enemy_tribute_hands_over: Option<bool>,
@@ -829,6 +832,9 @@ pub struct StaticFlags {
     /// R9652003 (S+ #80): reads `starship::launch_count`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_launches: Option<bool>,
+    /// R9663050: reads `heroic::hits_dealt`, or makes a card that does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counts_hits: Option<bool>,
     /// R9686002 (VG #195): reads `play_rules::units_summoned_this_turn`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_summons: Option<bool>,
@@ -865,6 +871,9 @@ pub struct StaticFlags {
     /// discount (`GameLog.mana_discounted`, `play_counts::record_discount`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reads_play_discounts: Option<bool>,
+    /// R9663070: reads `GameLog.played_costs`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reads_played_costs: Option<bool>,
     /// R7780006.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reads_play_before: Option<bool>,
@@ -942,6 +951,9 @@ pub struct StaticFlags {
     /// R9131000: a Field Spell's Indestructible makes it Immutable too, as a Unit's does (R4353000).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub indestructible_is_immutable: Option<bool>,
+    /// R9663010 (VG+ #22.3): it takes other friendly Units' damage, gaining this many times it as stats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takes_friendly_damage: Option<i32>,
     /// R7772002 (declared `nearArmor`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub near_attack_armor: Option<i32>,

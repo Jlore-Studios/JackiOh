@@ -82,6 +82,10 @@
     "vainglorious-140": {"name": "Scrappy Inventor", "status": "todo", "brief": "An inventor in singed overalls proudly rides a self-propelled cart as wheels, springs and one panel leave it in different directions. River path, trailing smoke, no concern."},
     "vainglorious-170": {"name": "Gachaholics Anonymous", "status": "todo", "brief": "Folding chairs in a circle in a church basement: five hollow-eyed regulars clutching capsules and dice, one glancing at a capsule machine glowing through the doorway. Kind, dim light."},
     "vainglorious-194": {"name": "Diamond Hands", "status": "todo", "brief": "Two hands of cut diamond grip a cracked, burning coin over a trading pit in panic, refusing to open; light splits through the fingers in cold rainbow shards."},
-    "vainglorious-198": {"name": "Stinky Coder", "status": "todo", "brief": "A coder in a stained hoodie with stink lines, feet on the desk, drags the one shining scroll on his desk to the bin; behind him three copies of it crawl out of the printer."}
+    "vainglorious-198": {"name": "Stinky Coder", "status": "todo", "brief": "A coder in a stained hoodie with stink lines, feet on the desk, drags the one shining scroll on his desk to the bin; behind him three copies of it crawl out of the printer."},
+    "vaingloriousplus-005": {"name": "Mr. Vamos", "status": "todo", "brief": "Mr. Vamos, a sun-browned racer in a spotless white suit and mirrored glasses, waves with his keys from the lane's edge while his red motorcycle idles behind him. Dust, pennants, an impossible grin."},
+    "vaingloriousplus-015": {"name": "Jel Japo", "status": "todo", "brief": "Jel Japo, a trader in a coat lined with card sleeves, slides one glowing blank card across the shop counter under a folded napkin, eyes on the door. Teal lamp, copper scales."},
+    "vaingloriousplus-017": {"name": "Itembin Oomen", "status": "todo", "brief": "Itembin Oomen, a stout hauler with a wicker bin on their back, tips an avalanche of boots, blades and bottles onto the shop counter and points at one. The shopkeeper ducks."},
+    "vaingloriousplus-019": {"name": "F2Per", "status": "todo", "brief": "F2Per, a player in patched armor with one mismatched boot, holds out an empty purse in the item shop and beams at the single wooden sword they were given. Everyone else gleams."}
   }
 }

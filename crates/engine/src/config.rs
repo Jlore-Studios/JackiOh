@@ -2399,6 +2399,10 @@ pub const PUZZLE_POLICY_MAX_ACTIONS: i32 = 40;
 // ---- A skirmish (`skirmish.rs`) ----
 
 pub const SKIRMISH_TURN: i32 = 1;
+/// R9264002: the percent of its own Attack and Health, rounded up, a piece brings into a skirmish's Starship.
+pub const SKIRMISH_PIECE_SHARE: i32 = 50;
+/// R9264002: the pieces a skirmish's Starship needs to launch by itself.
+pub const SKIRMISH_PIECES_LEAST: usize = 3;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
@@ -2762,6 +2766,36 @@ pub const CRAFT_ITEM_OFFERS: usize = 5;
 /// R7768004: the Costs the cost step offers, one per option: (0) to `CRAFT_MAX_COST`, the Costs of the catalog's
 /// Items.
 pub const CRAFT_ITEM_COSTS: [i32; CRAFT_ITEM_OFFERS] = [0, 1, 2, 3, CRAFT_MAX_COST];
+
+/// R9663071 (VG+ #14 J-lease V-Vain EX-plorer): the Costs a crafted Field Spell is made at; each column of the
+/// amounts below is the Cost at its place here.
+pub const FIELD_CRAFT_COSTS: [i32; 3] = [1, 3, 5];
+
+pub const FIELD_CRAFT_NAMES: [(&str, &str); FIELD_CRAFT_COSTS.len()] =
+    [("The", "River"), ("Base", "Walls"), ("The", "Fountain")];
+
+/// R9663071: "Discover twice", an Activate each.
+pub const FIELD_CRAFT_EFFECTS: usize = 2;
+
+/// R9663071: the crafted Field Spell's Durability, doubled on its own Radiant face.
+pub const FIELD_CRAFT_DURABILITY: i32 = 2;
+pub const FIELD_CRAFT_RADIANT_DURABILITY: i32 = 4;
+
+// R9663071: each effect's amount at each Cost.
+pub const GEYSER_DAMAGE: [i32; FIELD_CRAFT_COSTS.len()] = [2, 4, 6];
+pub const LAVA_ARMOR: [i32; FIELD_CRAFT_COSTS.len()] = [2, 4, 6];
+/// At the last Cost it fills the board.
+pub const NEST_TOKENS: [i32; FIELD_CRAFT_COSTS.len() - 1] = [1, 2];
+pub const CRYSTAL_COPY_STATS: i32 = 1;
+pub const RUNIC_DISCOUNT: [i32; FIELD_CRAFT_COSTS.len()] = [1, 3, 3];
+pub const MOONLIGHT_RARITY: [Rarity; FIELD_CRAFT_COSTS.len()] = [Rarity::Common, Rarity::Rare, Rarity::Epic];
+pub const SNAPPING_ATTACK: [i32; FIELD_CRAFT_COSTS.len()] = [2, 4, 6];
+pub const EDGE_SET_COST: i32 = 0;
+/// At the last Cost.
+pub const STAMPEDE_UNITS: i32 = 3;
+pub const TROVE_JADE: [i32; FIELD_CRAFT_COSTS.len()] = [2, 3, 4];
+pub const TROVE_CREDITS: [i32; FIELD_CRAFT_COSTS.len()] = [50, 100, 150];
+pub const PORTAL_CARDS: [i32; FIELD_CRAFT_COSTS.len()] = [1, 2, 3];
 
 /// The Field Spell hats an Item's effect may go under: when it lands, and at either end of its controller's turn.
 const ITEM_FIELD_HATS: &[CraftHatKind] = &[

@@ -62,6 +62,8 @@
     "felinorsvshumans-105": {"name": "Maddened Felinor", "status": "todo", "brief": "Three in the morning: a wild-eyed cat-folk ricochets around a manor parlor in one continuous blur, curtains shredded, vases mid-fall, every portrait in shock. Lightning flash through the window."},
     "vainglorious-033": {"name": "Glaive", "status": "todo", "brief": "A rangy cat-folk with a polearm twice her height vaults off a lane wall, the blade sweeping a full bright circle that clips three helmets at once. River arena at sunset, cocky grin."},
     "vainglorious-052": {"name": "Koshka", "status": "todo", "brief": "A cat-folk brawler in a patched leather jerkin crouches on a heap of teal crystals, sharpening her claws on the biggest one; each claw tip glows. Dim cave light."},
-    "vainglorious-083": {"name": "Make-a-Wish Felinor", "status": "todo", "brief": "A kitten-sized Felinor in a paper crown blows out candles on a cupcake; the smoke curls up into the shape of exactly the card the viewer needs, shining. Dark room, birthday glow."}
+    "vainglorious-083": {"name": "Make-a-Wish Felinor", "status": "todo", "brief": "A kitten-sized Felinor in a paper crown blows out candles on a cupcake; the smoke curls up into the shape of exactly the card the viewer needs, shining. Dark room, birthday glow."},
+    "vaingloriousplus-009": {"name": "DC Kitten", "status": "todo", "brief": "DC Kitten, a cream kitten cat-folk with one frayed cable for a collar, sits proudly on a pink heart-shaped bomb with its fuse just lit, waiting to be petted. Torchlight."},
+    "vaingloriousplus-018": {"name": "Jufufu", "status": "todo", "brief": "Jufufu, a very round tabby cat-folk brawler in red wrist wraps, comes out of a somersault mid-lane with both fists up and a dust trail behind. Crimson banners, determined ears."}
   }
 }

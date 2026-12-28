@@ -54,4 +54,10 @@ export const CARDS = [
   { card: "vainglorious-004-3", family: "cn", name: "Mid Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
   { card: "vainglorious-004-4", family: "cn", name: "Support Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
   { card: "vainglorious-004-5", family: "cn", name: "Bot Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
+  // ---- Vainglorious+ (#9663) ----
+  {
+    // The sixth of the Mobile Losers' lineup, playing the river.
+    card: "vaingloriousplus-004-2", family: "cn", name: "River Mobile Loser", set: "Vainglorious+", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary",
+    tune: { tonic: "E", mode: "major", bpm: 111 },
+  },
 ];

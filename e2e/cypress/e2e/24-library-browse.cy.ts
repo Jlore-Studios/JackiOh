@@ -183,6 +183,7 @@ describe("24 — your library, without its order (R310–R313)", () => {
       expectOwnLibraryBrowsable();
       expectOpponentLibraryClosed();
     });
+    cy.replayCheck("24-library-browse");
   });
 });
 

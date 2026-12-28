@@ -1,7 +1,11 @@
-//! SPEC §8.16 VG #4 Mobile Losers (R5865100, R7780000, R1, R411, R64, R688).
+//! SPEC §8.16 VG #4 Mobile Losers (R5865100, R7780000, R1, R411, R64, R688, R9663014, R767000).
 //! The five into the open unit zones left to right (R7780000); Mid Mobile Loser's Cry fires (R1).
+//! Support Mobile Loser is River Mobile Loser one time in ten (R9663014, `swaps`), which no text says.
 
 use jackioh_engine::prelude::*;
+
+use crate::query::RIVER;
+use crate::river::summon_support_or_river;
 
 pub const ID: &str = "vainglorious-004";
 
@@ -14,6 +18,7 @@ const FIVE: [&str; 5] = [
 ];
 
 const MID: &str = "vainglorious-004-3";
+const SUPPORT: &str = "vainglorious-004-4";
 
 /// R1: its Cry, if it was summoned into `lane`.
 fn mid_cry(lane: i32) -> Effect {
@@ -29,7 +34,8 @@ fn mid_cry(lane: i32) -> Effect {
     })
 }
 
-fn losers(radiant: bool) -> Script {
+/// `swaps`: R9663014's River Mobile Loser; off for replays from before it.
+pub(crate) fn losers(radiant: bool, swaps: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let lanes: Vec<i32> = open_zones(&*ctx.state, ctx.controller, Row::Units)
@@ -39,6 +45,9 @@ fn losers(radiant: bool) -> Script {
             FIVE.iter()
                 .zip(lanes)
                 .flat_map(|(&def_id, lane)| {
+                    if swaps && identity_of(def_id) == SUPPORT {
+                        return vec![summon_support_or_river(def_id, RIVER.mobile_loser, lane, radiant)];
+                    }
                     let summoned = summon(json_as(json!({ "defId": def_id, "lane": lane, "radiant": radiant })));
                     if identity_of(def_id) == MID {
                         vec![summoned, mid_cry(lane)]
@@ -54,8 +63,8 @@ fn losers(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: losers(false),
-        radiant: losers(true),
+        base: losers(false, true),
+        radiant: losers(true, true),
     }
 }
 
@@ -78,7 +87,9 @@ mod tests {
     }
 
     fn row(s: &Scenario) -> Vec<Option<String>> {
-        (1..=UNIT_ZONES).map(|lane| s.unit(P1, lane).map(|unit| unit.def_id)).collect()
+        // R9663014: River Mobile Loser may stand for the fourth.
+        let stood = |id: String| if id == RIVER.mobile_loser { FIVE[3].to_string() } else { id };
+        (1..=UNIT_ZONES).map(|lane| s.unit(P1, lane).map(|unit| stood(unit.def_id))).collect()
     }
 
     fn some(ids: &[Option<&str>]) -> Vec<Option<String>> {
@@ -142,5 +153,31 @@ mod tests {
         let field: Vec<Value> = (1..=UNIT_ZONES).map(|lane| json!({ "def": BODY, "lane": lane })).collect();
         let s = cast(json!({ "field": field }), false);
         assert!(!s.events().iter().any(|e| matches!(e, GameEvent::Summoned { .. })));
+    }
+
+    #[test]
+    fn r9663014_support_mobile_loser_is_sometimes_river_mobile_loser_with_no_cry() {
+        for radiant_face in [false, true] {
+            const TRIES: usize = 200;
+            let mut swapped = 0;
+            for n in 0..TRIES {
+                let mut s = scenario(json!({
+                    "seed": format!("river-{n}"),
+                    "p1": { "hand": [card_spec(ID, radiant_face), FILLER], "library": DECK },
+                    "p2": { "hand": [FILLER], "library": DECK },
+                }));
+                s.play(ID, json!({}));
+                let support = s.unit_at(P1, 4);
+                assert_eq!(support.radiant, radiant_face);
+                assert_eq!(s.last_events_of("rolled").len(), 1, "Mid's coin alone");
+                if support.def_id == RIVER.mobile_loser {
+                    swapped += 1;
+                } else {
+                    assert_eq!(support.def_id, SUPPORT);
+                }
+            }
+            // One in ten of 200: 20, give or take over three deviations.
+            assert!((7..=33).contains(&swapped), "{swapped}");
+        }
     }
 }

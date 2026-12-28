@@ -95,6 +95,9 @@ const RETURNS_OFF_THE_FIELD: &[&str] = &[
     "meditative-096-1 radiant",
     "meditative-008 base",
     "meditative-008 radiant",
+    // R9663161: M #21 returns from the graveyard at the end of the turn, as Core #23 does.
+    "meditative-021 base",
+    "meditative-021 radiant",
     "meditative-057 base",
     "meditative-057 radiant",
     // R2195003: Core #23's snapshot, TG #49.
@@ -106,6 +109,9 @@ const RETURNS_OFF_THE_FIELD: &[&str] = &[
     // R746: IA #101 returns Spells from its graveyard, never off the field.
     "infiniteassault-101 base",
     "infiniteassault-101 radiant",
+    // R9663094: VG+ #21 returns from the graveyard at the end of the turn, as Core #23 does.
+    "vaingloriousplus-021 base",
+    "vaingloriousplus-021 radiant",
 ];
 
 fn tails_the_lines_label(line: &str, index: usize, label: &str) -> bool {
@@ -910,6 +916,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 // R7758000: VG #200's granted Activate.
                 "vainglorious-200 base",
                 "vainglorious-200 radiant",
+                "vaingloriousplus-010 base",
+                "vaingloriousplus-010 radiant",
             ])
         );
     }
@@ -1657,7 +1665,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
         assert_eq!(wrong, Vec::<String>::new());
         // The embiggen cards: Meditative+ #3, #4, #5, #19, #23, #9, Core #83, Classic #35, plus the shipped
         // sets' (R1857000): S #79, #127–#129, #154; S+ #24, #64–#67, #96 (R4353023), #138, #139; FvH #16; S++ #12
-        // (R5677000); VG #72, #79.1 and #82 (R8144000). Every face above is held to the label, a held set's too.
+        // (R5677000); VG #72, #79.1 and #82 (R8144000); VG+ #10 (R9663141). Every face above is held to the label, a held set's too.
         let shipped: Vec<String> = cards
             .into_iter()
             .filter(|id| CATALOG.get(*id).is_some_and(|card| jackioh_engine::set_ships(card.set)))
@@ -1702,6 +1710,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "vainglorious-072",
                 "vainglorious-079-1",
                 "vainglorious-082",
+                "vaingloriousplus-010",
             ])
         );
     }

@@ -66,6 +66,8 @@ const AURA_FLAGS: &[&str] = &[
     "firstAttackRider",
     // R7772002, R7772005: VG #162 Joule's near-attack Armor and #196 Certified Throwcon's play replacement.
     "nearAttackArmor",
+    // R9663010: VG+ #22.3 Vigor's taking of its friends' damage.
+    "takesFriendlyDamage",
     "replacesPlays",
     // R7769003: VG #120 Rivershop's Marketplace.
     "marketShape",
@@ -81,6 +83,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
     // R9280004: VG #70 Windmill's "Can be Tributed like a Unit".
     ("tributedLikeAUnit", KEYWORD),
+    // R9663143: VG+ #16 Wastes Titan's own price, which says who may pay it.
+    ("tributeBackrow", KEYWORD),
     ("castOnDiscard", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),
@@ -119,6 +123,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("countsSubdued", OWN),
     // R9652003: S+ #80 No Turning Back's own count of its controller's launches.
     ("countsLaunches", OWN),
+    // R9663050: VG+ #11 Jafka's own count of the hits her controller's cards deal.
+    ("countsHits", OWN),
     // R9686002: VG #195 Black Hands' own count of the Units each turn summons, which its trigger reads.
     ("countsSummons", TRIGGER),
     // R9234000: TG #25 Trigor's name its death is counted under.
@@ -159,6 +165,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("handGrowth", OWN),
     // R7619003: S+ #163 Accelerationist's play-discount log, a count its own "Has" line reads.
     ("readsPlayDiscounts", ELSEWHERE),
+    // R9663070: VG+ #14 J-lease V-Vain EX-plorer's log of the Costs played, read by its own Cry.
+    ("readsPlayedCosts", ELSEWHERE),
     // R7780006: VG #98 ICE's play log, read by its own Cry.
     ("readsPlayBefore", ELSEWHERE),
     ("returnKeepsPrice", ELSEWHERE),

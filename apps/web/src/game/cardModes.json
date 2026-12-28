@@ -772,5 +772,25 @@
         "trap"
       ]
     ]
+  },
+  "vaingloriousplus-011": {
+    "base": [
+      [
+        "mercyIsNotForgiveness",
+        "caressingMoonlight",
+        "twilightTrill",
+        "gentleButCruel",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "mercyIsNotForgiveness",
+        "caressingMoonlight",
+        "twilightTrill",
+        "gentleButCruel",
+        "mighty"
+      ]
+    ]
   }
 }

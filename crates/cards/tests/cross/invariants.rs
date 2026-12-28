@@ -451,6 +451,194 @@ mod i2_r1203_a_prime_s_kill_behind_its_joiners {
     }
 }
 
+/// I2 (R3543003, R9659000): a kill by an attack whose Trap window made Units fight first (Duos fuzz seed 221).
+mod i2_a_kill_behind_the_fight_a_trap_makes {
+    use super::*;
+
+    const SWARM_SHIELD: &str = "infiniteassault-087";
+    const BLACK_HANDS: &str = "vainglorious-195";
+    const KILLER: &str = "stand-in (1) 8/20";
+
+    /// p1's Unit (Frenzy when `frenzy`) kills p2's Vanilla, whose Swarm Shield's Workers its Black Hands
+    /// makes fight; then it attacks a Worker.
+    fn found_attacking_twice(frenzy: bool) -> Vec<String> {
+        let mut g = scenario(json!({
+            "p1": { "hand": [VANILLA], "field": [{ "def": KILLER, "lane": 1 }], "backrow": [BLACK_HANDS] },
+            "p2": { "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 2 }], "backrow": [SWARM_SHIELD] },
+        }));
+        let killer = g.unit_at(PlayerId::P1, 1).id;
+        let prey = g.unit_at(PlayerId::P2, 2).id;
+        if frenzy {
+            find_instance_mut(g.state_mut(), &killer).expect("the Unit").granted_keywords =
+                vec![json_as::<Keyword>(json!({ "kind": "Frenzy" }))];
+        }
+        let mut monitor = create_invariant_monitor(g.state());
+        let attack = ActionBody::Attack { attacker_id: killer.clone(), target_id: prey.clone() };
+        let mut found: Vec<String> = monitor
+            .before(g.state(), PlayerId::P1, &attack)
+            .into_iter()
+            .filter(|found| !found.starts_with("I3 "))
+            .collect();
+        g.attack(killer.as_str(), prey.as_str());
+        found.extend(monitor.after(g.last_events(), g.state()));
+        let fought = |event: &GameEvent| matches!(event, GameEvent::AttackDeclared { forced: true, .. });
+        assert!(g.last_events().iter().any(fought), "PREMISE: Black Hands made two Workers fight");
+        g.expect_in_zone(prey.as_str(), "graveyard");
+        assert_eq!(found, no_violations());
+        let again = event(
+            json!({ "type": "attackDeclared", "attackerId": killer, "targetId": "hero-p2", "forced": false }),
+        );
+        monitor.after(&[again], g.state())
+    }
+
+    #[test]
+    fn r3543003_a_frenzied_unit_s_kill_after_that_fight_gives_an_attack_back() {
+        assert_eq!(found_attacking_twice(true), no_violations());
+    }
+
+    #[test]
+    fn r3543003_with_no_frenzy_the_second_attack_is_extra() {
+        let found = found_attacking_twice(false);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("I2 extra attack"), "{}", found[0]);
+    }
+}
+
+/// I18 (R3100000, R9663030): a Unit's return after its attack from the hand is no part of that attack.
+mod i18_an_attacker_resummoned_from_the_hand {
+    use super::*;
+
+    const VAMOS_MACHINE: &str = "vaingloriousplus-006";
+    const SCORNBOI: &str = "stinkyscape-115";
+    const KILLER: &str = "traininggrounds-008";
+    const WALL: &str = "stand-in (1) 0/30";
+
+    #[test]
+    fn r9663030_what_its_aura_exiles_as_it_returns_is_not_forecast() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [WALL, VANILLA], "field": [{ "def": KILLER, "lane": 1 }], "mana": 10 },
+            "p2": { "hand": [VANILLA], "field": [{ "def": SCORNBOI, "lane": 1 }], "backrow": [VAMOS_MACHINE] },
+        }));
+        let scornboi = g.unit_at(PlayerId::P2, 1).id;
+        g.attack(KILLER, scornboi.as_str());
+        g.play(WALL, json!({ "zone": 2 }));
+        g.end_turn();
+        let wall = g.unit_at(PlayerId::P1, 2).id;
+        let mut monitor = create_invariant_monitor(g.state());
+        let attack = ActionBody::Attack { attacker_id: scornboi.clone(), target_id: wall.clone() };
+        let _ = monitor.before(g.state(), PlayerId::P2, &attack);
+        g.act(attack, PlayerId::P2, "attack from the hand");
+        g.expect_in_zone(scornboi.as_str(), "field");
+        g.expect_in_zone(wall.as_str(), "exile");
+        assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+    }
+}
+
+/// I16, R78 (fuzz seed 2965): what Tension Bow lends a Unit attacking from its hand.
+mod i16_a_rider_on_an_attack_from_the_hand {
+    use super::*;
+
+    const VAMOS_MACHINE: &str = "vaingloriousplus-006";
+    const TENSION_BOW: &str = "vainglorious-028";
+    const KILLER: &str = "stand-in (1) 14/14";
+
+    #[test]
+    fn r9663030_it_goes_with_the_attack_if_the_unit_stays_in_the_hand() {
+        for full in [false, true] {
+            let lanes = if full { 2..=5 } else { 2..=2 };
+            let field: Vec<Value> = lanes.map(|lane| json!({ "def": VANILLA, "lane": lane })).collect();
+            let mut g = scenario(json!({
+                "p1": { "hand": [VANILLA], "field": [{ "def": KILLER, "lane": 1 }] },
+                "p2": {
+                    "hand": [VANILLA, VANILLA],
+                    "field": field,
+                    "backrow": [VAMOS_MACHINE, { "def": TENSION_BOW, "radiant": true }],
+                    "mana": 10,
+                },
+            }));
+            let id = g.unit_at(PlayerId::P2, 2).id;
+            g.attack(KILLER, id.as_str());
+            g.end_turn();
+            if full {
+                for lane in [1, 2] {
+                    let extra = g
+                        .state()
+                        .players
+                        .p2
+                        .hand
+                        .iter()
+                        .find(|card| card.id != id && card.def_id == VANILLA)
+                        .expect("one")
+                        .id
+                        .clone();
+                    g.play(extra.as_str(), json!({ "zone": lane }));
+                }
+            }
+            let mut monitor = create_invariant_monitor(g.state());
+            let attack = ActionBody::Attack { attacker_id: id.clone(), target_id: "hero-p1".to_string() };
+            let _ = monitor.before(g.state(), PlayerId::P2, &attack);
+            g.act(attack, PlayerId::P2, "attack from the hand");
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+            g.expect_in_zone(id.as_str(), if full { "hand" } else { "field" });
+            assert_eq!(g.card(id.as_str()).turn_buff.is_none(), full, "Trample lasts the turn on the field");
+        }
+    }
+
+    #[test]
+    fn r9663030_an_attack_from_the_hand_called_off_leaves_nothing_on_the_unit() {
+        for trap in ["infiniteassault-029", "infiniteassault-148", "core-096"] {
+            let mut g = scenario(json!({
+                "p1": {
+                    "hand": [VANILLA],
+                    "field": [{ "def": KILLER, "lane": 1 }],
+                    "backrow": [{ "def": trap, "lane": 2 }],
+                },
+                "p2": {
+                    "hand": [VANILLA],
+                    "field": [{ "def": VANILLA, "lane": 2 }],
+                    "backrow": [VAMOS_MACHINE, { "def": TENSION_BOW, "radiant": true }],
+                },
+            }));
+            let id = g.unit_at(PlayerId::P2, 2).id;
+            g.attack(KILLER, id.as_str());
+            g.end_turn();
+            g.state_mut().players.p1.hero.health = 1;
+            let mut monitor = create_invariant_monitor(g.state());
+            let attack = ActionBody::Attack { attacker_id: id.clone(), target_id: "hero-p1".to_string() };
+            let _ = monitor.before(g.state(), PlayerId::P2, &attack);
+            g.act(attack, PlayerId::P2, "attack from the hand");
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations(), "{trap}");
+            let called_off = |event: &GameEvent| matches!(event, GameEvent::AttackCancelled { .. });
+            assert!(g.last_events().iter().any(called_off), "PREMISE: {trap}");
+        }
+    }
+}
+
+/// I21, R9663010 (fuzz seeds 2894 and 3065): VG+ #22.3 Vigor, Immune to Spells, gains what a Spell would deal its friend.
+mod i21_vigor_gains_from_a_spell_s_hit {
+    use super::*;
+
+    const VIGOR: &str = "vaingloriousplus-022-3";
+    const BOLT: &str = "traininggrounds-011";
+
+    #[test]
+    fn r9663010_the_gain_is_its_own_ability_s_not_the_spell_s() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [BOLT, VANILLA], "mana": 10 },
+            "p2": { "hand": [VANILLA], "field": [{ "def": VIGOR, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
+        }));
+        let vigor = g.unit_at(PlayerId::P2, 1).id;
+        let ward = g.unit_at(PlayerId::P2, 2).id;
+        find_instance_mut(g.state_mut(), &vigor).expect("Vigor").granted_keywords =
+            vec![json_as::<Keyword>(json!({ "kind": "Immune to Spells" }))];
+        let mut monitor = create_invariant_monitor(g.state());
+        start_run_record();
+        g.play(BOLT, json!({ "targets": [{ "pick": "instance", "instanceId": ward }] }));
+        assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+        assert!(g.card(vigor.as_str()).buffs.attack > 0, "PREMISE: it gained");
+    }
+}
+
 /// I2: a unit entering inside one action already holding Windfury (autopilot, R1183002; #1216).
 mod i2_a_windfury_unit_that_enters_inside_one_action {
     use super::*;
@@ -2010,6 +2198,25 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
             assert_eq!(mismatches.len(), 1, "{found:?}");
             assert!(mismatches[0].contains(&fiender.id), "{found:?}");
         }
+    }
+
+    /// R9663035: the card above raises a Smoke, whose crumbling inside the same action uncovers it again.
+    #[test]
+    fn r9663035_i4_takes_the_turn_of_a_card_a_raised_smoke_covered_and_uncovered_inside_one_action() {
+        let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
+        let now = g.state().turn;
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
+        let activated = |ability: &str| {
+            event(json!({
+                "type": "activated", "player": "p1", "instanceId": fiender.id, "defId": FIENDER,
+                "ability": ability,
+            }))
+        };
+
+        let raised = activated(jackioh_engine::effects::RAISE_FROM_PILE_ABILITY);
+        assert_eq!(monitor.clone().after(&[raised], g.state()), no_violations());
+        let found = monitor.clone().after(&[activated("another")], g.state());
+        assert_eq!(entry_mismatches(&found).len(), 1, "{found:?}");
     }
 
     /// R14: a play announced into the zone beside the unit's, the rings then turned, may have covered and uncovered it too.

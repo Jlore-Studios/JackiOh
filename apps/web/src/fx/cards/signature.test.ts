@@ -92,6 +92,10 @@ const SIGNATURE_PENDING: readonly string[] = [
   "infiniteassault-230", "infiniteassault-232", "infiniteassault-234", "infiniteassault-236", "infiniteassault-238", "infiniteassault-240",
   // Puzzle Box (R8363000), held for good
   "puzzlebox-016",
+  // Vainglorious+ (#9663): all but #21 Go Big or Go Home, whose jackpot came with it (R9663171)
+  "vaingloriousplus-001", "vaingloriousplus-002", "vaingloriousplus-004-1", "vaingloriousplus-004-2",
+  "vaingloriousplus-005", "vaingloriousplus-011", "vaingloriousplus-014", "vaingloriousplus-016",
+  "vaingloriousplus-022", "vaingloriousplus-022-1", "vaingloriousplus-022-3", "vaingloriousplus-022-4",
 ];
 
 /** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order, less the Battlegrounds rewrites (R9249053). */

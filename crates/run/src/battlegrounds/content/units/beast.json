@@ -5,8 +5,8 @@
     "def": "core-007",
     "tier": 1,
     "tribes": ["Beast"],
-    "attack": 1,
-    "health": 1,
+    "attack": 2,
+    "health": 2,
     "text": "Cry: Discover a Tier 1 tavern spell.",
     "radiantText": "Cry: Discover a Tier 1 tavern spell, 2 times.",
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}}]}],
@@ -19,7 +19,7 @@
     "tier": 1,
     "tribes": ["Beast"],
     "attack": 1,
-    "health": 2,
+    "health": 3,
     "text": "When you sell this, get a Sheep Token.",
     "radiantText": "When you sell this, get 2 Sheep Tokens.",
     "rules": [{"on": "sold", "effects": [{"type": "add", "card": "bg-sheep-token"}]}],
@@ -32,7 +32,7 @@
     "tier": 2,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 4
+    "health": 5
   },
   {
     "id": "bg-direwolf",
@@ -41,7 +41,7 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 2
+    "health": 3
   },
   {
     "id": "bg-the-propagations-wasp",
@@ -49,8 +49,8 @@
     "def": "stinkyscape-091",
     "tier": 4,
     "tribes": ["Beast"],
-    "attack": 2,
-    "health": 3
+    "attack": 4,
+    "health": 4
   },
   {
     "id": "bg-rampaging-rhino",
@@ -58,7 +58,7 @@
     "def": "meditative-002",
     "tier": 4,
     "tribes": ["Beast"],
-    "attack": 4,
+    "attack": 5,
     "health": 7,
     "text": "Rush, Windfury",
     "radiantText": "Rush, Windfury, First Strike"
@@ -87,7 +87,7 @@
     "def": "vainglorious-017",
     "tier": 5,
     "tribes": ["Beast"],
-    "attack": 2,
+    "attack": 5,
     "health": 10
   },
   {
@@ -108,8 +108,8 @@
     "def": "battlegrounds-032",
     "tier": 1,
     "tribes": ["Beast"],
-    "attack": 2,
-    "health": 1
+    "attack": 3,
+    "health": 2
   },
   {
     "id": "bg-space-invader",
@@ -118,7 +118,7 @@
     "tier": 2,
     "tribes": ["Beast"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "Start of combat: Summon a copy of this.",
     "radiantText": "Starship Piece\nStart of combat: Summon a copy of this."
   },
@@ -128,8 +128,8 @@
     "def": "stinkyscapeplus-002",
     "tier": 2,
     "tribes": ["Beast"],
-    "attack": 2,
-    "health": 2
+    "attack": 3,
+    "health": 3
   },
   {
     "id": "bg-litter-runt",
@@ -137,7 +137,7 @@
     "def": "battlegrounds-039",
     "tier": 2,
     "tribes": ["Beast"],
-    "attack": 1,
+    "attack": 2,
     "health": 2
   },
   {
@@ -156,8 +156,8 @@
     "def": "battlegrounds-033",
     "tier": 3,
     "tribes": ["Beast"],
-    "attack": 2,
-    "health": 3
+    "attack": 3,
+    "health": 4
   },
   {
     "id": "bg-vicious-fledgeling",
@@ -165,8 +165,8 @@
     "def": "battlegrounds-034",
     "tier": 3,
     "tribes": ["Beast"],
-    "attack": 3,
-    "health": 3
+    "attack": 4,
+    "health": 5
   },
   {
     "id": "bg-moths-to-the-flame",
@@ -174,7 +174,7 @@
     "def": "core-009",
     "tier": 3,
     "tribes": ["Beast"],
-    "attack": 1,
+    "attack": 3,
     "health": 9,
     "text": "Pierce\nStart of combat: All enemy Units attack this.",
     "radiantText": "Pierce, Armor 1\nStart of combat: All enemy Units attack this."
@@ -186,7 +186,7 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 2,
-    "health": 3,
+    "health": 4,
     "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 1, "health": 1}, {"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Beast"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
   },
@@ -216,8 +216,8 @@
     "def": "battlegrounds-036",
     "tier": 5,
     "tribes": ["Beast"],
-    "attack": 4,
-    "health": 4,
+    "attack": 1,
+    "health": 1,
     "perSpell": {"attack": 1, "health": 1}
   },
   {
@@ -227,7 +227,7 @@
     "tier": 5,
     "tribes": ["Beast"],
     "attack": 5,
-    "health": 6
+    "health": 7
   },
   {
     "id": "bg-high-evolutionary",

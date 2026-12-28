@@ -883,6 +883,21 @@ fn land(
         return Landed::default();
     }
 
+    // R9663010, step 4: a friendly taker prevents what the Unit would take; a Trample's excess goes on.
+    if let Some(live) = &unit
+        && let Some(taker) = crate::damage_rules::friendly_damage_taker(sink.state, live)
+    {
+        let taker = taker.id.clone();
+        let (taken, excess) = trample_split(sink.state, source, flags, live, amount);
+        spend_pool(sink, args, &soaked);
+        if let Some(id) = &held_at_half {
+            crate::damage_rules::spend_half_hold(sink, id);
+        }
+        crate::damage_rules::gain_prevented(sink, &taker, taken);
+        let held = send_excess(sink, args, &unit, excess, caught, hold);
+        return Landed { dealt: 0, held };
+    }
+
     // E5, E9, §4.4 step 4a: a hit lethal alone meets the replacements, which may move or cancel it.
     match lethal_replaced(sink, args, unit.as_ref(), amount, redirects, caught) {
         // R1704001: a canceled hit deals nothing, and emits no damage event.
@@ -910,21 +925,10 @@ fn land(
     }
 
     // Step 5: apply, capping what a Trample source deals to a unit at its health (R63).
-    let mut dealt = amount;
-    let mut trample_excess = 0;
-    if let Some(live) = &unit {
-        let view = crate::layers::unit_view(sink.state, live);
-        // E6: a Spell's printed or stated Trample; R1750000: a Unit's on its attack only; R1848001: neighbour
-        // Trample.
-        let trample = flags.is_some_and(|flags| flags.trample == Some(true) || flags.trample_onto.is_some())
-            || (source_has(sink.state, source, KeywordKind::Trample)
-                && (flags.is_some_and(|flags| flags.attacking == Some(true))
-                    || crate::restrictions::is_spell_source(sink.state, source)));
-        if trample && amount > view.health {
-            dealt = view.health.max(0);
-            trample_excess = amount - dealt;
-        }
-    }
+    let (dealt, trample_excess) = match &unit {
+        Some(live) => trample_split(sink.state, source, flags, live, amount),
+        None => (amount, 0),
+    };
 
     // R63's zero rule for the Trample cap: a unit at 0 or less takes nothing, no instance; step 9 sends it
     // all.
@@ -965,6 +969,10 @@ fn land(
         crit: flags.and_then(|flags| flags.crit),
     });
     let damage_at = sink.events.len() - 1;
+    // R9663050.
+    if let Some(source_card) = source {
+        crate::heroic::note_hit(sink.state, source_card);
+    }
     // R5183000: past step 4a, its Armor wears (a canceled or moved hit spent no pool either, R4022000).
     wear_hero_armor(sink, target, absorbed, wears);
 
@@ -1144,6 +1152,29 @@ fn land(
     // Step 9: Trample sends the excess on (`send_excess`).
     let held = send_excess(sink, args, &unit, trample_excess, caught, hold);
     Landed { dealt, held }
+}
+
+/// §4.4 step 5: what `amount` deals `unit`, a Trample source's capped at its health (R63), and that excess.
+fn trample_split(
+    state: &GameState,
+    source: Option<&CardInstance>,
+    flags: Option<&DamageFlags>,
+    unit: &CardInstance,
+    amount: i32,
+) -> (i32, i32) {
+    let health = crate::layers::unit_view(state, unit).health;
+    // E6: a Spell's printed or stated Trample; R1750000: a Unit's on its attack only; R1848001: neighbour
+    // Trample.
+    let trample = flags.is_some_and(|flags| flags.trample == Some(true) || flags.trample_onto.is_some())
+        || (source_has(state, source, KeywordKind::Trample)
+            && (flags.is_some_and(|flags| flags.attacking == Some(true))
+                || crate::restrictions::is_spell_source(state, source)));
+    if trample && amount > health {
+        let dealt = health.max(0);
+        (dealt, amount - dealt)
+    } else {
+        (amount, 0)
+    }
 }
 
 /// §4.4 step 4a (E5, E9): if `amount` alone is lethal (R44; a Duos hero's with its pool, #936 B17), what the
@@ -1418,7 +1449,11 @@ pub fn project_hit(
     amount: i32,
     pools: &mut ProjectedPools,
 ) -> i32 {
-    project_hit_as(state, source, target, amount, pools, false)
+    covered(
+        state,
+        target,
+        project_hit_as(state, source, target, amount, pools, false),
+    )
 }
 
 /// `project_hit` for an attacker's strike (R7772002).
@@ -1429,7 +1464,34 @@ pub fn project_strike(
     amount: i32,
     pools: &mut ProjectedPools,
 ) -> i32 {
+    covered(
+        state,
+        target,
+        project_strike_uncovered(state, attacker, target, amount, pools),
+    )
+}
+
+/// `project_strike` before a friendly taker prevents it (R9663010), for a Trample's excess, which goes on.
+pub fn project_strike_uncovered(
+    state: &GameState,
+    attacker: &CardInstance,
+    target: &DamageTarget,
+    amount: i32,
+    pools: &mut ProjectedPools,
+) -> i32 {
     project_hit_as(state, Some(attacker), target, amount, pools, true)
+}
+
+/// R9663010: what of `dealt` lands on `target`: nothing on a Unit whose damage another friendly card takes.
+pub fn covered(state: &GameState, target: &DamageTarget, dealt: i32) -> i32 {
+    match target {
+        DamageTarget::Unit { instance }
+            if dealt > 0 && crate::damage_rules::friendly_damage_taker(state, instance).is_some() =>
+        {
+            0
+        }
+        _ => dealt,
+    }
 }
 
 fn project_hit_as(

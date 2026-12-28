@@ -154,6 +154,7 @@ describe("62 — the board by keyboard (R7363002, R7363003)", () => {
         focusedTestid().should("match", /^hand-card-/);
       });
     });
+    cy.replayCheck("62-keyboard-and-landmarks");
   });
 
   it("R7363002 End turn pressed by keyboard leaves the focus on the turn's place, named by whose turn it is", () => {
