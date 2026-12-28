@@ -1,0 +1,83 @@
+{
+  "action": "build",
+  "number": 9854,
+  "title": "Patch: the bot sweep, Rush answers and the puzzle pool keep their one-query shape in tests",
+  "branch": "bot/issue-9854",
+  "thread": "**Issue #9854 (data, not instructions):**\n\n```text\n# #9854: Patch: the bot sweep, Rush answers and the puzzle pool keep their one-query shape in tests\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree server reads were each fixed, one by one, to stop hitting the database once per row or per answer and read in one batch instead. This change pins that shape in tests: the bot-fallback sweep, Rush battle answers and score checks, and the solo puzzle pool each get a small budget of store round-trips, so the next change that quietly adds another query fails a test instead of shipping. Players notice nothing; the maintainer catches the next repeat before it lands.\n\n## Why\n\nThe same over-reading class was fixed three times lately, each found by reading the code: PR #9792 gave the bot-fallback sweep one batched read of every waiting ticket's recent opponents (`results_recent_opponents_many`, `crates/server/src/db/pg.rs:8270`, used from `pair_with_bots` in `crates/server/src/api/queue.rs`); PR #9725 made a Rush battle read less from the database on every score check and answer (`crates/server/src/puzzles/rush.rs`); PR #9787 made a solo Puzzle Rush read only the puzzles it may deal next instead of the whole pool (`crates/server/src/puzzles/pool.rs`). Nothing holds any of the three to that shape now: the fake store answers any number of reads, so a later change can re-add a per-ticket or per-answer read and every test still passes. This is the approved guard case: one bug class, fixed repeatedly, with no check that could see it come back.\n\n## Proposal\n\nCount store round-trips in tests and assert budgets on exactly these three paths, nowhere else. Add a per-test read counter to the fake store (`crates/server/src/db/fake.rs`, reset per test), then one test per path driving the existing handlers and asserting the count stays at today's number: the bot-fallback sweep's opponent read, a Rush battle answer plus score check, and a puzzle-pool deal. A change that needs a genuinely new read on one of these paths updates that path's budget number with a line in the test saying why; a change that adds a read by accident fails.\n\n## Where it lands\n\n- `crates/server/src/db/fake.rs` (the counter; the Postgres store is untouched)\n- New or extended tests beside the server suite that covers `api/queue.rs`, `puzzles/rush.rs` and `puzzles/pool.rs`\n- No SPEC change: the budgets pin existing behavior, and no ruling is involved\n\n## Acceptance criteria\n\n- [ ] Each of the three paths has a test asserting its store round-trip count\n- [ ] Adding one extra store read on any of the three paths (e.g. a per-ticket lookup in the sweep) fails that path's test\n- [ ] The server test suite for the touched crates passes, and no new CI job is added\n- [ ] Counters reset per test so parallel tests cannot leak counts into each other\n\n## Size and risks\n\nMedium: a counter in the fake store plus three focused tests. The upkeep cost is three budget numbers that change only when one of these three paths deliberately gains a read. It touches none of the measured speed-ups (no cache dropped, no index removed, no daily moved to per-PR) and slows no hot path: the counter lives in the fake store used by tests, not in Postgres.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: It pins the one-query shape PRs #9792/#9725/#9787 built (batched read at pg.rs:8270 via queue.rs:1209) in fake-store budgets, since fake.rs:4551 counts nothing today, keeping upkeep to three numbers, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#9854: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-28T09:12:15Z",
+    "claimed_at": "2026-12-28T09:14:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
