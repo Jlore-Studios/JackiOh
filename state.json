@@ -43315,7 +43315,7 @@
       "taken_asks": []
     },
     "9925": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -43335,16 +43335,16 @@
           "where": "e2e/cypress/component/card-faces-1.cy.tsx:1"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-28T14:35:50Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52314706425",
+      "run_id": "pending:51cf3df1-1798468582",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-28T14:24:42Z",
+      "started_at": "2026-12-28T14:36:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -43629,9 +43629,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-28T14:30:21Z",
+    "at": "2026-12-28T14:36:52Z",
     "url": "",
-    "what": "build #9927 on claude-8"
+    "what": "revise #9925 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-28T14:11:02Z",
