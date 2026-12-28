@@ -39727,6 +39727,13 @@
     "9831": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-28T07:51:32Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: a promotion script plus its test, no engine/AI/cross-crate/migration, far under 40 files"
+      },
       "kind": "build",
       "live": "building",
       "owner": "muse-3",
