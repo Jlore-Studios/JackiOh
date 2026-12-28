@@ -1,13 +1,14 @@
 //! Playing from the graveyard (docs/classic-sets.md B5 E11; R454): permissions, §10.5 taking the card out,
 //! R65's prices and Plague Counter payment.
 
+use jackioh_engine::graveyard_play::{graveyard_grants_of, in_own_graveyard};
 use jackioh_engine::mana::effective_cost;
 use jackioh_engine::modifiers::add_modifier;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{
-    Bench, act, act_result, events_json, hero_health, ids, matches_object, put, put_at, slot,
+    Bench, act, act_result, events_json, hero_health, ids, live, live_mut, matches_object, put, put_at, slot,
 };
 use crate::rules::fixtures::play_pipeline_b::{
     QUEST_REWARD_KEY, discover_spell, grave_spell, grave_trap, grave_unit, in_graveyard, lobbyist, monkey,
@@ -128,6 +129,40 @@ mod r454_e11_play_from_the_graveyard {
         assert_eq!(placed.summoned_turn, Some(after.turn));
         assert_eq!(hero_health(&after, P2), before - 2);
         assert!(!ids(&after.players.p1.graveyard).contains(&body.id));
+    }
+
+    /// R1487000: lasting text is off face-down, so a face-down Trap that would open the graveyard opens none.
+    #[test]
+    fn r454_a_face_down_card_grants_no_graveyard_play() {
+        let mut state = pb_playing("r454-face-down");
+        let mut scripts = registered_scripts().clone();
+        let opens = scripts[&second_wind().id].clone();
+        scripts.insert(grave_trap().id, opens);
+        register_scripts(scripts);
+        let trap = put_at(&mut state, &grave_trap().id, slot(P1, Row::Backrow, 1));
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
+
+        assert_ne!(live(&state, &trap.id).face_up, Some(true));
+        assert_eq!(graveyard_grants_of(&state, P1), vec![]);
+        assert_eq!(plays_json(&state, &spell.id, P1), Vec::<Value>::new());
+        live_mut(&mut state, &trap.id).face_up = Some(true);
+        assert_eq!(graveyard_grants_of(&state, P1).len(), 1);
+        assert_eq!(plays_json(&state, &spell.id, P1).len(), 1);
+    }
+
+    /// A card is in its owner's graveyard when its zone says so and the pile holds it: a copy that lies elsewhere,
+    /// or a card the pile has let go, is not.
+    #[test]
+    fn r454_a_card_is_in_its_own_graveyard_by_zone_and_pile() {
+        let mut state = pb_playing("r454-zone-and-pile");
+        let spell = in_graveyard(&mut state, &grave_spell().id, P1);
+        assert!(in_own_graveyard(&state, P1, &spell));
+        assert!(!in_own_graveyard(&state, P2, &spell));
+        let mut elsewhere = spell.clone();
+        elsewhere.zone = Zone::Hand { player: P1 };
+        assert!(!in_own_graveyard(&state, P1, &elsewhere));
+        state.players.p1.graveyard.clear();
+        assert!(!in_own_graveyard(&state, P1, &spell));
     }
 
     #[test]

@@ -17,6 +17,7 @@ use crate::api::http::lock;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::actor::{BgActor, BgActorInput, create_actor, voided};
 use crate::battlegrounds::careers::Careers;
+use crate::battlegrounds::e2e::E2eClocks;
 use crate::battlegrounds::stats::KeptStats;
 use crate::battlegrounds::store::BgGameRow;
 use crate::battlegrounds::{content, is_open, lobby, release};
@@ -48,6 +49,8 @@ pub struct BgRegistry {
     pub(super) careers: Careers,
     /// R9259003.
     pub stats: KeptStats,
+    /// R9265000: the lobby's own clocks, unless an end-to-end server was told others.
+    pub(super) e2e: E2eClocks,
 }
 
 type Held = (Weak<App>, Arc<BgRegistry>);

@@ -1,6 +1,6 @@
-/* R3156000 (#3156), R7327000 (#7327): the Dev button, in the top bar of every menu screen for a computer
-   alone (DevButton.tsx, made once by the menus' shell; devPanel.ts), and the dialog it opens, the Dev
-   tools (DevTools.tsx) in sections. */
+/* R3156000 (#3156), R7327000 (#7327): the Dev button, in the top bar of every menu screen
+   (DevButton.tsx, made once by the menus' shell), and the dialog it opens, the Dev tools (DevTools.tsx) in
+   sections, one column on a phone (R9832000). */
 
 /* The button wears the top bar's one skin (top-bar.css, `top-bar-button`); a dashed edge marks it a dev's. */
 :is(.screen-nav, .landing-corner) .top-bar-button.dev-button {
@@ -12,6 +12,12 @@
    not apply while its skin of the tools' forms and buttons does. */
 .tavern.app-shell.dev-layer {
   display: contents;
+}
+
+/* R9832000: the shell's table is wider than the window and drawn even by a shell with no box, so it stretched
+   a phone's page, and the dialog with it, past the screen. */
+.tavern.app-shell.dev-layer::before {
+  content: none;
 }
 
 .dialog.dev-panel {
@@ -209,4 +215,32 @@
 
 .tavern.app-shell .dev-tools .dev-tools__question > button {
   flex: 0 0 auto;
+}
+
+/* R9832000: a narrow window has no room for three sections side by side: they stack in the order they are
+   written, Economy's two rows of tools with them. */
+@media (max-width: 760px) {
+  .dialog.dev-panel {
+    max-height: calc(100dvh - 24px);
+    padding: var(--space-7) var(--space-6);
+  }
+
+  .dev-tools__sections {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "economy"
+      "bars"
+      "quests"
+      "stats"
+      "danger";
+  }
+
+  .dev-tools__section {
+    padding: var(--space-6);
+  }
+
+  .dev-tools__section.dev-tools__section--economy {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-5);
+  }
 }

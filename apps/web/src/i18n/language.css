@@ -122,3 +122,9 @@
     opacity: 0.4;
   }
 }
+
+/* R9600000: the language offer (LanguageOffer.tsx), a one-line notice that routes/game-banner.css draws. */
+.tavern .language-offer .language-offer__line {
+  margin: 0;
+  font-size: var(--type-lg);
+}

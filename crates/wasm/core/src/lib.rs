@@ -1181,6 +1181,19 @@ mod engine_body_tests {
         assert_eq!(state_of("test", &b).unwrap().seed, "cache-b");
     }
 
+    /// docs/battlegrounds.md BG16: the content parsed once answers every call after it.
+    #[test]
+    fn battlegrounds_answers_the_named_call() {
+        jackioh_cards::register_all();
+        let content = to_json(&bg_call(BgCall::Content, &bg_content())).unwrap();
+        for _ in 0..2 {
+            assert_eq!(battlegrounds("\"content\"").unwrap(), content);
+        }
+        let constants: Value = serde_json::from_str(&battlegrounds("\"constants\"").unwrap()).unwrap();
+        assert_eq!(constants["answer"], "constants");
+        assert!(battlegrounds("\"nap\"").is_err());
+    }
+
     /// SURFACE §11.3, R767000.
     #[test]
     fn catalog_bodies_answer_the_catalog_its_version_and_the_carried_versions() {

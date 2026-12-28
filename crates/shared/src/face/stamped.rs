@@ -66,6 +66,13 @@ fn text_of(template: &Template, costed: bool) -> String {
     [costs, template.effect].join(template.join)
 }
 
+/// R9599000: every English sentence a stamp words, which a language may hold.
+pub fn stamped_sentences() -> Vec<String> {
+    ROWS.iter()
+        .flat_map(|row| [true, false].map(|costed| text_of(&row.english, costed)))
+        .collect()
+}
+
 /// R9596000: in a `Language`, the whole sentence's entry; `None` without one.
 fn text_in(row: &Row, costed: bool, tongue: Tongue<'_>) -> Option<String> {
     match tongue {

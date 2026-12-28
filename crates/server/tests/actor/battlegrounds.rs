@@ -11,6 +11,7 @@ use jackioh_run::battlegrounds::{
     BgAction, BgFightView, BgPace, BgPhase, BgStatKind, BgState, bg_bot_action, bg_shop_seconds, bg_view,
 };
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
+use jackioh_server::actor::guard::FLOOD_WINDOW_MS;
 use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::actor::BgActor;
@@ -20,8 +21,8 @@ use jackioh_server::battlegrounds::registry::registry;
 use jackioh_server::battlegrounds::store::{BgGameRow, BgTables};
 use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
-    BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS, DISCONNECT_GRACE_MS,
-    MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    BG_ACTIONS_PER_SECOND, BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS,
+    DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
 };
 use jackioh_server::economy::store::{EconomyTables, JloreGrant, JloreReason};
 use jackioh_server::seats::Seat;
@@ -38,7 +39,7 @@ use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app
 use crate::support::store::{Account, account, fail_on, fake_lock, from, q, stop_failing, uuid};
 
 const PATH: &str = "/ws/battlegrounds";
-/// Under `MATCH_ACTIONS_PER_SECOND`.
+/// Under `BG_ACTIONS_PER_SECOND`.
 const PERSON_PACE: Duration = Duration::from_millis(250);
 /// How long a person watches what they cannot hurry.
 const PERSON_WAITS: Duration = Duration::from_millis(500);
@@ -801,6 +802,31 @@ async fn a_refused_action_changes_nothing() {
     assert_eq!(bought.seats[0].hand.len(), before.seats[0].hand.len() + 1);
     assert_eq!(answer_to(&me, sent).await["type"], "ack");
     assert_eq!(*h.state(), *bought);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9265002_a_seat_has_its_own_ten_actions_a_second() {
+    let h = lobby(2).await;
+    let (me, other) = (h.seat(0).await, h.seat(1).await);
+    let press = |n: usize| act(&format!("press-{n}"), BgAction::Refresh { round: 7 });
+    let code = |answer: Value| answer["code"].as_str().unwrap_or_default().to_string();
+    for n in 1..=BG_ACTIONS_PER_SECOND {
+        assert_eq!(
+            code(answer_to(&me, press(n)).await),
+            "illegal_action",
+            "press {n} is the rules' to refuse"
+        );
+    }
+    assert_eq!(BG_ACTIONS_PER_SECOND, 10);
+    assert_eq!(code(answer_to(&me, press(11)).await), "rate_limited");
+    assert_eq!(
+        code(answer_to(&other, press(1)).await),
+        "illegal_action",
+        "the other seat's second is its own"
+    );
+
+    tokio::time::sleep(ms(FLOOD_WINDOW_MS)).await;
+    assert_eq!(code(answer_to(&me, press(12)).await), "illegal_action", "a second later it may again");
 }
 
 /// Every key anywhere in a frame.

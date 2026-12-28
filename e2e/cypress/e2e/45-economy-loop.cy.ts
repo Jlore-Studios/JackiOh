@@ -200,7 +200,7 @@ function gateFullArt(win: Cypress.AUTWindow): void {
 
 /**
  * R3156000: the front screen's Dev button opens the Dev tools in a dialog, shown because
- * `/api/auth/me` says `isDev` (R1300000) and the spec's window is a computer's.
+ * `/api/auth/me` says `isDev` (R1300000).
  */
 function openDevTools(): void {
   cy.visitAs(econ(), routes.landing());

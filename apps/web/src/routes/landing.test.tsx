@@ -58,7 +58,6 @@ import {
 } from "./landingFan.ts";
 import { siteFooterTestid } from "./SiteFooter.tsx";
 import { devButtonTestid } from "./DevButton.tsx";
-import { DEV_PANEL_HIDDEN_QUERY } from "./devPanel.ts";
 
 const { App } = await import("../main.tsx");
 
@@ -110,14 +109,6 @@ function serve(answer: MeAnswer): void {
         jsonResponse(404, { error: { code: "not_found", message: `no stub for ${url}` } }),
       );
     }),
-  );
-}
-
-/** R3156000: this window is a computer's, no phone's or tablet's (`DEV_PANEL_HIDDEN_QUERY`). */
-function onComputer(): void {
-  const original = window.matchMedia;
-  vi.stubGlobal("matchMedia", (query: string) =>
-    query === DEV_PANEL_HIDDEN_QUERY ? ({ ...original(query), media: query, matches: false } as MediaQueryList) : original(query),
   );
 }
 
@@ -291,8 +282,7 @@ describe("B37 the corner slot", () => {
     expect(screen.getByRole("link", { name: "Account" })).toBe(account);
   });
 
-  it("R3156000 R7327000 a dev account on a computer gets the shell's one Dev button, before Account", async () => {
-    onComputer();
+  it("R3156000 R7327000 a dev account gets the shell's one Dev button, before Account", async () => {
     serve("dev");
     signIn();
     render(
@@ -307,8 +297,7 @@ describe("B37 the corner slot", () => {
     expect(button.nextElementSibling).toBe(account);
   });
 
-  it("R3156000 a player the server does not call a dev account gets no Dev button, on a computer too", async () => {
-    onComputer();
+  it("R3156000 a player the server does not call a dev account gets no Dev button", async () => {
     signIn();
     render(
       <MenuShell path={paths.landing}>

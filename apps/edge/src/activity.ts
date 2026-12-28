@@ -1,10 +1,10 @@
 // #6002: what keeps the container awake. The library's count is private, so the `Server` object keeps its
 // own by route class (`Activity`) and logs each renewal's cause and each expiry.
 
-import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, HEALTH_PATH, READY_PATH } from "./routing.ts";
+import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, DASHBOARD_SUMMARY_PATH, HEALTH_PATH, READY_PATH } from "./routing.ts";
 
 /** A request's route class; `none` is a renewal with nothing open nor just closed. */
-export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "other" | "none";
+export type ActivityCause = "api" | `ws/${string}` | "cron" | "image-check" | "next-due" | "summary" | "other" | "none";
 
 /** #6002: least time between two renewal lines of one cause. */
 export const ACTIVITY_LOG_EVERY_MS = 60_000;
@@ -27,6 +27,7 @@ export function activityCause(pathname: string): ActivityCause {
   if (pathname === DAILY_SWEEP_PATH || pathname === READY_PATH) return "cron";
   if (pathname === HEALTH_PATH) return "image-check";
   if (pathname === DAILY_NEXT_PATH) return "next-due";
+  if (pathname === DASHBOARD_SUMMARY_PATH) return "summary";
   return "other";
 }
 
@@ -105,8 +106,8 @@ export class Activity {
 
   /**
    * #7765: whether a person's request or socket is open or waiting now, or began, moved or ended since `at`. The
-   * sweep's own `cron` cause and the object's own `image-check`/`next-due` asks never count, so a wake
-   * only the sweep caused reads false.
+   * sweep's own `cron` cause and the object's own `image-check`/`next-due`/`summary` asks never count, so
+   * a wake only the sweep caused reads false.
    */
   personSince(at: number): boolean {
     if (this.personArrivedSince(at)) return true;

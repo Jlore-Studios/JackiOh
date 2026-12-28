@@ -301,6 +301,30 @@ async fn r6026000_a_non_dev_gets_403_from_both_stats_routes() {
     assert_eq!(fake_lock(&app).await.tables.admin, Default::default(), "a refusal writes nothing");
 }
 
+#[tokio::test]
+async fn r9833000_the_summary_counts_the_game_just_played_and_names_nobody() {
+    let (app, _, _) = admin_app().await;
+    let now = now_ms();
+    let today = utc_day_bounds(now).0;
+    let older = today - 5 * MS_PER_DAY;
+    put(&app, &day_of(older), json!({ "games": { "total": 3 } }), older).await;
+    put(&app, &day_of(today - ADMIN_DAILY_DAYS_MAX * MS_PER_DAY), json!({ "games": {} }), older).await;
+    finish_game(&app, "game-now", now).await;
+
+    let summary = expect(&app, "GET", "/dashboard-summary", "", Value::Null, 200).await;
+
+    let rows = summary["rows"].as_array().expect("rows");
+    let days: Vec<&str> = rows.iter().filter_map(|row| row["day"].as_str()).collect();
+    assert_eq!(days, [day_of(older), day_of(today - MS_PER_DAY), day_of(today)], "the window, oldest first");
+    assert_eq!(rows[2]["figures"]["games"]["total"], json!(1), "built as it is asked");
+    assert_eq!(summary["accounts"]["people"], json!(2));
+    assert!(summary["asOf"].as_i64().is_some_and(|at| at >= now));
+    let text = summary.to_string();
+    for name in [DEV, OTHER, "Daily1", "user-1", "example.test"] {
+        assert!(!text.contains(name), "{name} in the summary");
+    }
+}
+
 fn online(people: i64) -> Sample {
     Sample { online: people, live_matches: 0, sockets: 0, queues: Vec::new() }
 }

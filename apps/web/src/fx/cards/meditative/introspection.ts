@@ -18,6 +18,7 @@ import { FX_CENTER, FX_HEAL_SPLAT_AT, FX_SLAM_AT, FX_SPLAT_HOLD_MS } from "../..
 import { figureCue, figureTint } from "../../figures.ts";
 import { FLAVOR_LOOKS } from "../../flavors.ts";
 import { hit, isFirstEntry } from "../../motifs/build.ts";
+import { sourceAnchor } from "../../source.ts";
 import type { FxAnchor, FxCue, FxPlay } from "../../types.ts";
 import { ENTRANCE_TRAUMA, heroOf, projectile, type CardFxPlan, type CardRecipe, type Entrance, type RecipeFixture } from "../recipe.ts";
 
@@ -106,7 +107,10 @@ export const introspection: CardRecipe = (event, p, play) => {
       const at = landing(event, p.view);
       const flight = frac(TIMING.dartFlight, p.D);
       const spec = { look, scale: i, row: "replace" } as const;
-      return { cues: [projectile(i, look.particle, fieldTile(p.view, play), at, 0, flight), ...hit(spec, event, at, p.D, flight, TUNING.dart)], row: "replace" };
+      // Issue #9800: the dart's number names its cause, as the row it replaces does; a target this seat
+      // cannot see, drawn at the board's centre, names no edge (R202).
+      const cause = targetFor(event, p.view) === null ? null : (sourceAnchor(event.sourceId, p.view, p.env.memory)?.anchor ?? null);
+      return { cues: [projectile(i, look.particle, fieldTile(p.view, play), at, 0, flight), ...hit(spec, event, at, p.D, flight, TUNING.dart, cause)], row: "replace" };
     }
     default:
       return null;

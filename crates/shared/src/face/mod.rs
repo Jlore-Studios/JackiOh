@@ -39,6 +39,7 @@ use serde::{Deserialize, Serialize};
 pub use language::{Language, Tongue};
 pub use live::{LiveCard, LiveFacts, NamedCard};
 pub use model::{ALL_TRIBES, Lookup, face_model};
+pub use stamped::stamped_sentences;
 pub use types::{DefMap, FaceModel, FaceSource, Locale, RichText, Span};
 pub use words::Words;
 

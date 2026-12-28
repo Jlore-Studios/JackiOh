@@ -16,8 +16,11 @@ import {
   SERIES_POLL_SECONDS,
 } from "@jackioh/server-config";
 import { resetAudioSettingsForTests, writeAudioSettings } from "../audio/settings.ts";
-import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { languageOfferTestid } from "../i18n/LanguageOffer.tsx";
+import { initLocale, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
+import { COUNTRY_PATH } from "../net/countryPath.ts";
+import { askForLanguageOffer, resetLanguageOfferForTests } from "../net/languageOffer.ts";
 import { over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { MATCH_FOUND_STATUS, QUEUE_FORMAT_KEY, forgetQueued, readQueued, rememberQueued } from "../net/liveGame.ts";
@@ -1016,4 +1019,99 @@ describe("R9562000 a queue wait keeps the phone's screen on", () => {
     await settle();
     expect(lock.requests()).toBe(0);
   });
+});
+
+describe("R9600000 the language offer's place", () => {
+  /** An offer held for this page: an English browser on a connection from China. */
+  async function holdAnOffer(live: Parameters<typeof meBody>[0] = {}): Promise<void> {
+    resetLocaleForTests();
+    resetLanguageOfferForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    stubServer((call) => {
+      if (call.path === COUNTRY_PATH) return { status: 200, body: { country: "CN" } };
+      if (call.path === "/api/auth/me") return { status: 200, body: meBody(live) };
+      if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
+      return undefined;
+    });
+    await initLocale();
+    await askForLanguageOffer();
+  }
+
+  afterEach(() => {
+    resetLanguageOfferForTests();
+    resetLocaleForTests();
+  });
+
+  it(
+    "R9600000 the offer sits in the status row, on the landing and under a page's bar",
+    async () => {
+      await holdAnOffer();
+      at(paths.landing);
+      render(<App />);
+      const onHome = await screen.findByTestId(languageOfferTestid.row, undefined, SLOW);
+      expect(onHome.closest(".landing-banners")).not.toBeNull();
+      cleanup();
+
+      at(paths.privacy);
+      render(<App />);
+      const onBar = await screen.findByTestId(languageOfferTestid.row, undefined, SLOW);
+      expect(onBar.closest(".screen-nav__status")).not.toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R9600000 the offer gives way to a live game and a queue search, and never shows over a board or on a live screen",
+    async () => {
+      await holdAnOffer();
+      rememberQueued("bo1");
+      signIn("tok-offer");
+      at(paths.privacy);
+      render(<App />);
+      expect(await screen.findByTestId(menuShellTestid.queue, undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByTestId(languageOfferTestid.row)).toBeNull();
+      cleanup();
+      forgetQueued();
+
+      await holdAnOffer({ currentMatchId: "m-7" });
+      clearReadCache();
+      at(paths.privacy);
+      render(<App />);
+      expect(await screen.findByTestId(gameBannerTestid.live, undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByTestId(languageOfferTestid.row)).toBeNull();
+      cleanup();
+
+      await holdAnOffer();
+      window.localStorage.clear();
+      clearReadCache();
+      function Mark(): null {
+        useMarkBoardShown();
+        return null;
+      }
+      function Screen({ board }: { board: boolean }): ReactElement {
+        return (
+          <div>
+            {useMenuShell()?.status}
+            {board ? <Mark /> : null}
+          </div>
+        );
+      }
+      const shell = (path: string, board: boolean): ReactElement => (
+        <MenuShell path={path}>
+          <Screen board={board} />
+        </MenuShell>
+      );
+      const view = render(shell(paths.replays, false));
+      expect(screen.getByTestId(languageOfferTestid.row)).toBeInTheDocument();
+      view.rerender(shell(paths.replays, true));
+      expect(screen.queryByTestId(languageOfferTestid.row)).toBeNull();
+      for (const live of [paths.practice, paths.tower, paths.lobby("ABC123"), paths.puzzles]) {
+        view.rerender(shell(live, false));
+        expect(screen.queryByTestId(languageOfferTestid.row), live).toBeNull();
+      }
+      view.rerender(shell(paths.puzzlesLeaderboards, false));
+      expect(screen.getByTestId(languageOfferTestid.row)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
 });

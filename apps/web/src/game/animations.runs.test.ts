@@ -6,11 +6,15 @@ import { describe, expect, it, vi } from "vitest";
 import { baseView, card, emptySide, unit } from "../test/fixtures.ts";
 import {
   CAST_ENTRY_MS,
+  HIDDEN_ID,
   SWEEP_MS,
   ZONE_IMPACT_MS,
   createAnimationQueue,
+  pileTestid,
   planEntries,
+  sameCard,
 } from "./animations.ts";
+import { testid } from "./contract.ts";
 
 function pileView(): PlayerView {
   return baseView({
@@ -78,6 +82,46 @@ describe("planEntries casts", () => {
     expect(casts[1]?.cast).toEqual({ by: "classicplus-047", ordinal: 2 });
     expect(casts[0]?.durationMs).toBe(CAST_ENTRY_MS);
     expect(casts[0]?.events.map((event) => event.type)).toEqual(["cardAnnounced", "cardPlayed"]);
+  });
+
+  it("marks a cast's own card where the board draws it and, for a Unit, the zone it lands in", () => {
+    const view = pileView();
+    const lands: GameEvent = { type: "summoned", player: "p1", instanceId: "y1", defId: "core-010", row: "units", lane: 4 };
+    const entries = planEntries([box, announce("y1"), cast("y1"), lands], view, false);
+    const made = entries.find((entry) => entry.cast !== undefined);
+    expect(made?.events.map((event) => event.type)).toEqual(["cardAnnounced", "cardPlayed", "summoned"]);
+    expect([...(made?.frames ?? [])]).toEqual([
+      [testid.card("y1"), "cardPlayed"],
+      [testid.zone("you", "units", 4), "summoned"],
+    ]);
+  });
+});
+
+describe("planEntries frames", () => {
+  it("marks the pile a card the board does not draw lies in", () => {
+    const [entry] = planEntries([degraded("g1")], pileView(), false);
+    expect([...(entry?.frames ?? [])]).toEqual([["graveyard-you", "degraded"]]);
+  });
+
+  it("names each pile's own element", () => {
+    for (const side of ["you", "opponent"] as const) {
+      expect(pileTestid({ side, pile: "library" })).toBe(`library-${side}`);
+      expect(pileTestid({ side, pile: "graveyard" })).toBe(`graveyard-${side}`);
+      expect(pileTestid({ side, pile: "exile" })).toBe(`exile-${side}`);
+    }
+  });
+
+  it("R97 two ids may name one card when they are the same or either is hidden", () => {
+    expect(sameCard("c1", "c1")).toBe(true);
+    expect(sameCard("c1", HIDDEN_ID)).toBe(true);
+    expect(sameCard(HIDDEN_ID, "c1")).toBe(true);
+    expect(sameCard("c1", "c2")).toBe(false);
+  });
+
+  it("R83 a Unit that dies and comes back is two entries: only a play is one with its landing", () => {
+    const died: GameEvent = { type: "destroyed", instanceId: "y1", defId: "core-004", owner: "p1", controller: "p1", attack: 3, maxHealth: 3, killerId: "e1" };
+    const back: GameEvent = { type: "summoned", player: "p1", instanceId: "y1", defId: "core-004", row: "units", lane: 1 };
+    expect(planEntries([died, back], pileView(), false).map((entry) => entry.type)).toEqual(["destroyed", "summoned"]);
   });
 });
 

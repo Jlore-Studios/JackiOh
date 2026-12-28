@@ -19,7 +19,7 @@ import { figureCue, figureTint } from "../../figures.ts";
 import { FLAVOR_LOOKS, paletteLook } from "../../flavors.ts";
 import { shieldCues } from "../../shield.ts";
 import type { FxCue } from "../../types.ts";
-import { ENTRANCE_TRAUMA, type CardRecipe, type Entrance, type RecipeFixture } from "../recipe.ts";
+import { cardAnchor, ENTRANCE_TRAUMA, type CardRecipe, type Entrance, type RecipeFixture } from "../recipe.ts";
 
 /** The look it glitches in: Tech's glitch, magenta and teal, its aura's. */
 const VIRUS_PALETTE = "Tech/glitch";
@@ -65,7 +65,12 @@ export const yileVirus: CardRecipe = (event, p, play) => {
       if (tgt === null) return null;
       const at = tid(tgt);
       const cues: FxCue[] = [figureCue("virusZap", at, tint, 0, p.D + TIMING.zapTailMs), { ...tunedBurst(i, "spark", at, "point", 0, TUNING.zap), colors: look.colors }];
-      if (event.amount > 0) cues.push({ kind: "splat", tone: "damage", amount: event.amount, at, delayMs: 0, durationMs: p.D + FX_SPLAT_HOLD_MS });
+      // Issue #9800: the zap's number stamps the resolving Virus's edge to its target.
+      if (event.amount > 0) {
+        const cause = cardAnchor(p, play.instanceId);
+        const link = cause !== null && cause.kind === "testid" ? { from: cause.testid, to: tgt } : undefined;
+        cues.push({ kind: "splat", tone: "damage", amount: event.amount, at, delayMs: 0, durationMs: p.D + FX_SPLAT_HOLD_MS, ...(link === undefined ? {} : { link }) });
+      }
       if (armorTookHalf(event.absorbed, event.amount)) cues.push(...shieldCues("small", at, p.D, 0, i));
       return { cues, row: "replace" };
     }

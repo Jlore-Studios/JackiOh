@@ -84,8 +84,8 @@ import type { LogCall } from "../wire/generated/LogCall.ts";
  * (Vite's dev and preview servers) is given the type. A body still compressed (the request missed the Worker)
  * cannot be compiled, and says why.
  */
-async function moduleResponse(url: URL, priority: RequestPriority, signal?: AbortSignal): Promise<Response> {
-  const fetched = await fetchWithTimeout(url, signal === undefined ? { priority } : { priority, signal }, ENGINE_DOWNLOAD_TIMEOUT_MS);
+async function moduleResponse(url: URL, priority: RequestPriority, signal: AbortSignal): Promise<Response> {
+  const fetched = await fetchWithTimeout(url, { priority, signal }, ENGINE_DOWNLOAD_TIMEOUT_MS);
   if (!fetched.ok || fetched.body === null) {
     throw new Error(`failed to fetch the engine: ${String(fetched.status)} ${fetched.statusText} fetching '${url.href}'`);
   }
