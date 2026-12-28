@@ -85,7 +85,7 @@
   gap: 2px;
   min-width: 0;
   font-size: var(--type-md);
-  line-height: 1.45;
+  line-height: max(1.45, var(--line-floor, 0));
   overflow-wrap: anywhere;
 }
 
@@ -259,7 +259,7 @@
   gap: 4px 10px;
   margin: 0;
   font-size: var(--type-md);
-  line-height: 1.35;
+  line-height: max(1.35, var(--line-floor, 0));
 }
 
 .patch-history__head .patch-version {
@@ -377,7 +377,7 @@
   font-family: var(--font-display);
   font-size: clamp(var(--type-2xl), 5vw, var(--type-4xl));
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   text-align: left;
   text-decoration: none;
   cursor: var(--cursor-glove-point, pointer);
@@ -508,7 +508,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(var(--type-2xl), 4.4vw, var(--type-3xl));
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
   color: var(--tavern-gold-pale);
 }
 
@@ -628,7 +628,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-2xl);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
   color: var(--tavern-gold-pale);
 }
 
@@ -975,7 +975,7 @@
   font-family: var(--font-display);
   font-size: clamp(var(--type-2xl), 4.5vw, var(--type-3xl));
   font-weight: var(--weight-bold);
-  line-height: 1.2;
+  line-height: max(1.2, var(--line-floor, 0));
 }
 
 .tavern.app-shell .patch-pending__lede,
@@ -1032,7 +1032,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-lg);
-  line-height: 1.25;
+  line-height: max(1.25, var(--line-floor, 0));
   color: var(--tavern-gold-pale);
 }
 
