@@ -1,0 +1,73 @@
+{
+  "action": "plan",
+  "number": 9824,
+  "title": "Patch: the whole-second readouts repaint once a second, not four times",
+  "branch": "bot/issue-9824",
+  "thread": "**Issue #9824 (data, not instructions):**\n\n```text\n# #9824: Patch: the whole-second readouts repaint once a second, not four times\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nFour small numbers on screen show whole seconds but redraw four times a second: the tavern shop clock, the watch-game clock, the Rush clock and the emote menu's cooldown count. After this change they redraw once a second, like the match clock and the queue wait already do. Nobody reading them can see a difference: the digits shown at any moment are identical, and the red urgent colour still flips within a second.\n\n## Why\n\n- Four readouts tick at 250 ms while printing whole seconds: the shop clock (`apps/web/src/battlegrounds/config.ts:8`, `apps/web/src/battlegrounds/ShopClock.tsx:14`, printed by `formatClock` in `apps/web/src/game/Clock.tsx:243-246`), the watch clock (`apps/web/src/together/config.ts:34`, printed as whole seconds in `apps/web/src/together/WatchClock.tsx`), the Rush clock (`apps/web/src/puzzles/config.ts:34`, printed by whole-second math in `apps/web/src/puzzles/RushClock.tsx:11-14`), and the emote menu's cooldown (`apps/web/src/emotes/config.ts:13`, printed as whole seconds in `apps/web/src/emotes/ui.tsx:119-121`).\n- The match clock already repaints once a second outside its urgent window (`CLOCK_SLOW_TICK_MS` in `apps/web/src/game/clockConstants.ts:32`) and the queue banner ticks at one second (`apps/web/src/shell/QueueBanner.tsx:20`), so once a second is the client's own cadence for this exact job.\n- This is every case left: the only other repeating paint is the match clock's fast tick, which carries a live animation, and the hidden-tab guard (`apps/web/src/game/visibleNow.ts`) is untouched.\n\n## Proposal\n\n- Repaint the four readouts at the slow one-second cadence, mirroring the match clock (fast tick inside urgent windows only if the measurement below asks for it).\n- Measure repaint counts before and after with the repo's perf tests; keep 250 ms anywhere the measurement shows a visible cost, and say so in the report.\n- Update the tests that pin the old cadence; add one render-count test per readout.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/config.ts`, `apps/web/src/together/config.ts`, `apps/web/src/puzzles/config.ts`, `apps/web/src/emotes/config.ts`, plus their readout tests. No SPEC section changes.\n\n## Acceptance criteria\n\n- [ ] Each of the four readouts repaints at most once per second outside its urgent window, verified by a render-count test.\n- [ ] The digits shown at any sampled moment are identical before and after (whole seconds, unchanged math).\n- [ ] Urgent colours still flip within one second of their thresholds; the emote menu un-greys within one second of its cooldown ending.\n- [ ] Match clock, queue wait and hidden-tab behaviour are unchanged, and no perf budget file moves.\n\n## Size and risks\n\nTiny: four constants and their tests. This is an unmeasured speed-up that keeps behaviour identical in everything a player reads, so the plan measures before and after. Known cost, stated up front: an urgent flip or an emote un-grey can land up to about three quarters of a second later than today; the match clock already accepts a full second outside its fast window. It touches no speed already won (gather lane, card history, CI). The alternative weighed was leaving four repaint timers as they are; there is no load-bearing smoothness in a digits-only readout to protect.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed four 250ms whole-second readouts (ShopClock.tsx:13, WATCH_CLOCK_TICK_MS together/config.ts:34, RUSH_TICK_MS puzzles/config.ts:34, EMOTE_MENU_TICK_MS emotes/config.ts:13) versus the 1s slow tick (clockConstants.ts:32); the plan measures before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9824: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#9824: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-28T06:56:24Z",
+    "claimed_at": "2026-12-28T07:02:11Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9601 skipped: it waits for #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
