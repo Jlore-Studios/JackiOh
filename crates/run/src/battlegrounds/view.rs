@@ -527,7 +527,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             swappable: (0..offer.options.len())
                 .map(|index| {
                     offer.swapped.get(index) == Some(&false)
-                        && !augments_left(state, content, own, &offer.beside(index)).is_empty()
+                        && !augments_left(state, content, own, offer, index).is_empty()
                 })
                 .collect(),
         }),

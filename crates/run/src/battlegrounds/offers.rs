@@ -9,17 +9,6 @@ use crate::config::{
     BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_TIER_WEIGHTS, BG_AUGMENT_TRIBE_ROUND, BG_HERO_OPTIONS,
 };
 
-/// The other tiers an offer falls back to, in order, once a tier has nothing unseen left: the weaker first, so
-/// running out is never a prize.
-fn fallbacks(tier: BgAugmentTier) -> [BgAugmentTier; 3] {
-    use BgAugmentTier::{Gold, Prismatic, Silver};
-    match tier {
-        Silver => [Silver, Gold, Prismatic],
-        Gold => [Gold, Silver, Prismatic],
-        Prismatic => [Prismatic, Gold, Silver],
-    }
-}
-
 impl Table<'_> {
     /// The lobby's augment tier for each of `BG_AUGMENT_ROUNDS`.
     pub(super) fn draw_augment_tiers(&mut self) -> [BgAugmentTier; 3] {
@@ -70,24 +59,25 @@ impl Table<'_> {
         if !BG_AUGMENT_ROUNDS.contains(&self.state.round) {
             return;
         }
-        let mut options: Vec<String> = Vec::new();
-        while options.len() < BG_AUGMENT_OPTIONS {
-            let Some(id) = self.draw_augment(seat, &options) else {
+        let mut offer = BgOffer::default();
+        while offer.options.len() < BG_AUGMENT_OPTIONS {
+            let Some(id) = self.draw_augment(seat, &offer, offer.options.len()) else {
                 break;
             };
-            self.seat_mut(seat).seen_augments.push(id.clone());
-            options.push(id);
+            offer.options.push(id);
+            offer.swapped.push(false);
         }
-        if options.is_empty() {
-            return;
+        if !offer.options.is_empty() {
+            self.seat_mut(seat).offer = Some(offer);
         }
-        let swapped = vec![false; options.len()];
-        self.seat_mut(seat).offer = Some(BgOffer { options, swapped });
     }
 
-    fn draw_augment(&mut self, seat: usize, others: &[String]) -> Option<String> {
-        let left = augments_left(&self.state, self.content, self.seat(seat), others);
-        self.rng(Stream::Seat(seat)).pick(&left).cloned()
+    /// An augment for place `index` of `offer`, which the seat has now seen.
+    fn draw_augment(&mut self, seat: usize, offer: &BgOffer, index: usize) -> Option<String> {
+        let left = augments_left(&self.state, self.content, self.seat(seat), offer, index);
+        let id = self.rng(Stream::Seat(seat)).pick(&left)?.clone();
+        self.seat_mut(seat).seen_augments.push(id.clone());
+        Some(id)
     }
 
     pub(super) fn swap_augment(&mut self, seat: usize, id: &str) -> Result<(), String> {
@@ -105,11 +95,9 @@ impl Table<'_> {
             return Err("You have swapped that one already.".into());
         }
         let id = self
-            .draw_augment(seat, &offer.beside(index))
+            .draw_augment(seat, &offer, index)
             .ok_or("There is no other augment left to swap to.")?;
-        let own = self.seat_mut(seat);
-        own.seen_augments.push(id.clone());
-        if let Some(offer) = &mut own.offer {
+        if let Some(offer) = &mut self.seat_mut(seat).offer {
             offer.options[index] = id;
             offer.swapped[index] = true;
         }
@@ -138,66 +126,103 @@ impl Table<'_> {
     }
 }
 
-impl BgOffer {
-    /// The options but the one at `index`.
-    pub(super) fn beside(&self, index: usize) -> Vec<String> {
-        let mut others = self.options.clone();
-        others.remove(index);
-        others
-    }
-}
-
-/// The augments one drawn to stand beside `others` is drawn from: unseen, offered on this round, of the round's tier
-/// while that has one, and beside them by the guard (`may_stand_beside`).
+/// The augments place `index` of `offer` is drawn from, or a new place at its end: of the round's tier, always, and
+/// the first of these that has any (R9249008): one the seat has not seen, one seen in an earlier round, one swapped
+/// away in this offer; and of each, first one that keeps both guards, then one that makes a category stand twice, then
+/// any.
 pub(super) fn augments_left(
     state: &BgState,
     content: &BgContent,
     own: &BgSeat,
-    others: &[String],
+    offer: &BgOffer,
+    index: usize,
 ) -> Vec<String> {
-    let round = state.round;
-    let Some(slot) = BG_AUGMENT_ROUNDS.iter().position(|at| *at == round) else {
+    let Some(tier) = tier_now(state) else {
         return Vec::new();
     };
+    let swaps = offer.swapped.iter().filter(|swapped| **swapped).count();
+    let now = own
+        .seen_augments
+        .len()
+        .saturating_sub(offer.options.len() + swaps);
+    let (earlier, now) = own.seen_augments.split_at(now);
     let beside = |augment: &BgAugment| {
-        let mut others = others.iter().filter_map(|id| content.augments.get(id));
-        others.all(|other| may_stand_beside(augment.category, other.category))
+        let others = offer.options.iter().enumerate();
+        others
+            .filter(|(at, _)| *at != index)
+            .filter_map(|(_, id)| content.augments.get(id))
+            .map(|other| Broken::by(augment.category, other.category))
+            .max()
+            .unwrap_or(Broken::Nothing)
     };
-    let fielded = |augment: &BgAugment| {
-        round < BG_AUGMENT_TRIBE_ROUND
-            || augment.category != BgAugmentCategory::Tribe
-            || BG_TRIBES
-                .iter()
-                .filter(|tribe| augment.tribe.is_none_or(|named| named == **tribe))
-                .any(|tribe| fielded_of(content, own, *tribe) > 0)
-    };
-    fallbacks(state.augment_tiers[slot])
-        .into_iter()
-        .map(|tier| {
-            content
-                .augments
-                .values()
-                .filter(|augment| augment.tier == tier && augment.rounds.contains(&round))
-                .filter(|augment| !own.seen_augments.contains(&augment.id) && fielded(augment))
-                .filter(|augment| beside(augment))
-                .map(|augment| augment.id.clone())
-                .collect::<Vec<String>>()
-        })
-        .find(|ids| !ids.is_empty())
-        .unwrap_or_default()
+    let mut best = None;
+    let mut left = Vec::new();
+    for augment in content.augments.values() {
+        let id = &augment.id;
+        let had = offer.options.contains(id) || own.augments.iter().any(|held| held.id == *id);
+        if had || augment.tier != tier || !offered_now(state, content, own, augment) {
+            continue;
+        }
+        let rank = (now.contains(id), earlier.contains(id), beside(augment));
+        if best.is_none_or(|best| rank < best) {
+            best = Some(rank);
+            left.clear();
+        }
+        if best == Some(rank) {
+            left.push(id.clone());
+        }
+    }
+    left
 }
 
-/// BG8's guard (R9249008): an offer has no category twice, and no economy beside a streak.
-fn may_stand_beside(one: BgAugmentCategory, other: BgAugmentCategory) -> bool {
-    use BgAugmentCategory::{Economy, Streak};
-    one != other && !matches!((one, other), (Economy, Streak) | (Streak, Economy))
+/// The tier of the round's offers, if it has any.
+fn tier_now(state: &BgState) -> Option<BgAugmentTier> {
+    let slot = BG_AUGMENT_ROUNDS.iter().position(|at| *at == state.round)?;
+    Some(state.augment_tiers[slot])
 }
 
-/// Whether `options` may stand in one offer.
+/// Whether the round allows `augment`, and from `BG_AUGMENT_TRIBE_ROUND` a tribe one only for a tribe that is fielded.
+fn offered_now(state: &BgState, content: &BgContent, own: &BgSeat, augment: &BgAugment) -> bool {
+    let of_no_tribe = state.round < BG_AUGMENT_TRIBE_ROUND || augment.category != BgAugmentCategory::Tribe;
+    let fielded = || {
+        BG_TRIBES
+            .iter()
+            .filter(|tribe| augment.tribe.is_none_or(|named| named == **tribe))
+            .any(|tribe| fielded_of(content, own, *tribe) > 0)
+    };
+    augment.rounds.contains(&state.round) && (of_no_tribe || fielded())
+}
+
+/// Which of BG8's guards two options of one offer break (R9249008), the one that gives way first before the other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Broken {
+    Nothing,
+    CategoryTwice,
+    EconomyBesideStreak,
+}
+
+impl Broken {
+    fn by(one: BgAugmentCategory, other: BgAugmentCategory) -> Broken {
+        use BgAugmentCategory::{Economy, Streak};
+        match (one, other) {
+            (Economy, Streak) | (Streak, Economy) => Broken::EconomyBesideStreak,
+            _ if one == other => Broken::CategoryTwice,
+            _ => Broken::Nothing,
+        }
+    }
+}
+
+/// Whether every one of `options` is of the tier the lobby offers this round.
+pub fn bg_offer_of_tier(state: &BgState, content: &BgContent, options: &[String]) -> bool {
+    let tier = |id| content.augments.get(id).map(|augment| augment.tier);
+    tier_now(state).is_some_and(|now| options.iter().all(|id| tier(id) == Some(now)))
+}
+
+/// Whether `options` keep both guards of an offer.
 pub fn bg_offer_stands(content: &BgContent, options: &[String]) -> bool {
     let augments: Vec<&BgAugment> = options.iter().filter_map(|id| content.augments.get(id)).collect();
     let pairs = augments.iter().enumerate();
     pairs
         .flat_map(|(at, one)| augments[at + 1..].iter().map(move |other| (one, other)))
-        .all(|(one, other)| may_stand_beside(one.category, other.category))
+        .all(|(one, other)| Broken::by(one.category, other.category) == Broken::Nothing)
 }

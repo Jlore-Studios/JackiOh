@@ -110,6 +110,12 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(face(fleet?.id ?? "").tagChips.map((chip) => chip.full)).toEqual(fleet?.tribes);
   });
 
+  it("R9946000 shows one All chip in place of five", () => {
+    const five = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"] as const;
+    const chips = face("bg-tatches-the-totem", { tribes: [...five] }).tagChips.map((chip) => chip.full);
+    expect(chips).toEqual(["All"]);
+  });
+
   it("R9260002 every card of the pool has a face, both of a Unit's, in both languages", async () => {
     const { units, spells, backrow } = bgContent();
     const all = [...Object.values(units), ...Object.values(spells), ...Object.values(backrow)];

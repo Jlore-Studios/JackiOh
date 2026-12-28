@@ -96,6 +96,7 @@ export const TRIBES: Readonly<Record<BgTribe, () => string>> = {
   Plagiarized: () => t("Machines that start weak, grow in every shop and copy what your opponent has"),
   Fleet: () => t("Ships and the parts of one: {pieces} Starship Pieces make a Starship", { pieces: pieces() }),
   Beast: () => t("Hunters that attack early and grow with each attack and kill"),
+  All: () => t("Counts as every tribe"),
 };
 
 const SECTION = "§18.3";

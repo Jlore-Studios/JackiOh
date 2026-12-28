@@ -102,6 +102,9 @@ export function isStarshipPiece(card: BgCardView): boolean {
   return bgFace(card)?.keywords.some(({ kind }) => kind === PIECE) === true;
 }
 
+/** The five tribes, as `BG_TRIBES` in `crates/run`: covering them is being All (R9946000). */
+const FIVE_TRIBES: readonly BgTribe[] = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"];
+
 /** The face of a card, or null for a Trap its own player may not see. */
 export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceModel | null {
   if (card.id === undefined) return null;
@@ -126,6 +129,8 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
   const tribes = found.kind === "unit" ? (card.tribes ?? found.entry.tribes ?? []) : [];
+  // R9946000: an All Unit covers all five tribes and shows one All chip in place of five.
+  const chips: readonly BgTribe[] = FIVE_TRIBES.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
   // The entry's id kept the card's own words out; from here the card is its catalog card, for its art and flavor.
   const shown: FaceModel = {
     ...face,
@@ -133,7 +138,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     tier: found.entry.tier,
     // A Unit's portrait prints its cost alone.
     cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
-    tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
+    tagChips: chips.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
   return withModeTerms(shown, found);
 }
