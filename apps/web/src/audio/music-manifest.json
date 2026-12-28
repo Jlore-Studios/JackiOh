@@ -362,6 +362,243 @@
       "loopEnd": 34.428571,
       "handoff": null
     },
+    "bg-tavern-1": {
+      "hash": "92b45925701dcca0",
+      "bytes": 1648023,
+      "bpm": 100,
+      "beatsPerBar": 4,
+      "loop": true,
+      "intro": 0,
+      "duration": 160.85,
+      "loopStart": 3,
+      "loopEnd": 118.2,
+      "handoff": null,
+      "stems": [
+        {
+          "name": "house",
+          "at": 0,
+          "loopEnd": 118.2
+        },
+        {
+          "name": "tense",
+          "at": 118.95,
+          "loopEnd": 41.4
+        }
+      ]
+    },
+    "bg-tavern-2": {
+      "hash": "5f42f19fc3ec4ea1",
+      "bytes": 1436683,
+      "bpm": 72,
+      "beatsPerBar": 2,
+      "loop": true,
+      "intro": 0,
+      "duration": 140.583333,
+      "loopStart": 3,
+      "loopEnd": 83,
+      "handoff": null,
+      "stems": [
+        {
+          "name": "house",
+          "at": 0,
+          "loopEnd": 83
+        },
+        {
+          "name": "tense",
+          "at": 83.75,
+          "loopEnd": 56.333333
+        }
+      ]
+    },
+    "bg-tavern-3": {
+      "hash": "e022b9a11a3ff68f",
+      "bytes": 1395989,
+      "bpm": 112,
+      "beatsPerBar": 3,
+      "loop": true,
+      "intro": 0,
+      "duration": 135.821429,
+      "loopStart": 3,
+      "loopEnd": 80.142857,
+      "handoff": null,
+      "stems": [
+        {
+          "name": "house",
+          "at": 0,
+          "loopEnd": 80.142857
+        },
+        {
+          "name": "tense",
+          "at": 80.892857,
+          "loopEnd": 54.428571
+        }
+      ]
+    },
+    "bg-combat-1": {
+      "hash": "e9bbe5b695432558",
+      "bytes": 1112714,
+      "bpm": 152,
+      "beatsPerBar": 4,
+      "loop": true,
+      "intro": 1.578947,
+      "duration": 114.815789,
+      "loopStart": 4.578947,
+      "loopEnd": 29.842105,
+      "handoff": null,
+      "stems": [
+        {
+          "name": "pulse",
+          "at": 0,
+          "loopEnd": 17.210526
+        },
+        {
+          "name": "drive",
+          "at": 17.960526,
+          "loopEnd": 17.210526
+        },
+        {
+          "name": "theme",
+          "at": 35.921053,
+          "loopEnd": 29.842105
+        },
+        {
+          "name": "peak",
+          "at": 66.513158,
+          "loopEnd": 29.842105
+        },
+        {
+          "name": "tense",
+          "at": 97.105263,
+          "loopEnd": 17.210526
+        }
+      ]
+    },
+    "bg-combat-2": {
+      "hash": "211e4e7f1bc89ecf",
+      "bytes": 1251244,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": true,
+      "intro": 1.818182,
+      "duration": 129.409091,
+      "loopStart": 4.818182,
+      "loopEnd": 33.909091,
+      "handoff": null,
+      "stems": [
+        {
+          "name": "pulse",
+          "at": 0,
+          "loopEnd": 19.363636
+        },
+        {
+          "name": "drive",
+          "at": 20.113636,
+          "loopEnd": 19.363636
+        },
+        {
+          "name": "theme",
+          "at": 40.227273,
+          "loopEnd": 33.909091
+        },
+        {
+          "name": "peak",
+          "at": 74.886364,
+          "loopEnd": 33.909091
+        },
+        {
+          "name": "tense",
+          "at": 109.545455,
+          "loopEnd": 19.363636
+        }
+      ]
+    },
+    "bg-combat-3": {
+      "hash": "a8a124a301526c97",
+      "bytes": 1254207,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": true,
+      "intro": 1.818182,
+      "duration": 129.409091,
+      "loopStart": 4.818182,
+      "loopEnd": 33.909091,
+      "handoff": null,
+      "stems": [
+        {
+          "name": "pulse",
+          "at": 0,
+          "loopEnd": 19.363636
+        },
+        {
+          "name": "drive",
+          "at": 20.113636,
+          "loopEnd": 19.363636
+        },
+        {
+          "name": "theme",
+          "at": 40.227273,
+          "loopEnd": 33.909091
+        },
+        {
+          "name": "peak",
+          "at": 74.886364,
+          "loopEnd": 33.909091
+        },
+        {
+          "name": "tense",
+          "at": 109.545455,
+          "loopEnd": 19.363636
+        }
+      ]
+    },
+    "bg-won": {
+      "hash": "a48b7b0fb6a2938f",
+      "bytes": 55570,
+      "bpm": 126,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 3.809524,
+      "duration": 5.409524,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 3.809524
+    },
+    "bg-lost": {
+      "hash": "6cc0a5d1c9a272b1",
+      "bytes": 72208,
+      "bpm": 88,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 5.454545,
+      "duration": 7.054545,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 5.454545
+    },
+    "bg-out": {
+      "hash": "946616484106f5da",
+      "bytes": 92265,
+      "bpm": 72,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.666667,
+      "duration": 9.066667,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.666667
+    },
+    "bg-first": {
+      "hash": "55a6bbd05cad967b",
+      "bytes": 109166,
+      "bpm": 116,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.275862,
+      "duration": 10.675862,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.275862
+    },
     "intro-core-052": {
       "hash": "aac30a20b27b25ee",
       "bytes": 72237,

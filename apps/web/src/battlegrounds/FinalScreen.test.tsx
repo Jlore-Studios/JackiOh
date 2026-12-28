@@ -57,6 +57,12 @@ describe("R9261002 the last screen", () => {
     expect(at(bgTestid.places)).toHaveFocus();
   });
 
+  it("R9951000 the winner's portrait has won and the others are out", () => {
+    show(seenBy(over, 0));
+    const faces = [...at(bgTestid.places).querySelectorAll<HTMLElement>(".bg-placed > .bg-portrait")].map((portrait) => portrait.dataset["state"]);
+    expect(faces).toEqual(["won", ...Array.from({ length: 7 }, () => "out")]);
+  });
+
   it("starts a new game, and leaves", () => {
     const onAgain = vi.fn();
     const onLeave = vi.fn();

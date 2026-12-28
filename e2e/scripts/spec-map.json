@@ -716,6 +716,8 @@
       "apps/web/src/assault/fight/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "crates/run/src/assault.json",
+      "crates/run/src/assault/",
       "e2e/support/config.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
@@ -797,6 +799,8 @@
       "apps/web/src/puzzles/",
       "apps/web/src/tutorial/",
       "apps/web/src/wire/",
+      "crates/run/src/puzzle/",
+      "crates/run/src/puzzle/lab/",
       "e2e/support/config.ts",
       "e2e/support/daily.ts",
       "e2e/support/noFixedWait.ts",
@@ -812,6 +816,8 @@
       "apps/web/src/battlegrounds/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/wire/",
+      "crates/run/src/battlegrounds/content/",
+      "crates/run/src/battlegrounds/content/units/",
       "e2e/support/a11y.ts",
       "e2e/support/axe-exceptions.ts",
       "e2e/support/config.ts",
@@ -908,6 +914,13 @@
       "apps/web/src/wire/",
       "e2e/support/evidence.ts",
       "e2e/support/layout.ts"
+    ],
+    "battlegrounds-heroes.cy.tsx": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/battlegrounds/portraits/",
+      "apps/web/src/emotes/",
+      "e2e/support/evidence.ts",
+      "e2e/support/pixels.ts"
     ],
     "battleship.cy.tsx": [
       "apps/web/src/game/",
@@ -1119,10 +1132,15 @@
       "apps/web/src/cards/",
       "apps/web/src/cards/inspect/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/i18n/",
       "apps/web/src/net/",
+      "apps/web/src/test/",
       "apps/web/src/wasm/",
+      "e2e/support/evidence.ts",
       "e2e/support/focusZoom.ts",
+      "e2e/support/layout.ts",
       "e2e/support/pool.ts",
+      "e2e/support/room.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -1428,6 +1446,7 @@
     "landing-and-code-field.cy.tsx": [
       "apps/web/index.html",
       "apps/web/src/auth/",
+      "apps/web/src/battlegrounds/",
       "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
@@ -1451,6 +1470,21 @@
       "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "languages.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/fonts.css",
+      "apps/web/src/game/",
+      "apps/web/src/i18n/",
+      "apps/web/src/index.css",
+      "apps/web/src/routes/",
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts",
+      "e2e/support/room.ts"
     ],
     "layer-budgets.cy.tsx": [
       "apps/web/src/cards/",
@@ -1665,11 +1699,15 @@
     "shop-screen.cy.tsx": [
       "apps/web/src/economy/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/i18n/",
       "apps/web/src/packs/",
       "apps/web/src/routes/",
       "apps/web/src/shop/",
+      "apps/web/src/test/",
       "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
       "e2e/support/layout.ts",
+      "e2e/support/room.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],

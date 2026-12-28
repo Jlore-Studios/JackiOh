@@ -242,6 +242,27 @@ describe("e2e-smoke-selection", () => {
     expect(ranked.reached.get("27-account-tutorial-and-email-link.cy.ts")?.how).toBe("edited");
   });
 
+  it("#9976 a change to a run mode's content plays that mode's spec, and no other", () => {
+    const cases = [
+      { path: "crates/run/src/assault.json", spec: "59-assault.cy.ts", entry: "crates/run/src/assault.json" },
+      { path: "crates/run/src/assault/day.rs", spec: "59-assault.cy.ts", entry: "crates/run/src/assault/" },
+      { path: "crates/run/src/puzzle/hall_of_fame.json", spec: "65-puzzles.cy.ts", entry: "crates/run/src/puzzle/" },
+      { path: "crates/run/src/puzzle/lab/deal.rs", spec: "65-puzzles.cy.ts", entry: "crates/run/src/puzzle/lab/" },
+      { path: "crates/run/src/battlegrounds/content/heroes.json", spec: "66-battlegrounds.cy.ts", entry: "crates/run/src/battlegrounds/content/" },
+      { path: "crates/run/src/battlegrounds/content/units/beast.json", spec: "66-battlegrounds.cy.ts", entry: "crates/run/src/battlegrounds/content/units/" },
+    ];
+    const map = script.readSpecMap(E2E).e2e;
+    const world = script.readWorld(E2E, []);
+    for (const { path, spec, entry } of cases) {
+      expect(existsSync(join(ROOT, path)), path).toBe(true);
+      const mapped = script.mappedSpecs(map, [path]);
+      expect([...mapped], path).toEqual([[spec, [entry]]]);
+      const res = script.smokeSelection(every, [], [], 1, world, [], mapped);
+      expect([...res.specs].sort(), path).toEqual([...script.smokeSpecs(every), spec].sort());
+      expect(res.left, path).toEqual([]);
+    }
+  });
+
   /** SMOKE and `specs`, with `core-077` changed; `sources` are the made-up specs' own, and `dealing-deck` holds the card. */
   function tiers(specs: string[], sources: Record<string, string>, mapped: string[], edited: string[] = [], count = 4): Selection {
     const world: World = { sources, decks: { "dealing-deck": ["core-077"] }, names: {} };
