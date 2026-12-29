@@ -3081,7 +3081,7 @@
       "stop_requested": false
     },
     "10069": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "audit_waits": "6726d9e01e5aa00ef0d3af940a42cf316fdaef76",
@@ -3107,21 +3107,21 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10039,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-29T05:50:20Z",
       "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52448135129",
+      "run_id": "pending:2dc43fe8-1798525520",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-29T04:22:03Z",
+      "started_at": "2026-12-29T06:26:04Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -41868,9 +41868,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T06:22:59Z",
+    "at": "2026-12-29T06:26:04Z",
     "url": "",
-    "what": "plan #9672 on claude-3"
+    "what": "review #10069 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T06:10:47Z",
