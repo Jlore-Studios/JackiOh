@@ -6204,7 +6204,8 @@
       "started_at": "2026-12-29T06:44:45Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8179177014
     },
     "10146": {
       "owner": "muse-1",
