@@ -1,7 +1,8 @@
 // BUILD M7-T1's client half. R79 fixes the behavior and the actor runs it; these tests assert that the
 // component RENDERS it rather than deciding it: a paused turn clock is `turnDeadline: null` in the frame,
 // and remaining time is `deadline - now` against a monotonic delta (`protocol.rs`), never the wall clock.
-// Every duration comes from `crates/server/src/config.rs`; no test spells a number of seconds.
+// Every duration comes from `crates/server/src/config.rs`; no test spells a number of seconds but R10197000's,
+// which pins the turn clock's steps.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,7 +16,7 @@ import {
   MATCH_CEILING_MS,
   MULLIGAN_CLOCK_MS,
   PROMPT_CLOCK_MS,
-  TURN_CLOCK_MS,
+  TURN_CLOCK_STEP_SECONDS,
 } from "@jackioh/server-config";
 import Clock, {
   formatClock,
@@ -41,6 +42,9 @@ afterEach(cleanup);
 
 const NOW = 1_700_000_000_000;
 
+/** R10197000: the full turn clock of the first step, which `props()`'s turn 1 runs on. */
+const TURN_CLOCK_MS = (TURN_CLOCK_STEP_SECONDS[0] ?? 0) * 1000;
+
 function frame(over: Partial<ClockFrame["clocks"]> = {}, now = NOW): ClockFrame {
   return {
     now,
@@ -60,7 +64,7 @@ function monotonicAt(value: { ms: number }): () => number {
 }
 
 function props(over: Partial<ClockProps> = {}): ClockProps {
-  return { youMs: null, opponentMs: null, viewer: "p1", activePlayer: "p1", ...over };
+  return { youMs: null, opponentMs: null, turn: 1, viewer: "p1", activePlayer: "p1", ...over };
 }
 
 // R79: whose clock is running
@@ -142,6 +146,44 @@ describe("R79 — a prompt held by the non-active player pauses the turn clock",
     );
     expect(readout.you.paused).toBe(false);
     expect(readout.you.remainingMs).toBe(30_000);
+  });
+});
+
+// R10197000: the turn clock climbs with the game
+
+describe("R10197000 — the turn clock's full length climbs with the turn number", () => {
+  it("R10197000 the full length is 45, 60, 75 or 90 seconds by the turn", () => {
+    // The first and last player-turn of each step, and the turn cap.
+    const steps: [number, number][] = [
+      [1, 45],
+      [4, 45],
+      [5, 60],
+      [8, 60],
+      [9, 75],
+      [12, 75],
+      [13, 90],
+      [60, 90],
+    ];
+    for (const [turn, seconds] of steps) {
+      const total = String(seconds * 1000);
+      for (const viewer of ["p1", "p2"] as const) {
+        const side = viewer === "p1" ? "you" : "opponent";
+        const running = frame({ turnDeadline: NOW + seconds * 1000 });
+        const paused = frame({ turnDeadline: null, promptDeadline: NOW + PROMPT_CLOCK_MS });
+        for (const [clocks, promptHolder] of [
+          [running, null],
+          [paused, "p2"],
+        ] as const) {
+          render(<Clock {...props({ turn, viewer, activePlayer: "p1", promptHolder, frame: clocks })} />);
+          expect(screen.getByTestId(`clock-${side}`), `turn ${String(turn)}`).toHaveAttribute("data-total-ms", total);
+          expect(screen.getByTestId("turn-clock"), `turn ${String(turn)}`).toHaveAttribute("data-total-ms", total);
+          cleanup();
+        }
+      }
+      // A turn no seat is named for, and a view with no frame yet.
+      expect(readClock(props({ turn, activePlayer: null, frame: frame() }), 0).turn?.totalMs).toBe(seconds * 1000);
+      expect(readClock(props({ turn, frame: null }), 0).you.totalMs).toBe(seconds * 1000);
+    }
   });
 });
 

@@ -2,7 +2,9 @@
 
 use jackioh_engine::wire::{KeywordKind, has_keyword};
 
-use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
+use super::content::{
+    BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger, copies_to_fuse,
+};
 use super::grow::held_at;
 use super::rules::{
     Place, Source, Stream, Table, aims_at_the_shop, backrow_full, backrow_radiant, card_mut, card_of,
@@ -11,8 +13,8 @@ use super::rules::{
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_HAND_MAX, BG_RADIANT_FACTOR,
-    BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HAND_MAX, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
+    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
@@ -175,28 +177,16 @@ fn fusible<'s>(content: &'s BgContent, own: &'s BgSeat) -> Vec<&'s BgCard> {
         .collect()
 }
 
-/// How many copies of Unit `id` make a Radiant one for `own`.
-fn copies_to_fuse(content: &BgContent, own: &BgSeat, id: &str) -> usize {
-    let tier = content.units.get(id).map_or(0, |unit| unit.tier);
-    passives(content, own)
-        .iter()
-        .filter_map(|passive| match passive {
-            BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
-            _ => None,
-        })
-        .min()
-        .unwrap_or(BG_FUSE_COPIES)
-}
-
 /// R9260000: whether `card`, bought, would be the last copy of a set.
 pub(super) fn completes_set(content: &BgContent, own: &BgSeat, card: &BgCard) -> bool {
     let held = fusible(content, own)
         .iter()
         .filter(|held| held.id == card.id)
         .count();
+    let tier = content.units.get(&card.id).map_or(0, |unit| unit.tier);
     !card.radiant
         && content.units.contains_key(&card.id)
-        && held + 1 >= copies_to_fuse(content, own, &card.id)
+        && held + 1 >= copies_to_fuse(&passives(content, own), tier)
 }
 
 /// The backrow slots open at `tier`.
@@ -470,8 +460,10 @@ impl Table<'_> {
         loop {
             let own = self.seat(seat);
             let plain = fusible(self.content, own);
+            let held = passives(self.content, own);
             let set = plain.iter().find_map(|card| {
-                let need = copies_to_fuse(self.content, own, &card.id);
+                let tier = self.content.units.get(&card.id).map_or(0, |unit| unit.tier);
+                let need = copies_to_fuse(&held, tier);
                 let same: Vec<BgCard> = plain
                     .iter()
                     .filter(|other| other.id == card.id)

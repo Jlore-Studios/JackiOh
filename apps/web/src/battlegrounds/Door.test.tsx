@@ -9,6 +9,7 @@ import { QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-co
 import { shellTestid } from "../auth/testids.ts";
 import { formatList } from "../i18n/i18n.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
+import { waitingLines } from "../modes/WaitingLine.tsx";
 import type { MeResponse } from "../net/api.ts";
 import { battlegroundsOpenNow, noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { documentTitleFor } from "../net/head.ts";
@@ -159,7 +160,7 @@ describe("the ranked queue", () => {
     return server;
   }
 
-  it("R9262002 queues, says so on every menu screen, and cancels", async () => {
+  it("R9262002 R10049001 queues, says so on every menu screen, and cancels", async () => {
     let queued = false;
     const server = await door(
       serve(true, {}, ({ method, path }) => {
@@ -176,7 +177,9 @@ describe("the ranked queue", () => {
       expect(readWaiting()).toBe("battlegrounds");
     }, SLOW);
     expect(screen.getByTestId(bgTestid.queue)).toBeDisabled();
-    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("In the queue.");
+    expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("We'll take you to your game from any screen.");
+    // R10049001: the mode's own line keeps company, and a screen reader is told the status alone.
+    expect(screen.getByText(waitingLines("battlegrounds")[0] ?? "none")).toHaveAttribute("aria-hidden", "true");
     fireEvent.click(await found(menuShellTestid.queueLeave));
     await waitFor(() => {
       expect(server.to("DELETE", "/api/battlegrounds/queue")).toHaveLength(1);
@@ -289,7 +292,7 @@ describe("R9565000 the ranked queue's Cancel that canceled nothing", () => {
     rememberQueued("battlegrounds");
     at(paths.battlegrounds);
     render(<App />);
-    expect(await found(bgTestid.queueStatus)).toHaveTextContent("In the queue.");
+    expect(await found(bgTestid.queueStatus)).toHaveTextContent("We'll take you to your game from any screen.");
     for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await settle({ advance: POLL_MS });
 
     expect(readWaiting()).toBeNull();

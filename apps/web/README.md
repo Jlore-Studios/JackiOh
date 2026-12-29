@@ -949,8 +949,10 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
-routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+routes/PlayDetail.tsx   R9987000: what the picked card is, its picture, words, facts and one button, in the
                         panel beside the cards from 900 px and in the dialog a tap opens under it
+modes/                  R10049000: a way to play's rendered scene (`ModeArt`; `ModeScene` behind its own screens, by
+                        `scenes.ts`'s paths; `scripts/mode-art/` makes the files), and R10049001's `WaitingLine`
 plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
                         R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
 resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn
@@ -1175,12 +1177,14 @@ packs/                  #1308: the card packs on /shop (R1580000, SPEC ยง14.3, ย
                         pack of the kind is open, shown a pack at a time, R3212000, R7052000), its token bars
                         pinned at the top from the answer and played once every card shows
                         (economy/OpeningBars.tsx, R1953000); the pity counters and the odds are on
-                        /purchases, not here (R1665000); the scene: its top crimp tracks the pointer and commits
-                        the one spend only at its tear threshold, using shared SFX and haptics, then finishes
-                        independently and shivers open for a late answer while an early release or refusal
-                        reseals it; click, Enter and Space keep the canned tear, and Reduce motion keeps the
-                        answer-gated instant path (R5568000); the best rarity tints the glow only from the
-                        answer, cards turn one at a time (Epic and above on a hold), and the scene keeps its
+                        /purchases, not here (R1665000); the scene is a room (R10189000, `PackAltar.tsx`, `altar.css`):
+                        the held packs in a tray and an altar, where placing the pack by a drag, a tap, Enter
+                        or Space is the one spend; it rests there while the server answers, then tears by
+                        itself or under the finger, waits open for a late answer, and reseals on a refusal,
+                        whose retry spends at the tear's threshold (R5568000); its cards fly out into a ring
+                        (a phone keeps its rows), and Next pack or Done dissolves them and brings the next
+                        held pack forward; Reduce motion keeps the answer-gated instant path; the best rarity tints the glow only from the
+                        tear, cards turn one at a time (Epic and above on a hold), and the scene keeps its
                         stinger and fx per rarity, skip-all, batch opening and a new cosmetic's Equip
                         (R1955000); the server decided every slot before anything animates (`packs.ts` holds the
                         pure model and the test ids, `fixtures.ts` the fixture responses, `packs.css` the look)
@@ -1190,8 +1194,9 @@ shop/                   #1309: spending what the economy pays, on /shop (R158000
                         `GET /api/packs`' price (`POST /api/packs/buy`): a grid of pack tiles, each a PackObject
                         with its name, price chip and held count, and the newest shipped set as the Featured hero
                         (`FeaturedHero.tsx`); a tile or the hero's Buy opens the product detail (`PackDetail.tsx`:
-                        the larger pack, what's inside, a quantity from 1 to `PACKS_BUY_MAX` pinned to what the
-                        wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
+                        the pack on a stage in its set's colors, with more packs beside it for a larger quantity,
+                        up to `STAGE_PACKS_MAX`, R10188000; what's inside, a quantity from 1 to `PACKS_BUY_MAX`
+                        pinned to what the wallet covers, R5817000, the shortfall shown when the wallet, `GET /api/wallet`, is short,
                         and a Buy that asks first and sends the one spend on Confirm, R2378000), whose answer
                         flies a copy of the pack into the top bar's held-packs badge and shows a short
                         confirmation of the count bought, with "Open now" into the tray; the token picker shows both token
