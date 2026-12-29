@@ -1217,7 +1217,9 @@ describe("createAnimationQueue", () => {
     // R10182000: the lunge hands over to the hit on its contact.
     expect(clock.schedule.mock.calls.map((call) => call[1])).toEqual([
       Math.round(FX_LUNGE_CONTACT_AT * BUILD_DURATIONS.attackDeclared),
-      BUILD_DURATIONS.damage,
+      // The attacker home, then the rest of the hit.
+      BUILD_DURATIONS.attackDeclared - Math.round(FX_LUNGE_CONTACT_AT * BUILD_DURATIONS.attackDeclared),
+      BUILD_DURATIONS.damage - (BUILD_DURATIONS.attackDeclared - Math.round(FX_LUNGE_CONTACT_AT * BUILD_DURATIONS.attackDeclared)),
     ]);
   });
 
@@ -1523,8 +1525,37 @@ describe("R10182000 the lunge hands over to the hit on its contact", () => {
     // The attacker is still marked, so its CSS motion runs on without restarting.
     expect(queue.animating().get(testid.card("u1"))).toBe("attackDeclared");
     expect(queue.animating().get(testid.card("u6"))).toBe("damage");
+    // Home 240 ms in, it loses its mark while the hit plays out.
+    expect(clock.calls[0]?.ms).toBe(700 - CONTACT);
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("damage");
+    expect(queue.animating().get(testid.card("u1"))).toBeUndefined();
+    expect(queue.animating().get(testid.card("u6"))).toBe("damage");
+    expect(clock.calls[0]?.ms).toBe(300 - (700 - CONTACT));
     clock.tick();
     expect(queue.idle()).toBe(true);
+  });
+
+  it.each([
+    ["in one batch", false],
+    ["in two", true],
+  ])("R10182000 a Unit that attacks twice, %s, loses its mark between its lunges, so the second moves", (_, split) => {
+    const events = [attack(), hit("u1", "u6")];
+    const { clock, queue } = queued(split ? events : [...events, ...events]);
+    const seen: (string | undefined)[] = [];
+    const note = (): void => {
+      const mark = queue.animating().get(testid.card("u1"));
+      if (seen.length === 0 || seen.at(-1) !== mark) seen.push(mark);
+    };
+    note();
+    queue.subscribe(note);
+    // The second view arrives while the first hit is still playing.
+    if (split) {
+      clock.tick();
+      queue.enqueue([...events], view);
+    }
+    clock.flush();
+    expect(seen).toEqual(["attackDeclared", undefined, "attackDeclared", undefined]);
   });
 
   it("R10182000 a lunge plays whole when nothing timed follows, the next entry frames the attacker, or it is too short", () => {
@@ -1542,14 +1573,19 @@ describe("R10182000 the lunge hands over to the hit on its contact", () => {
     expect(queue.inFlight()?.type).toBe("attackDeclared");
     expect(queue.animating().get(testid.card("u1"))).toBe("attackDeclared");
     expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
-    expect(clock.calls[0]?.ms).toBe(CONTACT);
+    // The first is home before the second reaches its contact.
+    expect(clock.calls[0]?.ms).toBe(700 - CONTACT);
+    clock.tick();
+    expect(queue.animating().get(testid.card("u1"))).toBeUndefined();
+    expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
+    expect(clock.calls[0]?.ms).toBe(CONTACT - (700 - CONTACT));
     clock.tick();
     expect(queue.inFlight()?.type).toBe("damage");
     expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
   });
 
   it("R10182000 a hook's zero-length marker does not break the handover", () => {
-    expect(lengths([attack(), hook, hit("u1", "u6")])).toEqual([CONTACT, 300]);
+    expect(lengths([attack(), hook, hit("u1", "u6")])).toEqual([CONTACT, 240, 60]);
   });
 
   it("R10182000 an attack and an attack that kills take these lengths", () => {

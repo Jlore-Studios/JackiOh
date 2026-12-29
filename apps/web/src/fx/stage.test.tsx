@@ -874,6 +874,8 @@ describe("R10182000 the contact", () => {
     act(() => timers.shift()?.());
     expect(queue.inFlight()?.type).toBe("damage");
     expect(readRootVar(root, "--lunge-squeeze")).toBe(lunge);
+    // The attacker home, then the end of the hit.
+    act(() => timers.shift()?.());
     act(() => timers.shift()?.());
     expect(readRootVar(root, "--lunge-squeeze")).toBe("");
   });
