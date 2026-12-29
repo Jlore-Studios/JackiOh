@@ -7216,11 +7216,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-29T07:47:06Z",
+        "at": "2026-12-29T08:02:16Z",
         "difficulty": "medium",
-        "provider": "claude-7",
+        "provider": "claude-4",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10053, a medium change"
+        "why": "no hard line holds: a docs-only correction of five lines and two deleted rows in docs/card-text-audit.md, with no engine, AI, cross-crate, migration or large change"
       },
       "failures": 0,
       "forced": false,
