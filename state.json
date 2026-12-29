@@ -10956,6 +10956,8 @@
       }
     },
     "10268": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T20:17:52Z",
@@ -10969,8 +10971,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz gate plays changed Battlegrounds content in targeted lobbies\"} -->\n- What changed and why: a pull request touching Battlegrounds content previously played only random lobbies, so the changed piece might never appear. The gate now detects changed `bg-*` ids, forces them into a bounded run of bot lobbies, and folds every one.\n- - [changed.rs](/home/runner/work/_temp/work/item-10255/crates/tools/src/changed.rs) detects content diffs: any `*.json` under `crates/run/src/battlegrounds/content/` is parsed per entry, so an added/edited entry names its id while a removal or reflow names nothing. Pending-fragment `bg-*` claims jo\u2026\n- - [battlegrounds.rs](/home/runner/work/_temp/work/item-10255/crates/tools/src/battlegrounds.rs) adds `--units/--heroes/--augments/--backrow/--spells` flags. Heroes/augments are picked when offered (no stream drawn); units/spells/backrow are dealt round-robin on even Shop rounds, tier- and hand-capp\u2026\n- - [fuzz.rs](/home/runner/work/_temp/work/item-10255/crates/tools/src/fuzz.rs) adds the rotation after the duel ones: 4 lobbies per id, at most 16, windows widening past the cap like the card rotations. Failures print a `reproduce:` line replayable via `battlegrounds sim`; unheld ids print a `change\u2026\n- - [README.md](/home/runner/work/_temp/work/item-10255/crates/tools/README.md) and the `changed_cards.rs` shape pin cover the new flags and `bg_ids` key.\n- How I tested it: the three acceptance tests pass (`changed_bg_detection_names_added_and_edited_entries`, `bg_forcing_deals_each_named_piece`, `changed_bg_rotation_is_bounded_and_folds`), and so does the full tools suite with testkit (1076 passed, 0 failed, all integration targets green), plus `carg\u2026\n- Decisions I made: per-lobby windows over the id list (not one lobby per id, since a lobby holds many pieces); CLI unknown ids error but rotation unknown ids pass over; caps at the Duos/handicap scale (4/16) since lobbies seat 8; no ruling or spec edit since this is tooling, not game rules.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10255 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10255/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10255,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T21:48:11Z",
         "from_run": "52605352801",
         "gates": [
           {
@@ -11089,7 +11094,14 @@
         "source": "build",
         "until": "2026-12-29T22:16:25Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-29T21:46:25Z",
+      "run_id": "pending:47cb1e49-1798580831",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T21:48:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47264,9 +47276,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T21:39:03Z",
+    "at": "2026-12-29T21:48:11Z",
     "url": "",
-    "what": "build #10171 on muse-3"
+    "what": "review #10268 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T21:30:19Z",
