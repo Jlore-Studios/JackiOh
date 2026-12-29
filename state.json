@@ -49838,10 +49838,6 @@
       "refused_until": "2026-12-29T08:30:00Z",
       "spent": [
         {
-          "at": "2026-12-27T05:39:39Z",
-          "minutes": 1.2
-        },
-        {
           "at": "2026-12-27T05:43:40Z",
           "minutes": 9.5
         },
@@ -50636,16 +50632,13 @@
         {
           "at": "2026-12-29T07:54:42Z",
           "minutes": 28.9
+        },
+        {
+          "at": "2026-12-29T08:03:31Z",
+          "minutes": 32.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-27T05:26:52Z",
-          "cache": 323712,
-          "cost": 1.8725,
-          "input": 6,
-          "output": 246
-        },
         {
           "at": "2026-12-27T05:27:37Z",
           "cache": 1681967,
@@ -52038,16 +52031,22 @@
           "cost": 4.8868,
           "input": 54,
           "output": 33072
+        },
+        {
+          "at": "2026-12-29T08:03:31Z",
+          "cache": 3103199,
+          "cost": 2.1322,
+          "input": 74,
+          "output": 46179
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-29T08:30:00Z",
-          "utilization": 1.0
+          "utilization": 0.98
         },
-        "observed_at": "2026-12-29T07:54:42Z",
-        "rejected_resets_at": "2026-12-29T08:30:00Z",
-        "status": "rejected"
+        "observed_at": "2026-12-29T08:03:31Z",
+        "status": "allowed_warning"
       }
     },
     "claude-4": {
@@ -72522,7 +72521,14 @@
       "2026-12-29T07:51:58Z,claude-3,refusal,call,52466748580,100,2026-12-29T08:30:00Z,,,rejected,,,2026-12-29T08:30:00Z",
       "2026-12-29T07:52:31Z,claude-4,ping,before,52476284498,0,2026-12-29T12:50:00Z,,,allowed,50,,",
       "2026-12-29T07:53:20Z,claude-4,stream,call,52476284498,1,2026-12-29T12:50:00Z,,,allowed,50,,",
-      "2026-12-29T08:00:37Z,claude-4,stream,call,52476284498,2,2026-12-29T12:50:00Z,,,allowed,50,,"
+      "2026-12-29T08:00:37Z,claude-4,stream,call,52476284498,2,2026-12-29T12:50:00Z,,,allowed,50,,",
+      "2026-12-29T07:18:19Z,claude-3,stream,call,52471329128,92,2026-12-29T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-29T07:21:19Z,claude-3,stream,call,52471329128,93,2026-12-29T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-29T07:22:04Z,claude-3,stream,call,52471329128,94,2026-12-29T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-29T07:22:29Z,claude-3,stream,call,52471329128,95,2026-12-29T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-29T07:27:44Z,claude-3,stream,call,52471329128,96,2026-12-29T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-29T07:31:59Z,claude-3,stream,call,52471329128,97,2026-12-29T08:30:00Z,,,allowed_warning,,,",
+      "2026-12-29T07:42:14Z,claude-3,stream,call,52471329128,98,2026-12-29T08:30:00Z,,,allowed_warning,,,"
     ],
     "runs": [
       "2026-12-29T07:34:16Z,52472064131,claude-7,opus,review,10140,medium,approved,,10.4,12,3992,404958,0.6914,31,37,,,1.6,claude-7,none,,1,,,",
