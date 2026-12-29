@@ -10,7 +10,7 @@ import { StrictMode, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ANIMATIONS, HIDDEN_ID, MIN_ENTRY_MS } from "./animations.ts";
-import { DAMAGE_FEEL, SLAM_LAND_AT, UNIT_SLAM } from "./damageFeel.ts";
+import { DAMAGE_FEEL, SLAM_LAND_AT, UNIT_CHARGE_MS, UNIT_SLAM } from "./damageFeel.ts";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid, type Highlight } from "./contract.ts";
@@ -111,6 +111,39 @@ describe("the board's moves wait for the board", () => {
 
   it("offers the moves at once when nothing is animating", () => {
     render(<Game view={withEvents(baseView(), START)} legal={[END_TURN]} onAction={vi.fn()} />);
+    expect(screen.getByTestId("end-turn")).not.toBeDisabled();
+  });
+
+  it("R10183000 holds the moves back for a played Unit's charge, offering them once its charged play settles", () => {
+    const hand = [card({ instanceId: "c1", defId: "core-004" })];
+    const before = withEvents(baseView({ you: emptySide("p1", { hand }) }), START);
+    const played: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "c1", defId: "core-004", costPaid: 2 };
+    const summoned: GameEvent = { type: "summoned", player: "p1", instanceId: "c1", defId: "core-004", row: "units", lane: 3 };
+    const standing = unit("p1", { instanceId: "c1", defId: "core-004" });
+    const after = withEvents(baseView({ you: emptySide("p1", { hand: [], units: [null, null, standing, null, null] }) }), [
+      ...START,
+      played,
+      summoned,
+    ]);
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={before} legal={[]} onAction={onAction} />);
+    rerender(<Game view={after} legal={[END_TURN]} onAction={onAction} />);
+    const game = screen.getByTestId("game");
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    expect(readRootVar(game, "--slam-anticipation")).toBe("200ms");
+    // #3633: written onto its readers, never onto the root's own style, which restyled the whole game.
+    expect(game.style.getPropertyValue("--slam-anticipation")).toBe("");
+    // The old 400 ms mark still holds the moves back: the charge is still flying.
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    expect(screen.getByTestId("end-turn")).toBeDisabled();
+    // The charged play settles 200 ms later, and its moves with it.
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByTestId("animation-queue")).toBeNull();
     expect(screen.getByTestId("end-turn")).not.toBeDisabled();
   });
 });
@@ -552,8 +585,9 @@ describe("each event animates once", () => {
     // The replay started with the turn banner and the opponent's library, which already played.
     expect(screen.getByTestId("turn-banner")).not.toHaveAttribute("data-animating");
     expect(screen.getByTestId("library-opponent")).not.toHaveAttribute("data-animating");
+    // R10183000: the play lands with its charge (UNIT_CHARGE_MS on the row's own time).
     act(() => {
-      vi.advanceTimersByTime(ANIMATIONS.cardPlayed.durationMs);
+      vi.advanceTimersByTime(ANIMATIONS.cardPlayed.durationMs + UNIT_CHARGE_MS);
     });
     expect(screen.queryByTestId("animation-queue")).toBeNull();
     expect(screen.getByTestId("turn-banner")).not.toHaveAttribute("data-animating");

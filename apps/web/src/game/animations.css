@@ -158,6 +158,11 @@
   --jk-land: var(--you);
   /* The zone box itself never moves. */
   animation-name: none;
+  /* R10183000: the glow below waits for the landing as the stand-in's flight does: the slam's
+     anticipation plus the played Unit's charge (and a set piece's hold). The element reads the
+     variables as a [data-animating] reader; its ::before inherits the delay, since the variables
+     do not inherit. */
+  animation-delay: calc(var(--slam-anticipation, 0ms) + var(--set-piece-hold, 0ms));
 }
 
 .zone[data-animating="summoned"]::before {
@@ -173,6 +178,7 @@
   animation-duration: calc(250ms * var(--anim-scale) * var(--anim-squeeze, 1));
   animation-timing-function: var(--ease-out);
   animation-fill-mode: both;
+  animation-delay: inherit;
 }
 
 .zone[data-side="opponent"][data-animating="summoned"] {

@@ -32,7 +32,7 @@ import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
 import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
 import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
-import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, SandboxOp } from "@jackioh/shared";
+import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, PortraitId, SandboxOp } from "@jackioh/shared";
 
 import { FullArtAllowed } from "../cards/fullArt.ts";
 import { announceWallet } from "../economy/wallet.ts";
@@ -71,6 +71,7 @@ import { createPracticeHost, type PracticeHost } from "../practice/host.ts";
 import { registeredCatalog } from "../wasm/index.ts";
 import { emoteHandField, pickedEmoteHand } from "../emotes/picked.ts";
 import { practicePortraits, usePracticeEmotes } from "../practice/emotes.ts";
+import { useFavoritePortrait } from "../emotes/favorite.ts";
 import { randomDeckLean, type PracticeStartConfig } from "../practice/protocol.ts";
 import { clearPracticeResume, readPracticeResumeState, writePracticeResume } from "../practice/resume.ts";
 import { ModifierList } from "../game/ModifierList.tsx";
@@ -222,7 +223,7 @@ function writeStoredSetup(choice: PracticeSetupChoice): void {
   );
 }
 
-function configFor(choice: PracticeSetupChoice, params: PracticeParams): PracticeStartConfig {
+function configFor(choice: PracticeSetupChoice, params: PracticeParams, favorite: PortraitId | null): PracticeStartConfig {
   // R2882000: today's deal is the UTC day's seed and seat on a random deck, whatever the URL or the deck picked;
   // never a sandbox or the fixture pool.
   const config: PracticeStartConfig =
@@ -242,7 +243,7 @@ function configFor(choice: PracticeSetupChoice, params: PracticeParams): Practic
         };
   // R642, R3976000: the portraits are dealt with the config, so the board draws them, the kept game's
   // summary holds them for its replay and a resume keeps them. R10041000: as it keeps the picked hand of emotes.
-  return { ...config, portraits: practicePortraits(config), ...emoteHandField(pickedEmoteHand()) };
+  return { ...config, portraits: practicePortraits(config, undefined, favorite), ...emoteHandField(pickedEmoteHand()) };
 }
 
 function lessonAutostartConfig(params: PracticeParams): PracticeStartConfig | null {
@@ -256,12 +257,12 @@ export function practiceLessonRedirect(search: string): string | null {
 }
 
 /** `?difficulty=` with a `random` or `preset:` `?deck=` starts a game with no click. */
-function autostartConfig(params: PracticeParams): PracticeStartConfig | null {
+function autostartConfig(params: PracticeParams, favorite: PortraitId | null): PracticeStartConfig | null {
   if (params.difficulty === undefined || params.deck === undefined) return null;
   if (!isAutostartDeckValue(params.deck)) return null;
   const deck = deckChoiceFromValue(params.deck, null);
   if (deck === null) return null;
-  return configFor({ difficulty: params.difficulty, deck }, params);
+  return configFor({ difficulty: params.difficulty, deck }, params, favorite);
 }
 
 // hooks
@@ -386,6 +387,9 @@ function PracticeScreen({
   // R634: and so are its game settings.
   useSettingsAccountSync(account);
 
+  // R10040000: brought by a deck with no hero of its own, and by a random one.
+  const favorite = useFavoritePortrait();
+
   const resolveInitial = useCallback(
     (ignoreUrl: boolean) => {
       const stored = readStoredSetup();
@@ -405,7 +409,7 @@ function PracticeScreen({
 
   /** R668: the free game this device left in progress, read once; a URL that starts a game wins. R8375000: none on /tutorial. */
   const [arrival] = useState(() => {
-    const autostart = page === "tutorial" ? lessonAutostartConfig(params) : autostartConfig(params);
+    const autostart = page === "tutorial" ? lessonAutostartConfig(params) : autostartConfig(params, favorite);
     const read = autostart === null ? readPracticeResumeState() : null;
     const kept = read !== null && page === "tutorial" ? { ...read, saved: true } : read;
     return { autostart, kept };
@@ -657,9 +661,9 @@ function PracticeScreen({
         format: choice.format ?? FORMAT_ALL,
       });
       dropSavedGame();
-      launch(configFor(choice, params));
+      launch(configFor(choice, params, favorite));
     },
-    [params, dropSavedGame, launch],
+    [params, favorite, dropSavedGame, launch],
   );
 
   /** A lesson always plays on its own seed and seat, from the path, the URL or its result dialog. */
@@ -805,9 +809,10 @@ function PracticeScreen({
           ...(game.format === undefined ? {} : { format: game.format }),
         },
         params,
+        favorite,
       ),
     );
-  }, [game, params, launch]);
+  }, [game, params, favorite, launch]);
 
   /** The game whose result dialog the player closed to read the final board; null shows it. */
   const [resultClosedFor, setResultClosedFor] = useState<PracticeStartConfig | null>(null);

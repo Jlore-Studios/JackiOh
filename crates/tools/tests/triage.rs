@@ -301,11 +301,12 @@ fn rotation_findings_keys_are_the_same_as_before() {
     );
 }
 
-/// `jackioh gate merge`'s lines (gate.rs `merge_report_line`): a short matchup
-/// carrying the live full-run suffix, a passing one in gate.rs's pinned shape,
+/// `jackioh gate merge`'s lines (gate.rs `report_line`): a short matchup
+/// carrying the live full-run suffix, a passing one in gate.rs's pinned shape, one that counts no wins,
 /// and the merge's shard-mismatch bail line, which files nothing.
 const GATE_MERGE: &str = "[gate ai-vs-greedy] 4 wins and 0 turn-cap draws of 10; 8 wins needed; 0 search panics (12.3s)\n\
-[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed\n\
+[gate ai-vs-greedy] 7 wins and 1 turn-cap draws of 10; 6 wins needed\n\
+[gate hard-vs-easy] 4 games, held to clean play alone; no win counts\n\
 hard-vs-easy: shard 2 played a run of 8, not 10\n";
 
 #[test]

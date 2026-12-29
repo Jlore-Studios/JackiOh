@@ -21,13 +21,14 @@ use jackioh_server::bots::cosmetics::BotCosmetics;
 use jackioh_server::config::{
     AI_PERSONAS, BOT_DRAW_ANSWER_FIT, BOT_EMOTE_REPLY_DELAY_FIT, BOT_REMATCH_FIT, BOT_STRENGTHS,
     BOT_THINK_MAX_MS, BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT, EmoteTrigger, MULLIGAN_CLOCK_MS,
-    PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, PersonaName, PersonaRow, TURN_CLOCK_MS,
+    PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, PersonaName, PersonaRow,
 };
 use jackioh_server::db::store::{NewBot, PlayerSettingsLimits, PlayerSettingsMergeInput, StoreError};
 use jackioh_server::economy::store::CardPicks;
 use jackioh_server::ranked::ladder::Ladder;
 use jackioh_shared::bots::signals::{RematchPlan, accepts_draw, idles_turn, rematch_plan, standing};
 use jackioh_shared::bots::think::{THINK_MODEL, ThinkFor, think_ms};
+use jackioh_shared::host::clock::turn_clock_ms;
 
 use crate::support::common::seat_loadout;
 use crate::support::deps::{TestAppOptions, test_app_with};
@@ -652,7 +653,7 @@ async fn r639000_a_seeded_bot_game_draws_its_mulligan_and_idle_turn_from_the_fit
         since.iter().filter(|(_, action, _)| action["type"] == "timeout").collect();
     assert_eq!(timeouts.len(), 1, "{rows:?}");
     assert_eq!(timeouts[0].1["playerId"], bot.as_str());
-    assert_eq!(timeouts[0].2 - end_at, TURN_CLOCK_MS, "{rows:?}");
+    assert_eq!(timeouts[0].2 - end_at, turn_clock_ms(turn + 1), "{rows:?}");
 }
 
 #[tokio::test(start_paused = true)]

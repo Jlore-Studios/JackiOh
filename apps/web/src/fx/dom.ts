@@ -960,6 +960,21 @@ export function standInCopy(source: Element): HTMLElement {
   return copy;
 }
 
+/**
+ * R10183000: the picture comes out of the card. A charged face is drawn twice in the one stand-in:
+ * the copy keeps only its art and its Attack and Health (fx.css hides the rest), and a second whole
+ * copy over it, frame, panel and words, fades out. A card back has no picture and stays whole.
+ */
+function splitPicture(el: HTMLElement, source: Element): void {
+  const picture = el.firstElementChild;
+  if (picture === null || picture.querySelector(".cf-art-frame") === null) return;
+  picture.classList.add("fx-hold-picture");
+  const frame = el.ownerDocument.createElement("div");
+  frame.className = "fx-hold-frame";
+  frame.appendChild(standInCopy(source));
+  el.appendChild(frame);
+}
+
 export function landingBox(zone: FxBox, source: FxBox | null): FxBox {
   const height = Math.max(1, zone.height - 2);
   const aspect = source !== null && source.height > 0 ? source.width / source.height : CARD_ASPECT;
@@ -1009,6 +1024,11 @@ export function mountHold(
   el.setAttribute("inert", "");
   el.style.setProperty("--fx-ms", `${Math.max(0, cue.durationMs)}ms`);
   el.style.setProperty("--fx-land-ms", `${Math.max(0, cue.landMs)}ms`);
+  // R10183000: a played Unit's charge ahead of its flight; the flight starts at its end.
+  if (cue.chargeMs !== undefined && cue.chargeMs > 0) {
+    el.setAttribute("data-charge", "true");
+    el.style.setProperty("--fx-charge-ms", `${Math.max(0, cue.chargeMs)}ms`);
+  }
   if (parts.font !== null && parts.font !== "") el.style.setProperty("font-size", parts.font);
 
   const place = (land: FxBox): void => {
@@ -1050,6 +1070,7 @@ export function mountHold(
 
   if (parts.source !== null) {
     el.appendChild(standInCopy(parts.source));
+    if (el.hasAttribute("data-charge")) splitPicture(el, parts.source);
   } else {
     const glow = doc.createElement("div");
     glow.className = "fx-hold-glow";

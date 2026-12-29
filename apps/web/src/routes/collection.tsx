@@ -16,6 +16,7 @@ import OwnedCards from "../collection/OwnedCards.tsx";
 import TracksPanel from "../collection/TracksPanel.tsx";
 import WalletPanel from "../collection/WalletPanel.tsx";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
+import HeroTiles from "../collection/HeroTiles.tsx";
 import EmoteHandPicker from "../collection/EmoteHandPicker.tsx";
 import FleetTrackPanel from "../collection/FleetTrackPanel.tsx";
 import StarshipLooks from "../collection/StarshipLooks.tsx";
@@ -199,8 +200,8 @@ function Section<T>({
   );
 }
 
-/** R3335000: the Cosmetics tab's tabs: the board's slots, the Starship's, and (R10041001) the hand of emotes. */
-type CosmeticsTab = "board" | "starship" | "emotes";
+/** R3335000: the Cosmetics tab's tabs: the board's slots, the heroes (R10040001), the Starship's, and (R10041001) the hand of emotes. */
+type CosmeticsTab = "board" | "heroes" | "starship" | "emotes";
 
 export default function CollectionRoute({ token }: { token: string }): ReactElement {
   const section = collectionSectionOf(useSearch());
@@ -365,6 +366,17 @@ function CosmeticsSection({
                       )}
                     </p>
                     <AccountCosmeticTiles token={token} browse={browse} />
+                  </>
+                ),
+              },
+              {
+                id: "heroes",
+                label: t("Heroes"),
+                testId: collectionTestid.cosmeticsTab("heroes"),
+                panel: (
+                  <>
+                    <p>{t("Your favorite hero plays every deck with no hero picked. A hero picked in the deck builder wins.")}</p>
+                    <HeroTiles token={token} browse={browse} />
                   </>
                 ),
               },

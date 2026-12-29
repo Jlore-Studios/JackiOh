@@ -28,7 +28,7 @@ import { documentTitleFor, screenNameFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
 import { resetTrayForTests } from "../packs/HeldPacksTray.tsx";
-import { packName, packTestid } from "../packs/packs.ts";
+import { PACK_DISSOLVE_MS, packName, packTestid } from "../packs/packs.ts";
 import { featuredHeroTestid } from "../shop/FeaturedHero.tsx";
 import { storefrontNavTestid } from "../shop/StorefrontNav.tsx";
 import { storefrontTopBarTestid } from "../shop/StorefrontTopBar.tsx";
@@ -906,10 +906,14 @@ describe("R3211000 the Shop folds each spend's answer and reads once, when the o
       fireEvent.click(await screen.findByTestId(packTestid.skipAll, undefined, SLOW));
       if (pack < 10) {
         await screen.findByTestId(packTestid.stamp(0), undefined, SLOW);
+        // R10189000: the cards dissolve before the next pack; nine real dissolves would spend the test's time.
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
         fireEvent.click(screen.getByTestId(packTestid.next));
-        await waitFor(() => {
-          expect(screen.queryByTestId(packTestid.stamp(0))).toBeNull();
-        }, SLOW);
+        act(() => {
+          vi.advanceTimersByTime(PACK_DISSOLVE_MS);
+        });
+        vi.useRealTimers();
+        expect(screen.queryByTestId(packTestid.stamp(0))).toBeNull();
       } else {
         // R5570000: the last pack's reveal-all ends on the haul, not the slots grid.
         await screen.findByTestId(packTestid.haul, undefined, SLOW);

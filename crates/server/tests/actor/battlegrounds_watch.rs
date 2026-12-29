@@ -14,7 +14,8 @@ use jackioh_server::battlegrounds::registry::registry;
 use jackioh_server::config::{SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH};
 
 use super::battlegrounds::{
-    Lobby, PERSON_PACE, act, answer_to, first_dies, held_shop, in_phase, lobby, over, shown, turn,
+    Lobby, PERSON_PACE, act, answer_to, assert_told_as_shown, dressed_lobby, first_dies, held_shop, in_phase,
+    lobby, over, shown, turn,
 };
 use super::duos::{PROMPTLY, WsClient, ms, settle};
 use crate::support::common::{api_expect, block};
@@ -96,12 +97,37 @@ async fn r9939001_a_friend_watches_the_friends_side_spectate_delay_ms_late() {
     assert!(clocks.iter().any(|clock| clock["deadline"] == later), "{clocks:?}");
 
     // Nothing but these, and the players are sent what they would be with nobody watching.
-    let sent = ["clock", "watch", "watchFight"].map(str::to_string);
+    let sent = ["clock", "loadouts", "watch", "watchFight"].map(str::to_string);
     assert_eq!(kinds(&watcher), BTreeSet::from(sent));
     for player in &players {
-        let told = ["ack", "clock", "fight", "view"].map(str::to_string);
+        let told = ["ack", "clock", "fight", "loadouts", "view"].map(str::to_string);
         assert!(kinds(player).is_subset(&BTreeSet::from(told)), "{:?}", kinds(player));
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9962001_a_friend_who_watches_is_told_the_picks_of_what_they_are_shown() {
+    let h = dressed_lobby(2).await;
+    let players = [h.seat(0).await, h.seat(1).await];
+    let (_, watcher) = fan(&h, 9, 0).await;
+    tokio::join!(
+        h.play(&players[0], 0, in_phase(2, BgPhase::Shop)),
+        h.play(&players[1], 1, in_phase(2, BgPhase::Shop)),
+    );
+    caught_up(&h).await;
+    watcher.send_json(turn("next")).await;
+    settle().await;
+    assert_eq!(seat_shown(&watcher), 1);
+    assert_eq!(watcher.frames()[0], players[0].frames()[0], "what the seats wear, before anything else");
+    assert_eq!(assert_told_as_shown(&watcher, None), BTreeSet::from([0, 1]));
+
+    // The hello again is answered from the start, picks included.
+    let from = watcher.received();
+    let hello = json!({ "type": "hello", "matchId": h.id, "friendId": h.people[0].id });
+    watcher.send_json(hello).await;
+    settle().await;
+    assert_eq!(watcher.of_type_since(from, "loadouts").len(), 1);
+    assert!(!watcher.of_type_since(from, "cardLoadouts").is_empty());
 }
 
 #[tokio::test(start_paused = true)]
