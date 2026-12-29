@@ -5372,6 +5372,8 @@
       "taken_asks": []
     },
     "10130": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T02:45:46Z",
@@ -5385,8 +5387,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dungeon run's shop, deck and artifact rolls scan the card pool once\"} -->\n- ## What changed\n- `crates/run/src/lib.rs` gained two helpers beside `add_new`/`distinct`, and every non-pack roll now goes through them:\n- - `pool_outside_deck` (one pool pass, pool order, boss cards excluded via `open_pool`) serves `deal_deck`, `roll_shop`'s card stock, and the event card pick. The old per-candidate `own.contains` / `in_deck` linear scans are replaced by one `BTreeSet<&str>` built per roll.\n- - `matching_passives` (one passives pass, content order, same kind/unobtainable/held/tier tests as before) serves `random_artifact`, so chests, the event artifact option, fight-reward rolls, and mini-boss drops each scan once. `roll_shop` precomputes it once for all `RUN_SHOP_ARTIFACTS` slots and r\u2026\n- - Pack paths (`roll_packs`, `open_pack`, `pack_admits`, `opened_kind`) are untouched, per the issue. Shuffle/pick element types and order are unchanged at every site, so rng draws are byte-identical.\n- `crates/run/src/tests.rs` gained three tests: card-helper equivalence (partial/empty/full/unknown decks, boss exclusion), artifact-helper equivalence (tiers, held sets, `least` bounds, plus a synthetic tierless relic pinning the `is_some_and` bound), and a cursor test proving a full enemy deck stil\u2026\n- ## How tested\n- - `cargo test -p jackioh-run single_pass` plus the cursor test: all 3 pass.\n- - `cargo test -p jackioh-run`: 770 passed, 0 failed.\n- - `cargo test -p jackioh-tools run_sim`: 22 passed, including `the_enemy_tiers_hold_run_sims_win_rate_bands`, `the_economy_holds_run_sims_bands`, and `r6510013_a_run_inside_the_score_band_pays_inside_the_ember_band`, with no band moved.\n- - `cargo clippy --workspace --all-targets -- -D warnings`: green. (`cargo clippy -p jackioh-run` alone trips a pre-existing engine `chooser_options` dead-code lint that workspace feature unification silences; that file is untouched.)\n- - `cargo fmt --check`: clean. `cargo jackioh spec check`: ok (no spec edit, no ruling: SPEC \u00a7\u00a715.6\u201315.8 require only which sets are drawn from, never how many scans).\n- - Before/after on fixed seeds, release binaries, catalog content, `run-sim --seeds 32 --budget tiny`: base 80.09s vs changed 78.70s (repeat 77.71s), outputs byte-identical (`cmp` clean both across and on repeat runs; 8-seed run: 17.24s vs 16.38s, also identical). Seeded runs replay exactly.\n- ## Decisions the issue left open\n- - Two narrow helpers instead of one generic over cards and passives, reusing #10087's borrowed-items style; the two domains filter different fields with different exclusion sets, so one generic buys nothing.\n- - `BTreeSet<&str>` for membership (rule 4 bans hash collections; it is only tested against, never iterated); rejected `HashSet` and a sorted-`Vec` binary search as more code for no gain.\n- - Kept one `deal_deck` per map node rather than a map-wide list, since each node's `own` deck differs; rejected as wrong where `own` differs.\n- - No committed iteration counter (would breach `RULE_4_STATICS`); measurement is wall time on fixed seeds, reported above.\n- ## For the reviewer\n- The load-bearing risk is rng-draw identity: check that `roll_shop`'s per-slot re-filter of `eligible` yields the same order and length as a fresh scan (it does \u2014 `eligible` already excludes the initial held set, and filtering by the grown set equals filtering by initial plus picks), and that `deal_\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10117 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10117/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10117,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T04:12:15Z",
         "from_run": "52435599194",
         "gates": [
           {
@@ -5510,7 +5515,14 @@
         "source": "build",
         "until": "2026-12-29T04:39:34Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-29T04:09:34Z",
+      "run_id": "pending:fb4150ff-1798517494",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T04:12:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41041,9 +41053,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T04:01:47Z",
+    "at": "2026-12-29T04:12:15Z",
     "url": "",
-    "what": "review #10119 on claude-6"
+    "what": "review #10130 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-29T03:56:32Z",
