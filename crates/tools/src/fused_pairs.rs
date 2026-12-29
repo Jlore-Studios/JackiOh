@@ -326,7 +326,7 @@ impl PairRun {
         }
         let mut broken = self.monitor.after(&result.events, &self.state);
         broken.extend(self.monitor.hidden(&self.state));
-        broken.extend(self.monitor.unlisted(&self.state));
+        broken.extend(self.monitor.unlisted(&self.state, reduce));
         if let Some(first) = broken.first() {
             return Err(("invariant", first.clone()));
         }
