@@ -46106,16 +46106,15 @@
     "what": "revise #10205 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-29T18:12:20Z",
+    "at": "2026-12-29T18:30:20Z",
     "notes": [
-      "delivered review #10239 on muse-1 (run 52579640537): approved",
-      "delivered review #10199 on muse-4 (run 52567266682): approved",
-      "delivered review #10241 on claude-3 (run 52563633155): built",
-      "started revise #10199 on muse-4 (run 52584349418)",
-      "started review #10239 on claude-7 (run 52584555013)",
-      "started review #10241 on muse-1 (run 52584752176)",
-      "started build #10225 on claude-3 (run 52584939924)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10244 behind #10178 (being built now) (`crates/engine/tests/rules/backrow_piles.rs`, `spec/03-zones.md`), until 14:02 at most",
+      "delivered build #10225 on claude-3 (run 52584939924): interrupted",
+      "delivered revise #10205 on muse-3 (run 52570963568): approved",
+      "delivered revise #10071 on claude-8 (run 52560962138): approved",
+      "started revise #10071 on claude-8 (run 52587490847)",
+      "started build #10225 on claude-3 (run 52587654428)",
+      "started revise #10205 on muse-3 (run 52587828017)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-29T22:00:00Z; it can start a build or a plan again in 3h 20m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10244 behind #10178 (being built now) (`crates/engine/tests/rules/backrow_piles.rs`, `spec/03-zones.md`), until 14:02 at most",
       "pruned 3 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -46840,7 +46839,7 @@
     "52587654428": "2026-12-29T18:38:07Z",
     "52587828017": "2026-12-29T18:39:07Z"
   },
-  "loop_tick": "2026-12-29T18:12:20Z",
+  "loop_tick": "2026-12-29T18:30:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
