@@ -64,8 +64,8 @@
     "attack": 2,
     "health": 4,
     "extraKeywords": [{ "kind": "Flexible" }],
-    "text": "Armor 1\nStart of combat: Deal 1 damage to a random enemy Unit.\nEnd of shop: That goes up by 1.",
-    "radiantText": "Armor 2\nStart of combat: Deal 2 damage to a random enemy Unit.\nEnd of shop: That goes up by 2.",
+    "text": "Armor 1\nStart of combat: Deal 1 damage to a random enemy Unit.\nEnd of shop: 1 more damage.",
+    "radiantText": "Armor 2\nStart of combat: Deal 2 damage to a random enemy Unit.\nEnd of shop: 2 more damage.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "remember", "to": {"who": "this"}, "key": "damage", "n": 1}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "remember", "to": {"who": "this"}, "key": "damage", "n": 2}]}]
   },

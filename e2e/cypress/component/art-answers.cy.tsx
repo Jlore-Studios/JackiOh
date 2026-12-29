@@ -46,7 +46,7 @@ const BUFF = 3;
 const ATTACK_TARGET_X_PX = 60;
 const ATTACK_TARGET_Y_PX = -80;
 /** The `cf-art-swing` keyframe at which its target-directed translate and scale are greatest. */
-const ATTACK_PEAK_PROGRESS = 0.45;
+const ATTACK_PEAK_PROGRESS = 0.657;
 const STAGE = '[data-which="stage"]';
 const FACE = `${STAGE} .cf--minion`;
 const ART = `${FACE} .cf-art`;

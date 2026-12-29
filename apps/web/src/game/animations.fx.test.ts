@@ -459,7 +459,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   swapped: ["jk-swap-cross", 500, "board"],
   locked: ["jk-chain-close", 250, "zone-<side>-<row>-<lane>"],
   trapFired: ["jk-trap-flip", 700, "card-<instanceId>"],
-  attackDeclared: ["jk-lunge", 350, "card-<attackerId>"],
+  attackDeclared: ["jk-lunge", 700, "card-<attackerId>"],
   attackCancelled: ["jk-snap-back", 350, "card-<attackerId>"],
   manaChanged: ["jk-crystal-fill", 150, "mana-<side>"],
   turnStarted: ["jk-banner", 600, "turn-banner"],

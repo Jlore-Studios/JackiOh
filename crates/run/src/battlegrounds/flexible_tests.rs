@@ -87,9 +87,9 @@ fn takes_a_slot(content: &BgContent) -> Vec<&BgUnit> {
     units.filter(|unit| takes(&unit.keywords)).collect()
 }
 
-/// #9948: three Units of each tribe and three of none, one of them of Tier 2 or lower and one of Tier 4 or higher: the
-/// Fleet's by Flying, since three with Flexible beside those put it past the balance target for a tribe, the rest by
-/// Flexible.
+/// #9948: three Units of each tribe and three of none, Tokens apart, one of them of Tier 2 or lower and one of Tier 4
+/// or higher: the Fleet's by Flying, since three with Flexible beside those put it past the balance target for a tribe,
+/// the rest by Flexible.
 #[test]
 fn r9948000_every_tribe_has_units_for_the_backrow_from_low_to_high() {
     let content = lobby("who").content;
@@ -97,7 +97,7 @@ fn r9948000_every_tribe_has_units_for_the_backrow_from_low_to_high() {
         let units = takes_a_slot(&content);
         let own: Vec<&BgUnit> = units
             .into_iter()
-            .filter(|unit| unit.tribes.first() == tribe.as_ref())
+            .filter(|unit| unit.tribes.first() == tribe.as_ref() && !unit.token)
             .collect();
         assert_eq!(own.len(), 3, "{tribe:?}");
         assert!(own.iter().any(|unit| unit.tier <= 2), "{tribe:?} has a low one");

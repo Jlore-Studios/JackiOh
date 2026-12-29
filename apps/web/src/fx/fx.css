@@ -88,23 +88,23 @@
     transform: scale(0.15) rotate(-14deg);
     opacity: 0;
   }
-  9% {
+  7% {
     transform: scale(1.28) rotate(5deg);
     opacity: 1;
   }
-  16% {
+  13% {
     transform: scale(0.93) rotate(-1deg);
     opacity: 1;
   }
-  23% {
+  18% {
     transform: scale(1.03) rotate(0deg);
     opacity: 1;
   }
-  30% {
+  24% {
     transform: scale(1) rotate(0deg);
     opacity: 1;
   }
-  78% {
+  83% {
     transform: scale(1) translateY(0);
     opacity: 1;
   }
