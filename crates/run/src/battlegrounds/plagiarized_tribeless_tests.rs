@@ -327,7 +327,7 @@ fn a_shop_rules_numbers_are_its_cards_texts() {
                     let said = match effect {
                         BgEffect::Buff { attack, health, .. } => format!("+{attack}/+{health}"),
                         BgEffect::Gold { n } => format!("gain {n} gold"),
-                        BgEffect::Remember { n, .. } => format!("goes up by {n}"),
+                        BgEffect::Remember { n, .. } => format!("{n} more damage"),
                         BgEffect::RandomKeyword { .. } => format!("Gain {random} random combat keywords"),
                         other => panic!("{}: {other:?}", unit.id),
                     };
