@@ -8880,7 +8880,7 @@
           }
         ],
         "head": "1643d6519fbd307517858f40dc0a0f0e2c124985",
-        "interruptions": 1,
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-4",
