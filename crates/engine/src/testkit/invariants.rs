@@ -109,8 +109,8 @@
 //!      no card choice reaches the client as a word (R8688000, R8688001, `card_option_findings`).
 //!   I34 every event of a recorded step has a cause (R8517000, `cause_findings`): one per event, each parent
 //!      before its child, each depth its parent's plus one (0 at a root), each source the card whose span the
-//!      run record puts it in (R5432000), none in a game step's; a span with no instance is not judged. Played
-//!      path; not I14's branches.
+//!      run record puts it in (R5432000), none in a game step's but (R8519005) a Destroy's `destroyed`, the
+//!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no instance is not judged. Played path; not I14's branches.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -1444,6 +1444,10 @@ pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> 
         }
         let want_source: Option<Option<&str>> = match log.span_at(at).map(|span| &log.spans[span].by) {
             Some(SpanBy::Card(card)) => card.instance_id.as_deref().map(Some),
+            Some(SpanBy::Game(GameStep::StateCheck)) => mark_source(events, causes, at, log),
+            Some(SpanBy::Game(GameStep::Combat)) if matches!(event, GameEvent::AttackDeclared { .. }) => {
+                forced_source(at, log)
+            }
             Some(SpanBy::Game(_)) | None => Some(None),
         };
         if let Some(want) = want_source
@@ -1457,6 +1461,53 @@ pub fn cause_findings(events: &[GameEvent], state: &GameState, log: &RunLog) -> 
         }
     }
     found
+}
+
+/// I34's source of a state check's event: a `destroyed`'s first mark since the unit last died, unless a hit
+/// doomed it (R8519005). `None`: not judged.
+fn mark_source<'a>(
+    events: &'a [GameEvent],
+    causes: &[crate::wire::EventCause],
+    at: usize,
+    log: &'a RunLog,
+) -> Option<Option<&'a str>> {
+    let GameEvent::Destroyed {
+        instance_id: dead, ..
+    } = &events[at]
+    else {
+        return Some(None);
+    };
+    let answered = causes[at].parent.and_then(|parent| events.get(parent as usize));
+    let hit = matches!(answered, Some(GameEvent::Damage { target_id, .. }) if target_id == dead);
+    let since = events[..at]
+        .iter()
+        .rposition(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == dead));
+    let mark = log
+        .marks_before(dead, at)
+        .find(|mark| since.is_none_or(|died| mark.at > died));
+    match mark {
+        Some(mark) if !hit => mark.by.instance_id.as_deref().map(Some),
+        _ => Some(None),
+    }
+}
+
+/// I34's source of an `attackDeclared`: the span round its combat's (R8519005). `None`: not judged.
+fn forced_source(at: usize, log: &RunLog) -> Option<Option<&str>> {
+    let mut round: Vec<_> = log
+        .spans
+        .iter()
+        .filter(|span| span.from <= at && at < span.to)
+        .collect();
+    // `RunLog::span_at`'s ranking.
+    round.sort_by_key(|span| (std::cmp::Reverse(span.from), span.to));
+    let by = round
+        .into_iter()
+        .map(|span| &span.by)
+        .find(|by| !matches!(by, SpanBy::Game(GameStep::Combat)));
+    match by {
+        Some(SpanBy::Card(card)) => card.instance_id.as_deref().map(Some),
+        Some(SpanBy::Game(_)) | None => Some(None),
+    }
 }
 
 fn slumber_reach_findings(
@@ -11103,6 +11154,71 @@ mod tests {
         let causes = (0..4).map(|_| i34_cause(Some("c1"), None, 0)).collect();
         let state = i34_state(&events, causes);
         assert_eq!(cause_findings(&events, &state, &gone), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r8519005_i34_wants_the_marking_card_on_a_destroyed() {
+        use crate::testkit::seams::{DestroyMark, RunSpan};
+        let died = |id: &str| -> GameEvent {
+            serde_json::from_value(serde_json::json!({
+                "type": "destroyed", "instanceId": id, "defId": "core-008", "owner": "p1", "controller": "p1",
+                "attack": 1, "maxHealth": 1,
+            }))
+            .expect("a `destroyed`")
+        };
+        let events = vec![
+            GameEvent::DrawOffered { player: PlayerId::P1 },
+            died("c1"),
+            died("c2"),
+        ];
+        let log = RunLog {
+            spans: vec![RunSpan::game(1..3, GameStep::StateCheck)],
+            marks: vec![DestroyMark::new("c1", 1, RunCard::named("c9", "core-001"))],
+            ..RunLog::default()
+        };
+        let judged = |first: Option<&str>, second: Option<&str>| {
+            let causes = vec![
+                i34_cause(None, None, 0),
+                i34_cause(first, Some(0), 1),
+                i34_cause(second, Some(0), 1),
+            ];
+            i34_only(cause_findings(&events, &i34_state(&events, causes), &log)).len()
+        };
+        assert_eq!(judged(Some("c9"), None), 0);
+        assert_eq!(judged(None, None), 1, "the marking card is missing");
+        assert_eq!(judged(Some("c8"), None), 1, "another card is blamed");
+        assert_eq!(judged(Some("c9"), Some("c9")), 1, "no mark, no card");
+    }
+
+    #[test]
+    fn r8519005_i34_wants_the_forcing_card_on_an_attack_declared() {
+        use crate::testkit::seams::RunSpan;
+        let events: Vec<GameEvent> = vec![
+            serde_json::from_value(serde_json::json!({
+                "type": "attackDeclared", "attackerId": "c1", "targetId": "c2", "forced": true,
+            }))
+            .expect("an `attackDeclared`"),
+        ];
+        let combat = || RunSpan::game(0..1, GameStep::Combat);
+        let judged = |spans: Vec<RunSpan>, source: Option<&str>| {
+            let log = RunLog {
+                spans,
+                ..RunLog::default()
+            };
+            let state = i34_state(&events, vec![i34_cause(source, None, 0)]);
+            i34_only(cause_findings(&events, &state, &log)).len()
+        };
+        let forced = || {
+            vec![
+                combat(),
+                combat(),
+                RunSpan::card(0..1, RunCard::named("c9", "core-001")),
+            ]
+        };
+        assert_eq!(judged(forced(), Some("c9")), 0);
+        assert_eq!(judged(forced(), None), 1, "the forcing card is missing");
+        assert_eq!(judged(vec![combat()], None), 0);
+        assert_eq!(judged(vec![combat()], Some("c9")), 1, "nothing forced it");
     }
 
     #[test]

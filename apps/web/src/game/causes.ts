@@ -146,7 +146,8 @@ function castNode(event: Extract<GameEvent, { type: "cardPlayed" }>, at: number,
 /**
  * Reads a batch's causes, or null when none says anything: an old state's, a planner's with none. A cause's
  * key is its card and the nearest event above that another card did, so a bomb's hits and the deaths they
- * cause are one chain, and coming back to a caster between two casts opens nothing new.
+ * cause are one chain, and coming back to a caster between two casts opens nothing new. An event with no
+ * source is its parent's doer's: the engine names every other card that did something (R8519005).
  */
 export function causePlan(events: readonly GameEvent[], causes: readonly EventCause[] | undefined): CausePlan | null {
   if (causes === undefined || !causes.some((cause) => cause.sourceId !== undefined || cause.parent !== undefined)) return null;

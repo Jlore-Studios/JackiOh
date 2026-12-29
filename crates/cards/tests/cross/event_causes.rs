@@ -18,6 +18,8 @@ const EXPLOSIVE_TRAP: &str = "traininggrounds-013";
 const VANILLA: &str = "core-008";
 const MENACE: &str = "core-019";
 const FILLER: &str = "core-010";
+const DOMINO: &str = "puzzlebox-006";
+const SEESAW: &str = "puzzlebox-031";
 
 /// The newest action's events and causes, one cause per event, each parent before its child and each depth
 /// its parent's plus one (0 at a root).
@@ -224,6 +226,7 @@ fn r8517000_a_board_wipe_hangs_each_destroyed_under_the_wipe_and_each_death_unde
         let died = destroyed_at(&events, &drone.id);
         assert_eq!(causes[died].parent, Some(wipe as u32), "{}'s death answers the wipe", drone.id);
         assert_eq!(causes[died].depth, 1);
+        assert_eq!(source_of(&causes[died]), Some(flood.as_str()), "R8519005: the wipe's doing");
         let hit = hits_by(&events, &drone.id)
             .into_iter()
             .find(|at| matches!(&events[*at], GameEvent::Damage { target_id, .. } if *target_id == menace.id))
@@ -231,4 +234,44 @@ fn r8517000_a_board_wipe_hangs_each_destroyed_under_the_wipe_and_each_death_unde
         assert_eq!(causes[hit].parent, Some(died as u32), "{}'s Death", drone.id);
         assert_eq!(causes[hit].depth, 2);
     }
+}
+
+/// R8519005: a Domino that destroys the next is that death's source, and the wall that killed the first is not.
+#[test]
+fn r8519005_a_row_of_dominoes_falls_each_by_the_one_before() {
+    let mut s = scenario(json!({
+        "p1": { "field": [DOMINO, DOMINO, DOMINO], "hand": [FILLER], "library": [FILLER, FILLER] },
+        "p2": { "field": ["stand-in (1) 9/9"], "library": [FILLER, FILLER] },
+    }));
+    let row = [1, 2, 3].map(|lane| s.unit_at(P1, lane));
+    let wall = s.unit_at(P2, 1);
+    s.attack(&row[0], &wall);
+    let (events, causes) = caused(&s);
+    let died = [0, 1, 2].map(|at| destroyed_at(&events, &row[at].id));
+    assert_eq!(source_of(&causes[died[0]]), None, "a hit's death: its `damage` names the wall");
+    for at in [1, 2] {
+        assert_eq!(source_of(&causes[died[at]]), Some(row[at - 1].id.as_str()));
+        assert_eq!(causes[died[at]].parent, Some(died[at - 1] as u32));
+    }
+}
+
+/// R8519005: a trigger that destroys is the source, not what killed the Unit it answered.
+#[test]
+fn r8519005_a_seesaw_is_the_source_of_the_death_it_causes() {
+    let mut s = scenario(json!({
+        "p1": {
+            "field": ["stand-in (1) 9/9", { "def": "stand-in (1) 1/9", "lane": 3 }],
+            "backrow": [{ "def": SEESAW, "faceUp": true }],
+            "hand": [FILLER],
+            "library": [FILLER, FILLER],
+        },
+        "p2": { "field": [{ "def": "stand-in (1) 1/1", "lane": 3 }], "library": [FILLER, FILLER] },
+    }));
+    let seesaw = s.card(SEESAW).id.clone();
+    let (killer, across, prey) = (s.unit_at(P1, 1), s.unit_at(P1, 3), s.unit_at(P2, 3));
+    s.attack(&killer, &prey);
+    let (events, causes) = caused(&s);
+    let (first, second) = (destroyed_at(&events, &prey.id), destroyed_at(&events, &across.id));
+    assert_eq!(source_of(&causes[second]), Some(seesaw.as_str()));
+    assert_eq!(causes[second].parent, Some(first as u32));
 }

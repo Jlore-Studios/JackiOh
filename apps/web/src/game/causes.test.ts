@@ -39,6 +39,29 @@ describe("R8519000 reading a view's causes", () => {
     expect(fresh[1]?.parent).toBe(0);
   });
 
+  it("R8519005 a Death that destroys is a cause of its own, nested, and its card's killer is not blamed", () => {
+    const died = (instanceId: string): GameEvent => ({ type: "destroyed", instanceId }) as unknown as GameEvent;
+    // A row of Dominoes (PB #6), the first dying to the wall it attacked.
+    const events: GameEvent[] = [
+      { type: "attackDeclared", attackerId: "d1", targetId: "wall", forced: false },
+      { type: "damage", sourceId: "wall", targetId: "d1", amount: 3, combat: true },
+      died("d1"),
+      died("d2"),
+      died("d3"),
+    ];
+    const plan = causePlan(events, [
+      {},
+      { parent: 0, depth: 1 },
+      { parent: 1, depth: 2 },
+      { sourceId: "d1", parent: 2, depth: 3 },
+      { sourceId: "d2", parent: 3, depth: 4 },
+    ]);
+    expect(plan?.nodes.slice(2).map((node) => node?.actor)).toEqual(["wall", "d1", "d2"]);
+    const levels = plan?.nodes.slice(2).map((node) => node?.level ?? -1) ?? [];
+    expect(levels, "each Domino within the one before").toEqual([...new Set(levels)].sort((a, b) => a - b));
+    expect(new Set(plan?.nodes.slice(2).map((node) => node?.key)).size).toBe(3);
+  });
+
   it("R8519000 a view with no causes gives none", () => {
     const events = [hit("x")];
     const { causes: _none, ...view } = withEvents(baseView(), events);
