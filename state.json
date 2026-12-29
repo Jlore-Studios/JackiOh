@@ -8853,11 +8853,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-4",
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
         "reviews": [],
-        "sha": "1643d6519fbd307517858f40dc0a0f0e2c124985",
+        "sha": "1dc4e66ac081dbc64ee2e212822567208113791c",
         "tiers": {}
       }
     },
