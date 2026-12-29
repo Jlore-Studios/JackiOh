@@ -2,17 +2,21 @@
 // view, the events between them and what caused each.
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { createAnimationQueue, newEventsSince, type AnimationEntry, type AnimationQueue, type RunnerSignal } from "../game/animations.ts";
 import { freshCauses, type EventCause } from "../game/causes.ts";
 
+/** From this file, not the working directory: CI runs Vitest at the repository root, the web's script in apps/web. */
+const CLIPS = join(dirname(fileURLToPath(import.meta.url)), "../../../../e2e/fixtures/legibility");
+
 export type LegibilityBatch = { before: PlayerView; after: PlayerView; fresh: GameEvent[]; causes: readonly EventCause[] | undefined };
 
 export function legibilityBatch(name: string): LegibilityBatch {
-  const path = join(process.cwd(), "../../e2e/fixtures/legibility", `${name}.json`);
+  const path = join(CLIPS, `${name}.json`);
   const { steps } = JSON.parse(readFileSync(path, "utf8")) as { steps: { view: PlayerView }[] };
   const [before, after] = steps.map((step) => step.view);
   if (before === undefined || after === undefined) throw new Error(`${name} holds no two views`);
