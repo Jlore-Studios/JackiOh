@@ -419,10 +419,8 @@ describe("R9598000 the scripts English does not share", () => {
     const def = plainUnit();
     cy.viewport(1280, 700);
     for (const tag of ["th", "ja", "ko", "vi"] as const) {
-      // Japanese is no language of the game yet, so its words come under a tag that is and the page says what they are.
-      const locale: Locale = tag === "ja" ? "es" : tag;
       const { name } = SAMPLES[tag];
-      cy.wrap(null).then(() => speakSample(tag, locale, def));
+      cy.wrap(null).then(() => speakSample(tag, tag, def));
       for (const { width, clampAllowed } of FIT_BOXES) {
         cy.mount(<Faces key={`${tag}-${String(width)}`} defs={[def]} width={width} />);
         cy.get(".card-name").should("have.text", name);

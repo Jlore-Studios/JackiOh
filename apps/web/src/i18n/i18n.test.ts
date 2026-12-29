@@ -58,7 +58,9 @@ import {
   resetLocaleForTests,
   retryLocalePersist,
   seenTranslationCountForTests,
+  sentenceGap,
   setLocale,
+  setLocaleForTests,
   subscribeLocale,
   t,
   words,
@@ -1865,7 +1867,7 @@ describe("R9596000 a language that is not finished", () => {
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
     expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es"]);
-    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr"]);
+    expect(HIDDEN).toEqual(["pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -1912,9 +1914,21 @@ describe("R9596000 a language that is not finished", () => {
     for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans", "zh-Hans-HK"]) expect(best(tag), tag).toBe("zh-CN");
     expect(["es", "es-419", "es-MX", "pt", "pt-PT", "pt-BR", "in", "in-ID", "id"].map(best)).toEqual(["es", "es", "es", "pt-BR", "pt-BR", "pt-BR", "id", "id", "id"]);
     expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
+    expect(["ja", "ja-JP"].map(best)).toEqual(["ja", "ja"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["fr", "vi", "en"], all), "the browser's order holds").toBe("vi");
     // Until Traditional is on, its readers get Simplified, as they do today.
     expect(bestLocale(["zh-TW"])).toBe("zh-CN");
+  });
+
+  it("#9670 no space stands between two Chinese or Japanese sentences", () => {
+    for (const tag of ["zh-CN", "zh-TW", "ja"] as const) {
+      setLocaleForTests(tag, {});
+      expect(sentenceGap(), tag).toBe("");
+    }
+    setLocaleForTests("es", {});
+    expect(sentenceGap()).toBe(" ");
+    resetLocaleForTests();
+    expect(sentenceGap()).toBe(" ");
   });
 });

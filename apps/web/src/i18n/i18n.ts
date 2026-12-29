@@ -70,6 +70,7 @@ export const LOCALES = {
     matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
     hidden: true,
   },
+  ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"], hidden: true },
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"], hidden: true },
   th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
   vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
@@ -428,6 +429,11 @@ export function getLocale(): Locale {
 
 export function isZhCn(): boolean {
   return state.locale === "zh-CN";
+}
+
+/** What stands between two joined sentences (#9670): a space, unless the language writes none. */
+export function sentenceGap(): string {
+  return state.locale === "zh-CN" || state.locale === "zh-TW" || state.locale === "ja" ? "" : " ";
 }
 
 function notify(): void {

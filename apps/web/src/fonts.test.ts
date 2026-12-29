@@ -108,6 +108,21 @@ describe("R9598000 the web fonts' subsets", () => {
     }
   });
 
+  it("R9598000 a Japanese page names a Japanese face that an English device has", () => {
+    // The runner has no Japanese font, so the drawn shapes are not checked here: only the stacks.
+    const ja = CSS.slice(CSS.indexOf('[lang="ja"]'));
+    for (const [property, generic] of [
+      ["--font-display", "Palatino"],
+      ["--font-text", "ui-sans-serif"],
+    ] as const) {
+      const stack = new RegExp(`${property}: ([^;]+);`).exec(ja)?.[1] ?? "";
+      expect(stack, property).toContain("Hiragino");
+      expect(stack, property).toContain("Noto");
+      expect(stack, property).toMatch(/Yu Gothic/);
+      expect(stack.indexOf("Yu Gothic"), property).toBeLessThan(stack.indexOf(generic));
+    }
+  });
+
   it("R9598000 a language's files are composed (NFC): a letter and a loose mark would draw in two faces", () => {
     const folders = [join(HERE, "i18n"), join(ROOT, "crates/cards/languages")].filter((folder) => existsSync(folder));
     const found = folders.flatMap((folder) => files(folder, ".json"));
