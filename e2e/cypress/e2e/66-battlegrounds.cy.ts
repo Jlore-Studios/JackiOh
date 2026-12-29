@@ -4,7 +4,8 @@
 // (R2122000) and axe finding nothing serious at the two `viewports`, and at a phone held on its side. There and on two
 // more such phones (#9527) every Pick is reached, no two of the shop's controls overlap, a card is at least 44 px wide,
 // and nothing lies under a notch or a home bar. The first shop's header names its clock and keeps one row on three
-// upright phones (#9977). Its counter's row is whole on the first layout and a later one (#10156). On the way a card is bought by a drag, played by taps, and a refusal read. A whole game
+// upright phones (#9977). Its counter's row is whole on the first layout and a later one (#10156). On the way, on an upright phone, a card is bought by a drag and played by one onto a lane
+// (#10225), and a refusal read. A whole game, its cards played by taps,
 // is then played from the hero pick to the places: a fight watched to its end and the rest skipped, the damage's sum and
 // the last screen held to the same checks. With `--expose shots=1` each screen is pictured, desktop and phone.
 
@@ -352,14 +353,16 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.tierUp)).click();
     cy.get(ts(bgTestid.refusal)).should("contain.text", "Not enough gold");
 
-    // Bought by a drag, played by two taps.
+    // Bought by a drag; let go outside the field it stays in the hand, and let go on a lane it is played there.
     cy.get(`${ts(bgTestid.tavern)} .bg-card`)
       .first()
       .invoke("attr", "data-testid")
       .then((card = "") => {
         dragTo(ts(card), ts(bgTestid.hand));
-        cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).click();
-        cy.get(ts(bgTestid.zone("units", 3))).should("have.attr", "data-legal", "true").click();
+        dragTo(ts(card), "outside");
+        cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).should("exist");
+        cy.get(`${ts(bgTestid.shop)} .bg-row .bg-card`).should("not.exist");
+        dragTo(ts(card), ts(bgTestid.zone("units", 3)));
         cy.get(`${ts(bgTestid.zone("units", 3))} ${ts(card)}`).should("exist");
       });
 
