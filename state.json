@@ -9051,6 +9051,8 @@
       "taken_asks": []
     },
     "10214": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T12:32:53Z",
@@ -9064,8 +9066,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the page for a browser that is too old reads in every language the game has\"} -->\n- The old-browser page now reads in the reader's language when the game has it switched on, and in English otherwise.\n- What changed:\n- - [`apps/web/public/old-browser.js`](/home/runner/work/_temp/work/item-10102/apps/web/public/old-browser.js): replaced `chinese()` with a `LANGUAGES` table (tag, browser-tag starts, sentence) holding English, Chinese (both sentences byte-identical) and the new Spanish line, plus a `language()` pick\u2026\n- - [`apps/web/src/net/old-browser.test.ts`](/home/runner/work/_temp/work/item-10102/apps/web/src/net/old-browser.test.ts): the fake browser gained `languages`, plus three tests that drive the script and read the shown line and its `lang` \u2014 Spanish for a Spanish page/saved choice/browser (`es-MX` alo\u2026\n- - [`spec/rulings/R9591000.md`](/home/runner/work/_temp/work/item-10102/spec/rulings/R9591000.md): Decision now says the reader's language when switched on, English otherwise, chosen as the client chooses; new Covers line spells out the order. No pending note, no new ruling.\n- - [`apps/web/README.md`](/home/runner/work/_temp/work/item-10102/apps/web/README.md): Supported browsers no longer says \"in English or Chinese\"; step 5 says switching a language on also needs its line in `public/old-browser.js`.\n- How I checked it (all observed, none assumed):\n- - `pnpm --dir apps/web test src/net/old-browser.test.ts`: 11 passed.\n- - Bite check: deleted `hidden: true` from `ko`, saw exactly 2 failures (`ko: expected [ 'en' ] to deeply equal [ 'ko' ]` in both the coverage and parity tests), restored the file, and `git status` confirms `i18n.ts` is unmodified.\n- - `pnpm exec eslint` on both changed web files: clean. `pnpm --dir apps/web typecheck`: passes with zero errors, but only under `NODE_OPTIONS=--max-old-space-size=12288` \u2014 with the default heap `tsc` aborts (V8 OOM, exit 134) on this box before checking anything, which looks environmental rather th\u2026\n- - `cargo jackioh spec check`: 4656 rulings, 10390 proofs, ok. `src/static-pages.test.ts`: 57 passed.\n- Decisions I made where the task was open: an unrecognized saved value falls through to the browser list (as the client's `parseLocale` does) instead of today's script behavior of English; English sits first in the table as the documented fallback.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10102 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10102/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10102,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T13:03:11Z",
         "from_run": "52521393822",
         "gates": [
           {
@@ -9184,7 +9189,14 @@
         "source": "build",
         "until": "2026-12-29T13:30:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-29T13:00:57Z",
+      "run_id": "pending:284fe0ee-1798549317",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T13:03:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45119,9 +45131,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T12:58:41Z",
+    "at": "2026-12-29T13:03:11Z",
     "url": "",
-    "what": "plan #10211 on claude-3"
+    "what": "review #10214 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-29T12:46:42Z",
