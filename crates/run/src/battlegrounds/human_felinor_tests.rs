@@ -6,7 +6,7 @@ use jackioh_engine::layers::unit_view;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::fighters_of;
 use jackioh_engine::state::{CardInstance, GameState};
-use jackioh_engine::wire::{CardType, GameEvent, KeywordKind, PlayerId, has_keyword};
+use jackioh_engine::wire::{GameEvent, KeywordKind, PlayerId, has_keyword};
 
 use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, watch_combat};
 use super::content::{BgContent, BgTribe, UNIT_FILES, bg_content, written};
@@ -136,10 +136,6 @@ impl Fought {
             })
             .count()
     }
-}
-
-fn def(content: &BgContent, id: &str) -> String {
-    content.units[id].def.clone()
 }
 
 /// Every Human and Felinor a shop may hold.
@@ -420,27 +416,20 @@ fn bg_giga_felinor_in_combat() {
 }
 
 #[test]
-fn bg_paltry_felinor_in_combat() {
-    let content = bg_content_ready();
-    let me = def(&content, "bg-paltry-felinor");
-    for (name, cost) in [("bg-paltry-felinor", 2), ("*bg-paltry-felinor", 4)] {
-        for seed in 0..SEEDS {
-            let foes = fielded(&["bg-siva-2"]);
-            let fought = fight_of(&format!("paltry-{seed}"), fielded(&[name]), foes);
-            let first = fought.events.iter().find_map(|event| match event {
-                GameEvent::Summoned {
-                    def_id,
-                    player: PlayerId::P1,
-                    ..
-                } if *def_id != me => Some(def_id.clone()),
-                _ => None,
+fn r9964002_bg_paltry_felinor_in_combat() {
+    for (name, stands) in [("bg-paltry-felinor", (1, 1)), ("*bg-paltry-felinor", (2, 2))] {
+        let fought = fight_of("paltry", fielded(&[name]), fielded(&["bg-siva-2"]));
+        let litters = fought.boards.iter().map(|state| {
+            let units = fighters_of(state, PlayerId::P1).into_iter();
+            let tokens = units.filter(|unit| unit.def_id == "core-t-felinor");
+            let stats = tokens.map(|unit| {
+                let view = unit_view(state, unit);
+                (view.attack, view.max_health)
             });
-            let card = &jackioh_engine::catalog::registered_catalog()[&first.expect("a Unit")];
-            assert_eq!(
-                (card.type_, jackioh_engine::catalog::query_cost(card)),
-                (CardType::Unit, cost)
-            );
-        }
+            stats.collect::<Vec<_>>()
+        });
+        let most = litters.max_by_key(Vec::len).expect("a board");
+        assert_eq!(most, [stands; 3], "{name}");
     }
 }
 

@@ -120,7 +120,7 @@ export default function HowToPlay(): ReactElement {
           <Words words={(Object.keys(TRIBES) as BgTribe[]).map((id) => ({ id, label: tribeWord(id), rule: TRIBES[id]() }))} />
         </Part>
         <Part id="words" title={t("Words on the cards")}>
-          <p>{t("A word the card game has too, and that isn't here, means the same in Battlegrounds.")}</p>
+          <p>{t("A random card is of your tavern's tier or lower, unless the text says another tier. What a Unit gains in a fight is gone after it, unless the text says for good.")}</p>
           <Words words={modeWords()} />
         </Part>
         <Part id="ranked" title={t("Ranked games")}>

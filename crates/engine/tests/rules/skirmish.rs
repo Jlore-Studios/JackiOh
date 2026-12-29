@@ -618,7 +618,7 @@ fn r9255000_a_keyword_lent_is_taken_back() {
 }
 
 /// R9944000's three and R9968000's five.
-const GONE: [Keyword; 8] = [
+const GONE: [Keyword; 9] = [
     Keyword::Immutable,
     Keyword::Lifesteal,
     Keyword::Rush,
@@ -627,10 +627,11 @@ const GONE: [Keyword; 8] = [
     Keyword::Frenzy,
     Keyword::Pierce,
     Keyword::Trample,
+    Keyword::ImmuneToSpells,
 ];
 
 #[test]
-fn r9944000_r9968000_a_skirmish_strips_what_it_lacks_and_lands_no_grant_of_one() {
+fn r9964002_r9944000_r9968000_a_skirmish_strips_what_it_lacks_and_lands_no_grant_of_one() {
     assert!(GONE.iter().map(Keyword::kind).eq(SKIRMISH_LACKS));
     let mut state = board("r9944000-strip");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));

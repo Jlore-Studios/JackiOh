@@ -131,7 +131,7 @@ pub enum BgTrigger {
     /// The hero power is used.
     Power,
     RoundStart,
-    /// The shop closes: what a Battlegrounds text calls "End of turn".
+    /// The shop closes: what a Battlegrounds text calls "End of shop".
     ShopEnd,
     /// You bought a card, which is the event's card.
     Bought,
@@ -1036,7 +1036,7 @@ fn card_of(entry: &Map<String, Value>) -> &'static CardDef {
 }
 
 /// The keyword a part of a keyword line names, its number aside.
-fn keyword_named(part: &str) -> Option<KeywordKind> {
+pub(super) fn keyword_named(part: &str) -> Option<KeywordKind> {
     let name = part.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end();
     serde_json::from_value(name.into()).ok()
 }

@@ -58,7 +58,7 @@ export function HeroPick(): ReactElement {
                 <HeroPowerIcon hero={id} size="lg" />
                 <div className="bg-hero__named">
                   <h3>{t(hero.power.name)}</h3>
-                  <p className={hero.power.price === undefined ? "bg-hero__price" : "bg-heard"}>{powerPrice(hero)}</p>
+                  <p className="bg-heard">{powerPrice(hero)}</p>
                 </div>
               </div>
               <p className="bg-hero__text">{t(hero.power.text)}</p>

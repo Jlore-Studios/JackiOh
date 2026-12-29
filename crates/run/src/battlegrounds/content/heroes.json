@@ -4,7 +4,7 @@
     "name": "Gary the Gambler",
     "def": "core-004",
     "armor": 4,
-    "power": {"name": "Six Flips", "text": "Flip a coin 4 times. A friendly Unit gains +1 Attack for each heads and +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}], "icon": "flip"}
+    "power": {"name": "Six Flips", "text": "Flip 4 coins for one of your Units: +1 Attack for each heads, +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}], "icon": "flip"}
   },
   {
     "id": "bg-hero-big-d-fender",
@@ -18,7 +18,7 @@
     "name": "Duplicating Felinors",
     "def": "core-012",
     "armor": 3,
-    "power": {"name": "Copy Cats", "text": "Add a plain copy of a friendly Tier 3 or lower Unit to your hand. Usable every other round.", "price": 2, "every": 2, "rules": [{"on": "power", "target": {"tierMax": 3}, "effects": [{"type": "addCopy", "to": {"who": "target"}}]}], "icon": "copy"}
+    "power": {"name": "Copy Cats", "text": "Get a plain copy of one of your Units of Tier 3 or lower. Usable every other round.", "price": 2, "every": 2, "rules": [{"on": "power", "target": {"tierMax": 3}, "effects": [{"type": "addCopy", "to": {"who": "target"}}]}], "icon": "copy"}
   },
   {
     "id": "bg-hero-ky",
@@ -32,49 +32,49 @@
     "name": "Yile, Acceleration Supremacist",
     "def": "felinorsvshumans-074",
     "armor": 8,
-    "power": {"name": "Already Moving", "text": "Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health.", "rules": [{"on": "tieredUp", "effects": [{"type": "loseHealth", "n": 2}]}], "passives": [{"type": "tierUpLess", "n": 2}], "icon": "stairs-up"}
+    "power": {"name": "Already Moving", "text": "Tiering up costs 2 less gold, but your hero loses 2 Health each time.", "rules": [{"on": "tieredUp", "effects": [{"type": "loseHealth", "n": 2}]}], "passives": [{"type": "tierUpLess", "n": 2}], "icon": "stairs-up"}
   },
   {
     "id": "bg-hero-jlease",
     "name": "J-lease",
     "def": "classicplus-075",
     "armor": 10,
-    "power": {"name": "EX-pedition", "text": "After every 3rd refresh, add a random Beast of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}], "icon": "paw"}
+    "power": {"name": "EX-pedition", "text": "After every 3rd refresh, get a random Beast.", "rules": [{"on": "refreshed", "every": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}], "icon": "paw"}
   },
   {
     "id": "bg-hero-zoomerbin",
     "name": "Zoomerbin Oomen",
     "def": "core-067",
     "armor": 9,
-    "power": {"name": "Under the Ramp", "text": "Arm a random Trap of your tavern tier or lower. It is hidden from you too.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}], "icon": "mousetrap"}
+    "power": {"name": "Under the Ramp", "text": "Set a random Trap. You can't see it either.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}], "icon": "mousetrap"}
   },
   {
     "id": "bg-hero-zephrys",
     "name": "Zephrys",
     "def": "core-097",
     "armor": 2,
-    "power": {"name": "Three Wishes", "text": "3 times a game: Discover the perfect Unit. (One you own a copy of or that shares a tribe with your board.)", "price": 1, "uses": 3, "rules": [{"on": "power", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}], "icon": "lamp"}
+    "power": {"name": "Three Wishes", "text": "3 times a game: Discover a Unit you already have, or one that shares a tribe with your board.", "price": 1, "uses": 3, "rules": [{"on": "power", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}], "icon": "lamp"}
   },
   {
     "id": "bg-hero-yates",
     "name": "Yates",
     "def": "vainglorious-069",
     "armor": 5,
-    "power": {"name": "M-O-U-S-E", "text": "Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier or lower and start again.", "rules": [{"on": "bought", "effects": [{"type": "letter", "word": "MOUSE", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}}]}]}], "icon": "letters"}
+    "power": {"name": "M-O-U-S-E", "text": "Each card you buy gives you one letter of MOUSE from its name. With all five, Discover a Unit and start again.", "rules": [{"on": "bought", "effects": [{"type": "letter", "word": "MOUSE", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}}]}]}], "icon": "letters"}
   },
   {
     "id": "bg-hero-mr-vanilla",
     "name": "Mr. Vanilla",
     "def": "core-008",
     "armor": 5,
-    "power": {"name": "No Notes", "text": "Vanilla a friendly Unit that has text. It keeps what it gained. Then give it +3/+3.", "price": 1, "rules": [{"on": "power", "target": {"text": true}, "effects": [{"type": "vanilla", "to": {"who": "target"}}, {"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3}]}], "icon": "eraser"}
+    "power": {"name": "No Notes", "text": "Erase the text of one of your Units, then give it +3/+3.", "price": 1, "rules": [{"on": "power", "target": {"text": true}, "effects": [{"type": "vanilla", "to": {"who": "target"}}, {"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3}]}], "icon": "eraser"}
   },
   {
     "id": "bg-hero-tempo-timmy",
     "name": "Tempo Timmy",
     "def": "core-011",
     "armor": 5,
-    "power": {"name": "First!", "text": "In combat, you attack first and your leftmost Unit has First Strike.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "First Strike"}]}]}], "passives": [{"type": "perk", "perk": {"type": "attackFirst"}}], "icon": "bolt"}
+    "power": {"name": "First!", "text": "You attack first in combat, and your leftmost Unit has First Strike.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "leftmost"}, "keywords": [{"kind": "First Strike"}]}]}], "passives": [{"type": "perk", "perk": {"type": "attackFirst"}}], "icon": "bolt"}
   },
   {
     "id": "bg-hero-jlockeed-shredder-10",
@@ -88,27 +88,27 @@
     "name": "Silly Silas",
     "def": "core-052",
     "armor": 9,
-    "power": {"name": "Change Places", "text": "Put a friendly Unit in your shop, then Discover a Unit of its tier or lower that was there.", "price": 0, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}], "icon": "swap"}
+    "power": {"name": "Change Places", "text": "Put one of your Units in the shop, then Discover a Unit from the shop of the same tier or lower.", "price": 0, "rules": [{"on": "power", "target": {"inShop": true}, "effects": [{"type": "trade", "to": {"who": "target"}}]}], "icon": "swap"}
   },
   {
     "id": "bg-hero-jazakus",
     "name": "Jazakus",
     "def": "meditativeplus-016",
     "armor": 6,
-    "power": {"name": "Custom Potion", "text": "Discover 1 of 3 Potions for your next combat: your Units have +2 Attack or +3 Health, or your leftmost Unit has Cleave.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
+    "power": {"name": "Custom Potion", "text": "Discover a Potion for your next combat: +2 Attack, +3 Health, or Cleave for your leftmost Unit.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
   },
   {
     "id": "bg-hero-xxfreshjack",
     "name": "xxFreshJack",
     "def": "stinkyscape-109",
     "armor": 0,
-    "power": {"name": "Own Ship", "text": "You start every combat with a Starship holding an X/X More Padding. X is your tavern's tier.", "passives": [{"type": "starship", "card": "bg-more-padding"}], "icon": "ship"}
+    "power": {"name": "Own Ship", "text": "You start each combat with a Starship of 1/1 per tavern tier. It launches when your last Unit dies.", "passives": [{"type": "starship", "card": "bg-more-padding"}], "icon": "ship"}
   },
   {
     "id": "bg-hero-drake-breeder",
     "name": "Drake Breeder",
     "def": "vainglorious-049",
     "armor": 10,
-    "power": {"name": "Crossbreed", "text": "Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}], "icon": "egg"}
+    "power": {"name": "Crossbreed", "text": "Choose one of your Beasts: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}], "icon": "egg"}
   }
 ]

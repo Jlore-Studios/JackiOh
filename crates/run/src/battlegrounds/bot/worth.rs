@@ -966,10 +966,10 @@ fn words(unit: &BgUnit, radiant: bool) -> i32 {
     let text = if radiant { &unit.radiant_text } else { &unit.text };
     let fights = |line: &&str| {
         line.starts_with("Death:")
-            || line.starts_with("Aura:")
+            || (line.starts_with("Your ") && line.contains(" have "))
             || (unit.rules.is_empty()
                 && line.ends_with('.')
-                && !line.starts_with("Dormant")
+                && !line.starts_with("Sits out")
                 && !line.starts_with("Costs"))
     };
     text.lines().filter(fights).count() as i32 * unit.tier * BG_BOT_WORDS_WORTH

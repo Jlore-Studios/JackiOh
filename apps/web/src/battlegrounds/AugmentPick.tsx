@@ -40,7 +40,7 @@ export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
             // By its place, so a swap changes the option under the pointer and keeps the focus there.
             <li key={index} className="bg-augment" data-tier={augment.tier}>
               <AugmentIcon id={id} size="lg" numbers={view.own.augmentNumbers} />
-              <p className="bg-augment__tier">{augmentTierWord(augment.tier)}</p>
+              <p className="bg-heard">{augmentTierWord(augment.tier)}</p>
               <h3>{name}</h3>
               <p className="bg-augment__text">{augmentText(augment, view.own.augmentNumbers)}</p>
               <div className="bg-augment__buttons">

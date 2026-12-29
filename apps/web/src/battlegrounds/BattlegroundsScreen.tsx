@@ -4,6 +4,7 @@
 import type { ReactElement } from "react";
 
 import { BoardLinesContext } from "../audio/boardLines.ts";
+import { CardDefsProvider } from "../cards/index.ts";
 import { BattlegroundsMusic } from "./BattlegroundsMusic.tsx";
 import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
@@ -52,12 +53,15 @@ function Phase(end: FinalScreenProps): ReactElement {
   );
 }
 
+/** R9964001: a face explains the cards it names (face.ts), so none is drawn as the card game prints it. */
+const NO_DEFS = {};
+
 export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
   return (
-    <>
+    <CardDefsProvider defs={NO_DEFS}>
       {/* First, so it holds the music before a fight's board asks for its own. */}
       <BattlegroundsMusic />
       <Phase {...end} />
-    </>
+    </CardDefsProvider>
   );
 }

@@ -810,7 +810,7 @@ describe("what the shop says", () => {
     tap(bgTestid.card(wanted.uid));
     tap(bgTestid.inspect);
     const sheet = screen.getByRole("dialog");
-    expect(sheet.textContent).toContain("another friendly Human");
+    expect(sheet.textContent).toContain("another of your Humans");
     expect(sheet.querySelector(".cost-gem")?.getAttribute("data-tier")).toBe("1");
   });
 
@@ -892,7 +892,7 @@ describe("what the shop says", () => {
     const base = shopView({ augments: ["bg-aug-midlane-menace", "bg-aug-extra-shelf"], augmentNumbers: { "bg-aug-midlane-menace": 4 } });
     show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
     tap(bgTestid.heroInfo);
-    expect(at(bgTestid.heroDialog).textContent).toContain("Flip a coin 4 times.");
+    expect(at(bgTestid.heroDialog).textContent).toContain("Flip 4 coins for one of your Units");
     expect(at(bgTestid.heroDialog).textContent).toContain("has Cleave and +4/+4.");
     expect(at(bgTestid.heroDialog).textContent).toContain("Your shops show 1 more Unit.");
   });
@@ -1075,13 +1075,13 @@ describe("augment and hero power icons", () => {
     });
     const tile = within(at(bgTestid.standing(2))).getByRole("button");
     expect(tile.textContent).toContain("Six Flips, 1 gold");
-    expect(tile.textContent).toContain("Flip a coin 4 times");
+    expect(tile.textContent).toContain("Flip 4 coins");
     fireEvent.click(tile);
     const note = at(bgTestid.note);
     expect(note.contains(screen.getByTestId(bgTestid.powerIcon("bg-hero-gary")))).toBe(true);
     expect(note.querySelector(".bg-power__svg")).not.toBeNull();
     expect(note.textContent).toContain("Six Flips");
-    expect(note.textContent).toContain("Flip a coin 4 times");
+    expect(note.textContent).toContain("Flip 4 coins");
   });
 
   it("the held augments stand by the hero, and read on hover", () => {

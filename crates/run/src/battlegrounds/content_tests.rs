@@ -79,11 +79,11 @@ fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
     }
 }
 
-/// The one name a keyword is part of; an id writes it with a dash.
-const TOKEN_NAMES: [&str; 2] = ["rush token", "rush-token"];
+/// The one name a keyword is part of, and the ids that hold it.
+const TOKEN_NAMES: [&str; 3] = ["rush token", "rush-token", "core-t-rush"];
 
 #[test]
-fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
+fn r9964002_r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     let content = content();
     let value = serde_json::to_value(&content).expect("the content is JSON");
     let mut texts = Vec::new();
@@ -96,12 +96,11 @@ fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
             for name in TOKEN_NAMES {
                 text = text.replace(name, "");
             }
-            let mut words = text.split(|c: char| !c.is_alphanumeric());
-            words.any(|word| {
-                SKIRMISH_LACKS
-                    .iter()
-                    .any(|kind| kind.as_str().eq_ignore_ascii_case(word))
-            })
+            let words: Vec<&str> = text.split(|c: char| !c.is_alphanumeric()).collect();
+            let words = format!(" {} ", words.join(" "));
+            SKIRMISH_LACKS
+                .iter()
+                .any(|kind| words.contains(&format!(" {} ", kind.as_str().to_lowercase())))
         })
         .collect();
     assert_eq!(named, Vec::<&str>::new());
@@ -117,7 +116,7 @@ fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     assert_eq!(content.units["bg-boulder-fist-ogre"].text, "");
 }
 
-/// Its Rush is inside a sentence, so its entry writes the sentence without it, and this keeps the number its card's.
+/// Its entry writes the sentence without its card's Rush and its "Aura:", and this keeps the number its card's.
 #[test]
 fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
     let content = content();
@@ -127,9 +126,10 @@ fn r9944000_jlockeeds_weapons_says_its_cards_words_less_rush() {
         (FaceKind::Base, &weapons.text),
         (FaceKind::Radiant, &weapons.radiant_text),
     ] {
+        let printed = fill_params(card, face, None);
         assert_eq!(
-            *said,
-            fill_params(card, face, None).replace(", Rush and ", " and ")
+            Some(said.as_str()),
+            printed.replace(", Rush and ", " and ").strip_prefix("Aura: ")
         );
     }
 }
@@ -577,7 +577,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
             shipped += 1;
         }
     }
-    assert_eq!(shipped, 25);
+    assert_eq!(shipped, 26);
     for left_out in ["Bread and Butter", "Craft a Card"] {
         assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }

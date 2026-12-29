@@ -2155,6 +2155,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-038 | Curtain Call | Meets | Each Death goes off twice where the base sets it off once. |
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
+| battlegrounds-011 | Paltry Felinor | Meets | Stats double 2/2 → 4/4, and its 3 Felinor Tokens are Radiant, twice the base ones. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |
 | battlegrounds-015 | Plagiarized: Spark Plug | Meets | Stats double 2/3 → 4/6 and the gold it pays doubles, 1 → 2. |
 | battlegrounds-016 | Plagiarized: Copycat Drone | Meets | Stats double 4/4 → 8/8, and the copy it becomes is Radiant, itself twice the plain one. |
@@ -2190,6 +2191,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-062 | Insurance Fraud | Meets | The gold for each fallen Unit doubles 1 → 2, and its cap 4 → 8. |
 | battlegrounds-064 | Frequent Buyer Card | Meets | Each fifth Unit bought adds 2 Units where the base adds 1. |
 | battlegrounds-065 | Rain Check | Meets | The Unit kept is 2 gold cheaper where the base takes 1 off. |
+| battlegrounds-069 | Pocket Peptides | Meets | The gain doubles +7/+7 → +14/+14; the chance is 50% on both faces. |
 | vaingloriousplus-001 | Ozo | Designer's word (effect half) | Stats 2/12 → 4/24; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-002 | Bo Knows Vainglorious | Designer's word (effect half) | Stats 7/7 → 14/14; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-003 | Skye | Designer's word (effect half) | Stats 7/2 → 14/4. |
