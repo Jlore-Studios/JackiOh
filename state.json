@@ -5165,6 +5165,13 @@
     "10128": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T04:48:26Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: small client-only polish in one component, one helper, tests and two dictionaries"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
