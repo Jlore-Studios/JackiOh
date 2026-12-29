@@ -23,12 +23,15 @@ Any call outside a decision passes
 `src/judge.rs` hands the engine §10.7's judge (R9991000): `evaluate`, asked by every card that ranks, picks or
 plays for a player (Zephrys, Pareto Optimality, the Scouts, the autopilot and the rest). A change to `evaluate`
 or `AI_EVAL` makes those cards judge better with it, and claims none of them. Verdicts already given stay as
-they were (R9991001).
+they were (R9991001). It also hands over the search: `autopilot_action`, `decide` on `AUTOPILOT_BUDGET` and a stream of its
+own, plays each action of a turn the autopilot plays (R1183003). Such a turn is one `reduce` with no clock, so
+`autopilot_budget` shrinks with the actions taken and a ranking of cards in it tries fewer (R9665000), and on it
+the candidate pool (`pool`) keeps only plays, attacks, answers and End turn.
 
 `src/` never depends on `jackioh-cards`, which depends on it to register that judge. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
-Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
+Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AUTOPILOT_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`, `AI_TURN_HOOK_PROBE_ANSWERS`
 and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR`, `AI_PRICING_SHARE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
@@ -812,7 +815,7 @@ not hold below its printed cost (`added_below_printed`) ranks at the better of h
 at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
 Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
-(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's judge inside the step: a line
+(Cognitive Offloading, R1183002) owed instead of playing it by a search inside the step, a turn My Pawn's playout ends included: a line
 that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives

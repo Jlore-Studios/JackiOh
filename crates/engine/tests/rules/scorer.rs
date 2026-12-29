@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 
-use jackioh_engine::config::SCORER_SEARCH_SAMPLE;
+use jackioh_engine::config::{SCORER_NESTED_SAMPLE, SCORER_SEARCH_SAMPLE};
 use jackioh_engine::state::{ModifierExpiry, ModifierKind, PlayerModifier};
 use jackioh_engine::subsystems::scorer::{
     ScorePriority, Scored, ScorerOptions, ZEPHYRS_INDEX, candidate_defs, compare_scored, dry_runs_in,
@@ -410,7 +410,13 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         state.searched.0 = true;
         assert!((0..SCORER_SEARCH_SAMPLE).all(|at| dry_runs_in(&state, SCORER_SEARCH_SAMPLE, at)));
         assert!(!dry_runs_in(&state, SCORER_SEARCH_SAMPLE + 1, 1));
-        state.searched.0 = false;
+        // The autopilot's search, which no clock ends, reads fewer still.
+        state.searched.1 = true;
+        let read = (0..SCORER_SEARCH_SAMPLE)
+            .filter(|at| dry_runs_in(&state, SCORER_SEARCH_SAMPLE, *at))
+            .count();
+        assert_eq!(read, SCORER_NESTED_SAMPLE);
+        state.searched = Default::default();
         assert!(dry_runs_in(&state, SCORER_SEARCH_SAMPLE + 1, 1));
     }
 
