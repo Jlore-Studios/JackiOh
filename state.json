@@ -7718,7 +7718,7 @@
       "started_at": "2026-12-29T17:55:31Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "waiting_comment": 8194199768
     },
     "10179": {
