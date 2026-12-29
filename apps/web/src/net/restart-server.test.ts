@@ -85,6 +85,18 @@ function alive(pid: number): boolean {
   }
 }
 
+/**
+ * Ends `pid` if it still runs. No `alive` check first: a server a test has just killed answers one while it
+ * dies, and may be gone by the kill after it, so the kill itself says that it is gone (ESRCH).
+ */
+function end(pid: number): void {
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+  }
+}
+
 /** Waits until `pid` has exited (a stopped process can linger a moment as the script's zombie child). */
 function gone(pid: number): boolean {
   const until = Date.now() + 5_000;
@@ -101,7 +113,7 @@ afterEach(() => {
     for (const file of [pidFile(w), pidFile(w, "a"), pidFile(w, "b")]) {
       if (!existsSync(file)) continue;
       const pid = Number(readFileSync(file, "utf8").split(" ")[0]);
-      if (pid > 0 && alive(pid)) process.kill(pid, "SIGKILL");
+      if (pid > 0) end(pid);
     }
     rmSync(w.root, { recursive: true, force: true });
   }
