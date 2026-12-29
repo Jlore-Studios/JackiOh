@@ -38230,7 +38230,8 @@
       "strike_log": [],
       "strikes": 0,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 8202975349
     },
     "9610": {
       "failures": 0,
