@@ -232,7 +232,7 @@ export type CardAudioTable = {
   effects: Record<string, CardEffect>;
   /** Keyed by catalog id: exactly the ids of crates/cards/catalog.json, tokens included. */
   cards: Record<string, CardAudioEntry>;
-  /** Keyed by portrait id (shared `PORTRAIT_IDS`): the six portraits' emote lines. */
+  /** Keyed by portrait id (shared `PORTRAIT_IDS`): every portrait's emote lines. */
   emotes: Record<string, EmoteLineEntry>;
 };
 

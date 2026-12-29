@@ -113,7 +113,11 @@ const VOICED_HELD_SETS = ["Battlegrounds"];
 const KIND_OF_TYPE = { Unit: "unit", Spell: "spell", "Field Spell": "spell", Trap: "trap", "Field Trap": "trap" };
 // R644's hero-portrait emotes (issue §3): the `emotes` section of card-audio.json5, one entry per
 // portrait id, each with the five voice lines below. Files are keyed `emote-<portrait>-<line>`.
-const EMOTE_PORTRAITS = ["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"];
+const EMOTE_PORTRAITS = [
+  ...["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"],
+  ...["silas", "zoomerbin", "drakebreeder", "jazakus", "jlease", "pancake"],
+  ...["zephrys", "freshjack", "yates", "wagtoggle", "ky", "yile"],
+];
 const EMOTE_LINES = ["greetings", "wellPlayed", "oops", "thanks", "threaten"];
 const EMOTE_PREFIX = "emote-";
 const BACKENDS = ["say", "sapi", "kokoro"];

@@ -1389,8 +1389,9 @@ async fn pins_a_ranked_result() {
 const BATTLEGROUNDS_END_ROUND_TRIPS: usize = 12;
 /// A phase's save, which everyone waits for: `BEGIN` with the session statement, the game with its seats, `COMMIT`.
 const BATTLEGROUNDS_SAVE_ROUND_TRIPS: usize = 3;
-/// A start, its connection's release among them.
-const BATTLEGROUNDS_START_ROUND_TRIPS: usize = 10;
+/// A start, its connection's release among them. Seven of them read what the people wear in one transaction of its own,
+/// however many people there are (R9962000).
+const BATTLEGROUNDS_START_ROUND_TRIPS: usize = 17;
 
 #[tokio::test]
 async fn pins_a_ranked_battlegrounds_end_whatever_its_seats_cards_and_rounds() {

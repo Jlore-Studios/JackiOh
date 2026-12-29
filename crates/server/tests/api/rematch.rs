@@ -10,7 +10,9 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use jackioh_engine::{ActionBody, PerPlayer, PlayerId, newest_shipped_set};
+use jackioh_engine::{
+    ActionBody, PerPlayer, PlayerId, PortraitId, newest_shipped_set, pick_portrait_from_seed,
+};
 use jackioh_server::actor::engine::deal_random_deck;
 use jackioh_server::actor::ws_server::Socket;
 use jackioh_server::api::collection::grant_entire_catalog;
@@ -24,13 +26,27 @@ use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::db::store::{DailyGameRow, MatchSeat, QueueMode, StartMatchInput, StoreError};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
-use crate::support::common::{real_decks, seat_loadout};
+use crate::support::common::{own_portraits, real_decks, seat_loadout};
 use crate::support::deps::{add_user, call, test_app};
 use crate::support::store::{fake_lock, from, q, to_json, uuid};
 
 async fn request(app: &Arc<App>, method: &str, path: &str, token: &str, body: Option<Value>) -> (u16, Value) {
     let (status, _headers, body) = call(app, method, path, Some(token), body.unwrap_or(Value::Null)).await;
     (status, body)
+}
+
+/// R10040000: writes `profile`'s favorite hero through the settings route, owned first.
+async fn pick_favorite(app: &Arc<App>, profile: &str, token: &str, hero: PortraitId) {
+    own_portraits(app, profile, &[hero]).await;
+    let write = json!({ "groups": { "cosmetics": {
+        "at": 1, "values": { "portrait": jackioh_server::cosmetics::portrait_cosmetic_id(hero) },
+    } } });
+    let (status, body) = request(app, "PUT", "/api/settings", token, Some(write)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        body["settings"]["groups"]["cosmetics"]["values"]["portrait"],
+        json!(format!("portrait-{hero}"))
+    );
 }
 
 async fn settle() {
@@ -532,6 +548,34 @@ mod rematch_offers {
             ])
         );
         assert_ne!(rematch["decks"], finished["decks"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10040000_a_best_of_1_rematch_keeps_the_heroes_worn() {
+        let (app, a, _, finished, token_a, token_b, _) =
+            finished_pair("hero-rematch", json!({ "portraits": ["gary", "vanilla"] })).await;
+        // A favorite picked since changes nothing: the rematch replays the pair, on the seats swapped.
+        pick_favorite(&app, &a, &token_a, PortraitId::Ky).await;
+        offer(&app, &token_a, &finished, STAKE_NORMAL).await;
+        let (_, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
+        let rematch = match_row(&app, created["matchId"].as_str().expect("the rematch")).await;
+        assert_eq!(rematch["portraits"], json!(["vanilla", "gary"]));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10040000_an_all_random_rematch_brings_the_favorite() {
+        let (app, a, b, finished, token_a, token_b, _) = finished_pair("hero-random", json!({})).await;
+        paired_tickets(&app, &finished, [&a, &b], "random").await;
+        pick_favorite(&app, &a, &token_a, PortraitId::Ky).await;
+        offer(&app, &token_a, &finished, STAKE_NORMAL).await;
+        let (_, created) = offer(&app, &token_b, &finished, STAKE_NORMAL).await;
+        let rematch = match_row(&app, created["matchId"].as_str().expect("the rematch")).await;
+        let seed = rematch["seed"].as_str().expect("a seed");
+        assert_eq!(rematch["players"], json!([b, a]));
+        assert_eq!(
+            rematch["portraits"],
+            json!([pick_portrait_from_seed(&format!("{seed}:portrait:p1")), "ky"])
+        );
     }
 
     #[tokio::test(start_paused = true)]

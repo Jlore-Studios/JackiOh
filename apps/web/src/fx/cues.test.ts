@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ANIMATIONS, MIN_ENTRY_MS, planEntries, type AnimationEntry } from "../game/animations.ts";
 import { testid, type Side } from "../game/contract.ts";
-import { damageFeel } from "../game/damageFeel.ts";
+import { damageFeel, UNIT_CHARGE_MS } from "../game/damageFeel.ts";
 import { baseView, emptySide, fullBoardView, withEvents } from "../test/fixtures.ts";
 import { envOf } from "../test/signatures.ts";
 import { must } from "../test/stubServer.ts";
@@ -2306,6 +2306,17 @@ describe("R3346000 a heavy play shakes the board by the mana it cost, a massive 
   it("R3346000 the other seat's heavy play shakes the board too", () => {
     expect(shakes(playedAt(7, { player: "p2" }))).toEqual([FX_PLAY_HEAVY_TRAUMA]);
     expect(shakes(playedAt(9, { player: "p2" }))).toEqual([FX_PLAY_MASSIVE_TRAUMA]);
+  });
+
+  it("R10183000 a heavy play's shake waits for the charge", () => {
+    const view = withEvents(fullBoardView(), [playedAt(7)]);
+    const charged: AnimationEntry = { ...entryFor([playedAt(7)], view, D), charge: { ms: UNIT_CHARGE_MS } };
+    const env = envOf({ intensity: FX_INTENSITY_SCALE.normal, card: catalog(COMMON) });
+    env.memory.remember(charged.events);
+    const cues = planFx(charged, view, env);
+    const delayed = cues.filter((cue) => cue.kind === "shake");
+    expect(delayed).toHaveLength(1);
+    expect(delayed[0]).toMatchObject({ delayMs: UNIT_CHARGE_MS });
   });
 });
 

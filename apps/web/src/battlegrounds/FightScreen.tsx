@@ -33,6 +33,7 @@ import { HERO_ART } from "./portraits/index.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { BattlegroundsContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { fightLoadouts } from "./wear.ts";
 import "./fight/fight.css";
 
 const NOTHING_LEGAL: readonly ActionBody[] = [];
@@ -71,7 +72,7 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
   const cards = useMemo(() => bgLookup(locale), [locale]);
   const store = useContext(BattlegroundsContext);
   const viewer = useContext(SpectatorContext);
-  const { view, deadline } = useBattlegrounds();
+  const { view, deadline, loadouts } = useBattlegrounds();
   const [fx] = useFxSettings();
   const osReduces = useOsReducedMotion();
   const still = useSetting("reduceMotion") || osReduces || fx.motion === "reduce";
@@ -147,6 +148,7 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
   }, [seats, fight, firings, playing, views, at]);
   const foe = foeName(view, fight.foe, viewer);
   const watched = viewer === null ? undefined : seatName(view, view.seat, viewer);
+  const worn = useMemo(() => fightLoadouts(loadouts, fight, view.seat), [loadouts, fight, view.seat]);
   return (
     <div
       className="bg-battle"
@@ -158,7 +160,7 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
       data-hit={hit && left !== undefined ? (lost ?? undefined) : undefined}
       data-out={hit && left !== undefined && left.health <= 0 ? (lost ?? undefined) : undefined}
     >
-      <Backdrop />
+      <Backdrop seat={null} />
       <Standings view={view} />
       <div className="app-shell app-shell--wide bg-arena">
         {board !== undefined && (
@@ -175,6 +177,7 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
               enemyLabel={foe}
               {...(watched === undefined ? {} : { ownLabel: watched })}
               portraits={portraits}
+              loadouts={worn}
               heroAside={aside}
               musicKey={store ?? undefined}
               boardRail={

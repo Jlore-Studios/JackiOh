@@ -546,6 +546,8 @@ type SeatProps = {
   aside?: ReactNode;
   /** The hero's seat label, over the default `You` or `Opponent` (a practice game's `AI · Easy`). */
   heroLabel?: string;
+  /** R10040002: how long the opening deal runs, while it does. */
+  entranceMs?: number | undefined;
 };
 
 function SeatPlate({
@@ -561,6 +563,7 @@ function SeatPlate({
   portraits,
   aside,
   heroLabel,
+  entranceMs,
 }: SeatProps): ReactElement {
   // A seat keeps what it drew over another region's change (`sameSeatProps`), so it listens for the language itself (R711000).
   useLocale();
@@ -584,6 +587,7 @@ function SeatPlate({
         pops={pops.get(testid.hero(side))}
         emotes={emotes?.(side)}
         portrait={portraits?.[seat.player]}
+        entranceMs={entranceMs}
         {...(heroLabel === undefined ? {} : { seatLabel: heroLabel })}
       />
       {aside === undefined || aside === null ? null : (
@@ -753,6 +757,7 @@ export default function Board({
   highlight = NO_HIGHLIGHT,
   movesLeft,
   enemyLabel,
+  entranceMs,
   ownLabel,
   controlExtras,
   animating,
@@ -1062,6 +1067,7 @@ export default function Board({
           notices={notices}
           emotes={emotes}
           portraits={portraits}
+          entranceMs={entranceMs}
           aside={heroAside?.enemy}
           {...(enemyLabel === undefined ? {} : { heroLabel: enemyLabel })}
         />
@@ -1112,7 +1118,7 @@ export default function Board({
             {transportBelow ? <div className="turn-over turn-over--field" ref={chipHostRef} /> : null}
           </div>
 
-          <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} aside={heroAside?.own} {...(ownLabel === undefined ? {} : { heroLabel: ownLabel })} />
+          <Seat view={view} side="you" highlight={highlight} animating={animating} onClick={onClick} onControl={onControl} pops={pops} notices={notices} emotes={emotes} portraits={portraits} entranceMs={entranceMs} aside={heroAside?.own} {...(ownLabel === undefined ? {} : { heroLabel: ownLabel })} />
           <Hand side="you" seat={view.you.player} hand={yourHand} cap={view.you.handCap} view={view} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("you")} />
         </HoveredHandCardProvider>
 

@@ -9,6 +9,7 @@
 // running game, as Reconnect now does (R8942000).
 // R1834003, R1834004: both seats' frozen loadouts are kept merged as the match socket keeps them
 // (game/net.ts); a watched board wears nobody's device picks, so both seats wear their own.
+// R10040000: both seats' heroes come in the players' `portraits` frame, with an empty hand.
 // R2881000: a co-op game (the link's `&coop=1`) uses the same socket; its frames are `DuosView`s.
 // #2974: the turn clock counts down from each frame's `clockMs`, silently.
 
@@ -22,6 +23,7 @@ import { createLoadoutsHolder, type SeatLoadouts } from "../cards/loadouts.ts";
 import { watchConnectionWords, type WatchConnection } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
+import type { SeatPortraits } from "../game/contract.ts";
 import { CatalogContext } from "../game/catalog.ts";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { createWakeProbe, parseServerFrame, UNAUTHORIZED_CLOSE_CODE } from "../game/net.ts";
@@ -90,6 +92,8 @@ function useWatch(
   view: PlayerView | null;
   coopView: DuosView | null;
   loadouts: SeatLoadouts | null;
+  /** R10040000: both seats' heroes, from the last `portraits` frame; a server from before it sends none. */
+  portraits: SeatPortraits | null;
   /** R7859002: the seats a bot token drives, from the last `loadouts` frame. */
   automated: AutomatedSeats | null;
   /** #2974: the newest frame's `clockMs`, stamped as it arrived; a new frame is a new reading. */
@@ -107,6 +111,7 @@ function useWatch(
   const [view, setView] = useState<PlayerView | null>(null);
   const [coopView, setCoopView] = useState<DuosView | null>(null);
   const [loadouts, setLoadouts] = useState<SeatLoadouts | null>(null);
+  const [portraits, setPortraits] = useState<SeatPortraits | null>(null);
   const [automated, setAutomated] = useState<AutomatedSeats | null>(null);
   const [clock, setClock] = useState<WatchClockReading | null>(null);
   const [connection, setConnection] = useState<WatchConnection>("connecting");
@@ -244,6 +249,8 @@ function useWatch(
         } else if (frame.type === "loadouts") {
           setLoadouts(held.seats(frame.seats));
           setAutomated(frame.automated);
+        } else if (frame.type === "portraits") {
+          setPortraits({ p1: frame.p1, p2: frame.p2 });
         } else if (frame.type === "cardLoadouts") {
           setLoadouts(held.cards(frame.cards));
         } else if (frame.type === "spectatorHand") {
@@ -351,7 +358,7 @@ function useWatch(
     sendEmoteRef.current(emote);
   }, []);
 
-  return { view, coopView, loadouts, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
+  return { view, coopView, loadouts, portraits, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote };
 }
 
 function BackToTogether(): ReactElement {
@@ -385,7 +392,7 @@ export function WatchRoute({
   coop?: boolean;
 }): ReactElement {
   useLocale();
-  const { view, coopView, loadouts, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop, token);
+  const { view, coopView, loadouts, portraits, automated, clock, connection, everDropped, reconnect, hand, relayed, sendEmote } = useWatch(matchId, friendId, coop, token);
   // R2990000–R2990002, R2990004: the watcher's own picks while the socket is open, the others' by `seq`.
   const sideline = useSideline({
     hand: connection === "open" ? hand : NO_HAND,
@@ -503,6 +510,7 @@ export function WatchRoute({
             drainWhenHidden
             resultForm="chip"
             loadouts={loadouts}
+            portraits={portraits}
             sideline={sideline}
             matchStatus={status}
             matchStatusStays

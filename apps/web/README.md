@@ -496,7 +496,11 @@ render, so it never blocks.
 player's own input (CLAUDE.md rule 7); the engine sends nothing new. A card played from the hand flies on an
 arc to its tile (the effects layer's stand-in, `fx/stage.ts`), starting where a drag let go
 (`game/drag/landing.ts` `dropPointOfTestid`) and turned toward the tile (`--fx-rot`), inside the play row's own
-time. A deck riffles once per action, after its last `shuffledIn` or `traded` (`game/animations.ts`
+time. A played Unit charges first (`game/unitCharge.ts`, R10183000): the card swells and lights up for
+`UNIT_CHARGE_MS` (`game/damageFeel.ts`) while its picture comes out of the frame, then flies the same arc and lands
+on the slam beat; Large and heavier tiers wash dust into the neighboring lanes. The charge is one length for every
+Unit, shrinks with the effects speed and the burst budget, and stays off under reduced motion and with the effects
+off. A deck riffles once per action, after its last `shuffledIn` or `traded` (`game/animations.ts`
 `riffleEntries`, `RIFFLE_MS`, drawn by `Board.tsx`'s `pile-riffle` leaves); a mulligan's returned cards fly from
 their hand into it. The opening hand (a game whose first view is in the mulligan phase, `game/opening.ts`) is
 dealt a card at a time from the deck, `DEAL_STAGGER_MS` apart, the opponent's as backs; a tap ends it and goes
@@ -1639,7 +1643,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
 places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262), with
 its leaderboard and statistics (#9263). `/dev/battlegrounds` is a game against seven bots with no server, in the dev and e2e
-builds only: `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+builds only: `?seed=` makes the game the same each time, `?skip=9` starts at round 9's shop and `?cosmetics=1` dresses every
+seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
   the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
@@ -1674,6 +1679,11 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- `wear.ts` says what a seat wears (R9962002): `BgTable.loadouts`, which the server froze (R9962000) and `online.ts` fills, or the
+  defaults. The viewer's own seat wears it too, never the device's picks. A card for sale or on offer is under `PLAIN_LOADOUT`: with no
+  `TheirCopy` above it a face counts every look as owned. The tavern's playmat is `game/table.css`'s, on `.bg-mat`. No full
+  face under `BattlegroundsScreen` is full bleed, a fight's preview included (`FullFacesFramed`, `cards/fullArt.ts`), so its
+  words and tribes stay.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in a
   time of its own (`Game`'s `maxViewMs`): `fight/pace.ts` makes the plan (R9952000) from `intensity.ts`, the number the music reads
   too, and from `fight/moments.ts`, what happens in each step. The input names the enemy's Traps, so nothing but those views may reach the
@@ -1687,6 +1697,10 @@ builds only: `?seed=` makes the game the same each time and `?skip=9` starts at 
   their card's picture (#9951). `heroState.ts` picks its face (R9951000). A new hero needs a bust in `portraits/index.ts` and colors in
   `heroLooks.ts`; `e2e/cypress/component/battlegrounds-heroes.cy.tsx` fails if any two look alike at 32 pixels, and draws the sheet
   `docs/battlegrounds/hero-portraits.png` with `--expose shots=1`.
+- Ten of its busts are the card game's heroes too (R10040001): `emotes/heroes/` maps each hero to its bust, its rarity, its entrance
+  and a Mythic one's dressing (R10040002), and `emotes/favorite.ts` holds the account's favorite (R10040000). A new hero there needs a
+  bust, colors in `emotes/portraitLook.ts`, a voice and five lines; `e2e/cypress/component/heroes.cy.tsx` fails if it looks like another
+  at 44 pixels, and draws `docs/heroes/` with `--expose shots=1`.
 - `fight/Finale.tsx` tells the damage on the fight's board (R9952001). `finale.ts` turns the host's parts into stars and beats, and
   timers alone tell the count; `flight.ts` only draws what flies. Nothing is added up: the parts are the crate's (R9261001).
   `FightResult.tsx` is the sum where there is no board. `next()` says the fight was seen, once.

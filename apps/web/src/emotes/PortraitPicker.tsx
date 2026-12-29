@@ -1,5 +1,6 @@
 // The deck builder's portrait picker (issue §8, R641): the owned portraits and the deck's own, in
-// roster order (R1827000). Preview lists MN03's twenty-four in that voice (R1343; a collected
+// roster order (R1827000), after the account's favorite hero, which a deck with no hero of its own brings
+// (R10040000). Preview lists MN03's twenty-four in that voice (R1343; a collected
 // emote is previewed where it is picked, R10041001) and plays it through the
 // board's own pieces, so a preview can't drift from a match. A pick is saved through the deck store (D5),
 // which the server refuses for a portrait the account does not own.
@@ -14,6 +15,7 @@ import { readerName } from "../cards/chinese.ts";
 import { t } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { EmojiArt, EMOJI_LABEL } from "./EmojiArt.tsx";
+import { heroOfDeck, useFavoritePortrait } from "./favorite.ts";
 import { useOfferedPortraits } from "./ownedPortraits.ts";
 import { emoteShowInfo, playEmote } from "./play.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
@@ -50,7 +52,7 @@ function PortraitTile({
         title={t("{name} — {flavour}", { name, flavour: t(PORTRAITS[portrait].flavour) })}
         onClick={onPick}
       >
-        <PortraitArt portrait={portrait} />
+        <PortraitArt portrait={portrait} still={!selected} />
         <span className="portrait-name">{name}</span>
       </button>
       <button
@@ -67,14 +69,16 @@ function PortraitTile({
   );
 }
 
-/** `portrait` is the deck's current one (`vanilla` when the column is null). */
+/** `portrait` is the deck's own hero, null while it has none: it then brings the favorite, else `vanilla`. */
 export function PortraitPicker({
-  portrait,
+  portrait: own,
   onPick,
 }: {
-  portrait: PortraitId;
-  onPick: (portrait: PortraitId) => void;
+  portrait: PortraitId | null;
+  onPick: (portrait: PortraitId | null) => void;
 }): ReactElement {
+  const favorite = useFavoritePortrait();
+  const portrait = heroOfDeck(own, favorite);
   const [open, setOpen] = useState(false);
   const [previewing, setPreviewing] = useState<PortraitId | null>(null);
   const [show, setShow] = useState<EmoteShowState | null>(null);
@@ -132,7 +136,20 @@ export function PortraitPicker({
     playEmote(getAudioEngine(), forPortrait, emote);
   }, []);
 
+  const pick = (next: PortraitId | null): void => {
+    // Issue #6601: the deck's own already, so close without a pick: no Undo step and no save.
+    if (next === own) {
+      closeMenu();
+      return;
+    }
+    onPick(next);
+    setOpen(false);
+    // The tile goes with the menu, so the focus goes back to the portrait button (#1569).
+    toggle.current?.focus({ preventScroll: true });
+  };
+
   const { def } = portraitDefs()[portrait];
+  const favoriteName = readerName(portraitDefs()[heroOfDeck(null, favorite)].def);
   return (
     <div className="portrait-picker" ref={root} data-testid="portrait-picker">
       <button
@@ -155,24 +172,27 @@ export function PortraitPicker({
       {open ? (
         <div className="portrait-menu" id={menuId} role="dialog" aria-label={t("Choose a hero portrait")}>
           <BackLayer onClose={closeMenu} />
+          <button
+            type="button"
+            className="portrait-favorite"
+            data-testid="portrait-pick-favorite"
+            aria-pressed={own === null}
+            onClick={() => {
+              pick(null);
+            }}
+          >
+            {favorite === null ? t("No hero picked ({name})", { name: favoriteName }) : t("Your favorite ({name})", { name: favoriteName })}
+          </button>
           <div className="portrait-grid" role="listbox" aria-label={t("Portraits")}>
             {offered.map((id) => (
               <PortraitTile
                 key={id}
                 portrait={id}
-                selected={id === portrait}
+                selected={id === own}
                 previewing={previewing === id}
                 panelId={panelId}
                 onPick={() => {
-                  // Issue #6601: the shown portrait, so close without a pick: no Undo step and no save.
-                  if (id === portrait) {
-                    closeMenu();
-                    return;
-                  }
-                  onPick(id);
-                  setOpen(false);
-                  // The tile goes with the menu, so the focus goes back to the portrait button (#1569).
-                  toggle.current?.focus({ preventScroll: true });
+                  pick(id);
                 }}
                 onPreview={() => {
                   setPreviewing((was) => (was === id ? null : id));

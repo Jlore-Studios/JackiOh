@@ -18918,7 +18918,8 @@ puzzlebox-027: # Weighted Coin
     base: 光环：硬币依次掷出正面和反面，从正面开始。
     radiant: 光环：你的硬币总是掷出正面。
     previews:
-      starting with heads: 从正面开始
+      heads: 正面
+      tails: 反面
 puzzlebox-028: # Double or Nothing
   flavour: The house always wins. The house is also on fire.
   voice:
@@ -19767,3 +19768,75 @@ emotes:
     oops: ERROR. THAT WAS NOT IN THE MANUAL.
     thanks: GRATITUDE DOT EXE EXECUTED.
     threaten: TARGET ACQUIRED. SHREDDING.
+  silas:
+    greetings: Hello, hello! Spin me!
+    wellPlayed: Well played! Dizzy yet?
+    oops: Oops. Wrong foot.
+    thanks: Thanks! Take a bow!
+    threaten: Round you go. Down.
+  zoomerbin:
+    greetings: Yo. What's good?
+    wellPlayed: Okay, you ate that.
+    oops: Oops. That was cringe.
+    thanks: Thanks, bestie.
+    threaten: You're so cooked.
+  drakebreeder:
+    greetings: Mind the eggs, friend.
+    wellPlayed: Well played. Hot stuff.
+    oops: Oops. Wrong egg.
+    thanks: Thanks. Have an egg.
+    threaten: Feeding time, my drakes.
+  jazakus:
+    greetings: Welcome. Care to sip?
+    wellPlayed: Well played. Potent stuff.
+    oops: Oops. Too much newt.
+    thanks: Many thanks, good customer.
+    threaten: One drop is plenty.
+  jlease:
+    greetings: Hello! Adventure awaits!
+    wellPlayed: Well played! What discovery!
+    oops: Oops. Wrong temple.
+    thanks: Thanks! Have a pack!
+    threaten: I've dodged worse traps.
+  pancake:
+    greetings: Morning, sugar! Sit down.
+    wellPlayed: Well played, honey bun.
+    oops: Oops! Burnt one.
+    thanks: Thank you kindly, sugar.
+    threaten: You're getting flattened, darling.
+  zephrys:
+    greetings: Greetings. Make a wish.
+    wellPlayed: Well played. Nearly perfect.
+    oops: Oops. Wrong wish.
+    thanks: Thank you. Wish received.
+    threaten: I wish you gone.
+  freshjack:
+    greetings: What's up, chat?
+    wellPlayed: Well played. Clip it.
+    oops: Oops. Lag. Totally lag.
+    thanks: Thanks for the sub!
+    threaten: Chat, say goodbye.
+  yates:
+    greetings: You've entered my territory.
+    wellPlayed: Well played. Strong teeth.
+    oops: Oops. My claws slipped.
+    thanks: The pack thanks you.
+    threaten: I hear your heartbeat.
+  wagtoggle:
+    greetings: King say hello!
+    wellPlayed: You play good. Bah!
+    oops: Oops. King drop candle.
+    thanks: King thank you. Kneel.
+    threaten: King take everything now!
+  ky:
+    greetings: Sit. Class has started.
+    wellPlayed: Correct. I'm almost impressed.
+    oops: Oops. A teaching moment.
+    thanks: Thank you. Extra credit.
+    threaten: This will be graded.
+  yile:
+    greetings: Hello. Already bored.
+    wellPlayed: Well played. Eventually.
+    oops: Oops. Too much throttle.
+    thanks: Thanks. Moving on.
+    threaten: You're already behind me.
