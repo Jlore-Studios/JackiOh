@@ -8,8 +8,11 @@ import type { CardDef } from "@jackioh/shared";
 
 import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
+import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
+import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
-import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
+import { bgConstants, bgContent, bgEntry, type BgCardEntry } from "./content.ts";
+import { withModeTerms } from "./terms.ts";
 import "./tierGem.css";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
@@ -50,12 +53,18 @@ function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
 function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const damage = def.params?.find((param) => param.key === "damage");
   const grown = card.grown?.["damage"];
+  const multiplier = def.params?.find((param) => param.key === "multiplier");
+  const tier = card.grown?.["tavernTier"];
   const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
   const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
   return [
     ...(damage === undefined || grown === undefined
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
+    // R9947000: a Field Trap's X, a multiple of its player's tavern tier.
+    ...(multiplier === undefined || tier === undefined
+      ? []
+      : [t("X is now {amount}.", { amount: formatNumber((card.radiant ? multiplier.radiant : multiplier.base) * tier) })]),
     ...(will === undefined ? [] : [t("Death: Add a {name} to your hand.", { name: entryName(will) })]),
     ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
@@ -67,13 +76,18 @@ function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more
   const wordsOf = (text: string): string => [entryText(card, text, locale), ...more].filter((line) => line !== "").join("\n");
   const words = { base: wordsOf(entry.text), radiant: wordsOf(kind === "spell" ? entry.text : entry.radiantText) };
   if (kind !== "unit") {
+    // Its card's keywords are the entry's only where the entry still names them.
+    const keywordsOf = (radiant: boolean): CardDef["base"]["keywords"] => {
+      const text = radiant && kind === "backrow" ? entry.radiantText : entry.text;
+      return (radiant ? card.radiant : card.base).keywords.filter((keyword) => text.includes(keyword.kind));
+    };
     return {
       ...rest,
       id: entry.id,
       name: entryName(entry),
       tags: [],
-      base: { ...card.base, text: words.base },
-      radiant: { ...card.radiant, text: words.radiant },
+      base: { ...card.base, keywords: keywordsOf(false), text: words.base },
+      radiant: { ...card.radiant, keywords: keywordsOf(true), text: words.radiant },
     };
   }
   const factor = bgConstants().radiantFactor;
@@ -96,24 +110,13 @@ function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more
 /** The keyword of the Units a Starship is made of. */
 const PIECE = "Starship Piece";
 
-/** The one whose rule in this mode is its own (R9944001). */
-const CHARGE = "Charge";
-
 /** Whether a Unit of the board is one. */
 export function isStarshipPiece(card: BgCardView): boolean {
   return bgFace(card)?.keywords.some(({ kind }) => kind === PIECE) === true;
 }
 
-/** R9264002, R9944001: what a term means in this mode, where a Starship waits off the board and nobody Activates it, and any Unit may attack on arrival. */
-function modeRule(entry: FaceModel["glossary"][number]): FaceModel["glossary"][number] {
-  if (entry.id === CHARGE) return { ...entry, rule: t("Attacks at the start of combat") };
-  if (entry.id !== PIECE) return entry;
-  const pieces = formatNumber(bgConstants().starshipPieces);
-  return {
-    ...entry,
-    rule: t("When it dies in a fight, it waits with your other Starship Pieces. Once your last Unit is gone, {pieces} or more of them launch as your Starship, with half of each one's Attack and Health", { pieces }),
-  };
-}
+/** The five tribes, as `BG_TRIBES` in `crates/run`: covering them is being All (R9946000). */
+const FIVE_TRIBES: readonly BgTribe[] = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"];
 
 /** The face of a card, or null for a Trap its own player may not see. */
 export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceModel | null {
@@ -138,16 +141,46 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
         }
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
-  const tribes = found.kind === "unit" ? (card.tribes ?? found.entry.tribes ?? []) : [];
-  // The entry's id kept the card's own words out; from here the card is its catalog card, for its art and flavor.
-  return {
+  return inMode(face, found, drawn.id, card.tribes);
+}
+
+/**
+ * `face` with the mode's tier, terms and tribes. The entry's id kept the card's own words out; from here the card is its
+ * catalog card, for its art and flavor.
+ */
+function inMode(face: FaceModel, found: BgCardEntry, defId: string, live?: BgFaceCard["tribes"]): FaceModel {
+  const tribes = found.kind === "unit" ? (live ?? found.entry.tribes ?? []) : [];
+  // R9946000: an All Unit covers all five tribes and shows one All chip in place of five.
+  const chips: readonly BgTribe[] = FIVE_TRIBES.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
+  const shown: FaceModel = {
     ...face,
-    defId: drawn.id,
+    defId,
     tier: found.entry.tier,
     // A Unit's portrait prints its cost alone.
     cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
-    // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
-    glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
-    tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
+    tagChips: chips.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
+  };
+  return withModeTerms(shown, found);
+}
+
+/** R9952002: the cards of a fight's board, which go by their catalog card's ids, as the mode has them. */
+export function bgLookup(locale: Locale): CardLookup {
+  const today = currentCatalogLookup();
+  const { units, spells, backrow } = bgContent();
+  const ids = [units, spells, backrow].flatMap((kind) => Object.values(kind)).map(({ def, id }): [string, string] => [def, id]);
+  const entries = new Map(ids);
+  const known = new Map<string, CardInfo | undefined>();
+  const read = (defId: string, radiant: boolean): CardInfo | undefined => {
+    const found = bgEntry(entries.get(defId) ?? "");
+    const drawn = CATALOG[defId];
+    if (found === null || drawn === undefined) return today(defId, radiant);
+    // With no rarity: a Unit that comes to a fight is not a Legendary's entrance.
+    const { rarity: _rarity, ...info } = infoOfDef(defId, defOf(found, drawn, locale, []), radiant);
+    return { ...info, finish: (face) => inMode(face, found, defId) };
+  };
+  return (defId, radiant) => {
+    const key = `${defId} ${String(radiant)}`;
+    if (!known.has(key)) known.set(key, read(defId, radiant));
+    return known.get(key);
   };
 }

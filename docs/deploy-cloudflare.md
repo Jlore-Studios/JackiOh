@@ -479,8 +479,10 @@ three days (R6009000); it needs `CLOUDFLARE_ANALYTICS_TOKEN`. Its dollars alert 
 same billing figures, an issue once the period's spend, or its projection, reaches what both
 `standard-1` containers cost awake a quarter of the month ($13.50); it needs
 `CLOUDFLARE_BILLING_TOKEN`. Each half says so, green, until its token is set (section 3). The dollars
-are the whole account's, the Workers there that are not this project's included. Both write their
-day's figures to `hosts/usage.json` on the `_pipeline-data` branch.
+are the current billing period's, of the services this project uses (`PROJECT_SERVICES`, R5672000):
+another project's charges on the account are left to the budget alerts above. Once a new period can be
+judged, the run closes the issue of the one that ended. Both write their day's figures to
+`hosts/usage.json` on the `_pipeline-data` branch.
 
 The daily games' hourly cron (#3727, `DAILY_SWEEP_CRON`) wakes each site's container once an hour for a
 sweep that takes a moment, which then stops once the sweep answers (#7765): seconds awake an hour on a

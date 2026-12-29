@@ -130,3 +130,24 @@
 .bg-rules p + p {
   margin-top: var(--space-3);
 }
+
+/* ---- how to play: a word and what it means ---- */
+
+.bg-words {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+p + .bg-words {
+  margin-block-start: var(--space-4);
+}
+
+.bg-words dt {
+  color: var(--tavern-gold-pale);
+  font-weight: var(--weight-bold);
+}
+
+.bg-words dd {
+  margin: 0;
+}

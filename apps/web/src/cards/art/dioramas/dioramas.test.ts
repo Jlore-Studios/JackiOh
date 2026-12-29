@@ -23,8 +23,9 @@ import { ART_PLANES } from "../pictures.ts";
 import { artPlaneUri } from "../planes.ts";
 import { ART_DETAIL_MAX_BYTES } from "../richness.ts";
 import { group } from "../stinkyDraw.ts";
-import { DIORAMAS, dioramaSliceSvg, dioramaSliceUri, slicePieces } from "./index.ts";
+import { dioramaSliceSvg, dioramaSliceUri, slicePieces } from "./index.ts";
 import { matches, picturePieces, splitNodes } from "./pieces.ts";
+import { DIORAMAS } from "./table.ts";
 
 /**
  * R3350000: the Mythics still to be given a diorama. It only shrinks: a card leaves it when its diorama lands, and none
