@@ -132,6 +132,26 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
   );
 }
 
+/**
+ * A lifted card under the pointer: its face alone, with none of the ids the card left in its place keeps. The viewer's
+ * own (`own`) wears what it did there, and one for sale nothing (R9962002).
+ */
+export function HeldCard({ card, table, own }: { card: BgCardView; table: boolean; own: boolean }): ReactElement {
+  const locale = useLocale();
+  const seat = useBattlegrounds().view.seat;
+  const wear = useSeatLoadout(own ? seat : null);
+  const face = bgFace(card, locale);
+  return (
+    <TheirCopy loadout={wear}>
+      <div className="bg-card" data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined} data-radiant={card.radiant ? "true" : undefined}>
+        <span className="bg-card__face">
+          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={!own} /> : <CardFace face={face} />}
+        </span>
+      </div>
+    </TheirCopy>
+  );
+}
+
 /** A button that reads a card whole: the path to its words with no hover and no hold. */
 export function InspectCardButton({ card, own = false, testId = bgTestid.inspect }: { card: BgCardView; own?: boolean; testId?: string }): ReactElement | null {
   const locale = useLocale();

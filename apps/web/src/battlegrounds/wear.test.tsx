@@ -109,6 +109,24 @@ describe("R9962002 the shop", () => {
     for (const face of faces) expect(worn(face)).toEqual(wears(MINE, REWRITE));
   });
 
+  it("R9962002 a card dragged from the hand, a lane or a slot wears under the pointer what it did there, and one for sale nothing", () => {
+    const { id: _id, ...hidden } = card(WELL);
+    const [held, laid, sale] = [card(REWRITE), card(REWRITE), card(REWRITE)];
+    show(shopView({ hand: [held], board: lanes(laid), backrow: lanes(hidden), slots: 1, shop: { ...shopView().own.shop, units: [sale] } }));
+    const lifted = (uid: number): HTMLElement => {
+      fireEvent.keyDown(window, { key: "Escape" });
+      const pointer = { pointerId: 1, pointerType: "mouse", button: 0, isPrimary: true };
+      fireEvent.pointerDown(at(bgTestid.card(uid)), { ...pointer, clientX: 0, clientY: 0 });
+      fireEvent.pointerMove(window, { ...pointer, clientX: 0, clientY: 200 });
+      return at(bgTestid.ghost);
+    };
+    expect(worn(faceOf(lifted(held.uid)))).toEqual(wears(MINE, REWRITE));
+    expect(faceOf(lifted(held.uid)).dataset["fullArt"]).toBeUndefined();
+    expect(worn(faceOf(lifted(laid.uid)))).toEqual(wears(MINE, REWRITE));
+    expect(lifted(hidden.uid).querySelector(".cf-back")?.getAttribute("data-card-back")).toBe(MINE.seat.cardBack);
+    expect(worn(faceOf(lifted(sale.uid)))).toEqual(NOTHING);
+  });
+
   it("R9962002 full art fills a lane's card and gives way to the frame, the tier and the words of a whole one", () => {
     const [held, laid] = [card(REWRITE), card(REWRITE)];
     show(shopView({ hand: [held], board: lanes(laid) }));

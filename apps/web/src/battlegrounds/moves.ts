@@ -62,7 +62,7 @@ function kindOf(card: BgCardView): string | undefined {
 }
 
 /** The row a card held in hand goes to; a Trap hidden from its own player is a backrow card. */
-function rowOf(card: BgCardView): BgRow | null {
+export function rowOf(card: BgCardView): BgRow | null {
   const kind = kindOf(card);
   if (kind === "spell") return null;
   return kind === "unit" ? "units" : "backrow";
@@ -126,14 +126,16 @@ export function placesOnto(source: BgSource, on: BgSource): boolean {
   return on.on === rowOf(card) || (listed && on.on === "units");
 }
 
-/** The free places `source` could go to, which glow. */
-export function isOpenTo(view: BgView, source: BgSource, place: { on: BgRow; lane: number }): boolean {
+/**
+ * The places that glow for `source`: the free ones it could go to, and, for a backrow card held in hand, the set ones
+ * it would replace (R10225000). A glow is not "empty": only an empty place is snapped to (BgDrag.tsx).
+ */
+export function lightsPlace(view: BgView, source: BgSource, place: { on: BgRow; lane: number }): boolean {
   const row = place.on === "units" ? view.own.board : view.own.backrow;
-  if (row[place.lane - 1] != null || (place.on === "backrow" && place.lane > view.own.slots)) return false;
-  if (source.on === "hand") {
-    return rowOf(source.card) === place.on;
-  }
-  return source.on === place.on;
+  if (place.on === "backrow" && place.lane > view.own.slots) return false;
+  const free = row[place.lane - 1] == null;
+  if (source.on === "hand") return rowOf(source.card) === place.on && (free || place.on === "backrow");
+  return free && source.on === place.on;
 }
 
 /** The Radiant copies `next` holds that plain copies `before` held became: more than one after two sets at once. */

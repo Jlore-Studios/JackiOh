@@ -11,7 +11,7 @@ import "./handRow.css";
 
 export function HandRow(): ReactElement {
   useLocale();
-  const { own, carried, targets, fused, press } = useShop();
+  const { own, carried, lit, fused, press } = useShop();
   return (
     <ul className="bg-hand" aria-label={handPlace("you")} data-testid={bgTestid.hand} data-bg-drop="hand" data-bg-scrolls="">
       {own.hand.map((card) => {
@@ -22,7 +22,7 @@ export function HandRow(): ReactElement {
               card={card}
               own
               selected={selected}
-              legal={targets.includes(card.uid)}
+              legal={lit.includes(card.uid)}
               fused={fused.some((made) => made.uid === card.uid)}
               onPick={() => {
                 press(card);
