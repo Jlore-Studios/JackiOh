@@ -9925,11 +9925,14 @@
           10178
         ],
         "ends": "2026-12-29T20:02:35Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T20:05:26Z",
         "paths": [
           "crates/engine/tests/rules/backrow_piles.rs",
           "spec/03-zones.md"
         ],
-        "since": "2026-12-29T18:02:35Z"
+        "since": "2026-12-29T18:02:35Z",
+        "why": "it waited 120 minutes behind #10178, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-29T17:30:39Z",
