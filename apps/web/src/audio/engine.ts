@@ -358,6 +358,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
    * preload tries again. R9521000: an unseen card's swept line is not among them.
    */
   const bytes = new Map<VoiceKey, Promise<ArrayBuffer | null>>();
+  /** `addVoices`: key to address. */
+  const added = new Map<VoiceKey, string>();
   /** Decoded buffers per key, least recently used first, at most VOICE_DECODED_MAX. */
   const decoded = new Map<VoiceKey, Promise<AudioBuffer | null>>();
   let channel: VoiceChannel | null = null;
@@ -393,6 +395,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   /** The manifest's bytes of every unseen line fetched this page. */
   let unseenBytes = 0;
   let unseenSpent = false;
+  /** R9967003: false while the newest `showCards` says no unseen card may come. */
+  let sweepUnseen = true;
   /** Unseen lines in flight, not to be kept unless one is asked for meanwhile. */
   const dropping = new Map<VoiceKey, Promise<ArrayBuffer | null>>();
   /** The board is animating (setBusy): background voice work waits. */
@@ -852,10 +856,16 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /* voice files */
 
+  /** Where `key`'s recording is, or null for a line with none: the manifest's, or one that `addVoices` gave. */
+  function fileOf(key: VoiceKey): string | null {
+    const file = loadedManifest !== null && Object.hasOwn(loadedManifest.files, key) ? loadedManifest.files[key] : undefined;
+    return file === undefined ? (added.get(key) ?? null) : voiceUrl(key, file.hash);
+  }
+
   /** One request for a file; resolves null when it fails. */
-  async function request(key: VoiceKey, hash: string): Promise<ArrayBuffer | null> {
+  async function request(url: string): Promise<ArrayBuffer | null> {
     try {
-      return await fetchBytes(voiceUrl(key, hash));
+      return await fetchBytes(url);
     } catch {
       return null;
     }
@@ -864,10 +874,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   function fetchCached(key: VoiceKey): Promise<ArrayBuffer | null> {
     const cached = bytes.get(key);
     if (cached !== undefined) return cached;
-    const hash = loadedManifest?.files[key]?.hash;
-    if (hash === undefined) return Promise.resolve(null);
+    const url = fileOf(key);
+    if (url === null) return Promise.resolve(null);
     // R9521000: a line the sweep is already downloading is joined, and its bytes are kept after all.
-    const pending = dropping.get(key) ?? request(key, hash);
+    const pending = dropping.get(key) ?? request(url);
     bytes.set(key, pending);
     // B51: a failed fetch is not kept (a flaky connection must not silence the line for the page).
     void pending.then((raw) => {
@@ -997,7 +1007,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /** R9521000: one unseen line, downloaded for the browser's cache and then let go. false when the sweep is done. */
   function fetchUnseen(manifest: VoiceManifest): boolean {
-    if (unseenSpent) return false;
+    if (unseenSpent || !sweepUnseen) return false;
     unseen ??= unseenLines(manifest);
     const key = peekUnseen(unseen);
     const file = key === undefined ? undefined : manifest.files[key];
@@ -1008,7 +1018,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     }
     unseenBytes += file.bytes;
     unseenTried.add(key);
-    const pending = request(key, file.hash);
+    const pending = request(voiceUrl(key, file.hash));
     dropping.set(key, pending);
     occupy(pending.then(() => dropping.delete(key)));
     return true;
@@ -1042,6 +1052,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
       for (const defId of cards.next) nextCards.add(defId);
       for (const set of cards.sets) setsSeen.add(set);
+      sweepUnseen = cards.unseen !== false;
       pumpPrefetch();
     } catch {
       // Background loading is best effort.
@@ -1285,7 +1296,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       return true;
     }
     const key = voiceKey(defId, lineKind);
-    const hasFile = Object.hasOwn(loadedManifest.files, key);
+    const hasFile = fileOf(key) !== null;
     const spoken = lineFor(loadedLines, defId, lineKind);
     if (!hasFile && spoken === null) return false;
 
@@ -1387,7 +1398,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
       let started = 0;
       for (const key of keys) {
-        if (!Object.hasOwn(loadedManifest.files, key)) continue;
+        if (fileOf(key) === null) continue;
         if (decoded.has(key)) {
           load(key); // a cache hit: only marks it recently used
           continue;
@@ -1400,6 +1411,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     } catch {
       // Preloading is best effort.
     }
+  }
+
+  function addVoices(files: ReadonlyMap<VoiceKey, string>): void {
+    for (const [key, url] of files) added.set(key, url);
   }
 
   /** Runs the preload that was held, if any; preloadVoices holds it again while it still cannot run. */
@@ -1548,6 +1563,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     scope,
     playPickup,
     preloadVoices,
+    addVoices,
     showCards,
     setBusy,
     log: () => entries.slice(),

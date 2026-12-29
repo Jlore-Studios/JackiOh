@@ -3,18 +3,14 @@
 
 import type { ReactElement } from "react";
 
-import type { BgAugmentTier, BgOfferView } from "@jackioh/run";
+import type { BgOfferView } from "@jackioh/run";
 
 import { Dialog } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { AugmentIcon, augmentTierWord } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
-
-export function augmentTierWord(tier: BgAugmentTier): string {
-  if (tier === "silver") return t("Silver");
-  return tier === "gold" ? t("Gold") : t("Prismatic");
-}
 
 export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
   useLocale();
@@ -42,6 +38,7 @@ export function AugmentPick({ offer }: { offer: BgOfferView }): ReactElement {
           return [
             // By its place, so a swap changes the option under the pointer and keeps the focus there.
             <li key={index} className="bg-augment" data-tier={augment.tier}>
+              <AugmentIcon id={id} size="lg" />
               <p className="bg-augment__tier">{augmentTierWord(augment.tier)}</p>
               <h3>{name}</h3>
               <p className="bg-augment__text">{t(augment.text)}</p>

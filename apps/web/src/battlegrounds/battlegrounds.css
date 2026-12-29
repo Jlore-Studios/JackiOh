@@ -1,5 +1,6 @@
-/* Battlegrounds' screens (#9260). The shop is one grid that always fits its window: the rows share what height there is
-   and a card is as large as its cell allows. Structure only: colors, radii, sizes and motions are the tokens'. */
+/* Battlegrounds' screens (#9260): what more than one of them draws. The shop's parts keep their own sheets in shop/, the
+   standings theirs, and the picks, the fight's end and the places theirs. Structure only: colors, radii, sizes and
+   motions are the tokens'. */
 
 .bg-screen {
   height: 100dvh;
@@ -10,6 +11,9 @@
   background: var(--bg);
   color: var(--text);
   font-size: var(--type-md);
+
+  /* The standings' column in a wide window, the same in the shop and between shops. */
+  --stand: clamp(4.75rem, 8vw, 9rem);
 }
 
 .bg-screen :is(h1, h2, h3, p, ul, ol) {
@@ -37,158 +41,128 @@
   white-space: nowrap;
 }
 
-/* ---- the shop --------------------------------------------------------------------------------- */
+.bg-portrait {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-round);
+  background: var(--bg-sunken);
+}
 
-.bg-shop {
+/* A row of eight takes no layers for loops that stand still. */
+.bg-portrait[data-loop-motion="held"] :is(.portrait-art-breath, .portrait-art-mote-group) {
+  animation: none;
+}
+
+.bg-portrait > :is(.portrait-art, .cf-art) {
+  width: 100%;
+  height: 100%;
+}
+
+/* A hero's bust. Its colors are flat, so the frame's light is thinner over it than over a card's picture. */
+.bg-bust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-bust ~ .portrait-art-light {
+  opacity: 0.3;
+}
+
+.bg-portrait:is([data-state="hurt"], [data-state="won"]) .portrait-art-rim {
+  border: 2px solid var(--pal-lacquer-400);
+}
+
+.bg-portrait[data-state="won"] .portrait-art-rim {
+  border-color: var(--pal-gold-300);
+}
+
+.bg-portrait[data-state="out"] {
+  filter: grayscale(0.9) brightness(0.75);
+}
+
+/* On the fight's board the portrait fills the seat's oval. */
+.hero-portrait-art > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- the room ------------------------------------------------------------------------------- */
+
+.bg-backdrop {
+  position: absolute;
+  z-index: var(--z-below);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-plank {
+  fill: color-mix(in srgb, var(--pal-wood-800) 62%, var(--pal-wood-950));
+}
+
+.bg-plank[data-shade="1"] {
+  fill: color-mix(in srgb, var(--pal-wood-800) 72%, var(--pal-wood-950));
+}
+
+.bg-plank[data-shade="2"] {
+  fill: color-mix(in srgb, var(--pal-wood-800) 52%, var(--pal-wood-950));
+}
+
+.bg-plank__seam,
+.bg-plank__grain {
+  fill: none;
+  stroke: var(--pal-wood-950);
+  stroke-width: 0.35;
+}
+
+.bg-plank__grain {
+  stroke-width: 0.18;
+  opacity: 0.6;
+}
+
+.bg-lamp__near {
+  stop-color: var(--pal-brass-500);
+  stop-opacity: 0.16;
+}
+
+.bg-lamp__far {
+  stop-color: var(--pal-black);
+  stop-opacity: 0.5;
+}
+
+/* ---- a hero's Health and Armor, on its portrait --------------------------------------------- */
+
+.bg-own__health,
+.bg-own__armor {
+  position: absolute;
+  inset-inline-end: -6%;
   display: grid;
   box-sizing: border-box;
-  height: 100%;
-  padding: var(--space-3);
-  gap: var(--space-3);
-  grid-template-areas:
-    "stand"
-    "head"
-    "tavern"
-    "acts"
-    "units"
-    "backrow"
-    "hand"
-    "bar";
-  grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.bg-head {
-  display: flex;
-  grid-area: head;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.bg-head .page-title {
-  margin-inline-end: auto;
-}
-
-.bg-clock,
-.bg-gold,
-.bg-tier {
+  width: 2.3em;
+  height: 2.3em;
+  place-items: center;
+  border: 2px solid var(--pal-brass-300);
+  border-radius: var(--radius-round);
+  background: var(--pal-red-600);
+  color: var(--pal-white);
+  font-size: var(--type-lg);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-bold);
-  white-space: nowrap;
+  font-weight: var(--weight-black);
+  line-height: 1;
 }
 
-.bg-gold {
-  color: var(--pal-gold-300);
+.bg-own__health {
+  inset-block-end: -2%;
 }
 
-.bg-clock[data-urgent="true"] {
-  color: var(--pal-lacquer-300);
-}
-
-.bg-tavern {
-  display: grid;
-  grid-area: tavern;
-  min-height: 0;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-auto-rows: minmax(0, 1fr);
-}
-
-.bg-shop[data-frozen="true"] .bg-tavern {
-  border-color: var(--pal-ink-300);
-  background: color-mix(in srgb, var(--pal-ink-400) 26%, var(--bg-sunken));
-}
-
-.bg-actions {
-  display: grid;
-  grid-area: acts;
-  gap: var(--space-2);
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.bg-actions button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  font-size: var(--type-sm);
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-.bg-actions small {
-  font-size: var(--type-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.bg-actions .bg-portrait {
-  display: none;
-}
-
-.bg-actions [data-spent="true"] > span {
-  color: var(--text-dim);
-}
-
-.bg-row {
-  display: grid;
-  min-height: 0;
-  gap: var(--space-2);
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.bg-row[data-area="units"] {
-  grid-area: units;
-}
-
-.bg-row[data-area="backrow"] {
-  grid-area: backrow;
-}
-
-.bg-place {
-  display: grid;
-  min-width: 0;
-  min-height: 0;
-  border-radius: var(--radius-md);
-}
-
-.bg-place > .zone {
-  min-height: 0;
-  container-type: size;
-}
-
-.bg-place > .zone:has(> .bg-card)::before {
-  display: none;
-}
-
-.bg-place > .zone[data-legal="true"] {
-  box-shadow: inset 0 0 0 2px var(--legal);
-}
-
-.bg-place > .zone[role="button"] {
-  cursor: var(--cursor-glove-point, pointer);
-}
-
-.bg-lock-note {
-  position: absolute;
-  inset-block-end: var(--space-2);
-  color: var(--text-dim);
-  font-size: var(--type-sm);
-}
-
-/* A card is a drop of its own (it may be the target); its shelf still shows that it takes what is let go. */
-.bg-screen [data-drop="over"],
-.bg-screen [data-bg-drop]:has(> [data-drop="over"]:is(.bg-cell, li)) {
-  outline: 2px dashed var(--selected);
-  outline-offset: calc(-1 * var(--space-1));
+.bg-own__armor {
+  inset-block-start: 4%;
+  border-color: var(--pal-ink-200);
+  background: var(--pal-slate-700);
+  font-size: var(--type-md);
 }
 
 /* ---- a card ----------------------------------------------------------------------------------- */
@@ -210,8 +184,19 @@
   touch-action: none;
 }
 
+/* A Unit on the table is its portrait, in the fight's own frame; a card there is the fight's backrow card. */
+.bg-card[data-table="unit"] {
+  width: min(100cqw, calc(100cqh * 0.86));
+  aspect-ratio: 0.86;
+}
+
 .bg-card__face {
   display: contents;
+}
+
+/* In a shop a Unit's Health is always whole. */
+.bg-card .cf-max {
+  display: none;
 }
 
 .bg-card__press {
@@ -272,10 +257,11 @@
 }
 
 /* R9254004: a Unit the next shop has too, between its tier and its price, off its stats. */
+/* Under the tier and the price, which a small card has no room beside. */
 .bg-kept {
   position: absolute;
   z-index: var(--z-content);
-  inset-block-start: 0;
+  inset-block-start: 26%;
   inset-inline: 0;
   width: fit-content;
   margin-inline: auto;
@@ -293,75 +279,60 @@
   z-index: var(--z-content);
   inset-block-start: calc(-1 * var(--space-1));
   inset-inline-end: calc(-1 * var(--space-1));
+  width: clamp(20px, 22cqw, 44px);
+  pointer-events: none;
+}
+
+.bg-coin {
+  position: relative;
   display: grid;
-  min-width: var(--space-8);
-  height: var(--space-8);
+  width: 100%;
+  aspect-ratio: 1;
   place-items: center;
-  border: 1px solid var(--pal-brass-950);
-  border-radius: var(--radius-round);
-  background: var(--pal-gold-300);
+}
+
+.bg-coin > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bg-coin__rim {
+  fill: var(--pal-brass-500);
+  stroke: var(--pal-brass-950);
+  stroke-width: 1.4;
+}
+
+.bg-coin__face {
+  fill: var(--pal-gold-300);
+  stroke: var(--pal-brass-600);
+  stroke-width: 1.2;
+}
+
+.bg-coin__mark {
+  fill: var(--pal-brass-500);
+}
+
+.bg-coin__amount {
+  position: relative;
   color: var(--pal-brass-950);
-  font-size: var(--type-sm);
+  font-size: clamp(var(--type-md), 1.9dvh, var(--type-2xl));
   font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-black);
+  line-height: 1;
 }
 
-.bg-hand {
-  display: flex;
-  grid-area: hand;
-  min-height: 0;
-  gap: var(--space-2);
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
+/* Gone, and its place kept. */
+.bg-coin[data-spent="true"] > svg {
+  opacity: 0.22;
 }
 
-.bg-screen .bg-hand > li {
-  flex: none;
-  height: 100%;
-}
-
-.bg-hand > li:first-child {
-  margin-inline-start: auto;
-}
-
-.bg-hand > li:last-child {
-  margin-inline-end: auto;
-}
-
-.bg-hand .bg-card {
-  box-sizing: border-box;
-  width: auto;
-  height: 100%;
-  touch-action: pan-x;
-}
-
-.bg-empty {
-  align-self: center;
-  color: var(--text-dim);
-  text-align: center;
-}
-
-.bg-bar {
-  display: flex;
-  grid-area: bar;
-  align-items: center;
-  min-height: var(--hit-min);
-  gap: var(--space-3);
-}
-
-.bg-hint {
-  display: -webkit-box;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-height: 1.15;
-}
-
-.bg-hint[data-refused="true"] {
-  color: var(--pal-lacquer-300);
-  font-weight: var(--weight-bold);
+/* A card is a drop of its own (it may be the target); its shelf still shows that it takes what is let go. */
+.bg-screen [data-drop="over"],
+.bg-screen [data-bg-drop]:has(> [data-drop="over"]:is(.bg-cell, li)) {
+  outline: 2px dashed var(--selected);
+  outline-offset: calc(-1 * var(--space-1));
 }
 
 .bg-ghost {
@@ -381,311 +352,6 @@
   text-overflow: ellipsis;
   transform: translate(-50%, calc(-100% - var(--space-4)));
   white-space: nowrap;
-}
-
-/* ---- the standings ----------------------------------------------------------------------------- */
-
-.bg-standings {
-  display: grid;
-  grid-area: stand;
-  gap: var(--space-1);
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-}
-
-.bg-standing {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  min-width: 0;
-  padding: var(--space-1);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  font-size: var(--type-sm);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-}
-
-.bg-standing[data-self="true"] {
-  border-color: var(--you);
-}
-
-.bg-standing[data-next="true"] {
-  border-color: var(--pal-lacquer-400);
-}
-
-.bg-standing__name {
-  display: none;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bg-standing__bot {
-  color: var(--text-dim);
-}
-
-.bg-standing__health {
-  font-weight: var(--weight-bold);
-}
-
-.bg-standing__armor {
-  color: var(--pal-ink-200);
-}
-
-.bg-standing__place {
-  text-align: center;
-}
-
-.bg-standing__more,
-.bg-standing__tier {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.bg-standing__streak {
-  color: var(--pal-jade-200);
-}
-
-.bg-standing__streak[data-losing="true"] {
-  color: var(--pal-lacquer-300);
-}
-
-.bg-standing__next {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  color: var(--pal-lacquer-300);
-}
-
-.bg-standing__last {
-  color: var(--text-dim);
-  font-weight: var(--weight-bold);
-}
-
-.bg-standing__last[data-outcome="won"] {
-  color: var(--pal-jade-200);
-}
-
-.bg-standing__last[data-outcome="lost"] {
-  color: var(--pal-lacquer-300);
-}
-
-.bg-portrait {
-  display: block;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-round);
-  background: var(--bg-sunken);
-}
-
-/* A row of eight takes no layers for loops that stand still. */
-.bg-portrait[data-loop-motion="held"] :is(.portrait-art-breath, .portrait-art-mote-group) {
-  animation: none;
-}
-
-.bg-portrait > :is(.portrait-art, .cf-art) {
-  width: 100%;
-  height: 100%;
-}
-
-/* A hero's bust. Its colors are flat, so the frame's light is thinner over it than over a card's picture. */
-.bg-bust {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.bg-bust ~ .portrait-art-light {
-  opacity: 0.3;
-}
-
-.bg-portrait:is([data-state="hurt"], [data-state="won"]) .portrait-art-rim {
-  border: 2px solid var(--pal-lacquer-400);
-}
-
-.bg-portrait[data-state="won"] .portrait-art-rim {
-  border-color: var(--pal-gold-300);
-}
-
-.bg-portrait[data-state="out"] {
-  filter: grayscale(0.9) brightness(0.75);
-}
-
-/* On the fight's board the portrait fills the seat's oval. */
-.hero-portrait-art > .bg-portrait {
-  width: 100%;
-  height: 100%;
-}
-
-/* ---- the picks --------------------------------------------------------------------------------- */
-
-.bg-pick {
-  display: flex;
-  box-sizing: border-box;
-  flex-direction: column;
-  height: 100%;
-  padding: var(--space-4);
-  gap: var(--space-3);
-}
-
-.bg-pick__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.bg-pick__note,
-.bg-dialog__note {
-  color: var(--pal-lacquer-300);
-}
-
-.bg-pick__note:empty,
-.bg-dialog__note:empty {
-  display: none;
-}
-
-.bg-heroes {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  gap: var(--space-3);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-}
-
-.bg-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
-  padding: var(--space-4);
-  gap: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--bg-raised);
-  text-align: center;
-}
-
-.bg-hero[data-picked="true"] {
-  border-color: var(--selected);
-}
-
-.bg-hero .bg-portrait {
-  flex: 0 1 auto;
-  width: auto;
-  height: 200px;
-  min-height: 0;
-  aspect-ratio: 1;
-}
-
-.bg-hero h2 {
-  font-size: var(--type-lg);
-}
-
-.bg-hero h3 {
-  font-size: var(--type-md);
-}
-
-.bg-hero__armor,
-.bg-hero__price {
-  color: var(--pal-ink-200);
-  font-variant-numeric: tabular-nums;
-}
-
-.bg-hero__price {
-  color: var(--pal-gold-300);
-}
-
-.bg-hero button {
-  flex: none;
-  width: 100%;
-  margin-block-start: auto;
-  border-radius: var(--radius-md);
-}
-
-.bg-dialog {
-  width: min(60rem, 100%);
-}
-
-.bg-dialog :is(ul, p, h3) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bg-augments,
-.bg-finds {
-  display: grid;
-  width: 100%;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-}
-
-.bg-augment {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-4);
-  gap: var(--space-2);
-  border: 1px solid var(--pal-ink-200);
-  border-radius: var(--radius-lg);
-  background: var(--bg-sunken);
-}
-
-.bg-augment[data-tier="gold"] {
-  border-color: var(--pal-gold-300);
-}
-
-.bg-augment[data-tier="prismatic"] {
-  border-color: var(--pal-amethyst-300);
-}
-
-.bg-augment__tier {
-  color: var(--text-dim);
-}
-
-.bg-augment__buttons {
-  display: grid;
-  margin-block-start: auto;
-  gap: var(--space-3);
-  grid-template-columns: 1fr 1fr;
-}
-
-.bg-augment__buttons button {
-  min-height: var(--hit-min);
-  border-radius: var(--radius-md);
-}
-
-.bg-finds {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.bg-find {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.bg-find .bg-cell {
-  aspect-ratio: 5 / 7;
-}
-
-.bg-find button {
-  min-height: var(--hit-min);
-  border-radius: var(--radius-md);
-}
-
-.bg-owned {
-  display: grid;
-  gap: var(--space-2);
-  margin-block-start: var(--space-4);
-}
-
-.bg-owned__note {
-  color: var(--text-dim);
 }
 
 /* ---- the fight --------------------------------------------------------------------------------- */
@@ -750,580 +416,4 @@
 
 .bg-rated strong[data-way="down"] {
   color: var(--pal-lacquer-300);
-}
-
-/* ---- the end of a fight, and being out ---------------------------------------------------------- */
-
-.bg-between {
-  display: grid;
-  box-sizing: border-box;
-  height: 100%;
-  padding: var(--space-3);
-  grid-template-areas: "stand" "card";
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.bg-between__card {
-  display: grid;
-  grid-area: card;
-  place-content: safe center;
-  justify-items: center;
-  gap: var(--space-4);
-  text-align: center;
-}
-
-.bg-between__card .page-title {
-  font-size: var(--type-3xl);
-}
-
-.bg-between__card > .bg-portrait {
-  width: 120px;
-  height: 120px;
-}
-
-.bg-between__card button {
-  padding-inline: var(--space-9);
-  border-radius: var(--radius-md);
-}
-
-.bg-ways {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-}
-
-/* The sum is told part by part, then the damage, then the hero who takes it. */
-.bg-sum li,
-.bg-sum__damage,
-.bg-hit,
-.bg-between__line {
-  animation: bg-told calc(var(--motion-slow) * var(--anim-scale)) var(--ease-overshoot) backwards;
-  animation-delay: calc(var(--told) * var(--motion-slow) * var(--anim-scale));
-}
-
-[data-whole="true"] :is(.bg-sum li, .bg-sum__damage, .bg-hit, .bg-between__line) {
-  animation: none;
-}
-
-@keyframes bg-told {
-  from {
-    opacity: 0;
-    scale: 0.7;
-  }
-
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-.bg-sum {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-}
-
-.bg-sum ul {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: center;
-  gap: var(--space-3);
-}
-
-.bg-sum li {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-}
-
-/* A survivor's: its card's art, cut to the circle a hero's portrait draws for itself. */
-.bg-sum .bg-portrait {
-  overflow: hidden;
-  width: 44px;
-  height: 44px;
-}
-
-.bg-sum__tavern {
-  color: var(--text-dim);
-}
-
-.bg-sum__tier {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-bold);
-}
-
-.bg-sum__damage strong {
-  display: block;
-  color: var(--pal-lacquer-300);
-  font-size: var(--type-4xl);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.bg-sum__cap {
-  color: var(--text-dim);
-}
-
-.bg-hit {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--type-lg);
-  font-variant-numeric: tabular-nums;
-}
-
-.bg-hit .bg-portrait {
-  width: 56px;
-  height: 56px;
-}
-
-.bg-hit s {
-  color: var(--text-dim);
-}
-
-/* ---- the places ---------------------------------------------------------------------------------- */
-
-.bg-final {
-  display: grid;
-  box-sizing: border-box;
-  height: 100%;
-  padding: var(--space-3);
-  gap: var(--space-3);
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.bg-final__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.bg-final__head button {
-  padding-inline: var(--space-5);
-  border-radius: var(--radius-md);
-}
-
-.bg-places {
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-}
-
-.bg-places > ol {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.bg-placed {
-  display: grid;
-  align-items: center;
-  padding: var(--space-3);
-  gap: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  grid-template-areas:
-    "place face who"
-    "band band band"
-    "augs augs augs";
-  grid-template-columns: auto auto minmax(0, 1fr);
-}
-
-.bg-placed[data-self="true"] {
-  border-color: var(--you);
-}
-
-.bg-placed__place {
-  grid-area: place;
-  min-width: var(--space-8);
-  font-size: var(--type-2xl);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-bold);
-  text-align: center;
-}
-
-.bg-placed > .bg-portrait {
-  grid-area: face;
-  width: 44px;
-  height: 44px;
-}
-
-.bg-placed__who {
-  grid-area: who;
-  min-width: 0;
-}
-
-.bg-placed__who h2 {
-  font-size: var(--type-md);
-}
-
-.bg-placed__who p,
-.bg-placed__none,
-.bg-placed__augments {
-  color: var(--text-dim);
-}
-
-.bg-placed__band {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: band;
-  container-type: inline-size;
-  gap: var(--space-2) var(--space-4);
-}
-
-/* Five across, and the Unit a hand lent to the fight (Bunk Bed) under them. */
-.bg-placed__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.bg-placed__row .bg-card {
-  display: block;
-  /* Two full rows on one line where there is room, else five cards across. Past 104 px the face turns to its long
-     form, whose numbers are smaller. */
-  width: clamp(
-    min(68px, (100cqw - 4 * var(--space-1)) / 5),
-    (100cqw - 8 * var(--space-1) - var(--space-4)) / 10,
-    104px
-  );
-  touch-action: auto;
-}
-
-/* Most of a final warband has grown, and its green Attack is lost on a bright coin this small. */
-.bg-placed .cf-atk .cf-icon {
-  filter: brightness(0.55);
-}
-
-.bg-placed__augments {
-  display: flex;
-  flex-wrap: wrap;
-  grid-area: augs;
-  gap: 0 var(--space-4);
-}
-
-/* ---- a phone: the tavern in two rows ---------------------------------------------------------------- */
-
-@media (max-width: 600px) {
-  .bg-shop {
-    grid-template-rows: auto auto minmax(0, 2fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  }
-
-  .bg-tavern {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  /* Eight tiles leave no room beside the tier, so the streak sits on the portrait's corner. */
-  .bg-standing__streak {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    padding-inline: var(--space-1);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-    font-size: var(--type-xs);
-  }
-
-  .bg-hero {
-    padding: var(--space-3);
-    font-size: var(--type-sm);
-  }
-
-  .bg-hero .bg-portrait {
-    height: 120px;
-  }
-
-  .bg-augments {
-    gap: var(--space-3);
-  }
-}
-
-/* ---- a wide window: the standings and the controls stand beside the table ------------------------------ */
-
-@media (min-width: 900px) and (orientation: landscape) {
-  .bg-shop {
-    grid-template-areas:
-      "stand tavern head"
-      "stand units head"
-      "stand backrow acts"
-      "stand hand acts"
-      "bar bar bar";
-    grid-template-rows: repeat(4, minmax(0, 1fr)) auto;
-    grid-template-columns: 11rem minmax(0, 1fr) 12rem;
-  }
-
-  .bg-head {
-    flex-direction: column;
-    align-items: stretch;
-    font-size: var(--type-lg);
-    text-align: center;
-  }
-
-  .bg-head .page-title {
-    margin: 0;
-    font-size: var(--type-3xl);
-  }
-
-  .bg-clock {
-    font-size: var(--type-4xl);
-  }
-
-  .bg-actions {
-    align-content: end;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .bg-shop .bg-standings {
-    align-content: start;
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
-  }
-
-  .bg-shop .bg-standing {
-    align-items: center;
-    justify-items: start;
-    column-gap: var(--space-3);
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .bg-shop .bg-standing .bg-portrait {
-    width: 40px;
-    height: 40px;
-    grid-row: span 2;
-  }
-
-  .bg-shop .bg-standing__name {
-    display: block;
-    grid-column: 2 / -1;
-  }
-
-  .bg-heroes {
-    flex: 0 1 36rem;
-    margin-block: auto;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: minmax(0, 1fr);
-  }
-
-  /* As large as a quarter of the window lets it be, past the card's padding. */
-  .bg-hero .bg-portrait {
-    height: min(240px, 25vw - 60px);
-  }
-}
-
-@media (min-width: 601px) {
-  .bg-standing__name {
-    display: block;
-  }
-}
-
-@media (min-width: 900px) {
-  .bg-placed {
-    grid-template-areas:
-      "place face who band"
-      "place face who augs";
-    grid-template-columns: auto auto 9rem minmax(0, 1fr);
-  }
-}
-
-/* ---- a phone on its side: slim strips at the sides, the table between (#9527) -------------------------- */
-
-/* Last in the sheet: it wins over every block above at equal specificity, whatever the phone's width. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .bg-shop {
-    padding: var(--space-2);
-    gap: var(--space-2);
-    grid-template-areas:
-      "stand tavern head"
-      "stand units head"
-      "stand backrow acts"
-      "stand hand acts"
-      "stand bar acts";
-    grid-template-rows: repeat(4, minmax(0, 1fr)) var(--hit-min);
-    grid-template-columns: 5rem minmax(0, 1fr) 10.5rem;
-  }
-
-  .bg-tavern {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-  }
-
-  .bg-head {
-    flex-flow: row wrap;
-    align-content: center;
-    justify-content: center;
-    min-height: 0;
-    gap: var(--space-1) var(--space-4);
-    font-size: var(--type-md);
-    text-align: center;
-  }
-
-  .bg-head .page-title {
-    flex-basis: 100%;
-    margin: 0;
-    font-size: var(--type-xl);
-  }
-
-  .bg-clock {
-    font-size: var(--type-xl);
-  }
-
-  .bg-head button {
-    flex-basis: 100%;
-  }
-
-  .bg-actions {
-    align-content: end;
-    min-height: 0;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* An odd one out takes the whole row. */
-  .bg-actions > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-
-  .bg-hint {
-    font-size: var(--type-sm);
-  }
-
-  :is(.bg-shop, .bg-between) .bg-standings {
-    align-content: start;
-    min-height: 0;
-    grid-auto-flow: row;
-    grid-auto-columns: auto;
-  }
-
-  /* The portrait, and beside it the health over the tier: the name is heard, not drawn. */
-  :is(.bg-shop, .bg-between) .bg-standing {
-    align-content: center;
-    align-items: center;
-    justify-items: start;
-    column-gap: var(--space-1);
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  :is(.bg-shop, .bg-between) .bg-standing .bg-portrait {
-    width: 22px;
-    height: 22px;
-    grid-row: span 2;
-  }
-
-  :is(.bg-shop, .bg-between) .bg-standing__name {
-    display: none;
-  }
-
-  .bg-standing__place {
-    grid-row: span 2;
-  }
-
-  .bg-standing__more {
-    font-size: var(--type-xs);
-  }
-
-  /* The swords and the last fight's mark sit on the portrait, clear of the figures beside it. */
-  .bg-standing__next {
-    inset-inline: 0 auto;
-  }
-
-  .bg-standing__last {
-    position: absolute;
-    inset-block-end: 0;
-    inset-inline-start: 0;
-    padding-inline: var(--space-1);
-    border-radius: var(--radius-md);
-    background: var(--bg-raised);
-  }
-
-  .bg-pick {
-    padding: var(--space-3);
-    gap: var(--space-2);
-  }
-
-  /* Four in a row; a power with long words makes the list scroll, so every Pick can be reached. */
-  .bg-heroes {
-    flex: 1;
-    margin-block: 0;
-    gap: var(--space-2);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: minmax(min-content, 1fr);
-  }
-
-  .bg-hero {
-    min-height: auto;
-    padding: var(--space-3);
-    gap: var(--space-1);
-    font-size: var(--type-sm);
-  }
-
-  .bg-hero .bg-portrait {
-    flex: none;
-    width: 80px;
-    height: 80px;
-  }
-
-  .bg-between {
-    gap: var(--space-2);
-    padding: var(--space-2);
-    grid-template-areas: "stand card";
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: 5rem minmax(0, 1fr);
-  }
-
-  .bg-between__card {
-    min-height: 0;
-    gap: var(--space-2);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-  }
-
-  .bg-between__card .page-title {
-    font-size: var(--type-2xl);
-  }
-
-  .bg-between__card > .bg-portrait {
-    width: 72px;
-    height: 72px;
-  }
-
-  .bg-sum {
-    gap: var(--space-2);
-  }
-
-  .bg-sum .bg-portrait {
-    width: 32px;
-    height: 32px;
-  }
-
-  .bg-sum__damage strong {
-    font-size: var(--type-3xl);
-  }
-
-  .bg-hit .bg-portrait {
-    width: 36px;
-    height: 36px;
-  }
-
-  .bg-augments {
-    gap: var(--space-3);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .bg-augment {
-    padding: var(--space-3);
-  }
-
-  /* A third of the dialog's width would make a card taller than the window: its height comes from the window. */
-  .bg-find .bg-cell {
-    height: calc(100dvh - 13rem);
-    aspect-ratio: auto;
-  }
 }

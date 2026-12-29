@@ -136,7 +136,8 @@ function Hotseat({ ready }: { ready: Ready }): ReactElement {
       setError(result.error);
       return result.error;
     }
-    const next = [...done, action];
+    // R9991001: the log keeps what the judge decided, which a fold reads back.
+    const next = [...done, result.judged === undefined ? action : { ...action, judged: result.judged }];
     live.current = { state: result.state, log: next };
     setError(null);
     setState(result.state);

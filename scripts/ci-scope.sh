@@ -274,8 +274,9 @@ for file in $files; do
     # so the fuzz corpus README keeps the simulations on. `crates/scans/README.md` stays with no group.
     crates/engine/README.md | crates/cards/README.md | crates/ai/README.md | crates/run/README.md | \
       crates/shared/README.md | crates/wasm/README.md) on rust_tools_wasm ;;
-    crates/engine/* | crates/cards/*) on $RUST ;;
-    crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
+    crates/ai/tests/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
+    # The cards take their judge from the AI (R9991000), so its code reaches what theirs does.
+    crates/engine/* | crates/cards/* | crates/ai/*) on $RUST ;;
     # The two migrations the tools' retcon tests read (r2532000, r3631001).
     crates/server/migrations/0068_v0_5_retcon.sql | crates/server/migrations/0087_v0_5_13_retcon.sql) on rust_server rust_tools_wasm ;;
     # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).
@@ -344,6 +345,8 @@ for file in $files; do
     # The two fuzz modules hold their reports to failures.py's patterns.
     scripts/failures.py) on rust_tools_wasm rust_sims ;;
     scripts/findings.py | scripts/pool-probe.sh) on rust_tools_wasm ;;
+    # crates/tools/tests/battlegrounds_daily.rs runs it on what GitHub answers (#9956).
+    scripts/battlegrounds-daily.py) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
@@ -377,7 +380,7 @@ for file in $files; do
     infra/cloudflare.json | infra/amplify/amplify.jsonc) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | scripts/battlegrounds-daily.py | \
       scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     *) on web ;;
   esac
@@ -410,7 +413,7 @@ for file in $files; do
     crates/server/Dockerfile | wrangler.jsonc | apps/edge/* | eslint.config.js | eslint-suppressions.json | vitest.config.ts) ;;
     scripts/browse.sh | scripts/patches-ship.sh | scripts/promote-production.sh | scripts/promote-staging.sh | scripts/staging-fix.sh | \
       scripts/server-image.sh | scripts/deploy-rollback.sh | scripts/worktree.sh | scripts/pool-probe.sh) ;;
-    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | \
+    scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pull-image.sh | scripts/battlegrounds-daily.py | \
       scripts/mutants.sh | scripts/mutants-runner.sh) ;;
     bot/web-gate.mjs) ;;
     crates/tools/src/main.rs | crates/tools/src/replay.rs | crates/tools/src/catalog.rs | crates/tools/src/patches.rs) on e2e ;;

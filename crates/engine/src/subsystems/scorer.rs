@@ -1,14 +1,12 @@
-//! The Zephyrs scorer (SPEC §10.7, R29, §8 #97): ranks every shipped non-token definition but Zephyrs (R1446)
+//! The Zephrys scorer (SPEC §10.7, R29, §8 #97): ranks every shipped non-token definition but Zephrys (R1446)
 //! for the Discover's top `DISCOVER_OPTIONS`.
 //!
-//! §10.7's priorities: lethal → max; clears the enemy board → high; hero below 10 and the card heals → high;
-//! else stats per mana plus draw value, read from printed data (§5) and §10.7's dry run.
+//! §10.7's order (R9991000): a win or a lethal board this turn, then the judge's value of the best position the
+//! card gives, held or played.
 //!
 //! Pure in (state, viewer) for R29 and §9.3's replay: the dry run uses its own seed, on a copy where cards
-//! §9.1 hides are inert stand-ins and unreadable records are dropped (R222, R1714000). Weights:
-//! `crate::config` (CLAUDE.md rule 9, SURFACE §6.4).
+//! §9.1 hides are inert stand-ins and unreadable records are dropped (R222, R1714000).
 
-use std::borrow::Borrow;
 use std::cmp::Ordering;
 
 use indexmap::IndexMap;
@@ -16,8 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalog::index_rank;
 use crate::config::{
-    DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_LOW_HEALTH, SCORER_SEARCH_SAMPLE, SCORER_WEIGHTS,
-    WINDFURY_ATTACKS,
+    DISCOVER_OPTIONS, SCORER_DRY_RUN_PLAYS, SCORER_NESTED_SAMPLE, SCORER_SEARCH_SAMPLE, WINDFURY_ATTACKS,
 };
 use crate::damage::DamageTarget;
 use crate::layers::AuraTable;
@@ -42,26 +39,12 @@ pub struct ScorerOptions {
     pub radiant: Option<bool>,
 }
 
-/// The highest §10.7 priority that applied.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// The highest §10.7 priority that applied; the later variant is the better.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "camelCase")]
 pub enum ScorePriority {
-    Lethal,
-    Clear,
-    Heal,
     Value,
-}
-
-/// Each priority's contribution, for tuning and the client's tooltip.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct ScoredParts {
-    pub lethal: f64,
-    pub clear: f64,
-    pub kills: f64,
-    pub heal: f64,
-    pub stats: f64,
-    pub draw: f64,
+    Lethal,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -70,7 +53,15 @@ pub struct Scored {
     pub def: CardDef,
     pub score: f64,
     pub priority: ScorePriority,
-    pub parts: ScoredParts,
+}
+
+impl Scored {
+    pub fn against(&self, other: &Scored) -> Ordering {
+        other
+            .priority
+            .cmp(&self.priority)
+            .then(other.score.partial_cmp(&self.score).unwrap_or(Ordering::Equal))
+    }
 }
 
 /// R1446: the perfect pool of #97 and C+ #27: every shipped non-token card (R380, R1420, §5.1,
@@ -198,88 +189,20 @@ fn has_room_to_play(state: &GameState, viewer: PlayerId, face: &CardFace) -> boo
         .any(|slot| !crate::zones::is_locked(state, slot) && !crate::zones::is_reserved(state, slot))
 }
 
-/// §10.7 priority 2: kills through Armor, or Poisonous (§6.1); Divine Shield and Indestructible block both;
-/// Cleave answers three (§3.1).
-fn killable_units<C: Borrow<CardInstance>>(auras: &AuraTable<'_>, enemy_units: &[C], face: &CardFace) -> i32 {
-    let attack = face.attack.unwrap_or(0);
-    let poisonous = has_keyword(&face.keywords, KeywordKind::Poisonous);
-    let answered = enemy_units
-        .iter()
-        .filter(|unit| {
-            let unit: &CardInstance = <C as Borrow<CardInstance>>::borrow(*unit);
-            let view = auras.unit_view(unit);
-            if has_keyword(&view.keywords, KeywordKind::Indestructible) {
-                return false;
-            }
-            if has_keyword(&view.keywords, KeywordKind::DivineShield)
-                && unit.divine_shield_spent != Some(true)
-            {
-                return false;
-            }
-            if poisonous {
-                return attack > view.armor;
-            }
-            attack - view.armor >= view.health
-        })
-        .count() as i32;
-
-    let reach = if has_keyword(&face.keywords, KeywordKind::Cleave) {
-        3
-    } else {
-        1
-    };
-    answered.min(reach)
-}
-
-/// §10.7 priority 3: Lifesteal, the only printed heal (§6.1, §4.4 step 8).
-fn heals_from_printed_data(face: &CardFace) -> bool {
-    has_keyword(&face.keywords, KeywordKind::Lifesteal)
-}
-
-/// §10.7's fallback, first half: stats per mana; a spell scores 0.
-fn stats_per_mana(def: &CardDef, face: &CardFace) -> f64 {
-    let stats = face.attack.unwrap_or(0) + face.health.unwrap_or(0);
-    f64::from(stats) / f64::from(crate::catalog::query_cost(def).max(1))
-}
-
-/// §10.7's fallback, second half: printed "draw value": Reborn, Divine Shield, a lasting backrow card (§3.2).
-fn draw_value(def: &CardDef, face: &CardFace) -> f64 {
-    let mut value = 0.0;
-    if has_keyword(&face.keywords, KeywordKind::Reborn) {
-        value += 1.0;
-    }
-    if has_keyword(&face.keywords, KeywordKind::DivineShield) {
-        value += 0.5;
-    }
-    if crate::catalog::BACKROW_TYPES.contains(&def.type_) {
-        value += 0.5;
-    }
-    value
-}
-
 // The dry run (§10.7)
 
-/// What playing a candidate did, read off a copy of the state.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct DryRun {
     pub lethal: bool,
-    pub clears: bool,
-    pub heals: bool,
+    pub best: Option<f64>,
 }
-
-const NOTHING: DryRun = DryRun {
-    lethal: false,
-    clears: false,
-    heals: false,
-};
 
 /// Its own seed, leaving the match's rng alone (§9.3); the autopilot's trials share it (R1183003).
 pub(crate) const DRY_RUN_SEED: &str = "zephyrs-dry-run";
 
 /// A dry run's copy (only those carry `conceal_from`'s stand-ins): dry runs never nest
 /// (`EngineSink::dry_running`, SURFACE §3, §6.5).
-fn dry_running(state: &GameState) -> bool {
+pub(crate) fn dry_running(state: &GameState) -> bool {
     state.transient_defs.contains_key(HIDDEN_CARD_DEF_ID)
 }
 
@@ -392,46 +315,12 @@ fn enemy_tributes(state: &GameState, viewer: PlayerId, action: &PlayAction) -> i
         .count() as i32
 }
 
-/// Whether a play can do now anything §10.7 asks (a Spell's script is its Cry, §10.9; a Trap answers later,
-/// §5.1).
-fn may_act_now(state: &GameState, def: &CardDef, radiant: bool) -> bool {
-    if crate::catalog::TRAP_TYPES.contains(&def.type_) {
-        return false;
-    }
-    // A Charge body hits on landing (§6.1) with the auras' attack (§10.4 layer 5).
-    if def.type_ == CardType::Unit && has_keyword(&face_for(def, radiant).keywords, KeywordKind::Charge) {
-        return true;
-    }
-    let scripts = crate::scripts::scripts_ref(state, &def.id);
-    let script = if radiant { &scripts.radiant } else { &scripts.base };
-    // #55, R101: a Tribute of enemy units changes their board.
-    script
-        .static_flags
-        .as_ref()
-        .and_then(|flags| flags.tribute_enemies)
-        == Some(true)
-        || script.cry.is_some()
-        || script.aura.is_some()
-        || script.attack_mods.is_some()
-        || script.set_stat.is_some()
-        || script.on_play_hook.is_some()
-        || !script.triggers.is_empty()
-}
-
-/// §10.7's dry run of one candidate's plays, each on a copy of `base`. Lethal: the enemy hero dies or the
-/// board can finish it; clear: the enemy's units are all gone; heal: the viewer's hero ends higher. A play
-/// that asks is read at the question.
+/// §10.7's dry run of one candidate's plays, each on a copy of `base`: whether one wins or leaves a board that
+/// can finish the enemy hero, and the best position. A play that asks is read at the question.
 fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRun {
     let enemy = opponent_of(viewer);
-    let enemy_units_before = crate::zones::active_units_of(base, enemy).len();
-    let health_before = base.players[viewer].hero.health;
-    // A play at one's own hero only answers heal.
-    let heal_matters = health_before < SCORER_LOW_HEALTH;
-    let mut outcome = NOTHING;
+    let mut outcome = DryRun::default();
     for action in dry_run_plays(base, viewer, card) {
-        if !heal_matters && target_rank(base, viewer, &action) == 1 {
-            continue;
-        }
         let mut trial = base.clone();
         crate::texts::index_texts(&mut trial);
         let mut events = Vec::new();
@@ -453,64 +342,37 @@ fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRu
             .is_some_and(|result| result.winner == Winner::from(viewer));
         // R2201000: no lethal on a seat that cannot lose.
         let can_lose = crate::state::can_lose(&trial, enemy);
-        if won
-            || (trial.result.is_none() && can_lose && enemy_health <= projected_board_damage(&trial, viewer))
-        {
-            outcome.lethal = true;
-        }
-        if enemy_units_before > 0 && crate::zones::active_units_of(&trial, enemy).is_empty() {
-            outcome.clears = true;
-        }
-        if trial.players[viewer].hero.health > health_before {
-            outcome.heals = true;
-        }
-        if outcome.lethal && outcome.clears && outcome.heals {
-            break;
-        }
+        outcome.lethal |= won
+            || (trial.result.is_none() && can_lose && enemy_health <= projected_board_damage(&trial, viewer));
+        let value = crate::subsystems::judge::value(&trial, viewer);
+        outcome.best = Some(outcome.best.map_or(value, |best| best.max(value)));
     }
     outcome
 }
 
-/// §10.7's dry run: the card joins the hand on `base`, is played on a copy, then leaves.
-pub fn dry_run(
-    state: &GameState,
+/// §10.7's reading of one candidate: the card joins the hand on `base`, is valued held and, with `tries`,
+/// dry-run, then leaves.
+fn read_def(
+    base: &mut GameState,
     viewer: PlayerId,
     def: &CardDef,
     radiant: bool,
-    base: Option<&mut GameState>,
-) -> DryRun {
-    let Some(base) = base else {
-        return NOTHING;
-    };
-    if dry_running(state) || !may_act_now(state, def, radiant) {
-        return NOTHING;
-    }
+    tries: bool,
+) -> (DryRun, f64) {
     let mut card = crate::state::new_instance(&mut *base, &def.id, viewer, Zone::Hand { player: viewer });
     card.radiant = radiant;
     base.players[viewer].hand.push(card.clone());
-
-    let outcome = trial_plays(base, viewer, &card);
+    let held = crate::subsystems::judge::value(base, viewer);
+    let played = if tries {
+        trial_plays(base, viewer, &card)
+    } else {
+        DryRun::default()
+    };
     let hand = &mut base.players[viewer].hand;
     if let Some(at) = hand.iter().position(|held| held.id == card.id) {
         hand.remove(at);
     }
-    outcome
-}
-
-/// MD-D28, R1125: §10.7's dry run of a viewer's card where it stands (hand or graveyard); the copy is the
-/// judge's, so nothing is removed.
-fn dry_run_card(state: &GameState, viewer: PlayerId, card: &CardInstance, base: &mut GameState) -> DryRun {
-    if dry_running(state) {
-        return NOTHING;
-    }
-    let Some(standing) = find_instance(base, &card.id).cloned() else {
-        return NOTHING;
-    };
-    let def = crate::catalog::def_of(Some(base), &standing.def_id).clone();
-    if !may_act_now(base, &def, standing.radiant) {
-        return NOTHING;
-    }
-    trial_plays(base, viewer, &standing)
+    (played, held)
 }
 
 /// The copy one ranking's dry runs share; `None` unless the viewer is active in main, nothing open. History
@@ -531,6 +393,10 @@ pub fn dry_run_base(state: &GameState, viewer: PlayerId) -> Option<GameState> {
 pub fn concealed_copy(state: &GameState, viewer: PlayerId) -> GameState {
     let mut base = state.clone();
     base.applied = Vec::new();
+    base.judged = Default::default();
+    // R222: nor may a try foresee what the game would draw.
+    base.seed = DRY_RUN_SEED.to_string();
+    base.rng_cursor = 0;
     conceal_from(&mut base, viewer);
     forget_hidden_records(state, &mut base, viewer);
     base
@@ -736,123 +602,82 @@ fn forget_hidden_records(state: &GameState, base: &mut GameState, viewer: Player
     }
 }
 
-/// One candidate's score; `base`: `dry_run_base`'s copy.
 pub fn score_def(
     state: &GameState,
     viewer: PlayerId,
     def: &CardDef,
     options: &ScorerOptions,
-    base: Option<&mut GameState>,
-) -> Scored {
-    score_def_in(&AuraTable::lazy(state), viewer, def, options, base)
+) -> Option<Scored> {
+    score_pool(state, viewer, options, &[def]).into_iter().next()
 }
 
-/// Through a sweep's `AuraTable` (#892).
-pub fn score_def_in(
+/// Through a sweep's `AuraTable` (#892), on its one copy; `tries`: a play is tried, `base` being its viewer's
+/// main phase.
+fn score_def_in(
     auras: &AuraTable<'_>,
     viewer: PlayerId,
     def: &CardDef,
     options: &ScorerOptions,
-    base: Option<&mut GameState>,
+    base: &mut GameState,
+    tries: bool,
 ) -> Scored {
     let radiant = options.radiant == Some(true);
-    let face = face_for(def, radiant);
-    let has_base = base.is_some();
-    let played = dry_run(auras.state(), viewer, def, radiant, base);
-    score_parts(auras, viewer, def, face, played, has_base)
+    let tries = tries && !dry_running(auras.state());
+    let (played, held) = read_def(base, viewer, def, radiant, tries);
+    // A dry run's Charge swing beats the printed attack.
+    let lethal = played.lethal || (!tries && charge_lethal(auras, viewer, def, face_for(def, radiant)));
+    scored(def, lethal, played.best.map_or(held, |best| best.max(held)))
 }
 
-/// MD-D28, R1125: the judge's score of the viewer's own card, dry-run on `base`; `None` if not theirs to
-/// play.
+/// MD-D28, R1125: the judge's score of the viewer's own card where it stands, hand or graveyard, dry-run on
+/// `base`; `None` if not theirs to play, or no play of it went through.
 pub fn score_instance(
     state: &GameState,
     viewer: PlayerId,
     instance_id: &str,
-    base: Option<&mut GameState>,
+    base: &GameState,
 ) -> Option<Scored> {
-    let card = find_instance(state, instance_id)?.clone();
+    let card = find_instance(state, instance_id)?;
     if card.controller != viewer {
         return None;
     }
-    let def = crate::catalog::def_of(Some(state), &card.def_id).clone();
-    let face = face_for(&def, card.radiant).clone();
-    let has_base = base.is_some();
-    let played = match base {
-        None => NOTHING,
-        Some(base) => dry_run_card(state, viewer, &card, base),
-    };
-    let auras = AuraTable::lazy(state);
-    Some(score_parts(&auras, viewer, &def, &face, played, has_base))
+    let def = crate::catalog::def_of(Some(state), &card.def_id);
+    let played = trial_plays(base, viewer, find_instance(base, instance_id)?);
+    Some(scored(def, played.lethal, played.best?))
 }
 
-/// The shared half of `score_def` and `score_instance`.
-fn score_parts(
-    auras: &AuraTable<'_>,
-    viewer: PlayerId,
-    def: &CardDef,
-    face: &CardFace,
-    played: DryRun,
-    has_base: bool,
-) -> Scored {
-    let state = auras.state();
-    let enemy = opponent_of(viewer);
-    let enemy_units = crate::zones::active_units_of(state, enemy);
-
-    // A dry run's Charge swing beats the printed attack.
-    let charge = if has_base {
-        None
-    } else {
-        charge_hit(auras, viewer, def, face)
-    };
-    // R2201000: no lethal on a seat that cannot lose. R5183000: board and Charge hits are one series against
-    // Armor; the body must add damage.
-    let lethal = played.lethal
-        || (crate::state::can_lose(state, enemy)
-            && charge.is_some_and(|charge_hits| {
-                let mut hits = board_hits(auras, viewer);
-                let board = crate::damage::hero_hits_wearing(state, enemy, &hits);
-                hits.extend(charge_hits);
-                let total = crate::damage::hero_hits_wearing(state, enemy, &hits);
-                total > board && total >= crate::duos_life::effective_life(state, enemy)
-            }));
-
-    let kills = killable_units(auras, &enemy_units, face);
-    let clears = played.clears || (!enemy_units.is_empty() && kills >= enemy_units.len() as i32);
-
-    let heals = state.players[viewer].hero.health < SCORER_LOW_HEALTH
-        && (played.heals || heals_from_printed_data(face));
-
-    let parts = ScoredParts {
-        lethal: if lethal { SCORER_WEIGHTS.lethal } else { 0.0 },
-        clear: if clears { SCORER_WEIGHTS.clears_board } else { 0.0 },
-        kills: f64::from(kills) * SCORER_WEIGHTS.per_kill,
-        heal: if heals { SCORER_WEIGHTS.heal } else { 0.0 },
-        stats: stats_per_mana(def, face) * SCORER_WEIGHTS.stats_per_mana,
-        draw: draw_value(def, face) * SCORER_WEIGHTS.draw_value,
-    };
-
-    let priority = if lethal {
-        ScorePriority::Lethal
-    } else if clears {
-        ScorePriority::Clear
-    } else if heals {
-        ScorePriority::Heal
-    } else {
-        ScorePriority::Value
-    };
-    let score = parts.lethal + parts.clear + parts.kills + parts.heal + parts.stats + parts.draw;
+fn scored(def: &CardDef, lethal: bool, score: f64) -> Scored {
     Scored {
         def: def.clone(),
         score,
-        priority,
-        parts,
+        priority: if lethal {
+            ScorePriority::Lethal
+        } else {
+            ScorePriority::Value
+        },
     }
 }
 
-/// Higher score, then §5 index, then catalog id: ids are unique, so the order is total.
+/// Whether a Charge body's printed hits, with the board's, finish the enemy hero. R2201000: never on a seat
+/// that cannot lose. R5183000: board and Charge hits are one series against Armor; the body must add damage.
+fn charge_lethal(auras: &AuraTable<'_>, viewer: PlayerId, def: &CardDef, face: &CardFace) -> bool {
+    let state = auras.state();
+    let enemy = opponent_of(viewer);
+    crate::state::can_lose(state, enemy)
+        && charge_hit(auras, viewer, def, face).is_some_and(|charge_hits| {
+            let mut hits = board_hits(auras, viewer);
+            let board = crate::damage::hero_hits_wearing(state, enemy, &hits);
+            hits.extend(charge_hits);
+            let total = crate::damage::hero_hits_wearing(state, enemy, &hits);
+            total > board && total >= crate::duos_life::effective_life(state, enemy)
+        })
+}
+
+/// The better, then §5 index, then catalog id: ids are unique, so the order is total.
 pub fn compare_scored(a: &Scored, b: &Scored) -> Ordering {
-    if a.score != b.score {
-        return b.score.partial_cmp(&a.score).unwrap_or(Ordering::Equal);
+    let better = a.against(b);
+    if better != Ordering::Equal {
+        return better;
     }
     let by_index = index_rank(&a.def.index) - index_rank(&b.def.index);
     // NaN (two infinite ranks): the pair keeps its order.
@@ -885,28 +710,36 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
     rank_of(state, viewer, options, &candidate_defs())
 }
 
-/// R9665000: whether a ranking of `pool` cards dry-runs its card number `at`: every one in a game, and in a
-/// search's world one in so many that about `SCORER_SEARCH_SAMPLE` are; the rest score by printed data.
+/// R9665000: whether a ranking of `pool` cards reads its card number `at`: every one in a game, in a search's
+/// world one in so many that about `SCORER_SEARCH_SAMPLE` are, and in a dry run, whose rankings try no play,
+/// about `SCORER_NESTED_SAMPLE`. The rest are passed over (R9991000).
 pub fn dry_runs_in(state: &GameState, pool: usize, at: usize) -> bool {
-    !state.searched.0 || at.is_multiple_of(pool.div_ceil(SCORER_SEARCH_SAMPLE).max(1))
+    let sample = if dry_running(state) {
+        SCORER_NESTED_SAMPLE
+    } else if state.searched.0 {
+        SCORER_SEARCH_SAMPLE
+    } else {
+        return true;
+    };
+    at.is_multiple_of(pool.div_ceil(sample).max(1))
 }
 
-/// Each card of `pool` scored, in its order: one copy for every dry run, each put back, and one aura table
-/// (#892).
+/// Each card of `pool` read, scored, in its order: one copy for all, each card put back, and one aura table
+/// (#892). Off the viewer's main phase no play is tried and each card is valued held.
 pub(crate) fn score_pool(
     state: &GameState,
     viewer: PlayerId,
     options: &ScorerOptions,
     pool: &[&CardDef],
 ) -> Vec<Scored> {
-    let mut base = dry_run_base(state, viewer);
+    let playing = dry_run_base(state, viewer);
+    let tries = playing.is_some();
+    let mut base = playing.unwrap_or_else(|| concealed_copy(state, viewer));
     let auras = AuraTable::lazy(state);
     pool.iter()
         .enumerate()
-        .map(|(at, def)| {
-            let base = base.as_mut().filter(|_| dry_runs_in(state, pool.len(), at));
-            score_def_in(&auras, viewer, def, options, base)
-        })
+        .filter(|(at, _)| dry_runs_in(state, pool.len(), *at))
+        .map(|(_, def)| score_def_in(&auras, viewer, def, options, &mut base, tries))
         .collect()
 }
 
@@ -935,6 +768,22 @@ pub fn top_three_of(
         .filter(|def| def.set == set)
         .collect();
     first_three(rank_of(state, viewer, options, &pool))
+}
+
+/// R9991001: `top_three`, of `set` alone with one, by id, as the action's log keeps them.
+pub fn offered_three(
+    state: &mut GameState,
+    viewer: PlayerId,
+    options: &ScorerOptions,
+    set: Option<SetName>,
+) -> Vec<String> {
+    crate::subsystems::judge::ask_cards(state, |state| {
+        let top = match set {
+            Some(set) => top_three_of(state, viewer, options, set),
+            None => top_three(state, viewer, options),
+        };
+        top.into_iter().map(|scored| scored.def.id).collect()
+    })
 }
 
 fn first_three(ranked: Vec<Scored>) -> Vec<Scored> {

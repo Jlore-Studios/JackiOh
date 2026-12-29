@@ -1288,7 +1288,9 @@ async fn pins_a_pack_buy_whatever_its_count() {
 /// #9579: a ranked match's result, saved through `record_result`: the season, the two players' locks, the
 /// ladder's cut and its counts, both ratings and season rows, the result, both payouts and the match's end. 90
 /// before #9579, which read the whole ladder under one lock for the site; the counts are one of the two more.
-const RANKED_RESULT_ROUND_TRIPS: usize = 92;
+/// Then 92, until the fold's read of the match's mode served its record too: this match has none, so it files none
+/// and opens no transaction to.
+const RANKED_RESULT_ROUND_TRIPS: usize = 89;
 
 /// The placed rows a larger ladder has.
 const LARGER_LADDER_ROWS: usize = 40;
@@ -1377,6 +1379,196 @@ async fn pins_a_ranked_result() {
         costs.push(proxy.ready() - ready);
     }
     assert_eq!(costs[1..], [RANKED_RESULT_ROUND_TRIPS; 2], "an empty ladder and one of {LARGER_LADDER_ROWS}");
+    pool.close().await;
+    admin.close().await;
+}
+
+/// The transaction that ends a ranked Battlegrounds game, all that its last players wait for before their places (#10009).
+/// Its game in the public statistics' `BG_STATS_PUBLISH_GAMES`th is two more: what they show is read and written.
+const BATTLEGROUNDS_END_ROUND_TRIPS: usize = 12;
+/// A phase's save, which everyone waits for: `BEGIN` with the session statement, the game with its seats, `COMMIT`.
+const BATTLEGROUNDS_SAVE_ROUND_TRIPS: usize = 3;
+/// A start, its connection's release among them.
+const BATTLEGROUNDS_START_ROUND_TRIPS: usize = 10;
+
+#[tokio::test]
+async fn pins_a_ranked_battlegrounds_end_whatever_its_seats_cards_and_rounds() {
+    use jackioh_run::battlegrounds::{BgCardCount, BgFinish, BgSeatRecord, BgStatKind};
+    use jackioh_server::battlegrounds::records::{RankedEnd, end_ranked};
+    use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+    use jackioh_server::config::BG_STATS_PUBLISH_GAMES;
+
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let patch = format!("v-{}", uuid::Uuid::new_v4());
+    let mut accounts = Vec::new();
+    for _ in 0..24 {
+        accounts.push(active_user(&admin, &app).await.0);
+    }
+
+    // Two sets of people. The first game prepares the statements, and the last two are the ones that are published.
+    let shapes = [
+        (0, 8, 9, 9),
+        (0, 8, 9, 9),
+        (8, 8, 1, 1),
+        (8, 8, 300, 40),
+        (0, 1, 60, 12),
+        (0, 8, 60, 12),
+        (0, 8, 60, 12),
+    ];
+    let mut saves = Vec::new();
+    let mut ends = Vec::new();
+    for (n, (first, people, cards, rounds)) in shapes.into_iter().enumerate() {
+        let id = uuid::Uuid::new_v4().to_string();
+        let now = jackioh_server::app::now_ms();
+        let seats: Vec<BgSeatRow> = (0..8)
+            .map(|seat| {
+                let person = seat < people;
+                BgSeatRow {
+                    profile_id: person.then(|| accounts[first + seat].clone()),
+                    bot: !person,
+                    bot_profile_id: (!person).then(|| accounts[16 + seat].clone()),
+                    ..BgSeatRow::default()
+                }
+            })
+            .collect();
+        let count = |n: usize| BgCardCount {
+            kind: BgStatKind::Unit,
+            id: format!("unit-{n}"),
+            used: true,
+            offers: 2,
+            picks: 1,
+        };
+        let records: Vec<BgSeatRecord> = (1..=8)
+            .map(|place| BgSeatRecord {
+                place,
+                rounds,
+                by_bot: false,
+                hero: Some(format!("hero-{place}")),
+                finish: BgFinish::default(),
+                counts: (0..cards).map(count).collect(),
+            })
+            .collect();
+        let row = BgGameRow {
+            id: id.clone(),
+            version: 1,
+            content_version: "v".to_string(),
+            state: Some("{}".to_string()),
+            created_at: now,
+            saved_at: now,
+            ended_at: None,
+            voided: false,
+            ranked: true,
+            seats: seats.clone(),
+        };
+        let placed = |over: bool| {
+            let at = |(seat, record): (&BgSeatRow, &BgSeatRecord)| BgSeatRow {
+                hero: record.hero.clone(),
+                place: over.then_some(record.place),
+                over,
+                ..seat.clone()
+            };
+            seats.iter().zip(&records).map(at).collect::<Vec<_>>()
+        };
+        let mut save = BgSave {
+            id,
+            held: 1,
+            content_version: "v".to_string(),
+            state: Some("{}".to_string()),
+            at: now,
+            voided: false,
+            seats: placed(false),
+        };
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        tx.battlegrounds_create(&row).await.expect("a game");
+        tx.commit().await.expect("commit");
+        let published = n >= 5;
+        if published {
+            let sql =
+                "update public.battlegrounds_published_stats set counted = published + $2 where patch = $1";
+            sqlx::query(sql)
+                .bind(&patch)
+                .bind(BG_STATS_PUBLISH_GAMES - 1)
+                .execute(&admin)
+                .await
+                .expect("the games before it");
+        }
+
+        settle(&pool).await;
+        let ready = proxy.ready();
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        assert!(tx.battlegrounds_save(&save).await.expect("a save"));
+        tx.commit().await.expect("commit");
+        saves.push(proxy.ready() - ready);
+
+        (save.held, save.state, save.seats) = (2, None, placed(true));
+        let end = RankedEnd { patch: &patch, pays: true, seats: &seats, records: &records };
+        settle(&pool).await;
+        let ready = proxy.ready();
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        assert!(end_ranked(&mut tx, &save, &end).await.expect("an end"));
+        tx.commit().await.expect("commit");
+        ends.push(proxy.ready() - ready);
+        settle(&pool).await;
+
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        for who in seats.iter().filter_map(|seat| seat.profile_id.as_ref()) {
+            assert!(!tx.economy_tracks_get(who).await.expect("the tracks").is_empty(), "premise: it pays");
+        }
+        let shown = tx.battlegrounds_published(&patch).await.expect("the statistics");
+        assert_eq!(!shown.is_empty(), published, "premise: the last two are published");
+        tx.commit().await.expect("commit");
+    }
+    println!("a save {saves:?}, an end {ends:?}");
+    assert_eq!(saves[1..], [BATTLEGROUNDS_SAVE_ROUND_TRIPS; 6]);
+    assert_eq!(ends[1..5], [BATTLEGROUNDS_END_ROUND_TRIPS; 4], "by seats, cards and rounds");
+    assert_eq!(ends[6], BATTLEGROUNDS_END_ROUND_TRIPS + 2, "one that is published");
+    pool.close().await;
+    admin.close().await;
+}
+
+#[tokio::test]
+async fn pins_a_battlegrounds_start_whatever_its_people() {
+    use jackioh_server::battlegrounds::{Player, start_game};
+
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    // As a boot leaves it, whatever other tests did to the one row.
+    let epoch = sqlx::query_scalar("select epoch from app.seat_epoch").fetch_one(&admin).await;
+    app.seats.set_epoch(epoch.expect("the epoch"));
+    let mut costs = Vec::new();
+    for people in [8, 1, 8] {
+        let mut players = Vec::new();
+        for n in 0..8 {
+            let name = format!("P{n}");
+            players.push(if n < people {
+                Player::Person { profile_id: active_user(&admin, &app).await.0, name }
+            } else {
+                Player::Bot { profile_id: None, name, strength: 3 }
+            });
+        }
+        settle(&pool).await;
+        let ready = proxy.ready();
+        let busy = |_| jackioh_server::api::http::ApiError::internal("busy");
+        let started = start_game(&app, players, busy).await;
+        let id = started.unwrap_or_else(|error| panic!("a start: {}", error.message));
+        settle(&pool).await;
+        costs.push(proxy.ready() - ready);
+        // Nobody else's test finds it live.
+        sqlx::query("delete from public.battlegrounds_games where id = $1::uuid")
+            .bind(&id)
+            .execute(&admin)
+            .await
+            .expect("the game is gone");
+    }
+    println!("a start {costs:?}");
+    assert_eq!(costs[1..], [BATTLEGROUNDS_START_ROUND_TRIPS; 2]);
     pool.close().await;
     admin.close().await;
 }

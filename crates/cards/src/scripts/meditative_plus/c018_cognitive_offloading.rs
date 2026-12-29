@@ -1,7 +1,7 @@
 //! Meditative+ #18 Cognitive Offloading (SPEC §8.9 row 18, R58, R635, R1183002, R1183003, R386).
 //! Cast on draw (§2.4, `StaticFlags.cast_on_draw`; never dealt at setup, R635; the draw repeats once cast,
 //! R58): temporary mana (`gain_mana`, §2.3), a draw, then `autopilot` (R1183002): on its caster's own turn
-//! the engine plays the rest of it by the §10.7 scorer (`subsystems::autopilot`, R1183003), at most
+//! the engine plays the rest of it by the §10.7 judge (`subsystems::autopilot`, R1183003), at most
 //! `AUTOPILOT_MAX_ACTIONS` actions, and ends it; on the opponent's turn it only gains and draws.
 
 use jackioh_engine::prelude::*;
@@ -41,6 +41,8 @@ mod tests {
     const TIMMY: &str = "core-011";
     const VANILLA: &str = "core-008";
     const PICKLE: &str = "classic-008";
+    /// "The first time you play a Spell, gain +Attack and Divine Shield."
+    const INITIATE: &str = "felinorsvshumans-054";
 
     fn on_top(seed: &str, radiant: bool, hand: Value, field: Value) -> Scenario {
         scenario(json!({
@@ -115,7 +117,8 @@ mod tests {
 
         #[test]
         fn r1183002_the_seats_own_actions_are_refused_while_the_opponent_answers() {
-            let mut s = on_top("offload-pickle", false, json!([PICKLE]), json!([]));
+            // Pickle does nothing this turn, so the judge casts it for what its Initiate gains.
+            let mut s = on_top("offload-pickle", false, json!([PICKLE]), json!([INITIATE]));
             s.end_turn();
             // The autopilot cast Pickle on p1's turn: R1279000 defers p2's choice, so no prompt paused the
             // AI turn; the choice opens on p2's turn.
@@ -130,8 +133,9 @@ mod tests {
                 .collect();
             assert!(own.is_empty(), "p1 may only concede: {own:?}");
             while s.state().pending.as_ref().is_some_and(|open| open.player_id == P2) {
-                let first = s.state().pending.as_ref().expect("open").options[0].key.clone();
-                s.answer(json!(first));
+                // The last option leaves p2 its hand, so its turn does not end by itself (R82).
+                let last = s.state().pending.as_ref().expect("open").options.last().expect("one").key.clone();
+                s.answer(json!(last));
             }
             assert!(s.state().pending.is_none());
             assert_eq!(s.state().active, P2);

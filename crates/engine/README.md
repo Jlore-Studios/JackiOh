@@ -35,7 +35,7 @@ What the other crates call:
 | `duos::*` (`duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_seats_to_act`, `duos_view_for`, `duos_hash`, `duos_fold`, `duos_fold_from`) | a Duos game (§13): two 1v1 games side by side, below |
 | `position::build_position(&GamePosition) -> Result<GameState, String>` (R8352000) | a game built in its main phase from a position (each side's zones, health, Armor and mana, the turn, the active player, the seed and the cursor), or why the position is refused; the testkit's scenarios build through the same module without the puzzle's bounds |
 | `puzzle::build_puzzle_game(&GamePosition, PuzzleStop)` (R8352001) | that game as a puzzle (§17): it stops after the solver's end of turn (`AfterSubmit`) or after the enemy's turn played by a frozen policy (`AfterEnemyTurn`, `subsystems::puzzle_policy`, R8352002), and its views hide nothing (R8352003) |
-| `skirmish::build_skirmish(&GamePosition)` | that game as a skirmish: one automatic combat, all of it turn 1, in which no hero dies, nothing draws, fresh Units attack at once and every prompt is answered from the seed; `GameState.skirmish` marks it and no other game carries it. The caller drives it with `skirmish::{start_side, fighters_of, unit_targets, refresh_attacks, thaw, attack, launch_waiting, burn_side, cast}`, and what a mode adds to a fight with `skirmish::{act, death_again, summon_again, set_down, take_back}` (R9255000), each step one `applied` entry but `take_back`; `jackioh_run::battlegrounds::combat` is the driver |
+| `skirmish::build_skirmish(&GamePosition)` | that game as a skirmish: one automatic combat, all of it turn 1, in which no hero dies, nothing draws, fresh Units attack at once, no card has a keyword of `SKIRMISH_LACKS` (R9944000) and every prompt is answered from the seed; `GameState.skirmish` marks it and no other game carries it. The caller drives it with `skirmish::{start_side, fighters_of, unit_targets, refresh_attacks, thaw, attack, launch_waiting, burn_side, cast}`, and what a mode adds to a fight with `skirmish::{act, death_again, summon_again, set_down, take_back}` (R9255000), each step one `applied` entry but `take_back`; `jackioh_run::battlegrounds::combat` is the driver |
 
 `reduce` never panics on an illegal action. It takes no `rng`: the match rng is rebuilt from
 `(state.seed, state.rng_cursor)` and the cursor written back, so `(seed, decks, log)` folds to the
@@ -90,8 +90,14 @@ redacts it into `PlayerView.causes` (R8517001), and the fuzz monitor's I34 holds
 A dry run keeps none.
 
 `GameState.searched` marks a world the AI's search stepped (`reduce_unpiloted`, `reduce_searching`; never
-serialized): there the §10.7 scorer dry-runs an even sample of the pool it ranks (`scorer::dry_runs_in`,
+serialized): there the §10.7 scorer reads an even sample of the pool it ranks (`scorer::dry_runs_in`,
 R9665000). `reduce` clears it, so a game and a replay try every card.
+
+`GameState.judged` holds what the judge (`subsystems::judge`, R9991000) decided in the action in flight or the
+last one, never serialized. A host logs `subsystems::recorded(action, &after)`, not the action it sent, so the
+row keeps those verdicts (`Action.judged`) and a fold reads them back (R9991001); `recorded_duos` is the Duos one.
+A card that asks the judge for something the game keeps asks through `judge::ask` or `ask_cards`, never
+`judge::value` alone.
 
 ## Purity (CLAUDE.md rule 4)
 
@@ -120,7 +126,7 @@ a card file's `script()` is a pure function that reads neither the registry nor 
 (with where the older shipped catalogs are found, `register_shipped`, R767000, where a card's past
 versions are found, `register_past_versions`, R3538002, with each version's kept card lists, R5558000, and the card metrics
 compiled beside the catalog, `register_card_metrics`, R1846000, the extra-turn cards the AI prices
-among them, #3116); under the `testkit`
+among them, #3116, and the judge, `register_judge`, which `crates/ai` provides, R9991000); under the `testkit`
 feature a thread-local override lets a test install fixture cards, the one allowed `RefCell`. One
 more thread-local, `catalog.rs`'s `FOLDING`, names the shipped catalog a replay is folding under:
 `with_shipped` sets it for that one call and puts the previous one back after it, a panic included,
@@ -192,7 +198,7 @@ catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the register
   trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
   an aura form of C #23's step-3 replacement (`PlayReplacement`, R7772005).
 - `subsystems/` holds the card-specific systems (fuse, rotation, scorer, the random policy
-  `ai_policy`, the scorer-driven `autopilot` that `reduce` drives through a turn, R1183002, heroic
+  `ai_policy`, the judge `judge` (R9991000), the judge-driven `autopilot` that `reduce` drives through a turn, R1183002, heroic
   power, combo index, Call to Chaos, quests, …), each tested through fixture scripts in
   `tests/rules/fixtures/`.
 - `slumber.rs` is Dormant (§6.1, R1839000–R1839003), a status that keeps a card on the field and out

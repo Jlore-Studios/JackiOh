@@ -302,7 +302,7 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   text-align: center;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   color: var(--tavern-parchment);
 }
 
@@ -893,7 +893,7 @@
 
 .tavern.app-shell .collection-proficiency__lock {
   text-align: center;
-  line-height: 1.15;
+  line-height: max(1.15, var(--line-floor, 0));
   color: var(--tavern-text-dim);
 }
 

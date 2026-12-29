@@ -20,7 +20,8 @@ import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { TableScroll } from "../stats/TableScroll.tsx";
 import { Tabs } from "../tabs/index.ts";
 import type { BgStatKind } from "../wire/generated/BgStatKind.ts";
-import { augmentTierWord } from "./AugmentPick.tsx";
+import { augmentTierWord } from "./bgIcons.tsx";
+import { AugmentIcon, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import YourStatistics from "./YourStatistics.tsx";
@@ -47,6 +48,7 @@ import { bgTestid } from "./testids.ts";
 import { placeText, rateText } from "./words.ts";
 import "../auth/tavern.css";
 import "./battlegrounds.css";
+import "./places.css";
 import "./pages.css";
 
 const TABLES = { heroes: "hero", units: "unit", backrow: "backrow", spells: "spell", augments: "augment", tribes: "tribe" } as const satisfies Record<string, BgStatKind>;
@@ -136,6 +138,7 @@ function About({ line, onClose }: { line: StatLine; onClose: () => void }): Reac
       {hero !== undefined && (
         <section className="bg-owned">
           <p className="bg-owned__note">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
+          <HeroPowerIcon hero={id} size="sm" />
           <h3>{t(hero.power.name)}</h3>
           <p className="bg-owned__note">{powerPrice(hero)}</p>
           <p>{t(hero.power.text)}</p>
@@ -143,6 +146,7 @@ function About({ line, onClose }: { line: StatLine; onClose: () => void }): Reac
       )}
       {augment !== undefined && (
         <section className="bg-owned">
+          <AugmentIcon id={id} size="sm" />
           <p className="bg-owned__note">{augmentTierWord(augment.tier)}</p>
           <p>{t(augment.text)}</p>
         </section>
@@ -153,6 +157,7 @@ function About({ line, onClose }: { line: StatLine; onClose: () => void }): Reac
 
 function Picture({ line: { shown } }: { line: StatLine }): ReactElement | null {
   if (shown?.kind === "hero") return <HeroPortrait hero={shown.id} />;
+  if (shown?.kind === "augment") return <AugmentIcon id={shown.id} size="sm" />;
   const def = shown?.kind === "card" ? CATALOG[bgEntry(shown.id)?.entry.def ?? ""] : undefined;
   if (def === undefined) return null;
   return (
