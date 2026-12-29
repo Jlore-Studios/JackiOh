@@ -5537,17 +5537,25 @@
       "action": "build",
       "asks": [],
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-29T04:14:16Z",
       "owner_why": "it took it up",
+      "paused": {
+        "at": "2026-12-29T04:17:07Z",
+        "interrupt": "usage",
+        "provider": "claude-1"
+      },
       "pending_request": false,
       "provider": "claude-1",
+      "round_tier": "",
       "run_id": "52447139515",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T04:14:16Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "7962": {
       "action": "build",
