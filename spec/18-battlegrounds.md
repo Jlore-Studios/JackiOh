@@ -104,7 +104,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.2 The shop and the pool
 
 - **A shop** holds `BG_SHOP_UNITS` Units by tavern tier, one tavern spell and one backrow card, each of the player's tier or lower. A refresh costs `BG_REFRESH_PRICE` and deals a new one. A frozen shop is kept for the next round, its empty places filled.
-- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it.
+- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it. A Field Spell sells for `BG_SELL_PRICE` too, from the hand or the backrow ([[R9941000]]).
 - **The tavern tier** goes up by one for gold (`BG_TIER_COST`), `BG_TIER_COST_STEP` less for each round it waits. Players read "tier up": "upgrade" is the old word for Buff ([[R1320]]).
 - **One pool for the lobby** ([[R9249001]]): `BG_POOL_COPIES` copies of each Unit by tier, whatever the number of players. A copy is in the pool, a shop, a find, a hand or on a board, and goes back when it is sold, passed over or its player goes out. Tavern spells and backrow cards are not counted.
 
@@ -116,7 +116,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **Three keywords are not in the mode**: Immutable, Lifesteal and Rush. No card has, gives or names one, none is rolled at random, and a card a combat draws from the catalog fights without them ([[R9944000]]).
 - **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once, however each came to be: bought, found, added or Created, tokens too. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]). A card in the backrow can make those of a player's cards run an additional time ([[R9254005]]).
-- **A Unit summoned in the shop is Created**: it is no copy of the pool's and sells for 0, and it fuses as any copy does ([[R9249002]]). A card added to the hand is an ordinary copy.
+- **A Unit summoned in the shop is Created**: it is no copy of the pool's and sells for `BG_SELL_PRICE` ([[R9941000]]), and it fuses as any copy does ([[R9249002]]). A card added to the hand is an ordinary copy.
 - **A Unit another eats** leaves the board, and its copies go back to the pool; the eater remembers it ([[R9253004]]).
 - **A Vanilla Unit** has lost its text and keeps its stats, its tribes and its gains ([[R9255002]]).
 - **A find** goes to the hand and what is passed over to the pool, unless its text says otherwise ([[R9255004]]).
@@ -129,6 +129,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **Slots** open with the tavern tier: `BG_BACKROW_SLOTS`. A card may be set over another, which is lost.
 - **A Trap** is armed for the next combat only and discarded after it, sprung or not ([[R9249003]]). **Field Spells and Field Traps** are permanent, and a Field Trap is hidden again and may spring again in every combat ([[R9254001]]).
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count: a refusal would name it.
+- **A Field Spell sells** for `BG_SELL_PRICE`, from the hand or the backrow. Selling one sets off nothing ([[R9941000]]).
 - **No Trap prevents a player from going out.** One may turn a lost combat into a tie or a win; none stops the damage of a lost one or touches Health or Armor ([[R9254002]]).
 - **Two Traps pay after the combat**, in the next shop: Shadowstep and Insurance Fraud ([[R9254003]]).
 

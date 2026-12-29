@@ -305,7 +305,7 @@ describe("how to play", () => {
     render(<App />);
     fireEvent.click(await found(bgTestid.howTo));
     const page = await found(bgTestid.rules);
-    const { fuseCopies, unitPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
+    const { fuseCopies, unitPrice, sellPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
     expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Ranked games"]);
     expect(page).toHaveTextContent(`${String(fuseCopies)} copies of a Unit`);
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
@@ -313,6 +313,6 @@ describe("how to play", () => {
     expect(page).toHaveTextContent(`until ${String(damageUncappedAlive)} players are left`);
     expect(page).toHaveTextContent(`start with ${String(heroHealth)} Health`);
     expect(page).toHaveTextContent(`the top ${String(topPlaces)} pay more`);
-    expect(page).toHaveTextContent("A Field Spell or a Field Trap stays until you replace it.");
+    expect(page).toHaveTextContent(`A Field Spell or a Field Trap stays until you replace it. A Field Spell can be sold for ${String(sellPrice)} gold.`);
   });
 });

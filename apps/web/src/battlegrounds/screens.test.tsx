@@ -210,6 +210,16 @@ describe("the shop, by drag and by tap", () => {
     ]);
   });
 
+  it.each(paths)("sells a Field Spell: %s", (path) => {
+    const own = card(WELL, { sells: true });
+    const store = show(shopView({ backrow: lanes(own), slots: 1 }));
+    if (path === "tap") {
+      tap(bgTestid.card(own.uid));
+      tap(bgTestid.sell);
+    } else drag(bgTestid.card(own.uid), "tavern");
+    expect(store.acted).toEqual([{ type: "sell", uid: own.uid }]);
+  });
+
   it.each(paths)("plays a Cry and then chooses its Unit: %s", (path) => {
     const own = card(STEVEN);
     const held = card(TRAINER, { targets: [own.uid] });
