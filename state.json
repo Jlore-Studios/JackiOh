@@ -9192,6 +9192,8 @@
       }
     },
     "10207": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T11:45:34Z",
@@ -9205,8 +9207,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the art direction asks for a big subject on a lighter backdrop\"} -->\n- What changed and why: `docs/art-direction/direction.json` now asks for a big subject on a lighter backdrop instead of a small centered subject on near-black. `style` gains the opposing mid-tone/light backdrop (brightest behind the head), near-black for accents only, crisp subject edges, and one bri\u2026\n- How tested:\n- - `python3 scripts/art_direction.py check` \u2192 `1880 cards in 56 groups, 0 errors, 595 drifted` (same 595 drift lines as base, none new).\n- - `python3 scripts/art_direction.py show stinkyscape-027 meditative-002 core-002` before and after (below). Verified no \"Hearthstone\" in `style`/`composition`/Stinkyscape look, and `radiant` byte-identical.\n- Before (base `f25d5dfe`):\n- - Style: Hand-painted fantasy card game illustration: chunky, slightly exaggerated proportions, big readable hands, faces and props, rich color within the set's and the group's palette, soft painterly brushwork, a warm key light against a cool rim light, good-humored even when grim. One strong silh\u2026\n- - Composition: Square. The subject sits in the middle half, since every frame crops the square; nothing the picture needs goes in the corners. The subject, its props and the backdrop overlap in clear depth, so each can be painted as a layer of its own.\n- - World Stinkyscape: Deep space: fleets, stations, asteroids, nebulae. Black and slate, violet nebulae, cyan lights and shields. A star's rim light from the right and the glow of engines. Tilted three-quarter camera, as if floating.\n- - World Meditative: Ink wash: mountains in mist, gardens, scrolls, still water. Black ink on pale paper, jade washes, exactly one red accent. Diffuse light, no cast shadow. High, distant camera, a small subject in a large space.\n- - World Core: A clear, bright world as if seen through a glass orb: fields, heights and white shrines in clean shapes. Blues, sky, cyan for power, field greens. Light from the upper left. Eye level.\n- After:\n- - Style: Hand-painted fantasy card game illustration: chunky, slightly exaggerated proportions, big readable hands, faces and props, rich color within the set's and the group's palette, soft painterly brushwork, a warm key light against a cool rim light, a mid-tone or light backdrop in one soft col\u2026\n- - Composition: Square. The focal point (the face, hands or effect) sits in the middle half, since every frame crops the square; nothing the picture needs goes in the corners. The body fills about four fifths of the picture and may run off the bottom. The pose leans or twists. A Unit's window is wid\u2026\n- - World Stinkyscape: Deep space: fleets, stations, asteroids, nebulae. Black and slate, violet nebulae, cyan lights and shields. A star's rim light from the right and the glow of engines. A pool of light opens behind the subject. Tilted three-quarter camera, as if floating.\n- - World Meditative and Core: unchanged.\n- Decisions: precedence lives in the prompt text, not a new key (rejected: new key would need `show`/`check` changes for no prompt benefit); only Stinkyscape's look edited (rejected: touching Stinkyscape+/++ or Meditative+, which inherit via \"as\" references, and other dark sets the issue doesn't name\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10193 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10193/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10193,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T12:18:55Z",
         "from_run": "52513671610",
         "gates": [
           {
@@ -9325,7 +9330,14 @@
         "source": "build",
         "until": "2026-12-29T12:43:45Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-29T12:13:45Z",
+      "run_id": "pending:679b1378-1798546686",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T12:18:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45405,9 +45417,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T12:06:42Z",
+    "at": "2026-12-29T12:18:55Z",
     "url": "",
-    "what": "review #10201 on claude-6"
+    "what": "review #10207 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-29T12:00:49Z",
