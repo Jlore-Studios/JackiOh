@@ -214,7 +214,7 @@
 .tavern.app-shell button.collection-strip__default:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
   min-height: 32px;
   padding: 4px 10px;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   box-shadow: none;
 }
 
@@ -247,7 +247,7 @@
   box-shadow: none;
   text-shadow: none;
   font-family: inherit;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   font-weight: var(--weight-semibold);
   cursor: var(--cursor-glove-point, pointer);
 }
@@ -287,7 +287,8 @@
 /* A locked item: the picture dimmed and without color, its rarity and lock still readable. */
 .tavern.app-shell .collection-strip__item[data-owned="false"] .collection-strip__picture,
 .tavern.app-shell .collection-tile[data-owned="false"] .collection-miniboard,
-.tavern.app-shell .collection-tile[data-owned="false"] .collection-tile__back {
+.tavern.app-shell .collection-tile[data-owned="false"] .collection-tile__back,
+.tavern.app-shell .collection-tile[data-owned="false"] .collection-tile__face {
   filter: grayscale(1) brightness(0.5);
 }
 
@@ -307,14 +308,14 @@
 
 .tavern.app-shell .collection-strip__rarity,
 .tavern.app-shell .collection-tile__rarity {
-  font-size: var(--type-xs);
+  font-size: var(--type-md);
   font-weight: var(--weight-bold);
   color: var(--collection-rarity, var(--rarity-common));
 }
 
 .tavern.app-shell .collection-strip__lock,
 .tavern.app-shell .collection-tile__lock {
-  font-size: var(--type-xs);
+  font-size: var(--type-md);
   font-weight: var(--weight-bold);
   color: var(--tavern-text-dim);
 }
@@ -407,7 +408,7 @@
   padding: 6px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--pal-parchment) 6%, transparent);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -717,6 +718,12 @@
   aspect-ratio: 5 / 7;
 }
 
+.tavern.app-shell .collection-preview__picture .collection-tile__face .profile-face {
+  width: min(60vw, 40vh);
+  height: auto;
+  aspect-ratio: 1;
+}
+
 /* ---- R3016000: a card's look as the card, in hand and on the board (LookViews), in the fullscreen
    preview and the hover panel (LookHover). Each view is the game's own face in a 5:7 box; the hand's
    and the board's are smaller, as they are in a game. They wrap, and stack at phone width, so nothing
@@ -760,7 +767,7 @@
 }
 
 .tavern.app-shell .collection-look__caption {
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   color: var(--tavern-text-dim);
 }
 
@@ -832,7 +839,7 @@
 .tavern.app-shell button.collection-proficiency__none:not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]) {
   min-height: 32px;
   padding: 4px 10px;
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   box-shadow: none;
 }
 
@@ -966,7 +973,7 @@
 .tavern.app-shell .collection-looks__rarity,
 .tavern.app-shell .collection-looks__missing,
 .tavern.app-shell .collection-looks__needs {
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   color: var(--tavern-text-dim);
 }
 

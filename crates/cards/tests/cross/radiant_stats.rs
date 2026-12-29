@@ -128,14 +128,14 @@ fn every_radiant_cell_that_opens_with_stats_holds_its_stats_columns_right_side()
 fn tmack_trav_s_radiant_cell_put_back_to_18_18_fails() {
     let row =
         CATALOG_NOTE.lines().find(|line| line.starts_with("| 94 | Tmack Trav |")).expect("§8.10 row 94");
-    // 7/7 (Radiant 14/14).
-    assert!(row.contains("| 14/14, plus Pierce"), "{row}");
+    // 7/6 (Radiant 14/12).
+    assert!(row.contains("| 14/12, plus Pierce"), "{row}");
     let header = TABLE_HEADER;
-    let stale = row.replace("| 14/14, plus Pierce", "| 18/18, plus Pierce");
+    let stale = row.replace("| 14/12, plus Pierce", "| 18/18, plus Pierce");
     let stale = format!("{header}\n| --- |\n{stale}\n");
     assert_eq!(
         mismatches(&stale),
-        vec!["#94 Tmack Trav: the Radiant cell says 18/18, the Stats cell \"7/7 → 14/14\"".to_string()]
+        vec!["#94 Tmack Trav: the Radiant cell says 18/18, the Stats cell \"7/6 → 14/12\"".to_string()]
     );
 }
 
