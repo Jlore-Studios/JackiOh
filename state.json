@@ -7060,6 +7060,13 @@
         "tiers": {}
       }
     },
+    "10161": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-29T05:42:29Z",
+      "issue": 9607,
+      "kind": "revise"
+    },
     "7962": {
       "action": "build",
       "died": 2,
