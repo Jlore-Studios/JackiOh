@@ -38741,6 +38741,37 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10229,
+          10205,
+          10200,
+          10150,
+          9604,
+          9606,
+          9616
+        ],
+        "building": [
+          9604,
+          9606,
+          9616
+        ],
+        "ends": "2026-12-30T01:46:01Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts",
+          "apps/web/README.md",
+          "docs/i18n.md",
+          "apps/web/src/net/languageOffer.test.ts",
+          "crates/tools/tests/language_data/mod.rs",
+          "apps/web/public/old-browser.js",
+          "apps/web/index.html",
+          "apps/web/src/net/old-browser.test.ts",
+          "apps/web/src/settings/controls.test.tsx",
+          "apps/web/src/static-pages.test.ts"
+        ],
+        "since": "2026-12-29T23:46:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T22:09:03Z",
