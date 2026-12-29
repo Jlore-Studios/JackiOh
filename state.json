@@ -5137,7 +5137,8 @@
     "10126": {
       "owner": "muse-2",
       "owner_since": "2026-12-29T03:24:13Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -67122,13 +67123,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -68518,6 +68512,13 @@
         "at": "2026-12-29T03:24:19Z",
         "number": 10125,
         "title": "Patch: hold lane-reading turn hooks to the catalog, listed or waived",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T03:24:28Z",
+        "number": 10126,
+        "title": "Patch: the AI prices Mender's heal in the lane it would land in",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
