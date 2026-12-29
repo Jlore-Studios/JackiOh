@@ -5755,7 +5755,8 @@ fn vg_unforeseen(
 ///   R1122, or a hit, §4.4 steps 0a and 4a, R4032000);
 /// - no `turnEnded`, `turnAutoEnded` or `turnCutShort`: the next turn's hits would read as the attack's
 ///   (R82);
-/// - no exile of the target once an attacker from the hand is resummoned (R9663030).
+/// - no exile of the target once the attacker is resummoned, and nothing destroyed or exiled once one that
+///   attacked from the hand is (R9663030); a Reborn body (R83) is told from it by the fall before it.
 fn plain_combat(
     events: &[GameEvent],
     state: &GameState,
@@ -5767,6 +5768,7 @@ fn plain_combat(
     }
     let mut declared = 0;
     let mut resummoned = false;
+    let mut fell = false;
     for event in events {
         match event {
             GameEvent::Summoned { instance_id, .. } if *instance_id == entry.attacker_id => resummoned = true,
@@ -5774,6 +5776,10 @@ fn plain_combat(
             GameEvent::Exiled { instance_id, .. } if resummoned && *instance_id == entry.target_id => {
                 return false;
             }
+            // R9663030: nor what falls after a return from the hand, its combat closed: the Unit itself, under
+            // an aura that lowers its Health.
+            GameEvent::Exiled { .. } | GameEvent::Destroyed { .. } if resummoned && !fell => return false,
+            GameEvent::Destroyed { instance_id, .. } if *instance_id == entry.attacker_id => fell = true,
             GameEvent::AttackDeclared {
                 attacker_id,
                 target_id,
@@ -6787,7 +6793,8 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
-                // R5865943, R9663035: a rotation, a raise or a sink covers a card of its pile, which the step may uncover.
+                // R5865943, R9663035: a rotation or a raise covers its pile's top, and a move to the bottom the
+                // card moved, which the step may uncover.
                 GameEvent::Activated {
                     instance_id, ability, ..
                 } if ability == crate::effects::ROTATE_PILE_ABILITY
