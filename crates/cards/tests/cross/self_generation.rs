@@ -4,10 +4,13 @@
 //! the played card's own definition, nor does a Discover it opens offer it. A card moved rather than
 //! created (R25) and what a cast card makes while resolving (its own generation, swept under its own id)
 //! are not counted. A new generating card that forgets its exclusion fails here, named; the exceptions
-//! are the texts that say so, each with its reason.
+//! are the texts that say so, each with its reason. The sweep runs again on a second board where a Flexible
+//! Field Spell lies in a unit zone on each side (R10014000), holding the same property there.
 
 use jackioh_cards::{CATALOG, CATALOG_IDS};
+use jackioh_engine::faces::card_type_of;
 use jackioh_engine::testkit::*;
+use jackioh_engine::zones::{ZoneSlot, card_at, lies_on_unit_zone};
 
 /// B4.1 rules 3 and 4: cards whose text makes a copy of itself, names itself, or names a pool that holds it.
 const NAMES_ITS_OWN_POOL: &[(&str, &str)] = &[
@@ -64,8 +67,14 @@ fn names_its_own_pool(id: &str) -> bool {
     NAMES_ITS_OWN_POOL.iter().any(|(own, _)| *own == id)
 }
 
-fn board(seed: &str, def_id: &str) -> Scenario {
-    scenario(json!({
+/// Goo Puddle: a Field Spell that prints Flexible, so it may lie on a unit zone (R10014000).
+const GOO_PUDDLE: &str = "vainglorious-151-1";
+
+/// Where `flexible_board` lays a Goo Puddle: a unit lane free on `board`, facing a Unit.
+const PUDDLES: &[(PlayerId, i32)] = &[(PlayerId::P1, 3), (PlayerId::P2, 2)];
+
+fn setup(seed: &str, def_id: &str) -> Value {
+    json!({
         "seed": seed,
         "p1": {
             "hand": [def_id, "core-010", "core-005"],
@@ -81,7 +90,24 @@ fn board(seed: &str, def_id: &str) -> Scenario {
             "library": ["core-008", "core-020", "core-005", "core-004"],
             "graveyard": ["core-056"],
         },
-    }))
+    })
+}
+
+fn board(seed: &str, def_id: &str) -> Scenario {
+    scenario(setup(seed, def_id))
+}
+
+/// `board`, with a Goo Puddle lying in a unit zone on each side.
+fn flexible_board(seed: &str, def_id: &str) -> Scenario {
+    let mut setup = setup(seed, def_id);
+    for (player, lane) in PUDDLES {
+        let side = if *player == PlayerId::P1 { "p1" } else { "p2" };
+        setup[side]["field"]
+            .as_array_mut()
+            .expect("each side of the board has a field")
+            .push(json!({ "def": GOO_PUDDLE, "lane": lane, "row": "units" }));
+    }
+    scenario(setup)
 }
 
 fn instance_number(id: &str) -> i64 {
@@ -192,7 +218,9 @@ impl Sweep {
     }
 }
 
-fn sweep(def_id: &str, seed: &str) -> Vec<String> {
+type Board = fn(&str, &str) -> Scenario;
+
+fn sweep(board: Board, def_id: &str, seed: &str) -> Vec<String> {
     let s = board(seed, def_id);
     let own = s.card(def_id).id.clone();
     let plays: Vec<ActionBody> = s.plays_of(&own);
@@ -258,21 +286,45 @@ fn swept() -> Vec<String> {
         .collect()
 }
 
+/// Every swept card under every seed on `board`; each violation names the card and seed.
+fn sweep_every_card(board: Board) -> Vec<String> {
+    let mut violations: Vec<String> = vec![];
+    for def_id in swept() {
+        for seed in SEEDS {
+            for found in sweep(board, &def_id, seed) {
+                violations.push(format!("{def_id} @ {seed}: {found}"));
+            }
+        }
+    }
+    violations
+}
+
 mod r387_a_card_never_generates_itself_b4_1_rule_5s_sweep {
     use super::*;
 
     #[test]
     fn r387_no_cards_play_creates_or_discovers_its_own_definition_over_every_set_and_several_seeds() {
         jackioh_cards::register_all();
-        let mut violations: Vec<String> = vec![];
-        for def_id in swept() {
-            for seed in SEEDS {
-                for found in sweep(&def_id, seed) {
-                    violations.push(format!("{def_id} @ {seed}: {found}"));
-                }
-            }
+        assert_eq!(sweep_every_card(board), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r387_no_cards_play_creates_or_discovers_its_own_definition_beside_a_lying_field_spell() {
+        jackioh_cards::register_all();
+        assert_eq!(sweep_every_card(flexible_board), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r10014000_the_flexible_board_holds_a_field_spell_lying_on_a_unit_zone_on_both_sides() {
+        jackioh_cards::register_all();
+        let s = flexible_board(SEEDS[0], "core-010");
+        for (player, lane) in PUDDLES {
+            let slot = ZoneSlot { player: *player, row: Row::Units, lane: *lane };
+            let puddle = card_at(s.state(), slot).expect("a card lies in the unit zone");
+            assert_eq!(puddle.def_id, GOO_PUDDLE, "{player} lane {lane}");
+            assert_eq!(card_type_of(s.state(), puddle), CardType::FieldSpell, "{player} lane {lane}");
+            assert!(lies_on_unit_zone(s.state(), puddle), "{player} lane {lane}");
         }
-        assert_eq!(violations, Vec::<String>::new());
     }
 
     #[test]
