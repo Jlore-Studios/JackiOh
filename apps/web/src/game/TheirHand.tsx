@@ -106,7 +106,7 @@ export function TheirHand({ view, cards }: TheirHandProps): ReactElement {
           {t(THEIR_HAND_TITLE)} <span className="their-hand__count">{cardsWord(cards.length, { dot: true })}</span>
         </h3>
         {cards.length === 0 ? (
-          <p className="their-hand__empty">{t("Their hand was empty.")}</p>
+          <p className="their-hand__empty">{t("Hand empty")}</p>
         ) : (
           <ul className="their-hand__cards">
             {cards.map((card, index) => (
