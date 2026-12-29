@@ -19,3 +19,11 @@
   background: var(--pal-gold-300);
   color: var(--pal-brass-950);
 }
+
+/* R9948000: on a phone a Unit in the backrow is so small that the count would lie over its keywords, so it stands on the card's edge. */
+@container (max-height: 56px) {
+  .bg-pieces {
+    inset-block-start: 0;
+    translate: 0 -50%;
+  }
+}
