@@ -531,18 +531,16 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     expect(screen.queryByTestId(playTestid.dailyBadge)).toBeNull();
   });
 
-  // #10196: a visitor's hub stands outside EngineGate, so the picked card's art can be asked for before its tables are in.
-  it("R1578000 R9987000 a visitor's hub is drawn before the scene tables are in, and the picked card's art once they are", async () => {
+  // #10196: a visitor's hub stands outside EngineGate, so its art must need none of the scene tables a card's art is drawn from.
+  it("R1578000 R9987000 R10049000 a visitor's hub shows the picked card's scene with no scene table loaded", () => {
     const tables = deferSceneDataForTests();
     onTestFinished(() => tables.resolve());
     render(<PlayRoute token={null} />);
     expect(screen.getByTestId(playTestid.signIn)).toBeInTheDocument();
     const detail = screen.getByTestId(playTestid.detail);
     expect(within(detail).getByTestId(playTestid.detailGo)).toBeInTheDocument();
-    expect(detail.querySelector(".play-detail__art")).toBeInTheDocument();
+    expect(detail.querySelector(".play-detail__art .mode-art__image")).toHaveAttribute("src");
     expect(detail.querySelector(".cf-art")).toBeNull();
-    await act(() => tables.resolve());
-    expect(detail.querySelector(".cf-art")).toBeInTheDocument();
   });
 
   it("R1578000 R3729000 signed out reads nothing, offers sign-in and shows the solo cards alone", async () => {

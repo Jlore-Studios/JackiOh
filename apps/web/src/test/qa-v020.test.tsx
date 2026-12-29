@@ -356,7 +356,8 @@ describe("QA v0.2.0, Global Cosmetic", () => {
     expect(box).not.toHaveTextContent(COUNTS);
     fireEvent.click(within(box).getByTestId(playTestid.queue));
     const status = await screen.findByTestId(playTestid.status);
-    expect(status).toHaveTextContent(`In the ${MODE_LABEL.bo1} queue.`);
+    // R10049001: the wait says how it ends, and the banner above it names the mode.
+    expect(status).toHaveTextContent("We'll take you to your game from any screen.");
     expect(status).not.toHaveTextContent(COUNTS);
     const searching = screen.getByRole("region", { name: "Find a match" });
     expect(within(searching).getByTestId(playTestid.searching)).toHaveTextContent(`Looking for a ${MODE_LABEL.bo1} opponent`);

@@ -292,7 +292,7 @@ describe("R9565000 the ranked queue's Cancel that canceled nothing", () => {
     rememberQueued("battlegrounds");
     at(paths.battlegrounds);
     render(<App />);
-    expect(await found(bgTestid.queueStatus)).toHaveTextContent("In the queue.");
+    expect(await found(bgTestid.queueStatus)).toHaveTextContent("We'll take you to your game from any screen.");
     for (let read = 0; read < QUEUE_ENDED_AFTER_READS; read += 1) await settle({ advance: POLL_MS });
 
     expect(readWaiting()).toBeNull();
