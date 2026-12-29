@@ -3,4 +3,4 @@ import type { BgErrorCode } from "./BgErrorCode";
 import type { BgFightView } from "./BgFightView";
 import type { BgView } from "./BgView";
 
-export type BgServerMessage = { "type": "view", view: BgView, } | { "type": "fight", fight: BgFightView, } | { "type": "clock", now: number, deadline: number | null, } | { "type": "ack", nonce: string, } | { "type": "error", code: BgErrorCode, message: string, nonce?: string, };
+export type BgServerMessage = { "type": "view", view: BgView, } | { "type": "fight", fight: BgFightView, } | { "type": "watch", view: BgView, } | { "type": "watchFight", fight: BgFightView, } | { "type": "clock", now: number, deadline: number | null, } | { "type": "ack", nonce: string, } | { "type": "error", code: BgErrorCode, message: string, nonce?: string, };

@@ -1,5 +1,6 @@
 // The mode's spoken lines and the shop's sounds (R9967000 to R9967004), mounted once above every phase
-// (`BattlegroundsScreen`). Returns what the fight's board asks about its lines.
+// (`BattlegroundsScreen`). Returns the floor everyone in the mode speaks on, and what the fight's board asks about its
+// lines.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -13,13 +14,13 @@ import type { AudioScope, VoiceKey } from "../../audio/types.ts";
 import { createVoiceFloor, type VoiceFloor } from "../../audio/voiceFloor.ts";
 import { hookLines, pickLine, voiceKey } from "../../audio/voiceData.ts";
 import { bgConstants, bgEntry } from "../content.ts";
+import { onShopEvent } from "../shop/events.ts";
 import { FLOOR, PLAY_LINE_CHANCE, PLAY_LINE_WAIT_MS } from "./config.ts";
 import { createFightLines } from "./fightLines.ts";
 import { createLineDice, type LineDice } from "./lineDice.ts";
-import { shopEvents } from "./shopEvents.ts";
 import { soundsFor } from "./shopSounds.ts";
 
-type Said = { floor: VoiceFloor; dice: LineDice; fight: BoardLines };
+type Said = { floor: VoiceFloor; dice: LineDice; lines: BoardLines };
 
 /** What a card says as it is played, and as whom; null for one its own player cannot name (§18.10). */
 function playLineOf(card: BgCardView): { defId: string; hook: "play" | "cast"; top: boolean } | null {
@@ -64,7 +65,8 @@ function fetchLines(view: BgView): void {
   engine.preloadVoices(keys);
 }
 
-export function useBattlegroundsSound(view: BgView, seed?: number): BoardLines {
+/** The screen's one floor, for as long as it is up. */
+function useSaid(seed?: number): Said {
   const [said] = useState<Said>(() => {
     // Through the page's engine of the moment, which a test may swap.
     const floor = createVoiceFloor({
@@ -72,8 +74,22 @@ export function useBattlegroundsSound(view: BgView, seed?: number): BoardLines {
       subscribeSpeaking: (listener) => getAudioEngine().subscribeSpeaking(listener),
     });
     const dice = createLineDice(seed ?? crypto.getRandomValues(new Uint32Array(1))[0] ?? 0);
-    return { floor, dice, fight: createFightLines(floor, dice) };
+    return { floor, dice, lines: createFightLines(floor, dice) };
   });
+  useEffect(
+    () => () => {
+      said.floor.clear();
+    },
+    [said],
+  );
+  return said;
+}
+
+/** The fight's lines alone, for a screen with no shop of the viewer's own (R9939001). */
+export const useFightLines = (): BoardLines => useSaid().lines;
+
+export function useBattlegroundsSound(view: BgView, seed?: number): { floor: VoiceFloor; lines: BoardLines } {
+  const said = useSaid(seed);
   const tables = useSoundTables();
   const inShop = view.phase === "shop";
 
@@ -89,28 +105,20 @@ export function useBattlegroundsSound(view: BgView, seed?: number): BoardLines {
     };
   }, [inShop]);
 
-  useEffect(
-    () => () => {
-      said.floor.clear();
-    },
+  useLayoutEffect(
+    () =>
+      onShopEvent((event) => {
+        const out = outRef.current;
+        if (out === null) return;
+        for (const { id, params, delayMs } of soundsFor(event)) out.playSfx(id, params, delayMs);
+        if (event.type === "play") sayPlayed(event.card, said, out);
+      }),
     [said],
   );
-
-  const seen = useRef<BgView | null>(null);
-  useLayoutEffect(() => {
-    const before = seen.current;
-    seen.current = view;
-    const out = outRef.current;
-    if (before === null || out === null) return;
-    for (const event of shopEvents(before, view)) {
-      for (const { id, params, delayMs } of soundsFor(event)) out.playSfx(id, params, delayMs);
-      if (event.type === "play") sayPlayed(event.card, said, out);
-    }
-  }, [view, said]);
 
   useEffect(() => {
     if (inShop) fetchLines(view);
   }, [view, inShop, tables]);
 
-  return said.fight;
+  return said;
 }

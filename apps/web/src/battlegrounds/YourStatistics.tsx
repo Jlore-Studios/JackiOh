@@ -16,6 +16,7 @@ import { useRead } from "../puzzles/useRead.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { RatingMove } from "./RatingMove.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { AugmentIcon } from "./bgIcons.tsx";
 import { WarbandRow } from "./Warband.tsx";
 import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";
@@ -74,7 +75,7 @@ function Game({ game }: { game: BgHistoryGame }): ReactElement {
   const key = bgTestid.yoursGame(gameId);
   const augments = finish.augments.map((id) => {
     const augment = bgContent().augments[id];
-    return augment === undefined ? id : t(augment.name);
+    return augment === undefined ? { id, name: id } : { id, name: t(augment.name) };
   });
   return (
     <li className="bg-placed" data-testid={key} tabIndex={-1}>
@@ -97,8 +98,11 @@ function Game({ game }: { game: BgHistoryGame }): ReactElement {
       </div>
       {augments.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
-          {augments.map((name, index) => (
-            <li key={index}>{name}</li>
+          {augments.map(({ id, name }) => (
+            <li key={id}>
+              <AugmentIcon id={id} size="sm" />
+              <span>{name}</span>
+            </li>
           ))}
         </ul>
       )}

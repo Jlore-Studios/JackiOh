@@ -189,7 +189,7 @@ on this list during Waves 1–3.
 | tower-http | 0.7.1 | cors, trace | server |
 | sqlx | 0.9.0 | runtime-tokio, tls-rustls, postgres, json, time, uuid | server |
 | futures-util | 0.3.34 | — (default-features = false) | server (the statistics' totals read as a stream, `db::pg::stats_totals_load`; already in the lock through sqlx) |
-| jsonwebtoken | 11.1.0 | — | server |
+| jsonwebtoken | 12.0.0 | aws_lc_rs | server |
 | reqwest | 0.13.5 | json, rustls-tls (default-features = false) | server (JWKS, Supabase Auth `/user` and admin calls) |
 | hmac | 0.13.0 | — | server |
 | sha2 | 0.11.0 | — | server |
@@ -218,8 +218,8 @@ Crate edges (path dependencies; every crate also takes the third-party crates it
 
 | Crate | `[dependencies]` | `[dev-dependencies]` |
 |---|---|---|
-| `jackioh-engine` | — (features: `testkit`, `ts` = `dep:ts-rs`) | `jackioh-cards` (golden traces, hotseat fixture) |
-| `jackioh-cards` | `jackioh-engine` | `jackioh-engine` with `features = ["testkit"]` |
+| `jackioh-engine` | — (features: `testkit`, `ts` = `dep:ts-rs`) | `jackioh-cards` (golden traces, hotseat fixture), `jackioh-ai` (the fixtures' judge, R9991000) |
+| `jackioh-cards` | `jackioh-engine`, `jackioh-ai` (whose judge `register_all` hands the engine, R9991000) | `jackioh-engine` with `features = ["testkit"]` |
 | `jackioh-ai` | `jackioh-engine` | `jackioh-cards`, `jackioh-engine` with `testkit` |
 | `jackioh-wasm` | `jackioh-cards`, `jackioh-wasm-core` | `jackioh-wasm-core` with `duos` (#4542) |
 | `jackioh-server` | `jackioh-engine`, `jackioh-cards`, `jackioh-ai`, `jackioh-shared` | `jackioh-engine` with `testkit` |
@@ -468,7 +468,7 @@ pub fn read_steps(start: &GameState, log: &[Action], step: impl FnMut(&GameState
                                                                     // R4552000: its steps; jackioh_ai::swing_turns reads the same
 pub fn registered_catalog() -> &'static CardDefs;                   // after jackioh_cards::register_all()
 
-pub struct ReduceResult {                                           // serializes as { state, events, error? }
+pub struct ReduceResult {                                           // serializes as { state, events, error? }; the WASM module adds judged? (R9991001)
     pub state: GameState,
     pub events: Vec<GameEvent>,
     pub error: Option<String>,                                      // Some ⇔ refused; then `state` is the input, unchanged, and `events` is empty
@@ -1450,7 +1450,7 @@ log.style: tracing JSON to stdout, server only
 
 Holes the Wave 2 reconcilers found, each settled once and applied to the code (`.fullsend/notes/spec-gaps.md` has the reasoning and `.fullsend/notes/reconcile-decisions.md` the per-crate decisions). Where a section above says otherwise, this section wins.
 
-- **§2, `jsonwebtoken`:** the workspace entry carries `features = ["aws_lc_rs"]` (without a provider 11.1 panics on the first verify; `rust_crypto` until #8237).
+- **§2, `jsonwebtoken`:** the workspace entry carries `features = ["aws_lc_rs"]` (without a provider it panics on the first verify; `rust_crypto` until #8237).
 - **§4.3, three more TS shapes:** an AI node budget or count (`SearchBudget`, `SearchStats`, `NodeCounter`, `find_lethal`'s limit, `MatchRecord.nodes`) is `usize`, the AI's config counts stay `i32`; a store's counts, caps, positions, sequence numbers and epoch ms are `i64` at the `Tx` boundary; TS's optional nullable `x?: T | null` is `Option<Option<T>>` with `#[serde(default, skip_serializing_if = "Option::is_none", with = "absent_or_null")]`.
 - **§5.1 / §10.1, the web's engine constants:** `engineConfig.ts` carries 13, `LIBRARY_CAP` included.
 - **§6.1, `view_for`'s clock:** `view_for_with_clock(state: &GameState, player: PlayerId, clock_ms: Option<i32>) -> PlayerView` sits beside `view_for` (TS's third argument, R79; the server's actor passes it).
@@ -1537,3 +1537,5 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 **§6.3 / §10.1, a Unit's death counted by name (issue #9234, R9234000):** `GameState` gains `namedDeaths: Option<IndexMap<String, NamedDeaths>>` (`{ turn, ids }`, generated `NamedDeaths.ts`, absent until a counted card dies) and `StaticFlags` gains `death_name: Option<String>` (read off the card a dying one is, not its running text, so a Fuse composes none); `state_check::collect` records them before any Death runs, and `query::first_of_name_to_die` reads them. No view carries it, and a game without such a card hashes as before.
 
 **§3.2 / §6.1 / §10.8, a card's size (issue #9762, R9762000–R9762003):** `giga.rs` gains `Size` (`One`, `Wide`, `Giga`, `Side`; `slots`, `fits`, `first_anchor`), `size_of`, `entry_size` and `open_anchor`, and `entry_anchor` and `entry_anchor_where` take a `Size`; `spanned_slots`, `wide_slots`, `fits`, `wide_fits`, `first_anchor` and `first_wide_anchor` go. `CardView` gains `wide: Option<bool>` (a GIGA one in the viewer's own hand), and `PublicBackrowView` and `FaceDownBackrowView` gain it beside `giga`. `engineConfig.ts` and the WebAssembly module's constants gain `GIGA_LANES`. No state field is added, so a game without a wide GIGA hashes as before.
+
+**§6.1 / §7 / §10.7, one judge, and its verdicts in the log (issue #9991, R9991000–R9991002):** `subsystems::judge` is the engine's one opinion of a position: `Judge { value: fn(&GameState, PlayerId) -> f64 }`, registered once by `jackioh_cards::register_all()` (`register_judge`) from `jackioh_ai::register_judge()`, so `jackioh-cards` depends on `jackioh-ai`, and asking with none registered panics. `Action` and `DuosAction` gain `judged: Vec<JudgeVerdict>` (absent while empty, generated `JudgeVerdict.ts`), which a host fills with `subsystems::recorded(action, &after)` or `recorded_duos` before it logs the action; `verdicts_of` and `duos_verdicts_of` read them, and the WASM module's `reduce` and `duos_reduce` answer them as `judged`. `GameState` and `DuosState` gain `judged`, never serialized. `config` loses `SCORER_WEIGHTS` and `SCORER_LOW_HEALTH` and gains `PARETO_CLOSE` and `SCORER_NESTED_SAMPLE`; `ScorePriority` is `Value` or `Lethal`.

@@ -1,28 +1,24 @@
-//! The autopilot (Meditative+ #18 Cognitive Offloading, MP5, R1183002, R1183003), by the engine's §10.7
-//! scorer, never `crates/ai` (CLAUDE.md rule 4).
+//! The autopilot (Meditative+ #18 Cognitive Offloading, MP5, R1183002, R1183003), by §10.7's judge
+//! (R9991000).
 //!
 //! `reduce::end_due_turns` takes `choose`'s action while `due`, until the turn ends, the other player owes
 //! one or `AUTOPILOT_MAX_ACTIONS` (then a timeout's, R79). `choose` is pure: candidates are tried on the
-//! concealed copy (R222, R1714000) on the dry run's seed (§9.3). Four steps: (1) their prompt: the best of
-//! the first `AUTOPILOT_ANSWERS_TRIED` answers; (2) the first card, in scorer order (M #71, R1125), with a
-//! harmless play; (3) an attack when `Outcome::worth_attacking`; (4) end the turn. No activation, switch,
-//! emote, draw offer or concession.
+//! concealed copy (R222, R1714000) on the dry run's seed (§9.3). Three steps: (1) their prompt's best answer;
+//! (2) the best play or attack, if `Outcome::worth_taking`; (3) end the turn.
 //!
 //! R1844000 (Stinkyscape #46, #47): as an aura, engaged each turn (`engage_aura`), reread each step
 //! (`aura_reach`); a count takes R456's actions, not answers, then hands the turn back
 //! (`release_spent_aura`).
 
 use crate::combat::AttackTarget;
-use crate::config::{AUTOPILOT_ANSWERS_TRIED, SCORER_LOW_HEALTH};
+use crate::config::AUTOPILOT_ANSWERS_TRIED;
 use crate::duos_life::effective_life;
-use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{Autopilot, CardInstance, GameState, find_instance};
-use crate::subsystems::scorer::{
-    DRY_RUN_SEED, concealed_copy, dry_run_plays, projected_board_damage, score_instance,
-};
+use crate::subsystems::judge::value;
+use crate::subsystems::scorer::{DRY_RUN_SEED, concealed_copy, dry_run_plays, projected_board_damage};
 use crate::wire::{Action, ActionBody, ActionType, GameEvent, Phase, PlayerId, Winner, opponent_of};
 
 /// R1183002: `player`'s own turn to its end, once, no result; R1844000: an aura's turn becomes whole.
@@ -145,53 +141,18 @@ pub fn due(state: &GameState) -> Option<PlayerId> {
     }
 }
 
-/// R1183003: a trial's result in field order: a win, §10.7's three priorities, the balance change; a loss is
-/// none.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// R1183003, R9991000: a trial's result in field order: a win, a lethal board, the judge's value; a loss is none.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 struct Outcome {
     won: bool,
     lethal: bool,
-    clears: bool,
-    heals: bool,
-    gain: i32,
+    value: f64,
 }
 
 impl Outcome {
-    fn key(self) -> (bool, bool, bool, bool, i32) {
-        (self.won, self.lethal, self.clears, self.heals, self.gain)
+    fn worth_taking(self, standing: f64) -> bool {
+        self.won || self.lethal || self.value > standing
     }
-
-    /// Ties keep the earlier.
-    fn ranks_above(self, other: Outcome) -> bool {
-        self.key() > other.key()
-    }
-
-    /// A priority met, or no balance lost.
-    fn harmless(self) -> bool {
-        self.won || self.lethal || self.clears || self.heals || self.gain >= 0
-    }
-
-    /// A priority met, or the balance raised.
-    fn worth_attacking(self) -> bool {
-        self.won || self.lethal || self.clears || self.gain > 0
-    }
-}
-
-/// R1183003: a side's hero life and Armor plus acting Units' Attack and Health (§10.4).
-fn side_value(auras: &AuraTable<'_>, player: PlayerId) -> i32 {
-    let state = auras.state();
-    let mut value = effective_life(state, player) + crate::damage::hero_armor_of(state, player);
-    for unit in crate::zones::active_units_of(state, player) {
-        let view = auras.unit_view(unit);
-        value += view.attack.max(0) + view.health.max(0);
-    }
-    value
-}
-
-/// `player`'s share less the opponent's.
-fn balance(state: &GameState, player: PlayerId) -> i32 {
-    let auras = AuraTable::lazy(state);
-    side_value(&auras, player) - side_value(&auras, opponent_of(player))
 }
 
 /// R1183003: `body` tried on a concealed copy on the dry run's seed; `None` if refused or lost.
@@ -209,9 +170,6 @@ fn trial_with(
     run: impl FnOnce(&mut EngineSink<'_>) -> Option<()>,
 ) -> Option<Outcome> {
     let enemy = opponent_of(player);
-    let enemy_units_before = crate::zones::active_units_of(base, enemy).len();
-    let health_before = base.players[player].hero.health;
-    let balance_before = balance(base, player);
 
     let mut copy = base.clone();
     let mut events = Vec::new();
@@ -232,19 +190,10 @@ fn trial_with(
     let lethal = !won
         && crate::state::can_lose(&copy, enemy)
         && effective_life(&copy, enemy) <= projected_board_damage(&copy, player);
-    let clears = enemy_units_before > 0 && crate::zones::active_units_of(&copy, enemy).is_empty();
-    let heals = health_before < SCORER_LOW_HEALTH && copy.players[player].hero.health > health_before;
-    let gain = if won {
-        0
-    } else {
-        balance(&copy, player) - balance_before
-    };
     Some(Outcome {
         won,
         lethal,
-        clears,
-        heals,
-        gain,
+        value: value(&copy, player),
     })
 }
 
@@ -255,23 +204,23 @@ fn best_of(base: &GameState, player: PlayerId, candidates: &[ActionBody]) -> Opt
         let Some(outcome) = trial(base, player, body) else {
             continue;
         };
-        if best.as_ref().is_none_or(|(_, held)| outcome.ranks_above(*held)) {
+        if best.as_ref().is_none_or(|(_, held)| outcome > *held) {
             best = Some((body.clone(), outcome));
         }
     }
     best
 }
 
-/// R7780002: the best-ranked forced attack; ties keep the earlier.
+/// R7780002: the best-ranked forced attack, by its place in `targets`; ties keep the earlier.
 pub fn best_forced_attack(
     state: &GameState,
     attacker: &CardInstance,
     targets: &[AttackTarget],
-) -> Option<AttackTarget> {
+) -> Option<usize> {
     let player = attacker.controller;
     let base = concealed_copy(state, player);
-    let mut best: Option<(AttackTarget, Option<Outcome>)> = None;
-    for target in targets {
+    let mut best: Option<(usize, Option<Outcome>)> = None;
+    for (at, target) in targets.iter().enumerate() {
         let outcome = trial_with(&base, player, |sink| {
             let live = find_instance(sink.state, &attacker.id)?.clone();
             crate::combat::force_attack(sink, &live, target);
@@ -280,17 +229,17 @@ pub fn best_forced_attack(
         let better = match (&best, outcome) {
             (None, _) => true,
             (Some((_, None)), Some(_)) => true,
-            (Some((_, Some(held))), Some(outcome)) => outcome.ranks_above(*held),
+            (Some((_, Some(held))), Some(outcome)) => outcome > *held,
             (Some(_), None) => false,
         };
         if better {
-            best = Some((target.clone(), outcome));
+            best = Some((at, outcome));
         }
     }
-    best.map(|(target, _)| target)
+    best.map(|(at, _)| at)
 }
 
-/// R1183003: the next action (the header's four steps), `None` with none.
+/// R1183003: the next action (the header's three steps), `None` with none.
 pub fn choose(state: &GameState, player: PlayerId) -> Option<ActionBody> {
     let actions = crate::reduce::legal_actions(state, player);
     let of_type = |kind: ActionType| -> Vec<ActionBody> {
@@ -316,70 +265,50 @@ pub fn choose(state: &GameState, player: PlayerId) -> Option<ActionBody> {
             .or_else(|| answers.first().cloned());
     }
 
-    let plays = of_type(ActionType::Play);
-    if !plays.is_empty()
-        && let Some(play) = best_play(state, player, &plays)
-    {
-        return Some(play);
-    }
-
-    let attacks = of_type(ActionType::Attack);
-    if !attacks.is_empty() {
+    let mut tried = card_plays(state, player, &of_type(ActionType::Play));
+    tried.extend(of_type(ActionType::Attack));
+    if !tried.is_empty() {
         let base = concealed_copy(state, player);
-        if let Some((attack, outcome)) = best_of(&base, player, &attacks)
-            && outcome.worth_attacking()
+        if let Some((action, outcome)) = best_of(&base, player, &tried)
+            && outcome.worth_taking(value(&base, player))
         {
-            return Some(attack);
+            return Some(action);
         }
     }
 
     of_type(ActionType::EndTurn).into_iter().next()
 }
 
-/// R1183003's step 2: cards in scorer order, each at its best harmless play.
-fn best_play(state: &GameState, player: PlayerId, plays: &[ActionBody]) -> Option<ActionBody> {
-    let mut cards: Vec<String> = Vec::new();
+/// R1183003's step 2: each card's listed scorer plays, else its first listed play.
+fn card_plays(state: &GameState, player: PlayerId, plays: &[ActionBody]) -> Vec<ActionBody> {
+    let mut cards: Vec<&String> = Vec::new();
     for play in plays {
         if let ActionBody::Play { instance_id, .. } = play
-            && !cards.contains(instance_id)
+            && !cards.contains(&instance_id)
         {
-            cards.push(instance_id.clone());
+            cards.push(instance_id);
         }
     }
-    // R1183003: scored off the face; the tries below are its dry run.
-    let mut ranked: Vec<(String, f64)> = cards
-        .into_iter()
-        .filter_map(|id| {
-            let scored = score_instance(state, player, &id, None)?;
-            Some((id, scored.score))
-        })
-        .collect();
-    // Best first, ties in `legal_actions`' order.
-    ranked.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
-
-    let base = concealed_copy(state, player);
-    for (id, _) in ranked {
-        let Some(card) = find_instance(state, &id) else {
+    let mut tried: Vec<ActionBody> = Vec::new();
+    for id in cards {
+        let Some(card) = find_instance(state, id) else {
             continue;
         };
-        // This card's listed scorer plays, else its first listed play.
-        let mut tried: Vec<ActionBody> = dry_run_plays(state, player, card)
-            .into_iter()
-            .map(ActionBody::from)
-            .filter(|body| plays.contains(body))
-            .collect();
-        if tried.is_empty()
-            && let Some(first) = plays
-                .iter()
-                .find(|body| PlayAction::from_body(body).is_some_and(|play| play.instance_id == id))
-        {
-            tried.push(first.clone());
-        }
-        if let Some((play, outcome)) = best_of(&base, player, &tried)
-            && outcome.harmless()
-        {
-            return Some(play);
+        let from = tried.len();
+        tried.extend(
+            dry_run_plays(state, player, card)
+                .into_iter()
+                .map(ActionBody::from)
+                .filter(|body| plays.contains(body)),
+        );
+        if tried.len() == from {
+            tried.extend(
+                plays
+                    .iter()
+                    .find(|body| PlayAction::from_body(body).is_some_and(|play| &play.instance_id == id))
+                    .cloned(),
+            );
         }
     }
-    None
+    tried
 }

@@ -1,0 +1,23 @@
+{
+  "title": "Twelve cards that bend the board",
+  "sources": "#9983",
+  "notes": "R9983000 to R9983016: twelve cards, #27 to #38, join the held Puzzle Box set, so no deck or pack changes. visual for their art recipes under apps/web/src/cards/ (R2529000). The lab deals each puzzle about a theme and from a shelf of its own (R9983013), plays lanes, Locks, GIGA, Flying, decided coins and Terminus cards, and makes a Win puzzle on Hard (R9983015). Eight Hall of Fame puzzles are replaced. Migration 0141 retires the stored generated puzzles (R9983016).",
+  "player": {
+    "title": "Puzzles that bend the board",
+    "new": [
+      "Twelve new puzzle cards: Weighted Coin, Double or Nothing, Updraft, The Floor Is Lava, Seesaw, Conveyor Belt, Deadbolt, Foreclosure, Wrecking Ball, Growing Pains, Flipside and Curtain Call."
+    ],
+    "balance": [],
+    "changes": [
+      "Each puzzle is now about something: who stands across from whom, Locked zones, room for a GIGA Unit, Flying, a Terminus card, a coin you control or a chain of Deaths.",
+      "Puzzles repeat far less. War Drum was in half of them and Corpse Recycler in two of five. Now no card is in more than a third.",
+      "Some puzzles start with zones Locked.",
+      "Hard has a Win the game puzzle: use up everything you have, then let Coda Aeterna die.",
+      "The Puzzle hall of fame has 8 new puzzles in place of ones that leaned on War Drum and Corpse Recycler."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

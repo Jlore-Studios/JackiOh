@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 use std::thread::LocalKey;
 
 use jackioh_engine::replay::ReplayInput;
+use jackioh_engine::subsystems::verdicts_of;
 use jackioh_engine::{
     self as engine, Action, CardDefs, CraftRecipe, CreateGameArgs, DECK_SIZE, FoldArgs, GameState, PlayerId,
     ReduceResult, ReplayCheckpoints, ReplayRecord, Rng, SetupKind,
@@ -158,6 +159,7 @@ fn returned_state(state: GameState) -> Result<String, String> {
 fn reduce_result_json(result: ReduceResult) -> Result<String, String> {
     let ReduceResult { state, events, error } = result;
     let events = to_json(&events)?;
+    let judged = judged_json(if error.is_none() { verdicts_of(&state) } else { &[] })?;
     let error = match &error {
         Some(message) => format!(",\"error\":{}", to_json(message)?),
         None => String::new(),
@@ -168,7 +170,18 @@ fn reduce_result_json(result: ReduceResult) -> Result<String, String> {
     } else {
         to_json(&state)?
     };
-    Ok(format!("{{\"state\":{state},\"events\":{events}{error}}}"))
+    Ok(format!(
+        "{{\"state\":{state},\"events\":{events}{judged}{error}}}"
+    ))
+}
+
+/// R9991001: `,"judged":[…]`, which the caller's log keeps with the action, or nothing.
+fn judged_json(judged: &[engine::JudgeVerdict]) -> Result<String, String> {
+    Ok(if judged.is_empty() {
+        String::new()
+    } else {
+        format!(",\"judged\":{}", to_json(&judged)?)
+    })
 }
 
 // The setup check
@@ -1041,13 +1054,20 @@ mod duos_bodies {
 
     fn duos_reduce_result_json(result: DuosReduceResult) -> Result<String, String> {
         let DuosReduceResult { state, events, error } = result;
+        let judged = crate::judged_json(if error.is_none() {
+            engine::subsystems::duos_verdicts_of(&state)
+        } else {
+            &[]
+        })?;
         let state = to_json(&state)?;
         let events = to_json(&events)?;
         let error = match &error {
             Some(refusal) => format!(",\"error\":{}", to_json(&refusal.to_string())?),
             None => String::new(),
         };
-        Ok(format!("{{\"state\":{state},\"events\":{events}{error}}}"))
+        Ok(format!(
+            "{{\"state\":{state},\"events\":{events}{judged}{error}}}"
+        ))
     }
 
     pub fn duos_create(options_json: &str) -> Result<String, String> {

@@ -1288,7 +1288,9 @@ async fn pins_a_pack_buy_whatever_its_count() {
 /// #9579: a ranked match's result, saved through `record_result`: the season, the two players' locks, the
 /// ladder's cut and its counts, both ratings and season rows, the result, both payouts and the match's end. 90
 /// before #9579, which read the whole ladder under one lock for the site; the counts are one of the two more.
-const RANKED_RESULT_ROUND_TRIPS: usize = 92;
+/// Then 92, until the fold's read of the match's mode served its record too: this match has none, so it files none
+/// and opens no transaction to.
+const RANKED_RESULT_ROUND_TRIPS: usize = 89;
 
 /// The placed rows a larger ladder has.
 const LARGER_LADDER_ROWS: usize = 40;

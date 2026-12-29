@@ -420,11 +420,12 @@ mod tests {
                     seat,
                     nonce: format!("coop-{}", log.len()),
                     body,
+                    judged: Vec::new(),
                 };
                 let result = duos_reduce(&state, &action);
                 assert!(result.error.is_none(), "{:?}", result.error);
                 state = result.state;
-                log.push(action);
+                log.push(jackioh_engine::subsystems::recorded_duos(action, &state));
             }
             (
                 serde_json::to_value(DuosReplayInput { options, log }).unwrap(),

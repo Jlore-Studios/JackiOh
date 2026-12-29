@@ -108,7 +108,12 @@ fn policy_move(state: &DuosState, policy: &mut Rng, seq: usize) -> Option<DuosAc
         .into_iter()
         .filter(|body| !ai_forbidden(body))
         .collect();
-    Some(DuosAction { seat, nonce: format!("cp-{seq}"), body: policy.pick(&legal)?.clone() })
+    Some(DuosAction {
+        seat,
+        nonce: format!("cp-{seq}"),
+        body: policy.pick(&legal)?.clone(),
+        judged: Vec::new(),
+    })
 }
 
 fn game(match_id: &str, people: &[String], length: usize) -> (DuosMatch, Vec<DuosAction>) {

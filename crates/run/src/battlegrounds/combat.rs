@@ -265,6 +265,20 @@ pub struct CombatResult {
     pub hash: String,
 }
 
+/// One perk acting in a combat: which side's, which perk, and the replay step it fired on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PerkFiring {
+    pub step: usize,
+    pub side: PlayerId,
+    pub perk: WarbandPerk,
+}
+
 /// A combat from one seat: the board before it, after each opening Spell and each side's start of combat, then after
 /// every attack, thaw, launch and Burn.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -280,6 +294,11 @@ pub struct CombatReplay {
     /// and two steps' may read the same (R9261000).
     pub fresh: Vec<usize>,
     pub result: CombatResult,
+    /// Every perk that fired, in the order it did. Each perk type has one granter, so this names the augment
+    /// or hero power that acted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<PerkFiring>>", optional))]
+    pub perk_firings: Vec<PerkFiring>,
 }
 
 /// `input` fought out. An error is a warband the board will not take.
@@ -291,7 +310,7 @@ pub fn run_combat(input: &CombatInput) -> Result<CombatResult, String> {
 pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay, String> {
     let mut steps: Vec<ReplayStep> = Vec::new();
     let mut fresh: Vec<usize> = Vec::new();
-    let result = watch_combat(input, &mut |state| {
+    let mut watch = |state: &mut GameState| {
         let own = state.applied.last().map_or(0, |step| step.events.len());
         fresh.push(viewed_of_newest(state, seat, own));
         steps.push(ReplayStep {
@@ -299,8 +318,14 @@ pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay
             turn: state.turn,
             view: view_for(state, seat),
         });
-    })?;
-    Ok(CombatReplay { steps, fresh, result })
+    };
+    let (result, perk_firings) = fight_out(input, &mut watch)?;
+    Ok(CombatReplay {
+        steps,
+        fresh,
+        result,
+        perk_firings,
+    })
 }
 
 fn setup_of(warband: &Warband) -> SideSetup {
@@ -429,6 +454,9 @@ struct Fight<'a> {
     /// The Spells each side opens with, p1's first.
     opening: [&'a [WarbandCast]; 2],
     watch: &'a mut dyn FnMut(&mut GameState),
+    /// The replay step just watched: the first look is step 0, each `shown` one more.
+    steps: usize,
+    perk_firings: Vec<PerkFiring>,
     attacks: usize,
     thaws: usize,
     /// The attacks since one last changed anything, and the Units as they were then (R9264005).
@@ -444,6 +472,15 @@ struct Fight<'a> {
 }
 
 impl Fight<'_> {
+    /// A perk spent now fires on the step just watched.
+    pub(super) fn fired(&mut self, side: PlayerId, perk: WarbandPerk) {
+        self.perk_firings.push(PerkFiring {
+            step: self.steps,
+            side,
+            perk,
+        });
+    }
+
     /// Why the combat is over, or `None` while it goes on.
     fn end(&self) -> Option<CombatEnd> {
         if PLAYER_IDS
@@ -625,14 +662,15 @@ impl Fight<'_> {
 /// `run_combat`, handing `watch` the state before the combat and after each of its steps, whose newest
 /// `applied` entry holds that step's events.
 pub fn watch_combat(input: &CombatInput, watch: &mut dyn FnMut(&GameState)) -> Result<CombatResult, String> {
-    fight_out(input, &mut |state| watch(state))
+    fight_out(input, &mut |state| watch(state)).map(|(result, _)| result)
 }
 
-/// `watch_combat` whose watcher may change the board, as only a test does.
+/// `watch_combat` whose watcher may change the board, as only a test does. The second return names each fired
+/// perk's step and side, so the client can light the granting augment or hero power.
 pub(super) fn fight_out(
     input: &CombatInput,
     watch: &mut dyn FnMut(&mut GameState),
-) -> Result<CombatResult, String> {
+) -> Result<(CombatResult, Vec<PerkFiring>), String> {
     for spell in input.p1.opening.iter().chain(&input.p2.opening) {
         let known = registered_catalog().get(&spell.card);
         if known.is_none_or(|card| card.type_ != CardType::Spell) {
@@ -670,7 +708,8 @@ pub(super) fn fight_out(
         follow_transforms(state, &mut ids);
         watch(state);
     };
-    let first = perks::first_by_perk(input).unwrap_or_else(|| first_side(&mut state));
+    let by_perk = perks::first_by_perk(input);
+    let first = by_perk.unwrap_or_else(|| first_side(&mut state));
     let [ours, theirs] = PLAYER_IDS.map(|player| Perks::of(&state, player, input.side(player)));
     let mut fight = Fight {
         perks: PerPlayer::new(ours, theirs),
@@ -678,6 +717,8 @@ pub(super) fn fight_out(
         first,
         opening: [&input.p1.opening, &input.p2.opening],
         watch: &mut watch,
+        steps: 0,
+        perk_firings: Vec::new(),
         attacks: 0,
         thaws: 0,
         quiet: 0,
@@ -686,8 +727,16 @@ pub(super) fn fight_out(
         starts: 0,
         charged: BTreeSet::new(),
     };
+    if let Some(side) = by_perk {
+        fight.fired(side, WarbandPerk::AttackFirst);
+    }
     let end = fight.run();
-    let (state, attacks, others) = (fight.state, fight.attacks, fight.others - fight.starts);
+    let (state, attacks, others, perk_firings) = (
+        fight.state,
+        fight.attacks,
+        fight.others - fight.starts,
+        fight.perk_firings,
+    );
 
     let survivors = PLAYER_IDS.map(|player| survivors_of(&state, player, &ids));
     let winner = match (end, survivors[0].is_empty(), survivors[1].is_empty()) {
@@ -696,7 +745,7 @@ pub(super) fn fight_out(
         _ => Winner::Draw,
     };
     let [ours, theirs] = survivors;
-    Ok(CombatResult {
+    let result = CombatResult {
         winner,
         end,
         first,
@@ -704,7 +753,8 @@ pub(super) fn fight_out(
         others,
         survivors: PerPlayer::new(ours, theirs),
         hash: hash_state(&state),
-    })
+    };
+    Ok((result, perk_firings))
 }
 
 /// A Transform makes a new instance of the Unit it takes the place of.

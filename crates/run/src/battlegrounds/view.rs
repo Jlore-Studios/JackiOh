@@ -185,6 +185,8 @@ pub struct BgOwnView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub power_targets: Option<Vec<u32>>,
     pub power_uses: i32,
+    /// The first round the hero power may be used again; 0 when it was never used.
+    pub power_round: i32,
     pub letters: String,
     /// Its accepted actions this shop, of `BG_ACTIONS_MAX`.
     pub actions: i32,
@@ -413,6 +415,52 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
     }
 }
 
+/// Which way a spectator goes through the living seats.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgWatchTurn {
+    Next,
+    Previous,
+}
+
+/// The living seat `seat` watches once it is out (R9939000), none while it plays or once the game is over. `now` is
+/// the one it watched.
+pub fn bg_watched(
+    state: &BgState,
+    seat: usize,
+    now: Option<usize>,
+    turn: Option<BgWatchTurn>,
+) -> Option<usize> {
+    if state.seats.get(seat)?.alive() {
+        return None;
+    }
+    bg_living(state, now.unwrap_or(seat), turn)
+}
+
+/// `from` while it lives, unless `turn` moves on from it; else the next living seat in seat order, round and round.
+/// None once the game is over.
+pub fn bg_living(state: &BgState, from: usize, turn: Option<BgWatchTurn>) -> Option<usize> {
+    let living = |at: &usize| state.seats[*at].alive();
+    let count = state.seats.len();
+    if state.phase == BgPhase::Over || from >= count {
+        return None;
+    }
+    if turn.is_none() && living(&from) {
+        return Some(from);
+    }
+    (1..=count)
+        .map(|step| match turn {
+            Some(BgWatchTurn::Previous) => (from + count - step) % count,
+            Some(BgWatchTurn::Next) | None => (from + step) % count,
+        })
+        .find(living)
+}
+
 fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
     state.pairs.iter().find_map(|pair| {
         let foe = foe_in(pair, seat)?;
@@ -536,6 +584,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         power_refusal: power_refusal(content, own, state.round),
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
         power_uses: own.power_uses,
+        power_round: own.power_round,
         letters: own.letters.clone(),
         actions: own.counts.actions,
         ready: own.ready,

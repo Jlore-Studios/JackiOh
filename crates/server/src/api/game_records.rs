@@ -77,6 +77,8 @@ pub(crate) struct Folded {
 pub(crate) struct Finished {
     pub row: MatchRow,
     pub log: Vec<MatchActionRow>,
+    /// `matches_mode_of`'s, for the fold and the record both: a second read is two more round trips.
+    pub mode: Option<QueueMode>,
     pub folded: Result<Folded, String>,
 }
 
@@ -94,7 +96,12 @@ pub(crate) async fn read_finished(app: &App, match_id: &str) -> Result<Option<Fi
     let folded = fold_log(app, &row, &log, mode, false)
         .await
         .map(|(folded, _)| folded);
-    Ok(Some(Finished { row, log, folded }))
+    Ok(Some(Finished {
+        row,
+        log,
+        mode,
+        folded,
+    }))
 }
 
 /// #2213: one fold of a match's log, off the runtime (#1035), set up as every fold of a stored match is
@@ -236,25 +243,21 @@ async fn record_finished_game_inner(
     finished: Option<Finished>,
     seats: &(MatchSeat, MatchSeat),
 ) -> Result<Option<GameRecord>, String> {
+    let Some(finished) = finished else {
+        skipped(match_id, false);
+        return Ok(None);
+    };
+    let Some(mode) = finished.mode else {
+        skipped(match_id, true);
+        return Ok(None);
+    };
     let mut tx = app.db.begin(None).await.map_err(message_of)?;
-    let mode = match &finished {
-        None => None,
-        Some(_) => tx.matches_mode_of(match_id).await.map_err(message_of)?,
-    };
-    let (finished, mode) = match (finished, mode) {
-        (Some(finished), Some(mode)) => (finished, mode),
-        (finished, _) => {
-            tx.commit().await.map_err(message_of)?;
-            skipped(match_id, finished.is_some());
-            return Ok(None);
-        }
-    };
     let profiles = tx
         .profiles_get_many(&[seats.0.profile_id.clone(), seats.1.profile_id.clone()])
         .await
         .map_err(message_of)?;
     tx.commit().await.map_err(message_of)?;
-    let Finished { row, log, folded } = finished;
+    let Finished { row, log, folded, .. } = finished;
     let folded = folded?;
     // R677, R1451: each seat under the account the result credits it to, as above.
     let swapped = credited_across(&row.players, seats);

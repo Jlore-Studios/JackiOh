@@ -9,6 +9,7 @@
 
 import type { Action, ActionBody, CardDefs, EmoteId, GameEvent, PlayerId, PlayerView, SetName } from "@jackioh/shared";
 import type { Handicap } from "@jackioh/engine/config";
+import type { JudgeVerdict } from "../wire/generated/JudgeVerdict.ts";
 
 import { messageOf } from "../net/errors.ts";
 import * as wasm from "../wasm/index.ts";
@@ -21,7 +22,7 @@ declare const engineStateBrand: unique symbol;
  */
 export type EngineState = { readonly [engineStateBrand]: never };
 
-export type ReduceResult = { state: EngineState; events: GameEvent[]; error?: string };
+export type ReduceResult = { state: EngineState; events: GameEvent[]; judged?: JudgeVerdict[]; error?: string };
 
 export type CreateGameArgs = {
   seed: string;

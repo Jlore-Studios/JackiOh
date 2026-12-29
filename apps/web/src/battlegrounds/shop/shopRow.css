@@ -2,6 +2,8 @@
 
 .bg-tavern {
   --between: var(--space-3);
+  /* A ware is a backrow card, 5 by 7: five sixths of a Unit's width at its height. */
+  --ware: 0.83;
 
   position: relative;
   display: flex;
@@ -20,8 +22,7 @@
 }
 
 .bg-tavern > .bg-cell {
-  /* A ware is a backrow card, 5 by 7: five sixths of a Unit's width at its height. */
-  --unit: min(calc((100cqh - 2 * var(--between)) * 0.86), calc((100cqw - 11 * var(--between)) / (var(--bg-units) + 0.83 * var(--bg-wares))));
+  --unit: min(calc((100cqh - 2 * var(--between)) * 0.86), calc((100cqw - 11 * var(--between)) / (var(--bg-units) + var(--ware) * var(--bg-wares))));
 
   flex: none;
   width: var(--unit);
@@ -29,7 +30,7 @@
 }
 
 .bg-tavern > .bg-cell[data-ware="true"] {
-  width: calc(var(--unit) * 0.83);
+  width: calc(var(--unit) * var(--ware));
 }
 
 .bg-tavern__gap {
@@ -92,9 +93,18 @@
   }
 }
 
-/* Last in the sheet. A phone on its side: closer together, so that the narrowest card is a finger wide. */
+/* Last in the sheet. A phone on its side: closer together, and a ware nearly a Unit's width and taller than it where the
+   row has the height, so that the narrowest of eight cards is a finger wide. */
 @media (orientation: landscape) and (max-height: 500px) {
   .bg-tavern {
     --between: var(--space-2);
+    --ware: 0.95;
+  }
+
+  .bg-tavern > .bg-cell[data-ware="true"] {
+    --tall: min(calc(var(--unit) * var(--ware) * 1.4), calc(100cqh - 2 * var(--between)));
+
+    width: calc(var(--tall) / 1.4);
+    height: var(--tall);
   }
 }

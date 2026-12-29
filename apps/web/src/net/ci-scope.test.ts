@@ -474,6 +474,8 @@ describe("scripts/ci-scope.sh", () => {
         "crates/ai/src/decide.rs",
         "crates/wasm/src/lib.rs",
         "crates/shared/src/series.rs",
+        // i18n.test.ts holds the series refusals to the words this file sends (#10129).
+        "crates/server/src/api/series.rs",
         // i18n.test.ts reads the engine's Call to Chaos and modifier labels (R711000).
         "crates/engine/src/view_for.rs",
         "crates/engine/src/subsystems/call_to_chaos_stinky.rs",
@@ -947,7 +949,8 @@ describe("scripts/ci-scope.sh", () => {
     ["crates/server/.env.example", ["rust_server", "rust_tools_wasm"]],
     ["crates/engine/src/reduce.rs", [...RUST]],
     ["crates/cards/catalog.json", [...RUST]],
-    ["crates/ai/src/decide.rs", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
+    // The cards take their judge from the AI (R9991000).
+    ["crates/ai/src/decide.rs", [...RUST]],
     ["crates/server/src/api/queue.rs", ["rust_server"]],
     ["crates/server/migrations/0068_v0_5_retcon.sql", ["rust_server", "rust_tools_wasm"]],
     // The server binary holds these tests' helpers to tests/support/ (#2385).
@@ -984,7 +987,7 @@ describe("scripts/ci-scope.sh", () => {
     ["scripts/super-limits.toml", ["rust_tools_wasm", "rust_sims"]],
     // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
-    ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
+    ["crates/ai/Cargo.toml", [...RUST]],
     // The tools' tests build on the scans' library; the scans themselves are their own job's (#9544).
     // #9719 leaves the simulations off: no simulated game reaches it.
     ["crates/scans/src/lib.rs", ["rust_tools_wasm"]],

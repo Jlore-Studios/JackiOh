@@ -59,10 +59,10 @@ mod tests {
 
     #[test]
     fn r7780002_a_lone_enemy_unit_it_clears_outranks_the_hero() {
-        let mut s = seated(false, json!([{ "def": SMALL, "lane": 1 }]));
-        let small = unit_or_blank(&s, P2, 1);
+        let mut s = seated(false, json!([{ "def": WALL, "lane": 1 }]));
+        let wall = unit_or_blank(&s, P2, 1);
         s.end_turn();
-        assert_eq!(attacked(&s), vec![small]);
+        assert_eq!(attacked(&s), vec![wall]);
     }
 
     #[test]

@@ -20,7 +20,12 @@ through the search to the scorers that read them. `decide` takes them from `deci
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
 
-`src/` never depends on `jackioh-cards`. Callers call `jackioh_cards::register_all()` first: the WASM
+`src/judge.rs` hands the engine §10.7's judge (R9991000): `evaluate`, asked by every card that ranks, picks or
+plays for a player (Zephrys, Pareto Optimality, the Scouts, the autopilot and the rest). A change to `evaluate`
+or `AI_EVAL` makes those cards judge better with it, and claims none of them. Verdicts already given stay as
+they were (R9991001).
+
+`src/` never depends on `jackioh-cards`, which depends on it to register that judge. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
@@ -404,7 +409,8 @@ It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
-none, since the twin below holds it too, R4799002):
+none, since the twin below holds it too, R4799002, and its own weight, `keyword.frenzy`, stays 0, 0.5's screen
+having shown no gain, R10098000):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
 player's next turn it plays each of that player's units with a hook at the enemy hero, or at the first
 target `legal_actions` lists, beside the same attack by the unit's hookless twin (Vanilla, granted its
@@ -801,7 +807,7 @@ not hold below its printed cost (`added_below_printed`) ranks at the better of h
 at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
 Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
-(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
+(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's judge inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives
@@ -1222,7 +1228,8 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
-  `crits.rs`).
+  `crits.rs`). A kind with no weight, or 0, has a line in `WAIVED_KEYWORDS` saying what reads it instead or why
+  nothing does; `every_keyword_kind_is_priced_or_waived` fails on a new kind with neither (#10099).
 - A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
   `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
   cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,

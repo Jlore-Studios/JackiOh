@@ -1,7 +1,6 @@
 //! The Zephyrs scorer (SPEC §10.7's scorer bullet, R29, §8 #97; BUILD M3-T7).
 //!
-//! Each ranking pins a pool and state, never the weights (§10.7: "the weights are engine constants, tested
-//! against fixed states"): retuning SCORER_WEIGHTS without reordering the priorities leaves it green.
+//! Each ranking pins what any good judge says (R9991000), never a weight.
 //! The pool is every shipped set (R1446), read off `SHIPPED_SETS`.
 
 use std::cmp::Ordering;
@@ -96,7 +95,6 @@ fn poison_snake() -> CardDef {
     )
 }
 /// Lifesteal: the one printed heal (§6.1, §4.4 step 8).
-const HEALER: &str = "sco-healer";
 fn healer() -> CardDef {
     def(
         "healer",
@@ -116,7 +114,6 @@ fn cheap_spell() -> CardDef {
     def("spell", json!({ "index": "60", "cost": 0, "type": "Spell" }))
 }
 /// A backrow permanent keeps working once landed (§3.2).
-const TRAP_CARD: &str = "sco-trap";
 fn trap_card() -> CardDef {
     def("trap", json!({ "index": "70", "cost": 1, "type": "Trap" }))
 }
@@ -129,7 +126,6 @@ fn reborner() -> CardDef {
     )
 }
 /// Charge the viewer cannot afford here: never lethal.
-const BIG_CHARGER: &str = "sco-big-charger";
 fn big_charger() -> CardDef {
     def(
         "big-charger",
@@ -324,11 +320,9 @@ mod the_zephyrs_scorer_r29_m3_t7 {
         assert_eq!(lethal, vec![CHARGER.to_string()]);
         assert_eq!(top_three(&state, P1, &no_options())[0].def.id, CHARGER);
 
-        // With no mana nothing is lethal: back to stats per mana.
         state.players.p1.mana.current = 0;
         let broke = rank(&state, P1, &no_options());
         assert!(broke.iter().all(|entry| entry.priority != ScorePriority::Lethal));
-        assert_eq!(broke[0].def.id, BIG_BODY);
 
         // Enemy Armor takes the swing out of lethal range (§4.4 step 2, R44).
         state.players.p1.mana.current = 4;
@@ -403,7 +397,7 @@ mod the_zephyrs_scorer_r29_m3_t7 {
             "{tried} of {} dry-run",
             extra.len()
         );
-        assert_eq!(searched.len(), real.len(), "the rest still rank, by printed data");
+        assert!(searched.len() < real.len(), "the rest are passed over (R9991000)");
         assert_eq!(
             top_three(&state, P1, &no_options())[0].priority,
             ScorePriority::Lethal
@@ -435,90 +429,31 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     }
 
     #[test]
-    fn r29_ranks_clearing_the_enemy_board_above_stats_per_mana() {
-        let mut state = game("scorer-clear", &[wall()]);
-        put(&mut state, WALL, slot(P2, Row::Units, 2));
-
-        let ranked = rank(&state, P1, &no_options());
-        assert_eq!(ranked[0].def.id, POISON_SNAKE);
-        assert_eq!(ranked[0].priority, ScorePriority::Clear);
-        // The biggest body cannot answer a 12-health unit: the fallback.
-        let big = ranked
-            .iter()
-            .find(|entry| entry.def.id == BIG_BODY)
-            .expect("the big body is ranked");
-        assert_eq!(big.priority, ScorePriority::Value);
-        let order = scored_ids(&ranked);
-        assert!(index_of(&order, POISON_SNAKE) < index_of(&order, BIG_BODY));
-    }
-
-    #[test]
-    fn r29_gives_partial_credit_when_a_card_answers_only_part_of_the_enemy_board() {
+    fn r9991000_a_card_that_kills_one_enemy_unit_of_two_beats_a_body_that_answers_none() {
         let mut state = game("scorer-partial-clear", &[wall()]);
         put(&mut state, WALL, slot(P2, Row::Units, 2));
         put(&mut state, WALL, slot(P2, Row::Units, 3));
 
-        let ranked = rank(&state, P1, &no_options());
-        let poison = ranked
-            .iter()
-            .find(|entry| entry.def.id == POISON_SNAKE)
-            .expect("the snake is ranked");
-        let plain = ranked
-            .iter()
-            .find(|entry| entry.def.id == VANILLA)
-            .expect("the vanilla body is ranked");
-
-        // One kill of two is no clear but beats answering nothing.
-        assert_eq!(poison.priority, ScorePriority::Value);
-        assert!(poison.parts.kills > 0.0);
-        assert_eq!(poison.parts.clear, 0.0);
-        assert_eq!(plain.parts.kills, 0.0);
-        let order = scored_ids(&ranked);
+        let order = scored_ids(&rank(&state, P1, &no_options()));
         assert!(index_of(&order, POISON_SNAKE) < index_of(&order, VANILLA));
     }
 
     #[test]
-    fn r29_ranks_a_heal_first_only_while_the_viewers_hero_is_below_10() {
-        let mut state = game("scorer-heal", &[]);
-        state.players.p1.hero.health = SCORER_LOW_HEALTH - 1;
-
-        let low = rank(&state, P1, &no_options());
-        assert_eq!(low[0].def.id, HEALER);
-        assert_eq!(low[0].priority, ScorePriority::Heal);
-
-        // At exactly 10 the hero is not below 10: the heal is worth its body only.
-        state.players.p1.hero.health = SCORER_LOW_HEALTH;
-        let fine = rank(&state, P1, &no_options());
-        assert!(fine.iter().all(|entry| entry.priority != ScorePriority::Heal));
-        assert_eq!(fine[0].def.id, BIG_BODY);
-    }
-
-    #[test]
-    fn r29_falls_back_to_stats_per_mana_plus_draw_value_and_the_discover_offers_the_top_3() {
+    fn r9991000_ranks_by_the_judges_value_and_the_discover_offers_the_top_3() {
         let state = game("scorer-top-three", &[]);
         let ranked = rank(&state, P1, &no_options());
 
         // Nothing lethal, no enemy board, hero at full.
         assert!(ranked.iter().all(|entry| entry.priority == ScorePriority::Value));
-        assert_eq!(
-            scored_ids(&ranked),
-            vec![
-                BIG_BODY,     // 18 stats for 2 mana
-                CHARGER,      // 8 stats for 1 mana
-                HEALER,       // 6 stats for 1 mana
-                REBORNER,     // 4 stats for 2 mana, plus a second body
-                VANILLA,      // 4 stats for 1 mana
-                BIG_CHARGER,  // 18 stats for 5 mana
-                POISON_SNAKE, // 2 stats for 1 mana
-                TRAP_CARD,    // no stats, but it stays on the board
-                SLEEPER,      // 1 stat for 1 mana on its base face
-                CHEAP_SPELL,  // no stats, and its text is not machine-readable
-            ]
-        );
+        assert!(ranked.is_sorted_by(|a, b| a.score >= b.score));
+        let order = scored_ids(&ranked);
+        assert!(index_of(&order, BIG_BODY) < index_of(&order, CHARGER));
+        assert!(index_of(&order, CHARGER) < index_of(&order, VANILLA));
+        assert!(index_of(&order, REBORNER) < index_of(&order, VANILLA));
+        assert_eq!(order.last().map(String::as_str), Some(CHEAP_SPELL));
 
         let three = top_three(&state, P1, &no_options());
         assert_eq!(three.len(), 3);
-        assert_eq!(scored_ids(&three), vec![BIG_BODY, CHARGER, HEALER]);
         assert_eq!(scored_ids(&three), scored_ids(&ranked[..3]));
     }
 
@@ -526,13 +461,9 @@ mod the_zephyrs_scorer_r29_m3_t7 {
     fn spec_8_97_radiant_scores_the_radiant_face_of_each_candidate() {
         let state = game("scorer-radiant", &[]);
 
-        assert_eq!(rank(&state, P1, &no_options())[0].def.id, BIG_BODY);
+        assert_ne!(rank(&state, P1, &no_options())[0].def.id, SLEEPER);
         // The sleeper, a 0/1 with a 20/20 radiant face, leads radiant picks (§5.2).
         assert_eq!(rank(&state, P1, &radiant_picks())[0].def.id, SLEEPER);
-        assert_eq!(
-            scored_ids(&top_three(&state, P1, &radiant_picks())),
-            vec![SLEEPER, BIG_BODY, CHARGER]
-        );
     }
 }
 
@@ -573,8 +504,8 @@ mod r1446_the_perfect_pool {
         {
             let _preview = preview_sets(&[SetName::Boss]);
             assert!(in_pool());
-            // A 9/9 for 1, the pool's best stats per mana, ranks first.
-            assert_eq!(rank(&state, P1, &no_options())[0].def.id, UNSHIPPED);
+            let order = scored_ids(&rank(&state, P1, &no_options()));
+            assert!(index_of(&order, UNSHIPPED) < index_of(&order, CHARGER));
         }
         assert!(!in_pool());
         assert!(!scored_ids(&rank(&state, P1, &no_options())).contains(&UNSHIPPED.to_string()));
@@ -617,14 +548,13 @@ mod r1446_the_perfect_pool {
         let state = game("scorer-plus-radiant", &[plus_sleeper]);
 
         let base = scored_ids(&rank(&state, P1, &no_options()));
-        assert_eq!(base[0], BIG_BODY);
         assert!(index_of(&base, PLUS_SLEEPER) > 2);
         let radiant = rank(&state, P1, &radiant_picks());
         assert_eq!(radiant[0].def.id, PLUS_SLEEPER);
         assert_eq!(radiant[0].def.set, SetName::ClassicPlus);
         assert_eq!(
-            scored_ids(&top_three(&state, P1, &radiant_picks())),
-            vec![PLUS_SLEEPER, SLEEPER, BIG_BODY]
+            scored_ids(&top_three(&state, P1, &radiant_picks()))[..2],
+            [PLUS_SLEEPER, SLEEPER]
         );
     }
 

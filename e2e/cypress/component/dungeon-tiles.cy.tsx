@@ -17,7 +17,7 @@ import { EMPTY_RUN_STATS } from "../../../apps/web/src/dungeon/emptyStats.ts";
 import { RunScreen } from "../../../apps/web/src/dungeon/map/RunScreen.tsx";
 import { dungeonMapTestid } from "../../../apps/web/src/dungeon/map/testids.ts";
 import type { Dungeon } from "../../../apps/web/src/dungeon/store.ts";
-import { LOCALES, resetLocaleForTests, setLocale } from "../../../apps/web/src/i18n/i18n.ts";
+import { resetLocaleForTests, setLocaleForTests } from "../../../apps/web/src/i18n/i18n.ts";
 import chinese from "../../../apps/web/src/i18n/zh-CN.json";
 import "../../../apps/web/src/shell/menu-shell.css";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
@@ -164,29 +164,31 @@ function expectFits(doc: Document, control: string): void {
 }
 
 describe("#9338 the dungeon's shop and campfire on a phone", () => {
-  beforeEach(() => {
+  // #10097: this suite's page stopped for good twice in CI, waiting. The touch and the tables are set once, before the
+  // tests, and the language is put in place, not switched to: nothing here is about the switch.
+  before(() => {
     emulateTouch(true);
+    cy.then(() => loadCardTables());
+  });
+
+  beforeEach(() => {
     cy.viewport(PHONE.width, PHONE.height);
-    // This server serves a `.json` import as a JavaScript module, which Chrome refuses under the loader's
-    // `type: "json"`: hand the switch the same dictionary and card tables by a plain import.
-    cy.stub(LOCALES["zh-CN"], "load").callsFake(async () => {
-      await loadCardTables();
-      return chinese;
-    });
   });
 
   afterEach(() => {
+    resetLocaleForTests();
+  });
+
+  after(() => {
     emulateTouch(false);
-    cy.then(() => {
-      resetLocaleForTests();
-      window.localStorage.clear();
-    });
   });
 
   it("#9338 the shop and the campfire fit a 390 px phone in English and Chinese", () => {
     for (const screen of SCREENS) {
       for (const locale of ["en", "zh-CN"] as const) {
-        cy.then(() => setLocale(locale)).should("eq", locale);
+        cy.then(() => {
+          setLocaleForTests(locale, locale === "zh-CN" ? chinese : {});
+        });
         cy.document().its("documentElement.lang").should("eq", locale);
         cy.mount(
           <>

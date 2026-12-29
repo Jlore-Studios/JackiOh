@@ -206,8 +206,8 @@ mod s10_7_the_zephyrs_scorer_s_lethal_available {
                 PlayerId::P1,
                 &card_def(DUELIST),
                 &subsystems::ScorerOptions::default(),
-                None
             )
+            .expect("scored")
             .priority,
             subsystems::ScorePriority::Lethal
         );
@@ -223,8 +223,8 @@ mod s10_7_the_zephyrs_scorer_s_lethal_available {
                 PlayerId::P1,
                 &card_def(DUELIST),
                 &subsystems::ScorerOptions::default(),
-                None
             )
+            .expect("scored")
             .priority,
             subsystems::ScorePriority::Lethal
         );
@@ -236,8 +236,8 @@ mod s10_7_the_zephyrs_scorer_s_lethal_available {
                 PlayerId::P1,
                 &card_def(DUELIST),
                 &subsystems::ScorerOptions::default(),
-                None
             )
+            .expect("scored")
             .priority,
             subsystems::ScorePriority::Lethal
         );

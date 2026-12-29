@@ -165,29 +165,6 @@
   font-size: var(--type-md);
 }
 
-/* ---- an augment's mark ------------------------------------------------------------------------- */
-
-.bg-mark {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border: 2px solid var(--pal-ink-200);
-  border-radius: var(--radius-md);
-  background: var(--pal-wood-900);
-  cursor: var(--cursor-glove-point, pointer);
-  font-size: var(--type-sm);
-  font-weight: var(--weight-bold);
-}
-
-.bg-mark[data-tier="gold"] {
-  border-color: var(--pal-gold-300);
-}
-
-.bg-mark[data-tier="prismatic"] {
-  border-color: var(--pal-amethyst-300);
-}
-
 /* ---- a card ----------------------------------------------------------------------------------- */
 
 .bg-cell {

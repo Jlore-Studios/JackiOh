@@ -18,6 +18,9 @@ pub struct RefMatch {
 }
 
 const PLURAL: char = 's';
+/// R9602000: what each word of a name may end in where a text of another language writes it in the plural
+/// ("Fichas de Oveja", "Cascarones"), the longer first.
+const PLURALS: [&str; 2] = ["es", "s"];
 pub const RADIANT_WORD: &str = "Radiant ";
 
 /// R903: "Coin" names The Coin (M #27's texts use the short name).
@@ -35,7 +38,8 @@ pub struct RefStyle<'a> {
     /// What stands right before a name, or right after it, that points at the Radiant face.
     pub before: &'a str,
     pub after: &'a str,
-    /// R9596000: whether a name may take an ending ("Kedi'yi", "카드를"), so only its start needs an edge.
+    /// R9596000: whether a name may take an ending ("Kedi'yi", "카드를"), so only its start needs an edge. Its
+    /// words may stand in the plural too (R9602000).
     pub suffixed: bool,
 }
 
@@ -107,8 +111,63 @@ fn inside_rules_phrase(text: &[char], start: usize, end: usize) -> bool {
     })
 }
 
+/// A vowel without its written stress, which a plural may drop ("Cascarón", "Cascarones").
+fn unstressed(c: char) -> char {
+    match c {
+        'á' => 'a',
+        'é' => 'e',
+        'í' => 'i',
+        'ó' => 'o',
+        'ú' => 'u',
+        other => other,
+    }
+}
+
+/// R9602000: where `name` ends if it stands at `at` with any of its words in the plural. A word in it that
+/// takes no plural ending is written as the name writes it.
+fn plural_end(text: &[char], name: &[char], at: usize) -> Option<usize> {
+    let mut end = at;
+    for (index, word) in name.split(|c| *c == ' ').enumerate() {
+        if index > 0 {
+            if text.get(end) != Some(&' ') {
+                return None;
+            }
+            end += 1;
+        }
+        let after = end + word.len();
+        let written = text.get(end..after)?;
+        let plural = PLURALS.iter().map(|ending| ending.chars()).find(|ending| {
+            let stop = after + ending.clone().count();
+            let tail = text.get(after..stop);
+            tail.is_some_and(|tail| tail.iter().copied().eq(ending.clone())) && !is_latin(text.get(stop))
+        });
+        let same = match plural {
+            Some(_) => written
+                .iter()
+                .map(|c| unstressed(*c))
+                .eq(word.iter().map(|c| unstressed(*c))),
+            None => written == word,
+        };
+        if !same {
+            return None;
+        }
+        end = after + plural.map_or(0, Iterator::count);
+    }
+    (!name.is_empty() && !is_latin(text.get(end))).then_some(end)
+}
+
 fn occurrences(text: &[char], name: &[char], suffixed: bool) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
+    if suffixed {
+        for at in 0..text.len() {
+            if !(at > 0 && is_latin(text.get(at - 1)))
+                && let Some(end) = plural_end(text, name, at)
+                && !inside_rules_phrase(text, at, end)
+            {
+                found.push((at, end));
+            }
+        }
+    }
     let mut from = 0;
     while let Some(at) = find_from(text, name, from) {
         let mut end = at + name.len();
@@ -341,5 +400,53 @@ mod tests {
         assert_eq!(named("카드", "이카드를 뽑는다"), Some((1, false)));
         assert_eq!(named("Kedi", "éKedi"), None);
         assert_eq!(named("Kedi", "Al Kedi brila"), Some((3, true)));
+    }
+
+    /// R9602000: each word of a name may take its plural in another language, and the Radiant word after it too.
+    #[test]
+    fn r9602000_a_name_is_found_with_its_words_in_the_plural() {
+        let named = |name: &str, text: &str| {
+            let style = RefStyle {
+                before: "",
+                after: " Radiante",
+                suffixed: true,
+            };
+            let text: Vec<char> = text.chars().collect();
+            let found = find_refs(&text, &[def("t-1", name)], style);
+            found
+                .first()
+                .map(|m| (text[m.start..m.end].iter().collect::<String>(), m.radiant))
+        };
+        let says = |name: &str, radiant: bool| Some((name.to_string(), radiant));
+        assert_eq!(
+            named("Ficha de Oveja", "Invoca dos Fichas de Oveja."),
+            says("Fichas de Oveja", false)
+        );
+        assert_eq!(
+            named("Ficha de Oveja", "Dos Fichas de Oveja Radiantes."),
+            says("Fichas de Oveja", true)
+        );
+        assert_eq!(named("Cascarón", "en Cascarones"), says("Cascarones", false));
+        assert_eq!(
+            named("Esbirro capitán", "Tus Esbirros capitanes"),
+            says("Esbirros capitanes", false)
+        );
+        assert_eq!(
+            named("Defensor de la casa correcta", "Defensores de la casa correcta"),
+            says("Defensores de la casa correcta", false)
+        );
+        assert_eq!(named("Ficha de Oveja", "Fichas  de Oveja"), None, "two spaces");
+        assert_eq!(named("Ficha de Oveja", "SFichas de Oveja"), None, "inside a word");
+        assert_eq!(named("Ficha de Oveja", "Fichero de Oveja"), None, "another word");
+        assert_eq!(named("Cascarón", "Cascaronte"), None, "a longer word");
+        assert_eq!(
+            named("Cascarón", "Cascaron"),
+            None,
+            "the stress is lost with no plural"
+        );
+        assert!(
+            found("Summon Fichas de Oveja.", &[def("t-1", "Ficha de Oveja")]).is_empty(),
+            "English"
+        );
     }
 }

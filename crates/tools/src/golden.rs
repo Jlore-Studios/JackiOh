@@ -235,6 +235,7 @@ pub(crate) fn duos_record() -> DuosReplayInput {
                     instance_id: (*id).to_string(),
                 },
             },
+            judged: Vec::new(),
         })
         .collect();
     DuosReplayInput {
@@ -1129,6 +1130,8 @@ pub(crate) fn play_game<B>(
                 action.action_type()
             );
         }
+        // R9991001: the verdicts go with the action, so a build with another judge folds the same game.
+        let action = jackioh_engine::subsystems::recorded(action, &result.state);
         step(&state, action, &result.state, &result.events);
         state = result.state;
         n += 1;

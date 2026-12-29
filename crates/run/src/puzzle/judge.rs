@@ -87,7 +87,12 @@ fn judge_under_catalog(puzzle: &Puzzle, log: &[Action]) -> Verdict {
                 Some(&state),
             );
         }
-        let result = reduce(&state, action);
+        // R9991001: a browser's log says nothing of what the judge decided; this build asks its own.
+        let action = Action {
+            judged: Vec::new(),
+            ..action.clone()
+        };
+        let result = reduce(&state, &action);
         if let Some(error) = result.error {
             return unsolved(format!("action {at} was refused: {error}"), Some(&state));
         }

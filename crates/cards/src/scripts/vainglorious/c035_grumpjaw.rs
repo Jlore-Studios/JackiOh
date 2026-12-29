@@ -146,6 +146,7 @@ mod tests {
             },
             player_id: P1,
             nonce: "probe".to_string(),
+            judged: Vec::new(),
         };
         jackioh_engine::reduce::reduce(s.state(), &action).error.is_some()
     }
@@ -276,30 +277,49 @@ mod tests {
         assert_eq!(held[0].to, P2);
     }
 
-    #[test]
-    fn r5865856_i4_reads_an_alt_attack_as_a_spent_attack() {
+    /// How many stale attacks I4 finds once Grumpjaw, seen entering, Stacks an enemy: the action `named` to it
+    /// or not, its event `told` or not.
+    fn stale_after_a_swallow(named: bool, told: bool) -> usize {
         let s = board(false, json!([{ "def": ENEMY, "position": "ATK" }]));
         let grump = s.unit_at(P1, 1).id;
         let enemy = s.unit_at(P2, 1).id;
         let mut monitor = create_invariant_monitor(s.state());
-        let body = ActionBody::Activate {
+        let entered = GameEvent::Awakened {
+            player: P1,
             instance_id: grump.clone(),
+            def_id: ID.to_string(),
+        };
+        monitor.after(&[entered], s.state());
+        let body = ActionBody::Activate {
+            instance_id: grump,
             ability: None,
-            targets: Some(vec![Selection::Instance {
-                instance_id: enemy.clone(),
-            }]),
+            targets: Some(vec![Selection::Instance { instance_id: enemy }]),
             modes: None,
             tributes: None,
         };
-        monitor.before(s.state(), P1, &body);
+        monitor.before(s.state(), P1, if named { &body } else { &ActionBody::EndTurn });
         let action = Action {
             body,
             player_id: P1,
             nonce: "i4".to_string(),
+            judged: Vec::new(),
         };
-        let result = jackioh_engine::reduce::reduce(s.state(), &action);
+        let mut result = jackioh_engine::reduce::reduce(s.state(), &action);
         assert_eq!(result.error, None);
+        if !told {
+            result.events.retain(|event| !matches!(event, GameEvent::Activated { .. }));
+        }
         let found = monitor.after(&result.events, &result.state);
-        assert!(found.iter().all(|problem| !problem.contains("I4")), "{found:?}");
+        found
+            .iter()
+            .filter(|problem| problem.contains("I4 stale exertion"))
+            .count()
+    }
+
+    #[test]
+    fn r5865856_i4_reads_an_alt_attack_as_a_spent_attack() {
+        assert_eq!(stale_after_a_swallow(true, false), 0, "the player's own");
+        assert_eq!(stale_after_a_swallow(false, true), 0, "used within a step");
+        assert_eq!(stale_after_a_swallow(false, false), 1, "nothing tells of it");
     }
 }

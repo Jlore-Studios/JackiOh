@@ -15,7 +15,7 @@
 // set ships: no player meets it before then, and its files are owed with the patch that ships it. A held
 // set that a mode of its own plays (VOICED_HELD_SETS) renders its files as a shipped one does (R9967002).
 //
-//   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--root <webDir>] [--catalog <file>]
+//   node apps/web/scripts/gen-voice.mjs [--check] [--force] [--only <defId>] [--masters <dir>] [--bartenders] [--root <webDir>] [--catalog <file>]
 //   pnpm --filter @jackioh/web gen:voice
 //
 // THREE BACKENDS (R501, R5526000). Each voice names the synthesizer its lines render with:
@@ -51,6 +51,8 @@
 // starting with the key it concerns, and exit 1; or `gen-voice: ok, <n> files, <bytes> bytes` and exit 0.
 // It also holds each entry's `ms` to its file's header and each line within MAX_SECONDS.
 // `--catalog <file>` checks the lines against another catalog.json than crates/cards/catalog.json.
+// `--bartenders` does all of this for the Battlegrounds bartenders' lines instead (R9954003): their voices, words and
+// manifest are in src/battlegrounds/bartender/, their files in public/audio/bartender/, under a cap of their own.
 //
 // Exit codes: 0 ok, 1 a problem was found, 2 bad arguments or no synthesizer at all on this machine.
 import { spawn, spawnSync } from "node:child_process";
@@ -93,6 +95,8 @@ const FIT_SECONDS = 3.85;
 const FIT_MAX_TEMPO = 1.35;
 /** VOICE_BUDGET_BYTES in src/audio/constants.ts: the whole set, counted in whole disk blocks (R501, R1448, R1884000, R3596000, R5188001, R5222002). */
 const BUDGET_BYTES = 37 * 1024 * 1024;
+/** R9954003: the Battlegrounds bartenders' lines, which `--bartenders` renders and checks in place of the cards'. */
+const BARTENDERS_BUDGET_BYTES = 6 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
 /** The mode every rendered file is written with. */
 const FILE_MODE = 0o644;
@@ -163,11 +167,12 @@ function usage(message) {
 }
 
 function parseArgs(argv) {
-  const opts = { check: false, force: false, only: null, masters: null, root: path.resolve(SCRIPT_DIR, ".."), catalog: CATALOG };
+  const opts = { check: false, force: false, bartenders: false, only: null, masters: null, root: path.resolve(SCRIPT_DIR, ".."), catalog: CATALOG };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--check") opts.check = true;
     else if (arg === "--force") opts.force = true;
+    else if (arg === "--bartenders") opts.bartenders = true;
     else if (arg === "--only" || arg === "--masters" || arg === "--root" || arg === "--catalog") {
       const value = argv[++i];
       if (value === undefined || value.startsWith("--")) usage(`${arg} needs a value`);
@@ -537,22 +542,50 @@ function load(root, catalogPath) {
     dataProblems.push(`catalog: ${err.message}`);
   }
 
+  return { files, expected, dataProblems, budget: BUDGET_BYTES, ...loadManifest(files.manifest) };
+}
+
+function loadManifest(file) {
   const manifestProblems = [];
   let manifest = { version: 1, format: FORMAT, files: {} };
-  const manifestText = readText(files.manifest);
-  if (manifestText === null) manifestProblems.push("voice-manifest.json: missing");
+  const manifestText = readText(file);
+  if (manifestText === null) manifestProblems.push(`${path.basename(file)}: missing`);
   else {
     try {
       manifest = JSON.parse(manifestText);
-      if (manifest.version !== 1) manifestProblems.push(`voice-manifest.json: version ${JSON.stringify(manifest.version)}, expected 1`);
-      if (manifest.format !== FORMAT) manifestProblems.push(`voice-manifest.json: format ${JSON.stringify(manifest.format)}, expected "${FORMAT}"`);
+      if (manifest.version !== 1) manifestProblems.push(`${path.basename(file)}: version ${JSON.stringify(manifest.version)}, expected 1`);
+      if (manifest.format !== FORMAT) manifestProblems.push(`${path.basename(file)}: format ${JSON.stringify(manifest.format)}, expected "${FORMAT}"`);
       if (!manifest.files || typeof manifest.files !== "object") manifest.files = {};
     } catch (err) {
-      manifestProblems.push(`voice-manifest.json: ${err.message}`);
+      manifestProblems.push(`${path.basename(file)}: ${err.message}`);
       manifest = { version: 1, format: FORMAT, files: {} };
     }
   }
-  return { files, table, expected, dataProblems, manifest, manifestText, manifestProblems };
+  return { manifest, manifestText, manifestProblems };
+}
+
+/** Every line of every bartender, keyed `<bartender>-bar-<moment><n>`, or `<bartender>-bar-<card>` for a card's own. */
+function loadBartenders(root) {
+  const home = path.join(root, "src/battlegrounds/bartender");
+  const files = { manifest: path.join(home, "recordings.json"), voiceDir: path.join(root, "public/audio/bartender") };
+  const dataProblems = [];
+  const spokenForms = loadSpoken(dataProblems);
+  const expected = new Map();
+  try {
+    for (const [who, voice] of Object.entries(readJson(path.join(home, "voices.json")))) {
+      const found = voiceProblems(who, voice);
+      dataProblems.push(...found);
+      if (found.length > 0) continue;
+      const { cards, ...moments } = readJson(path.join(home, "lines", `${who}.json`));
+      const said = Object.entries(moments).flatMap(([moment, lines]) => lines.map((line, i) => [`${moment}${i + 1}`, line]));
+      for (const [line, [text]] of [...said, ...Object.entries(cards)]) {
+        expected.set(`${who}-bar-${line}`, { defId: who, line: `bar-${line}`, ...lineWant(voice, text, spokenForms) });
+      }
+    }
+  } catch (err) {
+    dataProblems.push(`bartenders: ${err.message}`);
+  }
+  return { files, expected, dataProblems, budget: BARTENDERS_BUDGET_BYTES, ...loadManifest(files.manifest) };
 }
 
 function dirEntries(dir) {
@@ -588,8 +621,8 @@ function totals(dir, expected) {
   return { bytes, blocks, count };
 }
 
-function budgetProblem(blocks) {
-  return blocks > BUDGET_BYTES ? `budget: ${blocks} bytes on disk (4 KiB blocks) is over ${BUDGET_BYTES}` : null;
+function budgetProblem(blocks, budget) {
+  return blocks > budget ? `budget: ${blocks} bytes on disk (4 KiB blocks) is over ${budget}` : null;
 }
 
 function report(problems) {
@@ -621,7 +654,7 @@ function check(ctx) {
   for (const key of Object.keys(entries)) if (!expected.has(key)) problems.push(`${key}: orphan manifest entry`);
   for (const orphan of orphans(files.voiceDir, expected)) problems.push(`${orphan.label}: orphan file`);
   const sum = totals(files.voiceDir, expected);
-  const over = budgetProblem(sum.blocks);
+  const over = budgetProblem(sum.blocks, ctx.budget);
   if (over) problems.push(over);
 
   if (problems.length > 0) {
@@ -1129,7 +1162,7 @@ async function generate(ctx, opts) {
   if (du.status === 0) console.log(`gen-voice: du -sk ${du.stdout.trim()}`);
 
   const sum = totals(files.voiceDir, expected);
-  const over = budgetProblem(sum.blocks);
+  const over = budgetProblem(sum.blocks, ctx.budget);
   if (over) problems.push(over);
 
   console.log(`gen-voice: rendered ${rendered}, kept ${kept}, ${sum.count} files, ${sum.bytes} bytes`);
@@ -1141,5 +1174,5 @@ async function generate(ctx, opts) {
 }
 
 const opts = parseArgs(process.argv.slice(2));
-const ctx = load(opts.root, opts.catalog);
+const ctx = opts.bartenders ? loadBartenders(opts.root) : load(opts.root, opts.catalog);
 process.exitCode = opts.check ? check(ctx) : await generate(ctx, opts);

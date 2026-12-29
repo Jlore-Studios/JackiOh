@@ -552,6 +552,7 @@ fn r9249023_units_frozen_again_on_every_thaw_reach_the_cap_too() {
             find_instance_mut(state, card).expect("a Unit").frozen = Some(1);
         }
     })
+    .map(|(result, _)| result)
     .expect("a fight");
     assert_eq!(
         (result.winner, result.end, result.attacks),
@@ -580,6 +581,7 @@ fn r9254008_a_fight_that_only_burns_ends_as_the_attack_cap_does() {
             unit.counters.burn = Some(1);
         }
     })
+    .map(|(result, _)| result)
     .expect("a fight");
     assert_eq!(
         (result.winner, result.end, result.attacks),
@@ -1355,6 +1357,56 @@ fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
         serde_json::from_str(&serde_json::to_string(&input).expect("json")).expect("the same input");
     assert_eq!(sent, input);
     assert_eq!(run_combat(&sent), Ok(result));
+}
+
+/// A recorded combat names each fired perk's step and side, so the client can light the granting augment
+/// or hero power. Each perk type has one granter (fights.rs builds warbands from them), so the perk is the
+/// source: the test holds each firing to a perk its side's warband brought, on a real replay step.
+#[test]
+fn perk_firings_name_their_step_and_source() {
+    let wall = WarbandPerk::StartSummon {
+        card: "felinorsvshumans-019-1".into(),
+    };
+    let opening = [WarbandPerk::StartDamage { n: 1 }, wall.clone()];
+    let given = input(
+        "firings",
+        with_perks(side(vec![printed(BOOK_WORM, 1), unit(3, 3, 3, &[])]), &opening),
+        side(vec![unit(1, 3, 6, &[]), unit(3, 3, 6, &[])]),
+    );
+    let replay = replay_combat(&given, PlayerId::P1).expect("a fight");
+    for perk in &opening {
+        let firing = replay
+            .perk_firings
+            .iter()
+            .find(|firing| firing.side == PlayerId::P1 && firing.perk == *perk)
+            .unwrap_or_else(|| panic!("no firing of {perk:?}: {:?}", replay.perk_firings));
+        assert!(firing.step < replay.steps.len(), "firing past the last step");
+    }
+    // AttackFirst decides the opener with no step of its own: it fires on the first look.
+    let one = with_perks(side(vec![unit(1, 1, 9, &[])]), &[WarbandPerk::AttackFirst]);
+    let two = side(vec![unit(1, 1, 9, &[]), unit(2, 1, 9, &[])]);
+    let replay = replay_combat(&input("firings-first", one, two), PlayerId::P1).expect("a fight");
+    assert!(
+        replay
+            .perk_firings
+            .iter()
+            .any(|firing| firing.side == PlayerId::P1
+                && firing.perk == WarbandPerk::AttackFirst
+                && firing.step == 0),
+        "no opening firing: {:?}",
+        replay.perk_firings
+    );
+    // Nothing spent, nothing recorded.
+    let replay = replay_combat(
+        &input(
+            "firings-none",
+            side(vec![unit(3, 4, 4, &[])]),
+            side(vec![unit(3, 4, 4, &[])]),
+        ),
+        PlayerId::P1,
+    )
+    .expect("a fight");
+    assert_eq!(replay.perk_firings, Vec::new());
 }
 
 #[test]

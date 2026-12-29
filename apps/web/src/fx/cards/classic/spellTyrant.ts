@@ -73,12 +73,12 @@ export const tyrantCommand: CardRecipe = (event, p, play) => {
   return null;
 };
 
-/** The gallery's Spell Tyrant: its Cry casts a Glitch from its graveyard, which it exiles after. */
+/** The gallery's Spell Tyrant: its Cry casts a Hallucination from its graveyard, a Spell that plays nothing of its own. */
 export const tyrantCommandFixture: FlourishFixture = (_view, instanceId, player) => {
   const cast = `${instanceId}-cast`;
   return [
-    { type: "cardPlayed", player, instanceId: cast, defId: "classic-t-glitch", costPaid: 0 },
-    { type: "exiled", instanceId: cast, defId: "classic-t-glitch", owner: player },
-    { type: "cardResolved", player, instanceId: cast, defId: "classic-t-glitch", permanent: false, costPaid: 0 },
+    { type: "cardPlayed", player, instanceId: cast, defId: "classicplus-t-ai-03", costPaid: 0 },
+    { type: "exiled", instanceId: cast, defId: "classicplus-t-ai-03", owner: player },
+    { type: "cardResolved", player, instanceId: cast, defId: "classicplus-t-ai-03", permanent: false, costPaid: 0 },
   ];
 };

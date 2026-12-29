@@ -303,12 +303,30 @@ function ownDocument(defs: Defs, sky: string, subject: string, radiant: boolean,
 
 // A Terminus Starship
 
+/**
+ * R3350000: what a Terminus Starship's still picture is printed from, each as markup, in the order it draws them: its
+ * definitions, its sky, its far light, its streaks, a Radiant face's rays, the transform that places the ship, its engine
+ * burn and hull inside it, and its vignette, with the seed its rays grow from.
+ */
+export type ShipParts = {
+  defs: string[];
+  sky: string;
+  beacon: string;
+  streaks: string;
+  rays: string;
+  transform: string;
+  burn: string;
+  hull: string;
+  vignette: string;
+  seed: number;
+};
+
 /** How much larger than its hull space a ship is drawn, so the starship's length fills its window. */
 const SHIP_SCALE = 1.3;
 /** A ship's tilt, bow up, as a launched Starship's is. */
 const SHIP_TILT = -6;
 
-function shipSvg(look: ShipLook, radiant: boolean, motion: ArtMotion | null, seedId: string, part: ArtPart): string {
+function shipLayers(look: ShipLook, radiant: boolean, seedId: string): ShipParts {
   const seed = hashId(seedId);
   const design = { ...STARSHIP_DESIGNS[look.hull], livery: look.livery };
   const base: HullPaint = { ...liveryPaint(look.livery), space: SHIP_SPACE, nebula: SHIP_NEBULA };
@@ -321,7 +339,7 @@ function shipSvg(look: ShipLook, radiant: boolean, motion: ArtMotion | null, see
   const defs: Defs = [];
   gradients(p, defs);
   const sky = backdrop(behind, p.space, p.nebula, defs);
-  const beaconAt = beaconMarkup(look.beacon, between(behind, 14, 28) + (behind() < 0.5 ? 0 : 56), between(behind, 16, 26), p, defs);
+  const beacon = beaconMarkup(look.beacon, between(behind, 14, 28) + (behind() < 0.5 ? 0 : 56), between(behind, 16, 26), p, defs);
   const burn =
     poly([[-L, -0.45 * H], [-L - 10 - 0.3 * L, 0], [-L, 0.45 * H]], p.glow, "none", { opacity: 0.7 }) +
     poly([[-L, -0.2 * H], [-L - 6 - 0.15 * L, 0], [-L, 0.2 * H]], "#ffffff", "none", { opacity: 0.8 });
@@ -330,9 +348,30 @@ function shipSvg(look: ShipLook, radiant: boolean, motion: ArtMotion | null, see
     const y = between(ahead, 14, 90);
     return line(x, y, x - between(ahead, 14, 34), y, mixHex(p.glow, "#ffffff", 0.5), between(ahead, 0.25, 0.6), { opacity: between(ahead, 0.25, 0.55) });
   }).join("");
-  const hull = group(at(0, 0, 0, cls.zoom * SHIP_SCALE), burn + hullMarkup(design, cls, p, true));
   const tilt = SHIP_TILT + between(ahead, -SUBJECT_TILT_JITTER, SUBJECT_TILT_JITTER);
-  return ownDocument(defs, sky + beaconAt + streaks, group(at(SUBJECT_X, SUBJECT_Y, tilt), hull), radiant, seed, motion, seedId, part);
+  return {
+    defs,
+    sky,
+    beacon,
+    streaks,
+    rays: radiant ? rays(seed) : "",
+    transform: `${at(SUBJECT_X, SUBJECT_Y, tilt)} ${at(0, 0, 0, cls.zoom * SHIP_SCALE)}`,
+    burn,
+    hull: hullMarkup(design, cls, p, true),
+    vignette: VIGNETTE,
+    seed,
+  };
+}
+
+/** R3350000: a Terminus Starship's face in its parts, which its diorama (dioramas/) cuts its slices from; null for any other card. */
+export function terminusShipParts(defId: string, radiant: boolean): ShipParts | null {
+  return Object.hasOwn(TERMINUS_SHIPS, defId) ? shipLayers(TERMINUS_SHIPS[defId] as ShipLook, radiant, defId) : null;
+}
+
+function shipSvg(look: ShipLook, radiant: boolean, motion: ArtMotion | null, seedId: string, part: ArtPart): string {
+  const parts = shipLayers(look, radiant, seedId);
+  const subject = group(parts.transform, parts.burn + parts.hull);
+  return ownDocument(parts.defs, parts.sky + parts.beacon + parts.streaks, subject, radiant, parts.seed, motion, seedId, part);
 }
 
 // An Automa-ζ

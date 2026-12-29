@@ -144,17 +144,15 @@ use crate::wire::{
 use crate::zones::{BOTH_ROWS, ZoneSlot};
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
-/// tools' daily sweeps check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4
-/// cores, `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
+/// tools' daily sweeps check every state. The AI's concealed copy (R222) rides it at no measured cost (#7583).
 pub const I6_GATE_STRIDE: usize = 5;
 
 /// I8 in the 1,000-seed waves, the Duos wave included: every this-many-th state (#1192); the tools' daily
-/// sweeps check all. Seeds 1–1000, 2 cores: `fuzz` 103 s without I8, 104 s at this stride, 314 s on every
-/// state; seeds 1–200 after #4143's forges: 50 s, 51 s.
+/// sweeps check all. `fuzz` takes three times as long with I8 on every state, and about 1% longer at this stride.
 pub const I8_GATE_STRIDE: usize = 100;
 
-/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). Seeds 1–200, 4
-/// cores: `fuzz` 39 s without I14, 44 s at this stride and cap, 152 s on every state uncapped.
+/// I14 in every wave and the tools' tests: every this-many-th state, setup's always (#3062). `fuzz`
+/// takes four times as long on every state uncapped, and about 13% longer at this stride and cap.
 pub const I14_GATE_STRIDE: usize = 20;
 
 /// I14's cap per seat and state (a mulligan lists up to `MAX_MULLIGAN_SUBSETS`, a play
@@ -166,17 +164,14 @@ pub const I14_ACTION_CAP: usize = 32;
 /// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state.
 /// The others get the step checks only, so a hole, void, lying card or shut Mighty that only the result of a
 /// skipped branch holds goes unjudged on that state, though the next sampled state's branches cover other
-/// positions. It is a cost decision: the listing needs `legal_actions` on every branch result, and on every
-/// branch it cost +21-28% on `fuzz` (seeds 1-200, 2 cores: 117 s without the listing, 142 s on every branch,
-/// 127 s at this stride), which pushed daily shards 3/6 and 6/6 of `super.yml`'s fuzz job past its 90-minute
-/// limit.
+/// positions. On every branch the listing took `fuzz` 21-28% longer, past the daily
+/// job's limit in `super.yml`.
 pub const I14_LISTING_STRIDE: usize = 4;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
 pub const I14_NONCE: &str = "i14-probe";
 
-/// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3); this names the
-/// probe.
+/// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3).
 pub const I8_NONCE: &str = "i8-probe";
 
 /// What one seat may not read: instance ids, and the definitions that name a card only it hides.
@@ -4644,6 +4639,7 @@ pub fn duos_unlisted_accepted(
                 seat,
                 nonce: I8_NONCE.to_string(),
                 body: DuosActionBody::Duel { body },
+                judged: Vec::new(),
             };
             reducer(&probed, &action).error.is_none()
         },
@@ -5078,6 +5074,7 @@ pub fn duos_listed_refused(
             seat,
             nonce: I14_NONCE.to_string(),
             body: body.clone(),
+            judged: Vec::new(),
         };
         let sent = serde_json::to_string(body).unwrap_or_default();
         // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,
@@ -6116,6 +6113,16 @@ pub fn create_invariant_monitor(start: &GameState) -> InvariantMonitor {
     InvariantMonitor::new(start)
 }
 
+/// R5865856.
+fn has_alt_attack(state: &GameState, id: &str) -> bool {
+    find_instance(state, id).is_some_and(|card| {
+        crate::scripts::script_of(state, card)
+            .activations
+            .iter()
+            .any(crate::items::is_attack_ability)
+    })
+}
+
 impl InvariantMonitor {
     /// A shadow that starts on `start`'s turn with nothing entered.
     pub fn new(start: &GameState) -> InvariantMonitor {
@@ -6188,6 +6195,24 @@ impl InvariantMonitor {
 
     fn stint_of(&self, id: &str) -> i32 {
         self.stint.get(id).copied().unwrap_or(0)
+    }
+
+    /// An attack `id` spends with no declaration (R1202, R5865856): marked uncounted, unless one is already.
+    fn note_spent_attack(&mut self, id: &str, turn: i32) {
+        let stint = self.stint_of(id);
+        let marked = self
+            .last_attack
+            .get(id)
+            .is_some_and(|mark| mark.turn == turn && mark.stint == stint);
+        if !marked {
+            let mark = AttackMark {
+                turn,
+                stint,
+                count: 0,
+                forced: false,
+            };
+            self.last_attack.insert(id.to_string(), mark);
+        }
     }
 
     /// R3543003: the field units with Frenzy as the action begins, each in its stint (`frenzy`).
@@ -7266,35 +7291,13 @@ impl InvariantMonitor {
         // R5865856: and an Alt-Attack spends one.
         let spender = match action {
             ActionBody::Attack { attacker_id, .. } => Some(attacker_id),
-            ActionBody::Activate { instance_id, .. }
-                if find_instance(state, instance_id).is_some_and(|card| {
-                    crate::scripts::script_of(state, card)
-                        .activations
-                        .iter()
-                        .any(crate::items::is_attack_ability)
-                }) =>
-            {
+            ActionBody::Activate { instance_id, .. } if has_alt_attack(state, instance_id) => {
                 Some(instance_id)
             }
             _ => None,
         };
         if let Some(attacker_id) = spender {
-            let current = self.stint_of(attacker_id);
-            let fresh = match self.last_attack.get(attacker_id) {
-                Some(previous) => previous.turn != state.turn || previous.stint != current,
-                None => true,
-            };
-            if fresh {
-                self.last_attack.insert(
-                    attacker_id.clone(),
-                    AttackMark {
-                        turn: state.turn,
-                        stint: current,
-                        count: 0,
-                        forced: false,
-                    },
-                );
-            }
+            self.note_spent_attack(attacker_id, state.turn);
         }
 
         // I3: nothing is on the field that no event put there.
@@ -7567,6 +7570,10 @@ impl InvariantMonitor {
                 }
                 GameEvent::TrapFired { instance_id, .. } => {
                     self.fired.insert(instance_id.clone());
+                }
+                // R5865856: one used within a step too, as in a turn My Pawn Trap plays out (R84).
+                GameEvent::Activated { instance_id, .. } if has_alt_attack(state, instance_id) => {
+                    self.note_spent_attack(instance_id, self.turn);
                 }
                 // R678: a Glitch's boards redeal both fields silently: all entered this turn.
                 GameEvent::Glitched {
@@ -8062,13 +8069,23 @@ impl InvariantMonitor {
         hidden_findings(state, &built_views(|| state))
     }
 
-    /// I8 on a fuzz state for the seat that may act: each unlisted action `reduce` accepts. Empty when clean.
-    pub fn unlisted(&self, state: &GameState) -> Vec<String> {
+    /// I8 on a fuzz state for the seat that may act: each unlisted action `reducer` accepts. Empty when clean.
+    pub fn unlisted(
+        &self,
+        state: &GameState,
+        reducer: impl Fn(&GameState, &Action) -> ReduceResult,
+    ) -> Vec<String> {
         let Some(player) = crate::reduce::seat_to_act(state) else {
             return Vec::new();
         };
         let legal = crate::reduce::legal_actions(state, player);
-        unlisted_accepted(state, player, &legal)
+        let mut probed = state.clone();
+        probed.applied = Vec::new();
+        unlisted_forged(state, player, &player, &legal, "legalActions", |body| {
+            reducer(&probed, &Action::new(body, player, I8_NONCE))
+                .error
+                .is_none()
+        })
     }
 
     /// I14 on a fuzz state for both seats: the listed actions `reducer` refuses. Empty when clean.
@@ -10800,6 +10817,7 @@ mod tests {
             died_as: None,
             token_face: None,
             killer_controller: None,
+            fell: None,
             via: None,
         };
         // The room stands at rest, but a death after the discard may have opened it after the entry ran.

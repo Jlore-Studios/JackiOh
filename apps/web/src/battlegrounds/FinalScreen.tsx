@@ -1,7 +1,7 @@
 // The viewer's place: once they are out, with the others still playing, and at the end of the game, when everyone's
 // place, hero, last warband and augments are shown (R9261002).
 
-import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 import type { BgRivalView, BgView } from "@jackioh/run";
 
@@ -10,11 +10,13 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
+import { AugmentIcon } from "./bgIcons.tsx";
 import { WarbandRow } from "./Warband.tsx";
+import { Bartender } from "./bartender/Bartender.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { seatState } from "./heroState.ts";
-import { useBattlegrounds } from "./store.ts";
+import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
 export type FinalScreenProps = {
@@ -27,12 +29,12 @@ export type FinalScreenProps = {
   result?: ReactNode;
 };
 
-function placeWords(view: BgView): string {
+export function placeWords(view: BgView): string {
   const place = view.seats[view.seat]?.place ?? 1;
   return t("Place {place} of {count}", { place: formatNumber(place), count: formatNumber(view.seats.length) });
 }
 
-function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement {
+export function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement {
   return (
     <div className="bg-ways">
       {onLeave !== undefined && (
@@ -50,12 +52,13 @@ function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement 
 }
 
 function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactElement {
+  const viewer = useContext(SpectatorContext);
   const { heroes, augments } = bgContent();
   const hero = seat.hero === undefined ? undefined : heroes[seat.hero];
   const { finish } = seat;
   const key = bgTestid.placed(seat.seat);
-  const side = seat.seat === view.seat ? "you" : "opponent";
-  const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [t(augments[id].name)]));
+  const side = viewer === null && seat.seat === view.seat ? "you" : "opponent";
+  const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [{ id, name: t(augments[id].name) }]));
   return (
     <li className="bg-placed" data-testid={key} data-self={seat.seat === view.seat ? "true" : undefined}>
       <span className="bg-placed__place">
@@ -64,7 +67,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
       </span>
       <HeroPortrait hero={seat.hero} state={seatState(seat)} />
       <div className="bg-placed__who">
-        <h2>{seatName(view, seat.seat)}</h2>
+        <h2>{seatName(view, seat.seat, viewer)}</h2>
         <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
       </div>
       <div className="bg-placed__band">
@@ -74,8 +77,11 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
       </div>
       {picked.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
-          {picked.map((name, index) => (
-            <li key={index}>{name}</li>
+          {picked.map(({ id, name }, index) => (
+            <li key={index}>
+              <AugmentIcon id={id} size="sm" />
+              <span>{name}</span>
+            </li>
           ))}
         </ul>
       )}
@@ -86,6 +92,8 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
 /** Every place, best first. */
 function Places({ result, ...ways }: FinalScreenProps): ReactElement {
   const { view } = useBattlegrounds();
+  // The place in the title is the viewer's own, and one who watched a friend has none (R9939001).
+  const seated = useContext(SpectatorContext) === null;
   const list = useRef<HTMLDivElement>(null);
   // The list scrolls inside the screen, so the arrow keys have to reach it.
   useEffect(() => {
@@ -95,7 +103,8 @@ function Places({ result, ...ways }: FinalScreenProps): ReactElement {
   return (
     <div className="bg-final" data-testid={bgTestid.place}>
       <header className="bg-final__head">
-        <PageTitle>{placeWords(view)}</PageTitle>
+        <PageTitle>{seated ? placeWords(view) : t("Final places")}</PageTitle>
+        <Bartender />
         {result}
         <Ways {...ways} />
       </header>
@@ -123,6 +132,7 @@ export function FinalScreen(props: FinalScreenProps): ReactElement {
         <PageTitle>{placeWords(view)}</PageTitle>
         <p>{t("You're out. Stay to watch the standings, or leave.")}</p>
         {props.result}
+        <Bartender />
         <Ways {...props} />
       </div>
     </div>

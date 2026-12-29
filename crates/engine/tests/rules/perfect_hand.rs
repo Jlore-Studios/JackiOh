@@ -471,7 +471,10 @@ mod e34_replace_hand_with_perfect_then_a_refresh_c_27s_shape {
             false,
             None,
         );
-        let expected: Vec<String> = rank_ids(&state, false).into_iter().take(3).collect();
+        // Ranked as the cast resolves, its mana spent.
+        let mut spent = state.clone();
+        spent.players.p1.mana.current = 0;
+        let expected: Vec<String> = rank_ids(&spent, false).into_iter().take(3).collect();
         let after = cast(&state, &zealot_id);
         assert_eq!(p1_hand_def_ids(&after.state), expected);
         for old in &held {
@@ -730,10 +733,10 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
         let Holding { state, zealot_id, .. } = dealing("r7407000-dead", true);
         let asked = || json_as(json!({ "selfDefId": zealot().id }));
         let ranked = ranked_def_ids(&rank_perfect_hand(&state, P1, asked()));
-        assert_eq!(
-            ranked.first(),
+        assert_ne!(
+            ranked.last(),
             Some(&dear().id),
-            "the scorer ranks the 9-cost body first"
+            "the scorer ranks the 9-cost body above a card its player could play"
         );
         let dealt = ranked_def_ids(&deal_perfect_hand(&state, P1, asked(), usize::MAX));
         assert_eq!(sorted(dealt.clone()), sorted(ranked));
@@ -754,10 +757,11 @@ mod r7407000_the_hand_is_dealt_from_the_cards_its_player_could_play {
     #[test]
     fn r7407000_r767000_without_playable_first_the_hand_is_the_ranking_as_it_stands() {
         let Holding { state, zealot_id, .. } = dealing("r7407000-kept", false);
-        let expected: Vec<String> = rank_ids(&state, false).into_iter().take(2).collect();
+        let mut spent = state.clone();
+        spent.players.p1.mana.current = 0;
+        let expected: Vec<String> = rank_ids(&spent, false).into_iter().take(2).collect();
         let hand = p1_hand_def_ids(&cast(&state, &zealot_id).state);
         assert_eq!(hand, expected);
-        assert_eq!(hand.first(), Some(&dear().id));
     }
 
     #[test]

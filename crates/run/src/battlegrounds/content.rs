@@ -799,6 +799,8 @@ pub struct BgBackrow {
 pub struct BgPower {
     pub name: String,
     pub text: String,
+    /// The pictogram `bgIcons.tsx` draws for it, distinct across powers.
+    pub icon: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub price: Option<i32>,
@@ -844,6 +846,8 @@ pub struct BgHero {
 pub struct BgAugment {
     pub id: String,
     pub name: String,
+    /// The pictogram `bgIcons.tsx` draws for it, distinct across augments.
+    pub icon: String,
     pub tier: BgAugmentTier,
     pub category: BgAugmentCategory,
     pub text: String,

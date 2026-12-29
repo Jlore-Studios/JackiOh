@@ -1583,6 +1583,11 @@ pub struct PendingOption {
     /// The selection to send back in an `answer` action.
     pub key: String,
     pub label: String,
+    /// R10005000: what the option does, in the engine's words with its numbers filled; only on a crafted
+    /// Field Spell's Discovers (VG+ #14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub instance_id: Option<String>,

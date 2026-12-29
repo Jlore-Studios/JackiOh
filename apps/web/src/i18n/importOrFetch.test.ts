@@ -27,7 +27,7 @@ describe("R9564000 a file whose import failed is fetched from its address", () =
     expect(fetched).not.toHaveBeenCalled();
   });
 
-  it("R9564000 a failed import rejects, and every later ask fetches the file instead", async () => {
+  it("R9564000 a failed import rejects, and later asks fetch the file until one succeeds", async () => {
     const fetched = vi.fn<(address: string) => Promise<Response>>(() => answer(CHINESE));
     vi.stubGlobal("fetch", fetched);
     const imported = vi.fn(() => Promise.reject(new Error("offline")));
@@ -39,6 +39,75 @@ describe("R9564000 a file whose import failed is fetched from its address", () =
     await expect(load()).resolves.toEqual(CHINESE);
     expect(imported).toHaveBeenCalledTimes(1);
     expect(fetched.mock.calls.map(([address]) => address)).toEqual([ADDRESS, ADDRESS]);
+  });
+
+  /** A loader whose `import()` has already failed, so that every ask from here on is for the fetched file. */
+  const afterFailedImport = async (imported = vi.fn(() => Promise.reject(new Error("offline")))): Promise<() => Promise<unknown>> => {
+    const load = importOrFetch<unknown>(imported, () => ADDRESS);
+    await expect(load()).rejects.toThrow("offline");
+    return load;
+  };
+
+  it("R9564000 a file fetched once is kept: later asks send no request", async () => {
+    const fetched = vi.fn(() => answer(CHINESE));
+    vi.stubGlobal("fetch", fetched);
+    const imported = vi.fn(() => Promise.reject(new Error("offline")));
+    const load = await afterFailedImport(imported);
+    const first = await load();
+    expect(first).toEqual(CHINESE);
+    await expect(load()).resolves.toBe(first);
+    await expect(load()).resolves.toBe(first);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(imported).toHaveBeenCalledTimes(1);
+  });
+
+  it("R9564000 a failed fetch is not kept, whatever failed", async () => {
+    const fetched = vi.fn(() => answer(CHINESE));
+    fetched
+      .mockImplementationOnce(() => Promise.reject(new TypeError("network down")))
+      .mockImplementationOnce(() => answer({}, 503))
+      .mockImplementationOnce(() => Promise.resolve(new Response("<!doctype html>")));
+    vi.stubGlobal("fetch", fetched);
+    const load = await afterFailedImport();
+    await expect(load()).rejects.toThrow("network down");
+    await expect(load()).rejects.toThrow("503");
+    await expect(load()).rejects.toThrow(SyntaxError);
+    const good = await load();
+    expect(good).toEqual(CHINESE);
+    await expect(load()).resolves.toBe(good);
+    expect(fetched).toHaveBeenCalledTimes(4);
+  });
+
+  it("R9564000 asks made during one fetch share it", async () => {
+    let respond: (response: Response) => void = () => {};
+    const fetched = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          respond = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", fetched);
+    const load = await afterFailedImport();
+    const both = Promise.all([load(), load()]);
+    await vi.waitFor(() => expect(fetched).toHaveBeenCalled());
+    respond(new Response(JSON.stringify(CHINESE)));
+    const [first, second] = await both;
+    expect(first).toEqual(CHINESE);
+    expect(second).toBe(first);
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("R9564000 asks that share a failed fetch all reject, and the next ask sends another", async () => {
+    const fetched = vi.fn(() => answer(CHINESE));
+    fetched.mockImplementationOnce(() => answer({}, 503));
+    vi.stubGlobal("fetch", fetched);
+    const load = await afterFailedImport();
+    const first = load();
+    const second = load();
+    await Promise.all([expect(first).rejects.toThrow("503"), expect(second).rejects.toThrow("503")]);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    await expect(load()).resolves.toEqual(CHINESE);
+    expect(fetched).toHaveBeenCalledTimes(2);
   });
 
   it("R9564000 a fetch that hears nothing is given up, and the next ask sends another", async () => {

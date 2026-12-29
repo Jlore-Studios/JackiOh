@@ -1,5 +1,5 @@
 //! SPEC §8.19 VG+ #14 J-lease V-Vain EX-plorer (R9663000, R9663070, R9663071, R9663072,
-//! R9663073, R9663074, R9663075, R9663076, R10006000, R767000, R882).
+//! R9663073, R9663074, R9663075, R9663076, R10005000, R10006000, R767000, R882).
 
 use jackioh_engine::effects::{choose_field_cost, field_craft_steps, field_craft_steps_before_10006};
 use jackioh_engine::mana::play_cost;
@@ -71,8 +71,8 @@ mod tests {
     use super::*;
     use crate::testing::*;
     use jackioh_engine::subsystems::craft::compile_crafted_def;
-    use jackioh_engine::subsystems::field_craft::{field_names, field_recipe};
-    use jackioh_engine::wire::CraftFieldOption as Field;
+    use jackioh_engine::subsystems::field_craft::{field_names, field_recipe, field_words};
+    use jackioh_engine::wire::{CraftFieldOption as Field, FaceKind, PendingOption, PendingView, fill_params};
 
     /// Any Field Spell of a Backrow lane, made into a crafted one by `crafted`.
     const STAND: &str = "vainglorious-053";
@@ -428,6 +428,65 @@ mod tests {
                 assert_eq!(s.state().players.p1.jade, Some([2, 3, 4][tier]));
                 assert_eq!(market_credits_of(s.state(), P1), [50, 100, 150][tier]);
             });
+        }
+    }
+
+    mod r10005000_the_discovers_words {
+        use super::*;
+
+        fn shown(s: &Scenario) -> Vec<PendingOption> {
+            match s.view(P1).pending {
+                Some(PendingView::ForYou(prompt)) => prompt.options,
+                other => panic!("p1's own prompt: {other:?}"),
+            }
+        }
+
+        /// The other seat is told only that a prompt is open, so no option's words reach it.
+        fn assert_hidden_from_p2(s: &Scenario) {
+            let view = serde_json::to_value(s.view(P2).pending).expect("a view serializes");
+            assert!(view.get("options").is_none(), "{view}");
+        }
+
+        /// What the crafted card's one Activate says of `option` at `cost` (R10006000).
+        fn printed(cost: i32, option: &str) -> String {
+            let option: Field = option.parse().expect("an effect");
+            let other = if option == Field::LavaStream { Field::BurstingGeyser } else { Field::LavaStream };
+            let def = compile_crafted_def(&field_recipe(cost, [option, other]).expect("a known Cost"));
+            let filled = fill_params(&def, FaceKind::Base, None);
+            let line = filled.lines().find_map(|line| line.strip_prefix("Activate: "));
+            let words = line.expect("its Activate");
+            // `option`'s words come first; `other`'s end the line.
+            let rest = format!(" {}", field_words(other, cost).expect("a known Cost"));
+            words.strip_suffix(&rest).expect("both effects").to_string()
+        }
+
+        #[test]
+        fn r10005000_both_discovers_show_only_the_chosen_costs_words() {
+            for radiant in [false, true] {
+                for (cost, name) in COSTS.into_iter().zip(field_names()) {
+                    let mut s = crafting("the-words", radiant);
+                    assert!(shown(&s).iter().all(|option| option.text.is_none()), "the Cost choice");
+                    s.answer(pick::mode(&name));
+                    let mut told: Vec<String> = Vec::new();
+                    for _ in 0..DISCOVERS {
+                        let options = shown(&s);
+                        assert_eq!(options.len(), DISCOVER_OPTIONS as usize);
+                        for option in &options {
+                            let text = option.text.as_deref();
+                            assert_eq!(text, Some(printed(cost, &option.label).as_str()), "{name}");
+                        }
+                        assert_hidden_from_p2(&s);
+                        let pick = s.prompt_modes()[0].clone();
+                        told.extend(options[0].text.clone());
+                        s.answer(pick::mode(&pick));
+                    }
+                    let def = def_of(Some(s.state()), &s.hand(P1)[0].def_id).clone();
+                    let filled = fill_params(&def, FaceKind::Base, None);
+                    let lines: Vec<&str> =
+                        filled.lines().filter_map(|line| line.strip_prefix("Activate: ")).collect();
+                    assert_eq!(lines, [told.join(" ")], "the card made says what was offered");
+                }
+            }
         }
     }
 

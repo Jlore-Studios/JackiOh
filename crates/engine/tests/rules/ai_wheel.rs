@@ -330,10 +330,15 @@ mod r1844001_the_pareto_hint {
 
     #[test]
     fn r1844001_the_cards_the_judge_calls_optimal() {
-        let mut s = hinting("aw-hint", json!(["fx-1", DEAR.id]), json!([]), json!(["fx-8"]));
+        let mut s = hinting(
+            "aw-hint",
+            json!([CHARGER.id, DEAR.id]),
+            json!([]),
+            json!(["fx-8"]),
+        );
         assert!(flagged(&s).is_empty(), "no hint until it is shown");
         run(s.state_mut(), vec![pareto_hint()]);
-        let (best, dear) = (hand_id(&s, "fx-1"), hand_id(&s, &DEAR.id));
+        let (best, dear) = (hand_id(&s, &CHARGER.id), hand_id(&s, &DEAR.id));
         assert_eq!(pareto_hint_ids(s.state(), P1), vec![best.clone()]);
         assert!(judge_play(s.state(), P1, &best), "the judge agrees");
         assert!(!judge_play(s.state(), P1, &dear));

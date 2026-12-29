@@ -340,6 +340,7 @@ fn duos_act(state: &DuosState, seat: DuosSeat, body: DuosActionBody) -> DuosRedu
             seat,
             nonce: next_nonce(),
             body,
+            judged: Vec::new(),
         },
     )
 }
@@ -644,6 +645,7 @@ impl Live {
             seat,
             nonce: next_nonce(),
             body,
+            judged: Vec::new(),
         };
         let result = duos_reduce(&self.state, &action);
         if let Some(error) = &result.error {
@@ -1072,6 +1074,7 @@ mod b5_turn_end_sync {
                 seat,
                 nonce: nonce.to_string(),
                 body,
+                judged: Vec::new(),
             },
         )
     }
@@ -2810,11 +2813,13 @@ mod b24_fold {
             seat: B1,
             nonce: next_nonce(),
             body: end_turn(),
+            judged: Vec::new(),
         });
         log.push(DuosAction {
             seat: A1,
             nonce: next_nonce(),
             body: end_turn(),
+            judged: Vec::new(),
         });
         let replayed = duos_fold(&DuosReplayInput {
             options: options("b24-refused"),
@@ -2839,6 +2844,7 @@ mod b24_fold {
                 seat: A1,
                 nonce: next_nonce(),
                 body: duel(ActionBody::OfferDraw),
+                judged: Vec::new(),
             }],
         });
         assert_eq!(replayed.refused_at, Some(0));

@@ -1911,6 +1911,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
     PendingOption {
         key,
         label,
+        text: None,
         instance_id: None,
         def_id: None,
         player: None,
@@ -2186,6 +2187,9 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
                     if radiant {
                         view.radiant = Some(true);
                     }
+                }
+                if let Selection::Mode { option: mode } = &option.selection {
+                    view.text = crate::effects::field_craft::field_option_text(&pending.resume, mode);
                 }
                 view.at = places
                     .as_ref()

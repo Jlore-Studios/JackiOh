@@ -2738,6 +2738,29 @@ fn ci_scope_runs_the_store_suite_for_every_server_source_with_sql() {
     );
 }
 
+/// #10097: a read added to one of these broke `pins_a_ranked_result`, and no pull request's CI saw it: none holds
+/// SQL, so the scan above asks nothing of them.
+#[test]
+fn ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure() {
+    for path in [
+        "crates/server/src/api/game_records.rs",
+        "crates/server/src/api/results.rs",
+        "crates/server/src/battlegrounds/mod.rs",
+        "crates/server/src/battlegrounds/records.rs",
+        "crates/server/src/economy/grants.rs",
+        "crates/server/src/economy/rewards.rs",
+    ] {
+        assert!(
+            repo().join(path).is_file(),
+            "{path} moved: name its new path here and in scripts/ci-scope.sh"
+        );
+        assert!(
+            line_is(&scope_lines(&[(path, "x\n")]), "db_store"),
+            "scripts/ci-scope.sh leaves db_store off for {path}, whose statements crates/server/tests/store/round_trips.rs counts"
+        );
+    }
+}
+
 #[test]
 fn ci_scope_sql_scan_finds_each_way_to_run_sql() {
     for text in [
@@ -8727,6 +8750,81 @@ fn statics_the_check_refuses_an_unlisted_static_in_each_pure_crate() {
     assert_eq!(problems, with_list);
 }
 
+/// R9991000: the functions of the engine and the cards that read a `GameState` and answer a fraction, as
+/// (file, name): the judge, the scorer's reading of a card by the judge, and the crit chance, which is a rule.
+/// Any other is a second opinion of a board: ask `subsystems::judge`, so the AI's next improvement reaches it.
+const STATE_NUMBERS: &[(&str, &str)] = &[
+    ("crates/engine/src/crit.rs", "crit_chance"),
+    ("crates/engine/src/crit.rs", "crit_chance_in"),
+    ("crates/engine/src/subsystems/judge.rs", "value"),
+    ("crates/engine/src/subsystems/scorer.rs", "read_def"),
+];
+
+/// Names a hand-written score of a board or a card went by (R9991000).
+const SECOND_SCORER_NAMES: &[&str] = &[
+    concat!("SCORER", "_WEIGHTS"),
+    concat!("SCORER", "_LOW_HEALTH"),
+    concat!("struct Scorer", "Weights"),
+    concat!("struct Scored", "Parts"),
+];
+
+/// Each function in `code` whose arguments name a `State` and whose answer holds an `f64` or `f32`.
+fn state_numbers(code: &str) -> Vec<String> {
+    code.match_indices("fn ")
+        .filter(|(at, _)| !code[..*at].chars().next_back().is_some_and(is_identifier))
+        .filter_map(|(at, _)| {
+            let signature = code[at + 3..].split(['{', ';']).next()?;
+            let (taken, answer) = signature.rsplit_once("->")?;
+            let fraction = answer
+                .split(|c| !is_identifier(c))
+                .any(|word| word == "f64" || word == "f32");
+            (fraction && taken.contains("State"))
+                .then(|| taken.chars().take_while(|c| is_identifier(*c)).collect())
+        })
+        .collect()
+}
+
+#[test]
+fn r9991000_only_the_judge_says_what_a_position_is_worth() {
+    let root = repo();
+    let mut files = Vec::new();
+    for dir in ["crates/engine/src", "crates/cards/src"] {
+        rust_sources(&root.join(dir), &mut files);
+    }
+    assert!(files.len() > 900, "the scan read only {} files", files.len());
+    let mut found = Vec::new();
+    let mut named = Vec::new();
+    for file in &files {
+        let code = without_line_comments(&fs::read_to_string(file).expect("a source file"));
+        let path = file
+            .strip_prefix(&root)
+            .expect("under the root")
+            .display()
+            .to_string();
+        found.extend(state_numbers(&code).into_iter().map(|name| (path.clone(), name)));
+        named.extend(
+            SECOND_SCORER_NAMES
+                .iter()
+                .filter(|name| code.contains(**name))
+                .map(|name| format!("{path} names `{name}`")),
+        );
+    }
+    found.sort();
+    let listed: Vec<(String, String)> = STATE_NUMBERS
+        .iter()
+        .map(|(file, name)| (file.to_string(), name.to_string()))
+        .collect();
+    assert_eq!(
+        found, listed,
+        "a second scorer: ask `subsystems::judge` what a position is worth (R9991000)"
+    );
+    assert_eq!(named, Vec::<String>::new(), "a retired scorer is back (R9991000)");
+
+    let planted = "pub fn board_worth(state: &GameState, seat: PlayerId) -> f64 { 1.0 }\n\
+                   fn odds(n: i32) -> f64 { 0.5 }\nfn count(state: &GameState) -> i32 { 1 }";
+    assert_eq!(state_numbers(planted), ["board_worth"]);
+}
+
 /// A retired thing its ruling's proving test holds gone: files that must not exist, words a file must not
 /// hold, words no source under a directory names (past a floor of files proving the scan found it), and
 /// words a file must keep.
@@ -12454,6 +12552,7 @@ fn raw_ai_asks(text: &str) -> Vec<usize> {
 const RANKING_CALLS: &[&str] = &[
     "top_three(",
     "top_three_of(",
+    "offered_three(",
     "rank_perfect_hand(",
     "deal_perfect_hand(",
     "replace_hand_with_perfect(",

@@ -222,10 +222,10 @@ mod tests {
             }
 
             #[test]
-            fn r1446_a_core_card_that_enables_lethal_is_dealt_45_deft_duelist() {
+            fn r1446_a_core_card_that_enables_lethal_ranks_with_them_45_deft_duelist() {
                 crate::register_all();
                 // p2 at 4 with 4 mana left after this card's: #45 Deft Duelist (Core 4/3 Charge for 2) is lethal; the
-                // pool reaches Core since R1446. A hand of three, as FvH #93 Twin Tyrant ranks between Core #68 and it.
+                // pool reaches Core since R1446. Every card dealt is lethal while there is one to deal.
                 const DEFT_DUELIST: &str = "core-045";
                 let setup =
                     json!({ "p1": { "hand": [SPELL, MENACE, SPELL], "mana": 9 }, "p2": { "health": 4 } });
@@ -235,7 +235,12 @@ mod tests {
                     .expect("#45 is in the pool");
                 assert_eq!(duelist.def.set, SetName::Core);
                 assert!(matches!(duelist.priority, subsystems::ScorePriority::Lethal));
-                assert!(def_ids(&play(&setup, false).hand(P1)).contains(&DEFT_DUELIST.to_string()));
+                let lethal: Vec<String> = ranked(&setup, false)
+                    .into_iter()
+                    .filter(|scored| matches!(scored.priority, subsystems::ScorePriority::Lethal))
+                    .map(|scored| scored.def.id)
+                    .collect();
+                assert!(def_ids(&play(&setup, false).hand(P1)).iter().all(|dealt| lethal.contains(dealt)));
             }
 
             #[test]

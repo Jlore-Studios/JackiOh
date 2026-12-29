@@ -44,6 +44,9 @@ pub struct DuosState {
     /// Each team's open concede offer (B11), awaiting the teammate.
     pub concede_offer: PerTeam<Option<DuosSeat>>,
     pub result: Option<DuosResult>,
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub judged: crate::subsystems::judge::DuosTape,
 }
 
 /// A begun turn no round took (R1168001): number and owner.
@@ -165,6 +168,7 @@ fn duos_create_as(options: &DuosCreateOptions, kind: SetupKind) -> DuosState {
         begun: no_turns_begun(),
         concede_offer: PerTeam::new(None, None),
         result: None,
+        judged: Default::default(),
     }
 }
 

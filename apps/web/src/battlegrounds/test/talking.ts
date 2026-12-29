@@ -8,6 +8,9 @@ import { SOUND_TABLES } from "../../audio/soundTables.ts";
 import { fakeAudioEngine, fakeScope, type FakeAudioEngine } from "../../audio/test/fakeAudio.ts";
 import type { AudioScope, PlayableLineKind, SfxId } from "../../audio/types.ts";
 import { voiceKey } from "../../audio/voiceData.ts";
+import barRecordings from "../bartender/recordings.json";
+
+const LENGTHS: Readonly<Record<string, { ms?: number }>> = { ...SOUND_TABLES.voiceManifest.files, ...barRecordings.files };
 
 export type Heard = { defId: string; line: PlayableLineKind; priority: number; at: number; ends: number };
 
@@ -52,7 +55,7 @@ export function talkingEngine(): Talking {
       if (speaker !== null && priority <= speaker.heard.priority) talking.overlaps.push(`${defId} ${line} over ${speaker.heard.defId} ${speaker.heard.line}`);
       stop();
       const at = performance.now() + delayMs;
-      const ms = SOUND_TABLES.voiceManifest.files[voiceKey(defId, line)]?.ms ?? VOICE_FILE_MAX_MS;
+      const ms = LENGTHS[voiceKey(defId, line)]?.ms ?? VOICE_FILE_MAX_MS;
       const heard: Heard = { defId, line, priority, at, ends: at + ms };
       talking.heard.push(heard);
       const timer = setTimeout(() => {

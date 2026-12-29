@@ -2332,6 +2332,10 @@ pub struct GameState {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub searched: SearchedWorld,
+    /// R9991001: what the judge decided.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub judged: crate::subsystems::judge::JudgeTape,
 }
 
 /// R9665000's mark; like the other derived fields, equality ignores it.
@@ -3578,6 +3582,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         texts: crate::texts::GameTexts::default(),
         views: crate::views::StillViews::default(),
         searched: SearchedWorld::default(),
+        judged: Default::default(),
     };
 
     // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids

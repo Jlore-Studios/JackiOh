@@ -70,8 +70,8 @@ SPEC §9.1, restated as channels rather than domains:
 | Browser → server HTTP, no token | none | a sign-in by username: the server passes the password to Supabase Auth with the account's address, which never comes back, and the caller's network, which Auth limits sign-ins by (R1443) |
 | Browser → server WebSocket | the user's JWT, offered as the `jackioh.bearer.` subprotocol (R1379000) | intent: one `Action` at a time; receives `viewFor` and nothing else |
 | Browser → server WebSocket `/ws/duos` | the user's JWT, as `/ws/match` | intent: one `DuosActionBody` at a time, and team pings; receives its seat's Duos view with its legal actions, and its teammate's pings (SPEC §13.6, §13.10) |
-| Browser → server WebSocket `/ws/battlegrounds` | the user's JWT, as `/ws/match` | intent: one `BgAction` at a time; receives its own seat's view, its own fight and the phase's deadline (SPEC §18.10, R9256004) |
-| Browser → server WebSocket `/ws/watch` | the user's JWT, as `/ws/match` | a `hello` naming a friend's match or co-op game; receives the friend's seat's `viewFor` (a co-op seat's Duos view, R2881000), `SPECTATE_DELAY_MS` late, and nothing it sends after `hello` is read (SPEC §9.5) |
+| Browser → server WebSocket `/ws/battlegrounds` | the user's JWT, as `/ws/match` | intent: one `BgAction` at a time; receives its own seat's view, its own fight and the phase's deadline, and once it is out those of the living seat it watches, which it changes with `watch` (SPEC §18.10, R9256004, R9939000) |
+| Browser → server WebSocket `/ws/watch` | the user's JWT, as `/ws/match` | a `hello` naming a friend's match or co-op game; receives the friend's seat's `viewFor` (a co-op seat's Duos view, R2881000; in a Battlegrounds game a living seat's view and fight, which it changes with `watch`, R9939001), `SPECTATE_DELAY_MS` late, and nothing it sends after `hello` reaches the game (SPEC §9.5) |
 | Browser → server WebSocket `/ws/social` | the user's JWT, as `/ws/match`, checked again every `SOCIAL_SESSION_CHECK_SECONDS` | `hello` only; receives its own account's `social` read (what `GET /api/social` answers it) and `chat {friendId}` and `friends` nudges, never a message's body or another account's state (SPEC §9.4, §9.5, R3214000) |
 
 One rule, from SPEC §9.1: **the client sends intent, never state.** "Play instance 7 in zone 3 with
@@ -445,7 +445,9 @@ through `jackioh_ai::duos_decide`. Its loop is §5.1's with four seats:
 A watcher (SPEC §9.5) attaches to a friend's live match, ranked or unranked, or co-op game, at `/ws/watch`. It
 never sends an action: the server pushes it the friend's seat's `viewFor` (a co-op seat's `duos_view_for`,
 held by the co-op actor, R2881000), each `SPECTATE_DELAY_MS` after the state it shows, ignores whatever it
-sends after `hello`, and tells both players' own sockets how many watch.
+sends after `hello`, and tells both players' own sockets how many watch. A friend's Battlegrounds game is
+watched there too (R9939001): any living seat's `bg_view` as it was then, by the watcher's turn, with the players told
+nothing.
 
 ---
 
