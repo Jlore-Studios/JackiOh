@@ -73,7 +73,8 @@ mod tests {
         let before: Vec<String> = s.hand(P1).iter().map(|card| card.id.clone()).collect();
         s.play(DESIGN, json!({}));
         let new: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).collect();
-        assert_eq!(new.len(), 1, "one card added");
+        let names: Vec<&str> = new.iter().map(|card| card.def_id.as_str()).collect();
+        assert_eq!(new.len(), 1, "one card added: {names:?}");
         new[0].clone()
     }
 

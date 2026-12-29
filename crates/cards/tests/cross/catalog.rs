@@ -4781,7 +4781,13 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
             STINKYSCAPE.iter().filter(|row| row.index.starts_with("T-AI-")).map(|row| row.index).collect();
         assert_eq!(ai, (1..=10).map(|n| format!("T-AI-{n}")).collect::<Vec<_>>());
         for row in STINKYSCAPE.iter().filter(|row| row.index.starts_with("T-AI-")) {
-            assert_eq!(row.tags, [Tag::Ai, Tag::Token], "{}", row.index);
+            // R10226000: Salvage Protocol, the one of them that is a drone, is Fleet too.
+            let tags: &[Tag] = if row.index == "T-AI-10" {
+                &[Tag::Ai, Tag::Fleet, Tag::Token]
+            } else {
+                &[Tag::Ai, Tag::Token]
+            };
+            assert_eq!(row.tags, tags, "{}", row.index);
             assert_eq!(row.rarity, Rarity::Token, "{}", row.index);
         }
     }
