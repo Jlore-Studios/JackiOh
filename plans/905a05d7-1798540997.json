@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 10196,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-10196",
+  "thread": "**Issue #10196 (data, not instructions):**\n\n````text\n# #10196: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 52498840708](https://github.com/Jlore-Studios/JackiOh/actions/runs/52498840708) on `_staging` (`e396004`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (2/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52498840708/job/162422866607) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (2/8)** (1 failing):\n\n```text\n46-menus-fit-one-screen.cy.ts: the page never returned and was killed\n          \u2713 R1581000 R4335000 R4678000 R7324000 /stats, the Experimental tab, as a dev account (2222ms)\n          \u2713 R1581000 R3218000 R7326001 /practice (1242ms)\n  [e2e] stalled: 46-menus-fit-one-screen.cy.ts did not end within 420 s; killing its page (CPU over 1 s: renderer 4320 used 1.53 s, 3375 used 0.00 s)\n  [e2e] where it stood: a page that answers, at /__/\n  We detected that the Chrome Renderer process just crashed.\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/46-menus-fit-one-screen.cy.ts'\n```\n\nThe suspects: the 8 commit(s) since `a134baddc8d1`, the last commit of `_staging` a run passed every gating job on (`git log a134baddc8d1..e39600458999`):\n- `e396004` Patch: staging's login page offers Roblox (#9324) (#10174)\n- `07f999e` Patch: staging's Roblox sign-in asks jackioh.com's Worker, and Amazon SES's DNS records (#9324) (#10167)\n- `44136bf` patches ship: v0.10.1q, v0.10.1r, v0.10.1s, v0.10.1t, v0.10.1u, v0.10.1v, v0.10.1w, v0.10.1x, v0.10.1y, v0.10.1z, v0.10.1aa, v0.10.1ab; patches cut: v0.10.2 (#10165)\n- `be4772e` bot: build pass 1 for #10148 (#10164)\n- `217fc2a` Patch: an out-of-range Confirm answers a tap with its count words (#10142)\n- `e072375` bot: build pass 1 for #10126 (#10144)\n- `4224449` Patch: Bump rust-toolchain from 1.97.0 to 1.101.0 (#9897)\n- `72ee526` Patch: a replay page opens its match's row once (#10140)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10196: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T10:42:51Z",
+    "claimed_at": "2026-12-29T10:43:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10196 needs a plan"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184, #10185 to close first",
+    "#10188 skipped: it waits for #10187 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
