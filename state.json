@@ -66214,7 +66214,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10103": {
+        "at": "2026-12-29T01:30:51Z",
+        "why": "Confirmed Rematch.tsx:221 hides the whole panel whenever connection is not open, so a mid-results reconnect clears the incoming, waiting and error lines the component already holds."
+      }
+    },
     "auto_approved": [
       "2026-12-28T01:51:04Z",
       "2026-12-28T01:51:04Z",
