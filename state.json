@@ -45940,17 +45940,13 @@
     "what": "revise #10205 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-29T16:38:46Z",
+    "at": "2026-12-29T16:55:43Z",
     "notes": [
-      "delivered review #10237 on muse-1 (run 52557317386): approved",
-      "delivered revise #10199 on muse-4 (run 52555455192): built",
-      "delivered build #10184 on muse-3 (run 52554434287): built",
-      "started review #10243 on muse-3 (run 52567094515)",
-      "started review #10199 on muse-4 (run 52567266682)",
-      "started revise #10151 on muse-1 (run 52567441783)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-29T17:00:00Z; it can start a build or a plan again in 11m; `claude-4` 5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T17:50:00Z; it can start a build or a plan again in 1m; `claude-6` 5-hour usage is 76%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T18:00:00Z; it can start a build or a plan again in 1h 11m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10225 behind #10083, #10107 and #10150 (`e2e/README.md`, `apps/web/src/battlegrounds/ShopScreen.tsx`, `apps/web/src/battlegrounds/shop/Lanes.tsx` and 4 more), until 11:43 at most",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (65 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #10243 on muse-3 (run 52567094515): approved",
+      "started revise #10205 on muse-3 (run 52570963568)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-29T17:50:00Z; it can start a build or a plan again in 42m; `claude-6` 5-hour usage is 76%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T18:00:00Z; it can start a build or a plan again in 52m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10225 behind #10083, #10107 and #10150 (`e2e/README.md`, `apps/web/src/battlegrounds/ShopScreen.tsx`, `apps/web/src/battlegrounds/shop/Lanes.tsx` and 4 more), until 11:43 at most",
+      "#10244: typed it Bug",
+      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (135 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46670,7 +46666,7 @@
     "52570240047": "2026-12-29T17:02:50Z",
     "52570963568": "2026-12-29T17:06:40Z"
   },
-  "loop_tick": "2026-12-29T16:38:46Z",
+  "loop_tick": "2026-12-29T16:55:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
