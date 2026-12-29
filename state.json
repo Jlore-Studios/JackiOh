@@ -10040,6 +10040,8 @@
     "10243": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -10047,15 +10049,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10184,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "A Spell played by dragging (drag to play is on by default) does not burn away: the outline, fill and burst play over an empty hand slot, while the card the player dropped stays fully drawn where it was released, above the effects layer, until the next view. The exit must play at the drop point and hide the landing ghost. For example: resolve the exit's, burst's, accent's and ring's box from `dropPointOfTestid` in the director, as the `hold` cue does; hide `.drag-landing` from the burst on (it must also not cover the exit before then); clear that with the staged cues; and add a test that sets `setLanding(id, point)`.",
+          "evidence": "Read, not run. `DragLayer.tsx:683` calls `setDropped` for any hand card whose drop sends an action, aimed or free, and `:320` calls `setLanding`. `Hand.tsx` then marks the slot `data-landing`, and `board.css:895` makes that slot `visibility: hidden`. The `drag-landing` ghost is drawn at the release point in `.drag-layer` (`--z-drag: 60`; `.fx-layer` is z-index 38) while `dropped.view === props.view`, and Game passes `view={shown}`, which stays the pre-burst view until the burst's entries have played. The only rule that hides the ghost is `.game[data-fx-hold] .drag-landing` (`drag.css:239`). FxLayer sets that mark only while a `.fx-hold` exists, and `stage.ts` plans no `hold` for a Spell, only two conceals on `hand-card-<id>`, the slot already hidden. `spellExitCues` anchors every cue on `tid('hand-card-<id>')`, and `director.ts` reads the drop point only for `hold` (line 392). `store.test.ts:26` and `index.test.ts:17` show `dragToPlay` defaults to true. No new test sets a landing.",
+          "severity": "blocking",
+          "where": "apps/web/src/fx/spellExit.ts:63"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-29T17:04:58Z",
+      "queued_at": "2026-12-29T17:18:25Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52571640563",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-29T17:10:09Z",
       "stop_requested": false,
       "taken_asks": [],
