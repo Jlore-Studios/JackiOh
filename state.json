@@ -8527,9 +8527,11 @@
     "10200": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T09:27:29Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T11:06:05Z",
         "family": "muse",
@@ -8539,6 +8541,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- | Heroic (gl) | H\u00e9ro\u00efque | O |\n- | Recruit | Recrutement | O |\n- | Fuse | Fusionner | Y |\n- | Transform | Transformer | O |\n- | Vanilla | R\u00e9duire au silence | H |\n- | Lock | Verrouiller | O |\n- | Choose one | Choix des armes | H |\n- | Counter | Contrer | O |\n- | Steal | D\u00e9rober | O |\n- | Unlock | D\u00e9verrouiller | O |\n- | Flicker | Clignotement | O |\n- | Bounce | Renvoyer | O |\n- | Nerf | Nerfer | O |\n- | Buff | Renforcer | O |\n- | Allure | S\u00e9duction | O |\n- | Freeze | Geler | O |\n- | Awaken | R\u00e9veiller | O |\n- | Launch | D\u00e9coller | O |\n- | Jade Counter | Marqueur Jade | O |\n- | Plague Counter | Marqueur Peste | Y |\n- | Set health | Fixer les PV | O |\n- | Redirect | Rediriger | O |\n- | Trigger a Cry | Red\u00e9clencher un Cri de guerre | O |\n- | Exile | Exiler | M |\n- | Mark in a hand | Marquer en main | O |\n- | Evolve (gl) | \u00c9volution | O |\n- | Burn (gl) | Br\u00fblure | O |\n- | Toxic (gl) | Empoisonnement | H |\n- | Radiant (gl) | Radieux | O |\n- | Disciple (gl) | Disciple | O |\n- Reasons for every non-Hearthstone word\n- - Y (Yu-Gi-Oh!, mechanic works as there): Field Spell, Trap, Untributable/Insacrifiable, Equip/\u00c9quiper, Tribute/Sacrifice, Fuse/Fusionner, Plague Counter/Marqueur Peste.\n- - M (Magic; Hearthstone has none): Token/Jeton, Mythic/Mythique, First Strike/Initiative, Trample/Pi\u00e9tinement, Indestructible, Flying/Vol, Flashback, Exile/Exiler.\n- - plan: Bind/Lier (no guide row; glossary rule: a Bound card waits in hand).\n- - O (ours): descriptive French throughout (Unit\u00e9, Humain, F\u00e9linor, Livre, Peste, Catalyseur, Primordial, Acclam\u00e9, Condition de victoire/d\u00e9faite, Qu\u00eate, D'un autre monde, Autres origines, Drag\u00e9e, Noyau de drone, Doctrine de guerre, Essaim, H\u00e9ritage, Ressource, Faction, Mindustrial, Minerai, Automate\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-9672 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-9672/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 9672,
       "kind": "review",
       "live": "reviewing",
