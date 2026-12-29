@@ -8013,7 +8013,16 @@
       "failures": 0,
       "feedback_since": "2026-12-29T07:22:45Z",
       "issue": 10152,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "959f3f5595f16f62ab5211287358460e894fecf9",
+        "tiers": {}
+      }
     },
     "7962": {
       "action": "build",
