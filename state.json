@@ -8538,8 +8538,7 @@
           10150,
           10107,
           10083,
-          10071,
-          10069
+          10071
         ],
         "building": [],
         "ends": "2026-12-29T14:23:49Z",
@@ -8549,10 +8548,7 @@
           "crates/shared/README.md",
           "docs/architecture.md",
           "crates/server/tests/actor/match_actor.rs",
-          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
-          "apps/web/src/routes/match.tsx",
-          "apps/web/src/routes/match.test.tsx",
-          "e2e/cypress/e2e/05-reconnect.cy.ts"
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
         ],
         "since": "2026-12-29T12:23:49Z"
       },
