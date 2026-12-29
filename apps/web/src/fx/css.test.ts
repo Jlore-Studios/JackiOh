@@ -508,6 +508,13 @@ describe("B40 — animations.css follows the squeeze and loses nothing", () => {
     }
   });
 
+  it("R8519001 a cause's line passes over a wipe's name plates, never under one", () => {
+    const plate = Number(layerOf(declsFor(fx, ".fx-causeTag").get("z-index")));
+    const line = Number(layerOf(declsFor(fx, ".fx-causeTag ~ .fx-link").get("z-index")));
+    expect(plate).toBeGreaterThan(0);
+    expect(line).toBeGreaterThanOrEqual(plate);
+  });
+
   it("B50 the result overlay is a panel fixed on screen, and a finished game shows no turn", () => {
     // Else the result sequence leaves an unstyled line below the fold, under a status saying "Your turn".
     const overlay = declsFor(anim, '[data-testid="result-overlay"]');

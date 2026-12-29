@@ -12418,6 +12418,11 @@
   animation: fx-link-in var(--fx-ms) linear both;
 }
 
+/* A wipe's plates (`.fx-causeTag`) stand over the board: a line that went under one would seem to end at its card. */
+.fx-causeTag ~ .fx-link {
+  z-index: var(--z-popover);
+}
+
 .fx-link::after {
   content: "";
   position: absolute;
