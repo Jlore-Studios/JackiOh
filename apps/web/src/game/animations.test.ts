@@ -25,6 +25,7 @@ import {
   sameOccurrence,
   targetFor,
 } from "./animations";
+import { FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { testid } from "./contract";
 import { baseView, fullBoardView } from "../test/fixtures";
 import { setReducedMotion } from "../test/setup";
@@ -40,7 +41,8 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   cardPlayed: 400,
   cardResolved: 150,
   summoned: 250,
-  attackDeclared: 350,
+  // R10182000 (#10182): rise and hang, strike, contact and the way home.
+  attackDeclared: 700,
   damage: 300,
   healed: 300,
   destroyed: 350,
@@ -1212,9 +1214,12 @@ describe("createAnimationQueue", () => {
     );
     clock.flush();
 
+    // R10182000: the lunge hands over to the hit on its contact.
     expect(clock.schedule.mock.calls.map((call) => call[1])).toEqual([
-      BUILD_DURATIONS.attackDeclared,
-      BUILD_DURATIONS.damage,
+      Math.round(FX_LUNGE_CONTACT_AT * BUILD_DURATIONS.attackDeclared),
+      // The attacker home, then the rest of the hit.
+      BUILD_DURATIONS.attackDeclared - Math.round(FX_LUNGE_CONTACT_AT * BUILD_DURATIONS.attackDeclared),
+      BUILD_DURATIONS.damage - (BUILD_DURATIONS.attackDeclared - Math.round(FX_LUNGE_CONTACT_AT * BUILD_DURATIONS.attackDeclared)),
     ]);
   });
 
@@ -1474,5 +1479,127 @@ describe("newEventsSince", () => {
     expect(newEventsSince([], [turn, mana])).toEqual([turn, mana]);
     const ended: GameEvent = { type: "turnEnded", player: "p2", turn: 4, unspentMana: 0 };
     expect(newEventsSince([ended], [turn, mana])).toEqual([turn, mana]);
+  });
+});
+
+describe("R10182000 the lunge hands over to the hit on its contact", () => {
+  const view = fullBoardView();
+  const attack = (attackerId = "u1", targetId = "u6"): GameEvent => ({ type: "attackDeclared", attackerId, targetId, forced: false });
+  const hit = (sourceId: string, targetId: string): GameEvent => ({ type: "damage", sourceId, targetId, amount: 2, combat: true });
+  const dies = (instanceId: string): GameEvent => ({
+    type: "destroyed",
+    instanceId,
+    defId: "core-019",
+    owner: "p2",
+    controller: "p2",
+    attack: 1,
+    maxHealth: 1,
+    killerId: null,
+  });
+  const hook: GameEvent = { type: "hookResolving", sourceId: "u6", defId: "core-019", controller: "p2", hook: "death" };
+  const CONTACT = Math.round(FX_LUNGE_CONTACT_AT * 700);
+
+  function queued(events: readonly GameEvent[], reducedMotion = false) {
+    const clock = fakeClock();
+    const queue = createAnimationQueue({ schedule: clock.schedule, reducedMotion });
+    queue.enqueue([...events], view);
+    return { clock, queue };
+  }
+
+  /** Every entry's scheduled time, in order. */
+  function lengths(events: readonly GameEvent[]): number[] {
+    const { clock } = queued(events);
+    clock.flush();
+    return clock.schedule.mock.calls.map((call) => Number(call[1]));
+  }
+
+  const total = (ms: readonly number[]): number => ms.reduce((sum, n) => sum + n, 0);
+
+  it("R10182000 the hit starts on the contact and the attacker goes home under it", () => {
+    expect(CONTACT).toBe(460);
+    const { clock, queue } = queued([attack(), hit("u1", "u6")]);
+    expect(clock.calls[0]?.ms).toBe(CONTACT);
+    expect(queue.animating().get(testid.card("u1"))).toBe("attackDeclared");
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("damage");
+    // The attacker is still marked, so its CSS motion runs on without restarting.
+    expect(queue.animating().get(testid.card("u1"))).toBe("attackDeclared");
+    expect(queue.animating().get(testid.card("u6"))).toBe("damage");
+    // Home 240 ms in, it loses its mark while the hit plays out.
+    expect(clock.calls[0]?.ms).toBe(700 - CONTACT);
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("damage");
+    expect(queue.animating().get(testid.card("u1"))).toBeUndefined();
+    expect(queue.animating().get(testid.card("u6"))).toBe("damage");
+    expect(clock.calls[0]?.ms).toBe(300 - (700 - CONTACT));
+    clock.tick();
+    expect(queue.idle()).toBe(true);
+  });
+
+  it.each([
+    ["in one batch", false],
+    ["in two", true],
+  ])("R10182000 a Unit that attacks twice, %s, loses its mark between its lunges, so the second moves", (_, split) => {
+    const events = [attack(), hit("u1", "u6")];
+    const { clock, queue } = queued(split ? events : [...events, ...events]);
+    const seen: (string | undefined)[] = [];
+    const note = (): void => {
+      const mark = queue.animating().get(testid.card("u1"));
+      if (seen.length === 0 || seen.at(-1) !== mark) seen.push(mark);
+    };
+    note();
+    queue.subscribe(note);
+    // The second view arrives while the first hit is still playing.
+    if (split) {
+      clock.tick();
+      queue.enqueue([...events], view);
+    }
+    clock.flush();
+    expect(seen).toEqual(["attackDeclared", undefined, "attackDeclared", undefined]);
+  });
+
+  it("R10182000 a lunge plays whole when nothing timed follows, the next entry frames the attacker, or it is too short", () => {
+    expect(lengths([attack()])).toEqual([700]);
+    // A strike back first: the attacker is hit, so its own motion would replace the lunge.
+    expect(lengths([attack(), hit("u6", "u1")])).toEqual([700, 300]);
+    // 150 ms is shorter than the 240 ms way home.
+    expect(lengths([attack(), { type: "manaChanged", player: "p1", current: 1, max: 2 }])).toEqual([700, 150]);
+  });
+
+  it("R10182000 of two lunges in a row, the first attacker goes home under the second", () => {
+    const { clock, queue } = queued([attack("u1", "hero-p2"), attack("u2"), hit("u2", "u6")]);
+    expect(clock.calls[0]?.ms).toBe(CONTACT);
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("attackDeclared");
+    expect(queue.animating().get(testid.card("u1"))).toBe("attackDeclared");
+    expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
+    // The first is home before the second reaches its contact.
+    expect(clock.calls[0]?.ms).toBe(700 - CONTACT);
+    clock.tick();
+    expect(queue.animating().get(testid.card("u1"))).toBeUndefined();
+    expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
+    expect(clock.calls[0]?.ms).toBe(CONTACT - (700 - CONTACT));
+    clock.tick();
+    expect(queue.inFlight()?.type).toBe("damage");
+    expect(queue.animating().get(testid.card("u2"))).toBe("attackDeclared");
+  });
+
+  it("R10182000 a hook's zero-length marker does not break the handover", () => {
+    expect(lengths([attack(), hook, hit("u1", "u6")])).toEqual([CONTACT, 240, 60]);
+  });
+
+  it("R10182000 an attack and an attack that kills take these lengths", () => {
+    // Before this ruling: 650, 950, 1,450 and 1,150 ms (a 350 ms lunge played whole).
+    const gone: GameEvent = { type: "enteredGraveyard", instanceId: "u6", defId: "core-019", owner: "p2" };
+    expect(total(lengths([attack("u1", "hero-p2"), hit("u1", "hero-p2")]))).toBe(760); // hits a hero
+    expect(total(lengths([attack(), hit("u1", "u6"), hit("u6", "u1")]))).toBe(1_060); // a trade both survive
+    expect(total(lengths([attack(), hit("u1", "u6"), hit("u6", "u1"), dies("u6"), gone]))).toBe(1_560); // a kill, struck back
+    expect(total(lengths([attack(), hit("u1", "u6"), dies("u6"), gone]))).toBe(1_260); // a Ranged kill
+  });
+
+  it("R10182000 reduced motion schedules nothing", () => {
+    const { clock, queue } = queued([attack(), hit("u1", "u6")], true);
+    expect(clock.schedule).not.toHaveBeenCalled();
+    expect(queue.idle()).toBe(true);
   });
 });

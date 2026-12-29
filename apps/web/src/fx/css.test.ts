@@ -6,6 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { keyframeBodies, parseDecls, parseSheet, type Rule, type Sheet } from "../test/cssSheet.ts";
 import { readSheet } from "../test/setup.ts";
+import { ANIMATIONS } from "../game/animations.ts";
+import { FX_LUNGE_CONTACT_AT, FX_LUNGE_STRIKE_AT } from "./constants.ts";
 import { FX_FIGURES } from "./figures.ts";
 import { TAKEOVER_ART_PARTS } from "./takeoverArt.ts";
 
@@ -630,5 +632,25 @@ describe("R3342000 tile.css", () => {
     for (const rule of rootReduced) {
       expect(rule.decls.get("animation")).toMatch(/^none/);
     }
+  });
+});
+
+describe("R10182000 jk-lunge", () => {
+  it("R10182000 the strike is shorter than the wind-up and under 100 ms, and the contact stop is FX_LUNGE_CONTACT_AT", () => {
+    const body = keyframeBodies(anim).get("jk-lunge") ?? "";
+    const stops = [...body.matchAll(/(\d{1,3}(?:\.\d{1,2})?)%\s{0,4}\{([^{}]*)\}/g)].map((m) => ({ at: Number(m[1]) / 100, decls: parseDecls(m[2] ?? "") }));
+    const at = stops.map((s) => s.at);
+    const holds = (share: number): boolean => at.some((stop) => Math.abs(stop - share) < 1e-9);
+    expect(holds(FX_LUNGE_STRIKE_AT)).toBe(true);
+    expect(holds(FX_LUNGE_CONTACT_AT)).toBe(true);
+    const ms = ANIMATIONS.attackDeclared.durationMs;
+    const strike = (FX_LUNGE_CONTACT_AT - FX_LUNGE_STRIKE_AT) * ms;
+    expect(strike).toBeLessThan(100);
+    expect(strike).toBeLessThan(FX_LUNGE_STRIKE_AT * ms);
+    // The contact stop is where the white flash is.
+    expect(stops.find((s) => Math.abs(s.at - FX_LUNGE_CONTACT_AT) < 1e-9)?.decls.get("filter")).toBe("brightness(2.4)");
+    const rule = declsFor(anim, '[data-animating="attackDeclared"]');
+    expect(rule.get("animation-duration")).toBe("var(--lunge-ms)");
+    expect(rule.get("--lunge-ms")).toContain(`calc(${String(ms)}ms`);
   });
 });

@@ -2211,11 +2211,12 @@ button.modifier-badge[data-open="true"] {
    effects layer is named by its own mark. After a mark on `.game`, a bare `*` made Chromium restyle
    the whole game each time the mark changed. `data-paused` is doubled to keep the (0,3,0) weight:
    lighter, it ties with fx.css's `animation:` shorthands, which set the play state back to running,
-   or loses to them. */
-.game[data-hit-stop="true"] .board [data-animating],
+   or loses to them. R10182000: a lunge in flight is not paused. It goes home under the hit it landed,
+   and the queue drops its mark on time whether or not it was frozen on the way. */
+.game[data-hit-stop="true"] .board [data-animating]:not([data-animating="attackDeclared"]),
 .game[data-hit-stop="true"] .board .damage-pop,
 .game[data-hit-stop="true"] .board,
-.game[data-hit-stop="true"] .board [data-testid^="card-"],
+.game[data-hit-stop="true"] .board [data-testid^="card-"]:not([data-animating="attackDeclared"]),
 .fx-layer[data-paused][data-paused="true"] *,
 .game[data-hit-stop="true"]::after {
   animation-play-state: paused;
