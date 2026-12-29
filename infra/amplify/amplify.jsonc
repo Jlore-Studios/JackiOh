@@ -95,7 +95,8 @@
                   "clientSecret": "${env:ROBLOX_CLIENT_SECRET}",
                   "authorizationUrl": "https://apis.roblox.com/oauth/v1/authorize",
                   "tokenUrl": "https://apis.roblox.com/oauth/v1/token",
-                  "userInfoUrl": "https://staging.jackioh.com/api/auth/roblox-profile",
+                  // Production's Worker, since staging's is behind Access (R9324011).
+                  "userInfoUrl": "https://jackioh.com/api/auth/roblox-profile",
                   "scopes": ["openid", "profile"]
                 }
               ]

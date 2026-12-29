@@ -654,6 +654,16 @@ pub struct ReplayRow {
     pub actions: i64,
 }
 
+/// R768: a replay page open's one matches-row read: the seats in every status, the finished match's
+/// replay row with a result (neither while live nor open, nor with no result), and `matches_mode_of`'s
+/// answer derived from the same row. `None` for an id nothing holds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReplayPageOpen {
+    pub seats: MatchSeats,
+    pub replay: Option<ReplayRow>,
+    pub mode: Option<QueueMode>,
+}
+
 /// R768: a `GET /api/replays` page's edge, the last shown row's end time and match id; the next page
 /// holds the rows strictly below it in `(ended_at desc, id desc)` order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -2316,6 +2326,12 @@ impl Tx<'_> {
     /// A finished match with a result, whatever is left of its log.
     pub async fn replays_get(&mut self, match_id: &str) -> StoreResult<Option<ReplayRow>> {
         dispatch!(self, replays_get(match_id))
+    }
+
+    /// R768: a replay page open's one matches-row read (`ReplayPageOpen`): the seats, the replay row and
+    /// the mode inputs in a single query, as `replays_list_with_modes` reads its page in one.
+    pub async fn replays_page_open(&mut self, match_id: &str) -> StoreResult<Option<ReplayPageOpen>> {
+        dispatch!(self, replays_page_open(match_id))
     }
 
     /// The finished matches with a result and an unpurged log `profile_id` sat in, newest ended first (the

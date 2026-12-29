@@ -4169,6 +4169,8 @@
   "Copy link": "复制链接",
   "Link shared.": "链接已分享。",
   "Copied.": "已复制。",
+  "Copying the code didn't work. Copy it by hand.": "复制代码失败，请手动复制。",
+  "Sharing and copying aren't available. Copy the link by hand.": "无法分享或复制链接，请手动复制链接。",
   "You were removed from this lobby.": "你已被移出这个大厅。",
   "AI team": "AI 队伍",
   "Invite a friend": "邀请好友",

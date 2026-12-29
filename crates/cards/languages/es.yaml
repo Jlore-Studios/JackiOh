@@ -11080,10 +11080,10 @@ cards:
     base: "Después de que esta carta reciba daño, baraja una Bomba de amor en tu mazo."
     radiant: "Después de que esta carta reciba daño, baraja una Bomba de amor Radiante en tu mazo."
   vaingloriousplus-010:
-    from: "861c2345-19da4ec9"
+    from: "861c2345-896addfd"
     name: "Fufuka"
-    base: "Otorga a una Unidad \"Estertor: Vuelve a invocar esta carta\", una sola vez.\nAgrandada (+2): Para siempre."
-    radiant: "Rajar\nOtorga a una Unidad \"Estertor: Vuelve a invocar esta carta\", una sola vez.\nAgrandada (+2): Para siempre."
+    base: "Otorga a una Unidad \"Estertor: Vuelve a invocar esta carta, una vez.\"\nAgrandada (+2): \"Estertor: Vuelve a invocar esta carta.\" en su lugar."
+    radiant: "Rajar\nOtorga a una Unidad \"Estertor: Vuelve a invocar esta carta, una vez.\"\nAgrandada (+2): \"Estertor: Vuelve a invocar esta carta.\" en su lugar."
   vaingloriousplus-011:
     from: "743b2352-c3f2f1d5"
     name: "Jafka"
@@ -11092,10 +11092,10 @@ cards:
     previews:
       "dealt damage {instances} times this game": "infligido daño {instances|vez|veces} en esta partida"
   vaingloriousplus-012:
-    from: "b3d1fbff-f3f165b5"
+    from: "b3d1fbff-04893777"
     name: "Tumulación de medianoche"
-    base: "Perforar\nDiscípulo de Jafka.\nEl daño aplica Toxina.\nGrito de batalla: Gasta de 0 a {most} de maná para infligir 1, 2, 4, 7, 11 o 16 de daño, repartido entre todas las Unidades enemigas."
-    radiant: "Perforar\nDiscípulo de Jafka.\nEl daño aplica Toxina.\nGrito de batalla: Gasta de 0 a {most} de maná para infligir 2, 4, 8, 14, 22 o 32 de daño, repartido entre todas las Unidades enemigas."
+    base: "Perforar\nDiscípulo de Jafka.\nEl daño aplica Toxina.\nGrito de batalla: Gasta de 0 a {most} de maná para infligir 1, 2, 4, 7, 11 o 16 de daño, repartido al azar entre todas las Unidades enemigas."
+    radiant: "Perforar\nDiscípulo de Jafka.\nEl daño aplica Toxina.\nGrito de batalla: Gasta de 0 a {most} de maná para infligir 2, 4, 8, 14, 22 o 32 de daño, repartido al azar entre todas las Unidades enemigas."
   vaingloriousplus-013:
     from: "ce5548dd-357ef1c8"
     name: "Espejo de almas"
@@ -11139,10 +11139,10 @@ cards:
     base: "Se revela cuando tu oponente juega un Hechizo: Contrarréstalo y luego lanza una copia de él."
     radiant: "Se revela cuando tu oponente juega un Hechizo: Contrarréstalo y luego lanza una copia de él. Añade una copia Radiante de él a tu mano. La copia Radiante cuesta ({setCost})."
   vaingloriousplus-021:
-    from: "481041f7-db6ab957"
+    from: "481041f7-e3d8f5c7"
     name: "Todo o nada"
-    base: "Lanza una moneda. Cara: Cobra, o lánzala otra vez por un premio mejor. Cruz: Lo pierdes todo.\n1: La moneda. 2: un Narcor. 3: roba 3. 4: se lanza una Caja de Jogg. 5: 3 Narcors Radiantes. 6: una carta de Término. 7: una carta de Término. Cuesta (0). 8: una carta de Término Radiante. Cuesta (0).\nCon 6 caras o más, exilia esta carta.\nAl final del turno: Devuelve esta carta a la mano si no está exiliada."
-    radiant: "Suerte 1\nLanza una moneda. Cara: Cobra, o lánzala otra vez por un premio mejor. Cruz: Lo pierdes todo.\n1: La moneda. 2: un Narcor. 3: roba 3. 4: se lanza una Caja de Jogg. 5: 3 Narcors Radiantes. 6: una carta de Término. 7: una carta de Término. Cuesta (0). 8: una carta de Término Radiante. Cuesta (0).\nCon 6 caras o más, exilia esta carta.\nAl final del turno: Devuelve esta carta a la mano si no está exiliada."
+    base: "Lanza una moneda. Cara: Cobra, o lánzala otra vez por un premio mejor. Cruz: Lo pierdes todo.\n1: La moneda. 2: un Narcor. 3: Roba 3. 4: Lanza una Caja de Jogg. 5: 3 Narcors Radiantes. 6: una carta de Término. 7: una carta de Término. Cuesta (0). 8: una carta de Término Radiante. Cuesta (0).\nCon 6 caras o más, exilia esta carta.\nAl final del turno: Devuelve esta carta a la mano si no está exiliada."
+    radiant: "Suerte 1\nLanza una moneda. Cara: Cobra, o lánzala otra vez por un premio mejor. Cruz: Lo pierdes todo.\n1: La moneda. 2: un Narcor. 3: Roba 3. 4: Lanza una Caja de Jogg. 5: 3 Narcors Radiantes. 6: una carta de Término. 7: una carta de Término. Cuesta (0). 8: una carta de Término Radiante. Cuesta (0).\nCon 6 caras o más, exilia esta carta.\nAl final del turno: Devuelve esta carta a la mano si no está exiliada."
   vaingloriousplus-022:
     from: "10906750-78b1de9c"
     name: "Campeones del otro mundo"

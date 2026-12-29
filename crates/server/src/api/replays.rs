@@ -547,10 +547,10 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let mut tx = app.db.begin(None).await?;
     // The seat check comes first and answers what an unknown id answers, so a seatless account learns
     // nothing about the match. B52's friend holding a share reads from the sharer's seat (`replay_reader`).
-    let Some((seats, reader)) = replay_reader(&mut tx, match_id, &profile.id).await? else {
+    let Some((reader, open)) = replay_reader(&mut tx, match_id, &profile.id).await? else {
         return Err(no_such_replay());
     };
-    let page = seat_page(app, tx, &seats, match_id, from, count, |players| {
+    let page = seat_page(app, tx, &open, match_id, from, count, |players| {
         home_seat(players, &reader)
     })
     .await?;
@@ -594,24 +594,26 @@ pub(crate) fn page_query(req: &Req) -> Result<(usize, usize), ApiError> {
 /// R768, R6024000: the page of `match_id`'s replay from `from`, read from the seat `home_of` names (the
 /// home seat, R677, given the match's two accounts), once the caller is known to read it from there. 409
 /// while the match is live, 404 with no result row, 410 `expired` once its log is purged, and
-/// `replay_unavailable` when it cannot be shown. Commits `tx` before it folds.
+/// `replay_unavailable` when it cannot be shown. Commits `tx` before it folds. The replay row and the
+/// mode inputs come from `replay_reader`'s one row read (#10124), so turning a page costs no second
+/// matches-row read.
 pub(crate) async fn seat_page(
     app: &App,
     mut tx: Tx<'_>,
-    seats: &MatchSeats,
+    open: &ReplayPageOpen,
     match_id: &str,
     from: usize,
     count: usize,
     home_of: impl FnOnce(&(String, String)) -> PlayerId,
 ) -> Result<ReplaySteps, ApiError> {
     let now = now_ms();
-    if seats.phase != MatchPhase::Over {
+    if open.seats.phase != MatchPhase::Over {
         return Err(ApiError::new(
             ApiErrorCode::Conflict,
             "this match has not finished",
         ));
     }
-    let Some(replay) = tx.replays_get(match_id).await? else {
+    let Some(replay) = &open.replay else {
         return Err(no_such_replay());
     };
     if replay.actions == 0 {
@@ -626,13 +628,13 @@ pub(crate) async fn seat_page(
                 .into_iter()
                 .map(|row| row.action)
                 .collect(),
-            tx.matches_mode_of(match_id).await?,
+            open.mode,
         ),
     };
     tx.commit().await?;
 
-    let open = open_replay(app, &replay, kept, log, mode).await?;
-    let (total, checkpoints) = match open.as_ref() {
+    let opened = open_replay(app, replay, kept, log, mode).await?;
+    let (total, checkpoints) = match opened.as_ref() {
         ReplayOpen::Refused { reason } => {
             return Err(ApiError::with_details(
                 ApiErrorCode::ReplayUnavailable,
@@ -675,32 +677,34 @@ pub(crate) async fn seat_page(
     })
 }
 
-use crate::db::store::{MatchSeats, StoreError, Tx};
+use crate::db::store::{ReplayPageOpen, StoreError, Tx};
 
-/// B52: whose seat `caller` reads the replay of `match_id` from, with the match's seats: their own when
-/// they held one; else, for a finished match, the first seat holder who shared it with them and is still
-/// their friend, neither blocking the other (`shares_sharers`). `None` for anyone else, who gets what an
-/// unknown id gets, so an unshare, an unfriend or a block ends the read at once.
+/// B52: whose seat `caller` reads the replay of `match_id` from, with the match's seats, its replay row
+/// and its mode: their own seat when they held one; else, for a finished match, the first seat holder who
+/// shared it with them and is still their friend, neither blocking the other (`shares_sharers`). `None`
+/// for anyone else, who gets what an unknown id gets, so an unshare, an unfriend or a block ends the read
+/// at once. The row is read once, whatever the status (#10124): a seat's live open still answers 409 in
+/// `seat_page`, while a seatless caller still gets the unknown-id answer here and learns nothing.
 async fn replay_reader(
     tx: &mut Tx<'_>,
     match_id: &str,
     caller: &str,
-) -> Result<Option<(MatchSeats, String)>, StoreError> {
-    let Some(seats) = tx.matches_seats(match_id).await? else {
+) -> Result<Option<(String, ReplayPageOpen)>, StoreError> {
+    let Some(open) = tx.replays_page_open(match_id).await? else {
         return Ok(None);
     };
-    if seats.players.iter().any(|player| player == caller) {
-        return Ok(Some((seats, caller.to_string())));
+    if open.seats.players.iter().any(|player| player == caller) {
+        return Ok(Some((caller.to_string(), open)));
     }
-    if seats.phase != MatchPhase::Over {
+    if open.seats.phase != MatchPhase::Over {
         return Ok(None);
     }
     let sharer = tx
         .shares_sharers(match_id, caller)
         .await?
         .into_iter()
-        .find(|sharer| seats.players.contains(sharer));
-    Ok(sharer.map(|sharer| (seats, sharer)))
+        .find(|sharer| open.seats.players.contains(sharer));
+    Ok(sharer.map(|sharer| (sharer, open)))
 }
 
 #[cfg(test)]

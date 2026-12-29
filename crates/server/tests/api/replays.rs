@@ -955,6 +955,36 @@ mod r768_the_list {
             ]
         );
     }
+
+    /// #10124: a replay page open reads the match's row once, however many pages the replay turns.
+    #[tokio::test]
+    async fn r768_a_page_open_reads_the_match_row_once() {
+        let (app, tokens) = app_with_players().await;
+        let played = played_game("replay-route-12", 6);
+        seed_finished(&app, Finish::new("m-once", &played, now_ms()), &played).await;
+        // The first open folds the game; the presence refresh lands here too, not in the measured open.
+        let (status, _) = get(&app, "/api/replays/m-once", &tokens.a).await;
+        assert_eq!(status, 200);
+        let calls = Arc::new(Mutex::new(Vec::<String>::new()));
+        let seen = calls.clone();
+        fake_lock(&app).await.on_call = Some(Arc::new(move |called: &str| {
+            seen.lock().expect("call log").push(called.to_string());
+            Ok(())
+        }));
+        // A later page of the same replay, served from the kept opening.
+        let (status, body) = get(&app, "/api/replays/m-once?from=1", &tokens.a).await;
+        assert_eq!(status, 200, "{body}");
+        fake_lock(&app).await.on_call = None;
+        let calls = calls.lock().expect("call log").clone();
+        let rows: Vec<&str> = calls
+            .iter()
+            .map(String::as_str)
+            .filter(|name| {
+                matches!(*name, "matches.seats" | "replays.get" | "matches.modeOf" | "replays.pageOpen")
+            })
+            .collect();
+        assert_eq!(rows, vec!["replays.pageOpen"], "one page open reads the match row once: {calls:?}");
+    }
 }
 
 mod r768_bounded_cost {
