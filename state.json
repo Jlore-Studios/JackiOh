@@ -7706,6 +7706,13 @@
     "10172": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T09:37:58Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a web-only presentation change (RunningPanel, routes/stats, the touch-title registry, tests) plus one ruling and small spec edits, 13 files, with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
