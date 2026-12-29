@@ -67648,7 +67648,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10134": {
+        "at": "2026-12-29T04:37:23Z",
+        "why": "Out-of-range Confirm keeps aria-disabled and sends nothing (Prompt.tsx:232-233) while its count words already render (Prompt.tsx:1548), mirroring R3768000 and R515."
+      }
+    },
     "auto_approved": [
       "2026-12-28T04:54:22Z",
       "2026-12-28T04:54:22Z",
