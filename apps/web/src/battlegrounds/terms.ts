@@ -86,7 +86,7 @@ const NO_TERMS: ReadonlySet<string> = new Set(["Deft", "Evasive", "Frenzy", "Imm
 const OWN: Readonly<Record<string, () => string>> = {
   "Start of combat": () => t("When the fight starts, before any Unit attacks"),
   Trap: () => t("Goes face down in your backrow for your next fight, even if nothing sets it off"),
-  "Field Trap": () => t("Goes in your backrow until you replace it, face down again for every fight"),
+  "Field Trap": () => t("Goes in your backrow until you replace it. It springs once in a fight and is set again for the next"),
   "Field Spell": () => t("Goes in your backrow until you replace it"),
   Token: () => t("Other cards make it. No shop has it"),
 };

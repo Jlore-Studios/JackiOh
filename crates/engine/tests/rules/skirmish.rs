@@ -513,6 +513,8 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
     let trap = put_at(&mut state, &field_trap.id, back_slot(P1, 2));
     let plain = put_at(&mut state, &crater_trap().id, back_slot(P1, 3));
     let card = live_mut(&mut state, &trap.id);
+    card.memory.insert("tavernTier".into(), json!(4));
+    let was = card.clone();
     card.face_up = Some(true);
     card.memory.insert("sprung".into(), json!(true));
     let named = |state: &GameState| {
@@ -520,14 +522,14 @@ fn r9255000_a_field_trap_that_revealed_is_set_again_where_it_stands() {
         seen.contains(&format!("\"{}\"", field_trap.id))
     };
     assert!(named(&state));
-    set_down(&mut state, &trap.id).expect("a step");
+    set_down(&mut state, &was).expect("a step");
     let card = live(&state, &trap.id);
-    assert_eq!((card.face_up, card.memory.len()), (Some(false), 0));
+    assert_eq!((card.face_up, &card.memory), (Some(false), &was.memory));
     assert_eq!(card.zone, trap.zone);
     assert!(!named(&state), "face down");
     let before = hash_state(&state);
     assert!(
-        set_down(&mut state, &plain.id).is_err(),
+        set_down(&mut state, &plain).is_err(),
         "a Trap is spent as it springs"
     );
     assert_eq!(hash_state(&state), before);

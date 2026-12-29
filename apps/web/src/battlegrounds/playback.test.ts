@@ -8,7 +8,7 @@ import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds, practiceConstants } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
-import { bgConstants } from "./content.ts";
+import { bgConstants, bgContent } from "./content.ts";
 import { playbackEnds, playbackOf, slotOf, withoutTurns } from "./playback.ts";
 import { everyFight, fightFrom, someFights } from "./test/fixtures.ts";
 
@@ -219,6 +219,27 @@ describe("the playback of a fight", () => {
       }
     });
     expect(JSON.stringify(views[sprung])).toContain(FALSE_POSITIVE);
+  });
+
+  it("R9947000 each Field Trap that springs is named in its step, with what it did after it", () => {
+    const traps = Object.values(bgContent().backrow).filter((entry) => entry.kind === "fieldTrap");
+    expect(traps).toHaveLength(6);
+    const units = [1, 2, 3].map((lane) => ({ card: VANILLA, lane, stats: { attack: 3, health: 9 } }));
+    const did: Record<string, GameEvent["type"]> = { "bg-siphon-squad": "buffed", "bg-intern-stimmy": "summoned", "bg-plagiarized-core-dump": "summoned" };
+    for (const { id, def } of traps) {
+      const backrow = [{ card: def, lane: 1, memory: { tavernTier: 6 } }];
+      const views = viewsOf(fightFrom({ seed: `named ${id}`, p1: { units }, p2: { units, backrow } }));
+      const steps = handed(views);
+      const step = steps.findIndex((events) => events.some((event) => event.type === "trapFired"));
+      expect(step, id).toBeGreaterThanOrEqual(0);
+      const at = steps[step]?.findIndex((event) => event.type === "trapFired" && event.defId === def) ?? -1;
+      expect(at, id).toBeGreaterThanOrEqual(0);
+      expect(steps[step]?.slice(at + 1).map((event) => event.type), id).toContain(did[id] ?? "damage");
+      const view = views[step + 1];
+      const side = view?.you.player === "p2" ? view.you : view?.opponent;
+      expect(side?.backrow[0], id).toMatchObject({ faceDown: false });
+      expect(steps.flat().filter((event) => event.type === "trapFired"), id).toHaveLength(1);
+    }
   });
 
   it("R9254000 the Spells a warband opens with are steps of their own, the side that attacks first going first", () => {

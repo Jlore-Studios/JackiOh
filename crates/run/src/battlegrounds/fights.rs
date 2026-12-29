@@ -13,7 +13,7 @@ use super::combat::{
     CombatEnd, CombatInput, CombatResult, Survivor, Warband, WarbandCard, WarbandPerk, WarbandUnit, ids_of,
     watch_combat,
 };
-use super::content::{BgContent, BgPassive, BgTrigger};
+use super::content::{BgBackrow, BgBackrowKind, BgContent, BgPassive, BgTrigger};
 use super::rules::{Stream, Table, backrow_radiant, tribes_of};
 use super::shop::{gained_of, passives};
 use super::{BgCard, BgDamageParts, BgFielded, BgFight, BgPair};
@@ -227,10 +227,13 @@ impl Table<'_> {
         }
         let backrow = own.backrow.iter().enumerate().filter_map(|(at, card)| {
             let card = card.as_ref()?;
+            let entry = self.content.backrow.get(&card.id)?;
+            let tier = grown_of(entry, own.tier).into_iter();
             Some(WarbandCard {
-                card: self.content.backrow.get(&card.id)?.def.clone(),
+                card: entry.def.clone(),
                 lane: lane_at(at),
                 radiant: backrow_radiant(self.content, &own, card),
+                memory: tier.map(|(key, tier)| (key, tier.into())).collect(),
             })
         });
         BgFielded {
@@ -309,6 +312,14 @@ impl Table<'_> {
 
 /// R9253004: what Core #22 Carnivorous Cube's script remembers its meal under.
 const EATEN: &str = "eaten";
+
+/// R9947000: what a Field Trap's script remembers its side's tavern tier under.
+const TAVERN_TIER: &str = "tavernTier";
+
+/// What `entry` grows with, for its script and its face: a Field Trap, with its player's tavern `tier`.
+pub(super) fn grown_of(entry: &BgBackrow, tier: i32) -> Option<(String, i32)> {
+    (entry.kind == BgBackrowKind::FieldTrap).then(|| (TAVERN_TIER.to_string(), tier))
+}
 
 /// The cards a warband may put on the board: its Units, what they ate and its Starship's pieces.
 pub(super) fn bodies_of(warband: &Warband) -> impl Iterator<Item = &str> {

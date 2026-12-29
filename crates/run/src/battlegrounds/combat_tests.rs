@@ -87,6 +87,7 @@ fn behind(units: Vec<WarbandUnit>, backrow: &[&str]) -> Warband {
             card: card.to_string(),
             lane,
             radiant: false,
+            ..WarbandCard::default()
         })
         .collect();
     Warband {
@@ -826,7 +827,12 @@ fn dealt(seed: usize, units: &[&CardDef], backrow: &[&CardDef]) -> CombatInput {
             backrow: (1..=LANES)
                 .map(|lane| {
                     let (card, radiant) = draw(backrow);
-                    WarbandCard { card, lane, radiant }
+                    WarbandCard {
+                        card,
+                        lane,
+                        radiant,
+                        ..WarbandCard::default()
+                    }
                 })
                 .collect(),
             ..Warband::default()

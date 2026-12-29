@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatResult, WarbandUnit};
 use super::content::{BgContent, BgEffect, BgTrigger};
+use super::fights::grown_of;
 use super::offers::augments_left;
 use super::rules::{Source, targets_of, tribes_of};
 use super::shop::{
@@ -576,6 +577,8 @@ fn opened(content: &BgContent, effect: &BgEffect) -> Option<String> {
 
 fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgCardView {
     let (attack, health) = stats_of(content, own, card);
+    let entry = content.backrow.get(&card.id).filter(|_| !card.hidden);
+    let tier = entry.and_then(|entry| grown_of(entry, own.tier));
     BgCardView {
         uid: card.uid,
         id: (!card.hidden).then(|| card.id.clone()),
@@ -591,7 +594,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         hosts: None,
         tribes: tribes_of(content, own, card),
         worn: card.worn.iter().map(|worn| worn.id.clone()).collect(),
-        grown: card.memory.clone(),
+        grown: card.memory.clone().into_iter().chain(tier).collect(),
         completes: false,
         eaten: card.eaten.clone(),
         will: card.will.clone(),

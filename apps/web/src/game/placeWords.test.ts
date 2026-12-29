@@ -129,7 +129,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/terms.ts", text: "Play it onto one of your Units to join it for good, or onto an empty lane as a Unit of its own", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/terms.ts", text: "A Unit under another in its lane stays out of the fight until the one over it is gone", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/terms.ts", text: "Goes face down in your backrow for your next fight, even if nothing sets it off", why: "a keyword's meaning on a card, not a place label" },
-  { file: "battlegrounds/terms.ts", text: "Goes in your backrow until you replace it, face down again for every fight", why: "a keyword's meaning on a card, not a place label" },
+  { file: "battlegrounds/terms.ts", text: "Goes in your backrow until you replace it. It springs once in a fight and is set again for the next", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/terms.ts", text: "Goes in your backrow until you replace it", why: "a keyword's meaning on a card, not a place label" },
   { file: "battlegrounds/YourStatistics.tsx", text: "No hero", why: "a finished game left before its hero was picked, not the board's hero" },
   { file: "game/Hand.tsx", text: "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", why: "the marked-count's words, not a place label" },

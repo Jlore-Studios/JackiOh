@@ -51,12 +51,18 @@ function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
 function shopLines(card: BgFaceCard, def: CardDef): string[] {
   const damage = def.params?.find((param) => param.key === "damage");
   const grown = card.grown?.["damage"];
+  const multiplier = def.params?.find((param) => param.key === "multiplier");
+  const tier = card.grown?.["tavernTier"];
   const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
   const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
   return [
     ...(damage === undefined || grown === undefined
       ? []
       : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
+    // R9947000: a Field Trap's X, a multiple of its player's tavern tier.
+    ...(multiplier === undefined || tier === undefined
+      ? []
+      : [t("X is now {amount}.", { amount: formatNumber((card.radiant ? multiplier.radiant : multiplier.base) * tier) })]),
     ...(will === undefined ? [] : [t("Death: Add a {name} to your hand.", { name: entryName(will) })]),
     ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(readerComma()) })]),
   ];
