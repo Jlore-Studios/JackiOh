@@ -3082,10 +3082,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-29T01:56:23Z",
-        "built_by": "claude-8",
+        "at": "2026-12-29T03:55:26Z",
+        "built_by": "claude-4",
         "by": "`claude` (strong) twice",
-        "sha": "624e107f07dd3bdda8081905d61798942a50c4fc"
+        "carried_from": "624e107f07dd3bdda8081905d61798942a50c4fc",
+        "resolved_by": "`claude` (strong)",
+        "sha": "e3bf1865fad2613c61108aba7e4f93edf839d652"
       },
       "cross_rounds": 0,
       "died": 0,
