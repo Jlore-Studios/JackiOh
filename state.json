@@ -5417,14 +5417,6 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2026-12-29T08:00:00Z",
         "trail": "75000 9862000 9561000; do sed -n 1,40p spec/rulings/R$r.md; done\\ngit grep -nE \\\"(it|describe)(\\\\.each\\\\(.*\\\\))?\\\\(.*(R9575000|R986\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; grep -n 'esume' apps/web/src/assault/AssaultPage.test.tsx apps/web/src/shell/FinishRow.test.tsx e2e/cypress/e2e/59-assault.cy.ts; sed -n 133,2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; cat apps/web/src/settings/StorageNotice.tsx; sed -n 5,60p spec/rulings/R6984000.md; git grep -n 'isLocaleUnsaved\\\\|retryLocalePersist\\\\|useKep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sed -n 440,550p crates/server/src/daily/invites.rs; sed -n 820,960p crates/server/src/puzzles/mod.rs; cat spec/rulings/R2124000.md | sed -n 5,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sed -n 128,252p crates/engine/src/skirmish.rs; grep -n \\\"fn bot_matches\\\" -A14 -r crates/server/src; git grep -n \\\"r9254007\\\" 4619dcf4e -- cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; grep -n \\\"Some(Err(message)) =>\\\" -B3 -A4 crates/server/src/actor/registry.rs; grep -n \\\"r639000\\\\|bot.turns.replay_failed\\\\|telemetry.replay_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; git grep -n \\\"fn bot_matches\\\" -- crates; grep -n \\\"^fn \\\\|#\\\\[test\\\\]\\\\|work\\\" crates/engine/tests/rules/attacker_becomes.rs; grep -n \\\"trigg\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sed -n 172,212p apps/web/src/assault/AssaultPage.test.tsx; git grep -c 'each Tower screen opens at the page' 693a50910 -- apps/web/src/assault\u2026\n- Bash: {\"command\": \"cat > /tmp/re/a/write.py <<'E'\\nimport json,re\\nS=open('/home/runner/work/_temp/work/item-10131/docs/implicit-states.md').read()\\nsecs={int(re.match(r'(\\\\d+)',s).group(1)):s for s in re.\u2026\n- tool error: Exit code 124 9: ts=re.findall(r'\u203a \"(.+?)\"(?=[,;.\\s)(|\u2026]|$|\\'s| \u203a)',s) 14: fns=set(re.findall(r'::([a-z0-9_]{12,})`',s))\n- Bash: {\"command\": \"cat > /tmp/re/s/write.py <<'E'\\nimport json,re\\nBASE='/tmp/re/s/base.md'; LIVE='/home/runner/work/_temp/work/item-10131/docs/implicit-states.md'\\ndef secs(p): return {int(re.match(r'\\\\d+\u2026\n- Bash: {\"command\": \"cd /tmp/re/a; grep -E '^[+-]' 02.d015accca.diff | cut -c1-170\\nsed -i 's/`1c14ecb88`, `8e88c0fb4`/`1c14ecb88` (#9293), `8e88c0fb4`/; s/, `searched` and `judged`\\\\. /, `searched` and `jud\u2026\n- said: I re-checked all seven states. The results are in `/tmp/re/16.json`, `19.json`, `21.json`, `26.json`, `27.json`, `34.json` and `35.json`. The JSON parses, each `old` occurs exactly once in both the committed and working copies, and every test the edits cite exists. No repository file was edited and\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; cat > /tmp/w/titles.py <<'E'\\nimport re,subprocess,sys\\nS=open('docs/implicit-states.md').read()\\npats={}\\nfor n in map(int,sys.argv[1:]):\\n s\u2026\n- Bash: {\"command\": \"cd /tmp/re/a; python3 -I - <<'E'\\np='/tmp/re/a/write.py';s=open(p).read()\\na=\\\"add two unserialized fields, `searched` and `judged`.\\\"\\nb=\\\"and `d015accca` (#9468) add unserialized field\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; F=\\\"apps/web/src/practice/resume.ts apps/web/src/practice/saveStore.ts apps/web/src/practice/controller.ts apps/web/src/routes/practice.tsx cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; F=\\\"apps/web/src/together/socialSocket.ts apps/web/src/together/socialPoll.ts apps/web/src/game/idle.ts\\\"; for c in 28f3523c4 2f7ff85fd 3b0fc1\u2026\n- said: States 1, 2, 3, 8, 10, 13 and 15 are re-checked at `4619dcf4e`, one file each: `/tmp/re/01.json`, `02`, `03`, `08`, `10`, `13` and `15`. All parse, every `old` is unique in its section, and the cited tests exist by name. I ran no tests. **Rows that moved** - **State 1:** S8 reworded. S19 is new: a \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; for r in 9522000 9589000; do sed -n 1,40p spec/rulings/R$r.md; done; git grep -nE \\\"(it|describe)(\\\\.each\\\\(.*\\\\))?\\\\(.*(R9522000|R9589000)\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sed -n 95,345p apps/web/src/practice/saveStore.ts; for c in ef19f5fb8 cae408eaa; do git show --stat --format=%h $c -- apps/web/src/together ap\u2026\n- tool error: Exit code 1 (replay.endSeat === \"p1\" || replay.endSeat === \"p2\") && typeof config === \"object\" && config !== null && typeof config.seed === \"string\" && typeof summary === \"object\" && summary !== null\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sed -n 707,749p docs/implicit-states.md | cut -c1-900 | head -30; sed -n 1244,1322p docs/implicit-states.md\", \"description\": \"Read states 14, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sed -n 1323,1399p docs/implicit-states.md\", \"description\": \"Read states 24 and 25\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; grep -n \\\"Daily\\\" crates/server/src/api/http.rs | head; git grep -n \\\"judged\\\" -- crates/shared/tests | head -5; F=\\\"apps/web/src/settings/acc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; head -c 29000 /tmp/w/s22b\", \"description\": \"Show state 22 diffs, part two\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; sh /tmp/w/d.sh 3086f9a56 apps/web/src/game/deckbuilder/sync.ts apps/web/src/undo/hold.ts; F=\\\"apps/web/src/tutorial/accountSync.ts apps/web/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10131; F=\\\"apps/web/src/routes/GameBanner.tsx apps/web/src/net/abandon.ts\\\"; for c in 28f3523c4 4718ea0a8 2f7ff85fd 3b0fc1742 5a99515e1 9765aa36f; do\u2026\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026\n- tool error: Exit code 137 - **#9376's re-check.** States 1 to 42 (less 29, 32 and 36, gone) checked again against `git log 21399d6f3.. -- <their files>`, less `6dc74c0a4` (#8870's own pull request, #8961), at `6\u2026"
       },
-      "hold": {
-        "ends": "2026-12-29T07:02:41Z",
-        "lifted": "2026-12-29T07:01:15Z",
-        "owner": "claude-6",
-        "since": "2026-12-29T06:42:41Z",
-        "until": "2026-12-29T07:00:00Z",
-        "why": "5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -5444,9 +5436,9 @@
       "planned_tier": "strong",
       "provider": "claude-6",
       "round_tier": "",
-      "run_id": "52456507263",
+      "run_id": "pending:0a67ab0a-1798527641",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T05:27:02Z",
+      "started_at": "2026-12-29T07:01:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -42260,9 +42252,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T06:56:56Z",
+    "at": "2026-12-29T07:01:27Z",
     "url": "",
-    "what": "build #10152 on claude-4"
+    "what": "build #10131 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-29T06:34:02Z",
