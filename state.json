@@ -66630,7 +66630,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10117": {
+        "at": "2026-12-29T02:39:15Z",
+        "why": "Confirmed repeated full-pool scans at crates/run/src/lib.rs:959 (deal_deck), :1727 (roll_shop) and :972 (random_artifact) outside #10082/#10087 pack paths, with a behavior-identical single-pass plan the replay tests guard and before/after measurement required."
+      }
+    },
     "auto_approved": [
       "2026-12-28T02:33:13Z",
       "2026-12-28T02:33:13Z",
