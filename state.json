@@ -7681,8 +7681,8 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-6",
+        "builder": "muse",
+        "built_by": "muse-1",
         "rejections": [],
         "reviews": [],
         "sha": "3ae1f66c54fb9a92f240eb11d6e2690ad3aa4a94",
