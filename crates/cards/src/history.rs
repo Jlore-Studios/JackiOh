@@ -4797,6 +4797,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         ONE_ACTIVATE_KEY,
         crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::script_before_10006,
     ),
+    // R10123000.
+    (
+        crate::scripts::infinite_assault::c240_unpatched::ID,
+        "fragment:a-stolen-spell-is-stolen-back-once-a-turn",
+        crate::scripts::infinite_assault::c240_unpatched::script_before_10123,
+    ),
+    (
+        crate::scripts::stinkyscape::c139_wormhole::ID,
+        "fragment:a-stolen-spell-is-stolen-back-once-a-turn",
+        crate::scripts::stinkyscape::c139_wormhole::script_before_10123,
+    ),
 ];
 
 /// R10006000, R767000: the last version whose crafted Field Spell had two Activates.

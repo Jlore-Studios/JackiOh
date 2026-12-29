@@ -199,7 +199,7 @@
     "tribes": ["Fleet"],
     "attack": 6,
     "health": 2,
-    "text": "Immune to Spells, Evasive, Charge, Flying, Ranged, Divine Shield",
-    "radiantText": "Immune to Spells, Evasive, Charge, Flying, Ranged, Pierce, Divine Shield"
+    "text": "Immune to Spells, Charge, Flying, Ranged, Divine Shield",
+    "radiantText": "Immune to Spells, Charge, Flying, Ranged, Divine Shield"
   }
 ]

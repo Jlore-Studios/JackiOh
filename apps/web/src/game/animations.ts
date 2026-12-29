@@ -2330,8 +2330,9 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
           ? entranced
           : setPieceEntries(entranced, claimOf, {
               reduced: quiet,
+              // R9952000: a view with a time of its own holds a short beat, or it would be cut off in the middle of it.
               // Stryker disable next-line StringLiteral: setPieceHoldMs reads only "off" and "short", so a Big moments of "" holds as "full" does
-              bigMoments: settings.bigMoments ?? "full",
+              bigMoments: live.maxBatchMs !== undefined && settings.bigMoments !== "off" ? "short" : (settings.bigMoments ?? "full"),
               speed: settings.speed,
             });
       // R10183000: the played Unit's charge, after the entrance and the set piece have run.

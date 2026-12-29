@@ -12,6 +12,7 @@ use jackioh_engine::state::{
 use jackioh_engine::wire::{
     AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Winner,
 };
+use jackioh_engine::zones::slot_of;
 
 use super::combat::*;
 use crate::config::{BG_ATTACK_CAP, BG_OTHER_STEP_CAP, BG_QUIET_ATTACKS};
@@ -43,9 +44,7 @@ const VIRUS: &str = "meditative-049-2";
 
 /// Stinkyscape #68, Stratos: a Flying Ranged Unit with no other text.
 const STRATOS: &str = "stinkyscape-068";
-/// Vainglorious #125, Blackfeather: a 1/6 Evasive.
-const BLACKFEATHER: &str = "vainglorious-125";
-/// Classic+ #51, Jlockeed's J15 Fighter: Flying, Ranged, Evasive.
+/// Classic+ #51, Jlockeed's J15 Fighter: Flying and Ranged here (R9968000).
 const J15: &str = "classicplus-051";
 /// Felinors vs Humans #97, Paltry Felinor: a 1/1, "Death: Summon a random (3) Cost Unit. It is Dormant…"
 const PALTRY: &str = "felinorsvshumans-097";
@@ -88,6 +87,7 @@ fn behind(units: Vec<WarbandUnit>, backrow: &[&str]) -> Warband {
             card: card.to_string(),
             lane,
             radiant: false,
+            ..WarbandCard::default()
         })
         .collect();
     Warband {
@@ -627,7 +627,7 @@ fn r9249020_growth_from_earlier_rounds_is_carried_in() {
 
 #[test]
 fn r9249022_a_lone_unit_out_of_reach_is_attacked_and_can_lose() {
-    for card in [STRATOS, BLACKFEATHER, J15] {
+    for card in [STRATOS, J15] {
         let ground = || side(vec![unit(2, 2, 40, &[]), unit(4, 2, 40, &[])]);
         let fought = watch(&input("reach", side(vec![printed(card, 3)]), ground()));
         assert_eq!(fought.result.winner, Winner::P2, "{card}");
@@ -641,7 +641,7 @@ fn r9249022_a_lone_unit_out_of_reach_is_attacked_and_can_lose() {
 
 #[test]
 fn r9249022_a_unit_out_of_reach_is_attacked_after_its_friends_in_reach() {
-    for card in [STRATOS, BLACKFEATHER, J15] {
+    for card in [STRATOS, J15] {
         let guarded = side(vec![printed(card, 1), unit(3, 0, 5, &[]), unit(5, 0, 5, &[])]);
         let fought = watch(&input("friend", guarded, side(vec![unit(3, 1, 300, &[])])));
         let hit: Vec<i32> = fought
@@ -827,7 +827,12 @@ fn dealt(seed: usize, units: &[&CardDef], backrow: &[&CardDef]) -> CombatInput {
             backrow: (1..=LANES)
                 .map(|lane| {
                     let (card, radiant) = draw(backrow);
-                    WarbandCard { card, lane, radiant }
+                    WarbandCard {
+                        card,
+                        lane,
+                        radiant,
+                        ..WarbandCard::default()
+                    }
                 })
                 .collect(),
             ..Warband::default()
@@ -1299,12 +1304,7 @@ fn with_perks(mut warband: Warband, perks: &[WarbandPerk]) -> Warband {
 
 #[test]
 fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
-    let opening = [
-        WarbandPerk::StartDamage { n: 1 },
-        WarbandPerk::StartSummon {
-            card: "felinorsvshumans-019-1".into(),
-        },
-    ];
+    let opening = [WarbandPerk::StartDamage { n: 1 }];
     let foes = || side(vec![unit(1, 3, 6, &[]), unit(3, 3, 6, &[])]);
     // Book Worm places a Plague Counter on itself as its side starts, so its start is seen.
     let watched = watch(&input(
@@ -1320,16 +1320,14 @@ fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
     let hit = first(|event| matches!(event, GameEvent::Damage { .. }));
     let attacked = first(|event| matches!(event, GameEvent::AttackDeclared { .. }));
     assert!(started < hit && hit < attacked, "{started}, {hit}, {attacked}");
-    let ours = |step: usize| jackioh_engine::skirmish::fighters_of(&watched.boards[step], PlayerId::P1).len();
-    assert_eq!(
-        (ours(started), ours(attacked - 1)),
-        (2, 3),
-        "the wall came after the start"
-    );
 
     let perks: Vec<WarbandPerk> = opening
         .into_iter()
         .chain([
+            WarbandPerk::FallSummon {
+                card: "felinorsvshumans-019-1".into(),
+                health: 4,
+            },
             WarbandPerk::AttackFirst,
             WarbandPerk::FirstStrikes,
             WarbandPerk::AttackAgain,
@@ -1364,8 +1362,9 @@ fn r9255000_a_perk_runs_after_its_sides_start_and_is_the_same_on_replay() {
 /// source: the test holds each firing to a perk its side's warband brought, on a real replay step.
 #[test]
 fn perk_firings_name_their_step_and_source() {
-    let wall = WarbandPerk::StartSummon {
+    let wall = WarbandPerk::FallSummon {
         card: "felinorsvshumans-019-1".into(),
+        health: 4,
     };
     let opening = [WarbandPerk::StartDamage { n: 1 }, wall.clone()];
     let given = input(
@@ -1513,6 +1512,40 @@ fn wall(lane: i32, keywords: &[Keyword]) -> WarbandUnit {
     unit(lane, 1, 90, keywords)
 }
 
+/// R9949002: right after the step the first Unit falls in, on its lane, or beside it when its own Death fills that.
+#[test]
+fn r9949002_the_first_to_fall_leaves_a_unit_in_its_place() {
+    let wall = [WarbandPerk::FallSummon {
+        card: "felinorsvshumans-019-1".into(),
+        health: 9,
+    }];
+    let stands = |fallen: WarbandUnit| -> Vec<(i32, i32, i32)> {
+        let ours = with_perks(side(vec![fallen, unit(5, 0, 90, &[])]), &wall);
+        let fought = watch(&input(
+            "fall",
+            ours,
+            side(vec![unit(3, 5, 99, &[Keyword::Cleave])]),
+        ));
+        let boards = fought.boards.iter().map(|board| {
+            let units = jackioh_engine::skirmish::fighters_of(board, US);
+            let units = units.into_iter().map(|unit| {
+                let view = unit_view(board, unit);
+                (
+                    slot_of(board, unit).map_or(0, |slot| slot.lane),
+                    view.attack,
+                    view.health,
+                )
+            });
+            units.collect::<Vec<_>>()
+        });
+        let walled = |board: &Vec<(i32, i32, i32)>| board.iter().any(|unit| (unit.1, unit.2) == (0, 9));
+        boards.into_iter().find(walled).expect("a wall")
+    };
+    assert_eq!(stands(unit(2, 1, 1, &[]))[0], (2, 0, 9));
+    let after_reborn = stands(unit(2, 1, 1, &[Keyword::Reborn]));
+    assert_eq!(after_reborn[..2], [(1, 0, 9), (2, 4, 1)]);
+}
+
 #[test]
 fn r9944000_a_unit_summoned_from_the_catalog_fights_without_them() {
     jackioh_cards::register_all();
@@ -1523,8 +1556,9 @@ fn r9944000_a_unit_summoned_from_the_catalog_fights_without_them() {
         if card.type_ != CardType::Unit || !gone.iter().any(prints) {
             continue;
         }
-        let summon = [WarbandPerk::StartSummon {
+        let summon = [WarbandPerk::FallSummon {
             card: card.id.clone(),
+            health: 1,
         }];
         let ours = with_perks(side(vec![unit(1, 0, 1, &[])]), &summon);
         let fought = watch(&input("drawn", ours, side(vec![unit(3, 99, 999, &[])])));

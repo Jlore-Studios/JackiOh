@@ -25,7 +25,7 @@
     "name": "KY",
     "def": "core-051",
     "armor": 4,
-    "power": {"name": "Powers of Two", "text": "On rounds 4, 8 and 16, Discover a Unit one tier above your tavern.", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}], "icon": "calendar"}
+    "power": {"name": "Powers of Two", "text": "On rounds 4, 8 and 16, Discover a Unit one tier above your tavern, up to Tier 6.", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}], "icon": "calendar"}
   },
   {
     "id": "bg-hero-yile",
@@ -95,7 +95,7 @@
     "name": "Jazakus",
     "def": "meditativeplus-016",
     "armor": 6,
-    "power": {"name": "Custom Potion", "text": "Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health or Pierce.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
+    "power": {"name": "Custom Potion", "text": "Discover 1 of 3 Potions for your next combat: your Units have +2 Attack or +3 Health, or your leftmost Unit has Cleave.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}], "icon": "potion"}
   },
   {
     "id": "bg-hero-xxfreshjack",

@@ -771,3 +771,108 @@ mod r2226000_a_traps_text_fused_into_a_unit_never_fires_from_its_unit_zone {
         g.expect_stats(&target.id, json!({ "attack": 9, "health": 9 }));
     }
 }
+
+/// R10123000: a trap that counters a Spell and casts it, kept on each side by a C+ #74 it was fused into.
+mod r10123000_a_stealing_trap_kept_by_a_fuse_answers_a_card_once_a_turn {
+    use super::*;
+
+    const TWICE_FORWARD: &str = "classicplus-074";
+    const UNPATCHED: &str = "infiniteassault-240";
+    /// More answers than any chain that ends asks for.
+    const ANSWERS_MOST: usize = 12;
+
+    /// p2 plays Book of Stats on their own Unit, each side's face-up Twice Forward carrying its trap's text.
+    fn played(theirs: &str, mine: &str, radiant: bool) -> (Scenario, CardInstance) {
+        let side = |trap: &str| {
+            json!({
+                "field": [{ "def": MR_VANILLA, "lane": 1 }],
+                "backrow": [{ "def": TWICE_FORWARD, "faceUp": true, "lane": 2 }],
+                "hand": [{ "def": trap, "radiant": radiant }, BOOK_OF_STATS, BOOK_OF_STATS, MR_VANILLA],
+                "library": [MR_VANILLA, MR_VANILLA, MR_VANILLA, MR_VANILLA],
+                "mana": 10,
+            })
+        };
+        let mut g = scenario(
+            json!({ "seed": "stolen-for-ever", "active": "p2", "p1": side(mine), "p2": side(theirs) }),
+        );
+        for (player, trap) in [(P1, mine), (P2, theirs)] {
+            let holder = must(g.backrow(player, 2), "the Twice Forward");
+            let text = must(g.hand(player).into_iter().find(|card| card.def_id == trap), "the trap in hand");
+            let fused = fuse_in(
+                &mut g,
+                FuseArgs {
+                    ingredients: vec![holder.clone(), text],
+                    target: Some(holder),
+                    ..Default::default()
+                },
+            );
+            must(fused, "the Twice Forward carrying the trap's text");
+        }
+        let own = g.unit_at(P2, 1);
+        g.play(BOOK_OF_STATS, json!({ "targets": [{ "pick": "instance", "instanceId": own.id }] }));
+        (g, own)
+    }
+
+    /// p2 answers each target question with their own Unit; how many they were asked, and how many plays were countered.
+    fn settle((mut g, own): (Scenario, CardInstance)) -> (Scenario, usize, usize) {
+        let mut asked = 0;
+        while g.state().pending.is_some() && asked < ANSWERS_MOST {
+            g.answer(json!([{ "pick": "instance", "instanceId": own.id }]));
+            asked += 1;
+        }
+        let countered =
+            g.events().iter().filter(|event| matches!(event, GameEvent::Countered { .. })).count();
+        (g, asked, countered)
+    }
+
+    fn ends(theirs: &str, mine: &str, radiant: bool) {
+        let (g, asked, countered) = settle(played(theirs, mine, radiant));
+        assert!(g.state().pending.is_none(), "{theirs} against {mine}: still asking after {asked} answers");
+        assert_eq!(countered, 2, "{theirs} against {mine}: each side's text answers the Book once");
+    }
+
+    #[test]
+    fn r10123000_an_unpatched_on_each_side_counters_the_spell_once_each_and_it_resolves() {
+        for radiant in [false, true] {
+            ends(UNPATCHED, UNPATCHED, radiant);
+        }
+    }
+
+    #[test]
+    fn r10123000_a_wormhole_on_each_side_counters_the_spell_once_each_and_it_resolves() {
+        for radiant in [false, true] {
+            ends(WORMHOLE, WORMHOLE, radiant);
+        }
+    }
+
+    /// The kept script (R767000) the build carries for `trap`.
+    fn under_kept<T>(trap: &str, run: impl FnOnce() -> T) -> T {
+        jackioh_cards::register_all();
+        let (_, _, kept) =
+            must(jackioh_cards::KEPT_SCRIPTS.iter().rev().find(|(id, _, _)| *id == trap), "the kept script");
+        let shipped: &'static jackioh_engine::ShippedCatalog =
+            Box::leak(Box::new(jackioh_engine::ShippedCatalog::new(
+                "kept",
+                jackioh_cards::CATALOG.clone(),
+                indexmap::IndexMap::from([(trap.to_string(), kept())]),
+            )));
+        jackioh_engine::with_shipped(Some(shipped), run)
+    }
+
+    #[test]
+    fn r767000_r10123000_the_kept_scripts_steal_it_back_for_as_long_as_they_are_answered() {
+        for trap in [UNPATCHED, WORMHOLE] {
+            under_kept(trap, || {
+                let (g, asked, _) = settle(played(trap, trap, false));
+                assert_eq!(asked, ANSWERS_MOST, "{trap}");
+                assert!(g.state().pending.is_some(), "{trap}: still asking");
+            });
+        }
+    }
+
+    #[test]
+    fn r10123000_an_unpatched_and_a_wormhole_counter_the_spell_once_each_and_it_resolves() {
+        ends(UNPATCHED, WORMHOLE, false);
+        ends(WORMHOLE, UNPATCHED, false);
+    }
+}

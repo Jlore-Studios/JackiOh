@@ -83,7 +83,7 @@ fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
 const TOKEN_NAMES: [&str; 2] = ["rush token", "rush-token"];
 
 #[test]
-fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
+fn r9944000_r9968000_nothing_in_the_mode_has_gives_or_names_one_it_lacks() {
     let content = content();
     let value = serde_json::to_value(&content).expect("the content is JSON");
     let mut texts = Vec::new();
@@ -112,7 +112,7 @@ fn r9944000_nothing_in_the_mode_has_gives_or_names_the_three() {
     assert_eq!(cleaver.radiant_keywords.len(), 2, "its card prints Charge there");
     assert_eq!(
         content.units["bg-krul"].radiant_text.lines().next(),
-        Some("Windfury, Frenzy")
+        Some("Windfury")
     );
     assert_eq!(content.units["bg-boulder-fist-ogre"].text, "");
 }
@@ -482,7 +482,7 @@ fn every_passive_names_cards_there_are() {
     {
         let def = match passive {
             BgPassive::Perk {
-                perk: WarbandPerk::StartSummon { card },
+                perk: WarbandPerk::FallSummon { card, .. },
             } => card,
             BgPassive::Starship { card } => &content.units[card].def,
             _ => continue,
@@ -573,7 +573,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
             shipped += 1;
         }
     }
-    assert_eq!(shipped, 22);
+    assert_eq!(shipped, 25);
     for left_out in ["Bread and Butter", "Craft a Card"] {
         assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }
@@ -583,7 +583,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
         .values()
         .filter(|card| card.kind == BgBackrowKind::Trap)
         .count();
-    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 15, 24));
+    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 18, 24));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
@@ -736,7 +736,7 @@ fn r9253003_the_beast_list_is_the_contents() {
     let beasts = content
         .units
         .values()
-        .filter(|unit| unit.tribes.contains(&BgTribe::Beast));
+        .filter(|unit| unit.tribes.contains(&BgTribe::Beast) || unit.tribes.contains(&BgTribe::All));
     let mut defs: Vec<&str> = beasts.map(|unit| unit.def.as_str()).collect();
     defs.sort_unstable();
     let mut listed = jackioh_cards::battlegrounds_beasts::BEASTS.to_vec();

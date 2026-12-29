@@ -16,6 +16,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef, Rarity } from "@jackioh/shared";
 
 import { proceduralCardArtUri } from "../../patches/cardArt.ts";
+import { dioramaOf, slicePieces } from "./dioramas/index.ts";
 import { drawFigure, FIGURE_DEFAULT_LOOK, FIGURE_KIT, FIGURE_LOOKS, figureLookFor, POSE_ANCHORS, type FigureLook } from "./figureKit.ts";
 import { fmt, seededRandom } from "./hash.ts";
 import { motifFor } from "./motifs.ts";
@@ -459,6 +460,16 @@ describe("#4222 the scene tables load beside the engine module", () => {
     for (const [name, draw] of pictures) expect(draw, name).toThrow(`the scene tables are not loaded: await loadSceneData() before calling ${name}`);
     await loadSceneData();
     for (const [name, draw] of pictures) expect(decodeURIComponent(draw()), name).toContain("<svg ");
+  });
+
+  it("#3499 a Mythic has no diorama before the scene tables, which hold them, and its own once they are in", async () => {
+    resetSceneDataForTests();
+    expect(dioramaOf("core-100")).toBeNull();
+    // Its picture's painter stops a slice drawn too early, so none is cached as missing.
+    expect(() => slicePieces("core-100", false)).toThrow("the scene tables are not loaded");
+    await loadSceneData();
+    expect(dioramaOf("core-100")?.id).toBe("core-100");
+    expect(slicePieces("core-100", false)?.length).toBe(dioramaOf("core-100")?.slices.length);
   });
 
   it("#4265 #5437 the component specs' support file installs the scene tables beside the module, before a spec loads", () => {
