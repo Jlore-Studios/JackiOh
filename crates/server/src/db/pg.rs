@@ -6027,14 +6027,13 @@ fn sums_of(slots: Option<Vec<i64>>) -> Result<SwingSums, StoreError> {
     }
     let (pairs, rest) = slots.split_at(CARD_TALLIES_SWING_SLOTS - 4);
     let mut sums = SwingSums::default();
-    for (bucket, pair) in swing_buckets().zip(pairs.chunks_exact(2)) {
+    for (bucket, pair) in swing_buckets().zip(pairs.as_chunks::<2>().0) {
         match *pair {
             [0, 0] => {}
             [0, _] => return Err(bad(&format!("with a sum and no turns in bucket {bucket}"))),
             [turns, sum] => {
                 sums.buckets.insert(bucket, [turns, sum]);
             }
-            _ => return Err(bad("cut short")),
         }
     }
     let [squares, cubes, fourths, cluster] = *rest else {
