@@ -3131,31 +3131,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
-        "carried": {
-          "by": "`claude` (strong) twice",
-          "conflicts": [
-            "apps/web/src/wire/generated/cosmetics.ts"
-          ],
-          "from": "e3bf1865fad2613c61108aba7e4f93edf839d652",
-          "main": "0880b1230d1d59fca902744639493636605976a8"
-        },
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "52448135129",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
             "provider": "claude-8",
-            "run": "52464310799",
+            "run": "52474274626",
             "tier": "strong"
           }
         ],
-        "sha": "6726d9e01e5aa00ef0d3af940a42cf316fdaef76",
+        "sha": "ddefb75e6d37af0efe144bb1950e3e5a0d54710f",
         "tiers": {
           "claude": "strong"
         }
