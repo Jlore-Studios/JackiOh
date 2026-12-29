@@ -74,6 +74,11 @@ rule 4), and it hands them the clock as a callback where they need one.
 
 `battlegrounds sim` also lists each fight that hit the attack cap or got stuck, with its Units; these are no faults.
 
+After `Never picked`, `battlegrounds sim` names the content no shop offered and, of what was offered, nothing
+bought (`coverage:`, #10256): one line a kind, and one more a bought kind for what stayed unbought, with `--json`
+carrying every id in `coverage`. Like the fuzz `coverage:` lines, they never fail the run; a short run names much
+content by luck alone.
+
 ### The AI against an older AI
 
 `compare-ai` (R10153001) unpacks the older commit's `crates/ai/` into `target/ai-compare/<commit>/`, renames it

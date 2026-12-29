@@ -229,6 +229,11 @@ function tokens(text: string): string[] {
   return [...text.matchAll(/\{(\w+)(?:\|[^|{}]*\|[^|{}]*)?\}/gu)].map((match) => match[1] ?? "").sort();
 }
 
+/** Whether a key's space at an edge is gone: the screens join such a sentence to the words beside it. A full-width sign spaces itself. */
+function unspaced(key: string, text: string): boolean {
+  return (/^\s/u.test(key) && !/^[\s，、：（]/u.test(text)) || (/\s$/u.test(key) && !/[\s，、：）]$/u.test(text));
+}
+
 /** What is wrong with a language's sentences. A key no screen uses any more is no fault: it is never read. */
 function faults(tag: string, dictionary: Dictionary): string[] {
   const forms = new Set<string>(new Intl.PluralRules(tag).resolvedOptions().pluralCategories);
@@ -237,6 +242,8 @@ function faults(tag: string, dictionary: Dictionary): string[] {
     const found = Object.entries(written).flatMap(([form, text]) => {
       if (!forms.has(form)) return [`${key}: ${tag} has no plural form "${form}"`];
       if (typeof text !== "string" || (text.trim() === "" && key.trim() !== "")) return [`${key}: "${form}" is blank`];
+      if (unspaced(key, text)) return [`${key}: "${form}" lost a space at its edge`];
+      if (forms.size === 1 && /\{\w+\|/u.test(text)) return [`${key}: ${tag} has one form, so write a plain {key}`];
       return tokens(text).join() === tokens(key).join() ? [] : [`${key}: "${form}" has other {key}s`];
     });
     return typeof written["other"] === "string" ? found : [...found, `${key}: no "other"`];
@@ -385,6 +392,12 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(only({ one: "{count} carta" })).toEqual(['{count} cards: no "other"']);
     expect(only(" ")).toEqual(['{count} cards: "other" is blank']);
     expect(only({ one: "{count}", other: "{count}" }, "ko")).toEqual(['{count} cards: ko has no plural form "one"']);
+    expect(only("{count|lá|các lá}", "vi")).toEqual(["{count} cards: vi has one form, so write a plain {key}"]);
+    expect(only("{count|carta|cartas}")).toEqual([]);
+    const spaced = (key: string, text: string): string[] => faults("vi", { [key]: text });
+    expect(spaced(" of ", "trên ")).toEqual([' of : "other" lost a space at its edge']);
+    expect(spaced("Quest: ", "Nhiệm Vụ:")).toEqual(['Quest: : "other" lost a space at its edge']);
+    expect(spaced("Quest: ", "任務：")).toEqual([]);
   });
 });
 

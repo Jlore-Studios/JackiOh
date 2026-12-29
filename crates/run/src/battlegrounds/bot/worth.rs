@@ -8,7 +8,7 @@ use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 use super::super::combat::WarbandPerk;
 use super::super::content::{
     BgAugment, BgBackrow, BgBackrowKind, BgCondition, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick,
-    BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho,
+    BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, copies_to_fuse,
 };
 use super::super::rules::entry_fits;
 use super::super::view::BgCardView;
@@ -243,14 +243,7 @@ impl Bot<'_> {
             .chain(self.units())
             .filter(|held| held.id == card.id && held.uid != card.uid && !held.radiant)
             .count();
-        let need = self
-            .passives()
-            .into_iter()
-            .filter_map(|passive| match passive {
-                BgPassive::FuseFrom { copies, tier_max } if unit.tier <= tier_max => Some(copies),
-                _ => None,
-            })
-            .fold(BG_FUSE_COPIES, usize::min);
+        let need = copies_to_fuse(&self.passives(), unit.tier);
         if copies == 0 {
             0
         } else if copies + 1 >= need {

@@ -4,6 +4,7 @@
 import type { ReactElement } from "react";
 
 import { BoardLinesContext } from "../audio/boardLines.ts";
+import { FullFacesFramed } from "../cards/fullArt.ts";
 import { BattlegroundsMusic } from "./BattlegroundsMusic.tsx";
 import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
@@ -54,10 +55,11 @@ function Phase(end: FinalScreenProps): ReactElement {
 
 export default function BattlegroundsScreen(end: FinalScreenProps): ReactElement {
   return (
-    <>
+    // Around the fight too: its cards come from the card game's view, and each preview there is read as the tavern's are.
+    <FullFacesFramed>
       {/* First, so it holds the music before a fight's board asks for its own. */}
       <BattlegroundsMusic />
       <Phase {...end} />
-    </>
+    </FullFacesFramed>
   );
 }

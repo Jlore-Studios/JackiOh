@@ -208,10 +208,33 @@ string_union! {
         Dfender = "dfender",
         Felinors = "felinors",
         Shredder = "shredder",
+        Silas = "silas",
+        Zoomerbin = "zoomerbin",
+        Drakebreeder = "drakebreeder",
+        Jazakus = "jazakus",
+        Jlease = "jlease",
+        Pancake = "pancake",
+        Zephrys = "zephrys",
+        Freshjack = "freshjack",
+        Yates = "yates",
+        Wagtoggle = "wagtoggle",
+        Ky = "ky",
+        Yile = "yile",
     }
 }
 
 pub const PORTRAIT_IDS: &[PortraitId] = PortraitId::ALL;
+
+/// The portraits a seed deals (R642, R10040001): the first six, whatever the roster gains, so an old seed, a
+/// ladder bot's deck and a Tower fight deal the heroes they always did and no rare hero is dealt for free.
+pub const DEALT_PORTRAIT_IDS: [PortraitId; 6] = [
+    PortraitId::Vanilla,
+    PortraitId::Gary,
+    PortraitId::Timmy,
+    PortraitId::Dfender,
+    PortraitId::Felinors,
+    PortraitId::Shredder,
+];
 
 pub const DEFAULT_PORTRAIT: PortraitId = PortraitId::Vanilla;
 
@@ -235,9 +258,9 @@ pub fn portrait_or_default(portrait: Option<&str>) -> PortraitId {
     }
 }
 
-/// A uniform pick over the roster (R642).
+/// A uniform pick over the dealt portraits (R642, R10040001).
 pub fn pick_portrait(mut rng: impl FnMut() -> f64) -> PortraitId {
-    let len = PORTRAIT_IDS.len();
+    let len = DEALT_PORTRAIT_IDS.len();
     let drawn = (rng() * len as f64).floor();
     // `Math.min(length - 1, Math.floor(...))`; a negative draw (none occurs) lands on 0.
     let index = if drawn < 0.0 {
@@ -245,7 +268,7 @@ pub fn pick_portrait(mut rng: impl FnMut() -> f64) -> PortraitId {
     } else {
         (drawn as usize).min(len - 1)
     };
-    PORTRAIT_IDS.get(index).copied().unwrap_or(DEFAULT_PORTRAIT)
+    DEALT_PORTRAIT_IDS.get(index).copied().unwrap_or(DEFAULT_PORTRAIT)
 }
 
 /// A deterministic hash to [0,1) for seeded portrait deals.
@@ -464,7 +487,7 @@ mod tests {
         #[test]
         fn r641_holds_exactly_the_six_issue_portraits() {
             assert_eq!(
-                portrait_ids(PORTRAIT_IDS),
+                portrait_ids(&PORTRAIT_IDS[..6]),
                 vec!["vanilla", "gary", "timmy", "dfender", "felinors", "shredder"]
             );
         }
@@ -483,7 +506,7 @@ mod tests {
         }
 
         #[test]
-        fn r641_knows_the_six_and_nothing_else_no_other_string_nothing_that_is_not_a_string() {
+        fn r641_knows_the_roster_and_nothing_else_no_other_string_nothing_that_is_not_a_string() {
             for bad in ["", "Vanilla", "vanilla ", "gary1", "portrait", "null"] {
                 assert!(!is_portrait_id(&json!(bad)), "{bad:?}");
             }
@@ -497,8 +520,24 @@ mod tests {
         use super::*;
 
         #[test]
+        fn r10040001_the_deal_draws_only_the_original_six() {
+            assert_eq!(DEALT_PORTRAIT_IDS.as_slice(), &PORTRAIT_IDS[..6]);
+            // As each seed dealt before the roster grew.
+            for (seed, hero) in [
+                ("portrait-seed:portrait:p1", PortraitId::Gary),
+                ("portrait-seed:portrait:p2", PortraitId::Shredder),
+                ("room-portraits:portrait:p1", PortraitId::Felinors),
+                ("room-portraits:portrait:p2", PortraitId::Vanilla),
+                ("bot-deck", PortraitId::Timmy),
+                ("match-42:portrait:p1", PortraitId::Felinors),
+            ] {
+                assert_eq!(pick_portrait_from_seed(seed), hero, "{seed}");
+            }
+        }
+
+        #[test]
         fn r642_pick_portrait_maps_the_bounds_of_rng_onto_the_roster_s_ends() {
-            let last = *PORTRAIT_IDS.last().expect("a roster");
+            let last = *DEALT_PORTRAIT_IDS.last().expect("a roster");
             assert_eq!(pick_portrait(|| 0.0).as_str(), "vanilla");
             assert_eq!(pick_portrait(|| 0.999_999), last);
             // A draw of exactly 1 (never Math.random's, but a foreign rng's) clamps on-roster.
@@ -514,7 +553,7 @@ mod tests {
                 assert!(is_portrait_id(&json!(pick.as_str())), "draw {draw}");
                 dealt.insert(pick);
             }
-            assert_eq!(dealt.len(), PORTRAIT_IDS.len());
+            assert_eq!(dealt.len(), DEALT_PORTRAIT_IDS.len());
         }
 
         #[test]

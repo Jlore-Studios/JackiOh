@@ -4,6 +4,9 @@ export type HeroState = "idle" | "hurt" | "out" | "won";
 
 export const HERO_STATES: readonly HeroState[] = ["idle", "hurt", "out", "won"];
 
+/** Every bust is drawn in a box this many units a side. */
+export const BUST_SIDE = 64;
+
 export type BustProps = { state: HeroState };
 
 export const INK = "#1d1420";

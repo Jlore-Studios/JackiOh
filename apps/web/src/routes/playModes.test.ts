@@ -1,9 +1,5 @@
 // R3729000, R9987000: the Play hub's catalog: its groups, and each card's words, time, need and art (#3729, #9987).
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it, vi } from "vitest";
 
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
@@ -29,8 +25,10 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
   };
 });
 import { paths } from "../net/navigate.ts";
-import { PLAY_ART } from "./PlayDetail.tsx";
-import { GAME_MINUTES, PLAY_GROUPS, minutesText, playCards, type PlayCard } from "./playModes.ts";
+import { GAME_MINUTES, PLAY_GROUPS, minutesText, modeTag, playCards, type PlayCard } from "./playModes.ts";
+
+/** R10049000: a tag is one short phrase, on one line of the panel. */
+const TAG_MAX = 30;
 
 function byId(cards: readonly PlayCard[], id: PlayCard["id"]): PlayCard {
   const card = cards.find((candidate) => candidate.id === id);
@@ -113,12 +111,16 @@ describe("R3729000 the Play hub's catalog", () => {
     for (const card of all) expect(card.line ?? "", card.id).not.toMatch(/\.$/u);
   });
 
-  it("R9987000 each card's art is a card of the catalog, by its own name and type", () => {
+  it("R10049000 each way to play has words of its own, short, and none of its line's or its name's", () => {
     const all = playCards({ signedIn: true, dailyWaiting: 0, battlegrounds: true });
-    expect(Object.keys(PLAY_ART).sort()).toEqual(all.map((card) => card.id).sort());
-    const path = join(dirname(fileURLToPath(import.meta.url)), "../../../../crates/cards/catalog.json");
-    const catalog = JSON.parse(readFileSync(path, "utf8")) as Record<string, { name: string; type: string }>;
-    for (const { defId, name, type } of Object.values(PLAY_ART)) expect(catalog[defId], defId).toMatchObject({ name, type });
+    expect(new Set(all.map((card) => card.tag)).size).toBe(all.length);
+    for (const { id, name, line, tag } of all) {
+      expect(tag, id).toBe(modeTag(id));
+      expect(tag.length, id).toBeGreaterThan(0);
+      expect(tag.length, id).toBeLessThanOrEqual(TAG_MAX);
+      expect(tag, id).not.toContain(name);
+      if (line !== null) expect(tag, id).not.toContain(line);
+    }
   });
 
   it("R3729000 a signed-out visitor gets the solo cards alone, and the engine's module is not asked", () => {

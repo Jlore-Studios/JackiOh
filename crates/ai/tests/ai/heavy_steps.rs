@@ -1,7 +1,7 @@
 //! R4595003: a simulated step pays one more node for every `AI_SEARCH.events_per_node` events it emitted
 //! past `AI_SEARCH.free_events`. Behind a Suppressive Aura a summoned 1/1 Drone dies at once, Hive
 //! Overseer summons another, and the loop runs to the engine's cap: one Play, thousands of events (the
-//! sweep's `sweep:easy:infiniteassault-029:6`, turn 18).
+//! sweep's `sweep:easy:infiniteassault-029:6`, turn 18). R9665002: and for a long chain of casts.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -168,6 +168,31 @@ fn r8038000_an_uncapped_step_under_free_events_still_pays_one_node() {
         .expect("the counter gives the step a node")
         .expect("the step is accepted");
     assert_eq!(counter.used(), 1, "one node, as before");
+}
+
+/// C+ #47 Jogg's Box: "Cast 10 random Spells. End the turn."
+const JOGGS_BOX: &str = "classicplus-047";
+
+/// R9665002: a step that casts a chain pays for the casts past `free_casts`; on one node each, a decision's
+/// budget ran a thousand such chains.
+#[test]
+fn r9665002_a_step_that_casts_a_chain_pays_a_node_per_casts_per_node_past_the_free_ones() {
+    const CASTS: usize = 10;
+    let state = craft_on(json!(JOGGS_BOX), MAX_MANA);
+    let (free, per) = (AI_SEARCH.free_casts as usize, AI_SEARCH.casts_per_node as usize);
+    let (stepped, announced, used) = charged(&state, &play_of(&state, JOGGS_BOX), "box");
+    let casts = stepped
+        .events
+        .iter()
+        .filter(|event| matches!(event, GameEvent::CardAnnounced { .. }))
+        .count();
+    assert!(casts > CASTS, "PREMISE: the Box and its ten: {casts}");
+    assert!(stepped.events.len() <= AI_SEARCH.free_events as usize);
+    assert_eq!(event_surcharge_nodes(&stepped), (casts - free) / per);
+    assert_eq!(used, 1 + announced + (casts - free) / per);
+
+    let (plain, _, one) = charged(&state, &play_of(&state, VANILLA), "plain");
+    assert_eq!((event_surcharge_nodes(&plain), one), (0, 1));
 }
 
 /// R8127000: FvH #34 Half-True Craft a Card ("Discover 2 cards. Fuse them and add the result to your hand. It

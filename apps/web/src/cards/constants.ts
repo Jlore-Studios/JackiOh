@@ -103,7 +103,8 @@ export const MOTION_LOOP_SHED_MAX = 8;
  * R5389000: what each looping decoration costs of `MOTION_LOOP_MAX`: the `infinite` animation rules it runs at once.
  * `aura` is a mark's vignette and crackling edge; its `MARK_MOTE_PHASES` mote groups (R5391000) and one badge glyph per
  * mark come on top (game/cardLoops.ts). `faceDown` is the breath and its light, `countered` and `dormant` their two
- * layers each.
+ * layers each. `portraitMove` is a Legendary or Mythic hero's own movement and `heroDressing` a Mythic one's dressing
+ * (R10040002).
  */
 export const MOTION_LOOP_COSTS = {
   glow: 1,
@@ -117,6 +118,8 @@ export const MOTION_LOOP_COSTS = {
   countered: 2,
   dormant: 2,
   portraitBreath: 1,
+  portraitMove: 1,
+  heroDressing: 1,
 } as const;
 
 /**
