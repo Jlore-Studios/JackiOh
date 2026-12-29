@@ -15,10 +15,7 @@ use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::random_code;
 use crate::api::decks::assert_free_to_play;
-use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Req, account_key, bad_request, json as json_response, ok,
-    rate_limited, str,
-};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::app::{App, now_ms};
 use crate::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
 use crate::battlegrounds::store::BgSeatRow;
@@ -580,14 +577,8 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
     let friend_id = str(&req.body, "profileId")?.to_ascii_lowercase();
-    let now = now_ms();
-    let key = account_key(&profile.id);
-    if !app.social.challenges.allow(&key, now) {
-        return Err(rate_limited(
-            "too many invites; try again later",
-            app.social.challenges.retry_after_ms(&key, now),
-        ));
-    }
+    app.social
+        .count_challenge(&profile.id, now_ms(), "too many invites; try again later")?;
     let lobby = load_member(app, &req, &profile.id).await?;
     let pairs: Vec<(String, String)> = lobby
         .people()

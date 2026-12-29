@@ -19359,8 +19359,8 @@ battlegrounds-054: # My Pawn
 battlegrounds-055: # Tesla
   zh:
     name: "特斯拉"
-    base: "当一个敌方单位被召唤时揭示，每场战斗一次：对其造成{damage}点伤害。"
-    radiant: "当一个敌方单位被召唤时揭示，每场战斗一次：对其造成{damage}点伤害。"
+    base: "当一个敌方单位死亡时揭示，每场战斗一次：对另一个随机敌方单位造成X点伤害，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个敌方单位死亡时揭示，每场战斗一次：对另一个随机敌方单位造成X点伤害，其中X等于{multiplier}×你的酒馆等阶。"
 battlegrounds-056: # Plagiarized: Compute Cluster
   zh:
     name: "抄袭：算力集群"
@@ -19375,11 +19375,9 @@ battlegrounds-057: # Corpse Recycler
     radiant: "每场战斗中，前{times}次有友方非衍生物单位死亡时，召唤一个突袭衍生物。"
 battlegrounds-058: # Siphon Squad
   zh:
-    previews:
-      "−X Attack": "−X攻击力"
     name: "虹吸小队"
-    base: "战斗开始时：揭示。\n光环：敌方单位获得−X攻击力，其中X等于{multiplier}×敌方单位的数量。"
-    radiant: "战斗开始时：揭示。\n光环：敌方单位获得−X攻击力，其中X等于{multiplier}×敌方单位的数量。"
+    base: "当一个友方单位受到伤害时揭示，每场战斗一次：敌方单位失去X点攻击力，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个友方单位受到伤害时揭示，每场战斗一次：敌方单位失去X点攻击力，其中X等于{multiplier}×你的酒馆等阶。"
 battlegrounds-059: # Freeze Ray
   zh:
     name: "冰冻射线"
@@ -19412,8 +19410,8 @@ battlegrounds-063: # Motion Sensor
     cast: "Movement detected."
   zh:
     name: "运动传感器"
-    base: "当一个敌方单位攻击时揭示，每场战斗一次：在其命中之前，对其造成{damage}点伤害。"
-    radiant: "当一个敌方单位攻击时揭示，每场战斗一次：在其命中之前，对其造成{damage}点伤害。"
+    base: "当一个敌方单位攻击时揭示，每场战斗一次：在其命中之前，对其造成X点伤害，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个敌方单位攻击时揭示，每场战斗一次：在其命中之前，对其造成X点伤害，其中X等于{multiplier}×你的酒馆等阶。"
 battlegrounds-064: # Frequent Buyer Card
   flavour: "Four stamps down. The fifth one is on the house."
   voice:
@@ -19430,6 +19428,21 @@ battlegrounds-065: # Rain Check
     name: "改日再来"
     base: "选择商店中的一个单位。它也会出现在你的下个商店中，价格减少1金币。"
     radiant: "选择商店中的一个单位。它也会出现在你的下个商店中，价格减少2金币。"
+battlegrounds-066: # Intern Stimmy
+  zh:
+    name: "实习生斯蒂米"
+    base: "当一个友方单位死亡时揭示，每场战斗一次：召唤{units}个法力值消耗等于你酒馆等阶的随机单位。"
+    radiant: "当一个友方单位死亡时揭示，每场战斗一次：召唤{units}个法力值消耗等于你酒馆等阶的随机单位。"
+battlegrounds-067: # Masochism Unmasked
+  zh:
+    name: "受虐揭面"
+    base: "当一个友方单位受到伤害时揭示，每场战斗一次：对一个随机敌方单位造成等同于该伤害+X的伤害，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个友方单位受到伤害时揭示，每场战斗一次：对一个随机敌方单位造成等同于该伤害+X的伤害，其中X等于{multiplier}×你的酒馆等阶。"
+battlegrounds-068: # Plagiarized: Core Dump
+  zh:
+    name: "抄袭：核心转储"
+    base: "当一个友方非衍生物单位死亡时揭示，每场战斗一次：召唤一个它的X/X普通复制，其中X等于{multiplier}×你的酒馆等阶。"
+    radiant: "当一个友方非衍生物单位死亡时揭示，每场战斗一次：召唤一个它的X/X普通复制，其中X等于{multiplier}×你的酒馆等阶。"
 vaingloriousplus-001: # Ozo
   flavour: He throws the ring, chases the ring and is somehow always already under the ring.
   voice:

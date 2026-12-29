@@ -3,6 +3,7 @@ import type { BgAugmentCategory } from "./BgAugmentCategory";
 import type { BgAugmentTier } from "./BgAugmentTier";
 import type { BgPassive } from "./BgPassive";
 import type { BgRule } from "./BgRule";
+import type { BgScale } from "./BgScale";
 import type { BgTribe } from "./BgTribe";
 
 /**
@@ -20,4 +21,12 @@ rounds: Array<number>,
 /**
  * The one tribe a `Tribe` augment is for, if one.
  */
-tribe?: BgTribe, rules?: Array<BgRule>, passives?: Array<BgPassive>, };
+tribe?: BgTribe, 
+/**
+ * How often it is drawn against another of its tier, which has `BG_AUGMENT_WEIGHT`.
+ */
+weight?: number, 
+/**
+ * What `{n}` in its text and the numbers of its rules and passives grow by.
+ */
+scale?: BgScale, rules?: Array<BgRule>, passives?: Array<BgPassive>, };

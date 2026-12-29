@@ -1310,6 +1310,17 @@ describe("R9575000 a match just paired that the server does not let the player i
     expect(accountNames).not.toHaveBeenCalled();
   });
 
+  it.each([true, false])("a socket connect() opens while the account is read makes its answer nothing (named: %s)", async (named) => {
+    const h = connected({ accountNames: () => Promise.resolve(named) });
+    h.socket().drop(4404, "no such match");
+    h.client.connect();
+    expect(h.sockets).toHaveLength(2);
+    await read();
+    expect(h.client.snapshot()).toMatchObject({ connection: "connecting", error: null });
+    expect(h.pending()).toBe(0);
+    expect(h.sockets).toHaveLength(2);
+  });
+
   it.each([true, false])("R9575000 leaving while the account is read opens nothing and stays closed (named: %s)", async (named) => {
     const h = connected({ accountNames: () => Promise.resolve(named) });
     h.socket().drop(4404, "no such match");

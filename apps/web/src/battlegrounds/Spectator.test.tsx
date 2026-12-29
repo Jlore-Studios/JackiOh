@@ -167,7 +167,10 @@ describe("a watched fight", () => {
     const name = ready.view.seats[ready.view.seat]?.name ?? "";
     expect(at(bgTestid.battle)).toBeInTheDocument();
     expect([...at(bgTestid.battle).querySelectorAll(".hero-seat")].map((seat) => seat.textContent)).toContain(name);
-    expect(at(bgTestid.battle)).not.toHaveTextContent(/\bYou\b/);
+    // The standings beside the board name the viewer, who is in no part of the fight.
+    expect(at(bgTestid.battle).querySelector(".game")).not.toHaveTextContent(/\bYou\b/);
+    expect(at(bgTestid.standing(ready.view.seat))).not.toHaveTextContent(/\bYou\b/);
+    expect(at(bgTestid.standing(bystander(ready)))).toHaveTextContent(/\bYou\b/);
     expect(at(bgTestid.watchPanel)).toBeInTheDocument();
 
     fireEvent.click(at(bgTestid.skip));
@@ -175,8 +178,18 @@ describe("a watched fight", () => {
     expect(at(bgTestid.fight)).toHaveTextContent(`${name} lost the fight`);
     expect(at(bgTestid.fight)).toHaveTextContent(`${name} takes ${String(fought.fight.damage)} damage.`);
     expect(screen.queryByTestId(bgTestid.next)).toBeNull();
+    expect(at(bgTestid.battle)).not.toHaveTextContent("Waiting for the others");
     expect(store.nexts()).toBe(0);
     expect(store.acted).toEqual([]);
+  });
+
+  it("R9939000 a watched player who is knocked out is named, and not the viewer", () => {
+    const fought = fightWhere((fight) => fight.result.winner !== "draw" && fight.result.winner !== fight.side && (fight.parts?.left?.health ?? 1) <= 0);
+    show(fought, bystander(fought));
+    const name = fought.view.seats[fought.view.seat]?.name ?? "";
+    fireEvent.click(at(bgTestid.skip));
+    expect(at(bgTestid.fight)).toHaveTextContent(`${name} is knocked out`);
+    expect(at(bgTestid.hit)).toHaveTextContent(`${name}. `);
   });
 
   it("R9939000 the viewer's own ghost is named as theirs", () => {
