@@ -4344,6 +4344,13 @@
     "10108": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T02:41:38Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard-rule line holds: single-app CSS and placement fix in four files, no engine, AI, cross-crate, migration, or 40-file work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
