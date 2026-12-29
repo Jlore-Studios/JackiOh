@@ -7772,7 +7772,7 @@
       "taken_asks": []
     },
     "10173": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -7794,24 +7794,17 @@
       "interruptions": 0,
       "issue": 10131,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-29T12:04:15Z",
-      "run_id": "52489240043",
+      "run_id": "pending:6a5d9c5b-1798545853",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-29T09:15:46Z",
+      "started_at": "2026-12-29T12:05:24Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-29T12:04:15Z",
-        "until": "2026-12-29T12:34:15Z",
-        "why": "it waited 120 minutes for #10107, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -45026,9 +45019,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T12:03:56Z",
+    "at": "2026-12-29T12:05:24Z",
     "url": "",
-    "what": "review #10200 on claude-6"
+    "what": "revise #10173 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-29T12:00:49Z",
