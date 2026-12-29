@@ -8,7 +8,7 @@ use super::combat::{CombatInput, CombatResult, Warband, WarbandPerk, WarbandUnit
 use super::rules::shows;
 use super::testing::Lobby;
 use super::{BgAction, BgPhase};
-use crate::config::{BG_BACKROW_SLOTS, BG_LANES, BG_TIER_MAX};
+use crate::config::{BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_LANES, BG_TIER_MAX};
 
 /// A Beast with no text and no shop rule.
 const BODY: &str = "bg-boulder-fist-ogre";
@@ -63,6 +63,7 @@ fn r9948000_the_backrow_takes_a_flexible_or_a_flying_unit_on_an_open_slot() {
         let uid = lobby.give(0, id);
         lobby.act(0, put(uid, slot(at)));
         assert_eq!(behind(&lobby, at as usize), Some(uid), "{id}");
+        lobby.act(0, BgAction::Sell { uid });
     }
     let body = lobby.give(0, BODY);
     assert_eq!(lobby.refused(0, put(body, slot(4))), NOT_FLEXIBLE);
@@ -75,6 +76,34 @@ fn r9948000_the_backrow_takes_a_flexible_or_a_flying_unit_on_an_open_slot() {
         lobby.refused(0, put(late, slot(4))),
         "That backrow slot opens at a higher tavern tier."
     );
+}
+
+#[test]
+fn r9948000_the_backrow_takes_so_many_units_at_a_time() {
+    let mut lobby = lobby("room");
+    let full = format!("Your backrow has room for {BG_BACKROW_UNITS} Units at a time.");
+    for at in 1..=BG_BACKROW_UNITS {
+        back(&mut lobby, WHELP, at);
+    }
+    let late = lobby.give(0, ARMORY);
+    let last = BG_LANES as i32;
+    assert!(BG_BACKROW_UNITS < BG_LANES);
+    assert_eq!(lobby.refused(0, put(late, slot(last))), full);
+    // A Trap has the slots they leave, and a Unit over it is one too many as well.
+    let trap = lobby.give(0, TRAP);
+    lobby.act(0, put(trap, last));
+    assert_eq!(lobby.refused(0, put(late, slot(last))), full);
+
+    lobby.act(0, put(late, 1));
+    let mover = |uid, lane| BgAction::Move { uid, lane };
+    assert_eq!(lobby.refused(0, mover(late, slot(last - 1))), full);
+    // One for one, and from slot to slot, there are no more than before.
+    let first = behind(&lobby, 1).expect("a Unit");
+    lobby.act(0, mover(late, slot(1)));
+    assert_eq!(behind(&lobby, 1), Some(late));
+    lobby.act(0, mover(late, slot(last - 1)));
+    assert_eq!(behind(&lobby, BG_LANES - 1), Some(late));
+    lobby.act(0, mover(first, slot(1)));
 }
 
 #[test]
@@ -235,9 +264,10 @@ fn r9948000_the_spells_that_give_flexible_give_it_for_good() {
     assert_eq!(lobby.stats(0, whelp), (small.0 + 2, small.1 + 2));
 
     let late = lobby.field(0, "bg-krul", 3);
-    lobby.cast(0, "bg-adaptive-ui", None);
+    let was = lobby.stats(0, late);
+    lobby.cast(0, "bg-adaptive-ui", Some(late));
     assert!(flexible(&lobby, late));
-    assert_eq!(lobby.stats(0, whelp), (small.0 + 3, small.1 + 3));
+    assert_eq!(lobby.stats(0, late), (was.0 + 3, was.1 + 3));
     lobby.next_shop();
     assert!(flexible(&lobby, late) && flexible(&lobby, other) && behind(&lobby, 1) == Some(body));
 }

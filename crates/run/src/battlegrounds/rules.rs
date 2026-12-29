@@ -16,7 +16,9 @@ use super::content::{
 use super::grow::held_at;
 use super::shop::{held_passives, slots_at};
 use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
-use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_LANES, BG_NESTED_MAX, BG_TIER_MAX};
+use crate::config::{
+    BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_LANES, BG_NESTED_MAX, BG_TIER_MAX,
+};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
 pub(super) struct Table<'a> {
@@ -1061,6 +1063,12 @@ pub(super) fn is_flexible(content: &BgContent, card: &BgCard) -> bool {
     keywords.iter().any(|keyword| grants_flexible(keyword.kind()))
 }
 
+/// Whether as many Units stand in the backrow as may (R9948000).
+pub(super) fn backrow_full(content: &BgContent, own: &BgSeat) -> bool {
+    let behind = own.backrow.iter().flatten();
+    behind.filter(|card| content.units.contains_key(&card.id)).count() >= BG_BACKROW_UNITS
+}
+
 /// The first empty lane, or for a Unit the backrow takes the first open slot when no lane is empty.
 fn room_for(content: &BgContent, own: &BgSeat, card: &BgCard) -> Option<Place> {
     let first = |row: &[Option<BgCard>], behind: bool| {
@@ -1068,7 +1076,7 @@ fn room_for(content: &BgContent, own: &BgSeat, card: &BgCard) -> Option<Place> {
         at.map(|at| Place { behind, at })
     };
     let slots = &own.backrow[..slots_at(own.tier)];
-    let behind = || first(slots, true).filter(|_| is_flexible(content, card));
+    let behind = || first(slots, true).filter(|_| is_flexible(content, card) && !backrow_full(content, own));
     first(&own.board, false).or_else(behind)
 }
 

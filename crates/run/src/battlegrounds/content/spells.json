@@ -132,8 +132,8 @@
     "def": "core-074",
     "tier": 4,
     "price": 3,
-    "text": "Give all your Units +1/+1 and Flexible.",
-    "rules": [{"on": "cast", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 1, "health": 1, "keywords": [{"kind": "Flexible"}]}]}]
+    "text": "Give a Unit +3/+3 and Flexible.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3, "keywords": [{"kind": "Flexible"}]}]}]
   },
   {
     "id": "bg-book-of-stats",

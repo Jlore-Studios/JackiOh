@@ -22,12 +22,13 @@ use super::{
     BgStanding, BgState, BgTribe,
 };
 use crate::config::{
-    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE,
-    BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_GOLD_MAX,
-    BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES,
-    BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
-    BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP,
-    BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES, BG_UNIT_PRICE,
+    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BACKROW_UNITS,
+    BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES,
+    BG_GOLD_MAX, BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES,
+    BG_POOL_COPIES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX,
+    BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
+    BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES,
+    BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -650,6 +651,8 @@ pub struct BgConstants {
     /// By tavern tier, from 1.
     pub shop_units: Vec<i32>,
     pub backrow_slots: Vec<usize>,
+    /// The Units the backrow takes at a time.
+    pub backrow_units: usize,
     pub pool_copies: Vec<i32>,
     /// To reach tiers 2 to the top.
     pub tier_cost: Vec<i32>,
@@ -688,6 +691,7 @@ pub fn bg_constants() -> BgConstants {
         tier_max: BG_TIER_MAX,
         shop_units: BG_SHOP_UNITS.to_vec(),
         backrow_slots: BG_BACKROW_SLOTS.to_vec(),
+        backrow_units: BG_BACKROW_UNITS,
         pool_copies: BG_POOL_COPIES.to_vec(),
         tier_cost: BG_TIER_COST.to_vec(),
         unit_price: BG_UNIT_PRICE,

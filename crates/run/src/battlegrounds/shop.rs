@@ -5,13 +5,14 @@ use jackioh_engine::wire::{KeywordKind, has_keyword};
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::grow::held_at;
 use super::rules::{
-    Place, Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of,
-    gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for, tribes_of,
+    Place, Source, Stream, Table, aims_at_the_shop, backrow_full, backrow_radiant, card_mut, card_of,
+    fielded_of, gain_keyword, is_flexible, keywords_of, place_of, standing, targets_of, traded_for,
+    tribes_of,
 };
 use super::{BgCard, BgFind, BgFindTo, BgSeat, BgSeen, BgShop, BgWorn};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_HAND_MAX, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
-    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_BACKROW_UNITS, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_HAND_MAX, BG_RADIANT_FACTOR,
+    BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
@@ -254,7 +255,7 @@ const NO_CARD: &str = "That card is not there anymore.";
 const NO_LANE: &str = "There is no such lane.";
 const CLOSED_SLOT: &str = "That backrow slot opens at a higher tavern tier.";
 
-/// R9948000: why the Unit `card` cannot stand on `to`, whatever is there now.
+/// R9948000: why the Unit `card` cannot stand on `to`, whatever is there now but for how many Units stand behind.
 fn stand_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, to: Place) -> Option<&'static str> {
     if !to.behind {
         None
@@ -265,6 +266,12 @@ fn stand_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, to: Place) ->
     } else {
         Some("Only a Unit with Flexible or Flying can stand in the backrow.")
     }
+}
+
+/// R9948000: why no other Unit may come to stand behind.
+fn crowd_refusal(content: &BgContent, own: &BgSeat, to: Place) -> Option<String> {
+    (to.behind && backrow_full(content, own))
+        .then(|| format!("Your backrow has room for {BG_BACKROW_UNITS} Units at a time."))
 }
 
 /// The lane or the slot a backrow card is played or moved to: it is always one of the backrow's.
@@ -715,11 +722,13 @@ impl Table<'_> {
         let host = place.on(self.seat(seat));
         let host = host.filter(|host| self.content.units.contains_key(&host.id));
         let refusal = match host {
-            Some(host) => join_refusal(self.content, &card, host),
-            None => stand_refusal(self.content, self.seat(seat), &card, place),
+            Some(host) => join_refusal(self.content, &card, host).map(str::to_string),
+            None => stand_refusal(self.content, self.seat(seat), &card, place)
+                .map(str::to_string)
+                .or_else(|| crowd_refusal(self.content, self.seat(seat), place)),
         };
         if let Some(refusal) = refusal {
-            return Err(refusal.into());
+            return Err(refusal);
         }
         let host = host.map(|host| host.uid);
         let source = Source::Unit(uid);
@@ -821,6 +830,10 @@ impl Table<'_> {
             let back = there.and_then(|there| stand_refusal(self.content, own, there, from));
             if let Some(refusal) = stand_refusal(self.content, own, card, to).or(back) {
                 return Err(refusal.into());
+            }
+            // Two that change places are as many behind as before.
+            if let Some(refusal) = crowd_refusal(self.content, own, to).filter(|_| there.is_none()) {
+                return Err(refusal);
             }
         }
         if from == to {

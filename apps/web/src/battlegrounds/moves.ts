@@ -148,7 +148,7 @@ export function isOpenTo(view: BgView, source: BgSource, place: Zone): boolean {
   if (source.on === "power" || source.on === "shop") return false;
   const { card } = source;
   if (source.on === place.on) return true;
-  if (isUnit(card)) return place.on === "units" || card.flexible === true;
+  if (isUnit(card)) return place.on === "units" || (card.flexible === true && view.own.backrow.filter(isUnit).length < bgConstants().backrowUnits);
   return place.on === "backrow" && kindOf(card) !== "spell";
 }
 

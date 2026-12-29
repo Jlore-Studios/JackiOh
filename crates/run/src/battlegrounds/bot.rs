@@ -7,10 +7,11 @@ use super::content::{BG_TRIBES, BgBackrowKind, BgContent, BgEffect, BgRule, BgTr
 use super::view::{BgCardView, BgOwnView, BgRivalView, BgView, bg_view};
 use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
-    BG_BOT_BODY, BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL, BG_BOT_LANE_STEP,
-    BG_BOT_LOOK, BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT, BG_BOT_REPLACE_MARGIN,
-    BG_BOT_SHOP_BUDGET, BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO, BG_BOT_TASTE_TRIBE,
-    BG_BOT_TIER_LAG, BG_BOT_TIER_ROUNDS, BG_BOT_TRAP, BG_HAND_MAX, BG_LANES, BG_UNIT_PRICE,
+    BG_BACKROW_UNITS, BG_BOT_BODY, BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL,
+    BG_BOT_LANE_STEP, BG_BOT_LOOK, BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT,
+    BG_BOT_REPLACE_MARGIN, BG_BOT_SHOP_BUDGET, BG_BOT_STAT, BG_BOT_TASTE_AUGMENT, BG_BOT_TASTE_HERO,
+    BG_BOT_TASTE_TRIBE, BG_BOT_TIER_LAG, BG_BOT_TIER_ROUNDS, BG_BOT_TRAP, BG_HAND_MAX, BG_LANES,
+    BG_UNIT_PRICE,
 };
 
 mod worth;
@@ -149,6 +150,17 @@ impl Bot<'_> {
         (0..self.own.slots as usize).filter(|slot| self.own.backrow[*slot].is_none())
     }
 
+    /// Whether the backrow takes one more Unit, on an empty slot or over a card.
+    fn takes_unit(&self) -> bool {
+        let behind = self.own.backrow.iter().flatten();
+        behind.filter(|card| self.is_unit(card)).count() < BG_BACKROW_UNITS
+    }
+
+    /// The empty slot the next Unit behind would have.
+    fn unit_slot(&self) -> Option<usize> {
+        self.empty_slots().next().filter(|_| self.takes_unit())
+    }
+
     /// The rightmost Unit in front that could stand behind, so another has its lane.
     fn steps_back(&self) -> Option<&BgCardView> {
         self.own.board.iter().flatten().rfind(|card| card.flexible)
@@ -158,7 +170,7 @@ impl Bot<'_> {
     /// one that steps back there.
     fn has_room(&self, card: &BgCardView) -> bool {
         self.empty_lanes() > 0
-            || (self.empty_slots().next().is_some() && (card.flexible || self.steps_back().is_some()))
+            || (self.unit_slot().is_some() && (card.flexible || self.steps_back().is_some()))
     }
 
     fn hero(&self) -> Option<BgAction> {
@@ -305,7 +317,7 @@ impl Bot<'_> {
                 .map(|card| (self.played(card), card)),
         );
         let place = |slot: usize| (BG_LANES + slot) as i32 + 1;
-        let Some(slot) = self.empty_slots().next() else {
+        let Some(slot) = self.unit_slot() else {
             // None is empty: the one whose card is worth least against that Unit.
             let (played, card) = flexible?;
             let (worth, slot, held) = self.weakest_set()?;
@@ -329,9 +341,10 @@ impl Bot<'_> {
         })
     }
 
-    /// What the backrow holds of cards that are no Units, the least worth first of all: its worth, slot and card.
+    /// The card a Unit could be fielded over, the one worth least of those that are no Units: its worth, slot and card.
     fn weakest_set(&self) -> Option<(i32, usize, &BgCardView)> {
-        let set = (0..).zip(&self.own.backrow).filter_map(|(slot, held)| {
+        let backrow = self.own.backrow.iter().filter(|_| self.takes_unit());
+        let set = (0..).zip(backrow).filter_map(|(slot, held)| {
             let held = held.as_ref().filter(|held| !self.is_unit(held))?;
             // One hidden from it too is a Trap.
             let entry = self.content.backrow.get(id(held));

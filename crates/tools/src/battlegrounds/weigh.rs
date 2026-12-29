@@ -184,6 +184,17 @@ pub fn weigh(into: &mut Weighed, content: &BgContent, state: &BgState, each: u32
                     .or_default()
                     .note(words, whole, without);
             }
+            // What one more Unit is worth in a slot, beside the cards that could have it (R9948000).
+            for (at, fielded) in warband.units.iter().enumerate().filter(|(_, unit)| unit.backrow) {
+                let tier = content.unit_of_def(&fielded.card).map_or(0, |unit| unit.tier);
+                let mut without = fight.input.clone();
+                side_mut(&mut without, side).units.remove(at);
+                let without = of(&without);
+                into.backrow
+                    .entry(format!("A Unit of tier {tier}"))
+                    .or_default()
+                    .note(whole.damage - without.damage, whole, without);
+            }
             for (at, fielded) in warband.units.iter().enumerate() {
                 let Some(unit) = content.unit_of_def(&fielded.card).filter(|unit| !unit.token) else {
                     continue;

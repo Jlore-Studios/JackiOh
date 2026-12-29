@@ -670,7 +670,7 @@ impl Bot<'_> {
     /// more Unit.
     fn freed(&self, keywords: &[Keyword], to: Option<&BgCardView>) -> i32 {
         let gives = keywords.iter().any(|keyword| grants_flexible(keyword.kind()));
-        let wanted = self.empty_lanes() == 0 && self.empty_slots().next().is_some();
+        let wanted = self.empty_lanes() == 0 && self.unit_slot().is_some();
         let already = to.is_some_and(|to| to.flexible) || self.steps_back().is_some();
         i32::from(gives && wanted && !already) * BG_BOT_SLOT
     }

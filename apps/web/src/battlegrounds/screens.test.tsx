@@ -123,6 +123,18 @@ describe("the shop, by drag and by tap", () => {
     expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 7 }]);
   });
 
+  it("R9948000 lights no slot for a Unit once the backrow has as many as it takes", () => {
+    const flexible = (): BgCardView => card(WHELP, { flexible: true });
+    const [held, rear] = [flexible(), flexible()];
+    show(shopView({ hand: [held], backrow: lanes(rear, flexible()), slots: 5 }));
+    const lit = (on: "units" | "backrow", lane: number): string | undefined => at(bgTestid.zone(on, lane)).dataset["legal"];
+    tap(bgTestid.card(held.uid));
+    expect([lit("units", 1), lit("backrow", 3)]).toEqual(["true", "false"]);
+    tap(bgTestid.card(held.uid));
+    tap(bgTestid.card(rear.uid));
+    expect(lit("backrow", 3)).toBe("true");
+  });
+
   it.each(paths)("R9948000 plays a Flexible Unit over a backrow card: %s", (path) => {
     const [held, set] = [card(WHELP, { flexible: true }), card(WELL)];
     const store = show(shopView({ hand: [held], backrow: lanes(set), slots: 1 }));
