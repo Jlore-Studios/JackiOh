@@ -999,12 +999,13 @@ mod tests {
         serde_json::to_value(report(args, content, played)).expect("a report serializes")
     }
 
+    /// Its games give a card the `COMP_SEATS_MIN` seats a comp needs to be listed.
     #[test]
     fn three_runs_added_are_one_run_of_all_their_games() {
         jackioh_cards::register_all();
         let content = bg_content();
         let whole = SimArgs {
-            games: 7,
+            games: 10,
             weigh: Some(4),
             quick: true,
             ..args(8)
@@ -1014,10 +1015,10 @@ mod tests {
             games,
             ..whole.clone()
         };
-        let runs = [("c", part(5, 2)), ("a", part(0, 3)), ("b", part(3, 2))];
+        let runs = [("c", part(7, 3)), ("a", part(0, 4)), ("b", part(4, 3))];
         let (played_as, on, played) = saved(&runs, &content).expect("they add");
         let added = report(&played_as, &on, &played);
-        assert_eq!((added.games, added.faults.len()), (7, 0));
+        assert_eq!((added.games, added.faults.len()), (10, 0));
         assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
         let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
         assert_eq!(text(&added), text(&told(&whole, &content)));
