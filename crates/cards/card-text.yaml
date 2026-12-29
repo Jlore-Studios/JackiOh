@@ -18920,7 +18920,8 @@ puzzlebox-027: # Weighted Coin
     base: 光环：硬币依次掷出正面和反面，从正面开始。
     radiant: 光环：你的硬币总是掷出正面。
     previews:
-      starting with heads: 从正面开始
+      heads: 正面
+      tails: 反面
 puzzlebox-028: # Double or Nothing
   flavour: The house always wins. The house is also on fire.
   voice:
