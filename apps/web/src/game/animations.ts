@@ -36,7 +36,7 @@ import {
   type Wipe,
   type ZoneImpact,
 } from "./runs.ts";
-import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS } from "../fx/constants.ts";
+import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS, FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { isRecord } from "../wire/json.ts";
 import { prefersReducedMotion } from "../settings/motion.ts";
 
@@ -441,7 +441,8 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
   },
   attackDeclared: {
     animation: "jk-lunge",
-    durationMs: 350,
+    // R10182000: rise and hang, strike, contact and the way home; the next entry may start at the contact.
+    durationMs: 700,
     testid: "card-<attackerId>",
     fx: { recipe: "lunge" },
     target: (e, view) => locateInstance(view, e.attackerId),
@@ -1120,6 +1121,8 @@ export type AnimationEntry = {
   wipe?: Wipe;
   /** R2801000: Starship Pieces fused, one after another, into one Dormant Starship (`fuseRunAt`). */
   fuse?: StarshipFuse;
+  /** R10182000: a lunge whose next entry starts at its contact, the attacker going home under it (`handOverEntries`). */
+  handover?: true;
   /** R2801000: a Starship launched, which the Starship's set piece claims (`starshipClaim`). */
   launch?: StarshipLaunch;
   /** R3337003: an Anomaly laid, its side's cards going and its board's coming, which its set piece claims (`anomalyClaim`). */
@@ -1884,6 +1887,34 @@ export function planEntries(
   return out;
 }
 
+/** R10182000: how long `entry` holds the queue: to its contact for a lunge that hands over, else its whole time. */
+export function spanMs(entry: Pick<AnimationEntry, "durationMs" | "handover">): number {
+  return entry.handover === true ? Math.round(FX_LUNGE_CONTACT_AT * entry.durationMs) : entry.durationMs;
+}
+
+/**
+ * R10182000: marks each lunge whose way home can play under the next timed entry, and adds its attacker
+ * to that entry's frames as `attackDeclared`, so the motion runs on without restarting. A lunge plays
+ * whole when nothing timed follows, when the next entry frames the attacker itself (its CSS motion would
+ * replace the lunge), is shorter than the way home, or is a set piece (whose hold delays every motion).
+ * Zero-length entries (a hook's marker) are passed over, and under reduced motion every entry is one.
+ */
+export function handOverEntries(entries: readonly AnimationEntry[]): AnimationEntry[] {
+  const out = [...entries];
+  for (const [i, entry] of entries.entries()) {
+    if (entry.type !== "attackDeclared" || entry.durationMs <= 0) continue;
+    const attackers = [...entry.frames].filter(([, type]) => type === "attackDeclared").map(([id]) => id);
+    const j = entries.findIndex((next, k) => k > i && next.durationMs > 0);
+    const next = out[j];
+    if (next === undefined || attackers.length === 0 || next.setPiece !== undefined) continue;
+    if (next.durationMs < entry.durationMs - spanMs({ durationMs: entry.durationMs, handover: true })) continue;
+    if (attackers.some((id) => next.frames.has(id))) continue;
+    out[i] = { ...entry, handover: true };
+    out[j] = { ...next, frames: new Map([...next.frames, ...attackers.map((id) => [id, "attackDeclared"] as const)]) };
+  }
+  return out;
+}
+
 /** The catalog card whose Iron Mandate gives other cards "Activate: Rotate this pile" (R5865992). */
 export const IRON_MANDATE_CARD = "vainglorious-069";
 export const IRON_MANDATE_OPTION = "ironMandate";
@@ -2196,7 +2227,8 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     let total = 0;
     for (const entry of segment) {
       if (pinned(entry)) fixed += entry.durationMs;
-      else total += entry.durationMs;
+      // R10182000: a lunge that hands over takes only the time to its contact.
+      else total += spanMs(entry);
     }
     const room = Math.max(0, budgetMs - fixed);
     if (total <= room) return;
@@ -2252,7 +2284,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
         if (mine !== epoch) return;
         current = null;
         pump();
-      }, next.durationMs);
+      }, spanMs(next));
       return;
     }
   }
@@ -2271,7 +2303,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const entranced = live.entranceOf === undefined ? riffled : entranceEntries(riffled, live.entranceOf, { seen: entered });
       // R2785000: the action's set piece, if any entry is one; none on a silent board, reduced or with the effects off.
       const claimOf: SetPieceClaimer = (entry) => live.setPieceOf?.(entry) ?? takeoverClaim(entry);
-      const entries =
+      const pieced =
         options.setPieces === false
           ? entranced
           : setPieceEntries(entranced, claimOf, {
@@ -2280,7 +2312,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
               bigMoments: settings.bigMoments ?? "full",
               speed: settings.speed,
             });
-      queue.push(...entries);
+      queue.push(...handOverEntries(pieced));
       owed = true;
       const speed = normalizeSpeed(settings.speed);
       const most = live.maxBatchMs ?? Infinity;

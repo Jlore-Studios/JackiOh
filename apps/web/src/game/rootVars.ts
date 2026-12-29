@@ -23,6 +23,8 @@ export const ROOT_VARS: Readonly<Record<string, { inherits: boolean; readers: re
     inherits: true,
     readers: ["[data-animating]", ".burn-notice", ".pile-notice", ".prompt-scrim", ".result-scrim", '[data-testid="result-overlay"]', ".damage-pop", ".heal-pop", ".loss-pop"],
   },
+  // R10182000: a lunge's squeeze, held while the entry after it starts and sets `--anim-squeeze`.
+  "--lunge-squeeze": { inherits: true, readers: ["[data-animating]"] },
   "--impact-number-scale": { inherits: false, readers: [".damage-pop"] },
   "--impact-number-linger": { inherits: false, readers: [".damage-pop"] },
   "--slam-anticipation": { inherits: false, readers: ["[data-animating]", ".card"], rootAfter: true },
