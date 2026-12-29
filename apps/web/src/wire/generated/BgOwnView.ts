@@ -16,7 +16,11 @@ slots: number,
 /**
  * The picks still to make, the first now.
  */
-finds: Array<BgFindView>, offer: BgOfferView | null, augments: Array<string>, standing: Array<BgStanding>, 
+finds: Array<BgFindView>, offer: BgOfferView | null, augments: Array<string>, 
+/**
+ * What the number of each augment held or offered is now, by its id, for those that grow (R9949000).
+ */
+augmentNumbers: { [key in string]: number }, standing: Array<BgStanding>, 
 /**
  * Why the hero power cannot be used now, a sentence; absent when it can.
  */

@@ -1,0 +1,323 @@
+/* A fight's damage as it is told (Finale.tsx, R9952001), over the board it was fought on. */
+
+.bg-finale {
+  position: absolute;
+  z-index: var(--z-popover);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-finale__sky {
+  position: absolute;
+  inset: 0;
+}
+
+/* The board steps back, so that what is told on it stands out. */
+.bg-battle[data-stage]:not([data-stage="board"]) .board > :is(.field, .log) {
+  filter: brightness(0.68) saturate(0.85);
+  transition: filter calc(var(--motion-slow) * var(--anim-scale)) var(--ease-standard);
+}
+
+.bg-tally {
+  position: absolute;
+  display: grid;
+  width: clamp(40px, 7.4dvh, 88px);
+  aspect-ratio: 1;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+}
+
+.bg-tally[data-shown="true"] {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+  transition:
+    transform calc(var(--motion-slow) * var(--anim-scale)) var(--ease-overshoot),
+    opacity calc(var(--motion-instant) * var(--anim-scale)) linear;
+}
+
+.bg-tally__star {
+  position: relative;
+  width: 100%;
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--pal-black) 80%, transparent));
+}
+
+.bg-tally b {
+  font-size: clamp(var(--type-lg), 2.8dvh, var(--type-4xl));
+}
+
+.bg-star-fly {
+  position: absolute;
+  top: calc(-1 * clamp(13px, 2.5dvh, 30px));
+  left: calc(-1 * clamp(13px, 2.5dvh, 30px));
+  width: clamp(26px, 5dvh, 60px);
+  aspect-ratio: 1;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--pal-gold-300) 70%, transparent));
+}
+
+.bg-star-fly path {
+  fill: var(--pal-gold-300);
+  stroke: var(--pal-brass-950);
+  stroke-width: 0.12;
+}
+
+.bg-star-fly[data-spent="true"] path {
+  fill: var(--pal-brass-600);
+}
+
+.bg-ring {
+  position: absolute;
+  border: 6px solid var(--pal-gold-300);
+  border-radius: var(--radius-round);
+}
+
+.bg-battle .bg-count {
+  position: absolute;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  color: var(--pal-gold-300);
+  font-size: clamp(var(--type-5xl), 9dvh, var(--type-7xl));
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-black);
+  line-height: 1;
+  opacity: 0;
+  -webkit-text-stroke: 0.09em var(--pal-brass-950);
+  paint-order: stroke fill;
+  transform: translate(-50%, -50%) scale(var(--size));
+}
+
+.bg-count[data-counting="true"] {
+  opacity: 1;
+}
+
+.bg-count strong {
+  font-weight: inherit;
+  animation: bg-count-up calc(var(--motion-fast) * var(--anim-scale)) var(--ease-out);
+}
+
+@keyframes bg-count-up {
+  from {
+    scale: 1.35;
+  }
+}
+
+/* Landed: what it took, on the board's own burst, beside the face it hit. */
+.bg-finale[data-hit="true"] .bg-count {
+  isolation: isolate;
+  color: var(--pal-white);
+  font-size: clamp(var(--type-4xl), 5.4dvh, var(--type-6xl));
+  -webkit-text-stroke-color: var(--pal-lacquer-900);
+  transform: translate(calc(-50% - var(--face) * 1.1), -50%) scale(calc(var(--size) * 0.76));
+  animation: bg-landed calc(var(--hit-ms) * var(--anim-scale)) var(--ease-overshoot);
+}
+
+.bg-finale[data-hit="true"] .bg-count::before {
+  position: absolute;
+  z-index: var(--z-below);
+  width: max(100% + 1.1em, 2.6em);
+  inset-inline-start: 50%;
+  background: var(--pal-red-600);
+  aspect-ratio: 1.25;
+  clip-path: polygon(50% 0, 60% 20%, 78% 8%, 77% 29%, 98% 28%, 85% 46%, 100% 60%, 81% 64%, 86% 86%, 66% 76%, 55% 100%, 44% 78%, 24% 92%, 25% 70%, 3% 74%, 17% 54%, 0 40%, 20% 36%, 12% 12%, 35% 23%);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.bg-finale[data-ending="ghost"][data-hit="true"] .bg-count {
+  opacity: 0.6;
+}
+
+.bg-finale[data-ending="ghost"][data-hit="true"] .bg-count::before {
+  background: var(--pal-slate-700);
+}
+
+@keyframes bg-landed {
+  0%,
+  45% {
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+
+.bg-battle .bg-cap {
+  position: absolute;
+  width: max-content;
+  transform: translate(-50%, clamp(32px, 6dvh, 70px));
+}
+
+.bg-cap > span {
+  display: block;
+  padding: var(--space-2) var(--space-6);
+  border: 2px solid var(--pal-brass-300);
+  border-radius: var(--radius-md);
+  background: var(--pal-wood-800);
+  color: var(--pal-parchment);
+  font-size: clamp(var(--type-lg), 2.4dvh, var(--type-3xl));
+  font-weight: var(--weight-bold);
+  animation: bg-stamp calc(var(--motion-base) * var(--anim-scale)) var(--ease-in);
+}
+
+@keyframes bg-stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-80%) scale(1.8);
+  }
+}
+
+.bg-told {
+  position: absolute;
+  display: grid;
+  width: max-content;
+  max-width: min(92%, 34rem);
+  justify-items: center;
+  padding: var(--space-6) var(--space-10);
+  gap: var(--space-3);
+  border-block: 2px solid var(--pal-brass-500);
+  background: color-mix(in srgb, var(--pal-wood-950) 88%, transparent);
+  font-size: clamp(var(--type-lg), 2.4dvh, var(--type-2xl));
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: bg-told-in calc(var(--motion-slow) * var(--anim-scale)) calc(var(--hit-ms) * 0.7 * var(--anim-scale)) var(--ease-overshoot) backwards;
+}
+
+.bg-finale[data-whole="true"] .bg-told {
+  animation: none;
+}
+
+.bg-told .page-title {
+  margin: 0;
+  font-size: clamp(var(--type-3xl), 5dvh, var(--type-5xl));
+}
+
+.bg-told__cap {
+  color: var(--text-dim);
+  font-size: var(--type-md);
+}
+
+.bg-told[data-outcome="won"] .page-title {
+  color: var(--pal-gold-300);
+}
+
+.bg-told[data-outcome="lost"] .page-title {
+  color: var(--pal-lacquer-300);
+}
+
+.bg-told__clash {
+  display: grid;
+  width: clamp(48px, 10dvh, 110px);
+  aspect-ratio: 1;
+  color: var(--pal-parchment);
+  animation: bg-stamp calc(var(--motion-slow) * var(--anim-scale)) var(--ease-overshoot);
+}
+
+.bg-told__clash > .icon {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes bg-told-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+
+/* The one who takes it. */
+.bg-battle[data-hit="you"] .hero-you .hero-health,
+.bg-battle[data-hit="opponent"] .hero-opponent .hero-health {
+  animation: bg-struck calc(var(--motion-slow) * 1.5 * var(--anim-scale)) var(--ease-overshoot);
+}
+
+@keyframes bg-struck {
+  30% {
+    scale: 1.7;
+  }
+}
+
+.bg-finale__flash {
+  position: absolute;
+  width: 70vmax;
+  border-radius: var(--radius-round);
+  aspect-ratio: 1;
+  background: var(--pal-lacquer-300);
+  filter: blur(4vmax);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: bg-flash calc(var(--motion-slow) * 2 * var(--anim-scale)) var(--ease-out);
+}
+
+@keyframes bg-flash {
+  0% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+}
+
+/* Knocked out: the portrait drops where it hung. */
+.bg-battle[data-out="you"] .hero-you .hero-portrait-art,
+.bg-battle[data-out="opponent"] .hero-opponent .hero-portrait-art {
+  transform: translateY(6%) rotate(-11deg) scale(0.94);
+  transition: transform calc(var(--motion-slow) * 1.6 * var(--anim-scale)) var(--ease-overshoot);
+}
+
+/* ---- what changes a fight (Moments.tsx) ---------------------------------------------------------- */
+
+/* About half its length, which stays within the window at an outer lane. */
+.bg-moment {
+  position: absolute;
+  left: clamp(var(--half), var(--x), 100% - var(--half));
+  z-index: var(--z-popover);
+  display: flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-5);
+  gap: var(--space-2);
+  border: 2px solid var(--pal-brass-300);
+  border-radius: var(--radius-md);
+  background: var(--pal-wood-900);
+  color: var(--pal-parchment);
+  font-size: clamp(var(--type-md), 2.2dvh, var(--type-2xl));
+  font-weight: var(--weight-bold);
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: bg-moment var(--moment-ms) calc(var(--moment-ms) * var(--moment-at)) var(--ease-out);
+}
+
+.bg-moment[data-kind="shield"] {
+  border-color: var(--pal-ink-300);
+}
+
+.bg-moment[data-kind="reborn"] {
+  border-color: var(--pal-jade-400);
+}
+
+.bg-moment[data-kind="charge"] {
+  border-color: var(--pal-lacquer-400);
+}
+
+@keyframes bg-moment {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+
+  18%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -90%);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* The standings are at the other side of the face. */
+  .bg-finale[data-hit="true"] .bg-count {
+    transform: translate(calc(-50% + var(--face) * 1.1), -50%) scale(calc(var(--size) * 0.76));
+  }
+}

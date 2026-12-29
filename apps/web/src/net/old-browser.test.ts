@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import { Linter } from "eslint";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LOCALE_STORAGE_KEY } from "../i18n/i18n.ts";
+import { bestLocale, LOCALES, LOCALE_STORAGE_KEY, SHOWN_LOCALES } from "../i18n/i18n.ts";
+import type { Locale } from "../i18n/i18n.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCE = readFileSync(join(HERE, "../../public/old-browser.js"), "utf8");
@@ -20,13 +21,14 @@ const PAGE_URL = `${ORIGIN}/play?from=link`;
 const ENTRY_URL = `${ORIGIN}/assets/index-test.js`;
 const ENGLISH = "Your browser is too old for JackiOh. Update it, or try another one.";
 const CHINESE = "你的浏览器版本太旧，无法运行 JackiOh。请更新浏览器，或换一个试试。";
+const SPANISH = "Tu navegador es demasiado antiguo para JackiOh. Actualízalo o prueba con otro.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
-type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string };
+type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
 
 const listeners: [string, EventListenerOrEventListenerObject, boolean][] = [];
 
-function load({ lookbehind = true, findLast = true, modules = true, language = "en-US" }: Browser = {}): void {
+function load({ lookbehind = true, findLast = true, modules = true, language = "en-US", languages }: Browser = {}): void {
   function OldRegExp(pattern: string): RegExp {
     if (pattern.includes("(?<")) throw new SyntaxError("Invalid regular expression: invalid group specifier name");
     return new RegExp(pattern);
@@ -36,7 +38,7 @@ function load({ lookbehind = true, findLast = true, modules = true, language = "
   const fake = {
     document,
     location: new URL(PAGE_URL),
-    navigator: { language },
+    navigator: { language, languages },
     localStorage: window.localStorage,
     HTMLScriptElement: Script,
     MutationObserver: window.MutationObserver,
@@ -176,6 +178,69 @@ describe("public/old-browser.js (#9591)", () => {
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), name).toEqual([expected]);
       lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Spanish for a Spanish browser, a saved choice of Spanish and a Spanish page", async () => {
+    const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
+      ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
+      ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
+      ["a Spanish browser with nothing saved", "en", null, "es-MX", undefined, SPANISH, "es"],
+      ["a Spanish browser behind French", "en", null, "en-US", ["fr-FR", "es-MX"], SPANISH, "es"],
+      ["a saved choice of English in a Spanish browser", "en", "en", "es-MX", undefined, ENGLISH, "en"],
+      ["an English browser first", "en", null, "en-US", ["en-US", "es"], ENGLISH, "en"],
+      ["est is not Spanish", "en", null, "est", undefined, ENGLISH, "en"],
+    ];
+    for (const [name, page, saved, language, languages, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", page);
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, language, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 has words for every language that is switched on, and for no hidden one", async () => {
+    const sentences = new Map<string, string>();
+    for (const tag of SHOWN_LOCALES) {
+      document.documentElement.setAttribute("lang", "en");
+      window.localStorage.clear();
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
+      load({ modules: false, language: "fr-FR" });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.getAttribute("lang")), tag).toEqual([tag]);
+      sentences.set(tag, lines()[0]?.textContent ?? "");
+      lines()[0]?.remove();
+    }
+    expect(new Set(sentences.values()).size, "every switched-on language reads its own sentence").toBe(SHOWN_LOCALES.length);
+    const hidden = (Object.keys(LOCALES) as Locale[]).filter((tag) => !(SHOWN_LOCALES as readonly string[]).includes(tag));
+    for (const tag of hidden) {
+      document.documentElement.setAttribute("lang", "en");
+      window.localStorage.clear();
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
+      load({ modules: false, language: "fr-FR" });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), tag).toEqual([ENGLISH]);
+      expect(lines().map((line) => line.getAttribute("lang")), tag).toEqual(["en"]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 reads the browser's languages as the client does", async () => {
+    for (const tag of Object.keys(LOCALES) as Locale[]) {
+      for (const start of LOCALES[tag].matches) {
+        for (const probe of [start, `${start}-mx`]) {
+          document.documentElement.setAttribute("lang", "en");
+          window.localStorage.clear();
+          load({ modules: false, languages: [probe] });
+          await vi.advanceTimersByTimeAsync(WAIT_MS);
+          expect(lines().map((line) => line.getAttribute("lang")), `${tag} ${probe}`).toEqual([bestLocale([probe])]);
+          lines()[0]?.remove();
+        }
+      }
     }
   });
 

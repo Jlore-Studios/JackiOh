@@ -1,12 +1,14 @@
 //! BG11's bots: what they read, and the choices a person would call sensible.
 
+use jackioh_engine::effects::buff::skirmish_pool_keywords;
+
 use super::bot::chosen;
-use super::content::BgTrigger;
+use super::content::{BgEffect, BgTrigger};
 use super::testing::{Lobby, STRONG, botted};
 use super::{
     BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_lean, bg_bot_step, bg_view,
 };
-use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX};
+use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_LANES};
 
 const BEST: usize = BG_BOT_NOISE.len();
 
@@ -217,6 +219,28 @@ fn a_bot_aims_and_lines_up() {
 }
 
 #[test]
+fn r9968000_a_bot_gives_no_random_keyword_to_a_unit_with_all_of_them() {
+    for with_plain in [true, false] {
+        let mut lobby = bare("random", 4, 0);
+        let surgery = lobby.content.spells.get_mut("bg-plastic-surgery");
+        let effects = &mut surgery.expect("a spell").rules[0].effects;
+        effects.retain(|effect| matches!(effect, BgEffect::RandomKeyword { .. }));
+        assert_eq!(effects.len(), 1);
+        let full = lobby.field(0, "bg-gargantuar", 1);
+        lobby.with(|table| table.change(0, full, 0, 0, &skirmish_pool_keywords()));
+        let plain = with_plain.then(|| lobby.field(0, "bg-gargantuar", 2));
+        let spell = lobby.give(0, "bg-plastic-surgery");
+        let aimed = plays(&mut lobby, BEST)
+            .into_iter()
+            .find_map(|action| match action {
+                BgAction::Play { uid, target, .. } if uid == spell => target,
+                _ => None,
+            });
+        assert_eq!(aimed, plain);
+    }
+}
+
+#[test]
 fn a_bot_sells_its_weakest_for_a_better_unit() {
     let mut lobby = bare("sells", 6, 0);
     for (id, lane) in STRONG.into_iter().take(4).zip(1..) {
@@ -257,6 +281,44 @@ fn a_bot_counts_a_created_copy_towards_a_set() {
                 _ => None,
             });
         assert_eq!(bought == Some(third), wanted, "beside {held}");
+    }
+}
+
+/// R9941000: with no slot free, a much better backrow card in the shop is bought, and the weakest Field Spell is sold
+/// for its slot. One no better, or one there is no gold for, leaves the backrow as it is.
+#[test]
+fn a_bot_sells_a_field_spell_it_replaces() {
+    let (aura, better) = ("bg-suppressive-aura", "bg-double-counting");
+    for (shown, short, replaces) in [(better, 0, true), (better, 1, false), (aura, 0, false)] {
+        let mut lobby = bare("replaces", 6, 0);
+        lobby.field_strong(0);
+        let gold = lobby.content.backrow[shown].price - short;
+        let (weak, offered) = lobby.with(|table| {
+            let auras = [(); BG_LANES].map(|()| table.take(0, aura));
+            let weak = auras[0].uid;
+            let card = table.take(0, shown);
+            let offered = card.uid;
+            let own = table.seat_mut(0);
+            own.backrow = auras.map(Some).to_vec();
+            own.shop.backrow = Some(card);
+            own.gold = gold;
+            (weak, offered)
+        });
+        let done = plays(&mut lobby, BEST);
+        let slot = BgAction::Play {
+            uid: offered,
+            lane: Some(1),
+            target: None,
+        };
+        let swap = [BgAction::Buy { uid: offered }, BgAction::Sell { uid: weak }, slot];
+        if replaces {
+            assert_eq!(done[..3], swap, "{done:?}");
+        } else {
+            assert!(
+                swap.iter().all(|action| !done.contains(action)),
+                "{shown}, {short} short: {done:?}"
+            );
+        }
     }
 }
 
