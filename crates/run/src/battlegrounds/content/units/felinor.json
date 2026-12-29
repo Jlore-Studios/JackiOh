@@ -28,6 +28,7 @@
     "tribes": ["Felinor"],
     "attack": 2,
     "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }],
     "rules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape"}]}],
     "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape", "n": 2}]}]
   },
@@ -83,7 +84,8 @@
     "tier": 3,
     "tribes": ["Felinor"],
     "attack": 3,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-sentient-cat-ears",
@@ -167,6 +169,7 @@
     "tribes": ["Felinor"],
     "attack": 5,
     "health": 6,
+    "extraKeywords": [{ "kind": "Flexible" }],
     "rules": [{"on": "friendDied", "every": 9, "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 2, "health": 2}]}],
     "radiantRules": [{"on": "friendDied", "every": 9, "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}}, "attack": 4, "health": 4}]}]
   },

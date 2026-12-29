@@ -27,7 +27,7 @@ const RUNT: &str = "bg-runt";
 const CLAW: &str = "bg-blackclaw";
 const RICH: i32 = 100;
 
-fn hold(lobby: &mut Lobby, augment: &str) {
+pub(super) fn hold(lobby: &mut Lobby, augment: &str) {
     assert!(lobby.content.augments.contains_key(augment), "{augment}");
     lobby.seat_mut(0).augments.push(BgHeld {
         id: augment.into(),

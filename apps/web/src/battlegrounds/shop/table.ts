@@ -11,6 +11,7 @@ import { bgContent, bgEntry } from "../content.ts";
 import {
   aimedAction,
   fusedInto,
+  isFree,
   placeOf,
   placesOnto,
   planMove,
@@ -83,7 +84,7 @@ function stillAims(view: BgView, aiming: Aiming | null): BgAim | null {
   const { aim } = aiming;
   if (aim.on === "power") return aiming.powerUses === view.own.powerUses && view.own.powerRefusal === undefined ? aim : null;
   const held = view.own.hand.some((card) => card.uid === aim.uid);
-  return held && (aim.lane === undefined || view.own.board[aim.lane - 1] === null) ? aim : null;
+  return held && (aim.lane === undefined || isFree(view, aim.lane)) ? aim : null;
 }
 
 /** The cards `aim` may choose, wherever they are. */
@@ -162,7 +163,7 @@ export function useShopTable(): ShopTable {
   function press(card: BgCardView): void {
     const on = sourceOf(view, card.uid);
     if (on === null || on.on === "power") return;
-    if (aim !== null && (on.on === "units" || targets.includes(card.uid))) {
+    if (aim !== null && (on.on === "units" || (on.on === "backrow" && bgEntry(card.id ?? "")?.kind === "unit") || targets.includes(card.uid))) {
       send(aimedAction(view, aim, card.uid));
       return;
     }

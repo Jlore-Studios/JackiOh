@@ -46,6 +46,15 @@
     "rules": [{"on": "cast", "effects": [{"type": "freeRefreshes", "n": 3}]}]
   },
   {
+    "id": "bg-teleport-beans",
+    "name": "Teleport Beans",
+    "def": "vainglorious-014",
+    "tier": 2,
+    "price": 1,
+    "text": "Give a Unit +1/+1 and Flexible.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1, "keywords": [{"kind": "Flexible"}]}]}]
+  },
+  {
     "id": "bg-rewind",
     "name": "Rewind",
     "def": "classic-054",
@@ -71,6 +80,15 @@
     "price": 2,
     "text": "Give a Unit Reborn.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "keywords": [{"kind": "Reborn"}]}]}]
+  },
+  {
+    "id": "bg-base-camp",
+    "name": "Base Camp",
+    "def": "meditativeplus-001-1",
+    "tier": 3,
+    "price": 3,
+    "text": "Give a Unit Flexible. Give your Units in the backrow +2/+2.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "keywords": [{"kind": "Flexible"}]}, {"type": "buff", "to": {"who": "behind"}, "attack": 2, "health": 2}]}]
   },
   {
     "id": "bg-jelly-bean-crumb",
@@ -107,6 +125,15 @@
     "price": 2,
     "text": "Transform a friendly Unit into a random Unit one tier higher. It keeps its stat gains.",
     "rules": [{"on": "cast", "target": {}, "effects": [{"type": "transform", "to": {"who": "target"}, "up": 1}]}]
+  },
+  {
+    "id": "bg-adaptive-ui",
+    "name": "Adaptive UI",
+    "def": "core-074",
+    "tier": 4,
+    "price": 3,
+    "text": "Give all your Units +1/+1 and Flexible.",
+    "rules": [{"on": "cast", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 1, "health": 1, "keywords": [{"kind": "Flexible"}]}]}]
   },
   {
     "id": "bg-book-of-stats",

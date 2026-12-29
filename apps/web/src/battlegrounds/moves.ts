@@ -3,7 +3,7 @@
 
 import type { BgAction, BgCardView, BgView } from "@jackioh/run";
 
-import { bgEntry } from "./content.ts";
+import { bgConstants, bgEntry } from "./content.ts";
 
 export type BgRow = "units" | "backrow";
 
@@ -13,7 +13,7 @@ export type BgSource = { on: "shop" | "hand"; card: BgCardView } | { on: BgRow; 
 /** Where it is let go: a zone, between the zones of the viewer's side, or the tavern or hand, on the card `uid` there if any. */
 export type BgPlace = { on: BgRow; lane: number } | { on: "side" } | { on: "tavern" | "hand"; uid?: number };
 
-/** What waits for a Unit to be chosen. */
+/** What waits for a Unit to be chosen; `lane` as `BgAction` numbers it (`numberOf`). */
 export type BgAim = { on: "power" } | { on: "card"; uid: number; lane?: number };
 
 export type BgMove = { do: "act"; action: BgAction } | { do: "aim"; aim: BgAim };
@@ -41,11 +41,31 @@ export function placeOf(source: Exclude<BgSource, { on: "power" }>): BgPlace {
   return { on: source.on === "shop" ? "tavern" : "hand", uid: source.card.uid };
 }
 
+type Zone = { on: BgRow; lane: number };
+
+function inZone(view: BgView, { on, lane }: Zone): BgCardView | null {
+  return (on === "units" ? view.own.board : view.own.backrow)[lane - 1] ?? null;
+}
+
 /** The card at `place`, by its uid. */
 function cardAt(view: BgView, place: BgPlace): number | null {
   if (place.on === "side") return null;
-  if (!("lane" in place)) return place.uid ?? null;
-  return (place.on === "units" ? view.own.board : view.own.backrow)[place.lane - 1]?.uid ?? null;
+  return "lane" in place ? (inZone(view, place)?.uid ?? null) : (place.uid ?? null);
+}
+
+function isUnit(card: BgCardView | null): boolean {
+  return card !== null && kindOf(card) === "unit";
+}
+
+/** The number `BgAction` has for `zone`: a Unit's lanes go on with the backrow's (R9948000), another card has only those. */
+function numberOf(card: BgCardView, { on, lane }: Zone): number {
+  return on === "backrow" && isUnit(card) ? bgConstants().lanes + lane : lane;
+}
+
+/** Whether no Unit stands at the place a Unit's number names. */
+export function isFree(view: BgView, number: number): boolean {
+  const { lanes } = bgConstants();
+  return !isUnit(inZone(view, number > lanes ? { on: "backrow", lane: number - lanes } : { on: "units", lane: number }));
 }
 
 /**
@@ -54,18 +74,11 @@ function cardAt(view: BgView, place: BgPlace): number | null {
  */
 function targetAt(view: BgView, targets: readonly number[] | undefined, place: BgPlace): number | null {
   const uid = cardAt(view, place);
-  return uid !== null && (place.on === "units" || targets?.includes(uid) === true) ? uid : null;
+  return uid !== null && (("lane" in place && isUnit(inZone(view, place))) || targets?.includes(uid) === true) ? uid : null;
 }
 
 function kindOf(card: BgCardView): string | undefined {
   return card.id === undefined ? undefined : bgEntry(card.id)?.kind;
-}
-
-/** The row a card held in hand goes to; a Trap hidden from its own player is a backrow card. */
-function rowOf(card: BgCardView): BgRow | null {
-  const kind = kindOf(card);
-  if (kind === "spell") return null;
-  return kind === "unit" ? "units" : "backrow";
 }
 
 /** The hero power: aimed first when it needs a Unit and there is one. */
@@ -103,42 +116,45 @@ export function planMove(view: BgView, source: BgSource, place: BgPlace): BgMove
   if (source.on === "shop") return place.on === "tavern" ? null : act({ type: "buy", uid });
   if (place.on === "tavern") return act({ type: "sell", uid });
   if ("lane" in source) {
-    return place.on === source.on && place.lane !== source.lane ? act({ type: "move", uid, lane: place.lane }) : null;
+    if (!("lane" in place) || (place.on === source.on ? place.lane === source.lane : !isUnit(source.card))) return null;
+    return act({ type: "move", uid, lane: numberOf(source.card, place) });
   }
   // Put back in the hand, a card asks for nothing: a spell with no target would be spent.
   if (place.on === "hand") return null;
   if (spell) return castMove(source.card);
-  const onto = cardAt(view, place);
+  if (!("lane" in place)) return null;
+  const there = inZone(view, place);
+  const lane = numberOf(source.card, place);
   // A card may join a Unit its own targets list, in the lane that Unit holds.
-  if (place.on === "units" && onto !== null && targets?.includes(onto) === true) return act({ type: "play", uid, lane: place.lane, target: onto });
-  if (place.on !== rowOf(source.card)) return null;
-  if ((targets?.length ?? 0) > 0 && onto === null) return { do: "aim", aim: { on: "card", uid, lane: place.lane } };
-  return act({ type: "play", uid, lane: place.lane });
+  if (there !== null && isUnit(there) && targets?.includes(there.uid) === true) return act({ type: "play", uid, lane, target: there.uid });
+  if (!isUnit(source.card) && place.on !== "backrow") return null;
+  if ((targets?.length ?? 0) > 0 && !isUnit(there)) return { do: "aim", aim: { on: "card", uid, lane } };
+  return act({ type: "play", uid, lane });
 }
 
 /** Whether a press on the card `on`, with `source` chosen, asks for a move; otherwise it chooses that card instead. */
 export function placesOnto(source: BgSource, on: BgSource): boolean {
   if (source.on === "power" || on.on === "power" || source.card.uid === on.card.uid || source.on === "shop") return false;
-  if (source.on !== "hand") return source.on === on.on;
+  const onto = isUnit(on.card) && (on.on === "units" || on.on === "backrow");
   const { card } = source;
-  const listed = card.targets?.includes(on.card.uid) === true;
-  if (kindOf(card) === "spell") return listed || (card.targets !== undefined && on.on === "units");
-  return on.on === rowOf(card) || (listed && on.on === "units");
+  if (source.on !== "hand") return source.on === on.on || (isUnit(card) && onto && (on.on === "units" ? on : source).card.flexible === true);
+  if (kindOf(card) === "spell") return card.targets?.includes(on.card.uid) === true || (card.targets !== undefined && onto);
+  return isUnit(card) ? onto || (on.on === "backrow" && card.flexible === true) : on.on === "backrow";
 }
 
 /** The free places `source` could go to, which glow. */
-export function isOpenTo(view: BgView, source: BgSource, place: { on: BgRow; lane: number }): boolean {
-  const row = place.on === "units" ? view.own.board : view.own.backrow;
-  if (row[place.lane - 1] != null || (place.on === "backrow" && place.lane > view.own.slots)) return false;
-  if (source.on === "hand") {
-    return rowOf(source.card) === place.on;
-  }
-  return source.on === place.on;
+export function isOpenTo(view: BgView, source: BgSource, place: Zone): boolean {
+  if (inZone(view, place) !== null || (place.on === "backrow" && place.lane > view.own.slots)) return false;
+  if (source.on === "power" || source.on === "shop") return false;
+  const { card } = source;
+  if (source.on === place.on) return true;
+  if (isUnit(card)) return place.on === "units" || card.flexible === true;
+  return place.on === "backrow" && kindOf(card) !== "spell";
 }
 
 /** The Radiant copies `next` holds that plain copies `before` held became: more than one after two sets at once. */
 export function fusedInto(before: BgView, next: BgView): BgCardView[] {
-  const cards = (view: BgView): BgCardView[] => [...view.own.hand, ...view.own.board.filter((card) => card !== null)];
+  const cards = (view: BgView): BgCardView[] => [...view.own.hand, ...[...view.own.board, ...view.own.backrow].filter((card) => card !== null)];
   const known = new Set(cards(before).map((card) => card.uid));
   const left = new Set(cards(next).map((card) => card.uid));
   const spent = new Set(cards(before).filter((card) => !card.radiant && !left.has(card.uid)).map((card) => card.id));

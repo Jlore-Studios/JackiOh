@@ -4,7 +4,7 @@
 
 import { CATALOG } from "@jackioh/cards";
 import type { BgCardView, BgTribe } from "@jackioh/run";
-import type { CardDef } from "@jackioh/shared";
+import type { CardDef, Keyword } from "@jackioh/shared";
 
 import { readerComma, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
@@ -12,7 +12,7 @@ import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
 import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgContent, bgEntry, type BgCardEntry } from "./content.ts";
-import { withModeTerms } from "./terms.ts";
+import { termWord, withModeTerms } from "./terms.ts";
 import "./tierGem.css";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
@@ -30,7 +30,16 @@ export function entryName(entry: { name: string; def?: string }): string {
 }
 
 /** An entry's words: those of its card's face that has the same, in whatever language the reader has them, or its own. */
-function entryText(def: CardDef, text: string, locale: Locale): string {
+function entryText(def: CardDef, text: string, locale: Locale, extra: readonly Keyword[] = []): string {
+  // The keywords the entry adds stand on its first line, one of keywords (`with_keywords`, content.rs).
+  const [first = "", ...more] = text.split("\n");
+  const added = extra.map(({ kind }): string => kind).filter((kind) => first.split(", ").includes(kind));
+  if (added.length > 0) {
+    const listed = first.split(", ").filter((kind) => !added.includes(kind));
+    const [head = "", ...rest] = entryText(def, [...(listed.length === 0 ? [] : [listed.join(", ")]), ...more].join("\n"), locale).split("\n");
+    const words = added.map(termWord).join(readerComma());
+    return (listed.length === 0 ? [words, head, ...rest] : [`${head}${readerComma()}${words}`, ...rest]).filter((line) => line !== "").join("\n");
+  }
   const own = (radiant: boolean, language: Locale): string => faceModel({ defId: def.id, def, radiant }, language).text.full;
   const face = text === "" ? undefined : [false, true].find((radiant) => own(radiant, "en") === text);
   return face === undefined ? t(text) : own(face, locale);
@@ -73,7 +82,8 @@ function shopLines(card: BgFaceCard, def: CardDef): string[] {
 /** The entry as a definition of the card game's shape, both of its faces, `more` under the words of each. */
 function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more: readonly string[]): CardDef {
   const { loc: _loc, params: _params, flavor: _flavor, ...rest } = card;
-  const wordsOf = (text: string): string => [entryText(card, text, locale), ...more].filter((line) => line !== "").join("\n");
+  const extra = kind === "unit" ? entry.extraKeywords : undefined;
+  const wordsOf = (text: string): string => [entryText(card, text, locale, extra), ...more].filter((line) => line !== "").join("\n");
   const words = { base: wordsOf(entry.text), radiant: wordsOf(kind === "spell" ? entry.text : entry.radiantText) };
   if (kind !== "unit") {
     // Its card's keywords are the entry's only where the entry still names them.

@@ -90,6 +90,18 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
   });
 
+  it("R9948000 a Unit says it is Flexible on its line of keywords, in both languages", async () => {
+    const lines = (id: string): string[] => face(id).text.full.split("\n");
+    const flexible = Object.values(bgContent().units).filter((unit) => unit.extraKeywords?.some(({ kind }) => kind === "Flexible") === true);
+    expect(flexible.length).toBeGreaterThan(10);
+    for (const { id } of flexible) expect(lines(id)[0]?.split(", "), id).toContain("Flexible");
+    await setLocale("zh-CN");
+    for (const { id } of flexible) {
+      expect(lines(id)[0]?.split("，"), id).toContain("灵活");
+      expect(face(id).text.full, id).not.toMatch(/[a-z]{3}/u);
+    }
+  });
+
   it("R9944001 Charge says what it does in this mode, in both languages", async () => {
     const rule = (): string | undefined => face("bg-ravager").glossary.find((entry) => entry.id === "Charge")?.rule;
     expect(rule()).toBe("Attacks at the start of combat");

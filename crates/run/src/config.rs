@@ -1034,7 +1034,7 @@ pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
 /// The cards a shop is expected to see played.
 pub const BG_BOT_PLAYS: i32 = 4;
 /// A keyword's worth on a Unit: flat, and for each point of its Attack.
-pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 13] = [
+pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 14] = [
     (KeywordKind::Taunt, 8, 0),
     (KeywordKind::DivineShield, 20, 5),
     (KeywordKind::Reborn, 12, 7),
@@ -1048,7 +1048,10 @@ pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 13] = [
     (KeywordKind::Indestructible, 120, 0),
     (KeywordKind::Armor, 15, 0),
     (KeywordKind::CantAttack, 0, -9),
+    (KeywordKind::Flexible, 15, 0),
 ];
+/// Room in the backrow for one more Unit once every lane is taken: what the Flexible that gives it is worth on top.
+pub const BG_BOT_SLOT: i32 = 60;
 /// Each lane further right is worth this percent less to a Unit's first attack.
 pub const BG_BOT_LANE_STEP: i32 = 4;
 

@@ -20,6 +20,7 @@ const TRAINER = "bg-personal-trainer";
 const COIN = "bg-the-coin";
 const FORTIFY = "bg-fortify";
 const WELL = "bg-mana-well";
+const WHELP = "bg-a-wee-whelp";
 
 type Row = (BgCardView | null)[];
 const lanes = (...cards: Row): Row => [...cards, ...Array.from<null>({ length: 5 - cards.length }).fill(null)];
@@ -107,6 +108,60 @@ describe("the shop, by drag and by tap", () => {
       tap(bgTestid.zone("units", 2));
     } else drag(bgTestid.card(held.uid), "units-2");
     expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2 }]);
+  });
+
+  it.each(paths)("R9948000 plays a Flexible Unit to a lane or to an open backrow slot: %s", (path) => {
+    const held = card(WHELP, { flexible: true });
+    const store = show(shopView({ hand: [held], board: lanes(), backrow: lanes(), slots: 2 }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      expect(at(bgTestid.hint).textContent).toBe("A Wee Whelp: tap a lane or a backrow lane to play it.");
+      const lit = (on: "units" | "backrow", lane: number): string | undefined => at(bgTestid.zone(on, lane)).dataset["legal"];
+      expect([lit("units", 1), lit("backrow", 1), lit("backrow", 2), lit("backrow", 3)]).toEqual(["true", "true", "true", "false"]);
+      tap(bgTestid.zone("backrow", 2));
+    } else drag(bgTestid.card(held.uid), "backrow-2");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 7 }]);
+  });
+
+  it.each(paths)("R9948000 plays a Flexible Unit over a backrow card: %s", (path) => {
+    const [held, set] = [card(WHELP, { flexible: true }), card(WELL)];
+    const store = show(shopView({ hand: [held], backrow: lanes(set), slots: 1 }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.card(set.uid));
+    } else drag(bgTestid.card(held.uid), "backrow-1");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 6 }]);
+  });
+
+  it.each(paths)("R9948000 moves a Unit between the rows, and changes places with one behind: %s", (path) => {
+    const [whelp, other, rear] = [card(WHELP, { flexible: true }), card(WHELP, { flexible: true }), card(WHELP, { flexible: true })];
+    const store = show(shopView({ board: lanes(whelp, other), backrow: lanes(null, rear), slots: 2 }));
+    if (path === "tap") {
+      tap(bgTestid.card(whelp.uid));
+      tap(bgTestid.zone("backrow", 1));
+      tap(bgTestid.card(rear.uid));
+    } else {
+      drag(bgTestid.card(whelp.uid), "backrow-1");
+      drag(bgTestid.card(whelp.uid), "backrow-2");
+      drag(bgTestid.card(rear.uid), "units-3");
+    }
+    expect(store.acted).toEqual([
+      { type: "move", uid: whelp.uid, lane: 6 },
+      { type: "move", uid: whelp.uid, lane: 7 },
+      ...(path === "tap" ? [] : [{ type: "move", uid: rear.uid, lane: 3 }]),
+    ]);
+  });
+
+  it("R9948000 a Cry played behind chooses its Unit in either row", () => {
+    const [front, rear] = [card(STEVEN), card(STEVEN)];
+    const held = card(TRAINER, { flexible: true, targets: [front.uid, rear.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(front), backrow: lanes(rear), slots: 2 }));
+    tap(bgTestid.card(held.uid));
+    tap(bgTestid.zone("backrow", 2));
+    expect(at(bgTestid.hint).textContent).toBe("Choose a Unit.");
+    expect(at(bgTestid.card(rear.uid)).dataset["legal"]).toBe("true");
+    tap(bgTestid.card(rear.uid));
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 7, target: rear.uid }]);
   });
 
   it.each(paths)("sets a backrow card: %s", (path) => {

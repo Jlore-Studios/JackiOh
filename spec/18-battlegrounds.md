@@ -112,7 +112,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers, which hold however it comes to stand there ([[R9251000]]). A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
 - **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game, and All: a Unit of every one ([[R9946000]]). A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]), the ones an augment gave it among them ([[R9255003]]). A Unit is All when its entry says so, or as soon as it holds all five others, however gained: it counts as each of the five everywhere, shows one All chip in place of five, and is the tribe its player fields most only when every Unit of the board is.
-- **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
+- **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. A Unit with **Flexible** or Flying may stand on an open backrow slot instead, so a warband can have more than five ([[R9948000]]). Units beside each other are in one row; "leftmost" goes by lane, both rows together, the one in front first ([[R9948002]]). Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
 - **Eight keywords are not in the mode**: Immutable, Lifesteal and Rush ([[R9944000]]), and Deft, Evasive, Frenzy, Pierce and Trample ([[R9968000]]). No card has, gives or names one, and a card a combat draws from the catalog fights without them.
 - **A random combat keyword** is Taunt, Divine Shield, Reborn, Windfury, Cleave or Poisonous (`SKIRMISH_KEYWORD_POOL`), in a shop and in a combat, and never one the Unit has ([[R9968000]]).
 - **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once, however each came to be: bought, found, added or Created, tokens too. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
@@ -127,7 +127,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 ### 18.4 The backrow
 
-- **Slots** open with the tavern tier: `BG_BACKROW_SLOTS`. A card may be set over another, which is lost.
+- **Slots** open with the tavern tier: `BG_BACKROW_SLOTS`. A card may be set over another, which is lost. A Unit that stands on one ([[R9948000]]) gives way to no card.
 - **A Trap** is armed for the next combat only and discarded after it, sprung or not ([[R9249003]]). **Field Spells and Field Traps** are permanent, and a Field Trap is hidden again and may spring again in every combat ([[R9254001]]).
 - **A Field Trap** has one rule: it stays, it springs once each combat when its moment comes, and it is set again for the next. Its numbers are multiples of its player's tavern tier, and its moment is one most combats have ([[R9947000]]).
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count: a refusal would name it.
@@ -156,9 +156,9 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 
 One combat is a function of its two warbands and a seed, played by the card game's own engine and scripts as one turn in which nobody acts ([[R9249020]]).
 
-- **Who attacks.** The side with more Units attacks first, the seed deciding between equals. The sides alternate. A side's Units attack in lane order and round again, one Unit a turn with all the attacks it has; a Unit that cannot attack is passed by, and a Frozen one thaws instead ([[R9249021]]).
+- **Who attacks.** The side with more Units attacks first, the seed deciding between equals. The sides alternate. A side's Units attack in lane order, on one lane the one in front first ([[R9948001]]), and round again, one Unit a turn with all the attacks it has; a Unit that cannot attack is passed by, and a Frozen one thaws instead ([[R9249021]]).
 - **Charge** in this mode reads "Attacks at the start of combat." Once both sides' start-of-combat texts have run, each Unit with Charge attacks once, the first side's in lane order and then the other's, and keeps its place in the usual order ([[R9944001]]). One that arrives during the fight does so before the next turn to attack ([[R9944002]]).
-- **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. Heroes are not in the fight. A Unit that Flying puts out of reach is attacked once nothing else is left ([[R9249022]]).
+- **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. The Units in front protect none behind them ([[R9948001]]). Heroes are not in the fight. A Unit that Flying puts out of reach is attacked once nothing else is left ([[R9249022]]).
 - **Attacks are declared**, so Traps spring on them as they do in a game.
 - **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Toxic and Dormant never tick. Burn ticks once after its side's turn to attack ([[R9253001]]). A random Unit comes from the whole catalog, as in a game.
 - **Before the first attack** each side casts the "next combat" Spells its player cast in the shop, then runs its start-of-turn text once, the first side's first ([[R9254000]]).

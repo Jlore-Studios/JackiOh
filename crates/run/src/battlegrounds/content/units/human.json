@@ -16,6 +16,7 @@
     "tribes": ["Human"],
     "attack": 2,
     "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }],
     "text": "Cry: Give another friendly Human +1/+1.",
     "radiantText": "Cry: Give another friendly Human +2/+2.",
     "rules": [{"on": "cry", "target": {"tribe": "Human"}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}]}],
@@ -168,7 +169,8 @@
     "tier": 4,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 5
+    "health": 5,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-human-harbinger",
@@ -218,7 +220,8 @@
     "tier": 6,
     "tribes": ["Human"],
     "attack": 3,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-felinor-fiender",

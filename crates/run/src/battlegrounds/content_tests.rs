@@ -13,7 +13,7 @@ use jackioh_engine::wire::{
 use super::combat::{CombatInput, Warband, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
-    BgUnit, UNIT_FILES, bg_content, is_unused, words_of, written,
+    BgUnit, UNIT_FILES, bg_content, is_unused, with_keywords, words_of, written,
 };
 use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
@@ -252,7 +252,11 @@ fn bg4_an_entry_copies_no_words_or_keywords_of_its_card() {
             match entry.get(key) {
                 Some(own) => assert_ne!(*own, card, "{id}: {key} is its card's own, so leave it out"),
                 None => {
-                    assert_eq!(*said, card, "{id}: {key}");
+                    let extra: Vec<Keyword> = entry.get("extraKeywords").map_or(Vec::new(), |extra| {
+                        serde_json::from_value(extra.clone()).expect("keywords")
+                    });
+                    let names: Vec<String> = extra.iter().map(|extra| extra.kind().as_str().into()).collect();
+                    assert_eq!(*said, with_keywords(card, &names), "{id}: {key}");
                     read += 1;
                 }
             }
@@ -583,7 +587,7 @@ fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
         .values()
         .filter(|card| card.kind == BgBackrowKind::Trap)
         .count();
-    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 18, 24));
+    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 18, 27));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.

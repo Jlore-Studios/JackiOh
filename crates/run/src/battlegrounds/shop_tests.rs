@@ -190,7 +190,13 @@ fn bg3_units_move_between_lanes_and_change_places() {
     lobby.act(0, BgAction::Move { uid: a, lane: 5 });
     assert_eq!((at(&lobby, 2), at(&lobby, 5)), (None, Some(a)));
     assert_eq!(
-        lobby.refused(0, BgAction::Move { uid: a, lane: 6 }),
+        lobby.refused(
+            0,
+            BgAction::Move {
+                uid: a,
+                lane: 2 * BG_LANES as i32 + 1
+            }
+        ),
         "There is no such lane."
     );
     let taken = lobby.give(0, BODY);
@@ -1448,6 +1454,8 @@ fn bg11_a_bot_plays_on_past_a_spell_that_is_refused() {
             table.seat_mut(0).backrow[at] = Some(card);
         }
     });
+    // With no gold it finds no Unit to field, which could take a slot and empty another (R9948000).
+    lobby.seat_mut(0).gold = 0;
     let uid = lobby.give(0, "bg-the-coin");
     let cast = BgAction::Play {
         uid,

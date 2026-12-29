@@ -11,7 +11,7 @@ import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
 import { AugmentIcon } from "./bgIcons.tsx";
-import { WarbandRow } from "./Warband.tsx";
+import { WarbandRow, rowsOf } from "./Warband.tsx";
 import { Bartender } from "./bartender/Bartender.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
@@ -55,6 +55,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
   const { heroes, augments } = bgContent();
   const hero = seat.hero === undefined ? undefined : heroes[seat.hero];
   const { finish } = seat;
+  const rows = rowsOf(finish ?? { units: [], backrow: [] });
   const key = bgTestid.placed(seat.seat);
   const side = seat.seat === view.seat ? "you" : "opponent";
   const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [{ id, name: t(augments[id].name) }]));
@@ -70,8 +71,8 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
         <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
       </div>
       <div className="bg-placed__band">
-        <WarbandRow name={rowGroup(side, "units")} cards={finish?.units ?? []} of={`${key}-units`} />
-        <WarbandRow name={rowGroup(side, "backrow")} cards={finish?.backrow ?? []} of={`${key}-backrow`} />
+        <WarbandRow name={rowGroup(side, "units")} cards={rows.units} of={`${key}-units`} />
+        <WarbandRow name={rowGroup(side, "backrow")} cards={rows.backrow} of={`${key}-backrow`} />
         {(finish?.units.length ?? 0) + (finish?.backrow.length ?? 0) === 0 && <p className="bg-placed__none">{t("No warband")}</p>}
       </div>
       {picked.length > 0 && (

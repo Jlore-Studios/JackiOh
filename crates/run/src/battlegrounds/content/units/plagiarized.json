@@ -19,7 +19,8 @@
     "tier": 1,
     "tribes": ["Plagiarized"],
     "attack": 1,
-    "health": 3
+    "health": 3,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-plagiarized-patient-machine",
@@ -89,7 +90,8 @@
     "tier": 3,
     "tribes": ["Plagiarized"],
     "attack": 2,
-    "health": 6
+    "health": 6,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-plagiarized-overparameterized",
@@ -219,6 +221,7 @@
     "tier": 6,
     "tribes": ["Plagiarized"],
     "attack": 8,
-    "health": 8
+    "health": 8,
+    "extraKeywords": [{ "kind": "Flexible" }]
   }
 ]

@@ -15,7 +15,8 @@
     "tier": 1,
     "tribes": ["Fleet"],
     "attack": 2,
-    "health": 1
+    "health": 1,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-shield-booster",
@@ -146,6 +147,7 @@
     "tribes": ["Fleet"],
     "attack": 2,
     "health": 2,
+    "extraKeywords": [{ "kind": "Flexible" }],
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "times": 2}]}]
   },
@@ -189,7 +191,8 @@
     "tier": 5,
     "tribes": ["Fleet"],
     "attack": 4,
-    "health": 6
+    "health": 6,
+    "extraKeywords": [{ "kind": "Flexible" }]
   },
   {
     "id": "bg-paragon-x",

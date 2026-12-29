@@ -19,7 +19,7 @@ use jackioh_engine::wire::{
     AttackHealth, CardType, Counters, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PerPlayer, PlayerId,
     ReplayStep, Row, Tag, Winner, Zone, opponent_of,
 };
-use jackioh_engine::zones::{ZoneSlot, pile_at, slot_of};
+use jackioh_engine::zones::{ZoneSlot, card_at, pile_at, slot_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -42,6 +42,10 @@ pub struct WarbandUnit {
     pub card: String,
     /// 1-based, from the left.
     pub lane: i32,
+    /// It stands in the backrow, which takes Flexible or Flying (R9948000).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub backrow: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
@@ -197,6 +201,12 @@ pub struct CombatInput {
     pub numbers: SkirmishNumbers,
 }
 
+impl WarbandUnit {
+    fn row(&self) -> Row {
+        if self.backrow { Row::Backrow } else { Row::Units }
+    }
+}
+
 impl CombatInput {
     pub fn side(&self, player: PlayerId) -> &Warband {
         match player {
@@ -341,23 +351,29 @@ fn setup_of(warband: &Warband) -> SideSetup {
         def: None,
         def_id: Some(card.to_string()),
     };
-    let units = warband.units.iter().map(|unit| {
-        FieldSetup::Entry(FieldEntry {
-            card: named(&unit.card),
-            row: Some(Row::Units),
-            lane: Some(unit.lane),
-            radiant: Some(unit.radiant),
-            created: Some(unit.created),
-            buffs: unit.buffs,
-            stats_override: unit.stats,
-            granted_keywords: unit.keywords.clone(),
-            granted_tags: unit.tags.clone(),
-            counters: unit.counters,
-            stack: unit.stack.then_some(true),
-            memory: remembered(&unit.memory),
-            ..FieldEntry::default()
-        })
-    });
+    let units = |row: Row| {
+        warband
+            .units
+            .iter()
+            .filter(move |unit| unit.row() == row)
+            .map(|unit| {
+                FieldSetup::Entry(FieldEntry {
+                    card: named(&unit.card),
+                    row: Some(unit.row()),
+                    lane: Some(unit.lane),
+                    radiant: Some(unit.radiant),
+                    created: Some(unit.created),
+                    buffs: unit.buffs,
+                    stats_override: unit.stats,
+                    granted_keywords: unit.keywords.clone(),
+                    granted_tags: unit.tags.clone(),
+                    counters: unit.counters,
+                    stack: unit.stack.then_some(true),
+                    memory: remembered(&unit.memory),
+                    ..FieldEntry::default()
+                })
+            })
+    };
     let backrow = warband.backrow.iter().map(|card| {
         FieldSetup::Entry(FieldEntry {
             card: named(&card.card),
@@ -369,8 +385,8 @@ fn setup_of(warband: &Warband) -> SideSetup {
         })
     });
     SideSetup {
-        field: Some(units.collect()),
-        backrow: Some(backrow.collect()),
+        field: Some(units(Row::Units).collect()),
+        backrow: Some(backrow.chain(units(Row::Backrow)).collect()),
         health: Some(warband.health.unwrap_or(BG_HERO_HEALTH)),
         ..SideSetup::default()
     }
@@ -383,14 +399,14 @@ pub(super) fn ids_of(state: &GameState, player: PlayerId, warband: &Warband) -> 
         .iter()
         .enumerate()
         .map(|(at, unit)| {
-            let zone = ZoneSlot {
-                player,
-                row: Row::Units,
-                lane: unit.lane,
-            };
+            let (row, lane) = (unit.row(), unit.lane);
+            let zone = ZoneSlot { player, row, lane };
+            if unit.backrow {
+                return card_at(state, zone).map(|card| card.id.clone());
+            }
             // A pile reads from its top, the list from its bottom.
-            let above = units[at + 1..].iter().filter(|other| other.lane == unit.lane);
-            let depth = above.count();
+            let on_it = |other: &&WarbandUnit| !other.backrow && other.lane == lane;
+            let depth = units[at + 1..].iter().filter(on_it).count();
             pile_at(state, zone)?.get(depth).map(|card| card.id.clone())
         })
         .collect()

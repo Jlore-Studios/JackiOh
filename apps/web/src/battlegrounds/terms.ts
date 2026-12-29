@@ -15,7 +15,7 @@ const AS_THE_CARD_GAME = "as the card game";
 type Meaning = typeof AS_THE_CARD_GAME | (() => string);
 
 /** A keyword, a term or a type, in the reader's language. */
-function termWord(id: string): string {
+export function termWord(id: string): string {
   const words = readerTerms();
   const types: Partial<Record<string, string>> | undefined = words?.types;
   return words?.glossary[id]?.label ?? types?.[id] ?? t(id);
@@ -45,7 +45,8 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   "Trigger a Cry": AS_THE_CARD_GAME,
   Crater: AS_THE_CARD_GAME,
   Charge: () => t("Attacks at the start of combat"),
-  Flying: () => t("Only Units with Flying or Ranged can attack it, until nothing else is left to attack"),
+  Flying: () => t("Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can stand in your backrow too"),
+  Flexible: () => t("It can stand in your backrow, in a slot a Trap would take, and fights from there"),
   "Immune to Spells": () => t("In a fight, Spells can't target it or affect it"),
   "Combat keyword": () =>
     t("A keyword Units fight with: {keywords}", { keywords: bgConstants().combatKeywords.map(termWord).join(readerComma()) }),

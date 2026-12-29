@@ -16,7 +16,7 @@ function startsWithShip(view: BgView): boolean {
 
 /** Null where no Starship Piece stands, or where a Starship comes without them. */
 export function piecesOf(view: BgView): Pieces | null {
-  const count = view.own.board.filter((card) => card !== null && isStarshipPiece(card)).length;
+  const count = [...view.own.board, ...view.own.backrow].filter((card) => card !== null && isStarshipPiece(card)).length;
   if (count === 0 || startsWithShip(view)) return null;
   const need = bgConstants().starshipPieces;
   return { have: Math.min(count, need), need };

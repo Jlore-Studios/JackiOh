@@ -43,6 +43,7 @@ function chosenHint({ on, card }: CardSource): string {
   const kind = card.id === undefined ? undefined : bgEntry(card.id)?.kind;
   if (kind === "spell") return name;
   if ((card.hosts?.length ?? 0) > 0) return t("{name}: tap a lane to play it, or a Unit to Equip it to.", { name });
+  if (card.flexible === true) return t("{name}: tap a lane or a backrow lane to play it.", { name });
   return kind === "unit" ? t("{name}: tap a lane to play it.", { name }) : t("{name}: tap a backrow lane to set it.", { name });
 }
 
