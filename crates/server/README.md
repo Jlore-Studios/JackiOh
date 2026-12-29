@@ -229,7 +229,8 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `POST` | `/api/auth/second-factor` | none | starts an app: 201 `{ secret, uri }`, their only showing; 409 while one is on |
 | `POST` | `/api/auth/second-factor/prove` | none | `{ code }`: proves this session and turns a new app on; 400 `invalid_code`, 404 with no app, 429 past R9324003's limit |
 | `DELETE` | `/api/auth/second-factor` | none | turns the app off, from a session that proved it |
-| `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000) |
+| `GET` | `/api/profile` | active | the account screen: who the caller is, their record and win rate over the games they played, not a bot token's (R8984000), and when the account was made (`createdAt`, R3733000), and the profile picture and frame it picked (`face`, null for each it never did, R10039001) |
+| `PUT` | `/api/profile/face` | active | `{ picture?, frame? }`: picks the profile picture, the frame around it or both, a key left out kept: 200 `{ face }`; 400 for an id of another kind or one the account does not own, nothing written (R10039001) |
 | `GET` | `/api/username/preview?name=…` | active | the exact username a save would give, tag included, or why it is refused (R1432–R1435) |
 | `PUT` | `/api/username` | active | save the previewed username: 200 `{ username }`; saving the name the caller already has writes nothing and answers 200 `{ username, preview }`, `preview` the cooldown verdict while the clock runs and the unchanged one otherwise; 409 with a fresh preview when the outcome changed or the cooldown blocks a new name (R1434, R1435) |
 | `POST` | `/api/username/skip` | active | answer the username prompt by keeping `Player#n` (R1435) |
@@ -1966,7 +1967,7 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
 
-Migration 0142 adds `battlegrounds_seats.loadout` (R9962000): what the seat wears while its game runs, null for the defaults.
+Migration 0143 adds `battlegrounds_seats.loadout` (R9962000): what the seat wears while its game runs, null for the defaults.
 
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and
@@ -2217,7 +2218,7 @@ measured is in R9258005. Nothing else that is busy may run beside it.
 read; CI fails when a run changes it.
 `tests/export_cosmetics.rs` writes `apps/web/src/wire/generated/cosmetics.ts` from `cosmetics.json`,
 the card and deck slot cosmetics, the full arts and the portraits, the registry `crates/shared/src/cosmetics.rs` checks (R1295000, R1297000, R1313000, R1827000), and beside it
-`cosmeticOffers.ts`, each version's offered cards (R2725001), a module of its own so the client loads it after its first paint (#4714); CI fails when a run changes either.
+`cosmeticNames.ts`, their names, a module of its own so the first load has none (#3499), and `cosmeticOffers.ts`, each version's offered cards (R2725001), a module of its own so the client loads it after its first paint (#4714); CI fails when a run changes any of them.
 
 ## Conventions
 

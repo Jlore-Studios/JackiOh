@@ -52,17 +52,17 @@ use crate::db::kind::{self, DatabaseKind, query_text};
 use crate::db::store::{
     ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
     CollectionEntry, CollectionGrant, ConsentRow, DailyGameRow, DailyInviteKind, DailyInviteRow,
-    DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome, EmoteEventRow, FoldedRecords,
-    FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode, LastBoardKind, LoadoutSample,
-    MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
-    MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput,
-    PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
-    ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
-    QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame, RedeemInviteCodeInput, RedeemResult,
-    ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput,
-    RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
-    SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError,
-    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome, EmoteEventRow, FacePatch,
+    FoldedRecords, FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode, LastBoardKind,
+    LoadoutSample, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow, MatchSeats,
+    MatchSignalRow, MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits,
+    PlayerSettingsMergeInput, PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions,
+    PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus,
+    PublicPlayerSummary, PushSubRow, QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame,
+    RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow,
+    RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
+    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
     TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
     UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
     deck_version_step, rollable,
@@ -626,6 +626,8 @@ struct ProfileRow {
     username_tag: Option<i32>,
     username_changed_at: Option<OffsetDateTime>,
     username_prompted: bool,
+    picture: Option<String>,
+    frame: Option<String>,
 }
 
 impl ProfileRow {
@@ -648,6 +650,8 @@ impl ProfileRow {
             username_tag: get(row, "username_tag")?,
             username_changed_at: get(row, "username_changed_at")?,
             username_prompted: get(row, "username_prompted")?,
+            picture: get(row, "picture")?,
+            frame: get(row, "frame")?,
         })
     }
 }
@@ -656,7 +660,7 @@ macro_rules! profile_columns {
     () => {
         "p.id, p.kind, p.status, p.rating, p.rating_deviation, p.rating_volatility,
   p.random_rating, p.random_rating_deviation, p.random_rating_volatility, p.current_match_id, p.created_at, u.email, p.username_base, p.username_key, p.username_tag,
-  p.username_changed_at, p.username_prompted"
+  p.username_changed_at, p.username_prompted, p.picture, p.frame"
     };
 }
 
@@ -698,6 +702,8 @@ fn to_profile(row: ProfileRow) -> Result<Profile, StoreError> {
         random_rating_volatility: row.random_rating_volatility,
         in_match_id: row.current_match_id,
         created_at: ms_of(row.created_at),
+        picture: row.picture,
+        frame: row.frame,
     })
 }
 
@@ -2196,6 +2202,32 @@ pub async fn profiles_set_status(
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
+    if done.rows_affected() == 0 {
+        return Err(StoreError::from(format!("no profile {profile_id}")));
+    }
+    Ok(())
+}
+
+pub async fn profiles_set_face(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    patch: &FacePatch,
+) -> Result<(), StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    let done = sqlx::query(
+        "update public.profiles
+            set picture = case when $2::boolean then $3::text else picture end,
+                frame = case when $4::boolean then $5::text else frame end
+          where id = $1::uuid",
+    )
+    .bind(profile_id)
+    .bind(patch.picture.is_some())
+    .bind(patch.picture.clone().flatten())
+    .bind(patch.frame.is_some())
+    .bind(patch.frame.clone().flatten())
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
     if done.rows_affected() == 0 {
         return Err(StoreError::from(format!("no profile {profile_id}")));
     }

@@ -578,8 +578,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0141_retire_repeating_puzzles.sql"),
     ),
     (
-        "0142_battlegrounds_loadouts.sql",
-        include_str!("../../migrations/0142_battlegrounds_loadouts.sql"),
+        "0142_profile_faces.sql",
+        include_str!("../../migrations/0142_profile_faces.sql"),
+    ),
+    (
+        "0143_battlegrounds_loadouts.sql",
+        include_str!("../../migrations/0143_battlegrounds_loadouts.sql"),
     ),
 ];
 

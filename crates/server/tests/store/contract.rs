@@ -28,8 +28,8 @@ use jackioh_server::db::fake::{self, E2eStoreOptions, FakeCatalog, FakeData, Red
 use jackioh_server::db::stats_files::{StatsFilesAt, StatsTables};
 use jackioh_server::db::store::{
     BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt, CollectionEntry,
-    CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
-    LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPhase, MatchRow, NewBot,
+    CollectionGrant, Db, DeckVersion, FacePatch, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster,
+    InviteCode, LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPhase, MatchRow, NewBot,
     PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions,
     Profile, ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
     ReplayCursor, ReplayListRow, ReplayPageOpen, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio,
@@ -803,6 +803,30 @@ mod profiles {
         assert!(call!(harness, profiles_set_glicko(&id(), Ladder::Constructed, &after)).is_err());
     }
 
+    async fn r10039001_a_face_is_unpicked_until_set_and_a_slot_left_out_is_kept(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let read = async || {
+            let read = must(q!(harness, profiles_get_by_id(&profile.id)), "the profile");
+            (read.picture, read.frame)
+        };
+        assert_eq!(read().await, (None, None));
+        let some = |id: &str| Some(id.to_string());
+        let steps = [
+            (Some(some("picture-lotus")), None, (some("picture-lotus"), None)),
+            (None, Some(some("frame-ink")), (some("picture-lotus"), some("frame-ink"))),
+            (Some(None), None, (None, some("frame-ink"))),
+            (None, None, (None, some("frame-ink"))),
+        ];
+        for (picture, frame, after) in steps {
+            let patch = FacePatch { picture, frame };
+            q!(harness, profiles_set_face(&profile.id, &patch));
+            assert_eq!(read().await, after, "{}: {patch:?}", harness.name);
+        }
+        let many = q!(harness, profiles_get_many(std::slice::from_ref(&profile.id)));
+        assert_eq!(many[0].frame, some("frame-ink"), "{}", harness.name);
+        assert!(call!(harness, profiles_set_face(&id(), &FacePatch::default())).is_err());
+    }
+
     /// R111, R1310000: why `db/fake.rs` carries a trigger at all.
     async fn r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently(
         harness: &StoreHarness,
@@ -883,6 +907,7 @@ mod profiles {
         moves_the_rating_and_the_in_match_pointer,
         r890000_seat_claim_is_compare_and_set,
         r603_round_trips_the_whole_glicko_triple,
+        r10039001_a_face_is_unpicked_until_set_and_a_slot_left_out_is_kept,
         r111_r1310000_grants_one_copy_of_each_starter_card_on_pending_active_idempotently,
         r1705002_an_account_becoming_active_owns_the_added_starter_cards,
         scoped_in_match_read_returns_only_busy_owners,
@@ -9984,7 +10009,7 @@ mod duos {
     );
 }
 
-// Battlegrounds (SPEC §18; migrations 0132, 0133, 0137 and 0142; issues #9256, #9258, #9257 and #9962)
+// Battlegrounds (SPEC §18; migrations 0132, 0133, 0137 and 0143; issues #9256, #9258, #9257 and #9962)
 
 mod battlegrounds {
     use super::*;

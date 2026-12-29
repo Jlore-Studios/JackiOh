@@ -2,8 +2,9 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 
+import { cosmeticName } from "../cards/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import { accountTiles } from "./collection.ts";
 import {
@@ -29,7 +30,7 @@ describe("R3734000 the Cosmetics tab's browse", () => {
   it("R3734000 the search keeps the names that hold every word, in any case and order", () => {
     const sample = backs[1];
     expect(sample).toBeDefined();
-    const name = sample?.name ?? "";
+    const name = cosmeticName(sample?.id ?? "");
     expect(ids({ search: name.toUpperCase() })).toContain(sample?.id);
     expect(ids({ search: `  ${name.toLowerCase()}  ` })).toContain(sample?.id);
     expect(ids({ search: "zzz no such back" })).toEqual([]);
@@ -58,7 +59,7 @@ describe("R3734000 the Cosmetics tab's browse", () => {
   });
 
   it("R3734000 sorting by name orders the names, and by rarity the rarities, each stable for equals", () => {
-    const byName = browseTiles(TILES, { ...DEFAULT_COSMETICS_BROWSE, sort: "name" }).map((tile) => tile.cosmetic.name);
+    const byName = browseTiles(TILES, { ...DEFAULT_COSMETICS_BROWSE, sort: "name" }).map((tile) => cosmeticName(tile.cosmetic.id));
     expect(byName).toEqual([...byName].sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base" })));
     const order = ["Common", "Rare", "Epic", "Legendary", "Mythic"];
     const byRarity = browseTiles(TILES, { ...DEFAULT_COSMETICS_BROWSE, sort: "rarity" });
@@ -106,7 +107,7 @@ describe("R3734000 the Cosmetics name sort under Chinese", () => {
     const tiles = COSMETICS.map((cosmetic) => ({ cosmetic, owned: false }));
     const sorted = browseTiles(tiles, { ...DEFAULT_COSMETICS_BROWSE, sort: "name" }).map((tile) => tile.cosmetic.id);
     const expected = [...tiles]
-      .sort((left, right) => t(left.cosmetic.name).localeCompare(t(right.cosmetic.name), "zh-CN", { sensitivity: "base" }))
+      .sort((left, right) => cosmeticName(left.cosmetic.id).localeCompare(cosmeticName(right.cosmetic.id), "zh-CN", { sensitivity: "base" }))
       .map((tile) => tile.cosmetic.id);
     expect(sorted).toEqual(expected);
     expect(sorted).not.toEqual(tiles.map((tile) => tile.cosmetic.id));

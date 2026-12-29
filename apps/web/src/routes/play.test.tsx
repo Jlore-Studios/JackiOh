@@ -56,6 +56,7 @@ import { PLAY_ART } from "./PlayDetail.tsx";
 import { PLAY_GROUPS, playCards } from "./playModes.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { announceWallet } from "../economy/wallet.ts";
+import { deferSceneDataForTests } from "../cards/art/sceneLoader.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { PLAY_LEAN_NEWEST_KEY, PLAY_LEAN_SET_KEY, leanLabel } from "../game/LeanNewest.tsx";
 import { PLAY_FORMAT_KEY } from "../game/playFormat.ts";
@@ -526,6 +527,20 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     await renderLobby(null);
     expect(pickCard(playTestid.daily)).toHaveTextContent("1 to 14 days a move");
     expect(screen.queryByTestId(playTestid.dailyBadge)).toBeNull();
+  });
+
+  // #10196: a visitor's hub stands outside EngineGate, so the picked card's art can be asked for before its tables are in.
+  it("R1578000 R9987000 a visitor's hub is drawn before the scene tables are in, and the picked card's art once they are", async () => {
+    const tables = deferSceneDataForTests();
+    onTestFinished(() => tables.resolve());
+    render(<PlayRoute token={null} />);
+    expect(screen.getByTestId(playTestid.signIn)).toBeInTheDocument();
+    const detail = screen.getByTestId(playTestid.detail);
+    expect(within(detail).getByTestId(playTestid.detailGo)).toBeInTheDocument();
+    expect(detail.querySelector(".play-detail__art")).toBeInTheDocument();
+    expect(detail.querySelector(".cf-art")).toBeNull();
+    await act(() => tables.resolve());
+    expect(detail.querySelector(".cf-art")).toBeInTheDocument();
   });
 
   it("R1578000 R3729000 signed out reads nothing, offers sign-in and shows the solo cards alone", async () => {

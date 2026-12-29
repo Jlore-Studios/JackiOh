@@ -1,4 +1,4 @@
-//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0137, 0142), on Postgres and in the
+//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0137, 0143), on Postgres and in the
 //! fake. The queue's and the ratings' tables are `ranked_store`'s, the statistics' `stats_store`'s.
 
 use std::collections::BTreeMap;

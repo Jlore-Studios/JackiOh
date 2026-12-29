@@ -69,7 +69,7 @@ export type CardCosmetics = Record<CosmeticKind, string>;
 export const COSMETICS_SETTINGS_KEY = "jackioh.cosmetics.v1";
 
 /** The kind's entries, in the registry's order: its default first. */
-export function cosmeticsOf(kind: CosmeticKind): readonly Cosmetic[] {
+export function cosmeticsOf(kind: Cosmetic["kind"]): readonly Cosmetic[] {
   return COSMETICS.filter((cosmetic) => cosmetic.kind === kind);
 }
 
