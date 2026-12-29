@@ -8079,6 +8079,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          10229,
           10205,
           10200,
           10173,
@@ -8088,20 +8089,18 @@
           10071,
           10044,
           10025,
-          10100,
           10183
         ],
         "building": [
-          10100,
           10183
         ],
         "ends": "2026-12-29T16:23:10Z",
         "paths": [
+          "apps/web/src/i18n/es.json",
+          "apps/web/src/i18n/zh-CN.json",
           "apps/web/README.md",
           "docs/implicit-states.md",
-          "apps/web/src/i18n/zh-CN.json",
-          "spec/14-economy.md",
-          "apps/web/src/i18n/es.json"
+          "spec/14-economy.md"
         ],
         "since": "2026-12-29T14:23:10Z"
       },
