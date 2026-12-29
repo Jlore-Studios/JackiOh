@@ -6355,7 +6355,8 @@
     "10145": {
       "owner": "muse-1",
       "owner_since": "2026-12-29T05:33:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10146": {
       "owner": "muse-1",
@@ -68382,13 +68383,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -69781,6 +69775,13 @@
         "title": "Patch: the greedy baseline determinizes with the AI's shown-cost match",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-29T05:33:59Z",
+        "number": 10145,
+        "title": "Patch: the AI screens its Evasive weight",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
