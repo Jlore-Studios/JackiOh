@@ -66487,6 +66487,10 @@
       "10110": {
         "at": "2026-12-29T01:48:37Z",
         "why": "board-wipe and worst-1 sit at floor 0 in legibility.ts:184-193 while spec 64 plays all eight scenarios, so stamping wipe cause edges is worth building within the phone layer and frame budgets."
+      },
+      "10111": {
+        "at": "2026-12-29T01:48:43Z",
+        "why": "noticesFrom (OverflowNotices.tsx:72-80) reverse-scans the event list per animated frame during the Board render (Board.tsx:791), so one indexed pass with identical output and a before/after bench is worth building."
       }
     },
     "auto_approved": [
