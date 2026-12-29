@@ -63,10 +63,11 @@
           "platform": {
             "customEmail": {
               "smtp": {
-                "host": "smtp.resend.com",
+                // Amazon SES, whose user may send as this address alone (#9324).
+                "host": "email-smtp.us-east-2.amazonaws.com",
                 "port": 465,
-                "username": "${env:SMTP_USERNAME}",
-                "password": "${env:SMTP_PASSWORD}",
+                "username": "${env:SES_SMTP_USERNAME}",
+                "password": "${env:SES_SMTP_PASSWORD}",
                 "from": "JackiOh <no-reply@jackioh.com>"
               }
             }
@@ -127,8 +128,7 @@
           "platform": {
             "customEmail": {
               "smtp": {
-                // Amazon SES, whose user may send as this address alone (#9324). Production follows once staging's
-                // mail has arrived.
+                // Amazon SES, whose user may send as this address alone (#9324).
                 "host": "email-smtp.us-east-2.amazonaws.com",
                 "port": 465,
                 "username": "${env:SES_SMTP_USERNAME}",
