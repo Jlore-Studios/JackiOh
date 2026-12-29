@@ -118,8 +118,8 @@ fn nonce_for(state: &GameState, player: PlayerId, step: usize) -> String {
     nonce
 }
 
-/// Adopts `reduce`'s fresh state but `applied` (§9.3's dedupe, §10.8's window): the playout's events reach
-/// the enclosing entry through the sink (R168), else each shows twice (§10.10).
+/// Adopts `reduce`'s state but `applied` (§9.3, §10.8): the playout's events reach the enclosing entry through
+/// the sink (R168), else each shows twice (§10.10).
 fn adopt_state(sink: &mut EngineSink<'_>, next: GameState) {
     let applied = std::mem::take(&mut sink.state.applied);
     *sink.state = next;
@@ -133,7 +133,15 @@ fn reduce_on_sink_rng(sink: &mut EngineSink<'_>, action: &Action) -> ReduceResul
     if own_stream {
         sink.state.rng_cursor = sink.rng.cursor();
     }
-    let result = crate::reduce::reduce(sink.state, action);
+    // R1183002: no search nests in a search or a try.
+    let result = if sink.state.searched.0
+        || sink.state.searched.1
+        || crate::subsystems::scorer::dry_running(sink.state)
+    {
+        crate::reduce::reduce_unpiloted(sink.state, action)
+    } else {
+        crate::reduce::reduce(sink.state, action)
+    };
     if own_stream && result.error.is_none() {
         *sink.rng = Rng::new(&result.state.seed, result.state.rng_cursor);
     }

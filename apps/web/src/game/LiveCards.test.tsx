@@ -86,7 +86,7 @@ describe("R243 a fused card says what it is: name, text, tags, keywords and stat
     expect(rules).toContain(def("core-011").base.text);
     // R3941002: the ingredients' keyword lines print as one, every other line as written.
     expect(rules).toContain(def("core-089").base.text.split("\n").slice(1).join("\n"));
-    expect([...root.querySelectorAll(".cf-tag")].map((tag) => tag.textContent)).toEqual(["Human"]);
+    expect([...root.querySelectorAll(".cf-tag")].map((tag) => tag.textContent)).toEqual(["Hmn", "Bst"]);
     expect(root.querySelector("[data-face-attack]")).toHaveAttribute("data-face-attack", "5");
     expect(root.querySelector("[data-face-health]")).toHaveAttribute("data-face-health", "5");
     expect(root).toHaveAttribute("data-rarity", "Token");

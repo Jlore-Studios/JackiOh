@@ -10,9 +10,11 @@ import type { ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import { GLOBAL_PACK_NAME, PACKS_BUY_MAX, PACK_PRICE_JLORE } from "@jackioh/server-config";
+import { SHIPPED_SETS } from "@jackioh/shared";
 
 import { CHINESE } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS, readCardPicks, readCosmetics, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
+import { setMarkOf } from "../cards/setMark.ts";
 import { REVEAL_STAGGER_MS, flightsMs, segmentMs } from "../economy/bars.ts";
 import { announceWallet } from "../economy/wallet.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
@@ -23,6 +25,7 @@ import { clearReadCache, expireRead } from "../net/readCache.ts";
 import { whileSpending } from "../net/spending.ts";
 import { openedPack, packsInfo } from "../packs/fixtures.ts";
 import { resetTrayForTests, useTray } from "../packs/HeldPacksTray.tsx";
+import { emblemOf } from "../packs/PackObject.tsx";
 import { packName, packTestid } from "../packs/packs.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { skeletonTestid } from "../skeleton/Skeleton.tsx";
@@ -51,6 +54,7 @@ import {
   clampCount,
   cosmeticSlotOutcome,
   quantitiesOf,
+  packRows,
   shopPacks,
   shopTestid as T,
   shortfallOf,
@@ -425,6 +429,47 @@ describe("#1309 the Jlore shop", () => {
       expect(screen.queryByTestId(T.held(pack)), `${pack} is held none of`).toBeNull();
     }
     expect(screen.queryByTestId(T.detail), "no tile tapped, no detail").toBeNull();
+  });
+
+  it("R10187000 the packs stand in one row per set family, the global pack first, each led by its set's mark", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+
+    const rows = within(screen.getByTestId(T.grid)).getAllByRole("group");
+    expect(rows.map((row) => row.dataset.testid)).toEqual(packRows().map(({ set }) => T.row(set)));
+    const drawn = rows.map((row) => [...row.querySelectorAll<HTMLElement>(".pack-object")].map((object) => object.dataset.pack));
+    expect(drawn[0]).toEqual([GLOBAL_PACK_NAME]);
+    expect(drawn.flat().sort(), "every pack once").toEqual([...shopPacks()].sort());
+
+    expect(rows[0]).toHaveAccessibleName("All sets");
+    expect(rows[0]!.querySelector(".shop-row__mark")).toHaveAttribute("src", emblemOf(GLOBAL_PACK_NAME));
+    for (const { set } of packRows().slice(1)) {
+      const row = screen.getByTestId(T.row(set));
+      expect(SHIPPED_SETS, `${set} is a set`).toContain(set);
+      expect(row, set).toHaveAccessibleName(set);
+      expect(row.querySelector(".shop-row__mark"), set).toHaveAttribute("src", setMarkOf(set).src);
+    }
+    const stinky = drawn[packRows().findIndex(({ set }) => set === "Stinkyscape")]!;
+    expect(stinky, "a family stands together, apart as its sets shipped").toEqual(["Stinkyscape", "Stinkyscape+", "Stinkyscape++"]);
+  });
+
+  it("R10187000 a price stands on its plate with the Jlore mark, and its words are unchanged", async () => {
+    shopServer({ wallet: { status: 200, body: { jlore: 250 } } });
+    render(<Shop token={TOKEN} />);
+    await screen.findByTestId(T.wallet);
+    await openDetail("Core");
+
+    for (const [id, words] of [
+      [T.price("Core"), `${String(PACK_PRICE_JLORE)} Jlore`],
+      [T.total, `${String(PACK_PRICE_JLORE)} Jlore`],
+      [T.wallet, "250 Jlore"],
+    ] as const) {
+      const plate = screen.getByTestId(id);
+      expect(plate, id).toHaveClass("shop-plate");
+      expect(plate.querySelector("svg.jlore-pill__coin"), id).toHaveAttribute("aria-hidden", "true");
+      expect(plate.textContent, id).toBe(words);
+    }
   });
 
   it("#5819 the quantity is capped by the server's cap and by what the wallet covers", async () => {
