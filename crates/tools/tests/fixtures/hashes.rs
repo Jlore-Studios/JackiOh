@@ -21,7 +21,7 @@ pub const RUN_START_HASH: &str = "72ccb5fe";
 pub const START_FIXTURE_SEED: &str = "58";
 
 /// The Stinkyscape format record's seed.
-pub const STINKYSCAPE_FIXTURE_SEED: &str = "94";
+pub const STINKYSCAPE_FIXTURE_SEED: &str = "57";
 
 /// The Vainglorious format record's seed.
 pub const VAINGLORIOUS_FIXTURE_SEED: &str = "114";
@@ -45,7 +45,7 @@ pub const CLASSIC_HASH: &str = "78106798";
 pub const MEDITATIVE_HASH: &str = "48ae00fe";
 
 /// The state hash the Stinkyscape-format record ends on.
-pub const STINKYSCAPE_HASH: &str = "68e617c2";
+pub const STINKYSCAPE_HASH: &str = "0c121bdf";
 
 /// The state hash the Vainglorious-format record ends on.
 pub const VAINGLORIOUS_HASH: &str = "5461ca2a";
