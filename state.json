@@ -4159,7 +4159,7 @@
       "question": "",
       "queued_at": "2026-12-29T01:27:11Z",
       "requested_by": "jgoetzmann",
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "52524962841",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T12:54:20Z",
