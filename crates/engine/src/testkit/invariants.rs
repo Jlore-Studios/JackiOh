@@ -4644,6 +4644,7 @@ pub fn duos_unlisted_accepted(
                 seat,
                 nonce: I8_NONCE.to_string(),
                 body: DuosActionBody::Duel { body },
+                judged: Vec::new(),
             };
             reducer(&probed, &action).error.is_none()
         },
@@ -5078,6 +5079,7 @@ pub fn duos_listed_refused(
             seat,
             nonce: I14_NONCE.to_string(),
             body: body.clone(),
+            judged: Vec::new(),
         };
         let sent = serde_json::to_string(body).unwrap_or_default();
         // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,
@@ -8062,13 +8064,23 @@ impl InvariantMonitor {
         hidden_findings(state, &built_views(|| state))
     }
 
-    /// I8 on a fuzz state for the seat that may act: each unlisted action `reduce` accepts. Empty when clean.
-    pub fn unlisted(&self, state: &GameState) -> Vec<String> {
+    /// I8 on a fuzz state for the seat that may act: each unlisted action `reducer` accepts. Empty when clean.
+    pub fn unlisted(
+        &self,
+        state: &GameState,
+        reducer: impl Fn(&GameState, &Action) -> ReduceResult,
+    ) -> Vec<String> {
         let Some(player) = crate::reduce::seat_to_act(state) else {
             return Vec::new();
         };
         let legal = crate::reduce::legal_actions(state, player);
-        unlisted_accepted(state, player, &legal)
+        let mut probed = state.clone();
+        probed.applied = Vec::new();
+        unlisted_forged(state, player, &player, &legal, "legalActions", |body| {
+            reducer(&probed, &Action::new(body, player, I8_NONCE))
+                .error
+                .is_none()
+        })
     }
 
     /// I14 on a fuzz state for both seats: the listed actions `reducer` refuses. Empty when clean.

@@ -15,7 +15,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `catalog_at(version)` | R8355000: `CardDefs` for a catalog version: the build's own, a carried version's, or `null`; the practice worker's defs for a puzzle on an older version |
 | `puzzle_judge(puzzle, log)` | R8352004, R8355002: the judge's `PuzzleVerdict` on a puzzle's log, under the puzzle's catalog version (`jackioh_run::puzzle::judge`) |
 | `carried_versions()` | R767000: the older shipped versions it carries for replays, oldest first (from `crates/cards/build.rs`'s `BROWSER_CARRIED_FROM`) |
-| `create_game(args)`, `begin_game(state)`, `reduce(state, action)` | a `GameState`, then `ReduceResult`s (`{ state, events, error? }`) |
+| `create_game(args)`, `begin_game(state)`, `reduce(state, action)` | a `GameState`, then `ReduceResult`s (`{ state, events, judged?, error? }`, `judged` being what the judge decided, which a log keeps with the action, R9991001) |
 | `legal_actions(state, player)`, `view_for(state, player)`, `seat_to_act(state)` | as the engine's |
 | `hash_state(state)`, `fold(args)` | the state hash, and a log folded (`{ state, errors }`) |
 | `replay_open(args, record)`, `replay_page(checkpoints, seat, from, count)` | R768's `ReplayOpen`, then `ReplayPage` |

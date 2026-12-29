@@ -168,7 +168,8 @@ def run_of(name: str, event: str, branch: str, conclusion: str, head_repository:
             "event": {"workflow_run": {"name": name, "event": event, "head_branch": branch, "conclusion": conclusion,
                                        "head_repository": {"full_name": head_repository}}},
         },
-        "vars": {},
+        # As in the one repository that promotes (infra/README.md, The two owners).
+        "vars": {"PIPELINE_OWNER": "true"},
         "needs": {},
         "inputs": {},
     }
@@ -205,6 +206,19 @@ class WorkflowTests(unittest.TestCase):
                 context["needs"] = {"promote": {"result": "failure", "outputs": {"refused": ""}},
                                     "deploy": {"result": "skipped"}}
                 self.assertEqual(evaluate(expression, context), want)
+
+    def test_a_copy_without_the_owner_variable_runs_neither_job(self):
+        # #8241: an unset variable is no owner, whatever the event.
+        for job in ("promote", "report"):
+            for variables in ({}, {"PIPELINE_OWNER": ""}, {"PIPELINE_OWNER": "false"}, {"RELEASE_LINE_OWNER": "true"}):
+                for run in RUNS:
+                    with self.subTest(job=job, vars=variables, run=run):
+                        context = {**run_of(*run, REPO), "vars": variables}
+                        context["needs"] = {"promote": {"result": "failure", "outputs": {"refused": ""}},
+                                            "deploy": {"result": "skipped"}}
+                        self.assertFalse(evaluate(job_if(self.text, job), context))
+                        self.assertTrue(job == "report" or evaluate(job_if(self.text, job),
+                                                                    {**context, "vars": {"PIPELINE_OWNER": "true"}}))
 
     def test_every_job_that_reads_a_workflow_run_needs_this_repositorys_branch(self):
         reading = [job for job in job_names(self.text) if "github.event.workflow_run." in job_if(self.text, job)]

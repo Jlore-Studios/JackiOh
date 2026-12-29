@@ -233,7 +233,7 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
             <p className="marketplace-restock">{t("New offers at the start of each of your turns")}</p>
           </header>
           {market.offers.length === 0 ? (
-            <p className="market-empty">{t("Nothing on offer")}</p>
+            <p className="market-empty">{t("Marketplace empty")}</p>
           ) : (
             <ul className="marketplace-offers">
               {market.offers.map((offer) => (

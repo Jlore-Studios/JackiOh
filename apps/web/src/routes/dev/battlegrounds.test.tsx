@@ -43,4 +43,13 @@ describe("the Battlegrounds dev route", () => {
     expect(heroes()).toEqual(first);
     expect(first).toHaveLength(4);
   });
+
+  it("sheets every augment and hero power icon at 24, 48 and 96 pixels", () => {
+    render(<BattlegroundsDevRoute search="?icons" />);
+    const page = screen.getByTestId(bgTestid.iconSheetPage);
+    expect(page.querySelectorAll("figure")).toHaveLength(36 + 16);
+    for (const figure of page.querySelectorAll("figure")) {
+      expect(figure.querySelectorAll(".bg-augicon__svg, .bg-power__svg")).toHaveLength(3);
+    }
+  });
 });

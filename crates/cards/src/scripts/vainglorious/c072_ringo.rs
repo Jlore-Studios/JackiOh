@@ -188,6 +188,7 @@ mod tests {
             },
             player_id: P1,
             nonce: "probe".to_string(),
+            judged: Vec::new(),
         };
         jackioh_engine::reduce::reduce(s.state(), &action).error.is_some()
     }

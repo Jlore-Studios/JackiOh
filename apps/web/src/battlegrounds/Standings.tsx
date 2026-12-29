@@ -9,6 +9,7 @@ import { readerComma } from "../cards/chinese.ts";
 import { STAR_PATH } from "./star.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
+import { PowerBadge, powerWords } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgConstants, bgContent } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
@@ -71,6 +72,7 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
   const { ref, handlers, read, draw } = useNote<HTMLButtonElement>({ beside: true });
   const next = view.next?.seat === seat.seat;
   const { who, lines } = seatWords(view, seat, last);
+  const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
   const words = [...who, ...lines].join(". ");
   return (
     <li
@@ -82,6 +84,8 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
     >
       <button type="button" className="button-secondary bg-standing__press" ref={ref} {...handlers} onClick={read}>
         <span className="bg-heard">{words}</span>
+        {/* The one to prepare for; the others' powers would drown the list. */}
+        {next && hero !== undefined && <span className="bg-heard">{`. ${powerWords(hero.id)}. ${t(hero.power.text)}`}</span>}
         <span className="bg-standing__face" aria-hidden="true">
           <HeroPortrait hero={seat.hero} state={seatState(seat, last)} />
           {seat.place === null && (
@@ -122,6 +126,15 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
               {line}
             </span>
           ))}
+          {hero !== undefined && (
+            <span className="bg-note__power" data-testid={bgTestid.powerIcon(hero.id)}>
+              <PowerBadge icon={hero.power.icon} price={hero.power.price} state={hero.power.price === undefined ? "passive" : "usable"} />
+              <span>
+                <strong>{t(hero.power.name)}</strong>
+                <span className="bg-note__line">{t(hero.power.text)}</span>
+              </span>
+            </span>
+          )}
         </>,
       )}
     </li>
