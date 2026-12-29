@@ -409,7 +409,8 @@ It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
 A unit's "when this attacks" and "after this attacks" hooks count by one attack (R2688000; Frenzy is
-none, since the twin below holds it too, R4799002):
+none, since the twin below holds it too, R4799002, and its own weight, `keyword.frenzy`, stays 0, 0.5's screen
+having shown no gain, R10098000):
 `attack_hook_prices` walks the same two turns, within `AI_ATTACK_HOOK_PROBE_NODES`; at the start of each
 player's next turn it plays each of that player's units with a hook at the enemy hero, or at the first
 target `legal_actions` lists, beside the same attack by the unit's hookless twin (Vanilla, granted its
