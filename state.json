@@ -5599,9 +5599,11 @@
         "by": "`claude` (strong)",
         "sha": "c0100b49542569c947026595d12ab142fb344ba5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T03:47:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T04:23:42Z",
         "family": "claude",
@@ -5611,6 +5613,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; cat .bot-notes.md; sed -n 590,830p apps/web/src/i18n/i18n.test.ts; sed -n 1,40p apps/web/src/i18n/i18n.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; cat scripts/ci-scope.sh; grep -n \\\"SCOPED\\\\|web: {\\\\|on: \\\\[\\\" -A3 apps/web/src/net/ci-scope.test.ts | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; cat crates/server/src/api/series.rs | grep -n '\\\"\\\\|cfg(test)\\\\|fn ' | head -80; grep -n '\\\"[A-Z].*\\\\.\\\\|cfg(test)\\\\|_MESSAGE\\\\|game_no}' crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; grep -n \\\"web\\\\b\\\\|web=\\\\|crates/server\\\\|crates/shared\\\" scripts/ci-scope.sh; grep -n \\\"SCOPED\\\" -B2 -A50 apps/web/src/net/ci-scope.test.ts |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; sed -n 40,75p apps/web/src/i18n/i18n.test.ts; grep -n \\\"es.json\\\\|esJson\\\\|zhCN\\\\b.*from\\\" apps/web/src/i18n/i18n.test.ts | head; sed -n 360,3\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; python3 -I - <<'EOF'\\np='apps/web/src/i18n/i18n.test.ts'\\ns=open(p).read()\\ns=s.replace('import zhCN from \\\"./zh-CN.json\\\";\\\\n','import zhCN f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; cp crates/server/src/api/series.rs /tmp/a.bak; cp crates/shared/src/series.rs /tmp/b.bak\\nsed -i '765,775s/Pick one of the three decks in your\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10129; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo exit ${PIPESTATUS[0]}; free -g | head -2; git statu\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the translation audit names the series refusals\"} --> A new test in `i18n.test.ts` now covers the server's series refusal lines. It fails if a line is reworded or removed server-side, if it has no Chinese reading, or if it has no Spanish entry. No playe\u2026"
       },
+      "interruptions": 0,
       "issue": 10129,
       "kind": "review",
       "live": "reviewing",
