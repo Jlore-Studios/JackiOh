@@ -9411,6 +9411,8 @@
       }
     },
     "10237": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T14:00:24Z",
@@ -9424,8 +9426,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a played Unit charges with light before it drops onto the board\"} -->\n- A played Unit now charges for 200 ms before it flies: the card swells and lights up while its picture comes out of the frame, then it flies the same arc and lands on the same slam beat. Large and heavier landings wash dust into the neighboring lanes.\n- **Before \u2192 after.** A played Unit's entry ran 400 ms and landed at 240 ms into it; it now runs 600 ms and lands at 440. The charge is one length for every Unit, divided by the effects speed (floored at `MIN_ENTRY_MS`) and squeezed with its entry by the burst budget, and off under reduced motion, ef\u2026\n- **What changed.** The queue owns the beat ([R200](spec/rulings/R0200.md)): `charge` on `AnimationEntry`, counted in `leadMs`, decided after entrances and set pieces, supplied by a live `chargeOf` option built in the new [unitCharge.ts](/home/runner/work/_temp/work/item-10183/apps/web/src/game/unitC\u2026\n- **How I tested it.** `cargo jackioh spec check` passes (4661 rulings). Full web suite: 1087 files, 21085 tests, zero failures. Component spec: 12/12 at 1280\u00d7720 and 390\u00d7844, including the two new charge tests (cheap Small core-077, expensive Large classicplus-064) with a phone on-screen check. `esl\u2026\n- **Recording.** I can't attach files to the pull request, so a person should record it with `E2E_COMPONENT_PORT=5281 pnpm --dir e2e test:component --spec cypress/component/card-motion.cy.tsx --expose shots=1`. It writes `card-motion-charge-cheap-{1280x720,390x844}.png` and `card-motion-charge-expens\u2026\n- **Decisions the task left open.** Length is a flat 200 ms rather than scaling with size or cost, because a big turn of several plays must not drag and a constant says nothing about a hidden card. Weight is the R700 stats tier rather than mana cost, so dust and thud can never disagree. The charge me\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10183 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10183/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10183,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T15:53:29Z",
         "from_run": "52536360854",
         "gates": [
           {
@@ -9544,7 +9549,14 @@
         "source": "build",
         "until": "2026-12-29T16:18:57Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-29T15:48:57Z",
+      "run_id": "pending:46b5cd90-1798559553",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T15:53:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45523,9 +45535,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T15:52:15Z",
+    "at": "2026-12-29T15:53:29Z",
     "url": "",
-    "what": "review #10236 on claude-8"
+    "what": "review #10237 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T15:34:42Z",
