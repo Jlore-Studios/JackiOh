@@ -24,6 +24,7 @@ import { ALMANAC_CHIP_TAGS, ALMANAC_SHIPPED_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_S
 import { ASSAULT_SET, almanacCardPath, hasCardPage, referencesOf } from "../game/deckbuilder/shelf.ts";
 import { poolCardLabel } from "../game/deckbuilder/PoolGrid.tsx";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
+import { unrated } from "../test/catalog.ts";
 import {
   CARD_POOL,
   DB_DETAIL_ADD,
@@ -251,7 +252,9 @@ describe("R630 the almanac's whole grid", SLOW_GRID, () => {
     }
     const top = cardOf("classicplus-019-1");
     expect(poolCardLabel(top)).toBe(`${top.name}, Unit, (2) Cost, Token, printed Legendary. Show details`);
-    expect(poolCardLabel(cardOf("core-t-rush"))).toBe("Rush Token, Unit, (1) Cost, Token. Show details");
+    expect(poolCardLabel(cardOf("core-t-rush"))).toBe("Rush Token, Unit, (1) Cost, Token, printed Common. Show details");
+    // A token that printed none (R9997000 leaves no shipped one) is named Token alone.
+    expect(poolCardLabel(unrated("core-t-rush"))).toBe("Rush Token, Unit, (1) Cost, Token. Show details");
   });
 
   it("R1956000 signed out, the Almanac reads nothing and draws every card with the defaults", () => {
@@ -489,16 +492,16 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
 
   it("R630 a token's detail says it is a token and never goes in a deck", () => {
     render(<AlmanacRoute />);
-    const plain = TOKENS.find((def) => def.printedRarity === undefined);
     const printed = TOKENS.find((def) => def.printedRarity !== undefined);
-    if (plain === undefined || printed === undefined) throw new Error("the catalog's tokens changed shape");
-    expect(almanacMeta(plain)).toBe("Token · not deckable");
+    if (printed === undefined) throw new Error("the catalog's tokens changed shape");
+    // R9997000: every shipped token prints a rarity, so a token with none is built here.
+    expect(almanacMeta(unrated(printed.id))).toBe("Token · not deckable");
     expect(almanacMeta(printed)).toBe(`${String(printed.printedRarity)} · Token · not deckable`);
     expect(almanacMeta(cardOf("core-001"))).toBe(cardOf("core-001").rarity);
 
-    fireEvent.click(findCell(plain.id));
+    fireEvent.click(findCell(printed.id));
     const detail = screen.getByTestId(INSPECT_DETAIL);
-    expect(detail.querySelector(".db-detail-meta")).toHaveTextContent("Token · not deckable");
+    expect(detail.querySelector(".db-detail-meta")).toHaveTextContent(`${String(printed.printedRarity)} · Token · not deckable`);
     expect(screen.queryByTestId(DB_DETAIL_ADD)).toBeNull();
   });
 
