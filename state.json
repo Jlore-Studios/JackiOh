@@ -11389,9 +11389,11 @@
         "by": "`claude` (strong)",
         "sha": "5e6ac40bb846ea0ae4b1904e9539c57544d953a4"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T21:37:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T23:03:15Z",
         "family": "claude",
@@ -11401,6 +11403,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat >> crates/tools/ai-compare/v0.10.2b.patch <<'E'\\ndiff --git a/crates/ai/src/judge.rs b/crates/ai/src/judge.rs\\n--- a/crates/ai/src/judge.rs\\n+++ b/crates/ai/src/judge.rs\\n@@ -9,7 +9,\u2026\n- said: The edits are in and the tests are running in the background. Next are the release build and the two hand-run comparisons, plus the quick checks.\n- Bash: {\"command\": \"(until grep -q \\\"^exit\\\" /tmp/daily.log; do sleep 3; done; cargo build --release -p jackioh-tools > /tmp/rel.log 2>&1; J=$CARGO_TARGET_DIR/release/jackioh; for c in \\\"spec check\\\" \\\"patc\u2026\n- said: The edits are done and the checks are running in the background. I'll report when they finish.\n- Bash: {\"command\": \"grep -E \\\"^test |test result: .* [1-9][0-9]* passed|^exit|panicked\\\" /tmp/daily.log; cat /tmp/checks.log; tail -n 7 /tmp/cmp*.log; tail -3 /tmp/clippy.log; tail -1 /tmp/rel.log; git stat\u2026\n- Bash: {\"command\": \"rm -rf target/ai-compare /tmp/daily.log /tmp/rel.log /tmp/checks.log /tmp/cmp*.log /tmp/clippy.log; rmdir target 2>/dev/null; echo \\\"- all checks green (11 r10153001 tests, both compare-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10242 from the after-merge spot-check\"} --> `cargo jackioh compare-ai` works against v0.10.2b again, and a daily test now fails when the last release's AI can't be built on today's engine. ## The finding, checked against `main` - **Default\u2026"
       },
+      "interruptions": 0,
       "issue": 10265,
       "kind": "review",
       "live": "reviewing",
