@@ -1,4 +1,4 @@
-//! SPEC §8.18 BG #31 Starfleet Commander (R9249052, R9249053, R9253000).
+//! SPEC §8.18 BG #31 Starfleet Commander (R9249052, R9249053, R9253000, R9964002).
 //! The skirmish reads the flag at each step, so one that arrives late launches a Starship already due.
 
 use jackioh_engine::prelude::*;
@@ -41,6 +41,12 @@ mod tests {
         skirmish.starships.p1.pieces = vec![padding; pieces];
         state.skirmish = Some(skirmish);
         launch_waiting(&mut state, P1) && launched_starship_of(&state, P1).is_some()
+    }
+
+    #[test]
+    fn r9964002_it_has_no_keyword_on_either_face() {
+        let card = crate::card_def(ID);
+        assert!(card.base.keywords.is_empty() && card.radiant.keywords.is_empty());
     }
 
     #[test]

@@ -53,7 +53,7 @@ mod tests {
     }
 
     #[test]
-    fn r9964002_the_first_death_sends_one_worker_that_grows_with_the_tavern() {
+    fn r9964002_r9947000_the_first_death_sends_one_worker_that_grows_with_the_tavern() {
         assert_eq!(sent(1, false), [(2, 3)]);
         assert_eq!(sent(6, false), [(7, 8)]);
     }
