@@ -5584,6 +5584,8 @@
         ],
         "building": [],
         "ends": "2026-12-29T03:27:51Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T03:28:06Z",
         "paths": [
           "e2e/README.md",
           "scripts/ci-scope.sh",
@@ -5594,7 +5596,8 @@
           "spec/10-engine-guide/10.10-client-rendering.md",
           "apps/web/src/game/Game.tsx"
         ],
-        "since": "2026-12-29T01:27:51Z"
+        "since": "2026-12-29T01:27:51Z",
+        "why": "a run builds it"
       },
       "forced": false,
       "handoff": {
@@ -5621,9 +5624,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-20T18:47:53Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "51350724731",
+      "run_id": "pending:a18c9943-1798514837",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-23T14:02:16Z",
+      "started_at": "2026-12-29T03:28:06Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -40681,9 +40684,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T03:26:58Z",
+    "at": "2026-12-29T03:28:06Z",
     "url": "",
-    "what": "build #10125 on muse-2"
+    "what": "build #8519 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T03:08:25Z",
