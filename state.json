@@ -5722,6 +5722,15 @@
       "failures": 0,
       "feedback_since": "2026-12-29T05:28:01Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-29T06:07:22Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nDone: finding fixed in lobby.css, pinned in highlight.test.ts; LobbyScreen es leg now uses setLocale (es is live on main). Checks run. Nothing left.\n\n## Log\n- see report\n",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git diff 4536c00a258b1ee9be62e0e85ace8ea642f4eff7...HEAD -- apps/web/src/lobby/shared.tsx apps/web/src/net; sed -n 25,60p apps/web/src/lobby/lobby.css; sed \u2026\n- Bash: {\"command\": \"cat apps/web/src/highlight.test.ts\"}\n- said: The finding holds. I'll also check whether the link note (\"Copy the link by hand.\") has the same dead end.\n- Bash: {\"command\": \"sed -n 165,225p apps/web/src/lobby/shared.tsx; grep -rn \\\"LobbyCode\\\\|copyNote\\\\|roomUrl\\\\|lobbyUrl\\\" apps/web/src --include=*.tsx --include=*.ts | grep -v test.tsx | head -20; grep -n \\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/lobby/lobby.css';s=open(p).read()\\na=\\\" letter-spacing: var(--tracking-code);\\\\n}\\\\n\\\"\\ni=s.index(\\\".lobby__code code {\\\");j=s.index(a,i)\\ns=s[:j]+\\\"\\\"\\\"\u2026\n- Bash: {\"command\": \"(pnpm --dir apps/web test src/highlight.test.ts src/lobby/LobbyScreen.test.tsx src/i18n/i18n.test.ts src/net/roomLink.test.ts 2>&1 | tail -40); pnpm exec eslint apps/web/src/highlight.te\u2026\n- Bash: {\"command\": \"git status --short; sed -n 44,80p apps/web/src/i18n/i18n.ts; grep -n \\\"esDictionary\\\\|setLocaleForTests\\\\|unfinished\\\" apps/web/src/lobby/LobbyScreen.test.tsx\"}\n- Bash: {\"command\": \"cd apps/web && F=$(grep -lE \\\"cssSheet|cssFiles|\\\\.css\\\\\\\"\\\" $(git ls-files 'src/*.test.ts') | tr '\\\\n' ' '); echo $F; pnpm exec vitest run $F 2>&1 | tail -25\", \"timeout\": 600000}\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8\", \"timeout\": 600000}\n- said: The comment is stale: `es` isn't hidden any more, so the test can take the real `setLocale` path for both languages.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10138 && python3 - <<'E'\\nimport re\\np='apps/web/src/lobby/LobbyScreen.test.tsx';s=open(p).read()\\nfor a,b in [\\n ('setLocale, setLocaleForTests }','\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby's Copy buttons answer when the browser cannot copy\"} --> **Finding: the lobby code cannot be selected on a phone (`apps/web/src/lobby/shared.tsx:138`).** This holds, and it is fixed. Under `@media (pointer: coarse)`, `index.css` turns text sel\u2026"
+      },
       "interruptions": 0,
       "issue": 10128,
       "kind": "revise",
