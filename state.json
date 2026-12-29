@@ -6162,6 +6162,8 @@
       }
     },
     "10143": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T04:40:01Z",
@@ -6175,8 +6177,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; cat apps/web/src/game/MarketPrompt.tsx; cat apps/web/src/game/MarketPrompt.test.tsx; grep -rn \\\"Nothing on the stall\\\" apps e2e crates spec docs 2>/dev/nul\u2026\n- Bash: {\"command\": \"ls apps/web/src/i18n; for f in apps/web/src/i18n/{es,zh-CN}.json; do echo \\\"== $f\\\"; grep -n -i -E '\\\"(Night market|Item shop|The stall|Hand empty|Marketplace empty)|empty\\\"' $f; sed -n \u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ndef sub(path, old, new):\\n s = open(path, encoding=\\\"utf-8\\\").read()\\n assert s.count(old) == 1, (path, old)\\n open(path, \\\"w\\\", encoding=\\\"utf-8\\\").writ\u2026\n- said: The tests pass. The typecheck ran out of Node heap before it finished, so I'm rerunning it with a larger one.\n- Bash: {\"command\": \"free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo exit=${PIPESTATUS[0]}; git status --short; git diff\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -8; echo spec=${PIPESTATUS[0]}; cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -8; echo comments=\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the night-market stall's empty line reads like every other empty list\"} --> An empty stall now reads \"Night market empty\", or \"Item shop empty\" for the gold kind, in place of \"Nothing on the stall you can buy.\" A stocked stall is unchanged. - **Componen\u2026"
       },
       "issue": 10135,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T05:17:48Z",
         "from_run": "52450433536",
         "gates": [
           {
@@ -6295,7 +6300,14 @@
         "source": "build",
         "until": "2026-12-29T05:45:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-29T05:15:24Z",
+      "run_id": "pending:79cf1e0e-1798521425",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T05:17:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41826,9 +41838,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T05:13:27Z",
+    "at": "2026-12-29T05:17:48Z",
     "url": "",
-    "what": "suggestions (ai) on muse-1"
+    "what": "review #10143 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T05:02:40Z",
