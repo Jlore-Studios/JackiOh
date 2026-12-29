@@ -8502,6 +8502,9 @@
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-29T20:21:13Z",
+      "requeued": {
+        "a3ef203af4a1cff1ce968ee93e1b9cc3f2535760": "5043a985195a4865d2af87f3b9b4b6c82608decc"
+      },
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
