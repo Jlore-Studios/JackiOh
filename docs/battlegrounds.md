@@ -305,7 +305,7 @@ them. The tracker holds the list.
 
 ## BG19. Out of scope
 
-Duos (teams), parties in ranked, spectating (now issue #9939), guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
+Duos (teams), parties in ranked, spectating by anyone but a player who is out or a friend of one who plays, guests, quests that move in Battlegrounds, hero skins, a gather lane, and a Roblox version.
 
 ## BG20. Parity with All random and Best of 1
 
@@ -323,7 +323,7 @@ opening an issue.
 | Replays | `/replays`, and shares with friends | No replay screen (`apps/web/src/routes/replays.tsx`), and a finished game is deleted after `GAME_RECORD_RAW_RETENTION_DAYS` (R9259005) | Gap, no issue known |
 | Friends: invites and presence | A private lobby and a direct challenge | A custom lobby's members invite friends (R9258000) and a friend reads as in a game (R9256005, `friendGroups.test.ts`), but no friend can be challenged straight from the Friends page (`crates/server/src/social/challenges.rs`) | Gap, no issue known |
 | Chat and emotes in a game | Emotes at the table (`apps/web/src/emotes/`) | `BattlegroundsScreen.tsx` draws none | Gap, no issue known |
-| Spectating | Friends watch a live game | None (BG19) | Gap, issue #9939 |
+| Spectating | Friends watch a live game | Friends watch a live game from the friends tab (R9939001), and a player who is out watches the living (R9939000) | Level |
 | Reconnecting | The seat waits and the player comes back | The player comes back, a bot playing meanwhile (R9256001), and a restarted server plays the lobby on (R9256002; `BattlegroundsRoute.test.tsx`, `online.test.ts`, `crates/server/tests/actor/battlegrounds.rs`) | Level. The bot is a difference that should stay: seven other players are not made to wait |
 | Statistics | Card statistics, with the gather lane behind them | Public and personal figures (R9259001, R9259003); no gather lane (BG19) | Difference that should stay: the mode's balance is tuned by its own simulator (BG3, `crates/tools/src/battlegrounds.rs`) |
 | The hub card | Rank, expected wait and "Last used" | None of the three: `PlayHub.tsx` draws them for queue cards only, and the mode's rating is a number on its door (R9257001) | Gap, no issue known (the wait and "Last used") |

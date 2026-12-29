@@ -1,7 +1,7 @@
 // The end of a fight (R9261001) where there is no board to tell it on (fight/Finale.tsx): whom the viewer fought, how it
 // went, the tiers its damage adds up from, and the hero who takes it. All of it is the host's result.
 
-import { useEffect, useRef, type CSSProperties, type ReactElement } from "react";
+import { useContext, useEffect, useRef, type CSSProperties, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import type { BgDamageParts, BgFightView, BgView } from "@jackioh/run";
@@ -14,12 +14,13 @@ import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { Standings, seatName } from "./Standings.tsx";
-import { useBattlegrounds } from "./store.ts";
+import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
 /** The other side's name, a copied warband named as a ghost. */
-export function foeName(view: BgView, foe: BgFightView["foe"]): string {
-  const name = seatName(view, foe.seat);
+export function foeName(view: BgView, foe: BgFightView["foe"], viewer: number | null): string {
+  if (foe.ghost && foe.seat === viewer) return t("your ghost");
+  const name = seatName(view, foe.seat, viewer);
   return foe.ghost ? t("{name}'s ghost", { name }) : name;
 }
 
@@ -30,14 +31,19 @@ export function outcomeOf({ result, side }: BgFightView): Outcome {
   return result.winner === side ? "won" : "lost";
 }
 
-export function headline(outcome: Outcome): string {
+/** `watched` is the name of the player watched, for one who did not fight (R9939000). */
+export function headline(outcome: Outcome, watched: string | null): string {
+  if (watched !== null && outcome !== "tied") {
+    return outcome === "won" ? t("{name} won the fight", { name: watched }) : t("{name} lost the fight", { name: watched });
+  }
   if (outcome === "won") return t("You won the fight");
   return outcome === "lost" ? t("You lost the fight") : t("The fight was a tie");
 }
 
-export function damageLine(fight: BgFightView, outcome: Outcome): string {
+export function damageLine(fight: BgFightView, outcome: Outcome, watched: string | null): string {
   const damage = formatNumber(fight.damage);
   if (outcome === "tied") return t("No one takes damage.");
+  if (outcome === "lost" && watched !== null) return t("{name} takes {damage} damage.", { name: watched, damage });
   if (outcome === "lost") return t("You take {damage} damage.", { damage });
   return fight.foe.ghost ? t("A ghost takes no damage.") : t("They take {damage} damage.", { damage });
 }
@@ -95,17 +101,17 @@ function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): Re
 type Left = NonNullable<BgDamageParts["left"]>;
 
 /** Whom it left with what, for a reader; a portrait shows the same. */
-export const hitWords = (view: BgView, seat: number, { health, armor }: Left): string =>
-  `${seatName(view, seat)}. ${t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) })}`;
+export const hitWords = (view: BgView, seat: number, viewer: number | null, { health, armor }: Left): string =>
+  `${seatName(view, seat, viewer)}. ${t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) })}`;
 
 /** The hero who takes it, before and after. */
-function Hit({ view, seat, left, at }: { view: BgView; seat: number; left: Left; at: number }): ReactElement {
+function Hit({ view, seat, viewer, left, at }: { view: BgView; seat: number; viewer: number | null; left: Left; at: number }): ReactElement {
   const own = view.seats[seat];
   const figure = ({ health, armor }: Left): string => (armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health));
   return (
     <div className="bg-hit" style={told(at)} data-testid={bgTestid.hit} data-out={left.health <= 0 ? "true" : undefined}>
       <HeroPortrait hero={own?.hero} state={left.health <= 0 ? "out" : "hurt"} />
-      <span className="bg-heard">{hitWords(view, seat, left)}</span>
+      <span className="bg-heard">{hitWords(view, seat, viewer, left)}</span>
       <span className="bg-hit__health" aria-hidden="true">
         {own !== undefined && <s>{figure(own)}</s>} <strong>{figure(left)}</strong>
       </span>
@@ -124,6 +130,8 @@ type FightResultProps = {
 export function FightResult({ whole, sent, onSeen }: FightResultProps): ReactElement {
   useLocale();
   const { view, fight } = useBattlegrounds();
+  const viewer = useContext(SpectatorContext);
+  const watched = viewer === null ? null : seatName(view, view.seat, viewer);
   const go = useRef<HTMLButtonElement>(null);
   // Skip and the board went with the keyboard's place on them.
   useEffect(() => {
@@ -137,18 +145,18 @@ export function FightResult({ whole, sent, onSeen }: FightResultProps): ReactEle
     <div className="bg-between" data-testid={bgTestid.fight} data-outcome={outcome} data-whole={whole ? "true" : undefined}>
       <Standings view={view} />
       <div className="bg-between__card">
-        <PageTitle>{outcome === undefined ? t("No fight this round") : headline(outcome)}</PageTitle>
+        <PageTitle>{outcome === undefined ? t("No fight this round") : headline(outcome, watched)}</PageTitle>
         {fight !== null && outcome !== undefined && (
           <>
-            <p>{t("Against {name}", { name: foeName(view, fight.foe) })}</p>
+            <p>{t("Against {name}", { name: foeName(view, fight.foe, viewer) })}</p>
             {parts !== undefined && <Sum fight={fight} parts={parts} />}
-            {parts?.left !== undefined && loser !== undefined && <Hit view={view} seat={loser} left={parts.left} at={end} />}
+            {parts?.left !== undefined && loser !== undefined && <Hit view={view} seat={loser} viewer={viewer} left={parts.left} at={end} />}
             <p className="bg-between__line" style={told(end)}>
-              {damageLine(fight, outcome)}
+              {damageLine(fight, outcome, watched)}
             </p>
           </>
         )}
-        {sent ? (
+        {viewer !== null ? null : sent ? (
           <p role="status">{t("Waiting for the others")}</p>
         ) : (
           <button ref={go} type="button" className="button-primary" data-testid={bgTestid.next} onClick={onSeen}>

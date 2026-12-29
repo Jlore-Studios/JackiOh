@@ -29,6 +29,18 @@
     "puzzlebox-023": {"name": "Death Toll", "status": "todo", "brief": "A bronze bell hangs over a stone coin box heaped with blue glowing coins, a pale wisp dropping one more through the slot."},
     "puzzlebox-024": {"name": "Live Wire", "status": "todo", "brief": "A walking coil of copper wire on spindly legs holds out one frayed, sparking end toward something just off the right edge of the picture."},
     "puzzlebox-025": {"name": "Trapdoor", "status": "todo", "brief": "A square hatch with folded wooden arms grins from a checkered floor, half open over a black drop, one hinge already giving way."},
-    "puzzlebox-026": {"name": "War Drum", "status": "todo", "brief": "A squat drum with legs and a stitched face beats itself with two bone sticks, rings of sound rolling out over a row of raised banners."}
+    "puzzlebox-026": {"name": "War Drum", "status": "todo", "brief": "A squat drum with legs and a stitched face beats itself with two bone sticks, rings of sound rolling out over a row of raised banners."},
+    "puzzlebox-027": {"name": "Weighted Coin", "status": "todo", "brief": "A thick brass coin stands on its edge in a groove cut into a gaming table, a lead weight showing where one face has worn away."},
+    "puzzlebox-028": {"name": "Double or Nothing", "status": "todo", "brief": "A chess knight stands on a scale pan while a coin spins above it, its shadow on the wall twice its size on one side and a heap of dust on the other."},
+    "puzzlebox-029": {"name": "Updraft", "status": "todo", "brief": "A chess rook rises off a checkered floor on a column of pale wind, loose cards spiralling up around it toward a hole in the ceiling."},
+    "puzzlebox-030": {"name": "The Floor Is Lava", "status": "todo", "brief": "A checkered floor has melted between its tiles into bright orange lava, and a row of chess pawns balances on the last few squares."},
+    "puzzlebox-031": {"name": "Seesaw", "status": "todo", "brief": "A long plank tips over a stone wedge, one end slammed to the floor and empty, a chess bishop flung high off the other."},
+    "puzzlebox-032": {"name": "Conveyor Belt", "status": "todo", "brief": "A black rubber belt runs across a puzzle hall carrying chess pieces in a line, the last one tipping off the end onto a chute that loops back."},
+    "puzzlebox-033": {"name": "Deadbolt", "status": "todo", "brief": "A heavy iron bolt slams across a narrow stone doorway, a chalk outline on the checkered floor before it."},
+    "puzzlebox-034": {"name": "Foreclosure", "status": "todo", "brief": "A row of small stone houses stands on a chessboard, notices nailed to three doors, and a huge gloved hand lifts one house off its square."},
+    "puzzlebox-035": {"name": "Wrecking Ball", "status": "todo", "brief": "An iron ball the size of a house hangs from a groaning chain in a puzzle hall, two whole rows of tiles crushed flat beneath its shadow."},
+    "puzzlebox-036": {"name": "Growing Pains", "status": "todo", "brief": "A chess pawn has swollen until its head presses the ceiling of a puzzle hall, cracked tiles and a flattened chest under its base."},
+    "puzzlebox-037": {"name": "Flipside", "status": "todo", "brief": "A whole chessboard tips over in the air of a puzzle hall, its white pieces sliding to the black side and the black to the white."},
+    "puzzlebox-038": {"name": "Curtain Call", "status": "todo", "brief": "A red theatre curtain hangs open on a stage of checkered tiles, a row of ghostly chess pieces bowing in one violet spotlight."}
   }
 }

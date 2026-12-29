@@ -1,7 +1,7 @@
 // Everyone at the table, best first: a portrait, the Health left as a bar, and the tavern tier, the one the viewer fights
 // next standing out. The rest is a hover, a hold or a tap away. All of it is public (`BgRivalView`).
 
-import type { CSSProperties, ReactElement } from "react";
+import { useContext, type CSSProperties, type ReactElement } from "react";
 
 import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
@@ -13,14 +13,15 @@ import { PowerBadge, powerWords } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgConstants, bgContent } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
+import { SpectatorContext } from "./store.ts";
 import { seatState } from "./heroState.ts";
 import { useNote } from "./shop/Note.tsx";
 import { bgTestid } from "./testids.ts";
 import "./standings.css";
 
-/** A seat's name as the viewer reads it. */
-export function seatName(view: BgView, seat: number): string {
-  return seat === view.seat ? t("You") : (view.seats[seat]?.name ?? "");
+/** A seat's name as the viewer reads it, whose own seat is the view's unless they watch it (`SpectatorContext`). */
+export function seatName(view: BgView, seat: number, viewer: number | null): string {
+  return seat === (viewer ?? view.seat) ? t("You") : (view.seats[seat]?.name ?? "");
 }
 
 /** Best first: those still in by what they have left, then the places taken. */
@@ -42,9 +43,9 @@ function resultWords({ outcome, damage }: BgResult): string {
 }
 
 /** The seat in words, whom it is and then a line for each thing to know of it. */
-function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined): { who: string[]; lines: string[] } {
+function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, viewer: number | null): { who: string[]; lines: string[] } {
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
-  const who = [seatName(view, seat.seat)];
+  const who = [seatName(view, seat.seat, viewer)];
   if (seat.bot === true) who.push(t("Bot"));
   if (hero !== undefined) who.push(entryName(hero));
   const lines = last === undefined ? [] : [resultWords(last)];
@@ -55,7 +56,9 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined):
   );
   if (seat.streak > 0) lines.push(t("Wins in a row: {streak}", { streak: formatNumber(seat.streak) }));
   if (seat.streak < 0) lines.push(t("Losses in a row: {streak}", { streak: formatNumber(-seat.streak) }));
-  if (view.next?.seat === seat.seat) lines.push(view.next.ghost ? t("You fight a copy of their warband next") : t("You fight them next"));
+  if (view.next?.seat === seat.seat && viewer !== null) {
+    lines.push(t("{name} fights them next", { name: seatName(view, view.seat, viewer) }));
+  } else if (view.next?.seat === seat.seat) lines.push(view.next.ghost ? t("You fight a copy of their warband next") : t("You fight them next"));
   return { who, lines };
 }
 
@@ -71,7 +74,7 @@ export function lastOf(view: BgView, seat: BgRivalView): BgResult | undefined {
 function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgResult | undefined }): ReactElement {
   const { ref, handlers, read, draw } = useNote<HTMLButtonElement>({ beside: true });
   const next = view.next?.seat === seat.seat;
-  const { who, lines } = seatWords(view, seat, last);
+  const { who, lines } = seatWords(view, seat, last, useContext(SpectatorContext));
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
   const words = [...who, ...lines].join(". ");
   return (

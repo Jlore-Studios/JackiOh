@@ -9,6 +9,7 @@ import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
+import { Spectator } from "./Spectator.tsx";
 import { BartenderContext, useBartender } from "./bartender/useBartender.ts";
 import { Passage, type Whereabouts } from "./fight/Passage.tsx";
 import { useBattlegroundsSound } from "./sound/useBattlegroundsSound.ts";
@@ -20,10 +21,17 @@ import "./places.css";
 import "./between.css";
 
 function Phase(end: FinalScreenProps): ReactElement {
-  const { view, fight } = useBattlegrounds();
+  const { view, fight, watching } = useBattlegrounds();
   const { floor, lines } = useBattlegroundsSound(view);
-  const bartender = useBartender(view, floor);
+  const bartender = useBartender(view, floor, Boolean(watching));
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
+  if (out && view.phase !== "over" && watching) {
+    return (
+      <BoardLinesContext.Provider value={lines}>
+        <Spectator {...end} />
+      </BoardLinesContext.Provider>
+    );
+  }
   const fights = !out && view.phase === "combat";
   const at: Whereabouts = fights ? (fight === null ? "wait" : "fight") : !out && view.phase === "shop" ? "shop" : "other";
   return (

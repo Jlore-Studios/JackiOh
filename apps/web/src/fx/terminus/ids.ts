@@ -50,6 +50,9 @@ export const STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS: readonly string[] = ["stinkysca
 /** R7758000: the held Vainglorious set's Terminus token, #96.2 Heir of the Last Light, with no set piece of its own yet. */
 export const VAINGLORIOUS_TERMINUS_IDS: readonly string[] = ["vainglorious-096-2"];
 
+/** R9983011, R9983012: the held Puzzle Box set's Terminus cards, #37 Flipside and #38 Curtain Call, with no set piece of their own yet. */
+export const PUZZLE_BOX_TERMINUS_IDS: readonly string[] = ["puzzlebox-037", "puzzlebox-038"];
+
 /** #9663: the Vainglorious+ set's Terminus token, False Vacuum, with no set piece of its own yet. */
 export const VAINGLORIOUS_PLUS_TERMINUS_IDS: readonly string[] = ["vaingloriousplus-t-false-vacuum"];
 

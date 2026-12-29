@@ -1,6 +1,10 @@
 // Battlegrounds' own numbers of the client. The mode's are the pure crate's, read through `bgConstants()`
 // (CLAUDE.md rule 9).
 
+import { BG_ACTIONS_PER_SECOND } from "@jackioh/server-config";
+
+import { MS_PER_SECOND } from "../game/clockConstants.ts";
+
 /** The strengths the local game's bots take in turn, so a table is mixed. */
 export const LOCAL_BOT_STRENGTHS = [2, 3, 4] as const;
 
@@ -81,6 +85,9 @@ export const COMBAT_SEEN_MS = 3000;
 
 /** How long after the server refused a seen fight for its rate it is told again: the second the rate is counted over. */
 export const SEEN_AGAIN_MS = 1000;
+
+/** The least time between two turns to another player (R9939000): under the server's rate, whatever a finger does. */
+export const WATCH_TURN_MS = (MS_PER_SECOND / BG_ACTIONS_PER_SECOND) * 1.5;
 
 /** How often the local game plays a round of the bots on once the person is out. */
 export const WATCH_ROUND_MS = 2500;

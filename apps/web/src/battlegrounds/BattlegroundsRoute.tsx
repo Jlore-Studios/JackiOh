@@ -201,7 +201,8 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
       });
   }, [requeuing]);
 
-  if (connection === "elsewhere" && !out) {
+  // Out or not, another tab has the views (R9939000); once it is over there are no more to have.
+  if (connection === "elsewhere" && !over) {
     return (
       <Notice testid={bgTestid.elsewhere} words={t("This game is open in another tab or on another device.")}>
         <button type="button" className="button-primary" data-testid={bgTestid.playHere} onClick={connect}>
@@ -221,7 +222,8 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
     );
   }
 
-  const lobby = over ? (end?.lobby ?? null) : null;
+  // The lobby can be read while its game runs, and waits there for the end (R9258003).
+  const lobby = out ? (end?.lobby ?? null) : null;
   const ways = end?.ranked === true
     ? { onAgain: again, againLabel: t("Play again") }
     : lobby === null
