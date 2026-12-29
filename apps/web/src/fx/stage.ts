@@ -76,16 +76,17 @@ export function shotCue(
   return { kind: "shot", shot: look.projectile, colors: look.colors, preset: look.particle, from, to, delayMs, flightMs, density };
 }
 
-/** #1442: a Ranged attacker's still lunge; its shot leaves at jk-lunge's 24% keyframe and lands as the entry ends (R200). */
+/** #1442: a Ranged attacker's still lunge; its shot leaves during the hang and lands on the lunge's contact (R10182000). */
 function shotCues(look: FlavorLook, attacker: string, target: string, c: Ctx): FxCue[] {
   const launch = frac(FX_SHOT_LAUNCH_AT, c.D);
+  const contact = frac(FX_LUNGE_CONTACT_AT, c.D);
   const cues: FxCue[] = [
     { kind: "lunge", attacker, target, delayMs: 0, durationMs: c.D, still: true },
-    shotCue(look, tid(attacker), tid(target), launch, c.D - launch, c.env.intensity),
+    shotCue(look, tid(attacker), tid(target), launch, contact - launch, c.env.intensity),
   ];
   if (look.projectile.motion === "arc" && look.projectile.shake === true) {
     const trauma = Math.min(1, FX_SHOT_SHAKE_TRAUMA * c.env.intensity);
-    if (trauma > 0) cues.push({ kind: "shake", trauma, delayMs: c.D });
+    if (trauma > 0) cues.push({ kind: "shake", trauma, delayMs: contact });
   }
   return cues;
 }
@@ -99,6 +100,8 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
     delayMs: 0,
     landMs,
     durationMs: FX_HOLD_MAX_MS,
+    // R10183000: the stand-in charges before it flies, landing on `landMs` all the same.
+    ...(entry.charge === undefined ? {} : { chargeMs: entry.charge.ms }),
     ...(set ? { set: true as const } : {}),
   });
   const conceal = (id: string, mode: "now" | "after"): FxCue => ({
@@ -125,7 +128,10 @@ function stageOf(event: GameEvent, c: Ctx): FxCue[] {
       const played = entry.events.find(
         (e): e is Extract<GameEvent, { type: "cardPlayed" }> => e.type === "cardPlayed" && e.instanceId === event.instanceId,
       );
-      const wait = entry.slam?.instanceId === event.instanceId ? entry.slam.anticipationMs : 0;
+      // R10183000: the flight starts after the charge (and a slam's anticipation) and lands on
+      // the same slam beat the queue holds the board for; never the set piece's hold, which its own
+      // entry draws instead.
+      const wait = (entry.slam?.instanceId === event.instanceId ? entry.slam.anticipationMs : 0) + (entry.charge?.ms ?? 0);
       const landMs = wait + frac(FX_SLAM_AT, D - wait);
       // R502: a card cast as it was drawn never was in a hand, so it comes out of its Deck pile.
       if (played !== undefined && c.env.memory.castOnDraw(played)) {

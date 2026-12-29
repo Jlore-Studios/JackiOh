@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ANIMATIONS, MIN_ENTRY_MS, planEntries, type AnimationEntry } from "../game/animations.ts";
 import { testid, type Side } from "../game/contract.ts";
-import { damageFeel } from "../game/damageFeel.ts";
+import { damageFeel, UNIT_CHARGE_MS } from "../game/damageFeel.ts";
 import { baseView, emptySide, fullBoardView, withEvents } from "../test/fixtures.ts";
 import { envOf } from "../test/signatures.ts";
 import { must } from "../test/stubServer.ts";
@@ -44,7 +44,8 @@ import {
   FX_RESULT_MS,
   FX_RING_MS,
   FX_SHAKE_MAX_PX,
-  FX_SHOT_LAUNCH_AT,
+  FX_LUNGE_STRIKE_AT,
+  FX_SPELL_SHOT_LAUNCH_AT,
   FX_SLAM_AT,
   FX_SPLAT_HOLD_MS,
   FX_TRAP_BURST_AT,
@@ -457,7 +458,7 @@ describe("B9 intensity", () => {
 describe("B10 spell projectiles", () => {
   it("B10 a non-combat damage from a rendered unit fires its flavor's shot and lands every impact at the landing", () => {
     forDs("damage", (D) => {
-      const launch = r(FX_SHOT_LAUNCH_AT * D);
+      const launch = r(FX_SPELL_SHOT_LAUNCH_AT * D);
       const hustle = FLAVOR_LOOKS.Hustle;
       expectCues(plan([dmg(MINE, ENEMY, 4, false)], D), [
         shot(hustle, cardT(MINE), cardT(ENEMY), launch, D - launch),
@@ -524,7 +525,7 @@ describe("B10 spell projectiles", () => {
   });
 
   it("B10 a hand card fires from its hero and a backrow card from its zone, in their flavors", () => {
-    const launch = r(FX_SHOT_LAUNCH_AT * 300);
+    const launch = r(FX_SPELL_SHOT_LAUNCH_AT * 300);
     const physical = FLAVOR_LOOKS.Physical;
     expectCues(plan([dmg(HAND, "hero-p2", 2, false)], 300), [
       shot(physical, heroT("you"), heroT("opponent"), launch, 300 - launch),
@@ -612,7 +613,7 @@ describe("B12 poison", () => {
 
   it("R2789000 B12 a Poisonous source's hit plans no poison burst: it fires its flavor's shot as any source does", () => {
     forDs("damage", (D) => {
-      const launch = r(FX_SHOT_LAUNCH_AT * D);
+      const launch = r(FX_SPELL_SHOT_LAUNCH_AT * D);
       const physical = FLAVOR_LOOKS.Physical;
       expectCues(plan([dmg(POISONER, ENEMY, 3, false)], D), [
         shot(physical, cardT(POISONER), cardT(ENEMY), launch, D - launch),
@@ -1348,7 +1349,7 @@ describe("B16 the recipe table, row by row", () => {
   it("B16 attackDeclared: a flavor kick at the attacker's foot", () => {
     forDs("attackDeclared", (D) => {
       expectCues(plan([{ type: "attackDeclared", attackerId: MINE, targetId: ENEMY, forced: false }], D), [
-        burst("gold", tid(testid.card(MINE), FOOT), "point", 0),
+        burst("gold", tid(testid.card(MINE), FOOT), "point", Math.round(FX_LUNGE_STRIKE_AT * D)),
       ]);
     });
   });
@@ -1362,7 +1363,7 @@ describe("B16 the recipe table, row by row", () => {
     const first = must(beastView.you.units[0], "your first unit");
     beastView.you.units[0] = { ...first, defId: "core-007" };
     expectCues(plan([{ type: "attackDeclared", attackerId: MINE, targetId: ENEMY, forced: false }], 350, { view: beastView }), [
-      burst("shard", tid(testid.card(MINE), FOOT), "point", 0),
+      burst("shard", tid(testid.card(MINE), FOOT), "point", Math.round(FX_LUNGE_STRIKE_AT * 350)),
     ]);
   });
 
@@ -1371,7 +1372,7 @@ describe("B16 the recipe table, row by row", () => {
     const first = must(rangedView.you.units[0], "your first unit");
     rangedView.you.units[0] = { ...first, keywords: [...first.keywords, { kind: "Ranged" }] };
     expectCues(plan([{ type: "attackDeclared", attackerId: MINE, targetId: ENEMY, forced: false }], 350, { view: rangedView }), [
-      burst("dust", tid(testid.card(MINE), FOOT), "point", 0),
+      burst("dust", tid(testid.card(MINE), FOOT), "point", Math.round(FX_LUNGE_STRIKE_AT * 350)),
       // R2789000: its beat adds the keyword's callout over the shooter.
       { kind: "callout", keyword: "Ranged", at: cardT(MINE), delayMs: 0, durationMs: FX_CALLOUT_MS },
     ]);
@@ -1379,7 +1380,7 @@ describe("B16 the recipe table, row by row", () => {
     const hiddenFirst = must(hiddenView.you.units[0], "your first unit");
     hiddenView.you.units[0] = { ...hiddenFirst, defId: "hidden" };
     expectCues(plan([{ type: "attackDeclared", attackerId: MINE, targetId: ENEMY, forced: false }], 350, { view: hiddenView }), [
-      burst("dust", tid(testid.card(MINE), FOOT), "point", 0),
+      burst("dust", tid(testid.card(MINE), FOOT), "point", Math.round(FX_LUNGE_STRIKE_AT * 350)),
     ]);
   });
 
@@ -2306,6 +2307,17 @@ describe("R3346000 a heavy play shakes the board by the mana it cost, a massive 
     expect(shakes(playedAt(7, { player: "p2" }))).toEqual([FX_PLAY_HEAVY_TRAUMA]);
     expect(shakes(playedAt(9, { player: "p2" }))).toEqual([FX_PLAY_MASSIVE_TRAUMA]);
   });
+
+  it("R10183000 a heavy play's shake waits for the charge", () => {
+    const view = withEvents(fullBoardView(), [playedAt(7)]);
+    const charged: AnimationEntry = { ...entryFor([playedAt(7)], view, D), charge: { ms: UNIT_CHARGE_MS } };
+    const env = envOf({ intensity: FX_INTENSITY_SCALE.normal, card: catalog(COMMON) });
+    env.memory.remember(charged.events);
+    const cues = planFx(charged, view, env);
+    const delayed = cues.filter((cue) => cue.kind === "shake");
+    expect(delayed).toHaveLength(1);
+    expect(delayed[0]).toMatchObject({ delayMs: UNIT_CHARGE_MS });
+  });
 });
 
 describe("#3347 a mulligan's returned cards fly into the deck from their hand", () => {
@@ -2325,5 +2337,18 @@ describe("#3347 a mulligan's returned cards fly into the deck from their hand", 
   it("#3347 outside the mulligan a shuffledIn still comes from the middle of the screen", () => {
     const cues = plan([returned], 300, { view: { ...fullBoardView(), phase: "main" } });
     expect(cues).toContainEqual(ghost(CENTER, tid("library-you"), 300));
+  });
+});
+
+describe("R10182000 the number and the shots", () => {
+  it("R10182000 a damage number outlasts its entry by FX_SPLAT_HOLD_MS, within FX_MAX_TAIL_MS", () => {
+    expect(FX_SPLAT_HOLD_MS).toBeLessThanOrEqual(FX_MAX_TAIL_MS);
+    const D = ANIMATIONS.damage.durationMs;
+    const cue = plan([dmg(MINE, ENEMY, 3, true)], D).find((c) => c.kind === "splat");
+    expect(cue && cue.delayMs + cue.durationMs).toBe(D + FX_SPLAT_HOLD_MS);
+  });
+
+  it("R10182000 a non-combat shot still leaves at 0.24 of its entry", () => {
+    expect(FX_SPELL_SHOT_LAUNCH_AT).toBe(0.24);
   });
 });

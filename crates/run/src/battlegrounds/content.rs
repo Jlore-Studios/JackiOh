@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::combat::WarbandPerk;
-use crate::config::{BG_AUGMENT_WEIGHT, BG_RADIANT_FACTOR, BG_UNIT_PRICE};
+use crate::config::{BG_AUGMENT_WEIGHT, BG_FUSE_COPIES, BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
 /// BG4: the five tribes, all in every game, and All: a Unit of every one (R9946000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -40,7 +40,8 @@ pub const BG_TRIBES: [BgTribe; 5] = [
 ];
 
 impl BgTribe {
-    /// The card game's tag for it, which scripts read; the mode's own two and All have none.
+    /// The tag a combat grants for it, which scripts read; none for Fleet and Beast, whose tags no script asks for
+    /// (R9251001), and none for All.
     pub fn tag(self) -> Option<Tag> {
         match self {
             BgTribe::Human => Some(Tag::Human),
@@ -654,6 +655,19 @@ pub enum BgPassive {
     Bunk,
     /// R9255003: every Unit on your board and in your hand is of every tribe.
     EveryTribe,
+}
+
+/// How many copies of a Unit of `tier` fuse into a Radiant one under `passives` (R9249002): the fewest
+/// `FuseFrom` count covering the tier, else `BG_FUSE_COPIES`.
+pub(super) fn copies_to_fuse(passives: &[BgPassive], tier: i32) -> usize {
+    passives
+        .iter()
+        .filter_map(|passive| match passive {
+            BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
+            _ => None,
+        })
+        .min()
+        .unwrap_or(BG_FUSE_COPIES)
 }
 
 /// A Unit's price falls by `less` for each other Unit of `tribe` you field, to 0 at least.

@@ -45,6 +45,8 @@ import {
   FX_DEFT_FEINT_STEP,
   FX_FIRST_STRIKE_BREAK_AT,
   FX_FIRST_STRIKE_BREAK_REACH,
+  FX_LUNGE_CONTACT_AT,
+  FX_LUNGE_STRIKE_AT,
   FX_PIERCE_REACH,
   FX_SPLAT_HOLD_MS,
   FX_STACK_LAND,
@@ -770,11 +772,12 @@ function dashBeats(event: AttackEvent, ctx: Ctx): Beat[] {
       holder,
       replaces: false,
       plan(D) {
-        const t = timesOf(D);
+        // R10182000: the dash lands on the lunge's contact, where the damage starts.
+        const contact = frac(FX_LUNGE_CONTACT_AT, D);
         return [
-          ...(flies(holder, to) ? [motifShot(spec, "bolt", holder, to, 0, t.L)] : []),
-          motifBurst(spec, to, "point", t.L, MOTIF_TUNING.small),
-          ...shakeCues(spec.scale, FX_BEAT_TRAUMA, t.L),
+          ...(flies(holder, to) ? [motifShot(spec, "bolt", holder, to, 0, contact)] : []),
+          motifBurst(spec, to, "point", contact, MOTIF_TUNING.small),
+          ...shakeCues(spec.scale, FX_BEAT_TRAUMA, contact),
         ];
       },
     });
@@ -784,7 +787,7 @@ function dashBeats(event: AttackEvent, ctx: Ctx): Beat[] {
 
 /**
  * R2791000: Deft's feint before an attack that follows a same-turn switch: two Spirit bolts, out to
- * the sidestep and back, under a sheen. No event marks an aimed random cast apart, so the
+ * the sidestep and back, under a sheen, over before the strike (R10182000). No event marks an aimed random cast apart, so the
  * switch-then-attack is the observable trigger.
  */
 function deftBeat(event: AttackEvent, ctx: Ctx): Beat[] {
@@ -804,10 +807,11 @@ function deftBeat(event: AttackEvent, ctx: Ctx): Beat[] {
       replaces: false,
       plan(D) {
         const t = timesOf(D);
+        const strike = frac(FX_LUNGE_STRIKE_AT, D);
         return [
           motifShot(spec, "bolt", holder, feint, 0, t.T),
-          motifShot(spec, "bolt", feint, holder, t.T, t.L - t.T),
-          { kind: "sheen", at: holder, delayMs: 0, durationMs: t.L },
+          motifShot(spec, "bolt", feint, holder, t.T, strike - t.T),
+          { kind: "sheen", at: holder, delayMs: 0, durationMs: strike },
         ];
       },
     },

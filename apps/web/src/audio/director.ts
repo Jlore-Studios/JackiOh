@@ -14,6 +14,7 @@
 // at most once a turn per card by TRIGGER_LINE_CHANCE (`lineGate`); effects play once per entry. A
 // `damage` whose Unit left the view plays no `hurt` (`leftField`).
 
+import { FX_LUNGE_STRIKE_AT } from "../fx/constants.ts";
 import type { GameEvent, PlayerId, PlayerView, UnitView } from "@jackioh/shared";
 
 import { lastShuffleOf, newEventsSince, type AnimationEntry } from "../game/animations.ts";
@@ -363,14 +364,18 @@ export function createSoundDirector(
         voiced.add(event);
         const view = item?.view ?? seen;
         if (view === null) return;
-        const offset = k > 0 ? PAIR_OFFSET_MS : 0;
+        // R10183000: a played Unit's thud waits for its charge, landing with it; the play's
+        // whoosh, impact and voice stay at the start.
+        const offset = k > 0 ? PAIR_OFFSET_MS + (entry.charge?.ms ?? 0) : 0;
         for (const cue of resolve(event, view)) {
           if (cue.kind === "effect" && RECURRING_HOOKS.has(cue.hook)) {
             const sent = `${cue.defId}|${cue.hook}`;
             if (effectsSent.has(sent)) continue;
             effectsSent.add(sent);
           }
-          send(cue, cue.delayMs + offset);
+          // R10182000: the swing sounds as the strike starts; with no entry (reduced motion) it sounds at once.
+          const strike = event.type === "attackDeclared" && cue.kind === "sfx" && cue.id === "attack" ? Math.round(FX_LUNGE_STRIKE_AT * entry.durationMs) : 0;
+          send(cue, cue.delayMs + offset + strike);
         }
       });
     },

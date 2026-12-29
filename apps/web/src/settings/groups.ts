@@ -94,7 +94,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     id: "cosmetics",
     read: () => flat(readCosmetics()),
     apply: (values) => {
-      writeCosmetics(values);
+      // R10040000: a group with no favorite is one that was cleared, so it clears this device's.
+      writeCosmetics({ ...values, portrait: values["portrait"] ?? null });
     },
     subscribe: subscribeCosmetics,
   },

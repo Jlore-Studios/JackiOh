@@ -14,7 +14,7 @@ import type { GameEvent, PlayerView } from "@jackioh/shared";
 import { GLITCH_WORDS } from "../cards/glitch.ts";
 import { animationRow, animTestid, hitTestid, locateInstance, pileTestid, targetFor, type AnimationEntry, type EntrySlam } from "../game/animations.ts";
 import { defIdOfInstance, sideOf, testid, type Side } from "../game/contract.ts";
-import { armorTookHalf, damageFeel, damageTier, playTier, UNIT_SLAM, type PlayTier } from "../game/damageFeel.ts";
+import { armorTookHalf, damageFeel, damageTier, playTier, UNIT_SLAM, UNIT_SPLASH_TIERS, type PlayTier } from "../game/damageFeel.ts";
 import { seatOutcome } from "../game/outcome.ts";
 import { brandCues } from "./brand.ts";
 import { castOnDrawCues, planCardFx, planCardMotif, planSignatureSweep, planSignatureZone } from "./cardFx.ts";
@@ -78,7 +78,8 @@ import {
   FX_RESULT_TRAUMA,
   FX_REWIND_TRAUMA,
   FX_SHAKE_MAX_PX,
-  FX_SHOT_LAUNCH_AT,
+  FX_LUNGE_STRIKE_AT,
+  FX_SPELL_SHOT_LAUNCH_AT,
   FX_SLAM_MAX_TRAUMA,
   FX_SLAM_STATS_MIN,
   FX_SLAM_TRAUMA_PER_STAT,
@@ -349,12 +350,25 @@ const cast: Recipe = (event, p) => {
 };
 
 /** #185: when a Unit hits the table, after the slam's anticipation and a set piece's hold (R2722001, R2785000). */
-export function slamLandMs(entry: Pick<AnimationEntry, "slam" | "setPiece">, D: number): number {
+export function slamLandMs(entry: Pick<AnimationEntry, "slam" | "setPiece" | "charge">, D: number): number {
   return entranceLandMs(entry, D);
 }
 
+/**
+ * R10183000: the dust a landing throws into the neighboring lanes beside it, only the lanes that
+ * exist, at the landing beat: Large and up wash over the Units beside them, played or summoned.
+ * Tiny to Medium stay where they are.
+ */
+function neighborCues(slam: EntrySlam, i: number, at: number, view: PlayerView, lane: number): FxCue[] {
+  if (!UNIT_SPLASH_TIERS.has(slam.tier)) return [];
+  const lanes = (slam.side === "you" ? view.you.units : view.opponent.units).length;
+  return [lane - 1, lane + 1]
+    .filter((n) => n >= 1 && n <= lanes)
+    .map((n) => burst(i, "dust", anchor(testid.zone(slam.side, "units", n), FOOT), "ring", at, "slamCloud"));
+}
+
 /** #185: what the board throws up under a landing Unit, by its tier (UNIT_SLAM's `board`). */
-function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number): FxCue[] {
+function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number, view: PlayerView, lane: number): FxCue[] {
   const feel = UNIT_SLAM[slam.tier];
   const zone = anchor(tgt);
   const foot = anchor(tgt, FOOT);
@@ -376,6 +390,7 @@ function slamCues(slam: EntrySlam, i: number, D: number, tgt: string, at: number
       cues.push(ring(D, "dust", zone, at), burst(i, "dust", foot, "ring", at, "slamCloud"), burst(i, "dust", foot, "area", at, "slamHeavy"));
       break;
   }
+  cues.push(...neighborCues(slam, i, at, view, lane));
   if (feel.shockwave) cues.push(ring(D, "dust", viewportCenter(), at));
   pushShake(cues, i, traumaForShakePx(slam.shakePx), at);
   return cues;
@@ -391,7 +406,7 @@ const summon: Recipe = (event, p) => {
     const lift = [ghost(p.D, home, anchor(p.tgt)), burst(p.env.intensity, "arcane", home, "point", 0, "animateArcane")];
     // #1445: an Animated card takes its flavor's entrance too; a hidden one keeps the lift alone.
     const flavor = flavorEntranceCues({ defId: event.defId, instanceId: event.instanceId, view: p.view, D: p.D, tgt: p.tgt, intensity: p.env.intensity, landAt });
-    if (slam !== undefined) return [...lift, ...slamCues(slam, p.env.intensity, p.D, p.tgt, landAt), ...flavor];
+    if (slam !== undefined) return [...lift, ...slamCues(slam, p.env.intensity, p.D, p.tgt, landAt, p.view, event.unitLane), ...flavor];
     return [...lift, ring(p.D, "dust", anchor(p.tgt), landAt), burst(p.env.intensity, "dust", anchor(p.tgt, FOOT), "ring", landAt, "summonDust"), ...flavor];
   }
   if (event.type !== "summoned") return [];
@@ -405,7 +420,7 @@ const summon: Recipe = (event, p) => {
   const cues: FxCue[] =
     slam === undefined
       ? [ring(p.D, "dust", at, landAt), burst(i, "dust", anchor(p.tgt, FOOT), "ring", landAt, "summonDust")]
-      : slamCues(slam, i, p.D, p.tgt, landAt);
+      : slamCues(slam, i, p.D, p.tgt, landAt, p.view, event.lane);
   cues.push(...flavor);
   let entrance = 0;
   // R2722001: a Legendary's or a Mythic's entrance is bigger than the rays alone: a ring of its light
@@ -503,7 +518,7 @@ const impact: Recipe = (event, p) => {
   }
   const cues: FxCue[] = [];
   if (index < FX_FLAVOR_VOLLEY_MAX) {
-    const launch = frac(FX_SHOT_LAUNCH_AT, p.D);
+    const launch = frac(FX_SPELL_SHOT_LAUNCH_AT, p.D);
     cues.push(shotCue(look, src.anchor, anchor(p.tgt), launch, p.D - launch, p.env.intensity));
   }
   return [...cues, ...impactTail(event, p, p.D, look.particle)];
@@ -785,7 +800,8 @@ const lunge: Recipe = (event, p) => {
       preset = flavorLookOf(attacker.defId, event.attackerId, p.view)?.particle ?? "dust";
     }
   }
-  return [burst(p.env.intensity, preset, anchor(p.tgt, FOOT), "point", 0, "lungeDust")];
+  // R10182000: the dust is kicked up as the strike pushes off, not as the attacker rises.
+  return [burst(p.env.intensity, preset, anchor(p.tgt, FOOT), "point", frac(FX_LUNGE_STRIKE_AT, p.D), "lungeDust")];
 };
 
 const fizzle: Recipe = (event, p) => {
@@ -1294,7 +1310,8 @@ function playWeightCues(entry: AnimationEntry, env: FxPlanEnv): FxCue[] {
     const type = env.card(event.defId)?.type;
     if (type === undefined || type === "Trap" || type === "Field Trap") continue;
     if (env.memory.castOnDraw(event)) continue;
-    pushShake(cues, env.intensity, playTrauma(playTier(event.costPaid)), 0);
+    // R10183000: the shake waits for the charge, landing with the Unit's weight.
+    pushShake(cues, env.intensity, playTrauma(playTier(event.costPaid)), entry.charge?.ms ?? 0);
   }
   return cues;
 }

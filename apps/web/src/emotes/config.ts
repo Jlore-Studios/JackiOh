@@ -43,3 +43,12 @@ export const PORTRAIT_MOTE_EDGE_PCT = 14;
 /** The smallest mote, in percent of the oval's width. */
 export const PORTRAIT_MOTE_MIN_PCT = 5;
 export const PORTRAIT_MOTE_MAX_PCT = 10;
+
+/** R10040002: one pass of a Legendary or Mythic hero's own movement. */
+export const HERO_MOVE_MS = 2600;
+/** R10040002: a Mythic hero's answer to a hit; a win's hop takes twice this. */
+export const HERO_REACT_MS = 300;
+/** R10040002: one breath of a Mythic hero's dressing. */
+export const HERO_DRESSING_LOOP_MS = 3200;
+/** R10040002: an entrance played in the Collection; on the board it lasts as long as the opening deal. */
+export const HERO_ENTRANCE_PREVIEW_MS = 2400;

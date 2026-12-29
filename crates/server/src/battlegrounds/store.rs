@@ -1,9 +1,10 @@
-//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0137), on Postgres and in the
+//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0137, 0143), on Postgres and in the
 //! fake. The queue's and the ratings' tables are `ranked_store`'s, the statistics' `stats_store`'s.
 
 use std::collections::BTreeMap;
 
 use jackioh_run::battlegrounds::BgStatKind;
+use jackioh_shared::loadout::Loadout;
 use jackioh_shared::ranked::battlegrounds_stats::BgCardTotal;
 
 use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
@@ -25,6 +26,9 @@ pub struct BgSeatRow {
     pub over: bool,
     /// R9257001: its owner's rating before and after the game, both or neither.
     pub rated: Option<(f64, f64)>,
+    /// R9962000: what it wears, frozen as the game starts and cleared as it ends; none wears the defaults. A save
+    /// never changes it.
+    pub loadout: Option<Loadout>,
 }
 
 impl BgSeatRow {
@@ -200,9 +204,10 @@ mod pg {
     use std::collections::BTreeMap;
 
     use sqlx::Row;
+    use sqlx::types::Json;
     use time::OffsetDateTime;
 
-    use super::{BgGameRow, BgSave, BgSeatRow, BgStanding};
+    use super::{BgGameRow, BgSave, BgSeatRow, BgStanding, Loadout};
     use crate::auth::is_uuid;
     use crate::db::pg::{PgTx, ms_of, run_as, uuid_text, uuid_text_or_null};
     use crate::db::store::StoreError;
@@ -261,13 +266,18 @@ mod pg {
         .execute(&mut **t)
         .await?;
         let seats = columns(&row.seats)?;
+        let loadouts: Vec<Option<Json<&Loadout>>> = row
+            .seats
+            .iter()
+            .map(|seat| seat.loadout.as_ref().map(Json))
+            .collect();
         sqlx::query(
             "insert into public.battlegrounds_seats (game_id, seat, profile_id, bot, hero, place, over,
-                                                     bot_profile_id)
+                                                     bot_profile_id, loadout)
              select $1::uuid, s.*
                from unnest($2::smallint[], $3::uuid[], $4::boolean[], $5::text[], $6::smallint[], $7::boolean[],
-                           $8::uuid[])
-                 as s(seat, profile_id, bot, hero, place, over, bot_profile_id)",
+                           $8::uuid[], $9::jsonb[])
+                 as s(seat, profile_id, bot, hero, place, over, bot_profile_id, loadout)",
         )
         .bind(row.id.as_str())
         .bind(seats.seats)
@@ -277,6 +287,7 @@ mod pg {
         .bind(seats.places)
         .bind(seats.overs)
         .bind(seats.bot_profiles)
+        .bind(loadouts)
         .execute(&mut **t)
         .await?;
         Ok(())
@@ -298,7 +309,7 @@ mod pg {
             return Ok(None);
         };
         let seats = sqlx::query(
-            "select profile_id, bot, bot_profile_id, hero, place, over, rating_before, rating_after
+            "select profile_id, bot, bot_profile_id, hero, place, over, rating_before, rating_after, loadout
                from public.battlegrounds_seats
               where game_id = $1::uuid order by seat",
         )
@@ -333,6 +344,9 @@ mod pg {
                         rated: seat
                             .try_get::<Option<f64>, _>("rating_before")?
                             .zip(seat.try_get("rating_after")?),
+                        loadout: seat
+                            .try_get::<Option<Json<Loadout>>, _>("loadout")?
+                            .map(|Json(loadout)| loadout),
                     })
                 })
                 .collect::<Result<_, StoreError>>()?,
@@ -358,11 +372,13 @@ mod pg {
                returning id),
              seated as (
                update public.battlegrounds_seats t
-                  set hero = s.hero, place = s.place, over = s.over
+                  set hero = s.hero, place = s.place, over = s.over,
+                      loadout = case when $4::bytea is null then null else t.loadout end
                  from game, unnest($7::smallint[], $8::text[], $9::smallint[], $10::boolean[])
                    as s(seat, hero, place, over)
                 where t.game_id = game.id and t.seat = s.seat
-                  and (t.hero, t.place, t.over) is distinct from (s.hero, s.place, s.over))
+                  and ((t.hero, t.place, t.over) is distinct from (s.hero, s.place, s.over)
+                       or ($4::bytea is null and t.loadout is not null)))
              select exists (select from game)",
         )
         .bind(save.id.as_str())
@@ -578,6 +594,9 @@ mod fake {
             held.hero = seat.hero.clone();
             held.place = seat.place;
             held.over = seat.over;
+            if save.state.is_none() {
+                held.loadout = None;
+            }
         }
         Ok(true)
     }

@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use jackioh_engine::Tag;
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::config::SKIRMISH_LACKS;
 use jackioh_engine::state::GameState;
@@ -742,6 +743,29 @@ fn r9253003_the_beast_list_is_the_contents() {
     let mut listed = jackioh_cards::battlegrounds_beasts::BEASTS.to_vec();
     listed.sort_unstable();
     assert_eq!(listed, defs);
+}
+
+/// R10226000: what the mode calls a Beast or Fleet prints that tag in the card game, and so does the card a rewrite
+/// looks like. An All Unit prints neither for being All (Tatches the Totem).
+#[test]
+fn r10226000_every_beast_and_fleet_unit_of_the_mode_prints_the_tag() {
+    jackioh_cards::register_all();
+    let mut seen = 0;
+    for unit in content().units.values() {
+        for (tribe, tag) in [(BgTribe::Beast, Tag::Beast), (BgTribe::Fleet, Tag::Fleet)] {
+            if !unit.tribes.contains(&tribe) {
+                continue;
+            }
+            seen += 1;
+            let def = &jackioh_cards::CATALOG[unit.def.as_str()];
+            assert!(def.tags.contains(&tag), "{} prints no {tag}", def.id);
+            if let Some(original) = &def.look_of {
+                let original = &jackioh_cards::CATALOG[original.as_str()];
+                assert!(original.tags.contains(&tag), "{} prints no {tag}", original.id);
+            }
+        }
+    }
+    assert!(seen > 40, "{seen} Units");
 }
 
 /// The Fleet and Beast Units of `docs/battlegrounds-content.md`, in its order.

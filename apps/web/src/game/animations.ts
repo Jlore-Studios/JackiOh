@@ -13,7 +13,8 @@ import { getFxSettings, normalizeSpeed, type FxBigMoments, type FxSettings } fro
 import { readSettings as readPanelSettings } from "../settings/store.ts";
 import { type AnimatingMap, type Side, sideOf, testid } from "./contract";
 import { RIFFLE_MS } from "./config.ts";
-import { SLAM_BURST, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
+import { castOnDrawAt } from "./castOnDraw.ts";
+import { SLAM_BURST, UNIT_CHARGE_MS, UNIT_SLAM, type SlamTier } from "./damageFeel.ts";
 import { drawRevealEntries, revealsDraws } from "./drawReveal.ts";
 import { firstReveal, isFaceDownSet } from "./entrance.ts";
 import {
@@ -37,7 +38,7 @@ import {
   type Wipe,
   type ZoneImpact,
 } from "./runs.ts";
-import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS } from "../fx/constants.ts";
+import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS, FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { isRecord } from "../wire/json.ts";
 import { prefersReducedMotion } from "../settings/motion.ts";
 
@@ -442,7 +443,8 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
   },
   attackDeclared: {
     animation: "jk-lunge",
-    durationMs: 350,
+    // R10182000: rise and hang, strike, contact and the way home; the next entry may start at the contact.
+    durationMs: 700,
     testid: "card-<attackerId>",
     fx: { recipe: "lunge" },
     target: (e, view) => locateInstance(view, e.attackerId),
@@ -1121,12 +1123,19 @@ export type AnimationEntry = {
   wipe?: Wipe;
   /** R2801000: Starship Pieces fused, one after another, into one Dormant Starship (`fuseRunAt`). */
   fuse?: StarshipFuse;
+  /** R10182000: a lunge whose next entry starts at its contact: the attackers going home under it (`handOverEntries`). */
+  handover?: readonly string[];
   /** R2801000: a Starship launched, which the Starship's set piece claims (`starshipClaim`). */
   launch?: StarshipLaunch;
   /** R3337003: an Anomaly laid, its side's cards going and its board's coming, which its set piece claims (`anomalyClaim`). */
   rift?: AnomalyRift;
   /** #185: a Unit the viewer can see lands in this entry, this hard (`slamEntries`). */
   slam?: EntrySlam;
+  /**
+   * R10183000: a Unit played from the hand charges before it flies (`chargeEntries`): the card
+   * swells and lights up for `ms` ahead of the entry's motion, inside the entry's `durationMs`.
+   */
+  charge?: { ms: number };
   /** R2722001: a Legendary or Mythic card the viewer can read makes its entrance in this entry (`entranceEntries`). */
   entrance?: EntryEntrance;
   /** R2785000: this entry is its action's set piece and holds the game for one capped beat (`setPieceEntries`). */
@@ -1224,6 +1233,13 @@ export type LandingEvent = Extract<GameEvent, { type: "summoned" | "animated" }>
 
 /** #185: the tier a landing Unit slams at, or null when it slams not at all (a Unit the viewer cannot see). */
 export type SlamResolver = (event: LandingEvent) => SlamTier | null;
+
+/**
+ * R10183000: the tier a played Unit charges at, or null when its entry flies as it does today
+ * (`game/unitCharge.ts`). The effects layer and the sound director read the entry's `charge`;
+ * the queue owns the beat (R200).
+ */
+export type ChargeResolver = (entry: AnimationEntry) => SlamTier | null;
 
 /** The Unit an event lands, when it lands one the viewer may see (R97: never behind the sentinel). */
 export function landingOf(event: GameEvent): LandingEvent | null {
@@ -1387,9 +1403,9 @@ export type EntryEntrance = {
 /** R2722001: the public catalog's type and rarity (a token's printed one) of a readable card, or null. */
 export type EntranceResolver = (defId: string) => { type: CardType; rarity: string | undefined; printedRarity?: string | undefined } | null;
 
-/** The wait inside an entry before its motion starts: a slam's anticipation and a set piece's hold (R2785000). */
-export function leadMs(entry: Pick<AnimationEntry, "slam" | "setPiece">): number {
-  return (entry.slam?.anticipationMs ?? 0) + (entry.setPiece?.holdMs ?? 0);
+/** The wait inside an entry before its motion starts: a slam's anticipation, a set piece's hold (R2785000) and a played Unit's charge (R10183000). */
+export function leadMs(entry: Pick<AnimationEntry, "slam" | "setPiece" | "charge">): number {
+  return (entry.slam?.anticipationMs ?? 0) + (entry.setPiece?.holdMs ?? 0) + (entry.charge?.ms ?? 0);
 }
 
 /** R2722001, R2785000: a readable Mythic's entrance claims its entry as the takeover set piece (R3338000: unless it yielded). R3345000: short hold is 500ms. */
@@ -1534,6 +1550,36 @@ export function entranceEntries(
       return { ...entry, entrance: { tier, ...card, anchor } };
     }
     return entry;
+  });
+}
+
+/**
+ * R10183000: gives each entry whose Unit play charges (`chargeOf`) its charge, ahead of the entry's
+ * motion and inside its `durationMs`. Runs after `entranceEntries` and `setPieceEntries`, so an
+ * entry with an entrance or a set piece (which `chargeOf` also refuses) keeps its own beat; a lone
+ * summon, a cast (`entry.cast`), a cast on draw (`castOnDrawAt` over the batch, or `onDraw`) and a
+ * backrow landing never charge. The beat is `UNIT_CHARGE_MS` at the viewer's speed (R201), never
+ * under reduced motion or with the effects off (no stand-in is drawn there, so it would be an
+ * empty wait), and never pinned: the burst budget squeezes it with its entry.
+ */
+export function chargeEntries(
+  entries: readonly AnimationEntry[],
+  events: readonly GameEvent[],
+  chargeOf: ChargeResolver,
+  opts: { reduced: boolean; speed: number },
+): AnimationEntry[] {
+  if (opts.reduced) return [...entries];
+  const ms = scaleForSpeed(UNIT_CHARGE_MS, opts.speed);
+  if (ms <= 0) return [...entries];
+  return entries.map((entry) => {
+    const [played, next] = entry.events;
+    if (entry.cast !== undefined) return entry;
+    if (entry.events.length !== 2 || played?.type !== "cardPlayed" || next?.type !== "summoned") return entry;
+    if (played.onDraw === true) return entry;
+    const at = events.indexOf(played);
+    if (at >= 0 && castOnDrawAt(events, at)) return entry;
+    if (chargeOf(entry) === null) return entry;
+    return { ...entry, charge: { ms }, durationMs: entry.durationMs + ms };
   });
 }
 
@@ -1891,6 +1937,35 @@ export function planEntries(
   return out;
 }
 
+/** R10182000: how long `entry` holds the queue: to its contact for a lunge that hands over, else its whole time. */
+export function spanMs(entry: Pick<AnimationEntry, "durationMs" | "handover">): number {
+  return entry.handover !== undefined ? Math.round(FX_LUNGE_CONTACT_AT * entry.durationMs) : entry.durationMs;
+}
+
+/**
+ * R10182000: marks each lunge whose way home can play under the next timed entry, and adds its attacker
+ * to that entry's frames as `attackDeclared`, so the motion runs on without restarting. A lunge plays
+ * whole when nothing timed follows, when the next entry frames the attacker itself (its CSS motion would
+ * replace the lunge), is shorter than the way home, or is a set piece (whose hold delays every motion).
+ * Zero-length entries (a hook's marker) are passed over, and under reduced motion every entry is one.
+ */
+export function handOverEntries(entries: readonly AnimationEntry[]): AnimationEntry[] {
+  const out = [...entries];
+  for (const [i, entry] of entries.entries()) {
+    if (entry.type !== "attackDeclared" || entry.durationMs <= 0) continue;
+    const attackers = [...entry.frames].filter(([, type]) => type === "attackDeclared").map(([id]) => id);
+    const j = entries.findIndex((next, k) => k > i && next.durationMs > 0);
+    const next = out[j];
+    if (next === undefined || attackers.length === 0 || next.setPiece !== undefined) continue;
+    if (next.durationMs < entry.durationMs - spanMs({ durationMs: entry.durationMs, handover: attackers })) continue;
+    if (attackers.some((id) => next.frames.has(id))) continue;
+    // `out[i]`, not `entry`: a lunge before this one may have added its attacker to these frames.
+    out[i] = { ...(out[i] ?? entry), handover: attackers };
+    out[j] = { ...next, frames: new Map([...next.frames, ...attackers.map((id) => [id, "attackDeclared"] as const)]) };
+  }
+  return out;
+}
+
 /** The catalog card whose Iron Mandate gives other cards "Activate: Rotate this pile" (R5865992). */
 export const IRON_MANDATE_CARD = "vainglorious-069";
 export const IRON_MANDATE_OPTION = "ironMandate";
@@ -1976,7 +2051,7 @@ export type AnimationQueue = {
 /** The options a queue reads when it uses them, which `configure` can replace after it is built. */
 export type LiveQueueOptions = Pick<
   AnimationQueueOptions,
-  "onSettled" | "slamOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs" | "drawRevealIn"
+  "onSettled" | "slamOf" | "chargeOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs" | "drawRevealIn"
 >;
 
 /**
@@ -2025,6 +2100,8 @@ export type AnimationQueueOptions = {
   settings?: () => Pick<FxSettings, "speed" | "motion"> & Partial<Pick<FxSettings, "intensity" | "bigMoments">>;
   /** #185: the tier a landing Unit slams at, read at every enqueue. Absent: nothing slams. */
   slamOf?: SlamResolver;
+  /** R10183000: the tier a played Unit charges at, read at every enqueue. Absent: nothing charges. */
+  chargeOf?: ChargeResolver;
   /** R2722001: a readable card's type and rarity, for its entrance and a Mythic's takeover. Absent: none. */
   entranceOf?: EntranceResolver;
   /** R2785000: the set piece an entry is, asked before the takeover's claim (`takeoverClaim`). Absent: only the takeover. */
@@ -2054,6 +2131,8 @@ const EMPTY_ANIMATING: AnimatingMap = new Map<string, GameEventType>();
  */
 export const BURST_BUDGET_MS = 2_400;
 export const MIN_ENTRY_MS = 120;
+/** R10182000: the least time an attacker is left unmarked under the entry its lunge handed over to: two frames. */
+export const LUNGE_RELEASE_GAP_MS = 32;
 
 /**
  * R201: the viewer's effects speed divides every non-zero duration, never below `MIN_ENTRY_MS`. A
@@ -2165,6 +2244,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
   let live: LiveQueueOptions = {
     onSettled: options.onSettled,
     slamOf: options.slamOf,
+    chargeOf: options.chargeOf,
     entranceOf: options.entranceOf,
     setPieceOf: options.setPieceOf,
     landedOf: options.landedOf,
@@ -2179,6 +2259,10 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
 
   const queue: AnimationEntry[] = [];
   let current: AnimationEntry | null = null;
+  /** R10182000: the attackers still going home from a lunge that handed over, and the time that takes. */
+  let homing: { ids: readonly string[]; ms: number } | null = null;
+  /** R10182000: `current`'s marks less the attackers who are home; null while it shows all of them. */
+  let released: AnimatingMap | null = null;
   /** The plays still resolving, across batches (issue #124): a cast can come in the batch after a prompt. */
   const plays = createPlayTracker();
   /** R2722001: the cards whose entrance this queue has made, so each makes it once. */
@@ -2212,13 +2296,21 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     let total = 0;
     for (const entry of segment) {
       if (pinned(entry)) fixed += entry.durationMs;
-      else total += entry.durationMs;
+      // R10182000: a lunge that hands over takes only the time to its contact.
+      else total += spanMs(entry);
     }
     const room = Math.max(0, budgetMs - fixed);
     if (total <= room) return;
     const factor = room / total;
     const squeezed = segment.map((entry) =>
-      entry.durationMs <= 0 || pinned(entry) ? entry : { ...entry, durationMs: Math.max(minEntryMs, Math.round(entry.durationMs * factor)) },
+      entry.durationMs <= 0 || pinned(entry)
+        ? entry
+        : {
+            ...entry,
+            durationMs: Math.max(minEntryMs, Math.round(entry.durationMs * factor)),
+            // R10183000: the charge squeezes with its entry, or the lead would swallow the whole motion.
+            ...(entry.charge === undefined ? {} : { charge: { ms: Math.max(0, Math.round(entry.charge.ms * factor)) } }),
+          },
     );
     queue.splice(from, segment.length, ...squeezed);
   }
@@ -2259,16 +2351,35 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
         continue;
       }
       current = next;
+      released = null;
+      const home = homing;
+      homing = null;
       notify();
       // Captured before the signal, so a listener that drains or resets inside `start` leaves this
       // entry's timer a no-op instead of ending whatever runs next.
       const mine = epoch;
       signal({ kind: "start", entry: next });
+      const span = spanMs(next);
+      const end = (ms: number): void =>
+        schedule(() => {
+          if (mine !== epoch) return;
+          current = null;
+          if (next.handover !== undefined) homing = { ids: next.handover, ms: next.durationMs - span };
+          pump();
+        }, ms);
+      const release = home === null ? 0 : Math.min(home.ms, span - LUNGE_RELEASE_GAP_MS);
+      if (home === null || release <= 0) {
+        end(span);
+        return;
+      }
+      // R10182000: the attacker's mark goes once it is home, so its next lunge, in this batch or a later one,
+      // starts its motion again.
       schedule(() => {
         if (mine !== epoch) return;
-        current = null;
-        pump();
-      }, next.durationMs);
+        released = new Map([...next.frames].filter(([id]) => !home.ids.includes(id)));
+        notify();
+        end(span - release);
+      }, release);
       return;
     }
   }
@@ -2278,29 +2389,34 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       // Read live, so a change in the settings panel applies from the next action on (R201).
       const settings = readSettings();
       const reduced = reducedMotion || settings.motion === "reduce" || readPanelSettings().reduceMotion;
+      const quiet = reduced || settings.intensity === "off";
       const landedOf = live.landedOf ?? options.landedOf;
       const planned = planEntries(events, view, reduced, plays, options.wipeOf, options.signatureOf, landedOf);
       const slammed = live.slamOf === undefined ? planned : slamEntries(planned, live.slamOf, reduced);
       const scaled = slammed.map((entry) => ({ ...entry, durationMs: scaleForSpeed(entry.durationMs, settings.speed) }));
       // #3347: with the effects off there are no leaves to wait for, so the riffle takes no time (its sound stays).
-      const riffled = riffleEntries(scaled, { reduced: reduced || settings.intensity === "off", speed: settings.speed });
+      const riffled = riffleEntries(scaled, { reduced: quiet, speed: settings.speed });
       const entranced = live.entranceOf === undefined ? riffled : entranceEntries(riffled, live.entranceOf, { seen: entered });
       // R2785000: the action's set piece, if any entry is one; none on a silent board, reduced or with the effects off.
       const claimOf: SetPieceClaimer = (entry) => live.setPieceOf?.(entry) ?? takeoverClaim(entry);
-      const entries =
+      const pieced =
         options.setPieces === false
           ? entranced
           : setPieceEntries(entranced, claimOf, {
-              reduced: reduced || settings.intensity === "off",
+              reduced: quiet,
               // R9952000: a view with a time of its own holds a short beat, or it would be cut off in the middle of it.
               // Stryker disable next-line StringLiteral: setPieceHoldMs reads only "off" and "short", so a Big moments of "" holds as "full" does
               bigMoments: live.maxBatchMs !== undefined && settings.bigMoments !== "off" ? "short" : (settings.bigMoments ?? "full"),
               speed: settings.speed,
             });
+      // R10183000: the played Unit's charge, after the entrance and the set piece have run.
+      const charged =
+        live.chargeOf === undefined ? pieced : chargeEntries(pieced, events, live.chargeOf, { reduced: quiet, speed: settings.speed });
       // R10185000: the draws this seat is shown large, judged against the newest view: none where card motion is
       // not full (reduced motion, effects off, Low graphics).
       const newest = revealsDraws(reduced, settings.intensity) ? (live.drawRevealIn?.() ?? null) : null;
-      queue.push(...(newest === null ? entries : drawRevealEntries(entries, events, view, newest)));
+      const handed = handOverEntries(charged);
+      queue.push(...(newest === null ? handed : drawRevealEntries(handed, events, view, newest)));
       owed = true;
       const speed = normalizeSpeed(settings.speed);
       const most = live.maxBatchMs ?? Infinity;
@@ -2308,7 +2424,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       pump();
     },
     animating() {
-      return current === null ? EMPTY_ANIMATING : current.frames;
+      return current === null ? EMPTY_ANIMATING : (released ?? current.frames);
     },
     inFlight() {
       return current;
@@ -2324,6 +2440,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       const cut = current === null ? [...queue] : [current, ...queue];
       queue.length = 0;
       current = null;
+      homing = null;
       notify();
       settle();
       signal({ kind: "drain", entries: cut });
@@ -2341,6 +2458,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       epoch += 1;
       queue.length = 0;
       current = null;
+      homing = null;
       owed = false;
       plays.clear();
       entered.clear();

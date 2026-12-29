@@ -122,7 +122,8 @@ const TABBABLE =
 
 function tabbablesIn(dialog: Element): HTMLElement[] {
   return [...dialog.querySelectorAll<HTMLElement>(TABBABLE)].filter(
-    (element) => !element.hasAttribute("hidden") && element.closest("[hidden], [inert]") === null,
+    // `TABBABLE` takes a button for its tag alone: one out of the tab order (a pack resting on its altar) is not a stop.
+    (element) => element.tabIndex >= 0 && !element.hasAttribute("hidden") && element.closest("[hidden], [inert]") === null,
   );
 }
 

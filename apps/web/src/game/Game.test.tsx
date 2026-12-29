@@ -4,17 +4,21 @@
 import { CATALOG } from "@jackioh/cards";
 import type { ActionBody, AttackForecast, GameEvent, PendingOption, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { StrictMode, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ANIMATIONS, HIDDEN_ID, MIN_ENTRY_MS } from "./animations.ts";
-import { DAMAGE_FEEL, SLAM_LAND_AT, UNIT_SLAM } from "./damageFeel.ts";
+import { DAMAGE_FEEL, SLAM_LAND_AT, UNIT_CHARGE_MS, UNIT_SLAM } from "./damageFeel.ts";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import { testid, type Highlight } from "./contract.ts";
 import Game, { GAME_HOST_ATTRIBUTE, GAME_SCROLL_LOCK_ATTRIBUTE, sameHighlight } from "./Game.tsx";
 import { resultReason } from "./Result.tsx";
 import { NOT_CONNECTED_ERROR } from "./net.ts";
+import { FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
+import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { baseView, card, emptySide, faceDownBackrow, faceUpBackrow, pendingFor, unit, waitingPending, withEvents } from "../test/fixtures.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
@@ -31,6 +35,7 @@ afterEach(() => {
   vi.useRealTimers();
   window.localStorage.clear();
   __resetSettingsForTests();
+  resetFxSettingsForTests();
 });
 
 const START: GameEvent[] = [{ type: "turnStarted", player: "p1", turn: 3 }];
@@ -108,6 +113,39 @@ describe("the board's moves wait for the board", () => {
     render(<Game view={withEvents(baseView(), START)} legal={[END_TURN]} onAction={vi.fn()} />);
     expect(screen.getByTestId("end-turn")).not.toBeDisabled();
   });
+
+  it("R10183000 holds the moves back for a played Unit's charge, offering them once its charged play settles", () => {
+    const hand = [card({ instanceId: "c1", defId: "core-004" })];
+    const before = withEvents(baseView({ you: emptySide("p1", { hand }) }), START);
+    const played: GameEvent = { type: "cardPlayed", player: "p1", instanceId: "c1", defId: "core-004", costPaid: 2 };
+    const summoned: GameEvent = { type: "summoned", player: "p1", instanceId: "c1", defId: "core-004", row: "units", lane: 3 };
+    const standing = unit("p1", { instanceId: "c1", defId: "core-004" });
+    const after = withEvents(baseView({ you: emptySide("p1", { hand: [], units: [null, null, standing, null, null] }) }), [
+      ...START,
+      played,
+      summoned,
+    ]);
+    const onAction = vi.fn();
+    const { rerender } = render(<Game view={before} legal={[]} onAction={onAction} />);
+    rerender(<Game view={after} legal={[END_TURN]} onAction={onAction} />);
+    const game = screen.getByTestId("game");
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    expect(readRootVar(game, "--slam-anticipation")).toBe("200ms");
+    // #3633: written onto its readers, never onto the root's own style, which restyled the whole game.
+    expect(game.style.getPropertyValue("--slam-anticipation")).toBe("");
+    // The old 400 ms mark still holds the moves back: the charge is still flying.
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByTestId("animation-queue")).toBeInTheDocument();
+    expect(screen.getByTestId("end-turn")).toBeDisabled();
+    // The charged play settles 200 ms later, and its moves with it.
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.queryByTestId("animation-queue")).toBeNull();
+    expect(screen.getByTestId("end-turn")).not.toBeDisabled();
+  });
 });
 
 describe("issue #57 damage feel", () => {
@@ -157,6 +195,45 @@ describe("issue #57 damage feel", () => {
     });
     expect(screen.getByTestId("game")).not.toHaveAttribute("data-hit-stop");
     expect(screen.getByTestId("fx-layer")).not.toHaveAttribute("data-paused");
+  });
+});
+
+describe("R10182000 a hit-stop under a lunge in flight", () => {
+  /** The selectors board.css pauses while the game holds its hit-stop. */
+  function paused(): string[] {
+    const css = readFileSync(join(import.meta.dirname, "board.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+    return css
+      .split("}")
+      .filter((block) => block.includes("animation-play-state: paused;"))
+      .flatMap((block) => (block.split("{").at(-2) ?? "").split(",").map((selector) => selector.trim()))
+      .filter((selector) => !selector.includes("::"));
+  }
+
+  it.each([10, 20])("R10182000 a hit for %i at speed 2 freezes the Unit it hits and never the attacker going home", (amount) => {
+    setFxSettings({ speed: 2 });
+    const attacker = unit("p1", { instanceId: "u1" });
+    const target = unit("p2", { instanceId: "u6", health: 30, maxHealth: 30 });
+    const view = baseView({
+      you: emptySide("p1", { units: [attacker, null, null, null, null] }),
+      opponent: emptySide("p2", { units: [target, null, null, null, null] }),
+    });
+    const events: GameEvent[] = [
+      { type: "attackDeclared", attackerId: "u1", targetId: "u6", forced: false },
+      { type: "damage", sourceId: "u1", targetId: "u6", amount, combat: true },
+    ];
+    const { rerender } = render(<Game view={withEvents(view, START)} legal={[]} onAction={vi.fn()} />);
+    rerender(<Game view={withEvents(view, [...START, ...events])} legal={[]} onAction={vi.fn()} />);
+    // To the contact, where the hit starts.
+    act(() => {
+      vi.advanceTimersByTime(Math.round(FX_LUNGE_CONTACT_AT * (ANIMATIONS.attackDeclared.durationMs / 2)));
+    });
+
+    expect(screen.getByTestId("game")).toHaveAttribute("data-hit-stop", "true");
+    const card = (id: string): Element => screen.getByTestId(testid.card(id));
+    expect(card("u1")).toHaveAttribute("data-animating", "attackDeclared");
+    const frozen = (element: Element): boolean => paused().some((selector) => element.matches(selector));
+    expect(frozen(card("u6"))).toBe(true);
+    expect(frozen(card("u1"))).toBe(false);
   });
 });
 
@@ -508,8 +585,9 @@ describe("each event animates once", () => {
     // The replay started with the turn banner and the opponent's library, which already played.
     expect(screen.getByTestId("turn-banner")).not.toHaveAttribute("data-animating");
     expect(screen.getByTestId("library-opponent")).not.toHaveAttribute("data-animating");
+    // R10183000: the play lands with its charge (UNIT_CHARGE_MS on the row's own time).
     act(() => {
-      vi.advanceTimersByTime(ANIMATIONS.cardPlayed.durationMs);
+      vi.advanceTimersByTime(ANIMATIONS.cardPlayed.durationMs + UNIT_CHARGE_MS);
     });
     expect(screen.queryByTestId("animation-queue")).toBeNull();
     expect(screen.getByTestId("turn-banner")).not.toHaveAttribute("data-animating");

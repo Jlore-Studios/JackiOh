@@ -38,9 +38,10 @@ import {
   FX_SHIP_RIPPLE_STEP,
   FX_SHIP_TAIL_MS,
   FX_SHIP_TICK_TRAUMA,
+  FX_LUNGE_CONTACT_AT,
 } from "./constants.ts";
 import { FLAVOR_LOOKS, paletteLook, type FlavorLook } from "./flavors.ts";
-import { MOTIF_TUNING, hitAnchor, motifBurst, motifShot, timesOf, type CueSpec } from "./motifs/build.ts";
+import { MOTIF_TUNING, hitAnchor, motifBurst, motifShot, type CueSpec } from "./motifs/build.ts";
 import { shieldCues } from "./shield.ts";
 import { tintOf, type SetPiecePlan } from "./setPieces.ts";
 import type { FxAnchor, FxCue, FxPlanEnv, FxShipCue } from "./types.ts";
@@ -203,7 +204,8 @@ function planAttack(event: Extract<GameEvent, { type: "attackDeclared" }>, meltd
   const spec = specOf(FLAVOR_LOOKS.Fire, { intensity: i });
   out.cues.push(motifBurst(spec, core, "point", 0, SHIP_TUNING.attack));
   if (target !== null && !(target.kind === "testid" && target.testid === testid.card(meltdown.unit.instanceId))) {
-    out.cues.push(motifShot(spec, "beam", core, target, 0, timesOf(D).L));
+    // R10182000: it lands on the lunge's contact, where the damage starts.
+    out.cues.push(motifShot(spec, "beam", core, target, 0, frac(FX_LUNGE_CONTACT_AT, D)));
   }
 }
 

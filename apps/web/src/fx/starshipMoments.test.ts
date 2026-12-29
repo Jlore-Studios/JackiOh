@@ -459,11 +459,12 @@ describe("R3334002 the broadside", () => {
       const plan = planStarship(entry, view, env());
       const cues = plan?.cues ?? [];
       check(cues);
-      // Every shot leaves the gun's point of the picture and lands on the target as the row ends.
+      // Every shot leaves the gun's point of the picture and lands on the target on the contact (R10182000).
       for (const shot of shotsOf(cues)) {
         expect(shot.from).toMatchObject({ kind: "testid", testid: testid.card("ship"), art: "picture" });
         expect(shot.to).toMatchObject({ kind: "testid", testid: testid.card("foe") });
-        expect(shot.delayMs + shot.flightMs).toBe(D);
+        expect(shot.delayMs + shot.flightMs).toBe(Math.round(FX_LUNGE_CONTACT_AT * D));
+        expect(shot.flightMs, "a visible flight").toBeGreaterThan(50);
         expect(shot.delayMs).toBeGreaterThanOrEqual(broadsideFireMs(0, 1, D));
       }
       // It draws the attack in place of its row.

@@ -80,8 +80,8 @@ A transition never reads a clock: it takes `now`, and the host passes the time i
 `MS_PER_SECOND`, `SERIES_WINS_NEEDED` (R330), `SERIES_MAX_GAMES` (R334) and `SERIES_PICK_SECONDS`
 (R333); the face model's `TEMPORARY_LAST_COUNT` (R637, R2179001), its tag row's `TAG_SHORT_FROM_CHIPS`,
 `TAG_SHORT_MAX_CHARS` and `TAG_ROW_MOST_CHIPS` (R5375000) and Glitch's `GLITCH_SEED`, `GLITCH_SWAP_IN`,
-`GLITCH_MARK_IN` and `GLITCH_ODDS_SCALE` (issue #170); the match host's: `TURN_CLOCK_SECONDS`,
-`PROMPT_CLOCK_SECONDS` (R79), `MULLIGAN_CLOCK_SECONDS` (R268), `DISCONNECT_GRACE_SECONDS`,
+`GLITCH_MARK_IN` and `GLITCH_ODDS_SCALE` (issue #170); the match host's: `TURN_CLOCK_STEP_SECONDS` and
+`TURN_CLOCK_ROUNDS_PER_STEP` (R10197000), `PROMPT_CLOCK_SECONDS` (R79), `MULLIGAN_CLOCK_SECONDS` (R268), `DISCONNECT_GRACE_SECONDS`,
 `MATCH_CEILING_MINUTES`, `MATCH_SERVER_ACTION_RETRY_MS` (R776000), `BOT_WRITE_RETRY_MS` (R1452),
 `BOT_MIN_ACTION_GAP_MS` (R7859003),
 `AIM_RELAY_INTERVAL_MS` (R738), `REMATCH_OFFER_TTL_MS` (R672, R2685000) and the rematch stakes `STAKE_NORMAL`
@@ -430,6 +430,12 @@ act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrac
 lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds
 the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004, a spectator's among them, R9939000) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
 machine is not, since no browser runs a lobby.
+
+`src/battlegrounds_loadout.rs` is `src/loadout.rs`'s rule for a lobby, which has no deck and up to eight seats:
+`cards_to_freeze` (every card of the content, by the card its picks are held under, `look_of`; R9962000),
+`shown_in_view` and `shown_in_fight` (the cards a frame shows as somebody's; never the other side's Traps) and
+`picks_due` (which of their picks a socket is owed; R9962001). It takes the caller's `sent` set and draws nothing.
+`tests/battlegrounds_loadout.rs` holds it. Only the server calls it.
 
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)
 
