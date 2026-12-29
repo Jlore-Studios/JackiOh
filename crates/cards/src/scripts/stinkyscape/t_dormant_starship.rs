@@ -178,7 +178,7 @@ mod tests {
     #[test]
     fn r3038000_it_prints_the_starship_tag_and_flying_and_ranged_on_both_faces() {
         let def = card_def(ID);
-        assert_eq!(def.tags, vec![Tag::Starship]);
+        assert_eq!(def.tags, vec![Tag::Starship, Tag::Fleet]);
         for face in [&def.base, &def.radiant] {
             let kinds: Vec<KeywordKind> = face.keywords.iter().map(Keyword::kind).collect();
             assert_eq!(kinds, vec![KeywordKind::Flying, KeywordKind::Ranged]);

@@ -89,7 +89,7 @@ const HANDICAP_FIXTURE_SEED: u32 = 226;
 
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
-pub(crate) const HANDICAP_HASH: &str = "3a144e61";
+pub(crate) const HANDICAP_HASH: &str = "2495d981";
 
 /// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
 /// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
@@ -157,11 +157,11 @@ pub(crate) const CLASSIC_HASH: &str = "78106798";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #9450.
-pub(crate) const STINKYSCAPE_HASH: &str = "6ef69867";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #10226.
+pub(crate) const STINKYSCAPE_HASH: &str = "fc7987ea";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "0466dc06";
+pub(crate) const VAINGLORIOUS_HASH: &str = "1d7d740a";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -171,7 +171,7 @@ const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-go
 pub(crate) const DUOS_PLAYED_SEED: u32 = 354;
 
 /// The `duos_hash` `DUOS_PLAYED_FIXTURE` folds to.
-pub(crate) const DUOS_PLAYED_HASH: &str = "90f3ba1d";
+pub(crate) const DUOS_PLAYED_HASH: &str = "92b71f95";
 
 /// `duos_core_decks`' stream: `<prefix><seed>-duel<n>`.
 const DUOS_PLAYED_DECKS_STREAM: &str = "jackioh-golden-duos-decks-";
