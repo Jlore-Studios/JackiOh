@@ -66424,6 +66424,10 @@
       "10098": {
         "at": "2026-12-29T01:15:55Z",
         "why": "Confirmed on main: of() has no Frenzy arm so with_keywords adds 0 (config.rs:1392-1421, evaluate.rs:1885), R4799002 defers pricing as a screened change, and the catalog names Frenzy on 18 entries; the plan screens per improve.md and keeps only on edgeLow above 0."
+      },
+      "10099": {
+        "at": "2026-12-29T01:16:01Z",
+        "why": "Confirmed the repeated fix class in config.rs value comments (Ranged #841, Evasive #4761, Fragile/Unlucky R5223001, Crit R5865500) while the test at config.rs:3554 passes with a kind missing, so the waiver-list test fills a real gap at one line per future keyword."
       }
     },
     "auto_approved": [
