@@ -68303,6 +68303,10 @@
       "10145": {
         "at": "2026-12-29T05:33:44Z",
         "why": "Evasive is an untuned 1.0 at crates/ai/src/config.rs:2186 with scenes pinning the term at crates/ai/tests/ai/evasive.rs:18 and no open Evasive work; the 400-game deal screen per training/improve.md measures the 2.0 arm."
+      },
+      "10147": {
+        "at": "2026-12-29T05:33:55Z",
+        "why": "Crit is an unscreened 1.0 by reasoning at crates/ai/src/config.rs:2197 read at crates/ai/src/evaluate.rs:1869 with GREEDY_EVAL at 0 and no open Crit work; the 400-game deal screen per training/improve.md measures the 0.5 arm."
       }
     },
     "auto_approved": [
