@@ -5320,10 +5320,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T03:46:28Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `apps/web/src/lobby/shared.tsx:138`: On a phone the lobby code cannot be selected, so the new fallback (select the code, then say \"Copy it by hand.\") tells the p"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
