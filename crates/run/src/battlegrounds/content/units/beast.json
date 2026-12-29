@@ -272,7 +272,7 @@
     "id": "bg-grumpjaw",
     "name": "Grumpjaw",
     "def": "battlegrounds-082",
-    "tier": 4,
+    "tier": 5,
     "tribes": ["Beast"],
     "attack": 3,
     "health": 6,

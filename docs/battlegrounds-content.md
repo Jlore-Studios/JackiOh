@@ -202,7 +202,6 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Starport | Fleet | rewrite | NEW |
 | Recessive Replicators | Beast | as printed | as is |
 | Gargantuar | Beast | restat | as is |
-| Grumpjaw | Beast | rewrite | none needed |
 | 4-mana 7/7 | – | rewrite | NEW |
 | Jilliax | – | restat | as is |
 | Keymaster Keenus | – | rewrite | NEW |
@@ -228,6 +227,7 @@ Tatches the Totem and Genn count as every tribe. Felinor Containment Chamber and
 | Carnivorous Cube | Beast | as printed | as is, new data |
 | Twin Tyrant | Beast | restat | as is, new timing |
 | Mulch Muncher | Beast | rewrite | NEW |
+| Grumpjaw | Beast | rewrite | none needed |
 | Unan | – | restat | as is |
 | Armory | – | rewrite | NEW |
 
