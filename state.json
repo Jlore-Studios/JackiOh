@@ -3177,12 +3177,15 @@
           10040
         ],
         "ends": "2026-12-29T00:04:02Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T00:04:45Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/game/placeWords.test.ts",
           "apps/web/src/i18n/es.json"
         ],
-        "since": "2026-12-28T22:04:02Z"
+        "since": "2026-12-28T22:04:02Z",
+        "why": "it waited 120 minutes behind #10010, #10020, #10025, #10035, #10040, #10044, #10048, #10051, #10069, #10071 and #10083, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
