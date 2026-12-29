@@ -31,6 +31,14 @@ describe("R668 the practice game to resume, on the device", () => {
     expect(readPracticeResumeState()?.config ?? null).toBeNull();
   });
 
+  it("R10041000 keeps the hand of emotes the game was dealt with, and reads one that is no hand as no game", () => {
+    const emoteHand: PracticeStartConfig["emoteHand"] = ["greetings", "oops", "threaten", "sob", "fire", "popcorn", "crown", "void-stare"];
+    writePracticeResume({ ...CONFIG, emoteHand });
+    expect(readPracticeResumeState()?.config ?? null).toEqual({ ...CONFIG, emoteHand });
+    window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, JSON.stringify({ ...CONFIG, emoteHand: ["sob"] }));
+    expect(readPracticeResumeState()?.config ?? null).toBeNull();
+  });
+
   it("R668 a lesson is never remembered: writing one forgets the free game", () => {
     writePracticeResume(CONFIG);
     writePracticeResume({ ...CONFIG, lesson: "basics" });

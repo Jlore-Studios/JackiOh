@@ -17,7 +17,8 @@ import {
   SAPI_BASELINE_WPM,
 } from "./config.ts";
 
-/** Every emoji id's sound on the effects channel: the issue's five (§4), then MN03's fourteen (R1345). */
+/** Every emoji id's sound on the effects channel: the issue's five (§4), MN03's fourteen (R1345), then the collected
+ * twenty-four (R10041003). */
 export const EMOJI_SFX: Record<EmojiEmoteId, SfxId> = {
   sob: "emoteSob",
   yawn: "emoteYawn",
@@ -38,6 +39,30 @@ export const EMOJI_SFX: Record<EmojiEmoteId, SfxId> = {
   gasp: "emoteGasp",
   salute: "emoteSalute",
   party: "emoteParty",
+  popcorn: "emotePopcorn",
+  coffee: "emoteCoffee",
+  dice: "emoteDice",
+  "mind-blown": "emoteMindBlown",
+  clover: "emoteClover",
+  melting: "emoteMelting",
+  snail: "emoteSnail",
+  "vanilla-nod": "emoteVanillaNod",
+  "gary-wink": "emoteGaryWink",
+  "timmy-dash": "emoteTimmyDash",
+  "dfender-block": "emoteDfenderBlock",
+  "shredder-beep": "emoteShredderBeep",
+  crown: "emoteCrown",
+  treasure: "emoteTreasure",
+  "felinors-purr": "emoteFelinorsPurr",
+  "silas-juggle": "emoteSilasJuggle",
+  "fiender-pounce": "emoteFienderPounce",
+  "wagtoggle-roar": "emoteWagtoggleRoar",
+  "big-max-boom": "emoteBigMaxBoom",
+  "tyrant-glare": "emoteTyrantGlare",
+  "starship-launch": "emoteStarshipLaunch",
+  "doomsayer-doom": "emoteDoomsayerDoom",
+  "void-stare": "emoteVoidStare",
+  "yilegpt-think": "emoteYilegptThink",
 };
 
 /**
