@@ -9557,6 +9557,7 @@
           }
         ],
         "head": "893d13ce62189c36990524956fb5de3f1bdb6a7a",
+        "interruptions": 0,
         "kind": "build",
         "model": "opus",
         "provider": "claude-4",
