@@ -1171,7 +1171,11 @@ fn r9388000_r10232006_corpse_eaters_faces_print_their_whole_trigger_and_no_non_t
             "While this is in your hand: When a friendly Unit dies, gain 2 times its Attack and Health.",
             "non-Token",
         ),
-        (Locale::ZhCn, ZH_TRIGGER, "非衍生物"),
+        (
+            Locale::ZhCn,
+            "当这张牌在你的手牌中时：当一个友方单位死亡时，这张牌获得其2倍的攻击力和生命值。",
+            "非衍生物",
+        ),
     ] {
         for radiant in [false, true] {
             let face = printed("core-089", radiant, locale);

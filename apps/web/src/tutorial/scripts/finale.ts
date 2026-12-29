@@ -17,7 +17,7 @@ export const script: LessonScript = {
       title: "Already in hand",
       text: "Goetzmann Game Design was in your opening hand, and its frame is the rarest there is. What does it do?",
       discovers: ["quickdraw", "legendary", "random"],
-      hints: ["Read its tags and its frame: Quickdraw, and Mythic.", "It costs (0): play it now and see what it gives you."],
+      hints: ["Read its tags and its frame: Quickdraw, and Mythic.", "It costs (1): play it now and see what it gives you."],
       pick: playOf([GOETZMANN_GAME_DESIGN]),
     }),
     momentOf({

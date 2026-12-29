@@ -232,9 +232,9 @@ fn r7992001_hard_plays_certified_throwcon_with_nothing_else_to_spend_on() {
     assert_plays(
         "vg-o-throwcon",
         THROWCON,
-        4,
+        5,
         json!([]),
         json!(["stand-in (3) 3/3"]),
-        "a Field Spell and its two Contraptions for its 4 crystals, its hand's only card",
+        "a Field Spell and its two Contraptions for its 5 crystals, its hand's only card",
     );
 }

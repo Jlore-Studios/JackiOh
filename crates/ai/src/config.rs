@@ -1988,7 +1988,7 @@ pub const AI_HAND_PER_COST: f64 = 0.3;
 pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
 pub const AI_TRACE_COST_EPIC: f64 = 2.5;
-pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
+pub const AI_TRACE_COST_LEGENDARY: f64 = 3.5;
 pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
 /// R7993000: a held Trace's price by rarity, never computed per node.
