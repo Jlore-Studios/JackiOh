@@ -86,6 +86,7 @@ pub mod marketplace;
 pub mod match_refusal;
 pub mod match_setup;
 pub mod meditative_plus;
+pub mod mender_lanes;
 pub mod miners;
 pub mod nerf_misfire;
 pub mod observe;

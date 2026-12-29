@@ -13,8 +13,8 @@ use jackioh_engine::{
 };
 
 use crate::candidates::{
-    candidate_actions, candidate_set, cleaved_neighbours, root_candidate_actions, root_candidate_set,
-    stands_down, wall_switches_priced,
+    candidate_actions, cleaved_neighbours, priced_candidate_set, priced_root_candidate_set,
+    root_candidate_actions, stands_down, wall_switches_priced,
 };
 use crate::config::{AI_EVAL, AI_SEARCH};
 use crate::evaluate::{NextSwing, Prices, evaluate_priced, is_shipyard};
@@ -374,8 +374,8 @@ pub fn beam_search(
                     continue;
                 }
                 // #1797: a later child differing from its position's first only in where its cards stand
-                // (R4132000) is a lane variant: the evaluation reads no lane, so it would fill the beam with
-                // equal scores. It is closed beside the first so the reply can tell the lanes apart; at most
+                // (R4132000) is a lane variant: the evaluation reads no lane but a lane-priced card's, whose
+                // best comes first (R10126001), so it would fill the beam with equal scores. It is closed beside the first so the reply can tell the lanes apart; at most
                 // AI_SEARCH.zone_variants of a position.
                 let lane_free = parts.lane_free();
                 let placed = placements.entry(lane_free.clone()).or_insert(0);
@@ -685,7 +685,7 @@ fn fill_turn(
     state
 }
 
-/// Replay `actions` on another determinization (`root_candidate_set`, #1635). A line diverging at an
+/// Replay `actions` on another determinization (`priced_root_candidate_set`, #1635, R10126001). A line diverging at an
 /// own-prompt auto-answers up to `max_auto_answers` (#1636). Closes the turn and scores with `reply_score`
 /// (`reply` is `Some(hidden)`) or statically. R4447000: reports whether a step its world does not offer cut
 /// the line, and with `fill` on plays that world's turn on (`fill_turn`). R7236000: a step whose surcharge
@@ -711,9 +711,9 @@ pub fn replay_line(
             break;
         }
         let candidates = if at == 0 {
-            root_candidate_set(&state, seat)
+            priced_root_candidate_set(&state, seat, prices)
         } else {
-            candidate_set(&state, seat)
+            priced_candidate_set(&state, seat, prices)
         };
         if !candidates.iter().any(|candidate| candidate == action) {
             // #1636: the line's world did not offer the seat's own prompt: answer it and play on; anything
