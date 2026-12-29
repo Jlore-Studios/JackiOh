@@ -655,10 +655,9 @@ impl Bench<'_> {
                         dead.push((side, lane, slot));
                     }
                 }
-                for lane in 0..LANES {
-                    let slot = &self.board.fields[side][lane];
-                    if slot.piece != NONE && slot.has(DOOMED) {
-                        self.board.fields[side][lane] = EMPTY;
+                for field in &mut self.board.fields[side] {
+                    if field.piece != NONE && field.has(DOOMED) {
+                        *field = EMPTY;
                         died = true;
                     }
                 }

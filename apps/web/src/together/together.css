@@ -61,7 +61,7 @@
 
 .tavern.together-screen .together-panel__heading {
   margin: 0;
-  font-size: var(--type-lg);
+  font-size: var(--type-2xl);
 }
 
 .tavern.together-screen .together-add {
@@ -108,7 +108,7 @@
 .together-group__heading {
   margin: 0;
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
   font-weight: var(--weight-bold);
 }
 
@@ -179,7 +179,7 @@
 
 .together-row__status {
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 
 /* R3732002: a row's ⋯ menu (FriendMenu.tsx): the button, and the list under it, over what follows. */
@@ -261,7 +261,7 @@
   border-radius: var(--radius-pill);
   background: var(--opponent);
   color: var(--pal-white);
-  font-size: var(--type-xs);
+  font-size: var(--type-md);
   font-weight: var(--weight-bold);
   line-height: 18px;
   text-align: center;
@@ -473,7 +473,7 @@
 
 .friends-panel__label {
   color: var(--text-dim);
-  font-size: var(--type-sm);
+  font-size: var(--type-md);
 }
 
 /* #3955: 44 px tall, so index.css's hit-area band (for controls under 44 px) is not drawn over the Offline toggle. */

@@ -286,7 +286,6 @@ export default function DailyRoute(): ReactElement {
 
       <div className="one-screen__body one-screen__stack">
         <div className="daily-top">
-          <p className="lobby-note">{t("A move every few days, on your own time. We'll tell you when it's your move.")}</p>
           <button
             ref={opener}
             type="button"

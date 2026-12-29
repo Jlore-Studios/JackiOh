@@ -20,7 +20,6 @@ import { divisionNumeral, rankCaption, tierName } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { BackLink } from "./nav.tsx";
-import { Wordmark } from "./Wordmark.tsx";
 import { Segmented } from "../tabs/index.ts";
 
 import "../auth/tavern.css";
@@ -106,7 +105,6 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
     <div className="app-shell tavern leaderboard-screen one-screen" data-testid={leaderboardTestid.screen}>
       <BackLink title={t("Leaderboard")} />
       <section className="panel panel--auth one-screen__frame">
-        <Wordmark />
         <Segmented
           label={t("Ladder")}
           testId={leaderboardTestid.ladder}

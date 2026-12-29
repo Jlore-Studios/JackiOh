@@ -3,16 +3,24 @@
 //!   players while this acts on the field; max mana is still computed, only current mana is the next-turn rider.
 //! - End of turn (the controller's): `fill_board` (`row: backrow, side: any`) summons Core #6 Mana Well into
 //!   every empty unlocked backrow zone of both players, the active player's side first (R68), each owned by
-//!   its zone's player; summoned, so no Cry.
+//!   its zone's player; summoned, so no Cry. The base face's are all Radiant, the Radiant face's only its
+//!   controller's (R9994009); `script_before_9994` keeps the base face's normal ones (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-026";
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Wells {
+    None,
+    Yours,
+    All,
+}
+
 /// Core #6 Mana Well, summoned into every empty backrow zone.
 const WELL: &str = "core-006";
 
-fn fate(radiant: bool) -> Script {
+fn fate(wells: Wells) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             no_natural_mana: Some(true),
@@ -20,8 +28,10 @@ fn fate(radiant: bool) -> Script {
         }),
         end_of_turn: Some(hook(move |_ctx| {
             let mut fill = json!({ "defId": WELL, "row": "backrow", "side": "any" });
-            if radiant {
-                fill["radiantFor"] = json!("self");
+            match wells {
+                Wells::None => {}
+                Wells::Yours => fill["radiantFor"] = json!("self"),
+                Wells::All => fill["radiant"] = json!(true),
             }
             vec![fill_board(json_as(fill))]
         })),
@@ -31,8 +41,15 @@ fn fate(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: fate(false),
-        radiant: fate(true),
+        base: fate(Wells::All),
+        radiant: fate(Wells::Yours),
+    }
+}
+
+pub fn script_before_9994() -> CardScripts {
+    CardScripts {
+        base: fate(Wells::None),
+        radiant: fate(Wells::Yours),
     }
 }
 
@@ -140,48 +157,49 @@ mod tests {
     }
 
     #[test]
-    fn r942_end_of_turn_summons_a_well_into_every_empty_unlocked_backrow_zone_for_its_owner_without_a_cry()
-     {
-        let mut s = casting("fate-fill", false);
-        {
-            let state = s.state_mut();
-            let slot = ZoneSlot { player: P2, row: Row::Backrow, lane: 5 };
-            jackioh_engine::zones::lock_zone(state, slot);
-        }
-        s.play(FATE, json!({ "zone": 1 }));
-        let mark = s.events().len();
-        s.end_turn();
-        assert_eq!(
-            backrow_defs(&s, P1),
-            vec![
-                (1, FATE.to_string(), false),
-                (2, WELL.to_string(), false),
-                (3, WELL.to_string(), false),
-                (4, WELL.to_string(), false),
-                (5, WELL.to_string(), false),
-            ]
-        );
-        assert_eq!(
-            backrow_defs(&s, P2),
-            vec![
-                (1, WELL.to_string(), false),
-                (2, WELL.to_string(), false),
-                (3, WELL.to_string(), false),
-                (4, WELL.to_string(), false),
-            ]
-        );
-        for lane in 2..=5 {
-            let well = s.backrow(P1, lane).expect("p1's well");
-            assert_eq!(well.owner, P1);
-            assert_eq!(well.controller, P1);
-        }
-        for lane in 1..=4 {
-            let well = s.backrow(P2, lane).expect("p2's well");
-            assert_eq!(well.owner, P2);
-            assert_eq!(well.controller, P2);
-        }
-        let summoned = s.events()[mark..].iter().filter(|event| matches!(event, GameEvent::Summoned { .. })).count();
-        assert_eq!(summoned, 8, "eight Wells summoned");
+    fn r942_end_of_turn_summons_a_well_into_every_empty_unlocked_backrow_zone_for_its_owner_without_a_cry() {
+        crate::under_kept(FATE, script_before_9994(), || {
+            let mut s = casting("fate-fill", false);
+            {
+                let state = s.state_mut();
+                let slot = ZoneSlot { player: P2, row: Row::Backrow, lane: 5 };
+                jackioh_engine::zones::lock_zone(state, slot);
+            }
+            s.play(FATE, json!({ "zone": 1 }));
+            let mark = s.events().len();
+            s.end_turn();
+            assert_eq!(
+                backrow_defs(&s, P1),
+                vec![
+                    (1, FATE.to_string(), false),
+                    (2, WELL.to_string(), false),
+                    (3, WELL.to_string(), false),
+                    (4, WELL.to_string(), false),
+                    (5, WELL.to_string(), false),
+                ]
+            );
+            assert_eq!(
+                backrow_defs(&s, P2),
+                vec![
+                    (1, WELL.to_string(), false),
+                    (2, WELL.to_string(), false),
+                    (3, WELL.to_string(), false),
+                    (4, WELL.to_string(), false),
+                ]
+            );
+            for lane in 2..=5 {
+                let well = s.backrow(P1, lane).expect("p1's well");
+                assert_eq!(well.owner, P1);
+                assert_eq!(well.controller, P1);
+            }
+            for lane in 1..=4 {
+                let well = s.backrow(P2, lane).expect("p2's well");
+                assert_eq!(well.owner, P2);
+                assert_eq!(well.controller, P2);
+            }
+            let summoned = s.events()[mark..].iter().filter(|event| matches!(event, GameEvent::Summoned { .. })).count();
+            assert_eq!(summoned, 8, "eight Wells summoned");
+        });
     }
 
     fn alone(seed: &str, hand: Value, p2_hand: Value) -> Scenario {
@@ -242,6 +260,20 @@ mod tests {
     }
 
     #[test]
+    fn r9994009_the_base_wells_are_radiant_on_both_sides_and_the_radiant_faces_on_its_controllers() {
+        for (radiant, theirs) in [(false, true), (true, false)] {
+            let mut s = casting("fate-radiant-wells", radiant);
+            s.play(FATE, json!({ "zone": 1 }));
+            s.end_turn();
+            let wells = |lanes: std::ops::RangeInclusive<i32>, radiant: bool| -> Vec<(i32, String, bool)> {
+                lanes.map(|lane| (lane, WELL.to_string(), radiant)).collect()
+            };
+            assert_eq!(backrow_defs(&s, P1).split_off(1), wells(2..=5, true), "radiant {radiant}");
+            assert_eq!(backrow_defs(&s, P2), wells(1..=5, theirs), "radiant {radiant}");
+        }
+    }
+
+    #[test]
     fn r942_the_active_side_first_lane_1_upward() {
         let mut s = casting("fate-order", false);
         s.play(FATE, json!({ "zone": 1 }));
@@ -285,9 +317,9 @@ mod tests {
         let mut s = casting("fate-wells", false);
         s.play(FATE, json!({ "zone": 1 }));
         s.end_turn();
-        assert_eq!(s.state().players[P2].mana.current, 5);
+        assert_eq!(s.state().players[P2].mana.current, 10, "R9994009: five Radiant Wells");
         s.end_turn();
-        assert_eq!(s.state().players[P1].mana.current, 4);
+        assert_eq!(s.state().players[P1].mana.current, 8);
     }
 
     #[test]

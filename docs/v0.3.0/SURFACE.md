@@ -81,7 +81,7 @@ moves), `packages/ai`, `apps/server` and `ladder/`. `apps/web` (TypeScript/React
 ```
 Cargo.toml                 workspace manifest: members = ["crates/*"], resolver = "3", [workspace.dependencies]
 Cargo.lock                 committed
-rust-toolchain.toml        channel "1.97.0", components rustfmt + clippy, targets wasm32-unknown-unknown
+rust-toolchain.toml        channel "1.101.0", components rustfmt + clippy, targets wasm32-unknown-unknown
 rustfmt.toml               max_width = 110, edition = "2024"
 .cargo/config.toml         [alias] jackioh = "run --release -p jackioh-tools --"
 crates/
@@ -167,7 +167,7 @@ Rules that follow from the tree:
 
 ## 2. Stack
 
-Toolchain: Rust **1.97.0**, edition **2024**, pinned in `rust-toolchain.toml`. Node **24.19.0** and
+Toolchain: Rust **1.101.0**, edition **2024**, pinned in `rust-toolchain.toml`. Node **24.19.0** and
 pnpm **11.3.0** remain for `apps/web` and `e2e` only.
 
 `[workspace.dependencies]` in the root `Cargo.toml` pins every third-party crate. A crate's own
@@ -1216,7 +1216,7 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 - **Kept on purpose**: E2E mode (fixture tokens and codes are a contract with `e2e/support/config.ts`),
   rematch offers held in memory, finished actors kept in memory through their rematch window (`Registry::reap_finished`), the `vanilla` portrait default for
   old rows, `matches.mode` fallbacks for old rows, the retired `loadouts` tables.
-- **Deploy**: `crates/server/Dockerfile` (multi-stage: `rust:1.97-slim` builds
+- **Deploy**: `crates/server/Dockerfile` (multi-stage: `rust:1.101-slim` builds
   `cargo build --release -p jackioh-server`; `debian:bookworm-slim` with `ca-certificates` runs
   `/app/jackioh-server release`), now run in a Cloudflare container behind the
   site's Worker (`wrangler.jsonc`, `apps/edge`), with the same env contract minus the Node-only keys
@@ -1468,7 +1468,7 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§10.1, the bindings:** each returns `Result<String, JsError>` (`ai_to_act`: `Result<bool, JsError>`), the same JS type, throwing where TS threw. `validator("checkDeckDraft", …)` takes `{ name, cards, deckable: string[], portrait?, portraitKnown?, nameMaxLength }` (its TS argument holds two predicates; the binding rebuilds them).
 - **§11.2, handlers:** `pub async fn <name>(app: &Arc<App>, req: Req) -> ApiResult` (a handler that starts a match needs the `Arc` for `Registry::start`); `app::Handler`, `h!` and `api::http::dispatch` follow.
 - **§14.2, the arena's records:** `pilots` are both `"ai"` (R376's `Pilot` allows only `human`/`ai`); the two agents are named in the record's `id`, `dev:<patch>:arena:<a>-vs-<b>:<seed>`.
-- **§11.3, the Docker build stage** (part 35): `rust:1.97-slim-bookworm`, not `rust:1.97-slim` (that tag is Debian trixie, whose glibc 2.38 the bookworm runtime lacks; the binary would not start).
+- **§11.3, the Docker build stage** (part 35): `rust:1.101-slim-bookworm`, not `rust:1.101-slim` (that tag is Debian trixie, whose glibc 2.38 the bookworm runtime lacks; the binary would not start).
 - **§6.1 / §13.2, the unit view (#849, R849000):** `UnitView` carries `sick` (`combat::is_asleep`) and `attackReason` (`combat::why_cannot_declare`, now `pub`); a view field moves only the golden `v` hashes, so `golden bless` (retired in #2578) rewrote those alone.
 - **§6.3 / §9, price Auras over a player (issue #9125, R9125000):** `cost_rules` gains `cost_auras_over(state: &GameState, player: PlayerId) -> impl Iterator<Item = CostAura>`, the field's price Auras and bans reaching what `player` would play, whatever the card; `cost_auras_for` filters it for one card. The AI prices a hidden hand by it.
 - **§6.1 / §10.8, the Death icon (issue #8394, R8394000):** `UnitView` gains `hasDeath?: true` (`grants::has_death_ability`: the unit's current script has a Death hook, or it holds a granted Death, a script whose hook is always there reading `Script.death_when` for the condition; a Vanilla or Dormant card has none). `golden::view_texts` strips it, so no golden hash moves. Nothing else on the wire changes: the Durability icon reads the `Durability n` keyword the view already carries (R5236031).

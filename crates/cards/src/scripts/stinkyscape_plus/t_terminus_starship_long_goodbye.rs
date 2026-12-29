@@ -1,6 +1,6 @@
 //! S+ Long Goodbye, a Terminus Starship (SPEC §8.12 row T-terminus-starship-long-goodbye;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000).
-//! One of the ten #6216 added, 7 mana of pieces: No Turning Back and The Far Vagabond summon it holding
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R9994000, R767000).
+//! One of the ten #6216 added: No Turning Back and The Far Vagabond summon it holding
 //! its loadout; its script is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;
@@ -9,9 +9,13 @@ pub const ID: &str = "stinkyscapeplus-t-terminus-starship-long-goodbye";
 
 const BROADSIDE: &str = "stinkyscapeplusplus-035"; // Broadside-Ready (4)
 const CANNON: &str = "stinkyscape-056"; // Cannon mk4 (3)
+const CANNON_MK3: &str = "stinkyscape-052"; // Cannon mk3 (2)
 
-/// R3539001: the fixed loadout it comes holding.
-pub const PIECES: &[&str] = &[BROADSIDE, CANNON];
+/// R3539001, R9994000: the fixed loadout it comes holding, 6 mana of pieces.
+pub const PIECES: &[&str] = &[BROADSIDE, CANNON_MK3];
+
+/// R767000: its (7) loadout until issue #9994.
+pub const PIECES_BEFORE_9994: &[&str] = &[BROADSIDE, CANNON];
 
 pub fn script() -> CardScripts {
     crate::scripts::stinkyscape_plus::c080_the_last_voyage::terminus_hull()
