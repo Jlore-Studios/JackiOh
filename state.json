@@ -4341,7 +4341,8 @@
     "10105": {
       "owner": "muse-2",
       "owner_since": "2026-12-29T01:31:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -66309,13 +66310,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -67706,6 +67700,13 @@
         "at": "2026-12-29T01:31:08Z",
         "number": 10103,
         "title": "Patch: rematch offers stay on screen while the socket reconnects",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T01:31:18Z",
+        "number": 10105,
+        "title": "Patch: a language file fetched after a failed import is kept, not fetched again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
