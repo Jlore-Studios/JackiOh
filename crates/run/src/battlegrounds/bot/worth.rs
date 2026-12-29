@@ -1,13 +1,14 @@
 //! What a bot thinks things are worth, in tenths of a point of Attack or Health, read off the vocabulary the content
 //! is written in and never off a card's id. The effects and passives are matched whole: a new one is given a worth.
 
+use jackioh_engine::effects::buff::{candidates_beside, skirmish_pool_keywords};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
 use super::super::combat::WarbandPerk;
 use super::super::content::{
-    BgBackrow, BgBackrowKind, BgCondition, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick, BgRule,
-    BgSelect, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho,
+    BgAugment, BgBackrow, BgBackrowKind, BgCondition, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick,
+    BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho,
 };
 use super::super::rules::entry_fits;
 use super::super::view::BgCardView;
@@ -145,20 +146,25 @@ impl Bot<'_> {
         self.seat.health + self.seat.armor <= BG_BOT_DANGER && self.seat.streak < 0
     }
 
-    fn passives(&self) -> impl Iterator<Item = &BgPassive> {
+    fn passives(&self) -> Vec<BgPassive> {
         let hero = self
             .seat
             .hero
             .as_ref()
             .and_then(|hero| self.content.heroes.get(hero));
-        let augments = self
-            .own
-            .augments
-            .iter()
-            .filter_map(|id| self.content.augments.get(id));
-        hero.into_iter()
-            .flat_map(|hero| &hero.power.passives)
-            .chain(augments.flat_map(|augment| &augment.passives))
+        let mut held = hero.map_or(Vec::new(), |hero| hero.power.passives.clone());
+        held.extend(self.augments().flat_map(|(augment, n)| augment.passives_at(n)));
+        held
+    }
+
+    /// The augments it holds, with their numbers.
+    fn augments(&self) -> impl Iterator<Item = (&BgAugment, Option<i32>)> {
+        let held = self.own.augments.iter();
+        held.filter_map(|id| Some((self.content.augments.get(id)?, self.number(id))))
+    }
+
+    fn number(&self, augment: &str) -> Option<i32> {
+        self.own.augment_numbers.get(augment).copied()
     }
 
     // ---- Units ----
@@ -239,8 +245,9 @@ impl Bot<'_> {
             .count();
         let need = self
             .passives()
+            .into_iter()
             .filter_map(|passive| match passive {
-                BgPassive::FuseFrom { copies, tier_max } if unit.tier <= *tier_max => Some(*copies),
+                BgPassive::FuseFrom { copies, tier_max } if unit.tier <= tier_max => Some(copies),
                 _ => None,
             })
             .fold(BG_FUSE_COPIES, usize::min);
@@ -461,11 +468,15 @@ impl Bot<'_> {
             return 0;
         };
         let rounds = self.rounds_left();
-        let now = self
-            .aimed(&augment.rules, BgTrigger::Picked, Scene::default(), None)
-            .0;
-        let passives: i32 = augment.passives.iter().map(|passive| self.passive(passive)).sum();
-        ((now + self.over(&augment.rules, None, rounds)) / rounds + passives).min(BG_BOT_AUGMENT_MOST)
+        let n = self.number(id);
+        let rules = augment.rules_at(n);
+        let now = self.aimed(&rules, BgTrigger::Picked, Scene::default(), None).0;
+        let passives: i32 = augment
+            .passives_at(n)
+            .iter()
+            .map(|passive| self.passive(passive))
+            .sum();
+        ((now + self.over(&rules, None, rounds)) / rounds + passives).min(BG_BOT_AUGMENT_MOST)
     }
 
     /// What it adds to each round.
@@ -481,19 +492,14 @@ impl Bot<'_> {
             BgPassive::FreeUnit { nth } => BG_UNIT_PRICE * BG_BOT_GOLD / nth.max(&1),
             BgPassive::KeepGold { max } => max * BG_BOT_GOLD / 4,
             BgPassive::TierUpLess { n } => n * BG_BOT_GOLD / 2,
-            BgPassive::SharedTribe => BG_BOT_KIN_WORTH,
+            BgPassive::SharedTribe { less } => BG_BOT_KIN_WORTH + less * BG_BOT_GOLD / 2,
             BgPassive::TierAbove => BG_BOT_CARD.1,
             BgPassive::FuseFrom { copies, .. } => BG_BOT_PAIR_WORTH / (*copies).max(1) as i32,
             BgPassive::SaleByTier { extra } => (self.seat.tier + extra) * BG_BOT_GOLD / 2,
             BgPassive::RadiantFields => {
                 self.own.backrow.iter().flatten().filter(fields).count() as i32 * BG_BOT_TRAP / 2
             }
-            BgPassive::WinningStreak {
-                from, attack, health, ..
-            } => {
-                let near = if self.seat.streak + 1 >= *from { 1 } else { 2 };
-                (attack + health) * BG_BOT_STAT / near
-            }
+            BgPassive::WinningStreak { refresh_less, .. } => refresh_less * BG_BOT_GOLD / 2,
             BgPassive::Again { on, times } => times * self.again(*on),
             BgPassive::Perk { perk } => self.perk(perk),
             BgPassive::StartDamage { n, from, later } => {
@@ -505,9 +511,7 @@ impl Bot<'_> {
             }
             // One that fights late, as `WarbandPerk::SummonAgain`'s does: half of one that fights from the start.
             BgPassive::Bunk => typical(self.seat.tier) / 2,
-            BgPassive::EveryTribe { leftmost: true } => 2 * BG_BOT_KIN_WORTH,
-            BgPassive::EveryTribe { leftmost: false } => BG_LANES as i32 * BG_BOT_KIN_WORTH,
-            BgPassive::SharedTribes => 3 * BG_BOT_KIN_WORTH,
+            BgPassive::EveryTribe => BG_LANES as i32 * BG_BOT_KIN_WORTH,
         }
     }
 
@@ -516,7 +520,7 @@ impl Bot<'_> {
         match perk {
             WarbandPerk::AttackFirst => attack / 2,
             WarbandPerk::StartDamage { n } => n * BG_LANES as i32 * BG_BOT_STAT / 2,
-            WarbandPerk::StartSummon { .. } => BG_BOT_BODY,
+            WarbandPerk::FallSummon { health, .. } => BG_BOT_BODY / 2 + health * BG_BOT_STAT / 2,
             WarbandPerk::FirstStrikes => 2 * keyword_worth(&Keyword::FirstStrike, self.seat.tier + 1),
             WarbandPerk::AttackAgain => attack,
             WarbandPerk::ResetTrap => BG_BOT_TRAP,
@@ -564,15 +568,11 @@ impl Bot<'_> {
     /// What one more card bought and played sets off in what is there to hear it, `on` being what its kind is called.
     pub(super) fn stirred(&self, on: BgTrigger, played: &BgCardView) -> i32 {
         let hero = self.seat.hero.as_ref().and_then(|id| self.content.heroes.get(id));
-        let augments = self
-            .own
-            .augments
-            .iter()
-            .filter_map(|id| self.content.augments.get(id));
+        let augments: Vec<Vec<BgRule>> = self.augments().map(|(augment, n)| augment.rules_at(n)).collect();
         let held = hero
             .map(|hero| &hero.power.rules[..])
             .into_iter()
-            .chain(augments.map(|augment| &augment.rules[..]))
+            .chain(augments.iter().map(Vec::as_slice))
             .map(|rules| (None, rules))
             .chain(self.units().map(|card| (Some(card), self.rules(card))));
         let heard = |(this, rules): (Option<&BgCardView>, &[BgRule])| -> i32 {
@@ -649,8 +649,7 @@ impl Bot<'_> {
                         BgCondition::DiedLast
                         | BgCondition::AttackedLast
                         | BgCondition::UnitLeft
-                        | BgCondition::Event { .. }
-                        | BgCondition::WinsInRow { .. } => worth / 2,
+                        | BgCondition::Event { .. } => worth / 2,
                     })
             })
             .sum()
@@ -726,7 +725,14 @@ impl Bot<'_> {
                 };
                 self.touched(to, scene) * (times * (attack + health) * BG_BOT_STAT + gained)
             }
-            BgEffect::RandomKeyword { to } => self.touched(to, scene) * 2 * BG_BOT_STAT,
+            BgEffect::RandomKeyword { to } => {
+                let card = self.named(to, scene);
+                let held = card.map(|card| self.keywords(card)).unwrap_or_default();
+                let lacking = candidates_beside(skirmish_pool_keywords(), &held);
+                let attack = card.map_or(tier + 1, |card| card.attack);
+                let all: i32 = lacking.iter().map(|new| keyword_worth(new, attack)).sum();
+                self.touched(to, scene) * all / (lacking.len() as i32).max(1)
+            }
             BgEffect::Remember { to, n, .. } | BgEffect::Flips { to, n } => {
                 self.touched(to, scene) * n * BG_BOT_STAT
             }

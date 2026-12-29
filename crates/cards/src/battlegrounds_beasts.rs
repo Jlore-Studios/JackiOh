@@ -3,7 +3,8 @@
 
 use jackioh_engine::prelude::*;
 
-/// The card of every Beast entry of `crates/run/src/battlegrounds/content/`, sorted.
+/// The card of every Beast entry of `crates/run/src/battlegrounds/content/`, All entries among them
+/// (R9946000), sorted.
 pub const BEASTS: &[&str] = &[
     "battlegrounds-032",
     "battlegrounds-033",
@@ -21,6 +22,7 @@ pub const BEASTS: &[&str] = &[
     "core-022",
     "core-t-sheep",
     "classic-082",
+    "classic-086",
     "felinorsvshumans-014",
     "meditative-002",
     "meditative-087",

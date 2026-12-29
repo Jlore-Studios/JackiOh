@@ -441,7 +441,7 @@ fn bg7_jazakus_drinks_one_of_three_potions_at_once() {
     for (at, buffs, keywords) in [
         (0, Some((2, 0)), vec![]),
         (1, Some((0, 3)), vec![]),
-        (2, None, vec![Keyword::Pierce]),
+        (2, None, vec![Keyword::Cleave]),
     ] {
         let mut lobby = with_hero("jazakus", "bg-hero-jazakus");
         lobby.field(0, BODY, 1);
@@ -499,10 +499,12 @@ fn bg7_drake_breeder_fuses_a_beast_into_its_neighbor() {
         );
     }
     lobby.act(0, lobby.power(Some(wolf)));
-    assert_eq!(lobby.stats(0, wolf), (4 + 5, 2 + 7));
+    assert_eq!(lobby.stats(0, wolf), (4 + 5, 3 + 7));
     assert!(lobby.seat(0).board[1].is_none());
     let keywords = super::rules::keywords_of(&lobby.content, lobby.card(0, wolf));
-    assert!(has_keyword(&keywords, KeywordKind::Windfury) && has_keyword(&keywords, KeywordKind::Frenzy));
+    assert!(
+        has_keyword(&keywords, KeywordKind::Windfury) && has_keyword(&keywords, KeywordKind::FirstStrike)
+    );
     lobby.next_shop();
     lobby.field(0, "bg-rampaging-rhino", 2);
     lobby.next_shop();

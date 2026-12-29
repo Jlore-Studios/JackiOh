@@ -9,8 +9,11 @@
     python3 .github/ci/rust_tests.py run               in `rust (test <job>)`, once the archive is
                                                        unpacked at the workspace's root: each part's
                                                        binaries, or its shard of their tests
+    python3 .github/ci/rust_tests.py path <target>     once unpacked too: where the integration test
+                                                       binary <target> is, for a script that runs it
+                                                       itself (crates/server/tests/db/run.sh, #9802)
 
-Both read the matrix entry's `parts` from $PARTS (.github/ci/matrix.py's `rust_test_build` or
+`build` and `run` read the matrix entry's `parts` from $PARTS (.github/ci/matrix.py's `rust_test_build` or
 `rust_test`) and the `changes` job's outputs from $SCOPES, and do only the parts whose
 scripts/ci-scope.sh line (`rust_<scope>`) is not exactly `false`. `build` prints `built=true` to
 $GITHUB_OUTPUT when it wrote the archive, else `built=false`: nothing was in scope, or every part in
@@ -301,6 +304,24 @@ def execute(test, args, packages, **kwargs):
                           env=environment(test, packages), **kwargs)
 
 
+def unpacked():
+    """The manifest of the archive unpacked here, refused at any root but the one it was built at."""
+    manifest = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
+    if manifest.get("root") != str(ROOT):
+        raise SystemExit(f"rust_tests.py: the binaries were built at {manifest.get('root')} and are unpacked at "
+                         f"{ROOT}: they carry paths from compile time, so they run only where they were built")
+    return manifest
+
+
+def binary(target):
+    """The unpacked integration test binary `target`'s path."""
+    found = {test["executable"] for tests in unpacked()["parts"].values() for test in tests
+             if test["kind"] == "test" and test["target"] == target}
+    if len(found) != 1:
+        raise SystemExit(f"rust_tests.py: the archive holds {len(found)} test binaries named {target}, not one")
+    return found.pop()
+
+
 def run(parts, scopes):
     for part in parts:
         if scopes.get(f"rust_{part['scope']}") == "false":
@@ -308,10 +329,7 @@ def run(parts, scopes):
     parts = wanted(parts, scopes)
     if not parts:
         return True
-    manifest = json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
-    if manifest.get("root") != str(ROOT):
-        raise SystemExit(f"rust_tests.py: the binaries were built at {manifest.get('root')} and are unpacked at "
-                         f"{ROOT}: they carry paths from compile time, so they run only where they were built")
+    manifest = unpacked()
     failed = []
     for part in parts:
         if part["name"] not in manifest["parts"]:
@@ -365,6 +383,9 @@ def main(argv):
     if argv[1:] == ["run"]:
         passed = run(parts, scopes)
         return 0 if wire_committed() and passed else 1
+    if argv[1:2] == ["path"] and len(argv) == 3:
+        print(binary(argv[2]))
+        return 0
     print(__doc__, file=sys.stderr)
     return 2
 
