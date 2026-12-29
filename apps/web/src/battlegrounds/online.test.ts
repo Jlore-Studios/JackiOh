@@ -247,6 +247,17 @@ describe("a seen fight the server refused", () => {
     expect(actions(h.socket())).toEqual([seen, seen]);
   });
 
+  it("is told once by the next socket when it was refused just before a drop", () => {
+    const h = refusedWith("rate_limited");
+    h.socket().drop();
+    // The moment runs out while there is no socket to say it on.
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: waiting });
+    h.runTimers();
+    expect(actions(h.socket())).toEqual([seen]);
+  });
+
   it.each([
     ["the server has heard it", "rate_limited", { ...waiting, own: { ...waiting.own, ready: true } }],
     ["the round is over", "rate_limited", { ...waiting, phase: "shop" as const, round: view.round + 1 }],
@@ -304,6 +315,24 @@ describe("a dropped socket", () => {
     h.socket().open();
     h.socket().deliver({ type: "view", view: waiting });
     expect(actions(h.socket())).toEqual([{ type: "ready", round: view.round, phase: "combat" }]);
+  });
+
+  // Unspecified: R6914000 has the warning last until an answer or a live send, and speaks of the 1v1 and co-op clients
+  // alone, whose every send is the player's.
+  it("a seen fight said again on a new socket takes down the warning of an unanswered concession", () => {
+    const { view } = fightWhere(() => true);
+    const waiting: BgView = { ...view, own: { ...view.own, ready: false } };
+    const h = inGame(waiting);
+    h.game.next();
+    h.socket().deliver({ type: "ack", nonce: h.socket().frames().at(-1)?.["nonce"] });
+    h.game.act({ type: "concede" });
+    h.socket().drop();
+    expect(h.game.snapshot().table?.refusal?.text).toBe(ACTION_UNCONFIRMED_ERROR);
+    h.runTimers();
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: waiting });
+    expect(actions(h.socket())).toEqual([{ type: "ready", round: view.round, phase: "combat" }]);
+    expect(h.game.snapshot().table?.refusal).toBeNull();
   });
 
   it("says that an unanswered action may be lost, and that one pressed while down was not sent", () => {

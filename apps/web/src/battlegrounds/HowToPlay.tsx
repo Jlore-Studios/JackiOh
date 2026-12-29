@@ -3,11 +3,15 @@
 
 import type { ReactElement, ReactNode } from "react";
 
+import type { BgTribe } from "@jackioh/run";
+
 import { formatList, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { bgConstants } from "./content.ts";
+import { tribeWord } from "./face.ts";
+import { TRIBES, modeWords, type Explained } from "./terms.ts";
 import { bgTestid } from "./testids.ts";
 import "../auth/tavern.css";
 import "../routes/lobby.css";
@@ -20,6 +24,19 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
       <h2 id={`bg-rules-${id}`}>{title}</h2>
       {children}
     </section>
+  );
+}
+
+function Words({ words }: { words: readonly Explained[] }): ReactElement {
+  return (
+    <dl className="bg-words">
+      {words.map(({ id, label, rule }) => (
+        <div key={id}>
+          <dt>{label}</dt>
+          <dd>{rule}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -74,7 +91,7 @@ export default function HowToPlay(): ReactElement {
           <p>
             {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
           </p>
-          <p>{t("A Trap lasts for one fight, even if nothing sets it off. A Field Spell or a Field Trap stays until you replace it.")}</p>
+          <p>{t("A Field Spell can be sold for {sale} gold.", { sale: formatNumber(rules.sellPrice) })}</p>
           <p>{t("Your opponent can't see what a Trap or a Field Trap is until something sets it off.")}</p>
         </Part>
         <Part id="augments" title={t("Augments")}>
@@ -84,6 +101,7 @@ export default function HowToPlay(): ReactElement {
               options: number(rules.augmentOptions),
             })}
           </p>
+          <p>{t("Some augments grow as you play. Their cards say what they give now.")}</p>
         </Part>
         <Part id="damage" title={t("Damage")}>
           <p>{t("The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.")}</p>
@@ -92,13 +110,15 @@ export default function HowToPlay(): ReactElement {
               alive: number(rules.damageUncappedAlive),
             })}
           </p>
-          <p>
-            {t("Starship Pieces that die in a fight wait together. Once your last Unit is gone, {pieces} or more of them launch as your Starship, with half of each one's Attack and Health.", {
-              pieces: number(rules.starshipPieces),
-            })}
-          </p>
           <p>{t("With an odd number of players left, one of you fights a ghost: a copy of a warband. It can hurt you, but you can't hurt it.")}</p>
           <p>{t("Your Units are back for the next round, whatever happened in the fight.")}</p>
+        </Part>
+        <Part id="tribes" title={t("Tribes")}>
+          <Words words={(Object.keys(TRIBES) as BgTribe[]).map((id) => ({ id, label: tribeWord(id), rule: TRIBES[id]() }))} />
+        </Part>
+        <Part id="words" title={t("Words on the cards")}>
+          <p>{t("A word the card game has too, and that isn't here, means the same in Battlegrounds.")}</p>
+          <Words words={modeWords()} />
         </Part>
         <Part id="ranked" title={t("Ranked games")}>
           <p>{t("Your rating goes by your place: it's a win over everyone who goes out before you and a loss to everyone who outlasts you.")}</p>

@@ -17,8 +17,9 @@ use crate::wire::catalog_types::PlayerId;
 use crate::wire::string_union;
 
 string_union! {
-    /// The twenty-four emotes (R1340): five voice lines, then nineteen shared emoji, as the wire spells them
-    /// (R643).
+    /// The pool as the wire spells it (R643): the twenty-four every account has (R1340), five voice lines then
+    /// nineteen shared emoji, then the emoji accounts collect (R10041002), each a lower-case slug, so its
+    /// cosmetic is `emote-<id>`.
     pub enum EmoteId {
         Greetings = "greetings",
         WellPlayed = "wellPlayed",
@@ -44,6 +45,30 @@ string_union! {
         Gasp = "gasp",
         Salute = "salute",
         Party = "party",
+        Popcorn = "popcorn",
+        Coffee = "coffee",
+        Dice = "dice",
+        MindBlown = "mind-blown",
+        Clover = "clover",
+        Melting = "melting",
+        Snail = "snail",
+        VanillaNod = "vanilla-nod",
+        GaryWink = "gary-wink",
+        TimmyDash = "timmy-dash",
+        DfenderBlock = "dfender-block",
+        ShredderBeep = "shredder-beep",
+        Crown = "crown",
+        Treasure = "treasure",
+        FelinorsPurr = "felinors-purr",
+        SilasJuggle = "silas-juggle",
+        FienderPounce = "fiender-pounce",
+        WagtoggleRoar = "wagtoggle-roar",
+        BigMaxBoom = "big-max-boom",
+        TyrantGlare = "tyrant-glare",
+        StarshipLaunch = "starship-launch",
+        DoomsayerDoom = "doomsayer-doom",
+        VoidStare = "void-stare",
+        YilegptThink = "yilegpt-think",
     }
 }
 
@@ -55,8 +80,9 @@ pub const VOICE_EMOTE_IDS: &[EmoteId] = &[
     EmoteId::Thanks,
     EmoteId::Threaten,
 ];
-/// The nineteen shared emoji (R643, R1340): v0.2.X's five, then MN03's fourteen.
-pub const EMOJI_EMOTE_IDS: &[EmoteId] = &[
+/// The nineteen emoji a deal draws from (R643, R1340): v0.2.X's five, then MN03's fourteen. R10041002: a
+/// collected emoji never joins them, or every hand dealt from a seed would move, a watcher's too.
+pub const DEALT_EMOJI_EMOTE_IDS: &[EmoteId] = &[
     EmoteId::Sob,
     EmoteId::Yawn,
     EmoteId::Laugh,
@@ -77,7 +103,34 @@ pub const EMOJI_EMOTE_IDS: &[EmoteId] = &[
     EmoteId::Salute,
     EmoteId::Party,
 ];
-/// The whole pool (R1340), voice lines then emoji.
+/// R10041002: the emoji an account collects, each the account cosmetic `emote-<id>`.
+pub const COLLECTED_EMOTE_IDS: &[EmoteId] = &[
+    EmoteId::Popcorn,
+    EmoteId::Coffee,
+    EmoteId::Dice,
+    EmoteId::MindBlown,
+    EmoteId::Clover,
+    EmoteId::Melting,
+    EmoteId::Snail,
+    EmoteId::VanillaNod,
+    EmoteId::GaryWink,
+    EmoteId::TimmyDash,
+    EmoteId::DfenderBlock,
+    EmoteId::ShredderBeep,
+    EmoteId::Crown,
+    EmoteId::Treasure,
+    EmoteId::FelinorsPurr,
+    EmoteId::SilasJuggle,
+    EmoteId::FienderPounce,
+    EmoteId::WagtoggleRoar,
+    EmoteId::BigMaxBoom,
+    EmoteId::TyrantGlare,
+    EmoteId::StarshipLaunch,
+    EmoteId::DoomsayerDoom,
+    EmoteId::VoidStare,
+    EmoteId::YilegptThink,
+];
+/// The whole pool (R1340, R10041002): the voice lines, the emoji a deal draws from, the collected ones.
 pub const EMOTE_IDS: &[EmoteId] = EmoteId::ALL;
 
 /// Whether `value` is a string naming a pool id.
@@ -86,6 +139,11 @@ pub fn is_emote_id(value: &Value) -> bool {
         Some(text) => EMOTE_IDS.iter().any(|id| id.as_str() == text),
         None => false,
     }
+}
+
+/// R10041002: whether `emote` is one an account must own to bring; every other is everybody's.
+pub fn is_collected_emote(emote: EmoteId) -> bool {
+    COLLECTED_EMOTE_IDS.contains(&emote)
 }
 
 pub fn is_voice_emote(emote: EmoteId) -> bool {
@@ -110,17 +168,28 @@ pub fn emote_hand_stream(seed: &str, seat: PlayerId) -> String {
 pub fn deal_emote_hand(seed: &str, seat: PlayerId) -> Vec<EmoteId> {
     let mut rng = Rng::new(&emote_hand_stream(seed, seat), 0);
     let voices = rng.shuffle(VOICE_EMOTE_IDS);
-    let emoji = rng.shuffle(EMOJI_EMOTE_IDS);
+    let emoji = rng.shuffle(DEALT_EMOJI_EMOTE_IDS);
     let dealt: Vec<EmoteId> = voices
         .into_iter()
         .take(EMOTE_HAND_VOICE)
         .chain(emoji.into_iter().take(EMOTE_HAND_SIZE - EMOTE_HAND_VOICE))
         .collect();
-    EMOTE_IDS
-        .iter()
-        .copied()
-        .filter(|id| dealt.contains(id))
-        .collect()
+    in_pool_order(&dealt)
+}
+
+fn in_pool_order(hand: &[EmoteId]) -> Vec<EmoteId> {
+    EMOTE_IDS.iter().copied().filter(|id| hand.contains(id)).collect()
+}
+
+/// R10041000: the hand `ids` name, in the pool's order: `EMOTE_HAND_SIZE` distinct ids of the pool,
+/// `EMOTE_HAND_VOICE` of them voice lines, a dealt hand's shape. `None` for anything else. Who owns them is the
+/// caller's question.
+pub fn picked_emote_hand<'a>(ids: impl IntoIterator<Item = &'a str>) -> Option<Vec<EmoteId>> {
+    let named: Vec<EmoteId> = ids.into_iter().map(|id| id.parse().ok()).collect::<Option<_>>()?;
+    let hand = in_pool_order(&named);
+    let voices = hand.iter().filter(|id| is_voice_emote(**id)).count();
+    (named.len() == EMOTE_HAND_SIZE && hand.len() == EMOTE_HAND_SIZE && voices == EMOTE_HAND_VOICE)
+        .then_some(hand)
 }
 
 /// R1342: the relay's check before it admits a send.
@@ -301,7 +370,7 @@ mod tests {
                 vec!["greetings", "wellPlayed", "oops", "thanks", "threaten"]
             );
             assert_eq!(
-                ids(EMOJI_EMOTE_IDS),
+                ids(DEALT_EMOJI_EMOTE_IDS),
                 vec![
                     "sob", "yawn", "laugh", "angry", "wahWah", "wave", "clap", "thumbsUp", "facepalm",
                     "shrug", "thinking", "heart", "fire", "skull", "sweat", "cool", "gasp", "salute",
@@ -310,14 +379,14 @@ mod tests {
             );
             let both: Vec<EmoteId> = VOICE_EMOTE_IDS
                 .iter()
-                .chain(EMOJI_EMOTE_IDS.iter())
+                .chain(DEALT_EMOJI_EMOTE_IDS.iter())
+                .chain(COLLECTED_EMOTE_IDS.iter())
                 .copied()
                 .collect();
             assert_eq!(EMOTE_IDS.to_vec(), both);
             // MN03's floor: at least 24 in all, at least 14 of them new beside R643's ten.
-            assert!(EMOTE_IDS.len() >= 24);
-            assert_eq!(EMOTE_IDS.len(), 24);
-            assert!(EMOJI_EMOTE_IDS.len() - 5 >= 14);
+            assert_eq!(VOICE_EMOTE_IDS.len() + DEALT_EMOJI_EMOTE_IDS.len(), 24);
+            assert!(DEALT_EMOJI_EMOTE_IDS.len() - 5 >= 14);
             let distinct: IndexSet<EmoteId> = EMOTE_IDS.iter().copied().collect();
             assert_eq!(distinct.len(), EMOTE_IDS.len());
             for id in EMOTE_IDS {
@@ -377,7 +446,7 @@ mod tests {
             for id in VOICE_EMOTE_IDS {
                 assert!(is_voice_emote(*id), "{id}");
             }
-            for id in EMOJI_EMOTE_IDS {
+            for id in DEALT_EMOJI_EMOTE_IDS.iter().chain(COLLECTED_EMOTE_IDS) {
                 assert!(!is_voice_emote(*id), "{id}");
             }
             let voices: Vec<EmoteId> = EMOTE_IDS
@@ -554,6 +623,78 @@ mod tests {
         ];
 
         #[test]
+        fn r10041002_the_deal_reads_the_first_twenty_four_only() {
+            // Dealt before the pool grew: a match begun or recorded then holds these.
+            for (seed, seat, hand) in [
+                (
+                    "seed-actor",
+                    P2,
+                    "greetings thanks threaten laugh thumbsUp shrug fire party",
+                ),
+                (
+                    "r10041-a",
+                    P1,
+                    "wellPlayed oops threaten laugh facepalm shrug fire skull",
+                ),
+                (
+                    "r10041-a",
+                    P2,
+                    "greetings thanks threaten thinking skull sweat gasp party",
+                ),
+                (
+                    "r10041-b",
+                    P1,
+                    "greetings wellPlayed threaten yawn wave cool salute party",
+                ),
+                (
+                    "r10041-b",
+                    P2,
+                    "greetings thanks threaten wahWah wave thumbsUp skull cool",
+                ),
+                (
+                    "r10041-c",
+                    P1,
+                    "wellPlayed thanks threaten yawn laugh wahWah thumbsUp salute",
+                ),
+                (
+                    "r10041-c",
+                    P2,
+                    "greetings wellPlayed oops wahWah thumbsUp shrug thinking skull",
+                ),
+            ] {
+                assert_eq!(ids(&deal_emote_hand(seed, seat)).join(" "), hand, "{seed} {seat}");
+            }
+            for seed in seeds(400) {
+                let hand = deal_emote_hand(&seed, P1);
+                assert!(!hand.iter().any(|id| is_collected_emote(*id)), "{seed}: {hand:?}");
+            }
+        }
+
+        #[test]
+        fn r10041000_a_hand_is_three_lines_and_five_emoji_distinct() {
+            let picked = |hand: &str| picked_emote_hand(hand.split(' ')).map(|hand| ids(&hand).join(" "));
+            assert_eq!(
+                picked("void-stare oops party thanks sob greetings popcorn wave").as_deref(),
+                Some("greetings oops thanks sob wave party popcorn void-stare"),
+                "in the pool's order"
+            );
+            for bad in [
+                "",
+                "greetings oops thanks sob wave party popcorn",
+                "greetings oops thanks sob wave party popcorn popcorn",
+                "greetings oops thanks sob wave party popcorn void-stare void-stare",
+                "greetings oops thanks threaten wave party popcorn void-stare",
+                "greetings oops thanks sob wave party popcorn nope",
+            ] {
+                assert_eq!(picked(bad), None, "{bad:?}");
+            }
+            for seed in seeds(50) {
+                let dealt = deal_emote_hand(&seed, P1);
+                assert_eq!(picked_emote_hand(ids(&dealt)), Some(dealt));
+            }
+        }
+
+        #[test]
         fn r1341_draws_from_the_seats_own_stream_never_the_match_rng() {
             assert_eq!(emote_hand_stream("match-42", P1), "match-42:emotes:p1");
             assert_eq!(emote_hand_stream("match-42", P2), "match-42:emotes:p2");
@@ -575,7 +716,11 @@ mod tests {
         fn r1341_deals_every_id_and_each_at_its_share_three_in_five_voice_lines_five_in_nineteen_emoji() {
             // 4000 hands. A voice line is in 3/5 (2400 ± 31), an emoji in 5/19 (1053 ± 28): the bounds are
             // past 12σ.
-            let mut counts: IndexMap<EmoteId, usize> = EMOTE_IDS.iter().map(|id| (*id, 0)).collect();
+            let mut counts: IndexMap<EmoteId, usize> = VOICE_EMOTE_IDS
+                .iter()
+                .chain(DEALT_EMOJI_EMOTE_IDS)
+                .map(|id| (*id, 0))
+                .collect();
             for seed in seeds(2000) {
                 for seat in [P1, P2] {
                     for id in deal_emote_hand(&seed, seat) {

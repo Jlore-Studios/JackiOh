@@ -11,52 +11,6 @@ import { noiseBuffer } from "./noise.ts";
 
 export { noiseBuffer };
 
-export const SFX_IDS: readonly SfxId[] = [
-  "draw", "play", "summon", "attack", "impact", "shieldShatter", "heal", "buff", "debuff",
-  "death", "burn", "trapSet", "trapSting", "spell", "mana", "turnStart", "victory",
-  "defeat", "uiClick", "uiHover", "whoosh", "radiant", "lock", "poof", "sand", "endTurn", "notify", "drain",
-  "cancel", "entrance", "fatigue", "refuse",
-  "manaCrack", "bloodDrain", "goldBurst", "castOnDraw", "chaosRoll", "brand", "heartbeat", "clockTick",
-  "emoteSob", "emoteYawn", "emoteLaugh", "emoteAngry", "emoteWahWah",
-  "sting",
-  "armorClank", "armorRing", "overkill", "crumble", "unlock", "steal", "give", "counterspell", "bleat", "fuse",
-  "degrade", "upgrade",
-  "emoteWave", "emoteClap", "emoteThumbsUp", "emoteFacepalm", "emoteShrug", "emoteThinking", "emoteHeart",
-  "emoteFire", "emoteSkull", "emoteSweat", "emoteCool", "emoteGasp", "emoteSalute", "emoteParty",
-  "tapWood", "tapFelt", "tapStone", "tapNeon", "tapParchment", "tapAstral",
-  "pickUp", "dragOver", "drop", "returnToHand", "deal", "riffle",
-  "horn", "domeFlare", "bayDoor", "reactorPulse", "deckShear",
-  "organ",
-  "anomaly",
-  "playImpact", "trapSnap",
-  "auraTouch",
-  "starshipDock", "starshipIgnite", "starshipRoar", "starshipBeam", "starshipRepeater", "starshipCannon",
-  "starshipFlak", "starshipLauncher", "starshipRam", "starshipWreck",
-  "inkSummit", "plowHeave", "cursorTear", "seanceChant", "slateRap", "diceGong", "timberLash", "pencilArpeggio",
-  "silasScratch", "crucibleChoir", "hatchWeld", "pocketZip", "stadiumCheer", "jackpotReels", "pawnWaltz",
-  "wishWind", "heroicFanfare", "forgeAnvil",
-  "ballotBeep", "lullabySigh", "compactTut", "glitchDrop", "levelUpArp", "markerThunder", "stampTrill", "tillRattle",
-  "gavelSlam", "dockingChime", "keyboardPing", "synthSnap", "blobDrum", "warpSparkle", "tearChoir", "cackleThunder",
-  "kazooRatchet", "thrusterSniff", "marbleGong", "sanctumBell", "cashWhistle", "whisperClink", "crystalRise",
-  "bowlBreath", "peakFlute", "ticketHorn", "forgeQuench", "brushGuzheng", "wellGush", "minePick", "jadeZither",
-  "windChime", "marketGong", "chalkHush", "porcelainRoar", "bronzeGulp", "modemGuqin", "serverChoir", "dialupStutter",
-  "holoBow", "synthPops", "skullMutter", "keyJangle", "caneCrack", "caneThunder", "rootCreak", "chalkGasp",
-  "frostPages", "coinCheer", "totemDrums", "templeDie", "golemStomp", "klaxonSlam", "cellSlam", "hangarRev",
-  "vaultHiss", "safeChirp", "stoneChime", "magiChord", "lectureRumble", "pressStamp", "corvetteRoar", "popGasp",
-  "geigerHum", "wireRatchet", "beamWhine", "rattleSteam", "breechBoom", "flakWind", "crunchJackpot", "choirHulls",
-  "hornEcho", "jetSnap", "whiteRing", "hullDrills", "klaxonSputter", "moltenSnarl", "shutterPurr", "venomDrip",
-  // R5569000
-  "packHum",
-  // R5573000
-  "packCharge",
-  // R5571000: a new card's stamp slam.
-  "packStamp",
-  // R9967004
-  "coin",
-  // #5190
-  "elementWindUp", "elementBolt", "elementTail", "windUp", "sparkleTail", "hush", "shatter", "morph", "revealGlint",
-];
-
 /** Every card family a summon or spell may be given (types.ts SfxTimbre), for the tests. */
 export const SFX_TIMBRES: readonly SfxTimbre[] = [
   "human", "felinor", "ky", "cn", "fruit", "chaos", "quickdraw", "token", "field",
@@ -1516,6 +1470,307 @@ const emoteParty: SfxRecipe = (ctx, out, at) => {
     const start = 0.08 + 0.09 * i;
     fmBell(k, out, hz, 2, 180, start, 0.002, 0.14, Math.min(len, start + 0.3));
   });
+  return len;
+};
+
+// R10041003: the collected emotes. An Epic one is a short reaction, as R1345's; a Legendary or Mythic one runs longer.
+
+const emotePopcorn: SfxRecipe = (ctx, out, at) => {
+  const len = 0.8;
+  const k = kit(ctx, out, at, len);
+  [0, 0.09, 0.15, 0.27, 0.33, 0.44, 0.52, 0.6].forEach((start, i) => {
+    const pop = tone(k, out, "sine", 420 + 70 * (i % 3), start, 0.002, 0.4, start + 0.06);
+    glide(k, pop.frequency, 900 + 90 * (i % 4), start + 0.05);
+  });
+  clickTrain(k, out, [0, 0.09, 0.15, 0.27, 0.33, 0.44, 0.52, 0.6], 2600, 1.1, 0.22, 0.03);
+  return len;
+};
+
+const emoteCoffee: SfxRecipe = (ctx, out, at) => {
+  const len = 1;
+  const k = kit(ctx, out, at, len);
+  const sip = noiseHit(k, out, "bandpass", 1400, 2.4, 0, 0.12, 0.34, 0.42);
+  glide(k, sip.frequency, 3200, 0.4);
+  const ahh = oscillator(k, "triangle", 330, 0.5);
+  glide(k, ahh.frequency, 247, len);
+  chain(ahh, heldEnvelope(k, 0.5, 0.06, 0.34, 0.75, 0.22, len), biquad(k, "lowpass", 1200, 0.8), out);
+  run(k, ahh, 0.5, len);
+  return len;
+};
+
+const emoteDice: SfxRecipe = (ctx, out, at) => {
+  const len = 0.85;
+  const k = kit(ctx, out, at, len);
+  clickTrain(k, out, [0, 0.05, 0.11, 0.16, 0.22, 0.27], 2100, 2.2, 0.3, 0.03);
+  for (const [start, hz] of [[0.36, 640], [0.47, 540], [0.6, 700], [0.68, 610]] as const) {
+    tone(k, out, "triangle", hz, start, 0.002, 0.42, start + 0.08);
+  }
+  noiseHit(k, out, "bandpass", 900, 1, 0.36, 0.002, 0.2, 0.44);
+  return len;
+};
+
+const emoteMindBlown: SfxRecipe = (ctx, out, at) => {
+  const len = 1;
+  const k = kit(ctx, out, at, len);
+  const fuse = tone(k, out, "triangle", 330, 0, 0.02, 0.26, 0.28);
+  glide(k, fuse.frequency, 1320, 0.27);
+  const blast = noiseHit(k, out, "lowpass", 2600, 0.7, 0.28, 0.004, 0.46, len);
+  glide(k, blast.frequency, 180, len);
+  const thud = tone(k, out, "sine", 150, 0.28, 0.004, 0.42, 0.7);
+  glide(k, thud.frequency, 42, 0.7);
+  return len;
+};
+
+const emoteClover: SfxRecipe = (ctx, out, at) => {
+  const len = 0.9;
+  const k = kit(ctx, out, at, len);
+  [784, 988, 1175, 1568].forEach((hz, i) => {
+    const start = 0.09 * i;
+    fmBell(k, out, hz, 3, 90, start, 0.004, 0.2, Math.min(len, start + 0.5));
+  });
+  return len;
+};
+
+const emoteMelting: SfxRecipe = (ctx, out, at) => {
+  const len = 1;
+  const k = kit(ctx, out, at, len);
+  const sag = oscillator(k, "triangle", 523, 0);
+  glide(k, sag.frequency, 130, len);
+  vibrato(k, sag.frequency, 4, 9, 0.1, len);
+  chain(sag, heldEnvelope(k, 0, 0.04, 0.4, 0.7, 0.28, len), out);
+  run(k, sag, 0, len);
+  const drip = tone(k, out, "sine", 300, 0.72, 0.004, 0.26, 0.86);
+  glide(k, drip.frequency, 720, 0.8);
+  return len;
+};
+
+const emoteSnail: SfxRecipe = (ctx, out, at) => {
+  const len = 1;
+  const k = kit(ctx, out, at, len);
+  for (const [start, hz] of [[0, 196], [0.34, 185], [0.68, 165]] as const) {
+    const step = tone(k, out, "sine", hz, start, 0.05, 0.4, start + 0.3);
+    glide(k, step.frequency, hz * 1.18, start + 0.28);
+  }
+  noiseHit(k, out, "bandpass", 700, 3, 0.05, 0.3, 0.12, len);
+  return len;
+};
+
+const emoteVanillaNod: SfxRecipe = (ctx, out, at) => {
+  const len = 0.6;
+  const k = kit(ctx, out, at, len);
+  const soft = biquad(k, "lowpass", 900, 0.7);
+  chain(soft, out);
+  const mm = tone(k, soft, "sawtooth", 147, 0, 0.03, 0.34, 0.24);
+  glide(k, mm.frequency, 139, 0.24);
+  const hm = tone(k, soft, "sawtooth", 165, 0.28, 0.03, 0.36, len);
+  glide(k, hm.frequency, 131, len);
+  return len;
+};
+
+const emoteGaryWink: SfxRecipe = (ctx, out, at) => {
+  const len = 0.8;
+  const k = kit(ctx, out, at, len);
+  tone(k, out, "square", 1568, 0, 0.002, 0.13, 0.06);
+  fmBell(k, out, 2637, 1.41, 420, 0.1, 0.002, 0.3, len);
+  for (const start of [0.24, 0.32, 0.39, 0.45]) fmBell(k, out, 3136, 1.41, 200, start, 0.002, 0.12, Math.min(len, start + 0.16));
+  return len;
+};
+
+const emoteTimmyDash: SfxRecipe = (ctx, out, at) => {
+  const len = 0.75;
+  const k = kit(ctx, out, at, len);
+  clickTrain(k, out, [0, 0.07, 0.14, 0.21, 0.28, 0.35], 380, 1.6, 0.42, 0.045);
+  const gust = noiseHit(k, out, "bandpass", 500, 1.1, 0.3, 0.12, 0.4, len);
+  glide(k, gust.frequency, 3600, 0.62);
+  tone(k, out, "square", 1047, 0.02, 0.002, 0.08, 0.06);
+  return len;
+};
+
+const emoteDfenderBlock: SfxRecipe = (ctx, out, at) => {
+  const len = 0.9;
+  const k = kit(ctx, out, at, len);
+  const thud = tone(k, out, "sine", 120, 0, 0.004, 0.42, 0.24);
+  glide(k, thud.frequency, 52, 0.22);
+  fmBell(k, out, 392, 2.76, 620, 0.005, 0.002, 0.28, len);
+  noiseHit(k, out, "bandpass", 2400, 1.4, 0, 0.002, 0.2, 0.09);
+  return len;
+};
+
+const emoteShredderBeep: SfxRecipe = (ctx, out, at) => {
+  const len = 0.8;
+  const k = kit(ctx, out, at, len);
+  crushedBlip(k, out, 880, 0, 0.09, 0.3);
+  crushedBlip(k, out, 1175, 0.12, 0.21, 0.3);
+  crushedBlip(k, out, 880, 0.24, 0.33, 0.3);
+  const saw = tone(k, out, "sawtooth", 220, 0.36, 0.05, 0.22, len);
+  glide(k, saw.frequency, 740, 0.7);
+  return len;
+};
+
+const emoteCrown: SfxRecipe = (ctx, out, at) => {
+  const len = 1.5;
+  const k = kit(ctx, out, at, len);
+  const brass = biquad(k, "lowpass", 2400, 0.8);
+  chain(brass, out);
+  for (const [start, hz, stop] of [[0, 392, 0.16], [0.17, 392, 0.3], [0.31, 523, 0.5], [0.5, 659, len]] as const) {
+    tone(k, brass, "sawtooth", hz, start, 0.02, 0.26, stop);
+    tone(k, brass, "sawtooth", hz * 1.5, start, 0.02, 0.13, stop);
+  }
+  fmBell(k, out, 2093, 2, 300, 0.52, 0.003, 0.14, len);
+  return len;
+};
+
+const emoteTreasure: SfxRecipe = (ctx, out, at) => {
+  const len = 1.4;
+  const k = kit(ctx, out, at, len);
+  const creak = tone(k, out, "sawtooth", 95, 0, 0.05, 0.16, 0.36);
+  glide(k, creak.frequency, 210, 0.34);
+  [1568, 2093, 1760, 2637, 2349, 3136, 2093].forEach((hz, i) => {
+    const start = 0.36 + 0.1 * i;
+    fmBell(k, out, hz, 1.41, 260, start, 0.002, 0.17, Math.min(len, start + 0.34));
+  });
+  return len;
+};
+
+const emoteFelinorsPurr: SfxRecipe = (ctx, out, at) => {
+  const len = 1.6;
+  const k = kit(ctx, out, at, len);
+  const rumble = tremolo(k, 24, 0.4);
+  chain(rumble, out);
+  const purr = oscillator(k, "sawtooth", 62, 0);
+  chain(purr, biquad(k, "lowpass", 420, 0.9), heldEnvelope(k, 0, 0.2, 0.5, 1.2, 0.36, len), rumble);
+  run(k, purr, 0, len);
+  for (const [start, hz] of [[0.35, 620], [0.62, 740]] as const) {
+    const mew = tone(k, out, "triangle", hz, start, 0.05, 0.2, start + 0.3);
+    glide(k, mew.frequency, hz * 1.3, start + 0.12);
+  }
+  return len;
+};
+
+const emoteSilasJuggle: SfxRecipe = (ctx, out, at) => {
+  const len = 1.5;
+  const k = kit(ctx, out, at, len);
+  [523, 659, 784, 659, 880, 784, 1047].forEach((hz, i) => {
+    const start = 0.16 * i;
+    const toss = tone(k, out, "square", hz, start, 0.004, 0.12, start + 0.14);
+    glide(k, toss.frequency, hz * 1.12, start + 0.12);
+    tone(k, out, "triangle", hz / 2, start, 0.004, 0.24, start + 0.12);
+  });
+  const slide = tone(k, out, "sine", 1319, 1.14, 0.02, 0.28, len);
+  glide(k, slide.frequency, 440, len);
+  return len;
+};
+
+const emoteFienderPounce: SfxRecipe = (ctx, out, at) => {
+  const len = 1.2;
+  const k = kit(ctx, out, at, len);
+  const crouch = tone(k, out, "triangle", 220, 0, 0.1, 0.22, 0.36);
+  glide(k, crouch.frequency, 294, 0.34);
+  const leap = noiseHit(k, out, "bandpass", 600, 1, 0.36, 0.08, 0.36, 0.64);
+  glide(k, leap.frequency, 2800, 0.6);
+  const yowl = oscillator(k, "sawtooth", 587, 0.58);
+  glide(k, yowl.frequency, 988, 0.8);
+  vibrato(k, yowl.frequency, 9, 26, 0.7, len);
+  chain(yowl, biquad(k, "bandpass", 1500, 1.2), heldEnvelope(k, 0.58, 0.04, 0.5, 0.95, 0.3, len), out);
+  run(k, yowl, 0.58, len);
+  return len;
+};
+
+const emoteWagtoggleRoar: SfxRecipe = (ctx, out, at) => {
+  const len = 1.6;
+  const k = kit(ctx, out, at, len);
+  const throat = biquad(k, "lowpass", 900, 1.4);
+  const growl = tremolo(k, 31, 0.3);
+  chain(throat, growl, out);
+  const roar = oscillator(k, "sawtooth", 82, 0);
+  glide(k, roar.frequency, 147, 0.4);
+  glide(k, roar.frequency, 65, len);
+  chain(roar, heldEnvelope(k, 0, 0.16, 0.5, 1, 0.4, len), throat);
+  run(k, roar, 0, len);
+  noiseHit(k, throat, "bandpass", 620, 0.8, 0, 0.25, 0.3, len);
+  return len;
+};
+
+const emoteBigMaxBoom: SfxRecipe = (ctx, out, at) => {
+  const len = 1.6;
+  const k = kit(ctx, out, at, len);
+  const drop = tone(k, out, "triangle", 1175, 0, 0.02, 0.2, 0.34);
+  glide(k, drop.frequency, 220, 0.34);
+  const boom = tone(k, out, "sine", 140, 0.34, 0.004, 0.5, 1.2);
+  glide(k, boom.frequency, 32, 1.1);
+  const smoke = noiseHit(k, out, "lowpass", 3200, 0.7, 0.34, 0.004, 0.4, len);
+  glide(k, smoke.frequency, 140, len);
+  clickTrain(k, out, [0.7, 0.82, 0.93, 1.1, 1.22], 1300, 1.2, 0.14, 0.06);
+  return len;
+};
+
+const emoteTyrantGlare: SfxRecipe = (ctx, out, at) => {
+  const len = 1.5;
+  const k = kit(ctx, out, at, len);
+  for (const [hz, peak] of [[110, 0.3], [116.5, 0.24], [165, 0.16]] as const) {
+    const dread = oscillator(k, "sawtooth", hz, 0);
+    chain(dread, biquad(k, "lowpass", 700, 2), heldEnvelope(k, 0, 0.5, peak, 1, peak * 0.7, len), out);
+    run(k, dread, 0, len);
+  }
+  const zap = tone(k, out, "square", 1760, 0.9, 0.004, 0.12, 1.25);
+  glide(k, zap.frequency, 330, 1.2);
+  return len;
+};
+
+const emoteStarshipLaunch: SfxRecipe = (ctx, out, at) => {
+  const len = 1.9;
+  const k = kit(ctx, out, at, len);
+  for (const start of [0, 0.22, 0.44]) tone(k, out, "square", 880, start, 0.003, 0.12, start + 0.09);
+  tone(k, out, "square", 1760, 0.66, 0.003, 0.12, 0.84);
+  const thrust = noiseHit(k, out, "lowpass", 260, 0.9, 0.66, 0.3, 0.42, len);
+  glide(k, thrust.frequency, 3000, 1.6);
+  const climb = oscillator(k, "sawtooth", 55, 0.66);
+  glide(k, climb.frequency, 330, len);
+  chain(climb, biquad(k, "lowpass", 800, 1), heldEnvelope(k, 0.66, 0.25, 0.36, 1.5, 0.28, len), out);
+  run(k, climb, 0.66, len);
+  return len;
+};
+
+const emoteDoomsayerDoom: SfxRecipe = (ctx, out, at) => {
+  const len = 1.9;
+  const k = kit(ctx, out, at, len);
+  for (const start of [0, 0.7]) {
+    fmBell(k, out, 131, 1.41, 210, start, 0.004, 0.4, Math.min(len, start + 1.15));
+    fmBell(k, out, 311, 2.4, 160, start, 0.003, 0.13, Math.min(len, start + 0.8));
+  }
+  const choir = oscillator(k, "sawtooth", 98, 0.5);
+  vibrato(k, choir.frequency, 5, 2, 0.5, len);
+  chain(choir, biquad(k, "bandpass", 640, 1.6), heldEnvelope(k, 0.5, 0.5, 0.4, 1.4, 0.3, len), out);
+  run(k, choir, 0.5, len);
+  return len;
+};
+
+const emoteVoidStare: SfxRecipe = (ctx, out, at) => {
+  const len = 1.9;
+  const k = kit(ctx, out, at, len);
+  const hollow = tremolo(k, 3, 0.22);
+  chain(hollow, out);
+  const deep = oscillator(k, "sine", 44, 0);
+  glide(k, deep.frequency, 66, 1.2);
+  chain(deep, heldEnvelope(k, 0, 0.5, 0.5, 1.4, 0.36, len), hollow);
+  run(k, deep, 0, len);
+  const wind = noiseHit(k, hollow, "bandpass", 300, 6, 0.1, 0.7, 0.4, len);
+  glide(k, wind.frequency, 1500, 1.3);
+  const whisper = tone(k, hollow, "sine", 1865, 0.8, 0.3, 0.1, len);
+  glide(k, whisper.frequency, 1245, len);
+  return len;
+};
+
+const emoteYilegptThink: SfxRecipe = (ctx, out, at) => {
+  const len = 1.7;
+  const k = kit(ctx, out, at, len);
+  [587, 698, 784, 1047, 880].forEach((hz, i) => {
+    crushedBlip(k, out, hz * 2, 0.13 * i, 0.13 * i + 0.08, 0.16);
+  });
+  for (const [start, hz] of [[0.72, 294], [0.86, 440], [1, 587], [1.14, 880]] as const) {
+    pluck(k, out, hz, start, 0.24, Math.min(len, start + 0.6), 3200);
+  }
+  fmBell(k, out, 1760, 2, 200, 1.2, 0.004, 0.14, len);
   return len;
 };
 
@@ -5049,6 +5304,7 @@ const coin: SfxRecipe = (ctx, out, at, { mine }) => {
   return len;
 };
 
+/** Every recipe, in the order of the `SfxId` union, which `SFX_IDS` takes from here. */
 export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   draw: { recipe: draw, durationMs: 180, gain: 1 },
   play: { recipe: play, durationMs: 260, gain: 0.82 },
@@ -5122,6 +5378,31 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   emoteGasp: { recipe: emoteGasp, durationMs: 500, gain: 0.8 },
   emoteSalute: { recipe: emoteSalute, durationMs: 750, gain: 0.8 },
   emoteParty: { recipe: emoteParty, durationMs: 850, gain: 0.8 },
+  // R10041003
+  emotePopcorn: { recipe: emotePopcorn, durationMs: 800, gain: 0.8 },
+  emoteCoffee: { recipe: emoteCoffee, durationMs: 1000, gain: 0.8 },
+  emoteDice: { recipe: emoteDice, durationMs: 850, gain: 0.8 },
+  emoteMindBlown: { recipe: emoteMindBlown, durationMs: 1000, gain: 0.8 },
+  emoteClover: { recipe: emoteClover, durationMs: 900, gain: 0.8 },
+  emoteMelting: { recipe: emoteMelting, durationMs: 1000, gain: 0.8 },
+  emoteSnail: { recipe: emoteSnail, durationMs: 1000, gain: 0.8 },
+  emoteVanillaNod: { recipe: emoteVanillaNod, durationMs: 600, gain: 0.8 },
+  emoteGaryWink: { recipe: emoteGaryWink, durationMs: 800, gain: 0.8 },
+  emoteTimmyDash: { recipe: emoteTimmyDash, durationMs: 750, gain: 0.8 },
+  emoteDfenderBlock: { recipe: emoteDfenderBlock, durationMs: 900, gain: 0.8 },
+  emoteShredderBeep: { recipe: emoteShredderBeep, durationMs: 800, gain: 0.8 },
+  emoteCrown: { recipe: emoteCrown, durationMs: 1500, gain: 0.8 },
+  emoteTreasure: { recipe: emoteTreasure, durationMs: 1400, gain: 0.8 },
+  emoteFelinorsPurr: { recipe: emoteFelinorsPurr, durationMs: 1600, gain: 0.8 },
+  emoteSilasJuggle: { recipe: emoteSilasJuggle, durationMs: 1500, gain: 0.8 },
+  emoteFienderPounce: { recipe: emoteFienderPounce, durationMs: 1200, gain: 0.8 },
+  emoteWagtoggleRoar: { recipe: emoteWagtoggleRoar, durationMs: 1600, gain: 0.8 },
+  emoteBigMaxBoom: { recipe: emoteBigMaxBoom, durationMs: 1600, gain: 0.8 },
+  emoteTyrantGlare: { recipe: emoteTyrantGlare, durationMs: 1500, gain: 0.8 },
+  emoteStarshipLaunch: { recipe: emoteStarshipLaunch, durationMs: 1900, gain: 0.8 },
+  emoteDoomsayerDoom: { recipe: emoteDoomsayerDoom, durationMs: 1900, gain: 0.8 },
+  emoteVoidStare: { recipe: emoteVoidStare, durationMs: 1900, gain: 0.8 },
+  emoteYilegptThink: { recipe: emoteYilegptThink, durationMs: 1700, gain: 0.8 },
   // #1954: the playmat taps, as short and quiet as sand.
   tapWood: { recipe: tapWood, durationMs: 160, gain: 0.52 },
   tapFelt: { recipe: tapFelt, durationMs: 140, gain: 0.52 },
@@ -5264,6 +5545,14 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   moltenSnarl: { recipe: moltenSnarl, durationMs: 1500, gain: 0.53 },
   shutterPurr: { recipe: shutterPurr, durationMs: 1400, gain: 0.68 },
   venomDrip: { recipe: venomDrip, durationMs: 1400, gain: 0.57 },
+  // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
+  packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
+  // R5573000: one grain per charge tick, quiet (150 ms mirrors packs.ts's PACK_CHARGE_GRAIN_MS; literals per header).
+  packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
+  // R5571000: a new card's stamp slam, quiet beside the stingers.
+  packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
+  // R9967004
+  coin: { recipe: coin, durationMs: 320, gain: 0.5 },
   // #5190: the spell verbs' recipes, at a routine card's level (B57).
   elementWindUp: { recipe: elementWindUp, durationMs: 600, gain: 0.6 },
   elementBolt: { recipe: elementBolt, durationMs: 700, gain: 0.65 },
@@ -5274,14 +5563,10 @@ export const SFX: { readonly [K in SfxId]: SfxSpec } = {
   shatter: { recipe: shatter, durationMs: 600, gain: 0.65 },
   morph: { recipe: morph, durationMs: 700, gain: 0.6 },
   revealGlint: { recipe: revealGlint, durationMs: 800, gain: 0.6 },
-  // R5569000: one bounded hum swell per hover session, quiet beside the stingers.
-  packHum: { recipe: packHum, durationMs: 700, gain: 0.2 },
-  // R5573000: one grain per charge tick, quiet (150 ms mirrors packs.ts's PACK_CHARGE_GRAIN_MS; literals per header).
-  packCharge: { recipe: packCharge, durationMs: 150, gain: 0.2 },
-  // R5571000: a new card's stamp slam, quiet beside the stingers.
-  packStamp: { recipe: packStamp, durationMs: 220, gain: 0.35 },
-  coin: { recipe: coin, durationMs: 320, gain: 0.5 },
 };
+
+/** Every id, read off the table: a list of its own would send each name to the player twice (#5190). */
+export const SFX_IDS = Object.keys(SFX) as readonly SfxId[];
 
 /** R655: runs `id`'s recipe shifted by `pitch` (a frequency ratio); returns the unshifted length in seconds. */
 export function renderSfx(

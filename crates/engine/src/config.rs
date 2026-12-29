@@ -2384,9 +2384,26 @@ pub const SKIRMISH_PIECES_LEAST: usize = 3;
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
 pub const SKIRMISH_HISTORY: usize = 2;
-/// R9944000: the keywords no card has in a skirmish.
-pub const SKIRMISH_LACKS: [KeywordKind; 3] =
-    [KeywordKind::Immutable, KeywordKind::Lifesteal, KeywordKind::Rush];
+/// R9944000, R9968000: the keywords no card has in a skirmish.
+pub const SKIRMISH_LACKS: [KeywordKind; 8] = [
+    KeywordKind::Immutable,
+    KeywordKind::Lifesteal,
+    KeywordKind::Rush,
+    KeywordKind::Deft,
+    KeywordKind::Evasive,
+    KeywordKind::Frenzy,
+    KeywordKind::Pierce,
+    KeywordKind::Trample,
+];
+/// R9968000: a skirmish's pool in place of `RANDOM_KEYWORD_POOL`, each of them of use to any Unit.
+pub const SKIRMISH_KEYWORD_POOL: &[&str] = &[
+    "Taunt",
+    "Poisonous",
+    "Reborn",
+    "Divine Shield",
+    "Windfury",
+    "Cleave",
+];
 
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 

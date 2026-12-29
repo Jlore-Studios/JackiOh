@@ -687,6 +687,14 @@ describe("portraits and emotes", () => {
     expect(parseServerFrame(JSON.stringify({ type: "emote", from: "p2", emote: "gg" }))).toBeNull();
   });
 
+  it("R10041002 a relayed emote this client does not know shows nothing and fails nothing; one it does not own shows", () => {
+    const h = connected();
+    h.socket().deliver({ type: "emote", from: "p2", emote: "an-emote-from-a-newer-server" });
+    expect(h.client.snapshot().emote).toBeNull();
+    h.socket().deliver({ type: "emote", from: "p2", emote: "void-stare" });
+    expect(h.client.snapshot().emote).toEqual({ from: "p2", emote: "void-stare", seq: 1 });
+  });
+
   it("R643 `sendEmote` writes {type:'emote', emote} verbatim — no nonce, no ack to wait for", () => {
     const h = connected();
     h.client.sendEmote("laugh");
@@ -1303,6 +1311,17 @@ describe("R9575000 a match just paired that the server does not let the player i
       expect(h.pending()).toBe(0);
     }
     expect(accountNames).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("a socket connect() opens while the account is read makes its answer nothing (named: %s)", async (named) => {
+    const h = connected({ accountNames: () => Promise.resolve(named) });
+    h.socket().drop(4404, "no such match");
+    h.client.connect();
+    expect(h.sockets).toHaveLength(2);
+    await read();
+    expect(h.client.snapshot()).toMatchObject({ connection: "connecting", error: null });
+    expect(h.pending()).toBe(0);
+    expect(h.sockets).toHaveLength(2);
   });
 
   it.each([true, false])("R9575000 leaving while the account is read opens nothing and stays closed (named: %s)", async (named) => {

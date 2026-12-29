@@ -109,6 +109,8 @@
 //!    reason (CLAUDE.md rule 15).
 //!  - Frame probe (#9875): `e2e/scripts/frame-probe.sh` rebuilds the root's `target/release/jackioh`,
 //!    which spec 50 folds with, before the client, and builds nothing on a busy port.
+//!  - Drone lights (#10194): no brief in `docs/art-direction/groups/drones.json` says red, crimson or
+//!    scarlet, as that swarm's lights are cyan and the red eyes are the war machines' (CLAUDE.md rule 15).
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6600,6 +6602,21 @@ fn e2e_spec_number(file_name: &str) -> Option<String> {
     (1..=99).contains(&number).then(|| format!("{number:02}"))
 }
 
+/// #10196: a spec's source, and after it that of each `e2e/support/` module it imports that declares
+/// tests (`describe(`), as spec 46's two files play `menusFit.ts`'s. A module of helpers alone is left
+/// out: importing one does not say the spec calls the server.
+fn with_support_tests(source: &str, support: impl Fn(&str) -> Option<String>) -> String {
+    let mut whole = source.to_string();
+    for import in source.split("\"../../support/").skip(1) {
+        let file = import.split('"').next().unwrap_or_default();
+        if let Some(module) = support(file).filter(|module| strip_ts_comments(module).contains("describe(")) {
+            whole.push('\n');
+            whole.push_str(&module);
+        }
+    }
+    whole
+}
+
 /// #9889: one line for each touching spec whose number `cited` names nowhere, and for each
 /// cited number no touching spec file holds (no file, or files that reach the server nowhere).
 fn networked_spec_gaps(cited: &[String], specs: &[(String, String)]) -> Vec<String> {
@@ -6651,7 +6668,8 @@ fn readme_e2e_networked_specs_match_server_use() {
         .map(|path| {
             let name = path.file_name().and_then(|name| name.to_str()).expect("a name");
             let source = fs::read_to_string(path).expect("a readable spec");
-            (name.to_string(), source)
+            let support = |file: &str| fs::read_to_string(repo().join("e2e/support").join(file)).ok();
+            (name.to_string(), with_support_tests(&source, support))
         })
         .collect();
     let gaps = networked_spec_gaps(&cited, &specs);
@@ -6659,6 +6677,25 @@ fn readme_e2e_networked_specs_match_server_use() {
         gaps.is_empty(),
         "e2e/README.md's networked specs list and e2e/cypress/e2e disagree (#9889): boot the server for every touching spec, cite every touched number: {gaps:?}"
     );
+}
+
+#[test]
+fn readme_e2e_networked_spec_scan_follows_tests_kept_in_support() {
+    let support = |file: &str| match file {
+        "tests.ts" => Some("describe(\"46\", () => { cy.freeAccount(p1); });".to_string()),
+        "helpers.ts" => Some("// describe( nothing\nexport const url = apiUrl(\"/x\");".to_string()),
+        _ => None,
+    };
+    let touches = |file: &str| {
+        let spec = format!("import {{ play }} from \"../../support/{file}\";\nplay(0);\n");
+        spec_touches_e2e_server(&strip_ts_comments(&with_support_tests(&spec, support)))
+    };
+    assert!(touches("tests.ts"));
+    assert!(
+        !touches("helpers.ts"),
+        "a module of helpers says nothing of the spec"
+    );
+    assert!(!touches("missing.ts"));
 }
 
 #[test]
@@ -11528,8 +11565,15 @@ fn gate_shape_rows(source: &str) -> Vec<(String, Vec<String>)> {
     let Some(array) = table.split("= [").nth(1) else {
         return Vec::new();
     };
-    let array = array.split("];").next().unwrap_or("");
+    // rustfmt breaks a long row's tuple over lines, its `]` and `)` apart.
+    let array: String = array
+        .split("];")
+        .next()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect();
     array
+        .replace("],),", "]),")
         .split("]),")
         .filter_map(|row| {
             let mut quoted = row.split('"').skip(1).step_by(2).map(str::to_string);
@@ -11650,7 +11694,10 @@ fn the_gate_shape_scan_finds_each_gap() {
     assert_eq!(drawn_gate_shapes(fuzz), ["start", "endings"]);
     let golden = "\
 const GATE_SHAPE_FIXTURES: [(&str, &[&str]); 3] = [
-    (\"start\", &[\"dealt\", \"run-start\"]),
+    (
+        \"start\",
+        &[\"dealt\", \"run-start\"],
+    ),
     (\"endings\", &[\"endings\"]),
     (\"duos\", &[\"duos\"]),
 ];
@@ -13470,4 +13517,50 @@ export const LOCALES = {
 } as const;
 "#;
     assert_eq!(languages_on(i18n), ["zh-CN", "es"]);
+}
+
+/// The cards of an art-direction group whose brief holds `red`, `crimson` or `scarlet` as a whole
+/// word, in any case.
+fn red_briefs(group: &Value) -> Vec<String> {
+    let cards = group["cards"].as_object().expect("the group's cards");
+    cards
+        .iter()
+        .filter(|(_, card)| {
+            let brief = card["brief"].as_str().expect("a card's brief");
+            brief.split(|c: char| !c.is_alphabetic()).any(|word| {
+                ["red", "crimson", "scarlet"]
+                    .iter()
+                    .any(|red| word.eq_ignore_ascii_case(red))
+            })
+        })
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+#[test]
+fn drone_briefs_ask_for_no_red_light() {
+    let path = repo().join("docs/art-direction/groups/drones.json");
+    let text = fs::read_to_string(&path).expect("drones.json");
+    let group: Value = serde_json::from_str(&text).expect("drones.json parses");
+    assert_eq!(
+        red_briefs(&group),
+        Vec::<String>::new(),
+        "the drone swarm is cyan and the red eyes are the war machines': these briefs in \
+         docs/art-direction/groups/drones.json ask for red (#10194)"
+    );
+}
+
+#[test]
+fn the_red_light_scan_finds_a_planted_red_eye() {
+    let group = serde_json::json!({ "cards": {
+        "eye": { "brief": "A drone with one red sensor eye." },
+        "glow": { "brief": "Red underglow and black smoke." },
+        "nebula": { "brief": "A CRIMSON nebula." },
+        "hot": { "brief": "Scarlet-hot plating." },
+        "cyan": { "brief": "A drone with one cyan light." },
+        "word": { "brief": "Scattered, shredded parts, tired and bored." }
+    } });
+    let mut found = red_briefs(&group);
+    found.sort();
+    assert_eq!(found, ["eye", "glow", "hot", "nebula"]);
 }

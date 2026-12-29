@@ -18,11 +18,14 @@ import { HIT_MIN_PX } from "../../support/hitAreas.ts";
 import { must, overlaps, rectOf } from "../../support/layout.ts";
 import { ts } from "../../support/testids.ts";
 
-/** Phones on their side, as spec 66's, and the narrowest one held upright. */
+/** Phones on their side, as spec 66's, and upright the narrowest one, a short one, and each side of the height where spectator.css makes room. */
 const PHONES = [
   { label: "phone-sideways-844x390", width: 844, height: 390 },
   { label: "phone-sideways-667x375", width: 667, height: 375 },
   { label: "phone-320x568", width: 320, height: 568 },
+  { label: "phone-375x667", width: 375, height: 667 },
+  { label: "phone-390x780", width: 390, height: 780 },
+  { label: "phone-390x782", width: 390, height: 782 },
 ];
 
 /** Subpixel rounding. */

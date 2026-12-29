@@ -1,7 +1,7 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, played co-op and endings fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op and endings fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); `--endings` and `--duos-seed` regenerate the endings-channel and played co-op fixtures byte for
 //! byte (#8559); `--radiant` needs `--force`, and `check --seed` fails naming each seed the file lacks
@@ -24,6 +24,7 @@ use hashes::{
     CLASSIC_HASH, CORE_HASH, DEALT_HASH, DUOS_PLAYED_HASH, DUOS_PLAYED_SEED, ENDINGS_HASH, ENDINGS_SEED,
     GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH, MEDITATIVE_HASH, RUN_START_HASH,
     RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED, STINKYSCAPE_HASH,
+    VAINGLORIOUS_FIXTURE_SEED, VAINGLORIOUS_HASH,
 };
 use support::{DUOS, HANDICAP, jackioh, scratch, stderr, stdout};
 
@@ -306,7 +307,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_thirteen_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_fourteen_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -340,7 +341,7 @@ fn golden_check_with_no_file_folds_the_thirteen_pinned_fixtures_alone_and_exits_
         out.contains(&format!("endings fixture: folds to {ENDINGS_HASH}")),
         "{out}"
     );
-    assert_eq!(out.matches(" fixture: folds to ").count(), 13, "{out}");
+    assert_eq!(out.matches(" fixture: folds to ").count(), 14, "{out}");
     assert!(!out.contains("games replayed"), "{out}");
 }
 
@@ -394,7 +395,7 @@ struct StartFixture {
     flags: &'static [&'static str],
 }
 
-const START_FIXTURES: [StartFixture; 7] = [
+const START_FIXTURES: [StartFixture; 8] = [
     StartFixture {
         label: "dealt",
         file: "dealt-golden.json",
@@ -443,6 +444,13 @@ const START_FIXTURES: [StartFixture; 7] = [
         seed: STINKYSCAPE_FIXTURE_SEED,
         hash: STINKYSCAPE_HASH,
         flags: &["--format", "stinkyscape"],
+    },
+    StartFixture {
+        label: "vainglorious",
+        file: "vainglorious-golden.json",
+        seed: VAINGLORIOUS_FIXTURE_SEED,
+        hash: VAINGLORIOUS_HASH,
+        flags: &["--format", "vainglorious"],
     },
 ];
 
@@ -694,7 +702,11 @@ fn golden_record_start_conflicts_with_duos_and_radiant_and_a_bad_start_or_format
     }
     for (flag, bad, choices) in [
         ("--start", "plain", "run, dealt, last-boards, glitch-boards"),
-        ("--format", "nope", "core, classic, meditative, stinkyscape"),
+        (
+            "--format",
+            "nope",
+            "core, classic, meditative, stinkyscape, vainglorious",
+        ),
     ] {
         let output = jackioh(&["golden", "record", "--seeds", "1..1", flag, bad, "--out", out]);
         assert!(!output.status.success(), "{flag} {bad}: {}", stdout(&output));
