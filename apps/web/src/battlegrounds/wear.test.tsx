@@ -11,6 +11,7 @@ import type { SeatLoadout } from "../cards/loadouts.ts";
 import { pickIdOf } from "../cards/lookOf.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/index.ts";
+import { INSPECT_EXTENDED } from "../cards/inspect/testids.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { COMBAT_STILL_MS } from "./config.ts";
@@ -187,6 +188,24 @@ describe("R9962002 the fight", () => {
     expect([field?.dataset["table"], field?.dataset["theirTable"]]).toEqual([MINE.seat.table, THEIRS.seat.table]);
     const board = document.querySelector<HTMLElement>(".board");
     expect([board?.dataset["backdrop"], board?.dataset["theirBackdrop"]]).toEqual([MINE.seat.field, THEIRS.seat.field]);
+  });
+
+  it("R9962002 a card's preview keeps its frame, tribe and words under full art, and its board face stays full art", () => {
+    show(inCombat(), { fight: watched("p1", unit(), unit()) });
+    const [laid] = half("you");
+    if (laid === undefined) throw new Error("no card");
+    expect(laid.dataset["fullArt"]).toBe("true");
+    fireEvent.pointerDown(laid, { pointerType: "touch", pointerId: 1, button: 0, isPrimary: true });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS + 1);
+    });
+    const face = document.querySelector<HTMLElement>(".inspect-face .cf");
+    expect(face?.dataset["version"]).toBe("version-full-art");
+    expect(face?.dataset["fullArt"]).toBeUndefined();
+    expect(face?.querySelector(".cf-tags")?.textContent).toContain("Feli");
+    expect(face?.querySelector(".card-text")?.textContent).toBe(bgContent().units[REWRITE]?.text);
+    // The words are on the card, so no panel says them again.
+    expect(screen.queryByTestId(INSPECT_EXTENDED)).toBeNull();
   });
 
   it("R9962002 the opponents' switch off draws the other side in the defaults and leaves the viewer's", () => {

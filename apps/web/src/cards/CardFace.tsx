@@ -152,7 +152,7 @@ import { Icon } from "./icons.tsx";
 import { CardName } from "./CardName.tsx";
 import { isGlitch } from "./glitch.ts";
 import { GlitchBlob } from "./GlitchBlob.tsx";
-import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCardLook, wornBoardLook } from "./fullArt.ts";
+import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCardLook, useFullFacesFramed, wornBoardLook } from "./fullArt.ts";
 import { lookIdOf } from "./lookOf.ts";
 import { FullArtSignature } from "./FullArtSignature.tsx";
 import { foilFor, frameRarity } from "./frame.ts";
@@ -408,7 +408,8 @@ function CardFace({
   // R2715000: the Animated art prints the normal face; R2725000: only the Full art version prints full art, and
   // R2940001 Alt full art.
   // R9962002: a Battlegrounds card is read off its full face, so there it keeps its frame and its words.
-  const framed = full && shopTier !== undefined;
+  const allFramed = useFullFacesFramed();
+  const framed = full && allFramed;
   const fullArtOn = isFullBleed(cardLook.version) && !framed;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);

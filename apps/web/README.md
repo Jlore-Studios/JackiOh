@@ -1630,8 +1630,9 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
 - `wear.ts` says what a seat wears (R9962002): `BgTable.loadouts`, which the server froze (R9962000) and `online.ts` fills, or the
   defaults. The viewer's own seat wears it too, never the device's picks. A card for sale or on offer is under `PLAIN_LOADOUT`: with no
-  `TheirCopy` above it a face counts every look as owned. The tavern's playmat is `game/table.css`'s, on `.bg-mat`. A full face
-  with a tier is never full bleed (`cards/CardFace.tsx`), so its words stay.
+  `TheirCopy` above it a face counts every look as owned. The tavern's playmat is `game/table.css`'s, on `.bg-mat`. No full
+  face under `BattlegroundsScreen` is full bleed, a fight's preview included (`FullFacesFramed`, `cards/fullArt.ts`), so its
+  words and tribes stay.
 - `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
   share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
   screen. A fight that comes to another end than the host's is reported once and only its result is shown. Each view's `defs`

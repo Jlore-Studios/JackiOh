@@ -6,8 +6,8 @@
 // and nothing lies under a notch or a home bar. The first shop's header names its clock and keeps one row on three
 // upright phones (#9977). On the way a card is bought by a drag, played by taps, and a refusal read. A whole game
 // is then played from the hero pick to the places: a fight watched to its end and the rest skipped, the damage's sum and
-// the last screen held to the same checks. A late shop is held to them again with everyone in cosmetics, and a fight
-// wears each side's own (#9962). With `--expose shots=1` each screen is pictured, desktop and phone.
+// the last screen held to the same checks. The hero pick and a late shop are held to them again with everyone in
+// cosmetics, the backdrop filling both, and a fight wears each side's own (#9962). With `--expose shots=1` each screen is pictured, desktop and phone.
 
 import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND } from "../../../apps/web/src/battlegrounds/e2eSeed.ts";
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
@@ -221,6 +221,21 @@ function checkInsets(): void {
   cy.get(ts(bgTestid.screen)).invoke("css", { paddingBottom: "", paddingLeft: "" });
 }
 
+/** R9962002: the backdrop the viewer wears covers all of `screen`, at both `viewports`. */
+function expectBackdropFills(screen: string): void {
+  for (const { width, height } of Object.values(viewports)) {
+    cy.viewport(width, height);
+    cy.window().should((win) => {
+      const whole = win.document.querySelector(screen)?.getBoundingClientRect() ?? new DOMRect();
+      const drawn = win.document.querySelector(`${screen} > .board-backdrop`)?.getBoundingClientRect() ?? new DOMRect();
+      expect(whole.height, `${screen} is drawn`).to.be.greaterThan(0);
+      for (const side of ["left", "top", "right", "bottom"] as const) {
+        expect(drawn[side], `the backdrop's ${side} at ${String(width)}x${String(height)}`).to.be.closeTo(whole[side], SLACK_PX);
+      }
+    });
+  }
+}
+
 /** The two `viewports`, pictured while something moves on them. */
 function picture(name: string): void {
   for (const { label, width, height } of Object.values(viewports)) {
@@ -341,7 +356,12 @@ describe("66 Battlegrounds", () => {
     checkInsets();
   });
 
-  it("R9962002 a late shop and a fight wear everyone's cosmetics, and still fit", () => {
+  it("R9962002 the hero pick, a late shop and a fight wear everyone's cosmetics, and still fit", () => {
+    cy.visit(`${ROUTE}?seed=${E2E_SEED}&cosmetics=1`);
+    cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    expectBackdropFills(".bg-pick");
+    checkScreen("cosmetics-hero-pick");
+
     cy.viewport(viewports.desktop.width, viewports.desktop.height);
     cy.visit(`${ROUTE}?seed=${E2E_SEED}&skip=${String(E2E_LATE_ROUND)}&cosmetics=1`);
     cy.get(`${ts(bgTestid.augments)} .button-primary`, { timeout: BOOT_TIMEOUT }).first().click();
@@ -356,6 +376,7 @@ describe("66 Battlegrounds", () => {
     cy.get(lane).should("have.length", 5);
     cy.get(`${lane}:not([data-radiant]) .cf[data-frame]`).should("have.length", 4);
     cy.get(`${ts(bgTestid.tavern)} .cf[data-frame]`).should("not.exist");
+    expectBackdropFills(".bg-shop");
     checkScreen("cosmetics-shop");
 
     cy.get(ts(bgTestid.ready)).click();

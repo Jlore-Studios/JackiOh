@@ -189,6 +189,22 @@ export function FullArtAllowed({ allowed, children }: { allowed: boolean; childr
   return createElement(FullArtAllowedContext.Provider, { value: allowed }, children);
 }
 
+const FullFacesFramedContext = createContext(false);
+
+/**
+ * R9962002: below it a full face keeps its frame, its words and its tribes whatever version it wears, for a mode whose
+ * cards are read off them (BattlegroundsScreen.tsx). A compact face or a board minion, which prints no words, still
+ * fills with its art.
+ */
+export function FullFacesFramed({ children }: { children?: ReactNode }): ReactElement {
+  return createElement(FullFacesFramedContext.Provider, { value: true }, children);
+}
+
+/** R9962002: whether a `FullFacesFramed` is above. */
+export function useFullFacesFramed(): boolean {
+  return useContext(FullFacesFramedContext);
+}
+
 /**
  * R1313000: what the faces below a `FullArtOwned` own: `"every"`, or the cosmetics the viewer owns
  * by card. R1655000: not the full arts alone, every per-card cosmetic.
@@ -419,9 +435,10 @@ export function boardNameOf(
 }
 
 /**
- * Whether a copy of `defId` prints full art at all (R2725000: it wears the Full art version, R2940001: or Alt full art;
- * R3015002: any full-art level or one above it), not the Animated art's normal face (R2715000).
+ * Whether a copy of `defId` prints full art on its full face (R2725000: it wears the Full art version, R2940001: or Alt full art;
+ * R3015002: any full-art level or one above it; R9962002: none does below a `FullFacesFramed`), not the Animated art's normal face (R2715000).
  */
 export function useFullArt(defId: string, worn: boolean = false): boolean {
-  return isFullBleed(useCardLook(defId, worn).version);
+  const framed = useFullFacesFramed();
+  return isFullBleed(useCardLook(defId, worn).version) && !framed;
 }
