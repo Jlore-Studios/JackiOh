@@ -6548,11 +6548,11 @@
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52582653814",
+            "run": "52613747599",
             "tier": "strong"
           }
         ],
-        "sha": "6bf7e263e8bce0261dfcb8ea8beb2d57d02257e4",
+        "sha": "08911fac903150e25cb8af1397372a5c24212820",
         "tiers": {
           "claude": "strong"
         }
