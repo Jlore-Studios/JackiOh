@@ -8925,7 +8925,16 @@
       "failures": 0,
       "feedback_since": "2026-12-29T09:17:49Z",
       "issue": 9670,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "24613c4f77de579e48a961ba8061321feea48c5f",
+        "tiers": {}
+      }
     },
     "7962": {
       "action": "build",
