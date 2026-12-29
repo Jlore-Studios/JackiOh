@@ -8,6 +8,7 @@ import type { CardType } from "@jackioh/shared";
 
 import { upTo } from "../breakpoints.ts";
 import { CardArt } from "../cards/art/CardArt.tsx";
+import { loadSceneData, sceneDataReady } from "../cards/art/sceneLoader.ts";
 import { friendsOnlineWord } from "../game/countWords.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
@@ -83,10 +84,34 @@ function FriendsOnline({ fallback }: { fallback: string | null }): ReactElement 
 /** An Online card's rank and wait, as the reads answered; null where one has not. */
 export type PlayStanding = { mode: QueueMode; rank: OwnRankResponse | null; wait: number | null } | null;
 
+/**
+ * Whether the tables a card's art is drawn from are in (#4222). A visitor's hub stands outside `EngineGate` (R1578000), and
+ * art drawn before them throws and takes the whole screen down (#10196). The hub needs no engine, so this waits for the
+ * tables alone, not `useEngineReady`; a load that fails leaves the art's window empty.
+ */
+function useSceneTables(): boolean {
+  const [ready, setReady] = useState(sceneDataReady);
+  useEffect(() => {
+    if (ready) return undefined;
+    let shown = true;
+    loadSceneData().then(
+      () => {
+        if (shown) setReady(true);
+      },
+      () => undefined,
+    );
+    return () => {
+      shown = false;
+    };
+  }, [ready]);
+  return ready;
+}
+
 function PlayArt({ id }: { id: PlayCardId }): ReactElement {
+  const ready = useSceneTables();
   return (
     <span className="play-detail__art" data-art={PLAY_ART[id].defId}>
-      <CardArt key={id} {...PLAY_ART[id]} tags={[]} radiant={false} shape="full" />
+      {ready ? <CardArt key={id} {...PLAY_ART[id]} tags={[]} radiant={false} shape="full" /> : null}
     </span>
   );
 }

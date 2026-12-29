@@ -72,6 +72,12 @@ macro_rules! ranked_dispatch {
 }
 
 impl Tx<'_> {
+    /// R9257000: held to the transaction's end, by a join of this queue and of the card queue alike: an account has
+    /// one ticket across the two tables, and no key covers both.
+    pub async fn queue_lock_account(&mut self, profile_id: &str) -> StoreResult<()> {
+        ranked_dispatch!(self, queue_lock_account(profile_id))
+    }
+
     /// False when the account holds one already.
     pub async fn battlegrounds_ticket_insert(&mut self, row: &BgTicketRow) -> StoreResult<bool> {
         ranked_dispatch!(self, ticket_insert(row))
@@ -192,6 +198,16 @@ mod pg {
                 .try_get::<Option<OffsetDateTime>, _>("last_game_at")?
                 .map(ms_of),
         })
+    }
+
+    /// As the economy's `lock_account`, under its own key.
+    pub async fn queue_lock_account(t: &mut PgTx<'_>, profile_id: &str) -> Result<(), StoreError> {
+        run_as(t, Some(profile_id)).await?;
+        sqlx::query("select pg_advisory_xact_lock(hashtextextended('jackioh.queue:' || $1::text, 0))")
+            .bind(profile_id)
+            .execute(&mut **t)
+            .await?;
+        Ok(())
     }
 
     pub async fn ticket_insert(t: &mut PgTx<'_>, row: &BgTicketRow) -> Result<bool, StoreError> {
@@ -424,6 +440,12 @@ mod fake {
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut BgTables, StoreError> {
         crate::db::fake::call(f, method)?;
         Ok(&mut f.tables().battlegrounds)
+    }
+
+    /// The fake runs one transaction at a time.
+    pub fn queue_lock_account(f: &mut FakeTx<'_>, _profile_id: &str) -> Result<(), StoreError> {
+        call(f, "battlegrounds.queueLockAccount")?;
+        Ok(())
     }
 
     pub fn ticket_insert(f: &mut FakeTx<'_>, row: &BgTicketRow) -> Result<bool, StoreError> {

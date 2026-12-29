@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use jackioh_engine::wire::Winner;
 
 use super::bot::is_strength;
-use super::content::{BgBackrowKind, BgContent, BgTrigger};
-use super::rules::{Stream, Table, most_fielded};
+use super::content::{BG_TRIBES, BgBackrowKind, BgContent, BgTribe, BgTrigger};
+use super::rules::{Stream, Table, most_fielded, tribes_of};
 use super::shop::passives;
 use super::{
     BgAction, BgAugmentTier, BgEntry, BgFielded, BgFile, BgFindTo, BgFoe, BgOutcome, BgPair, BgPassive,
@@ -277,7 +277,7 @@ impl Table<'_> {
             own.gold = 0;
             own.ready = false;
             let fielded = self.field(seat);
-            let tribe = most_fielded(self.content, self.seat(seat)).first().copied();
+            let tribe = fielded_tribe(self.content, self.seat(seat));
             let own = self.seat_mut(seat);
             own.fielded = Some(fielded);
             own.next_combat.clear();
@@ -460,7 +460,7 @@ impl Table<'_> {
     fn concede(&mut self, seat: usize) {
         if self.state.phase == BgPhase::Shop {
             let fielded = self.field(seat);
-            let tribe = most_fielded(self.content, self.seat(seat)).first().copied();
+            let tribe = fielded_tribe(self.content, self.seat(seat));
             let own = self.seat_mut(seat);
             (own.fielded, own.tribe) = (Some(fielded), tribe);
         } else if self.seat(seat).fielded.is_none() {
@@ -557,6 +557,23 @@ impl Table<'_> {
         }
         pairs
     }
+}
+
+/// The tribe `own` fielded most of as a shop closes or is conceded: All when every board Unit is effectively
+/// All, else what `most_fielded` says first, never All (R9946000).
+fn fielded_tribe(content: &BgContent, own: &BgSeat) -> Option<BgTribe> {
+    let mut board = own.board.iter().flatten();
+    let any = board.next().is_some();
+    let all = any
+        && own.board.iter().flatten().all(|card| {
+            BG_TRIBES
+                .iter()
+                .all(|tribe| tribes_of(content, own, card).contains(tribe))
+        });
+    if all {
+        return Some(BgTribe::All);
+    }
+    most_fielded(content, own).first().copied()
 }
 
 /// Every way to pair `seats` off, one of them against `ghost` when they are odd.
