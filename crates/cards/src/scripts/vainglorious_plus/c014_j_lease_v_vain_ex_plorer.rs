@@ -1,7 +1,7 @@
 //! SPEC §8.19 VG+ #14 J-lease V-Vain EX-plorer (R9663000, R9663070, R9663071, R9663072,
-//! R9663073, R9663074, R9663075, R9663076, R882).
+//! R9663073, R9663074, R9663075, R9663076, R10005000, R10006000, R767000, R882).
 
-use jackioh_engine::effects::{choose_field_cost, field_craft_steps};
+use jackioh_engine::effects::{choose_field_cost, field_craft_steps, field_craft_steps_before_10006};
 use jackioh_engine::mana::play_cost;
 use jackioh_engine::prelude::*;
 
@@ -54,19 +54,31 @@ pub fn script() -> CardScripts {
     }
 }
 
+/// R10006000, R767000: before it, the crafted Field Spell had an Activate for each effect.
+pub(crate) fn script_before_10006() -> CardScripts {
+    let before = |secrets| Script {
+        resume: field_craft_steps_before_10006(secrets),
+        ..face(secrets)
+    };
+    CardScripts {
+        base: before(false),
+        radiant: before(true),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::*;
     use jackioh_engine::subsystems::craft::compile_crafted_def;
-    use jackioh_engine::subsystems::field_craft::{field_names, field_recipe};
-    use jackioh_engine::wire::CraftFieldOption as Field;
+    use jackioh_engine::subsystems::field_craft::{field_names, field_recipe, field_words};
+    use jackioh_engine::wire::{CraftFieldOption as Field, FaceKind, PendingOption, PendingView, fill_params};
 
     /// Any Field Spell of a Backrow lane, made into a crafted one by `crafted`.
     const STAND: &str = "vainglorious-053";
     const COSTS: [i32; 3] = [1, 3, 5];
     const OTHER: &str = "stand-in (6) 7/7";
-    const ACTIVATES: usize = 2;
+    const DISCOVERS: usize = 2;
 
     fn quiet(mut s: Scenario) -> Scenario {
         s.state_mut().players.p1.auto_end_turn = Some(false);
@@ -92,23 +104,32 @@ mod tests {
         s
     }
 
-    /// A crafted Field Spell of `option` (and another) standing in p1's backrow, its id second.
-    fn crafted(cost: i32, option: Field, p1: Value, p2: Value) -> (Scenario, String) {
-        let other = if option == Field::LavaStream { Field::BurstingGeyser } else { Field::LavaStream };
+    /// A crafted Field Spell of `options` standing in p1's backrow, its id second.
+    fn crafted_pair(cost: i32, options: [Field; 2], p1: Value, p2: Value) -> (Scenario, String) {
         let mut p1 = p1;
         p1["backrow"] = json!([STAND]);
         let mut s = quiet(scenario(json!({ "seed": "field-craft", "p1": p1, "p2": p2 })));
-        let def = compile_crafted_def(&field_recipe(cost, [option, other]).expect("a known Cost"));
+        let def = compile_crafted_def(&field_recipe(cost, options).expect("a known Cost"));
         let card = s.card(STAND).id.clone();
         s.card_mut(card.as_str()).def_id = def.id.clone();
         s.state_mut().transient_defs.insert(def.id.clone(), def);
         (s, card)
     }
 
+    /// `option` with another effect that moves nothing its test reads.
+    fn crafted(cost: i32, option: Field, p1: Value, p2: Value) -> (Scenario, String) {
+        let other = if option == Field::LavaStream { Field::BurstingGeyser } else { Field::LavaStream };
+        crafted_pair(cost, [option, other], p1, p2)
+    }
+
     fn used(cost: i32, option: Field, p1: Value, p2: Value) -> Scenario {
         let (mut s, card) = crafted(cost, option, p1, p2);
-        s.activate(card.as_str(), json!({ "ability": option.as_str() }));
+        s.activate(card.as_str(), json!({}));
         s
+    }
+
+    fn durability(s: &Scenario, card: &str) -> Option<i32> {
+        durability_left(s.state(), s.card(card))
     }
 
     fn at_each_cost(check: impl Fn(usize, i32)) {
@@ -223,7 +244,7 @@ mod tests {
                     assert!(def.base.keywords.contains(&Keyword::Durability { n: 2 }));
                     let recipe = def.craft.as_ref().and_then(|recipe| recipe.field).expect("a recipe");
                     assert_eq!(recipe.iter().map(|option| option.as_str()).collect::<Vec<_>>(), [&first[0], &second[2]]);
-                    assert_eq!(def.base.text.matches("Activate: ").count(), ACTIVATES, "{}", def.base.text);
+                    assert_eq!(def.base.text.matches("Activate: ").count(), 1, "{}", def.base.text);
                 }
             }
         }
@@ -248,17 +269,54 @@ mod tests {
             assert_eq!(s.pile(P1, "graveyard").len(), 1, "burned (§2.4)");
         }
 
-        /// R5236000: two Activates, one Durability: each once a turn, and the second use wears it out.
+        /// Crafted at (1) through J-lease's own prompts as Lava Stream, then Bursting Geyser, and played.
+        fn lava_then_geyser() -> (Scenario, String) {
+            let effects = [Field::LavaStream.as_str(), Field::BurstingGeyser.as_str()];
+            let crafts = |seed: &str| {
+                let mut s = crafting(seed, false);
+                s.answer(pick::mode("The River"));
+                for effect in effects {
+                    if !s.prompt_modes().iter().any(|offered| offered == effect) {
+                        return None;
+                    }
+                    s.answer(pick::mode(effect));
+                }
+                Some(s)
+            };
+            let mut s = crafts(&seed_where("lava-geyser", |seed| crafts(seed).is_some())).expect("accepted");
+            let card = s.hand(P1)[0].id.clone();
+            s.play(card.as_str(), json!({ "zone": 2 }));
+            (s, card)
+        }
+
         #[test]
-        fn r9663071_each_activate_is_once_a_turn_and_both_spend_the_durability() {
-            let (mut s, card) = crafted(3, Field::LavaStream, plain(), plain());
-            let lava = Field::LavaStream.as_str();
-            s.activate(card.as_str(), json!({ "ability": lava }));
-            assert_eq!(s.state().players.p1.hero.armor, 4);
-            s.expect_refused(|s| s.activate(card.as_str(), json!({ "ability": lava })));
-            s.expect_in_zone(&card, "field");
-            s.activate(card.as_str(), json!({ "ability": Field::BurstingGeyser.as_str() }));
-            assert!(s.backrow(P1, 1).is_none(), "its two uses are spent");
+        fn r9663071_one_activate_does_both_effects_once_a_turn_for_one_durability() {
+            let (mut s, card) = lava_then_geyser();
+            let backrow = js(&s.view(P1).you.backrow);
+            let shown = backrow.as_array().into_iter().flatten().find(|shown| shown["instanceId"] == card);
+            let abilities = &shown.expect("the Field Spell")["activations"];
+            assert_eq!(abilities.as_array().map(Vec::len), Some(1));
+            let label = "Your hero gains {armor} Armor. Deal {damage} damage to all enemies";
+            assert_eq!(abilities[0]["label"], label);
+            let used_times = |s: &Scenario, times: i32| {
+                assert_eq!(s.state().players.p1.hero.armor, 2 * times);
+                assert_eq!(s.state().players.p2.hero.health, HERO_HEALTH - 2 * times);
+            };
+
+            let before = s.events().len();
+            s.activate(card.as_str(), json!({}));
+            used_times(&s, 1);
+            assert_eq!(durability(&s, &card), Some(1));
+            let kinds: Vec<Value> = s.events()[before..].iter().map(|event| js(event)["type"].clone()).collect();
+            let at = |kind: &str| kinds.iter().position(|seen| seen == kind);
+            assert!(at("armorGained").expect("Armor") < at("damage").expect("damage"), "in the order chosen");
+            s.expect_refused_with(|s| s.activate(card.as_str(), json!({})), "already been used this turn");
+
+            s.end_turn();
+            s.end_turn();
+            s.activate(card.as_str(), json!({}));
+            used_times(&s, 2);
+            s.expect_in_zone(&card, "graveyard");
         }
 
         #[test]
@@ -373,6 +431,65 @@ mod tests {
         }
     }
 
+    mod r10005000_the_discovers_words {
+        use super::*;
+
+        fn shown(s: &Scenario) -> Vec<PendingOption> {
+            match s.view(P1).pending {
+                Some(PendingView::ForYou(prompt)) => prompt.options,
+                other => panic!("p1's own prompt: {other:?}"),
+            }
+        }
+
+        /// The other seat is told only that a prompt is open, so no option's words reach it.
+        fn assert_hidden_from_p2(s: &Scenario) {
+            let view = serde_json::to_value(s.view(P2).pending).expect("a view serializes");
+            assert!(view.get("options").is_none(), "{view}");
+        }
+
+        /// What the crafted card's one Activate says of `option` at `cost` (R10006000).
+        fn printed(cost: i32, option: &str) -> String {
+            let option: Field = option.parse().expect("an effect");
+            let other = if option == Field::LavaStream { Field::BurstingGeyser } else { Field::LavaStream };
+            let def = compile_crafted_def(&field_recipe(cost, [option, other]).expect("a known Cost"));
+            let filled = fill_params(&def, FaceKind::Base, None);
+            let line = filled.lines().find_map(|line| line.strip_prefix("Activate: "));
+            let words = line.expect("its Activate");
+            // `option`'s words come first; `other`'s end the line.
+            let rest = format!(" {}", field_words(other, cost).expect("a known Cost"));
+            words.strip_suffix(&rest).expect("both effects").to_string()
+        }
+
+        #[test]
+        fn r10005000_both_discovers_show_only_the_chosen_costs_words() {
+            for radiant in [false, true] {
+                for (cost, name) in COSTS.into_iter().zip(field_names()) {
+                    let mut s = crafting("the-words", radiant);
+                    assert!(shown(&s).iter().all(|option| option.text.is_none()), "the Cost choice");
+                    s.answer(pick::mode(&name));
+                    let mut told: Vec<String> = Vec::new();
+                    for _ in 0..DISCOVERS {
+                        let options = shown(&s);
+                        assert_eq!(options.len(), DISCOVER_OPTIONS as usize);
+                        for option in &options {
+                            let text = option.text.as_deref();
+                            assert_eq!(text, Some(printed(cost, &option.label).as_str()), "{name}");
+                        }
+                        assert_hidden_from_p2(&s);
+                        let pick = s.prompt_modes()[0].clone();
+                        told.extend(options[0].text.clone());
+                        s.answer(pick::mode(&pick));
+                    }
+                    let def = def_of(Some(s.state()), &s.hand(P1)[0].def_id).clone();
+                    let filled = fill_params(&def, FaceKind::Base, None);
+                    let lines: Vec<&str> =
+                        filled.lines().filter_map(|line| line.strip_prefix("Activate: ")).collect();
+                    assert_eq!(lines, [told.join(" ")], "the card made says what was offered");
+                }
+            }
+        }
+    }
+
     mod r9663072_the_secret_effects {
         use super::*;
 
@@ -386,7 +503,7 @@ mod tests {
                 for radiant in [false, true] {
                     let mut s = crafting(&format!("secrets-{n}"), radiant);
                     s.answer(pick::mode("Base Walls"));
-                    for _ in 0..ACTIVATES {
+                    for _ in 0..DISCOVERS {
                         let offers = s.prompt_modes();
                         assert_eq!(offers.iter().any(|name| is_secret(name)), radiant, "{offers:?}");
                         let secret = offers.iter().find(|name| is_secret(name));
@@ -406,10 +523,7 @@ mod tests {
             let unit = s.unit_at(P1, 1).id;
             s.card_mut(unit.as_str()).buffs = AttackHealth { attack: 1, health: 1 };
             let target = pick::unit_at(&s, P1, 1);
-            s.activate(
-                card.as_str(),
-                json!({ "ability": Field::RadiantCrystals.as_str(), "targets": target }),
-            );
+            s.activate(card.as_str(), json!({ "targets": target }));
             let copy = s.unit_at(P1, 2);
             assert_eq!(copy.radiant, tier == 2);
             let (attack, health) = [(1, 1), (5, 5), (13, 13)][tier];
@@ -459,6 +573,211 @@ mod tests {
         assert_eq!(s.hand(P1).len(), 1);
     }
 
+    mod r10006000_one_activate {
+        use super::*;
+
+        const THEIRS: &str = "stand-in (4) 4/4";
+        const MINE: &str = "stand-in (2) 2/2";
+        const PILE: usize = 4;
+
+        fn answered(s: &mut Scenario) {
+            while s.state().pending.is_some() {
+                let first = s.prompt_modes()[0].clone();
+                s.answer(pick::mode(&first));
+            }
+        }
+
+        fn is_spell(s: &Scenario, card: &CardInstance) -> bool {
+            def_of(Some(s.state()), &card.def_id).type_ == CardType::Spell
+        }
+
+        fn is_terminus(s: &Scenario, card: &CardInstance) -> bool {
+            def_of(Some(s.state()), &card.def_id).tags.contains(&Tag::Terminus)
+        }
+
+        /// What `option` did, on the board `every_pair` sets. `full`: Nesting Grounds filled it first.
+        fn check(s: &Scenario, option: Field, tier: usize, full: bool) {
+            let units = |id: &str| standing(s, P1, id).len();
+            let hand = s.hand(P1);
+            let me = &s.state().players.p1;
+            let sized = [2, 4, 6][tier];
+            let cards = tier + 1;
+            match option {
+                Field::BurstingGeyser => assert_eq!(s.unit_at(P2, 1).damage, sized),
+                Field::LavaStream => assert_eq!(me.hero.armor, sized),
+                Field::NestingGrounds if tier == 2 => {
+                    assert!(units(RUSH_TOKEN) > 0);
+                    assert!((1..=UNIT_ZONES).all(|lane| s.unit(P1, lane).is_some()), "a full board");
+                }
+                Field::NestingGrounds => assert_eq!(units(RUSH_TOKEN), tier + 1),
+                Field::RadiantCrystals => assert_eq!(units(VANILLA), if full { 1 } else { 2 }),
+                Field::RunicInscriptions => {
+                    let less = [-1, -3, -3][tier];
+                    assert!(hand.iter().any(|card| is_spell(s, card) && card.cost_mod == less));
+                }
+                Field::ShiningMoonlight => {
+                    let items = (2..=5).filter_map(|lane| s.backrow(P1, lane));
+                    let crystal = |card: &CardInstance| {
+                        def_of(Some(s.state()), &card.def_id).tags.contains(&Tag::CrystalItem)
+                    };
+                    assert_eq!(items.filter(crystal).count(), 1);
+                }
+                Field::SnappingPlants => assert_eq!(s.unit_at(P1, 1).buffs.attack, sized),
+                Field::EdgeOfTheWorld => {
+                    let set = (tier == 2).then_some(0);
+                    assert!(hand.iter().any(|card| is_terminus(s, card) && card.cost_override == set));
+                }
+                Field::UnendingStampede => {
+                    let recruited = units(MINE) + units(THEIRS);
+                    assert_eq!(recruited, if full { 0 } else { [1, 1, 3][tier] });
+                }
+                Field::TreasureTrove => {
+                    assert_eq!(me.jade, Some(sized / 2 + 1));
+                    assert_eq!(market_credits_of(s.state(), P1), [50, 100, 150][tier]);
+                }
+                Field::MysteriousPortal => {
+                    for zone in ["hand", "library", "graveyard"] {
+                        assert_eq!(s.pile(P2, zone).len(), PILE - cards, "{zone}");
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn r10006000_every_pair_at_every_cost_does_both_effects_in_one_activate() {
+            at_each_cost(|tier, cost| {
+                for first in Field::ALL.iter().copied() {
+                    for second in Field::ALL.iter().copied().filter(|second| *second != first) {
+                        let pair = [first, second];
+                        let p1 = json!({ "hand": [FILLER], "library": [MINE, MINE, MINE, MINE], "field": [VANILLA] });
+                        let four = vec![THEIRS; PILE];
+                        let p2 = json!({ "hand": four, "library": four, "graveyard": four, "field": [OTHER] });
+                        let (mut s, card) = crafted_pair(cost, pair, p1, p2);
+                        assert_eq!(s.activations_of(card.as_str()).len(), 1, "{pair:?}");
+                        let choices = if pair.contains(&Field::RadiantCrystals) {
+                            json!({ "targets": pick::unit_at(&s, P1, 1) })
+                        } else {
+                            json!({})
+                        };
+                        s.activate(card.as_str(), choices);
+                        answered(&mut s);
+                        println!("{pair:?} at ({cost})");
+                        assert_eq!(s.events_of("activated").len(), 1);
+                        assert_eq!(durability(&s, &card), Some(1));
+                        check(&s, first, tier, false);
+                        check(&s, second, tier, tier == 2 && first == Field::NestingGrounds);
+                        assert!(s.activations_of(card.as_str()).is_empty(), "once a turn");
+                    }
+                }
+            });
+        }
+
+        /// R5236002: on its last Durability too, it stays until both are answered.
+        #[test]
+        fn r10006000_two_discovers_ask_one_after_the_other() {
+            for (cost, less, set) in [(3, -3, None), (5, -3, Some(0))] {
+                for pair in [
+                    [Field::RunicInscriptions, Field::EdgeOfTheWorld],
+                    [Field::EdgeOfTheWorld, Field::RunicInscriptions],
+                ] {
+                    let (mut s, card) = crafted_pair(cost, pair, plain(), plain());
+                    for left in [1, 0] {
+                        s.activate(card.as_str(), json!({}));
+                        for option in pair {
+                            assert_eq!(durability(&s, &card), Some(left));
+                            s.expect_in_zone(&card, "field");
+                            let offered = s.prompt_modes();
+                            assert_eq!(offered.len(), DISCOVER_OPTIONS as usize);
+                            s.answer(pick::mode(&offered[1]));
+                            let added = s.hand(P1).pop().expect("the pick");
+                            assert_eq!(added.def_id, offered[1]);
+                            if option == Field::RunicInscriptions {
+                                assert!(is_spell(&s, &added));
+                                assert_eq!((added.cost_mod, added.cost_override), (less, None));
+                            } else {
+                                assert!(is_terminus(&s, &added));
+                                assert_eq!((added.cost_mod, added.cost_override), (0, set));
+                            }
+                        }
+                        assert!(s.state().pending.is_none());
+                        if left > 0 {
+                            s.end_turn();
+                            s.end_turn();
+                        }
+                    }
+                    s.expect_in_zone(&card, "graveyard");
+                }
+            }
+        }
+
+        #[test]
+        fn r10006000_radiant_crystals_copies_its_target_with_either_effect_first() {
+            for other in [Field::LavaStream, Field::RunicInscriptions] {
+                for pair in [[Field::RadiantCrystals, other], [other, Field::RadiantCrystals]] {
+                    let p1 = json!({ "hand": [FILLER], "library": filler(4), "field": [OTHER, VANILLA] });
+                    let (mut s, card) = crafted_pair(3, pair, p1, plain());
+                    assert_eq!(s.activations_of(card.as_str()).len(), 2, "one for each friendly Unit");
+                    s.expect_refused(|s| s.activate(card.as_str(), json!({})));
+                    let target = pick::unit_at(&s, P1, 2);
+                    s.activate(card.as_str(), json!({ "targets": target }));
+                    answered(&mut s);
+                    assert_eq!(standing(&s, P1, VANILLA).len(), 2, "{pair:?}");
+                    assert_eq!(durability(&s, &card), Some(1));
+                    check(&s, other, 1, false);
+                }
+            }
+        }
+
+        /// R90: the copy has no target, the target being chosen before Nesting Grounds summons one.
+        #[test]
+        fn r10006000_with_no_friendly_unit_the_other_effect_still_happens() {
+            for other in [Field::LavaStream, Field::NestingGrounds] {
+                for pair in [[Field::RadiantCrystals, other], [other, Field::RadiantCrystals]] {
+                    let (mut s, card) = crafted_pair(3, pair, plain(), plain());
+                    assert_eq!(s.activations_of(card.as_str()).len(), 1, "{pair:?}");
+                    s.activate(card.as_str(), json!({}));
+                    assert_eq!(durability(&s, &card), Some(1));
+                    check(&s, other, 1, false);
+                    let units = (1..=UNIT_ZONES).filter(|lane| s.unit(P1, *lane).is_some()).count();
+                    assert_eq!(units, if other == Field::NestingGrounds { 2 } else { 0 }, "no copy");
+                }
+            }
+        }
+
+        #[test]
+        fn r10006000_r767000_the_kept_script_crafts_two_activates() {
+            crate::under_kept(ID, script_before_10006(), || {
+                for radiant in [false, true] {
+                    let mut s = crafting("two-activates", radiant);
+                    s.answer(pick::mode("The River"));
+                    let mut effects = Vec::new();
+                    for _ in 0..DISCOVERS {
+                        effects.push(s.prompt_modes()[0].clone());
+                        s.answer(pick::mode(&effects[effects.len() - 1]));
+                    }
+                    let card = s.hand(P1)[0].id.clone();
+                    s.play(card.as_str(), json!({ "zone": 2 }));
+                    let def = def_of(Some(s.state()), &s.card(card.as_str()).def_id);
+                    assert_eq!(def.base.text.matches("Activate: ").count(), DISCOVERS);
+                    for (effect, left) in effects.iter().zip([1, 0]) {
+                        assert_eq!(durability(&s, &card), Some(left + 1));
+                        let choices = if *effect == Field::RadiantCrystals.as_str() {
+                            json!({ "ability": effect, "targets": pick::unit_at(&s, P1, 1) })
+                        } else {
+                            json!({ "ability": effect })
+                        };
+                        s.activate(card.as_str(), choices.clone());
+                        answered(&mut s);
+                        if left > 0 {
+                            s.expect_refused(|s| s.activate(card.as_str(), choices));
+                        }
+                    }
+                    s.expect_in_zone(&card, "graveyard");
+                }
+            });
+        }
+    }
+
     /// R9663076: the play's record holds the Cost and both effects, each counted apart by Extended stats.
     #[test]
     fn r9663076_the_play_records_its_cost_and_both_effects() {
@@ -481,7 +800,7 @@ mod tests {
         step(&mut s, &|s| {
             s.answer(pick::mode("The Fountain"));
         });
-        for _ in 0..ACTIVATES {
+        for _ in 0..DISCOVERS {
             let choice = s.prompt_modes()[1].clone();
             step(&mut s, &|s| {
                 s.answer(pick::mode(&choice));

@@ -42,7 +42,7 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 68
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
 
 # 3. the suite
@@ -407,8 +407,12 @@ R5390000: the spec's loop phase keeps its injected busy loop on after its window
 director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
 
+The `input` phase ends on `cy.replayCheck`, which folds its game with `target/release/jackioh`, so the
+command builds that binary before the client, into the repository root's `target/` even where
+`CARGO_TARGET_DIR` names another directory: the specs read it nowhere else.
+
 ```
-pnpm --dir e2e probe:frames                 # build the e2e client, serve it on :4173, run spec 50
+pnpm --dir e2e probe:frames                 # build jackioh and the e2e client, serve it on :4173, run spec 50
 PORT=<port> pnpm --dir e2e probe:frames      # the same on another port (default :4173), so two probes can run side by side
 pnpm --dir e2e probe:frames -- --json       # the same report as one JSON object per phase
 ```

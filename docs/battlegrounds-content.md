@@ -10,12 +10,12 @@ The numbers and texts are only right because these hold. Each is decided: the ru
 2. **End of turn** runs when the shop closes. **Start of combat** is new wording; the scripts marked "as is, new timing" run their printed Cry, Start of turn or End of turn hook at that point.
 3. **Neither hero is on the combat board.** Many printed scripts hit "a random enemy" or "all enemies", heroes included. Those pools must hold Units only.
 4. **Flying and Evasive mean "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit and nothing can attack an Evasive one, so one of them left alone forces a tie. Here others attack them once nothing else is left.
-5. **Rush and Charge** matter only for a Unit summoned during combat: it attacks at once.
-6. **Lifesteal** heals the Unit itself, since the hero is not there.
+5. **Charge** is "Attacks at the start of combat.": once, before the first turn to attack, or before the next one for a Unit summoned during combat (R9944001, R9944002).
+6. **Immutable, Lifesteal and Rush** are not in the mode: a card that prints one has it neither in its entry nor in combat (R9944000).
 7. **Burn** ticks once, after its side's turn to attack (R9253001). **Freeze** costs a Unit its next attack. Nothing in this pool applies Toxic.
 8. **Trample** does nothing here, since there is no hero behind the target: Mulch Muncher has Cleave instead.
 9. **Starship.** Pieces that die wait off the board at half their Battlegrounds stats (R9264002), without what they gained, and 3 or more launch free as one Unit when your last Unit dies. It works once a combat (R9253000). Prepare For Liftoff launches a copy (R9264003).
-10. **Summoned copies** never count toward a triple and sell for 0. Otherwise Duplicating Felinors gives a triple in two buys.
+10. **Summoned copies** count toward a triple and sell for 0. So Duplicating Felinors gives a triple in two buys, and is Tier 2 for it (#9942).
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.
 12. **A combat report.** A few cards act in the next shop on what happened in the fight (who died, how many, who won): Spark Plug, Felinor Forager, Scrap Prototype, Shadowstep, Insurance Fraud, Nine-Lives Accountant, Scandalous Top Hat, and the augments Last Words, Cull, Recycling Initiative and Hostile Takeover. The fight must hand the shop those facts.
 13. **"Created"** must be set on every Unit summoned in combat, for Assault Mainframe.
@@ -95,7 +95,6 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Personal Trainer | Human | restat | as is, new data |
 | Intrepid Initiate | Human | restat | as is, new data |
 | The Trickster | Human | restat | as is, new data |
-| Duplicating Felinors | Felinor | restat | as is |
 | 𓃠 | Felinor | rewrite | none needed |
 | Felinor Forager | Felinor | rewrite | NEW |
 | Plagiarized: Scrap Prototype | Plagiarized | rewrite | NEW |
@@ -116,6 +115,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Arg Arg Defender | Human | as printed | as is |
 | Knife Juggler | Human | restat | as is |
 | Cosplayer | Human, Felinor | restat | as is |
+| Duplicating Felinors | Felinor | restat | as is |
 | Right-Hand Felinor | Felinor | restat | as is, new data |
 | Tubbs | Felinor | restat | as is, new data |
 | Felinor Containment Chamber | Felinor, Fleet | restat | as is |
@@ -152,7 +152,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Hull Booster | Fleet | restat | as is |
 | Corpse Eater | Beast | rewrite | NEW |
 | Vicious Fledgeling | Beast | rewrite | NEW |
-| Direwolf | Beast | restat | as is |
+| Direwolf | Beast | restat, Charge | as is |
 | Moths to the Flame | Beast | restat | as is, new timing |
 | Nuestro hogar, nuestras tumbas | – | rewrite | none needed |
 | Flame Tongue Totem | – | restat | as is, new data |
@@ -185,7 +185,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | 4-mana 7/7 | – | rewrite | NEW |
 | Jilliax | – | restat | as is |
 | Keymaster Keenus | – | rewrite | NEW |
-| Nurse Cleaver | – | restat | as is |
+| Nurse Cleaver | – | restat, Charge | as is |
 
 ### Tier 5
 
@@ -330,7 +330,7 @@ Changed from the first brief as they were built (#9255):
 
 ## Augments
 
-**Offer rule:** the three options always come from three different categories, with at most one from economy or streak and at most one tribe option. That makes an all-economy or all-tribe offer impossible. No augment adds "+1 to a tribe count", because no tribe here has a count to reach.
+**Offer rule:** the three options come from three different categories, with at most one from economy or streak and at most one tribe option, so no offer is all economy or all tribe. All three are of the round's tier, always, a swap's included: when the tier has nothing new left to show that way, first a category may stand twice, then economy beside streak, and last an option seen before may come back. No augment adds "+1 to a tribe count", because no tribe here has a count to reach.
 
 Changed from the first brief as they were built (#9255):
 

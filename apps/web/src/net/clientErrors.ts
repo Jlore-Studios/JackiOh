@@ -20,8 +20,18 @@ export const CLIENT_ERROR_SEEN_MAX = 200;
 export const CLIENT_ERROR_STACK_LINES = 10;
 export const CLIENT_ERROR_PATH = "/api/client-errors";
 
-/** Second segment an id or code, reported as `/<first>/:id`. */
-export const ID_ROUTES: readonly string[] = ["match", "series", "watch", "duos", "lobby", "daily", "almanac"];
+/** What stands before a path's last segment when that is an id or code, reported as `/<prefix>/:id`. */
+export const ID_ROUTES: readonly string[] = [
+  "match",
+  "series",
+  "watch",
+  "duos",
+  "lobby",
+  "daily",
+  "almanac",
+  "battlegrounds/lobby",
+  "battlegrounds/game",
+];
 
 /** What a browser says when a lazy chunk or its stylesheet will not load (Chrome, Firefox, Safari, Vite). */
 const CHUNK_LOAD_FAILURE =
@@ -60,10 +70,8 @@ const staticRoutes: ReadonlySet<string> = new Set(
 /** So an id or room code never leaves the browser. */
 export function routeOf(path: string): string {
   if (staticRoutes.has(path)) return path;
-  const parts = path.split("/").filter((part) => part.length > 0);
-  const first = parts[0];
-  if (parts.length === 2 && first !== undefined && ID_ROUTES.includes(first)) return `/${first}/:id`;
-  return "unknown";
+  const prefix = path.split("/").filter((part) => part.length > 0).slice(0, -1).join("/");
+  return ID_ROUTES.includes(prefix) ? `/${prefix}/:id` : "unknown";
 }
 
 function cut(text: string, max: number): string {

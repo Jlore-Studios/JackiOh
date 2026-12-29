@@ -3838,6 +3838,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
         crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
     ),
+    // R767000, R9067000: Radiant Midas's Touch made no later play Radiant, only the permanents its watch reached.
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:radiant-midas-s-touch-reaches-the-spells-you-play-later",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9067,
+    ),
     (
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-iv",
@@ -4709,7 +4715,16 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
+    // R10006000: #10006.
+    (
+        crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::ID,
+        ONE_ACTIVATE_KEY,
+        crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::script_before_10006,
+    ),
 ];
+
+/// R10006000, R767000: the last version whose crafted Field Spell had two Activates.
+const ONE_ACTIVATE_KEY: &str = "fragment:j-lease-v-vain-ex-plorer-s-field-spell-does-both-effects";
 
 /// R9663014, R9663160, R767000: the last version before Vainglorious+, for the five shipped cards it changes.
 const VGP_KEY: &str = "fragment:vainglorious-the-mini-set";
@@ -4942,6 +4957,14 @@ const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
 /// R9686003: whether `version` ran before `BALANCE_CHANGES_V_KEY`'s fragment.
 fn remembers_unboosted_at(version: &str) -> bool {
     ran_before(BALANCE_CHANGES_V_KEY, version)
+}
+
+/// R9659000, R767000: since this fragment "may attack again" gives one attack back. The engine's rule, so an
+/// older version folds with `ShippedCatalog::with_every_attack_refreshed`.
+const ONE_ATTACK_BACK_KEY: &str = "fragment:activate-attack-is-alt-attack-and-a-refresh-gives-back-one";
+
+fn refreshes_every_attack_at(version: &str) -> bool {
+    ran_before(ONE_ATTACK_BACK_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -6272,6 +6295,9 @@ fn build(at: usize) -> ShippedCatalog {
     }
     if remembers_unboosted_at(&delta.version) {
         shipped = shipped.with_unboosted_memory();
+    }
+    if refreshes_every_attack_at(&delta.version) {
+        shipped = shipped.with_every_attack_refreshed();
     }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
@@ -9134,6 +9160,62 @@ mod tests {
         assert_eq!((gained(Some(older)), gained(None)), (0, 1));
     }
 
+    /// R9659000: a Windfury Direwolf (Frenzy) attacks twice after its kill in an older game (#9926), once now.
+    #[test]
+    fn r9659000_r767000_games_before_it_get_every_attack_back() {
+        use crate::testing::*;
+        const DIREWOLF: &str = "felinorsvshumans-014";
+        const WALL: &str = "stand-in (0) 0/99";
+        const PREY: &str = "stand-in (0) 0/1";
+        crate::register_all();
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(ONE_ATTACK_BACK_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        assert_eq!(order[last], "v0.10.1d");
+        for (at, version) in order.iter().enumerate() {
+            assert_eq!(refreshes_every_attack_at(version), at <= last, "{version}");
+        }
+        let last_attack = |version: Option<&str>| {
+            let catalog = version.map(|version| catalog_at(version).expect("a carried version"));
+            jackioh_engine::with_shipped(catalog, || {
+                let mut s = crate::scenario(json!({
+                    "p1": { "field": [{ "def": DIREWOLF, "lane": 1 }] },
+                    "p2": { "field": [{ "def": WALL, "lane": 1 }, { "def": PREY, "lane": 2 }] },
+                }));
+                s.state_mut().players[P1].auto_end_turn = Some(false);
+                let wolf = s.unit_at(P1, 1).id;
+                let wall = s.unit_at(P2, 1).id;
+                let prey = s.unit_at(P2, 2).id;
+                jackioh_engine::state::find_instance_mut(s.state_mut(), &wolf)
+                    .expect("it stands")
+                    .granted_keywords
+                    .push(Keyword::Windfury);
+                s.attack(&wolf, &wall).attack(&wolf, &prey);
+                assert!(s.unit(P2, 2).is_none(), "the kill Frenzy answers");
+                s.attack(&wolf, &wall);
+                let attack = jackioh_engine::Action::new(
+                    jackioh_engine::ActionBody::Attack {
+                        attacker_id: wolf,
+                        target_id: wall,
+                    },
+                    P1,
+                    "last-attack",
+                );
+                jackioh_engine::reduce(s.state(), &attack).error
+            })
+        };
+        assert_eq!(last_attack(Some("v0.8.8e")), None);
+        assert_eq!(last_attack(Some(&order[last])), None);
+        let refused = Some("that unit has already acted this turn".to_string());
+        assert_eq!(last_attack(None), refused);
+        if let Some(after) = order
+            .get(last + 1)
+            .filter(|version| catalog_at(version).is_some())
+        {
+            assert_eq!(last_attack(Some(after)), refused, "{after}");
+        }
+    }
+
     /// R9652001: every card issue #9652 rewrote folds the version before it under its script of then.
     #[test]
     fn r9652001_r767000_games_before_it_fold_the_disciples_under_their_kept_scripts() {
@@ -9396,6 +9478,30 @@ mod tests {
         for version in &order[shipped_as..] {
             assert_ne!(
                 kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    /// R10006000, R767000, R4779000.
+    #[test]
+    fn r10006000_r767000_games_before_it_fold_j_lease_under_the_kept_script() {
+        use crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::{ID, script_before_10006};
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(ONE_ACTIVATE_KEY, order, &HISTORY.fragments).expect("a version");
+        let at = kept_row(&order[last], ID).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (ID, ONE_ACTIVATE_KEY));
+        let kept: fn() -> CardScripts = script_before_10006;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        assert_eq!(
+            kept_row("v0.10.1p", ID),
+            Some(at),
+            "the version that brought the card"
+        );
+        for version in &order[last + 1..] {
+            assert_ne!(
+                kept_row(version, ID),
                 Some(at),
                 "{version} runs the build's script"
             );

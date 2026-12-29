@@ -42,7 +42,8 @@ crates/cards
 │   ├── index.json      each card to the versions it changed in
 │   ├── aliases.json    the version retcon's map (R1371000)
 │   ├── technical.json  the technical log (R1369000)
-│   └── pending/        one fragment per patch being built
+│   ├── pending/        one fragment per patch being built
+│   └── held/           a note that waits for a mode to open, which no tool ships (R9265001)
 ├── build.rs            generates the registry from src/scripts/**, compiles the catalog version in,
 │                       cuts every card's code block from its script (R1183004), and counts every
 │                       script's code lines into the BUSTED and complicated lists (R1846000),

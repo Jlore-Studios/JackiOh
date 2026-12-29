@@ -42,7 +42,7 @@ function damageLine(fight: BgFightView, outcome: Outcome): string {
   return fight.foe.ghost ? t("A ghost takes no damage.") : t("They take {damage} damage.", { damage });
 }
 
-/** Its place in the order the sum is told in, which battlegrounds.css turns into a delay. */
+/** Its place in the order the sum is told in, which between.css turns into a delay. */
 const told = (at: number): CSSProperties => ({ "--told": at }) as CSSProperties;
 
 function Tier({ tier }: { tier: number }): ReactElement {
@@ -99,7 +99,7 @@ function Hit({ view, seat, left, at }: { view: BgView; seat: number; left: NonNu
     armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health);
   return (
     <div className="bg-hit" style={told(at)} data-testid={bgTestid.hit} data-out={left.health <= 0 ? "true" : undefined}>
-      <HeroPortrait hero={own?.hero} />
+      <HeroPortrait hero={own?.hero} state={left.health <= 0 ? "out" : "hurt"} />
       <span className="bg-heard">{`${seatName(view, seat)}. ${words(left)}`}</span>
       <span className="bg-hit__health" aria-hidden="true">
         {own !== undefined && <s>{figure(own)}</s>} <strong>{figure(left)}</strong>

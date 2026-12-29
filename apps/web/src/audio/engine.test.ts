@@ -1299,6 +1299,25 @@ describe("B10 late lines are dropped", () => {
   });
 });
 
+describe("R9954003 addVoices", () => {
+  it("R9954003 a line of a mode's own is fetched from the address it was given, plays on the voice channel, and may be fetched ahead", async () => {
+    const r = rig();
+    const audio = unlocked(r);
+    const address = "/audio/bartender/dot-bar-open1.m4a?v=0123456789ab";
+
+    r.engine.addVoices(new Map([["dot-bar-open1", address]]));
+    r.engine.preloadVoices(["dot-bar-open1"]);
+    await settle();
+    expect(r.fetch.urls()).toEqual([address]);
+
+    expect(r.engine.playVoice("dot", "bar-open1", 0)).toBe(true);
+    await settle();
+    expect(r.fetch.urls()).toEqual([address]);
+    expect(voiceSources(audio, buses(audio).voice)).toHaveLength(1);
+    expect(lastVoice(r)).toMatchObject({ defId: "dot", line: "bar-open1", outcome: "file" });
+  });
+});
+
 describe("B11 preloadVoices", () => {
   it("B11 fetches nothing before unlock", async () => {
     const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
@@ -2249,6 +2268,20 @@ describe("R9521000 the background sweep fetches what the game may need, not the 
       "classic-001-cast",
       "classic-001-cast2",
     ]);
+  });
+
+  it("R9967003 while a mode says no unseen card may come, only the shown cards' lines are fetched", async () => {
+    const r = rig({ engine: { ...shipped, manifest: UNSEEN_MANIFEST } });
+    unlocked(r);
+    r.engine.showCards({ shown: ["core-001"], next: [], sets: ["Meditative"], unseen: false });
+    await sweep(r);
+    await drain(r);
+    expect(requested(r)).toEqual(linesOf("core-001").filter((key) => Object.hasOwn(UNSEEN_MANIFEST.files, key)));
+
+    r.engine.showCards({ shown: [], next: [], sets: [] });
+    await sweep(r);
+    await drain(r);
+    expect(requested(r)).toContain("meditative-001-cast");
   });
 
   it("R9521000 an unseen card's line is not held: playing it asks fetchBytes again and voices the file", async () => {

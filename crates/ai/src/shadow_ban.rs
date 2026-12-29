@@ -72,6 +72,8 @@ use jackioh_engine::SetName;
 // Sweep of record: 2026-12-25 (UTC), `cargo jackioh sweep`, pass 1 over 9 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 9 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // Report of record: training/history/sweep-2026-12-26.md
 // Sweep of record: 2026-12-26 (UTC), `cargo jackioh sweep`, pass 1 over 4 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 4 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
+// Report of record: training/history/sweep-2026-12-28.md
+// Sweep of record: 2026-12-28 (UTC), `cargo jackioh sweep`, pass 1 over 274 card(s) at easy and hard, 8 seeds each (`sweep:<tier>:<id>:<n>`), pass 2 over 241 at-risk card(s), 24 seeds each (`sweep2:<tier>:<id>:<n>`, at-risk filler ×4), each card also on its Radiant face (`sweep:<tier>:<id>:radiant:<n>`, `sweep2:<tier>:<id>:radiant:<n>`), budget AI_GATE_BUDGET {"nodes":1200,"lethalNodes":300,"determinizations":3,"beamWidth":4,"rootBranching":20,"branching":6,"maxDepth":8,"finalists":3}.
 // END `cargo jackioh sweep --write`
 
 /// R186: defId → why the AI never deals it to itself; each reason starts "<SweepFlag>: <tier>: ". Sorted
@@ -81,16 +83,40 @@ use jackioh_engine::SetName;
 /// R5679005; the 2026-12-15 sweep, R7563000) are in the reports under training/history/ and in git log.
 pub const SHADOW_BAN: &[(&str, &str)] = &[
     (
+        "felinorsvshumans-051",
+        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "felinorsvshumans-139",
+        "timeout: hard: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
         "felinorsvshumans-173",
         "neverPlayed: hard: affordable in hand on 43 turns and playable on 43 over 24 pass-2 games, never played",
+    ),
+    (
+        "felinorsvshumans-178",
+        "timeout: easy: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
         "meditative-026",
         "neverPlayed: hard: affordable in hand on 23 turns and playable on 21 over 35 pass-2 games, never played; hard (Radiant): affordable in hand on 8 turns and playable on 7 over 24 pass-2 games, never played",
     ),
     (
-        "stinkyscapeplus-052",
-        "neverPlayed: hard: affordable in hand on 25 turns and playable on 8 over 27 pass-2 games, never played; hard (Radiant): affordable in hand on 33 turns and playable on 7 over 24 pass-2 games, never played",
+        "stinkyscape-089",
+        "timeout: easy: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "stinkyscape-159",
+        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "stinkyscapeplus-004",
+        "timeout: easy (Radiant): 2 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "stinkyscapeplus-018",
+        "timeout: hard: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
     ),
     (
         "stinkyscapeplus-053",
@@ -98,7 +124,27 @@ pub const SHADOW_BAN: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-081",
-        "error, neverPlayed: hard: affordable in hand on 39 turns and playable on 32 over 24 pass-2 games, never played; hard (Radiant): 1 engine or search error(s) over 32 games, affordable in hand on 50 turns and playable on 28 over 24 pass-2 games, never played",
+        "neverPlayed: hard: affordable in hand on 46 turns and playable on 37 over 24 pass-2 games, never played; hard (Radiant): affordable in hand on 33 turns and playable on 26 over 24 pass-2 games, never played",
+    ),
+    (
+        "stinkyscapeplus-147",
+        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "stinkyscapeplusplus-005",
+        "timeout: easy (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "stinkyscapeplusplus-038",
+        "timeout: easy: 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "vaingloriousplus-010",
+        "timeout: hard (Radiant): 1 decision(s) re-timed over 2500 ms, 0 game(s) past 600 actions",
+    ),
+    (
+        "vaingloriousplus-022",
+        "neverPlayed: hard: affordable in hand on 13 turns and playable on 13 over 24 pass-2 games, never played",
     ),
 ];
 
@@ -372,12 +418,8 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -2.2; pass 2 cleared: 68 plays over 225 games; hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 61 plays over 434 games",
     ),
     (
-        "felinorsvshumans-002",
-        "at risk: hard: pass 1 affordable on 15 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 17.8; pass 2 cleared: 184 plays over 873 games",
-    ),
-    (
         "felinorsvshumans-003",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 affordable on 723 turns and playable on 723 over 416 games, played 60 time(s), mean evaluate change -0.0, lost the game on 1 play(s)",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 6.6; pass 2 cleared: 140 plays over 502 games",
     ),
     (
         "felinorsvshumans-004",
@@ -389,23 +431,15 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-008",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -3.8",
-    ),
-    (
-        "felinorsvshumans-009",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 1.3; pass 2 cleared: 90 plays over 307 games",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -0.3; pass 2 cleared: 100 plays over 269 games; easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.7; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "felinorsvshumans-016",
         "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 0.1; pass 2 cleared: 73 plays over 305 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -0.2; pass 2 cleared: 10 plays over 24 games",
     ),
     (
-        "felinorsvshumans-019",
-        "at risk: hard: pass 1 affordable on 14 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 0.5; pass 2 cleared: 95 plays over 378 games",
-    ),
-    (
         "felinorsvshumans-020",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 11 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 11 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 69 plays over 410 games",
     ),
     (
         "felinorsvshumans-024",
@@ -420,10 +454,6 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 0.3; pass 2 cleared: 151 plays over 395 games",
     ),
     (
-        "felinorsvshumans-030",
-        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 20.3; pass 2 cleared: 121 plays over 342 games",
-    ),
-    (
         "felinorsvshumans-032",
         "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 106 plays over 415 games",
     ),
@@ -433,31 +463,11 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-036",
-        "at risk: hard: pass 1 affordable on 22 turns and playable on 21 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 67 plays over 412 games",
-    ),
-    (
-        "felinorsvshumans-038",
-        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -2.3; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -2.3",
-    ),
-    (
-        "felinorsvshumans-039",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 159.9; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
-    ),
-    (
-        "felinorsvshumans-051",
-        "at risk: easy (Radiant): pass 1 affordable on 22 turns and playable on 22 over 8 games, played 1 time(s), mean evaluate change 8.7",
-    ),
-    (
-        "felinorsvshumans-052",
-        "at risk: hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 6.8; pass 2 cleared: 197 plays over 803 games",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 45 plays over 433 games",
     ),
     (
         "felinorsvshumans-057",
-        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 3.3",
-    ),
-    (
-        "felinorsvshumans-059",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 4 over 8 games, never played",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 103 plays over 512 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "felinorsvshumans-060",
@@ -465,55 +475,59 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-063",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 47.7; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 73 plays over 754 games",
+    ),
+    (
+        "felinorsvshumans-065",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 6.3; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "felinorsvshumans-071",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 4.5; hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 affordable on 36 turns and playable on 32 over 24 games, played 1 time(s), mean evaluate change 9.5",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 8.2; pass 2 cleared: 187 plays over 768 games",
     ),
     (
         "felinorsvshumans-073",
-        "at risk: easy: pass 1 affordable on 10 turns and playable on 7 over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 3 over 8 games, never played; pass 2 cleared: 183 plays over 560 games",
     ),
     (
         "felinorsvshumans-075",
-        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.9; pass 2 cleared: 250 plays over 750 games",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 10.9; pass 2 cleared: 258 plays over 571 games",
+    ),
+    (
+        "felinorsvshumans-076",
+        "at risk: hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 12 plays over 24 games",
     ),
     (
         "felinorsvshumans-079",
-        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 9.3; hard: pass 1 affordable on 18 turns and playable on 15 over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 72 plays over 395 games; easy (Radiant): pass 1 affordable on 11 turns and playable on 4 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 14 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 51 plays over 664 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "felinorsvshumans-087",
-        "at risk: easy (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -0.3; pass 2 cleared: 5 plays over 24 games; hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -1.6; pass 2 cleared: 54 plays over 525 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 5.0; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -3.3; pass 2 cleared: 4 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 affordable on 24 turns and playable on 24 over 24 games, played 1 time(s), mean evaluate change -0.5",
     ),
     (
         "felinorsvshumans-090",
-        "at risk: easy: pass 1 affordable on 13 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 13.5; pass 2 cleared: 244 plays over 620 games; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 7.0; pass 2 cleared: 231 plays over 795 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 13.8; pass 2 cleared: 9 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "felinorsvshumans-092",
-        "at risk: easy: pass 1 affordable on 18 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change 21.5; pass 2 cleared: 88 plays over 341 games; hard: pass 1 affordable on 16 turns and playable on 16 over 8 games, never played; pass 2 cleared: 47 plays over 496 games",
+        "at risk: hard: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change -25.0; pass 2 cleared: 59 plays over 481 games",
     ),
     (
         "felinorsvshumans-093",
         "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 44.0",
     ),
     (
-        "felinorsvshumans-094",
-        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 8.2; hard (Radiant): pass 1 affordable on 9 turns and playable on 5 over 8 games, never played",
-    ),
-    (
         "felinorsvshumans-098",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 3 over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 18 turns and playable on 9 over 8 games, never played; pass 2 cleared: 261 plays over 718 games",
     ),
     (
         "felinorsvshumans-099",
-        "at risk: easy: pass 1 affordable on 24 turns and playable on 21 over 8 games, never played; pass 2 cleared: 122 plays over 611 games; easy (Radiant): pass 1 affordable on 17 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 11.0; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 4 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 4.2; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 4 over 8 games, never played; pass 2 cleared: 152 plays over 650 games",
     ),
     (
         "felinorsvshumans-100",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 26.7; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -2.2; pass 2 affordable on 18 turns and playable on 18 over 24 games, played 5 time(s), mean evaluate change -24.6; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 3 time(s), mean evaluate change -42.3",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 3 time(s), mean evaluate change -20.0; pass 2 cleared: 64 plays over 305 games; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 3 time(s), mean evaluate change -31.3; pass 2 cleared: 66 plays over 493 games",
     ),
     (
         "felinorsvshumans-104",
@@ -525,43 +539,31 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-121",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, never played; pass 2 cleared: 150 plays over 714 games",
+        "at risk: easy: pass 1 affordable on 15 turns and playable on 12 over 8 games, never played; pass 2 cleared: 209 plays over 600 games; hard: pass 1 affordable on 13 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.7; pass 2 cleared: 136 plays over 620 games; hard (Radiant): pass 1 affordable on 15 turns and playable on 13 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "felinorsvshumans-122",
-        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 114 plays over 319 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 91 plays over 417 games",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 88 plays over 355 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "felinorsvshumans-123",
-        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 70 plays over 322 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 69 plays over 337 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
-        "felinorsvshumans-128",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 0.7; pass 2 cleared: 104 plays over 353 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -1.4; pass 2 cleared: 8 plays over 24 games",
+        "felinorsvshumans-131",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 76 plays over 338 games",
     ),
     (
         "felinorsvshumans-138",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 62 plays over 283 games; easy (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; pass 2 cleared: 7 plays over 24 games; hard: pass 1 affordable on 18 turns and playable on 18 over 8 games, never played; pass 2 cleared: 42 plays over 451 games",
-    ),
-    (
-        "felinorsvshumans-139",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 7.5; pass 2 cleared: 166 plays over 773 games",
+        "at risk: easy (Radiant): pass 1 affordable on 16 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.6; pass 2 affordable on 69 turns and playable on 66 over 24 games, never played, no play had odds 0.05 at its base face's 29 play(s) on 656 playable turns, above 0.05; hard: pass 1 affordable on 19 turns and playable on 19 over 8 games, played 1 time(s), mean evaluate change 3.7; pass 2 cleared: 30 plays over 328 games",
     ),
     (
         "felinorsvshumans-140",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 10.0",
-    ),
-    (
-        "felinorsvshumans-144",
-        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, never played",
-    ),
-    (
-        "felinorsvshumans-145",
-        "at risk: hard (Radiant): pass 1 affordable on 8 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 8.0; pass 2 cleared: 10 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 16 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 5.5; pass 2 cleared: 163 plays over 781 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, never played; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "felinorsvshumans-147",
-        "at risk: easy: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 8.5; pass 2 cleared: 199 plays over 584 games; hard: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 8.5; pass 2 cleared: 180 plays over 809 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 188 plays over 772 games",
     ),
     (
         "felinorsvshumans-148",
@@ -569,11 +571,11 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-150",
-        "at risk: easy: pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -1.6",
+        "at risk: hard (Radiant): pass 1 affordable on 14 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 3.2; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "felinorsvshumans-152",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 10 over 8 games, never played; pass 2 cleared: 102 plays over 605 games; easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 9.2; pass 2 cleared: 8 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 7 over 8 games, never played; pass 2 cleared: 59 plays over 902 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 7 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 4.9; pass 2 cleared: 104 plays over 470 games; easy (Radiant): pass 1 affordable on 14 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 10.0; pass 2 cleared: 12 plays over 24 games; hard: pass 1 affordable on 14 turns and playable on 9 over 8 games, never played; pass 2 cleared: 69 plays over 735 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 10.0; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "felinorsvshumans-154",
@@ -593,39 +595,27 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-164",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 83 plays over 280 games; easy (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -0.6; pass 2 cleared: 7 plays over 24 games; hard (Radiant): pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "felinorsvshumans-166",
-        "at risk: easy: pass 1 affordable on 7 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 182 plays over 593 games; hard: pass 1 affordable on 11 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 148 plays over 827 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 9.5; pass 2 cleared: 9 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 181 plays over 577 games; hard: pass 1 affordable on 14 turns and playable on 13 over 8 games, never played; pass 2 cleared: 140 plays over 766 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.5; pass 2 cleared: 8 plays over 24 games",
+    ),
+    (
+        "felinorsvshumans-167",
+        "at risk: hard (Radiant): pass 1 affordable on 8 turns and playable on 3 over 8 games, never played; pass 2 cleared: 11 plays over 24 games",
     ),
     (
         "felinorsvshumans-169",
-        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 14.4; pass 2 cleared: 93 plays over 281 games",
-    ),
-    (
-        "felinorsvshumans-170",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 4 over 8 games, never played; pass 2 cleared: 179 plays over 776 games",
-    ),
-    (
-        "felinorsvshumans-172",
-        "at risk: easy: pass 1 affordable on 14 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 10.6; pass 2 cleared: 152 plays over 601 games; hard: pass 1 affordable on 18 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 17.5; pass 2 cleared: 128 plays over 897 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 8.2; pass 2 cleared: 5 plays over 24 games",
-    ),
-    (
-        "felinorsvshumans-174",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 12.2",
-    ),
-    (
-        "felinorsvshumans-178",
-        "at risk: easy: pass 1 affordable on 21 turns and playable on 21 over 8 games, played 1 time(s), mean evaluate change 4.8; pass 2 cleared: 76 plays over 353 games; hard: pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change -1.9; pass 2 cleared: 63 plays over 588 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change 6.8; pass 2 cleared: 92 plays over 417 games",
     ),
     (
         "felinorsvshumans-179",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 100 plays over 347 games",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 17.9; pass 2 cleared: 82 plays over 246 games",
     ),
     (
         "felinorsvshumans-180",
-        "at risk: easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 34.8; pass 2 cleared: 11 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 35.2; pass 2 cleared: 95 plays over 536 games",
+        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 4.4; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change -1.9; pass 2 cleared: 73 plays over 407 games; hard (Radiant): pass 2 affordable on 27 turns and playable on 27 over 24 games, played 1 time(s), mean evaluate change 30.3",
     ),
     (
         "felinorsvshumans-183",
@@ -633,31 +623,27 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "felinorsvshumans-186",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 79 plays over 399 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 67 plays over 356 games",
     ),
     (
         "felinorsvshumans-187",
-        "at risk: easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 10 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 36 plays over 340 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "felinorsvshumans-188",
-        "at risk: easy: pass 1 affordable on 14 turns and playable on 14 over 8 games, never played; pass 2 cleared: 37 plays over 201 games; easy (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 9.8; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 39 plays over 392 games",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 4.4; pass 2 cleared: 34 plays over 186 games; hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 0.8; pass 2 cleared: 26 plays over 369 games",
     ),
     (
         "felinorsvshumans-189",
-        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.5; hard: pass 1 affordable on 10 turns and playable on 9 over 8 games, never played; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 14.5",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 8.9; pass 2 cleared: 150 plays over 687 games",
     ),
     (
         "felinorsvshumans-190",
-        "at risk: easy: pass 1 affordable on 21 turns and playable on 16 over 8 games, never played; pass 2 cleared: 32 plays over 432 games; hard: pass 1 affordable on 14 turns and playable on 12 over 8 games, never played; pass 2 cleared: 37 plays over 808 games",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 8 over 8 games, never played; pass 2 cleared: 44 plays over 663 games",
     ),
     (
         "felinorsvshumans-194",
         "at risk: hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 13.2",
-    ),
-    (
-        "felinorsvshumans-197",
-        "at risk: easy: pass 2 affordable on 322 turns and playable on 272 over 454 games, played 137 time(s), mean evaluate change 7.9, lost the game on 1 play(s); hard (Radiant): pass 1 affordable on 6 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 6.8; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "meditative-006",
@@ -673,43 +659,55 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "meditative-011",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 27 plays over 415 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
+        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "meditative-016",
-        "at risk: hard: pass 1 affordable on 12 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 2 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 12 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 131 plays over 812 games",
     ),
     (
         "meditative-022",
-        "at risk: easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -3.7; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -4.8; pass 2 cleared: 58 plays over 441 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 16 turns and playable on 16 over 8 games, played 1 time(s), mean evaluate change -1.6; pass 2 cleared: 92 plays over 314 games; hard: pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change -3.2; pass 2 cleared: 44 plays over 386 games",
     ),
     (
         "meditative-038",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 8 over 8 games, never played; pass 2 cleared: 130 plays over 793 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 cleared: 35 plays over 470 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "meditative-044",
-        "at risk: easy: pass 1 affordable on 21 turns and playable on 21 over 8 games, never played; pass 2 cleared: 87 plays over 388 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 16 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 5.0; pass 2 cleared: 49 plays over 463 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 affordable on 13 turns and playable on 13 over 24 games, played 1 time(s), mean evaluate change 1.5",
     ),
     (
-        "meditative-045",
-        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 5.5; pass 2 cleared: 13 plays over 24 games",
+        "meditative-047",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 5.9; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "meditative-048",
-        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 4 plays over 26 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; pass 2 affordable on 42 turns and playable on 42 over 24 games, never played, no play had odds 0.22 at its base face's 2 play(s) on 57 playable turns, above 0.05",
+        "at risk: hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 affordable on 33 turns and playable on 33 over 24 games, never played, no play had odds 0.16 at its base face's 45 play(s) on 837 playable turns, above 0.05",
     ),
     (
         "meditative-049",
-        "at risk: hard: pass 1 affordable on 16 turns and playable on 10 over 8 games, never played; pass 2 cleared: 115 plays over 1122 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 4 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.8; pass 2 cleared: 121 plays over 1008 games",
+    ),
+    (
+        "meditative-051",
+        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 21.2; pass 2 cleared: 7 plays over 24 games",
+    ),
+    (
+        "meditative-053",
+        "at risk: easy: pass 1 affordable on 25 turns and playable on 6 over 8 games, never played; pass 2 cleared: 19 plays over 286 games; hard (Radiant): pass 2 affordable on 39 turns and playable on 3 over 24 games, played 1 time(s), mean evaluate change -1.8",
+    ),
+    (
+        "meditative-058",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 11.2; pass 2 cleared: 234 plays over 745 games",
     ),
     (
         "meditative-060",
-        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 117 plays over 334 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 124 plays over 378 games",
     ),
     (
         "meditative-069",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 9 over 8 games, never played; pass 2 cleared: 82 plays over 553 games; hard: pass 1 affordable on 10 turns and playable on 8 over 8 games, never played; pass 2 cleared: 71 plays over 937 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 3 over 8 games, never played; pass 2 cleared: 98 plays over 533 games; hard: pass 1 affordable on 9 turns and playable on 7 over 8 games, never played; pass 2 cleared: 38 plays over 821 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 7 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "meditative-075",
@@ -717,11 +715,11 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "meditative-077",
-        "at risk: hard: pass 1 affordable on 18 turns and playable on 18 over 8 games, never played; pass 2 cleared: 52 plays over 570 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 21.1; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 26 plays over 338 games",
     ),
     (
         "meditative-078",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 54 plays over 564 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 36 plays over 399 games",
     ),
     (
         "meditative-080",
@@ -729,23 +727,27 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "meditative-088",
-        "at risk: easy: pass 1 affordable on 15 turns and playable on 13 over 8 games, never played; pass 2 cleared: 62 plays over 451 games; hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 cleared: 66 plays over 837 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 0.6; pass 2 cleared: 9 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 99 plays over 678 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "meditative-091",
-        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.2; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 12 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 20.6; pass 2 cleared: 137 plays over 741 games; hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -4.3; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "meditative-096",
-        "at risk: hard: pass 1 affordable on 17 turns and playable on 17 over 8 games, never played; pass 2 cleared: 20 plays over 377 games",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 48 plays over 311 games; hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 22 plays over 325 games; hard (Radiant): pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change -1.8; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "meditative-098",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 12.3; pass 2 cleared: 86 plays over 328 games; hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 0.5; pass 2 cleared: 58 plays over 375 games",
+        "at risk: easy: pass 1 affordable on 33 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 0.3; pass 2 cleared: 88 plays over 297 games",
     ),
     (
         "meditativeplus-004",
         "at risk: easy: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 111 plays over 368 games; hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change -2.7; pass 2 cleared: 5 plays over 24 games",
+    ),
+    (
+        "meditativeplus-005",
+        "at risk: easy (Radiant): pass 1 affordable on 2 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.3; pass 2 cleared: 30 plays over 24 games",
     ),
     (
         "meditativeplus-014",
@@ -757,23 +759,15 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "meditativeplus-023",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -0.6; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -1.0; pass 2 cleared: 2 plays over 24 games",
-    ),
-    (
-        "stinkyscape-002",
-        "at risk: hard: pass 1 affordable on 7 turns over 8 games, played 1 time(s), mean evaluate change 148.4",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 54 plays over 527 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 4.2; pass 2 affordable on 21 turns and playable on 21 over 24 games, played 1 time(s), mean evaluate change 8.9",
     ),
     (
         "stinkyscape-004",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 5 plays over 37 games; easy (Radiant): pass 2 affordable on 17 turns and playable on 17 over 24 games, never played, no play had odds 0.19 at its base face's 5 play(s) on 53 playable turns, above 0.05; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 affordable on 57 turns and playable on 57 over 40 games, played 1 time(s), mean evaluate change -2.2; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 affordable on 24 turns and playable on 24 over 24 games, never played, no play had odds 0.65 at its base face's 1 play(s) on 57 playable turns, above 0.05",
-    ),
-    (
-        "stinkyscape-008",
-        "at risk: easy (Radiant): pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -0.6; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 83 plays over 388 games",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -2.2; pass 2 cleared: 25 plays over 199 games; easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -2.7; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 19 plays over 361 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 affordable on 26 turns (draw-cast in 1 games) and playable on 26 over 24 games, never played, no play had odds 0.35 at its base face's 19 play(s) on 483 playable turns, above 0.05",
     ),
     (
         "stinkyscape-010",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.6; pass 2 cleared: 162 plays over 493 games",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.3; pass 2 cleared: 117 plays over 502 games",
     ),
     (
         "stinkyscape-011",
@@ -781,11 +775,7 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-017",
-        "at risk: easy: pass 1 affordable on 5 turns over 8 games, never played; hard: pass 1 affordable on 12 turns over 8 games, never played",
-    ),
-    (
-        "stinkyscape-019",
-        "at risk: easy: pass 1 affordable on 24 turns over 8 games, played 1 time(s), mean evaluate change -2.6; hard: pass 1 affordable on 7 turns over 8 games, never played; pass 2 affordable on 38 turns over 24 games, played 1 time(s), mean evaluate change 0.8",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -0.4; pass 2 cleared: 244 plays over 567 games",
     ),
     (
         "stinkyscape-022",
@@ -793,11 +783,7 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-024",
-        "at risk: easy (Radiant): pass 2 affordable on 29 turns and playable on 29 over 24 games, played 11 time(s), mean evaluate change -39.9; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 5 time(s), mean evaluate change -95.0; pass 2 cleared: 12 plays over 24 games",
-    ),
-    (
-        "stinkyscape-032",
-        "at risk: hard: pass 1 affordable on 9 turns over 8 games, played 1 time(s), mean evaluate change 100.3",
+        "at risk: easy: pass 1 affordable on 19 turns and playable on 19 over 8 games, played 5 time(s), mean evaluate change -35.6; pass 2 cleared: 107 plays over 315 games; hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 2 time(s), mean evaluate change -97.2; pass 2 cleared: 101 plays over 427 games",
     ),
     (
         "stinkyscape-036",
@@ -805,63 +791,55 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-039",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 4 plays over 24 games; easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 5 plays over 24 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.5; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 26 plays over 354 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 affordable on 50 turns and playable on 48 over 24 games, never played, no play had odds 0.06 at its base face's 26 play(s) on 452 playable turns, above 0.05",
     ),
     (
         "stinkyscape-040",
-        "at risk: easy: pass 1 affordable on 19 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 3.5; pass 2 cleared: 180 plays over 689 games; hard: pass 1 affordable on 21 turns and playable on 17 over 8 games, never played; pass 2 cleared: 92 plays over 1028 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 9 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 19 turns and playable on 15 over 8 games, never played; pass 2 cleared: 69 plays over 811 games",
+    ),
+    (
+        "stinkyscape-046",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 0.5; pass 2 cleared: 12 plays over 24 games",
     ),
     (
         "stinkyscape-052",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 cleared: 152 plays over 817 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 5 over 8 games, never played; pass 2 cleared: 141 plays over 806 games",
     ),
     (
         "stinkyscape-055",
-        "at risk: easy: pass 1 affordable on 5 turns over 8 games, played 1 time(s), mean evaluate change 4.1; hard: pass 1 affordable on 9 turns over 8 games, played 1 time(s), mean evaluate change 4.1",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 3 over 8 games, never played; pass 2 cleared: 81 plays over 831 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "stinkyscape-058",
-        "at risk: hard: pass 1 affordable on 6 turns over 8 games, played 1 time(s), mean evaluate change 7.4",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.3; pass 2 cleared: 133 plays over 745 games",
     ),
     (
         "stinkyscape-059",
-        "at risk: hard: pass 1 affordable on 9 turns over 8 games, played 1 time(s), mean evaluate change 5.8",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 16.6; pass 2 cleared: 77 plays over 377 games; hard: pass 1 affordable on 16 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.8; pass 2 cleared: 57 plays over 704 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "stinkyscape-061",
-        "at risk: hard: pass 1 affordable on 3 turns over 8 games, played 1 time(s), mean evaluate change 5.8",
-    ),
-    (
-        "stinkyscape-063",
-        "at risk: hard: pass 1 affordable on 8 turns and playable on 5 over 8 games, never played; pass 2 cleared: 184 plays over 797 games",
+        "at risk: hard (Radiant): pass 1 affordable on 13 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 3.5; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "stinkyscape-064",
-        "at risk: hard: pass 1 affordable on 7 turns over 8 games, played 1 time(s), mean evaluate change 2.4",
+        "at risk: easy: pass 1 affordable on 11 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 0.0; pass 2 cleared: 180 plays over 655 games; hard: pass 1 affordable on 8 turns and playable on 6 over 8 games, never played; pass 2 cleared: 107 plays over 854 games; hard (Radiant): pass 1 affordable on 20 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "stinkyscape-065",
-        "at risk: easy: pass 1 affordable on 21 turns over 8 games, played 1 time(s), mean evaluate change 10.1; hard: pass 1 affordable on 4 turns over 8 games, played 1 time(s), mean evaluate change 4.1",
+        "at risk: easy (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 2.3; pass 2 cleared: 7 plays over 24 games; hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 52 plays over 842 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 10 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "stinkyscape-066",
-        "at risk: easy: pass 1 affordable on 6 turns over 8 games, played 1 time(s), mean evaluate change 13.3; hard: pass 1 affordable on 4 turns over 8 games, played 1 time(s), mean evaluate change 5.8",
-    ),
-    (
-        "stinkyscape-071",
-        "at risk: hard: pass 1 affordable on 8 turns over 8 games, played 1 time(s), mean evaluate change 21.3",
-    ),
-    (
-        "stinkyscape-074",
-        "at risk: easy: pass 1 affordable on 17 turns and playable on 4 over 8 games, played 2 time(s), mean evaluate change -93.4; pass 2 cleared: 89 plays over 401 games; easy (Radiant): pass 1 affordable on 7 turns and playable on 4 over 8 games, played 4 time(s), mean evaluate change -42.6; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 10 turns and playable on 4 over 8 games, never played; pass 2 cleared: 180 plays over 765 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 5 over 8 games, never played; pass 2 cleared: 30 plays over 729 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 3.5; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscape-076",
-        "at risk: hard: pass 1 affordable on 6 turns over 8 games, played 1 time(s), mean evaluate change 11.5",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 7.1; pass 2 cleared: 209 plays over 565 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.1; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "stinkyscape-080",
-        "at risk: easy: pass 1 affordable on 18 turns and playable on 13 over 8 games, never played; pass 2 cleared: 59 plays over 495 games; hard: pass 1 affordable on 14 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -7.0; pass 2 cleared: 76 plays over 811 games",
+        "at risk: easy: pass 1 affordable on 14 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -12.2; pass 2 cleared: 46 plays over 394 games; hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, never played; pass 2 cleared: 64 plays over 715 games",
     ),
     (
         "stinkyscape-082",
@@ -869,27 +847,27 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-083",
-        "at risk: hard: pass 1 affordable on 12 turns and playable on 7 over 8 games, never played; pass 2 cleared: 37 plays over 815 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 8 over 8 games, never played; pass 2 cleared: 29 plays over 667 games",
     ),
     (
         "stinkyscape-084",
-        "at risk: hard: pass 1 affordable on 7 turns over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change -1.4; pass 2 cleared: 75 plays over 258 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 53 plays over 355 games",
     ),
     (
         "stinkyscape-085",
-        "at risk: easy: pass 1 affordable on 9 turns and playable on 8 over 8 games, never played; pass 2 cleared: 90 plays over 453 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 38.1; pass 2 cleared: 11 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 93 plays over 673 games",
     ),
     (
         "stinkyscape-086",
-        "at risk: easy (Radiant): pass 2 affordable on 38 turns and playable on 3 over 24 games, played 2 time(s), mean evaluate change -74.5",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 77 plays over 345 games",
     ),
     (
         "stinkyscape-087",
-        "at risk: easy: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 3.8; pass 2 cleared: 191 plays over 755 games; easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 3.5; pass 2 cleared: 11 plays over 24 games; hard: pass 1 affordable on 10 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 10.7; pass 2 cleared: 97 plays over 994 games; hard (Radiant): pass 1 affordable on 12 turns and playable on 9 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 4.1; pass 2 cleared: 211 plays over 769 games",
     ),
     (
         "stinkyscape-088",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 16.6; pass 2 cleared: 270 plays over 758 games; hard: pass 1 affordable on 6 turns and playable on 4 over 8 games, never played; pass 2 cleared: 288 plays over 1065 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 12.6; pass 2 cleared: 212 plays over 770 games",
     ),
     (
         "stinkyscape-095",
@@ -897,11 +875,11 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-096",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -8.5; pass 2 cleared: 128 plays over 813 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -12.9; pass 2 cleared: 78 plays over 645 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -5.7; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscape-104",
-        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 7.4; pass 2 cleared: 12 plays over 24 games; hard: pass 1 affordable on 23 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change -1.6; pass 2 cleared: 197 plays over 826 games",
+        "at risk: easy: pass 2 affordable on 584 turns and playable on 516 over 539 games, played 201 time(s), mean evaluate change 4.9, lost the game on 1 play(s); hard: pass 1 affordable on 13 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 31.3; pass 2 cleared: 158 plays over 786 games",
     ),
     (
         "stinkyscape-109",
@@ -909,27 +887,23 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-114",
-        "at risk: hard: pass 1 affordable on 17 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 42.1; pass 2 cleared: 63 plays over 790 games; hard (Radiant): pass 1 affordable on 14 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 59.4; pass 2 cleared: 4 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 75 plays over 432 games; hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 24.6; pass 2 cleared: 75 plays over 701 games",
     ),
     (
         "stinkyscape-115",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 85.6; pass 2 cleared: 115 plays over 550 games",
-    ),
-    (
-        "stinkyscape-117",
-        "at risk: easy: pass 1 affordable on 9 turns over 8 games, never played; hard: pass 1 affordable on 12 turns over 8 games, never played",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -20.4; pass 2 cleared: 126 plays over 770 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 62.2; pass 2 cleared: 10 plays over 24 games",
     ),
     (
         "stinkyscape-118",
-        "at risk: easy: pass 1 affordable on 6 turns over 8 games, played 1 time(s), mean evaluate change 149.7; hard: pass 1 affordable on 8 turns over 8 games, never played",
+        "at risk: easy: pass 1 affordable on 19 turns and playable on 19 over 8 games, played 1 time(s), mean evaluate change 11.7; pass 2 cleared: 50 plays over 246 games; hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 20.7; pass 2 cleared: 25 plays over 393 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 4.0; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "stinkyscape-119",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 4.5; pass 2 cleared: 99 plays over 298 games",
+        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 3 time(s), mean evaluate change -53.6; pass 2 cleared: 17 plays over 24 games; hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 3 time(s), mean evaluate change -44.3; pass 2 cleared: 172 plays over 439 games",
     ),
     (
         "stinkyscape-120",
-        "at risk: hard: pass 1 affordable on 3 turns over 8 games, never played; pass 2 affordable on 42 turns over 24 games, played 1 time(s), mean evaluate change 10.0",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 38 plays over 397 games; hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 43.5; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "stinkyscape-121",
@@ -937,7 +911,7 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-124",
-        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 11.7; pass 2 cleared: 9 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 44 plays over 462 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 9.6; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "stinkyscape-125",
@@ -945,31 +919,23 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-126",
-        "at risk: easy (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 cleared: 9 plays over 24 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 46 plays over 481 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscape-127",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 32.7; pass 2 cleared: 8 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 16.7; pass 2 cleared: 248 plays over 565 games",
     ),
     (
         "stinkyscape-128",
-        "at risk: hard: pass 1 affordable on 6 turns over 8 games, played 1 time(s), mean evaluate change 14.1",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 3 over 8 games, never played; pass 2 cleared: 250 plays over 755 games",
     ),
     (
-        "stinkyscape-130",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -5.3; pass 2 cleared: 151 plays over 395 games",
-    ),
-    (
-        "stinkyscape-132",
-        "at risk: hard: pass 1 affordable on 9 turns and playable on 4 over 8 games, never played; pass 2 cleared: 270 plays over 837 games",
-    ),
-    (
-        "stinkyscape-134",
-        "at risk: hard: pass 1 affordable on 10 turns over 8 games, played 1 time(s), mean evaluate change 3.1",
+        "stinkyscape-133",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 4.1; pass 2 cleared: 200 plays over 650 games",
     ),
     (
         "stinkyscape-141",
-        "at risk: easy: pass 1 affordable on 20 turns over 8 games, played 1 time(s), mean evaluate change 2.4",
+        "at risk: hard (Radiant): pass 1 affordable on 7 turns and playable on 5 over 8 games, never played; pass 2 cleared: 17 plays over 24 games",
     ),
     (
         "stinkyscape-144",
@@ -981,11 +947,15 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscape-149",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 cleared: 24 plays over 343 games; hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 35 plays over 569 games; hard (Radiant): pass 1 affordable on 14 turns and playable on 14 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 17 plays over 381 games",
     ),
     (
         "stinkyscape-150",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 20.7; pass 2 cleared: 2 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 59 plays over 279 games; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -0.3; pass 2 cleared: 67 plays over 454 games",
+    ),
+    (
+        "stinkyscape-151",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.5; pass 2 cleared: 68 plays over 481 games; hard (Radiant): pass 2 affordable on 9 turns and playable on 9 over 24 games, never played, no play had odds 0.14 at its base face's 68 play(s) on 347 playable turns, above 0.05",
     ),
     (
         "stinkyscape-155",
@@ -996,124 +966,104 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 0.0; pass 2 cleared: 78 plays over 302 games",
     ),
     (
-        "stinkyscape-158",
-        "at risk: hard: pass 1 affordable on 3 turns over 8 games, played 1 time(s), mean evaluate change 23.4",
+        "stinkyscape-157",
+        "at risk: easy (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 0.1; pass 2 cleared: 5 plays over 24 games",
     ),
     (
-        "stinkyscape-159",
-        "at risk: easy: pass 1 affordable on 6 turns over 8 games, played 1 time(s), mean evaluate change 5.7; hard: pass 1 affordable on 4 turns over 8 games, never played",
+        "stinkyscape-158",
+        "at risk: hard: pass 1 affordable on 3 turns over 8 games, played 1 time(s), mean evaluate change 23.4",
     ),
     (
         "stinkyscape-161",
         "at risk: hard: pass 1 affordable on 9 turns over 8 games, never played",
     ),
     (
-        "stinkyscape-162",
-        "at risk: hard: pass 1 affordable on 14 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 7.6; pass 2 cleared: 80 plays over 417 games",
-    ),
-    (
         "stinkyscape-165",
-        "at risk: hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 0.0; pass 2 cleared: 5 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 18 turns and playable on 17 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "stinkyscape-171",
-        "at risk: easy: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 6.1; pass 2 cleared: 144 plays over 615 games; hard: pass 1 affordable on 20 turns and playable on 16 over 8 games, played 1 time(s), mean evaluate change 6.1; pass 2 cleared: 84 plays over 862 games",
+        "at risk: hard: pass 1 affordable on 17 turns and playable on 16 over 8 games, played 1 time(s), mean evaluate change 6.1; pass 2 cleared: 76 plays over 744 games; hard (Radiant): pass 1 affordable on 29 turns and playable on 23 over 8 games, played 1 time(s), mean evaluate change 9.6; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "stinkyscape-172",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 7.8; pass 2 cleared: 77 plays over 447 games; easy (Radiant): pass 1 affordable on 12 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 12.3; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 16 turns and playable on 9 over 8 games, never played; pass 2 cleared: 56 plays over 812 games; hard (Radiant): pass 2 affordable on 13 turns and playable on 9 over 24 games, played 1 time(s), mean evaluate change 12.3",
+        "at risk: hard: pass 1 affordable on 19 turns and playable on 13 over 8 games, never played; pass 2 cleared: 57 plays over 653 games",
     ),
     (
         "stinkyscape-173",
-        "at risk: easy (Radiant): pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.9; pass 2 cleared: 5 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 6.4; pass 2 cleared: 162 plays over 745 games",
     ),
     (
         "stinkyscape-174",
         "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 55 plays over 207 games",
     ),
     (
-        "stinkyscape-175",
-        "at risk: hard: pass 1 affordable on 9 turns over 8 games, played 1 time(s), mean evaluate change 3.1",
-    ),
-    (
-        "stinkyscapeplus-001",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 5.8",
-    ),
-    (
         "stinkyscapeplus-005",
-        "at risk: easy: pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.6; pass 2 cleared: 253 plays over 706 games; hard: pass 1 affordable on 13 turns and playable on 11 over 8 games, never played; pass 2 cleared: 201 plays over 963 games",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 5.7; pass 2 cleared: 153 plays over 549 games; hard: pass 1 affordable on 10 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 5.7; pass 2 cleared: 78 plays over 840 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 8.4; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "stinkyscapeplus-008",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 177 plays over 819 games",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 7 over 8 games, never played; pass 2 cleared: 205 plays over 829 games",
+    ),
+    (
+        "stinkyscapeplus-009",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 178 plays over 530 games",
     ),
     (
         "stinkyscapeplus-013",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 7.2; pass 2 cleared: 170 plays over 804 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 3 over 8 games, never played; pass 2 cleared: 172 plays over 746 games",
     ),
     (
         "stinkyscapeplus-017",
-        "at risk: easy: pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 9.2; pass 2 cleared: 137 plays over 403 games",
-    ),
-    (
-        "stinkyscapeplus-018",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 cleared: 98 plays over 299 games",
-    ),
-    (
-        "stinkyscapeplus-023",
-        "at risk: hard: pass 1 affordable on 22 turns and playable on 22 over 8 games, played 1 time(s), mean evaluate change 0.1",
-    ),
-    (
-        "stinkyscapeplus-026",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 4.7",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 11.2; pass 2 affordable on 236 turns (draw-cast in 2 games) and playable on 240 over 243 games, played 68 time(s), mean evaluate change 6.3, lost the game on 2 play(s)",
     ),
     (
         "stinkyscapeplus-032",
-        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 26.1; pass 2 cleared: 12 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 26.9; pass 2 cleared: 76 plays over 405 games",
     ),
     (
         "stinkyscapeplus-033",
-        "at risk: easy: pass 1 affordable on 10 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 7.6; pass 2 cleared: 63 plays over 462 games; hard: pass 1 affordable on 13 turns and playable on 5 over 8 games, never played; pass 2 cleared: 70 plays over 785 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 61.3; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 4 over 8 games, never played; pass 2 cleared: 195 plays over 761 games",
     ),
     (
         "stinkyscapeplus-038",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 235 plays over 768 games",
+        "at risk: hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 1.2; pass 2 cleared: 10 plays over 24 games",
+    ),
+    (
+        "stinkyscapeplus-040",
+        "at risk: hard (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -1.6; pass 2 cleared: 9 plays over 24 games",
     ),
     (
         "stinkyscapeplus-041",
-        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 4.4; pass 2 cleared: 118 plays over 349 games",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 114 plays over 372 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 12 plays over 24 games",
     ),
     (
         "stinkyscapeplus-043",
-        "at risk: easy (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 9 plays over 24 games; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 71 plays over 447 games",
-    ),
-    (
-        "stinkyscapeplus-049",
-        "at risk: easy: pass 1 affordable on 24 turns and playable on 24 over 8 games, played 1 time(s), mean evaluate change 1.0",
+        "at risk: easy: pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 91 plays over 319 games; easy (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -1.9; pass 2 cleared: 7 plays over 24 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 9 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscapeplus-050",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -0.8",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change -0.8; pass 2 cleared: 97 plays over 447 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
+    ),
+    (
+        "stinkyscapeplus-052",
+        "at risk: easy: pass 1 affordable on 26 turns and playable on 5 over 8 games, never played; pass 2 affordable on 166 turns and playable on 43 over 182 games, played 7 time(s), mean evaluate change 4.6, lost the game on 1 play(s); easy (Radiant): pass 1 affordable on 7 turns and playable on 3 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 2 affordable on 31 turns and playable on 9 over 24 games, played 1 time(s), mean evaluate change 1.0",
     ),
     (
         "stinkyscapeplus-054",
-        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 83 plays over 438 games",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 65 plays over 273 games; hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 45 plays over 426 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "stinkyscapeplus-056",
-        "at risk: easy: pass 1 affordable on 13 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 5.8; pass 2 cleared: 49 plays over 373 games; easy (Radiant): pass 1 affordable on 8 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 7.9; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 2 affordable on 33 turns and playable on 15 over 24 games, played 1 time(s), mean evaluate change 11.5",
+        "at risk: easy: pass 1 affordable on 14 turns and playable on 6 over 8 games, never played; pass 2 cleared: 19 plays over 204 games; easy (Radiant): pass 2 affordable on 33 turns and playable on 3 over 24 games, played 1 time(s), mean evaluate change 3.5; hard: pass 1 affordable on 10 turns and playable on 4 over 8 games, never played; pass 2 cleared: 18 plays over 378 games; hard (Radiant): pass 2 affordable on 24 turns and playable on 6 over 24 games, played 1 time(s), mean evaluate change 17.0",
     ),
     (
         "stinkyscapeplus-057",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 116 plays over 453 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 6 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
-    ),
-    (
-        "stinkyscapeplus-060",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 4.4; pass 2 cleared: 76 plays over 777 games",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 113 plays over 447 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 8 plays over 24 games",
     ),
     (
         "stinkyscapeplus-063",
-        "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 cleared: 27 plays over 221 games; easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 23 plays over 440 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 14 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 22 plays over 168 games; hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 26 plays over 429 games; hard (Radiant): pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "stinkyscapeplus-068",
@@ -1121,23 +1071,23 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-069",
-        "at risk: hard: pass 1 affordable on 9 turns and playable on 9 over 8 games, never played; pass 2 cleared: 2 plays over 31 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -0.3; pass 2 cleared: 83 plays over 406 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -0.3; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "stinkyscapeplus-072",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 3 over 8 games, never played; pass 2 cleared: 64 plays over 776 games",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.9; pass 2 cleared: 55 plays over 381 games; hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, never played; pass 2 cleared: 58 plays over 692 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 15.4; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "stinkyscapeplus-073",
-        "at risk: hard: pass 1 affordable on 15 turns and playable on 14 over 8 games, played 1 time(s), mean evaluate change 14.6",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 19.1; pass 2 cleared: 144 plays over 419 games",
     ),
     (
         "stinkyscapeplus-077",
-        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 14.8",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 38.2; pass 2 cleared: 23 plays over 257 games; easy (Radiant): pass 2 affordable on 11 turns and playable on 11 over 24 games, never played, no play had odds 0.35 at its base face's 23 play(s) on 254 playable turns, above 0.05; hard: pass 1 affordable on 11 turns and playable on 12 over 8 games, never played; pass 2 cleared: 12 plays over 499 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 affordable on 11 turns and playable on 11 over 24 games, played 1 time(s), mean evaluate change 163.1",
     ),
     (
         "stinkyscapeplus-079",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 86 plays over 510 games; easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -25.6; pass 2 cleared: 4 plays over 24 games; hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 50 plays over 705 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, never played; pass 2 affordable on 28 turns and playable on 28 over 24 games, played 1 time(s), mean evaluate change 28.7",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -16.0; pass 2 cleared: 34 plays over 606 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -10.5; pass 2 affordable on 17 turns and playable on 17 over 24 games, never played, no play had odds 0.31 at its base face's 34 play(s) on 507 playable turns, above 0.05",
     ),
     (
         "stinkyscapeplus-085",
@@ -1145,23 +1095,19 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-089",
-        "at risk: easy: pass 2 affordable on 30 turns and playable on 32 over 29 games, played 1 time(s), mean evaluate change 0.6; easy (Radiant): pass 1 affordable on 31 turns and playable on 31 over 8 games, never played; pass 2 affordable on 25 turns and playable on 25 over 24 games, played 1 time(s), mean evaluate change 5.5; hard: pass 1 affordable on 24 turns and playable on 24 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 2 plays over 30 games; hard (Radiant): pass 1 affordable on 22 turns and playable on 25 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 4 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 18 turns and playable on 18 over 8 games, played 1 time(s), mean evaluate change 0.3; pass 2 cleared: 21 plays over 271 games; hard: pass 1 affordable on 17 turns and playable on 17 over 8 games, played 1 time(s), mean evaluate change -1.5; pass 2 cleared: 15 plays over 480 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 affordable on 15 turns and playable on 15 over 24 games, played 1 time(s), mean evaluate change 0.0",
     ),
     (
         "stinkyscapeplus-098",
-        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 2 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 2.2; pass 2 cleared: 95 plays over 293 games; hard: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.2; pass 2 cleared: 79 plays over 413 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "stinkyscapeplus-106",
-        "at risk: easy (Radiant): pass 1 affordable on 10 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 31.7; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 13 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 27.4; pass 2 cleared: 136 plays over 837 games",
+        "at risk: easy: pass 1 affordable on 12 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 20.4; pass 2 cleared: 81 plays over 370 games",
     ),
     (
-        "stinkyscapeplus-111",
-        "at risk: easy: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 3.6; pass 2 cleared: 239 plays over 678 games",
-    ),
-    (
-        "stinkyscapeplus-113",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 3 time(s), mean evaluate change -24.6; pass 2 cleared: 223 plays over 601 games",
+        "stinkyscapeplus-109",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 6.0; pass 2 cleared: 269 plays over 797 games",
     ),
     (
         "stinkyscapeplus-119",
@@ -1169,15 +1115,15 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-123",
-        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 6.4; pass 2 cleared: 2 plays over 24 games; hard: pass 1 affordable on 10 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 11.7; pass 2 cleared: 2 plays over 24 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 7.4; pass 2 cleared: 103 plays over 414 games",
     ),
     (
-        "stinkyscapeplus-126",
-        "at risk: hard: pass 1 affordable on 13 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change 0.0; pass 2 cleared: 188 plays over 957 games",
+        "stinkyscapeplus-129",
+        "at risk: hard: pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 65 plays over 427 games",
     ),
     (
         "stinkyscapeplus-130",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 54 plays over 470 games",
+        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 cleared: 26 plays over 381 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.5; pass 2 cleared: 2 plays over 24 games",
     ),
     (
         "stinkyscapeplus-131",
@@ -1185,59 +1131,39 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-133",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -6.2; pass 2 cleared: 30 plays over 219 games; hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 3.1; pass 2 cleared: 32 plays over 379 games",
     ),
     (
         "stinkyscapeplus-136",
-        "at risk: easy (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 6 plays over 24 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscapeplus-138",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 affordable on 490 turns and playable on 490 over 302 games, played 104 time(s), mean evaluate change 4.6, lost the game on 1 play(s); hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 cleared: 85 plays over 436 games",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.8; pass 2 cleared: 65 plays over 246 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 3.8; pass 2 cleared: 57 plays over 418 games",
     ),
     (
         "stinkyscapeplus-140",
         "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 76 plays over 359 games",
     ),
     (
-        "stinkyscapeplus-142",
-        "at risk: hard: pass 1 affordable on 4 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 2 plays over 24 games",
-    ),
-    (
-        "stinkyscapeplus-143",
-        "at risk: hard: pass 1 affordable on 13 turns and playable on 10 over 8 games, never played; pass 2 cleared: 118 plays over 841 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 9 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
-    ),
-    (
         "stinkyscapeplus-144",
-        "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 3.1; hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played",
+        "at risk: hard: pass 1 affordable on 13 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 130 plays over 757 games; hard (Radiant): pass 1 affordable on 18 turns and playable on 16 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "stinkyscapeplus-145",
-        "at risk: easy: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 4 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 95 plays over 723 games",
     ),
     (
         "stinkyscapeplus-146",
-        "at risk: easy: pass 1 affordable on 20 turns and playable on 20 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 53 plays over 181 games; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, never played; pass 2 cleared: 28 plays over 224 games",
-    ),
-    (
-        "stinkyscapeplus-147",
-        "at risk: hard: pass 1 affordable on 15 turns and playable on 10 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 121 plays over 817 games; hard (Radiant): pass 2 affordable on 36 turns and playable on 20 over 24 games, played 1 time(s), mean evaluate change 0.9",
     ),
     (
         "stinkyscapeplus-148",
         "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 17 plays over 140 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 18 plays over 232 games",
     ),
     (
-        "stinkyscapeplus-150",
-        "at risk: hard: pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 6.2; pass 2 cleared: 192 plays over 819 games",
-    ),
-    (
         "stinkyscapeplus-151",
-        "at risk: easy: pass 1 affordable on 10 turns and playable on 6 over 8 games, never played; pass 2 cleared: 173 plays over 607 games",
-    ),
-    (
-        "stinkyscapeplus-153",
-        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 6.6; pass 2 cleared: 7 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 6.4; pass 2 cleared: 83 plays over 697 games; hard (Radiant): pass 1 affordable on 17 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 11.8; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscapeplus-155",
@@ -1245,35 +1171,39 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplus-156",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 8.9",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 118 plays over 728 games",
     ),
     (
         "stinkyscapeplus-157",
-        "at risk: easy: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -2.2; pass 2 cleared: 77 plays over 454 games; hard: pass 1 affordable on 19 turns and playable on 9 over 8 games, never played; pass 2 cleared: 61 plays over 775 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
+        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change -2.7; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 15 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -2.2; pass 2 cleared: 71 plays over 720 games",
     ),
     (
         "stinkyscapeplus-160",
-        "at risk: easy: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 9.6; pass 2 cleared: 87 plays over 494 games; hard (Radiant): pass 1 affordable on 17 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 3.3; pass 2 cleared: 4 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -1.9; pass 2 cleared: 112 plays over 671 games",
     ),
     (
-        "stinkyscapeplus-165",
-        "at risk: hard: pass 1 affordable on 15 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 9.9; pass 2 cleared: 83 plays over 777 games",
+        "stinkyscapeplus-166",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 3.0; pass 2 cleared: 64 plays over 421 games",
     ),
     (
         "stinkyscapeplusplus-001",
-        "at risk: hard: pass 1 affordable on 14 turns and playable on 9 over 8 games, never played; hard (Radiant): pass 1 affordable on 12 turns and playable on 10 over 8 games, never played",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 0.4; pass 2 cleared: 188 plays over 857 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 cleared: 7 plays over 24 games",
+    ),
+    (
+        "stinkyscapeplusplus-002",
+        "at risk: easy (Radiant): pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 11 plays over 24 games; hard: pass 1 affordable on 11 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 126 plays over 749 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, never played; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "stinkyscapeplusplus-003",
-        "at risk: easy: pass 1 affordable on 4 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 1.8; hard: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.8",
-    ),
-    (
-        "stinkyscapeplusplus-005",
-        "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 cleared: 9 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 117 plays over 695 games",
     ),
     (
         "stinkyscapeplusplus-006",
-        "at risk: hard: pass 2 affordable on 28 turns and playable on 22 over 24 games, played 1 time(s), mean evaluate change 1.8",
+        "at risk: hard (Radiant): pass 1 affordable on 10 turns and playable on 5 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+    ),
+    (
+        "stinkyscapeplusplus-007",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 4.4; pass 2 cleared: 81 plays over 306 games",
     ),
     (
         "stinkyscapeplusplus-008",
@@ -1281,7 +1211,7 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplusplus-009",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 15 turns and playable on 15 over 8 games, played 1 time(s), mean evaluate change 162.4; pass 2 cleared: 79 plays over 300 games; hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 36 plays over 405 games",
     ),
     (
         "stinkyscapeplusplus-012",
@@ -1289,35 +1219,35 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     ),
     (
         "stinkyscapeplusplus-013",
-        "at risk: hard: pass 1 affordable on 16 turns and playable on 11 over 8 games, never played; pass 2 cleared: 101 plays over 975 games",
+        "at risk: easy: pass 1 affordable on 9 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 126 plays over 519 games; hard: pass 1 affordable on 18 turns and playable on 16 over 8 games, played 1 time(s), mean evaluate change 1.1; pass 2 cleared: 93 plays over 849 games",
     ),
     (
         "stinkyscapeplusplus-014",
-        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 2.6; pass 2 cleared: 90 plays over 495 games; hard: pass 1 affordable on 13 turns and playable on 9 over 8 games, never played; pass 2 cleared: 80 plays over 876 games",
+        "at risk: hard: pass 1 affordable on 11 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.8; pass 2 cleared: 76 plays over 778 games; hard (Radiant): pass 1 affordable on 16 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 3.3; pass 2 cleared: 12 plays over 24 games",
     ),
     (
         "stinkyscapeplusplus-015",
-        "at risk: easy: pass 1 affordable on 12 turns and playable on 11 over 8 games, never played; hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.9; pass 2 affordable on 38 turns and playable on 31 over 24 games, played 1 time(s), mean evaluate change -5.1",
+        "at risk: hard: pass 1 affordable on 18 turns and playable on 9 over 8 games, never played; pass 2 cleared: 93 plays over 780 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 5 over 8 games, never played; pass 2 cleared: 6 plays over 24 games",
     ),
     (
         "stinkyscapeplusplus-016",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, never played; pass 2 cleared: 51 plays over 846 games",
+        "at risk: easy: pass 2 affordable on 411 turns and playable on 314 over 449 games, played 93 time(s), mean evaluate change 1.8, lost the game on 1 play(s); easy (Radiant): pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 3.1; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 6 turns and playable on 4 over 8 games, never played; pass 2 cleared: 58 plays over 762 games; hard (Radiant): pass 1 affordable on 4 turns and playable on 3 over 8 games, never played; pass 2 cleared: 5 plays over 24 games",
     ),
     (
         "stinkyscapeplusplus-017",
-        "at risk: easy (Radiant): pass 1 affordable on 14 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.1; hard: pass 1 affordable on 12 turns and playable on 8 over 8 games, never played; hard (Radiant): pass 1 affordable on 10 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.1",
+        "at risk: hard: pass 1 affordable on 9 turns and playable on 7 over 8 games, never played; pass 2 cleared: 94 plays over 832 games; hard (Radiant): pass 1 affordable on 10 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.1; pass 2 cleared: 7 plays over 24 games",
     ),
     (
         "stinkyscapeplusplus-018",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, never played; pass 2 cleared: 100 plays over 503 games; hard: pass 1 affordable on 6 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 89 plays over 886 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 11 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 6.0; pass 2 cleared: 80 plays over 770 games",
     ),
     (
         "stinkyscapeplusplus-023",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -0.8",
+        "at risk: easy: pass 1 affordable on 10 turns and playable on 10 over 8 games, never played; pass 2 cleared: 110 plays over 302 games",
     ),
     (
-        "stinkyscapeplusplus-025",
-        "at risk: easy: pass 1 affordable on 6 turns and playable on 5 over 8 games, never played; pass 2 cleared: 131 plays over 481 games",
+        "stinkyscapeplusplus-024",
+        "at risk: easy: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 104 plays over 295 games",
     ),
     (
         "stinkyscapeplusplus-029",
@@ -1328,76 +1258,44 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
         "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 41.3",
     ),
     (
-        "stinkyscapeplusplus-031",
-        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 54.7",
-    ),
-    (
-        "stinkyscapeplusplus-036",
-        "at risk: hard: pass 1 affordable on 15 turns and playable on 8 over 8 games, never played; hard (Radiant): pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.4; pass 2 affordable on 21 turns and playable on 8 over 24 games, played 1 time(s), mean evaluate change 5.9",
-    ),
-    (
-        "stinkyscapeplusplus-037",
-        "at risk: hard: pass 1 affordable on 17 turns and playable on 12 over 8 games, never played; pass 2 cleared: 31 plays over 720 games; hard (Radiant): pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 5.1; pass 2 cleared: 4 plays over 24 games",
-    ),
-    (
-        "stinkyscapeplusplus-038",
-        "at risk: hard: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change -3.0",
-    ),
-    (
-        "stinkyscapeplusplus-039",
-        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 35.5; pass 2 cleared: 196 plays over 694 games",
-    ),
-    (
-        "stinkyscapeplusplus-040",
-        "at risk: hard: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 7.5; pass 2 cleared: 74 plays over 402 games",
-    ),
-    (
         "stinkyscapeplusplus-042",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change -2.9; pass 2 cleared: 114 plays over 390 games; easy (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change -3.4; pass 2 cleared: 7 plays over 24 games; hard: pass 1 affordable on 12 turns and playable on 12 over 8 games, played 1 time(s), mean evaluate change -2.9; pass 2 cleared: 65 plays over 407 games",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change -4.5; pass 2 cleared: 106 plays over 314 games",
+    ),
+    (
+        "traininggrounds-007",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 10.7; pass 2 cleared: 215 plays over 615 games",
     ),
     (
         "traininggrounds-012",
         "at risk: hard: pass 1 affordable on 14 turns over 8 games, played 1 time(s), mean evaluate change 4.0",
     ),
     (
-        "traininggrounds-017",
-        "at risk: hard: pass 1 affordable on 11 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change 6.0; pass 2 cleared: 209 plays over 885 games",
+        "traininggrounds-019",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 1.0; pass 2 cleared: 3 plays over 24 games",
     ),
     (
         "traininggrounds-025",
-        "at risk: easy: pass 1 affordable on 18 turns and playable on 1 over 8 games, played 1 time(s), mean evaluate change -26.4; pass 2 cleared: 78 plays over 659 games; easy (Radiant): pass 1 affordable on 17 turns and playable on 10 over 8 games, played 1 time(s), mean evaluate change -3.3; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 4 turns and playable on 2 over 8 games, played 1 time(s), mean evaluate change -26.0; pass 2 cleared: 103 plays over 943 games; hard (Radiant): pass 1 affordable on 6 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 6.8; pass 2 cleared: 4 plays over 24 games",
+        "at risk: easy: pass 1 affordable on 17 turns and playable on 7 over 8 games, never played; pass 2 cleared: 82 plays over 498 games; hard (Radiant): pass 1 affordable on 5 turns and playable on 4 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
     ),
     (
         "traininggrounds-031",
         "at risk: easy: pass 1 affordable on 13 turns and playable on 13 over 8 games, played 1 time(s), mean evaluate change 2.0; pass 2 cleared: 82 plays over 356 games; hard: pass 1 affordable on 16 turns and playable on 16 over 8 games, never played; pass 2 cleared: 54 plays over 527 games; hard (Radiant): pass 1 affordable on 13 turns and playable on 13 over 8 games, never played; pass 2 cleared: 8 plays over 24 games",
     ),
     (
-        "traininggrounds-035",
-        "at risk: hard: pass 1 affordable on 7 turns and playable on 7 over 8 games, never played; pass 2 cleared: 54 plays over 527 games; hard (Radiant): pass 1 affordable on 21 turns and playable on 21 over 8 games, never played; pass 2 cleared: 3 plays over 24 games",
-    ),
-    (
         "traininggrounds-036",
-        "at risk: easy: pass 1 affordable on 9 turns over 8 games, never played; hard: pass 1 affordable on 7 turns over 8 games, never played",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 1.7; pass 2 cleared: 128 plays over 668 games",
     ),
     (
         "traininggrounds-037",
-        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, never played; pass 2 cleared: 109 plays over 338 games",
-    ),
-    (
-        "traininggrounds-038",
-        "at risk: hard: pass 1 affordable on 12 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 22.4; pass 2 cleared: 228 plays over 852 games",
+        "at risk: hard: pass 1 affordable on 5 turns and playable on 5 over 8 games, never played; pass 2 cleared: 91 plays over 303 games",
     ),
     (
         "traininggrounds-046",
-        "at risk: hard: pass 1 affordable on 7 turns over 8 games, played 1 time(s), mean evaluate change 40.8",
+        "at risk: hard (Radiant): pass 1 affordable on 9 turns and playable on 9 over 8 games, played 1 time(s), mean evaluate change 13.2; pass 2 cleared: 6 plays over 24 games",
     ),
     (
-        "traininggrounds-049",
-        "at risk: easy: pass 1 affordable on 11 turns and playable on 11 over 8 games, played 1 time(s), mean evaluate change 16.1; pass 2 cleared: 274 plays over 338 games; hard (Radiant): pass 1 affordable on 7 turns and playable on 7 over 8 games, played 1 time(s), mean evaluate change 4.2; pass 2 cleared: 5 plays over 24 games",
-    ),
-    (
-        "traininggrounds-050",
-        "at risk: easy: pass 1 affordable on 17 turns over 8 games, played 1 time(s), mean evaluate change 4.8; hard: pass 1 affordable on 10 turns over 8 games, never played",
+        "traininggrounds-053",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 5 over 8 games, never played; pass 2 cleared: 194 plays over 741 games",
     ),
     (
         "vainglorious-001",
@@ -1738,5 +1636,41 @@ pub const SHADOW_WATCH: &[(&str, &str)] = &[
     (
         "vainglorious-219",
         "at risk: hard (Radiant): pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 203.5; pass 2 cleared: 6 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-004",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 15.6; pass 2 cleared: 8 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-005",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, played 1 time(s), mean evaluate change 17.5; pass 2 cleared: 6 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-006",
+        "at risk: hard: pass 1 affordable on 8 turns and playable on 8 over 8 games, never played; pass 2 cleared: 3 plays over 24 games; hard (Radiant): pass 1 affordable on 19 turns and playable on 19 over 8 games, never played; pass 2 cleared: 4 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-007",
+        "at risk: hard (Radiant): pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 25.9; pass 2 cleared: 12 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-012",
+        "at risk: easy: pass 1 affordable on 5 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change 8.5; pass 2 cleared: 9 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-016",
+        "at risk: easy: pass 1 affordable on 7 turns and playable on 4 over 8 games, played 1 time(s), mean evaluate change 7.8; pass 2 cleared: 7 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-018",
+        "at risk: hard: pass 1 affordable on 7 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 9.2; pass 2 cleared: 8 plays over 24 games",
+    ),
+    (
+        "vaingloriousplus-020",
+        "at risk: easy: pass 1 affordable on 6 turns and playable on 6 over 8 games, played 1 time(s), mean evaluate change 1.5; pass 2 cleared: 6 plays over 24 games; easy (Radiant): pass 1 affordable on 5 turns and playable on 5 over 8 games, played 1 time(s), mean evaluate change 0.7; pass 2 cleared: 6 plays over 24 games; hard: pass 1 affordable on 23 turns and playable on 23 over 8 games, played 1 time(s), mean evaluate change 29.7; pass 2 affordable on 36 turns and playable on 33 over 24 games, played 1 time(s), mean evaluate change 2.0; hard (Radiant): pass 1 affordable on 15 turns and playable on 15 over 8 games, never played; pass 2 affordable on 32 turns and playable on 32 over 24 games, never played, no play had odds 0.37 at its base face's 1 play(s) on 33 playable turns, above 0.05",
+    ),
+    (
+        "vaingloriousplus-021",
+        "at risk: hard: pass 1 affordable on 3 turns and playable on 3 over 8 games, played 1 time(s), mean evaluate change -1.3; pass 2 cleared: 21 plays over 24 games",
     ),
 ];

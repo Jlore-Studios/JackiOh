@@ -308,7 +308,8 @@ fn validate_face(
         None | Some(Json::Null) => card_type,
         some => some,
     };
-    let is_unit = running_type.and_then(Json::as_str) == Some("Unit");
+    let running = running_type.and_then(Json::as_str);
+    let is_unit = running == Some("Unit");
     let kinds_written: Vec<Option<&Json>> = match face.get("keywords") {
         Some(Json::Array(keywords)) => keywords
             .iter()
@@ -321,9 +322,9 @@ fn validate_face(
             .is_some_and(|kind| ANIMATED_KEYWORDS.contains(&kind))
     });
 
-    // R3828000: Flexible is a Unit's keyword: a non-Unit face prints none, and it gives no face a stat
-    // line; only Animated does.
-    if !is_unit
+    // R10014000: a Unit or a Field Spell prints Flexible, no other card, and it gives no face a stat line; only
+    // Animated does.
+    if !matches!(running, Some("Unit" | "Field Spell"))
         && kinds_written
             .iter()
             .any(|kind| kind.and_then(Json::as_str) == Some("Flexible"))
@@ -331,7 +332,7 @@ fn validate_face(
         fail(
             failures,
             &at,
-            "Flexible is a Unit's keyword; a non-Unit face prints none (R3828000)",
+            "Flexible is a Unit's or a Field Spell's keyword; another face prints none (R10014000)",
         );
     }
     // R5936000: a GIGA takes both rows of its lanes as it enters (R3546000), so Flexible would do nothing.
@@ -2695,13 +2696,14 @@ mod tests {
     }
 
     #[test]
-    fn r3828000_no_field_spell_prints_flexible_and_it_gives_no_stat_line() {
+    fn r10014000_a_field_spell_prints_flexible_which_gives_it_no_stat_line_and_a_trap_prints_none() {
         assert_eq!(check_catalog(&shipped_catalog()).failures, Vec::<String>::new());
-        fn faced(keywords: &str, attack: Option<i32>, health: Option<i32>) -> Object {
+        fn faced(type_: &str, keywords: &str, attack: Option<i32>, health: Option<i32>) -> Object {
             let mut catalog = shipped_catalog();
             let Some(Json::Object(entry)) = catalog.get_mut("core-006") else {
                 panic!("core-006 is an object")
             };
+            entry.insert("type".to_string(), Json::from(type_));
             let Some(Json::Object(base)) = entry.get_mut("base") else {
                 panic!("a base face")
             };
@@ -2718,21 +2720,28 @@ mod tests {
             catalog
         }
         let flexible = r#"[{"kind": "Flexible"}]"#;
-        let not_a_unit = "catalog[\"core-006\"].base: Flexible is a Unit's keyword; a non-Unit face prints none (R3828000)";
+        let refused = "catalog[\"core-006\"].base: Flexible is a Unit's or a Field Spell's keyword; another face prints none (R10014000)";
         let stats = [
             "catalog[\"core-006\"].base: non-Unit face must not carry `attack` (got 0)",
             "catalog[\"core-006\"].base: non-Unit face must not carry `health` (got 6)",
         ];
-        // R3828000: Flexible is a Unit's keyword, so no Field Spell prints it, with stats or without, as
-        // R3543001 once let S+ #40 Mender and S+ #59 Mass Driver do.
-        assert_eq!(check_catalog(&faced(flexible, None, None)).failures, [not_a_unit]);
-        let mut flexible_with_stats = vec![not_a_unit];
-        flexible_with_stats.extend(stats);
+        let failures =
+            |type_, keywords, attack, health| check_catalog(&faced(type_, keywords, attack, health)).failures;
+        // Over R3828000: a Field Spell may print it, still with no stats of its own.
         assert_eq!(
-            check_catalog(&faced(flexible, Some(0), Some(6))).failures,
-            flexible_with_stats
+            failures("Field Spell", flexible, None, None),
+            Vec::<String>::new()
         );
-        assert_eq!(check_catalog(&faced("[]", Some(0), Some(6))).failures, stats);
+        assert_eq!(failures("Field Spell", flexible, Some(0), Some(6)), stats);
+        assert_eq!(failures("Field Spell", "[]", Some(0), Some(6)), stats);
+        for type_ in ["Trap", "Field Trap", "Spell"] {
+            assert!(
+                failures(type_, flexible, None, None)
+                    .iter()
+                    .any(|failure| failure == refused),
+                "{type_}"
+            );
+        }
     }
 
     #[test]

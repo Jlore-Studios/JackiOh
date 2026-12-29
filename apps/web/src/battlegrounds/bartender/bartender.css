@@ -1,0 +1,107 @@
+/* The bartender (Bartender.tsx): a face to press, and beside it a bubble that takes no press. */
+
+.bg-bartender {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* In the shop the bubble lies over the tavern's sign, which nobody presses. */
+.bg-keeper > .bg-bartender {
+  display: contents;
+}
+
+.bg-keeper .bg-bartender .bg-bartender__face {
+  height: 100%;
+}
+
+.bg-keeper .bg-bartender .bg-bartender__says {
+  z-index: var(--z-content);
+  grid-area: 1 / 2 / 2 / 3;
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+}
+
+/* Over what each screen gives its own buttons. */
+.bg-bartender .bg-bartender__face {
+  position: relative;
+  box-sizing: border-box;
+  width: auto;
+  height: 72px;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+}
+
+.bg-bartender__face > .bg-portrait {
+  width: 100%;
+  height: 100%;
+}
+
+.bg-bartender__quiet {
+  position: absolute;
+  inset-block-end: -4%;
+  inset-inline-end: -4%;
+  width: 40%;
+  fill: var(--pal-wood-900);
+  stroke: var(--pal-brass-200);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+/* Over `.bg-screen`'s rule that a paragraph has no padding. */
+.bg-bartender .bg-bartender__says {
+  position: relative;
+  display: grid;
+  align-self: center;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: 30ch;
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--pal-parchment);
+  box-shadow: var(--shadow-2);
+  color: var(--pal-wood-900);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
+  line-height: max(1.2, var(--line-floor, 0));
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  text-align: start;
+}
+
+/* The tail, at the speaker's cheek. */
+.bg-bartender__says::before {
+  position: absolute;
+  inset-block-start: calc(50% - 7px);
+  inset-inline-end: calc(100% - 1px);
+  border: 7px solid transparent;
+  border-inline-end-color: var(--pal-parchment);
+  content: "";
+}
+
+@media (min-width: 1025px) and (min-height: 700px) {
+  .bg-bartender .bg-bartender__says {
+    font-size: var(--type-md);
+  }
+}
+
+/* A longer line makes a taller bubble, which has to end above the cards and under the clock. */
+@media (max-width: 380px) {
+  .bg-bartender .bg-bartender__says {
+    font-size: var(--type-xs);
+  }
+}
+
+@media (min-height: 1000px) and (min-width: 1400px) {
+  .bg-bartender .bg-bartender__says {
+    font-size: var(--type-xl);
+  }
+}

@@ -86,6 +86,16 @@ attribution is required when they play in the game.
 | `victory` | `apps/web/public/audio/music/victory.m4a` | Victory sting and results loop | 29.9 s |
 | `defeat` | `apps/web/public/audio/music/defeat.m4a` | Defeat sting and results loop | 40.2 s |
 | `draw` | `apps/web/public/audio/music/draw.m4a` | Draw sting and results loop | 34.9 s |
+| `bg-tavern-1` | `apps/web/public/audio/music/bg-tavern-1.m4a` | Battlegrounds tavern 1 (G major, 4/4 at 100): clarinet over a fingerpicked guitar, then fiddle, then flute and cello; its late-round stem in G minor | 160.8 s |
+| `bg-tavern-2` | `apps/web/public/audio/music/bg-tavern-2.m4a` | Battlegrounds tavern 2 (D mixolydian, a slow jig in 6/8): flute and harp, then fiddle, strummed guitar and frame drum; its late-round stem in D minor | 140.6 s |
+| `bg-tavern-3` | `apps/web/public/audio/music/bg-tavern-3.m4a` | Battlegrounds tavern 3 (A major, a jazz waltz at 112): vibraphone, accordion and clarinet over upright bass and brushes; its late-round stem in A minor | 135.8 s |
+| `bg-combat-1` | `apps/web/public/audio/music/bg-combat-1.m4a` | Battlegrounds combat 1 (D minor, a reel at 152), five stems: banjo and stomps, bass and guitar, fiddle, brass, and tremolo strings for a close fight | 114.8 s |
+| `bg-combat-2` | `apps/web/public/audio/music/bg-combat-2.m4a` | Battlegrounds combat 2 (E minor, 4/4 at 132 on 3+3+2), five stems: low strings and taiko, driving strings, horns, trumpets and choir, and a tense high line | 129.4 s |
+| `bg-combat-3` | `apps/web/public/audio/music/bg-combat-3.m4a` | Battlegrounds combat 3 (A minor, a tarantella in 12/8 at 132), five stems: pizzicato, bass and guitar, clarinet, violin and brass, and a tense pulse | 129.4 s |
+| `bg-won` | `apps/web/public/audio/music/bg-won.m4a` | Battlegrounds sting: a fight won (D major) | 5.4 s |
+| `bg-lost` | `apps/web/public/audio/music/bg-lost.m4a` | Battlegrounds sting: a fight lost (D minor) | 7.1 s |
+| `bg-out` | `apps/web/public/audio/music/bg-out.m4a` | Battlegrounds sting: knocked out (D minor, bells, horn and choir) | 9.1 s |
+| `bg-first` | `apps/web/public/audio/music/bg-first.m4a` | Battlegrounds sting: first place (D major, the JackiOh motif as a fanfare) | 10.7 s |
 | `intro-core-052` | `apps/web/public/audio/music/intro-core-052.m4a` | Intro of #52 Silly Silas (Legendary): bassoon, pizzicato, tuba, F major, 4/4 at 126 | 6.9 s |
 | `intro-core-083` | `apps/web/public/audio/music/intro-core-083.m4a` | Intro of #83 Transmogulate (Legendary): celesta, strings, cello, A-flat lydian, 4/4 at 104 | 8.1 s |
 | `intro-core-085` | `apps/web/public/audio/music/intro-core-085.m4a` | Intro of #85 Unlicensed Experimentation (Legendary): whistle, string tremolo, contrabass, G-flat phrygian, 4/4 at 100 | 8.4 s |

@@ -887,8 +887,8 @@ mod rematch_refusals {
         );
         let (code, body) = status(&app, &token_a, &finished).await;
         assert_eq!(code, 409, "{body}");
-        assert_eq!(body["error"]["code"], "daily");
-        assert_eq!(body["error"]["message"], "A daily game's rematch is a new daily challenge.");
+        let refusal = json!({ "error": { "code": "daily", "message": "A daily game's rematch is a new daily challenge." } });
+        assert_eq!(body, refusal);
     }
 
     #[tokio::test(start_paused = true)]

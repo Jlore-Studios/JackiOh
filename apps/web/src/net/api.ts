@@ -554,6 +554,15 @@ export function devCompleteQuest(token: string, questId: string): Promise<{ comp
   });
 }
 
+/** R9898000: `POST /api/dev/synthetic`: sets or clears the staff's hidden mark on the account of that username. */
+export function devSynthetic(token: string, username: string, synthetic: boolean): Promise<{ username: string; synthetic: boolean }> {
+  return apiRequest<{ username: string; synthetic: boolean }>("/api/dev/synthetic", {
+    method: "POST",
+    token,
+    body: { username, synthetic },
+  });
+}
+
 // Sign-in and sign-up are NOT here: SPEC §9.2 sends the browser straight to the auth provider, from
 // `net/auth.ts`. The server's `/api/auth/signin` is BUILD M8's fixture-account path, which answers 503 in
 // a normal deployment, so a helper for it would be a sign-in that silently fails. The one sign-in that

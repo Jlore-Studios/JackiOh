@@ -56,6 +56,8 @@ mod testing;
 #[cfg(test)]
 mod tribe_tests;
 #[cfg(test)]
+mod view_tests;
+#[cfg(test)]
 mod walk_tests;
 
 use std::collections::BTreeMap;
@@ -73,7 +75,7 @@ pub use content::{
 };
 pub use fights::bg_survivor_tiers;
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
-pub use offers::bg_offer_stands;
+pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
@@ -189,7 +191,7 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
-    /// Summoned in the shop: it never fuses and sells for 0.
+    /// Summoned in the shop: it holds no copy of the pool's and sells for 0.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub created: bool,
@@ -515,6 +517,7 @@ pub struct BgSeat {
     pub finds: Vec<BgFind>,
     pub offer: Option<BgOffer>,
     pub augments: Vec<BgHeld>,
+    /// Every augment shown, in order, each time it was (R9249008).
     pub seen_augments: Vec<String>,
     pub standing: Vec<BgStanding>,
     pub later: Vec<BgLater>,

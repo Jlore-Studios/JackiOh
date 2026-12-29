@@ -7,15 +7,20 @@ use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{AttackHealth, PLAYER_IDS, PlayerId, Winner};
 use jackioh_run::battlegrounds::combat::{CombatInput, Warband, run_combat};
 use jackioh_run::battlegrounds::{BgContent, BgState, BgUnit, bg_survivor_tiers};
+use serde::{Deserialize, Serialize};
+
+use super::saved::bits;
 
 /// Seeds each side of a comparison is fought on.
 const SEEDS: usize = 6;
 
 /// What taking one card out changed, over the fights it was in, each fight once.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, Serialize, Deserialize)]
 pub struct Added {
     pub fights: u32,
+    #[serde(with = "bits")]
     pub sum: f64,
+    #[serde(with = "bits")]
     pub squares: f64,
 }
 
@@ -44,7 +49,7 @@ impl Added {
 
 /// One card's: a Unit against a body of its tier's average numbers with nothing to say, once with what the Unit had
 /// gained on it (`words`) and once without (`damage`, `won`); a backrow card against an empty slot.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, Serialize, Deserialize)]
 pub struct Weight {
     pub words: Added,
     pub damage: Added,
@@ -60,7 +65,7 @@ impl Weight {
 }
 
 /// By card's name.
-#[derive(Default, Clone)]
+#[derive(Default, Clone, Serialize, Deserialize)]
 pub struct Weighed {
     pub units: BTreeMap<String, Weight>,
     pub backrow: BTreeMap<String, Weight>,

@@ -4,6 +4,7 @@
 package tests
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -22,8 +23,8 @@ import (
 )
 
 // Every committed Claude account runs the table of `bot/README.md`, Claude models and efforts (#8718): Opus plans
-// at `high`, builds, revises, fixes and reviews at `medium`, and surveys and judges at `xhigh`; Sonnet builds,
-// revises and fixes at `high`, and neither plans nor reviews. Muse, with no `build_effort`, builds at its seat's.
+// at `high`, builds, revises, fixes and reviews at `medium`, and surveys and judges at `high` (#9822); Sonnet
+// builds, revises and fixes at `high`, or at `medium` on the accounts of its test, and neither plans nor reviews. Muse, with no `build_effort`, builds at its seat's.
 func TestSurveyOn_SurveysAtTheSeatsEffortAndPlansAndBuildsAtTheirOwn(t *testing.T) {
 	pool := config.Load("", map[string]string{}).Pool
 	accounts := 0
@@ -44,9 +45,13 @@ func TestSurveyOn_SurveysAtTheSeatsEffortAndPlansAndBuildsAtTheirOwn(t *testing.
 			}
 			return got
 		}
-		assertEqual(t, efforts(seats[0]), map[string]string{"plan": "high", "suggest": "xhigh", "judge": "xhigh",
+		assertEqual(t, efforts(seats[0]), map[string]string{"plan": "high", "suggest": "high", "judge": "high",
 			"build": "medium", "revise": "medium", "fix": "medium", "review": "medium"}, p.ID)
-		assertEqual(t, efforts(seats[1]), map[string]string{"build": "high", "revise": "high", "fix": "high"}, p.ID)
+		sonnet := "high"
+		if slices.Contains([]string{"claude-1", "claude-3", "claude-7"}, p.ID) {
+			sonnet = "medium"
+		}
+		assertEqual(t, efforts(seats[1]), map[string]string{"build": sonnet, "revise": sonnet, "fix": sonnet}, p.ID)
 	}
 	assertEqual(t, accounts, 8)
 	muse := pool.Get("muse-1")

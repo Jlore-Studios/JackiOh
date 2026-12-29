@@ -303,7 +303,7 @@ describe("R1300000 the Dev tools panel", () => {
 });
 
 describe("R7327000 the Dev tools in sections", () => {
-  it("R7327000 draws five sections under headings, in order, each holding its own tools and the clears drawn as destructive", async () => {
+  it("R7327000 draws six sections under headings, in order, each holding its own tools and the clears drawn as destructive", async () => {
     vi.stubGlobal("fetch", answer(200, {}, QUESTS));
     render(<DevTools token={TOKEN} />);
     const panel = screen.getByTestId(devToolsTestid.panel);
@@ -315,6 +315,7 @@ describe("R7327000 the Dev tools in sections", () => {
       "Token bars",
       "Quests",
       "Statistics",
+      "Accounts",
       "Danger zone",
     ]);
     for (const section of sections) expect(section).toHaveAccessibleName(within(section).getByRole("heading").textContent ?? "");
@@ -324,6 +325,7 @@ describe("R7327000 the Dev tools in sections", () => {
       bars: [devToolsTestid.fillCardBar, devToolsTestid.fillCosmeticBar],
       quests: [devToolsTestid.giveQuest, devToolsTestid.quest, devToolsTestid.completeQuest],
       stats: [devToolsTestid.fetchLive],
+      accounts: [devToolsTestid.username, devToolsTestid.markSynthetic, devToolsTestid.clearSynthetic],
       danger: DEV_CLEAR_PARTS.map((part) => `dev-tools-clear-${part}`),
     };
     for (const section of DEV_SECTIONS) {
@@ -436,5 +438,30 @@ describe("R7327000 the Dev tools in sections", () => {
     });
     expect(devCalls(fetchMock)).toHaveLength(1);
     expect(sent(fetchMock, 0)).toEqual({ path: "/api/dev/stats-refresh", method: "POST", body: {} });
+  });
+});
+
+describe("R9898000 the synthetic mark", () => {
+  it("R9898000 marks or clears the account of the username typed, and waits for one", async () => {
+    const fetchMock = answer(200, { username: "Max#2", synthetic: true });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+    const mark = screen.getByTestId(devToolsTestid.markSynthetic);
+    const clear = screen.getByTestId(devToolsTestid.clearSynthetic);
+    expect(mark).toBeDisabled();
+    expect(clear).toBeDisabled();
+
+    await userEvent.type(screen.getByTestId(devToolsTestid.username), "Max#2");
+    await userEvent.click(mark);
+    await waitFor(() => {
+      expect(statusOf("accounts")).toHaveTextContent("Done.");
+    });
+    await userEvent.click(clear);
+    await waitFor(() => {
+      expect(devCalls(fetchMock)).toHaveLength(2);
+    });
+    const request = { path: "/api/dev/synthetic", method: "POST" };
+    expect(sent(fetchMock, 0)).toEqual({ ...request, body: { username: "Max#2", synthetic: true } });
+    expect(sent(fetchMock, 1)).toEqual({ ...request, body: { username: "Max#2", synthetic: false } });
   });
 });

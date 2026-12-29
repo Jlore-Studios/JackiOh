@@ -20,7 +20,12 @@ through the search to the scorers that read them. `decide` takes them from `deci
 Any call outside a decision passes
 `Prices::NONE` (plain `evaluate`, the probes, the baselines) and prices nothing (R5413000's term then reads the state it scores). The crate holds no thread-local.
 
-`src/` never depends on `jackioh-cards`. Callers call `jackioh_cards::register_all()` first: the WASM
+`src/judge.rs` hands the engine §10.7's judge (R9991000): `evaluate`, asked by every card that ranks, picks or
+plays for a player (Zephrys, Pareto Optimality, the Scouts, the autopilot and the rest). A change to `evaluate`
+or `AI_EVAL` makes those cards judge better with it, and claims none of them. Verdicts already given stay as
+they were (R9991001).
+
+`src/` never depends on `jackioh-cards`, which depends on it to register that judge. Callers call `jackioh_cards::register_all()` first: the WASM
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
@@ -801,7 +806,7 @@ not hold below its printed cost (`added_below_printed`) ranks at the better of h
 at once (`added_play_score`, one more node from the same counter), whatever card made it, so Core #99 Craft a
 Card's fused (0) card is played on rather than cut a step in (R7321001, `AI_SEARCH.added_card_play_read`).
 Every simulated step goes through `reduce_unpiloted`, which leaves a turn the autopilot owes
-(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's scorer inside the step: a line
+(Cognitive Offloading, R1183002) owed instead of playing it by §10.7's judge inside the step: a line
 that hands a turn over is scored where that turn begins (#1337).
 One evaluation (`evaluate_priced`) works out each Unit's view once (§10.4's layers, every aura applied) and lends it
 to all that ask: its worth, its threat, its crits and Pierce and the Taunt walk (`AuraTable::with_units`, which lives
@@ -904,8 +909,8 @@ Felinors vs Humans set from its release (issue #5222, R5222000) until wave 2's s
 AI on it (issue #5223, R5223002), and the Stinkyscape++ set from its release (issue #5677, R5677000) until
 wave 2's sweep of record measured the AI on it (issue #5678, R5678002), and the Vainglorious set from its
 release (issue #8144, R8144000) until wave 2's sweep of record measured the AI on it (issue #8000,
-R8000000). It holds the Vainglorious+ set from its release (issue #9663, R9663000) until issue #9664 reads its
-sweep of record. `format`
+R8000000), and the Vainglorious+ set from its release (issue #9663, R9663000) until its sweep of record
+measured the AI on it (issue #9664, R9664000). `format`
 (R6368000) names a format of the engine's `FORMAT_TABLE`: only its sets' cards are dealt, on top of the
 gate, exactly the deck and rng cursor that gating every shipped set outside it would deal, and absent it
 deals from every set as before. A `lean_set` or an `include` outside the format is refused (a panic), and
@@ -967,13 +972,13 @@ controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy)
 hash and bookkeeping; `play_ai_turn` plays one AI turn out. A turn that reaches `AI_MATCH.turn_actions` (100)
 is ended for its player, with no decision asked, so an endless combo still leaves a result (R9700000).
 The gates (`AI_GATE`, played by `cargo jackioh gate` through `play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
-needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000); only wins count.
+needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000, last measured in R9890000); only wins count.
 
 | Matchup | Subject | Opponent | Full run | Smoke run |
 | --- | --- | --- | --- | --- |
-| `ai-vs-random` | the AI on Easy | random policy on Easy | 97 of 100 | 19 of 20 |
-| `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 38 of 50 | 14 of 20 |
-| `hard-vs-easy` | the AI on Hard | the AI on Easy | 38 of 50 | 14 of 20 |
+| `ai-vs-random` | the AI on Easy | random policy on Easy | 95 of 100 | 18 of 20 |
+| `ai-vs-greedy` | the AI on Easy | greedy baseline on Easy | 37 of 50 | 14 of 20 |
+| `hard-vs-easy` | the AI on Hard | the AI on Easy | 39 of 50 | 15 of 20 |
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
@@ -1251,11 +1256,11 @@ weighs each with no list; a premium paid as the Mighty version resolves is the s
 **Its release.** No pool or deck deals a held set's card (`query` leaves it out, R380), so the AI deals itself
 none before the set ships and its determinizations sample none. The release that turns the row `Shipped` adds
 the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ and R8144000 for Vainglorious
-(`tests/ai/deck.rs`'s gate test pins the list, Vainglorious+ alone since R9663000, and changes with it): players' decks hold the set and the AI answers every card,
+(`tests/ai/deck.rs`'s gate test pins the list, empty since R9664000, and changes with it): players' decks hold the set and the AI answers every card,
 while the AI's own randomized decks deal none of it until the sweep of record the release sets off
 (`.github/workflows/sweep.yml`, R1678000) measures the AI on it; the issue that reads that sweep empties the
-list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002 and
-R8000000 did.
+list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002,
+R8000000 and R9664000 did.
 
 ## Commands
 

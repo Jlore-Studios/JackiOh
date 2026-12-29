@@ -1,4 +1,4 @@
-//! VG+ #14 J-lease's crafted Field Spells (R9663071, R9663072): the eleven effects at their three Costs, the
+//! VG+ #14 J-lease's crafted Field Spells (R9663071, R9663072, R10006000): the eleven effects at their three Costs, the
 //! offers and the compiler. A crafted card like any other (R882); its amounts are `config.rs`'s.
 
 use indexmap::IndexMap;
@@ -22,14 +22,17 @@ use crate::prelude::json_as;
 use crate::rng::Rng;
 use crate::script::{ActivationDecl, ActivationUses, CardScripts, Effect, EffectContext, Script, hook};
 use crate::wire::{
-    CardCost, CardDef, CardFace, CardType, CraftFieldOption, CraftRecipe, CraftVerb, Keyword, Param,
-    ParamBetter, Rarity, SetName, TargetDecl,
+    CardCost, CardDef, CardFace, CardType, CraftFieldOption, CraftRecipe, CraftVerb, FaceKind, Keyword,
+    Param, ParamBetter, Rarity, SetName, TargetDecl, fill_text,
 };
 
 const RUNIC_STEP: &str = "runicInscriptions";
 const EDGE_STEP: &str = "edgeOfTheWorld";
 
 const USES: i32 = 1;
+
+/// R10006000: the one Activate's id, whatever its effects.
+pub const FIELD_ACTIVATE: &str = "craftedField";
 
 const LAST: usize = FIELD_CRAFT_COSTS.len() - 1;
 
@@ -67,6 +70,18 @@ pub fn field_recipe(cost: i32, options: [CraftFieldOption; FIELD_CRAFT_EFFECTS])
         frame: None,
         item: None,
         field: Some(options),
+        one_activate: Some(true),
+    })
+}
+
+/// R10006000: the recipe games before it crafted, an Activate for each effect.
+pub fn field_recipe_before_10006(
+    cost: i32,
+    options: [CraftFieldOption; FIELD_CRAFT_EFFECTS],
+) -> Option<CraftRecipe> {
+    Some(CraftRecipe {
+        one_activate: None,
+        ..field_recipe(cost, options)?
     })
 }
 
@@ -96,7 +111,13 @@ pub fn validate_field(recipe: &CraftRecipe) -> Result<(), Vec<String>> {
         return Err(vec!["a crafted Field Spell has its effects".to_string()]);
     };
     let mut reasons: Vec<String> = Vec::new();
-    match field_recipe(recipe.cost, options) {
+    // R10006000: with the mark or, from an older game, without it.
+    let known = if recipe.one_activate.is_none() {
+        field_recipe_before_10006(recipe.cost, options)
+    } else {
+        field_recipe(recipe.cost, options)
+    };
+    match known {
         None => reasons.push(format!("no Field Spell is crafted at ({})", recipe.cost)),
         Some(made) if made != *recipe => {
             reasons.push("a crafted Field Spell holds its effects and nothing else".to_string());
@@ -193,6 +214,34 @@ fn words_of(option: CraftFieldOption, tier: usize) -> (&'static str, Vec<(&'stat
     }
 }
 
+/// R10005000: `option`'s words at `cost` as the crafted card prints them, its numbers filled; `None` for a
+/// Cost none is made at.
+pub fn field_words(option: CraftFieldOption, cost: i32) -> Option<String> {
+    let tier = tier_of(cost)?;
+    let def = compile_field_def(&field_recipe(cost, [option, option])?, &[option]);
+    let words = format!("{}.", words_of(option, tier).0);
+    Some(fill_text(&words, &def, FaceKind::Base, None))
+}
+
+/// The effects' words, one after the other.
+fn words_of_all(options: &[CraftFieldOption], tier: usize) -> String {
+    let words: Vec<&str> = options.iter().map(|option| words_of(*option, tier).0).collect();
+    words.join(". ")
+}
+
+/// R10006000: the effects each Activate does.
+fn activates<'a>(
+    recipe: &CraftRecipe,
+    options: &'a [CraftFieldOption],
+) -> impl Iterator<Item = &'a [CraftFieldOption]> {
+    let each = if recipe.one_activate == Some(true) {
+        options.len()
+    } else {
+        1
+    };
+    options.chunks(each.max(1))
+}
+
 fn declared((key, amount): (&'static str, i32)) -> Param {
     let set_cost = key == "setCost";
     Param {
@@ -236,9 +285,7 @@ pub fn compile_field_def(recipe: &CraftRecipe, options: &[CraftFieldOption]) -> 
     let face = |durability: i32| {
         let mut lines = vec![format!("Durability {durability}")];
         lines.extend(
-            options
-                .iter()
-                .map(|option| format!("Activate: {}.", words_of(*option, tier).0)),
+            activates(recipe, options).map(|effects| format!("Activate: {}.", words_of_all(effects, tier))),
         );
         CardFace {
             type_: None,
@@ -355,13 +402,15 @@ fn effects_of(ctx: &EffectContext<'_>, option: CraftFieldOption, tier: usize) ->
     }
 }
 
-fn activation(option: CraftFieldOption, tier: usize) -> ActivationDecl {
+/// R10006000: the effects run in order as one list, whose length no board changes: a prompt parks its tail.
+fn activation(id: &str, options: &[CraftFieldOption], tier: usize) -> ActivationDecl {
+    let effects = options.to_vec();
     ActivationDecl {
-        id: option.as_str().to_string(),
-        label: words_of(option, tier).0.to_string(),
+        id: id.to_string(),
+        label: words_of_all(options, tier),
         uses: ActivationUses::Count(USES),
         cost: None,
-        targets: if option == CraftFieldOption::RadiantCrystals {
+        targets: if options.contains(&CraftFieldOption::RadiantCrystals) {
             vec![TargetDecl::target(
                 1,
                 1,
@@ -373,7 +422,12 @@ fn activation(option: CraftFieldOption, tier: usize) -> ActivationDecl {
         modes: Vec::new(),
         can_activate: None,
         has: None,
-        run: hook(move |ctx| effects_of(ctx, option, tier)),
+        run: hook(move |ctx| {
+            effects
+                .iter()
+                .flat_map(|option| effects_of(ctx, *option, tier))
+                .collect()
+        }),
     }
 }
 
@@ -400,7 +454,16 @@ pub fn compile_field_scripts(recipe: &CraftRecipe, options: &[CraftFieldOption])
         vec![add_to_hand(json_as(args))]
     });
     let face = Script {
-        activations: options.iter().map(|option| activation(*option, tier)).collect(),
+        activations: activates(recipe, options)
+            .map(|effects| {
+                let id = if recipe.one_activate == Some(true) {
+                    FIELD_ACTIVATE
+                } else {
+                    effects[0].as_str()
+                };
+                activation(id, effects, tier)
+            })
+            .collect(),
         resume: IndexMap::from([(RUNIC_STEP, runic), (EDGE_STEP, edge)]),
         ..Script::default()
     };

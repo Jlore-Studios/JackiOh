@@ -3,7 +3,7 @@ package queue
 // Waiting behind work that edits the same files (#6085; `plan/behind.go` has the rules). A planned
 // item about to be built whose **Files to touch** table shares a path with an open bot pull
 // request, or with an item being built now, is not built yet: its record holds `file_wait` (since
-// when, until when at most (`hold_minutes`), what it waits behind and the paths they share), and
+// when, until when at most (`overlap_minutes`), what it waits behind and the paths they share), and
 // it holds no lane. It starts once nothing ahead of it shares a path any more, or its wait runs
 // out; the entry stays, `lifted`, so the item's whole wait is bounded once.
 

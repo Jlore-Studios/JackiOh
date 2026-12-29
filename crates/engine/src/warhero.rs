@@ -15,8 +15,7 @@ pub const WARHERO_WORTH_COUNTER_ID: &str = "warhero";
 /// R3548002: whether this definition is a Warhero Token; R8190005: a Warhero Token Tag is one too; R9455000:
 /// and either with a card fused into it.
 pub fn is_warhero_token(def_id: &str) -> bool {
-    let def_id = crate::catalog::identity_of(def_id);
-    def_id == WARHERO_TOKEN_DEF_ID || def_id == WARHERO_TAG_DEF_ID
+    [WARHERO_TOKEN_DEF_ID, WARHERO_TAG_DEF_ID].contains(&crate::catalog::identity_of(def_id))
 }
 
 /// R3548002: the first Warhero Token minted starts the game-wide worth at 0; a later mint changes nothing.

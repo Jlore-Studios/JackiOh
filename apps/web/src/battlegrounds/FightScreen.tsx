@@ -3,7 +3,7 @@
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
-import type { BgFightView } from "@jackioh/run";
+import type { BgFightView, PerkFiring } from "@jackioh/run";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
@@ -15,10 +15,12 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { reportClientError } from "../net/clientErrors.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import { useSetting } from "../settings/index.ts";
+import { AugmentIcon, HeroPowerIcon, augmentForPerk } from "./bgIcons.tsx";
 import { FightResult, foeName } from "./FightResult.tsx";
+import { HeroPortrait } from "./HeroPortrait.tsx";
 import { WayOut } from "./WayOut.tsx";
 import { COMBAT_GAP_MS, COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
-import { bgContent } from "./content.ts";
+import { HERO_ART } from "./portraits/index.ts";
 import { playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
 import { BattlegroundsContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -29,16 +31,43 @@ const IGNORE = (): void => undefined;
 /** Constant, so it is reported once a visit and says nothing of the fight. */
 const MISMATCH = "A Battlegrounds fight played again came to another end than the host's";
 
-/** A hero's own card, for its oval on the board. */
+/** A hero's portrait, for its oval on the board. */
 function faceOf(hero: string | undefined): SeatFace | null {
-  const card = hero === undefined ? undefined : bgContent().heroes[hero]?.def;
-  return card === undefined ? null : { card };
+  return hero === undefined || HERO_ART[hero] === undefined ? null : { art: <HeroPortrait hero={hero} /> };
 }
 
-type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; onEnd: () => void; onSkip: () => void };
+type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; firings: readonly PerkFiring[]; onEnd: () => void; onSkip: () => void };
+
+/** The replay step the board on screen stands on: each event carries it (playback.ts). */
+function shownStep(board: PlayerView | undefined): number {
+  if (board === undefined) return -1;
+  let step = 0;
+  for (const event of board.events) {
+    const at = (event as { playbackStep?: unknown }).playbackStep;
+    if (typeof at === "number" && at > step) step = at;
+  }
+  return step;
+}
+
+/** The viewer's augments and hero power over the fight: an augment lights while its perk's step plays. */
+function FightStrip({ fight, firings, shown }: { fight: BgFightView; firings: readonly PerkFiring[]; shown: number }): ReactElement {
+  const { view } = useBattlegrounds();
+  const heroId = view.seats[view.seat]?.hero;
+  const lit = (id: string): boolean =>
+    firings.some((firing) => firing.side === fight.side && firing.step === shown && augmentForPerk(firing.perk) === id);
+  if (view.own.augments.length === 0 && heroId === undefined) return <></>;
+  return (
+    <div className="bg-fight-augments" data-testid={bgTestid.fightAugments}>
+      {heroId !== undefined && <HeroPowerIcon hero={heroId} size="sm" />}
+      {view.own.augments.map((id, index) => (
+        <AugmentIcon key={`${id}-${String(index)}`} id={id} size="sm" lit={lit(id)} />
+      ))}
+    </div>
+  );
+}
 
 /** The board, every step in order: one that is skipped would take its events with it. */
-function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElement {
+function FightBoard({ fight, views, firings, onEnd, onSkip }: FightBoardProps): ReactElement {
   useLocale();
   const store = useContext(BattlegroundsContext);
   const { view, deadline } = useBattlegrounds();
@@ -96,6 +125,7 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
   }, [view, fight]);
   return (
     <div className="app-shell app-shell--wide bg-battle" ref={setRoot} data-testid={bgTestid.battle} data-step={at} data-steps={views.length}>
+      <FightStrip fight={fight} firings={firings} shown={shownStep(board)} />
       {board !== undefined && (
         <Game
           view={board}
@@ -160,7 +190,7 @@ export function FightScreen(): ReactElement {
   }, []);
 
   if (stage === "board" && fight !== null && playback?.kind === "steps") {
-    return <FightBoard fight={fight} views={playback.views} onEnd={onEnd} onSkip={onSkip} />;
+    return <FightBoard fight={fight} views={playback.views} firings={playback.firings} onEnd={onEnd} onSkip={onSkip} />;
   }
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>

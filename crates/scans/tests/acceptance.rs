@@ -97,13 +97,16 @@
 //!  - Kept state (#8855, R8855000): every card script that writes its own memory declares a `preview` or
 //!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
-//!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
+//!    fails, but the files `RAW_CARD_ASKS` names with their reasons. Nor does the engine's, the run's or the rest
+//!    of the cards crate's, but the asks `RAW_LIVE_ASKS` names, one by one, with theirs.
 //!    Nor does the AI's ask one of a constant or a constant list.
 //!  - Mutants halves (#9720): no simulation module reaches a file whose tools shards skip the
 //!    simulations, and `scripts/mutants.sh` reads those files from `scripts/ci-scope.sh`; the shard split and the `--in-diff` skips behave.
 //!  - Seeded folds (#9846): every end-to-end spec that seeds a hotseat game, by `seedGame` or by a
 //!    `SEEDING_HELPERS` helper, folds one with `replayCheck` or is in `SPECS_WITH_NO_FOLD` with its
 //!    reason (CLAUDE.md rule 15).
+//!  - Frame probe (#9875): `e2e/scripts/frame-probe.sh` rebuilds the root's `target/release/jackioh`,
+//!    which spec 50 folds with, before the client, and builds nothing on a busy port.
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -6528,6 +6531,180 @@ fn readme_e2e_spec_list_catches_an_uncited_and_a_deleted_spec() {
     );
 }
 
+/// #9889: whether a spec's code, comments aside, reaches the E2E server. Each marker is a call
+/// the server alone answers: `apiUrl(` builds its URL, `server.http(`/`server.ws(` read its
+/// addresses, `wsPlayer(` opens a seat's socket, `enqueue(` queues a networked match and
+/// `freeAccount(` frees the server's accounts (`cy.freeAccount` holds it too). Local `cy.task`
+/// names (`log`, `legibilityClip`, `tutorialLessons`, the replay hash) and a `cy.request` of a
+/// static asset never match, and a `with no server` comment vanishes with the comments.
+fn spec_touches_e2e_server(code: &str) -> bool {
+    const MARKERS: &[&str] = &[
+        "apiUrl(",
+        "server.http(",
+        "server.ws(",
+        "wsPlayer(",
+        "enqueue(",
+        "freeAccount(",
+    ];
+    MARKERS.iter().any(|marker| code.contains(marker))
+}
+
+/// #9889: the bare spec numbers of `e2e/README.md`'s `# 2. the server` line, read off what
+/// follows `for the networked specs`. The line holds no backticks, so the #7631 backtick parser
+/// would cite nothing; the leading `# 2.` stays before the marker and is never cited.
+fn parse_networked_spec_numbers(line: &str) -> Vec<String> {
+    let Some((_, after)) = line.split_once("for the networked specs") else {
+        return Vec::new();
+    };
+    after
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|token| !token.is_empty())
+        .filter_map(|token| token.parse::<u32>().ok())
+        .filter(|number| (1..=99).contains(number))
+        .map(|number| format!("{number:02}"))
+        .collect()
+}
+
+/// #9889: the two-digit number of a spec file's stem (`61-formats.cy.ts` is `61`), so one
+/// citation covers each file sharing it (`56-play-hub`, `56-board-notices-overlay`).
+fn e2e_spec_number(file_name: &str) -> Option<String> {
+    let prefix = file_name.split('-').next()?;
+    let number: u32 = prefix.parse().ok()?;
+    (1..=99).contains(&number).then(|| format!("{number:02}"))
+}
+
+/// #9889: one line for each touching spec whose number `cited` names nowhere, and for each
+/// cited number no touching spec file holds (no file, or files that reach the server nowhere).
+fn networked_spec_gaps(cited: &[String], specs: &[(String, String)]) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for (name, source) in specs {
+        let Some(number) = e2e_spec_number(name) else {
+            continue;
+        };
+        if spec_touches_e2e_server(&strip_ts_comments(source)) && !cited.iter().any(|cited| cited == &number)
+        {
+            gaps.push(format!(
+                "e2e/cypress/e2e/{name}: touches the server but e2e/README.md's networked specs list cites no {number}"
+            ));
+        }
+    }
+    for number in cited {
+        let covered = specs.iter().any(|(name, source)| {
+            e2e_spec_number(name).as_deref() == Some(number.as_str())
+                && spec_touches_e2e_server(&strip_ts_comments(source))
+        });
+        if !covered {
+            gaps.push(format!(
+                "e2e/README.md's networked specs list cites {number}, but no e2e/cypress/e2e/{number}-*.cy.ts touches the server"
+            ));
+        }
+    }
+    gaps
+}
+
+#[test]
+fn readme_e2e_networked_specs_match_server_use() {
+    let readme = fs::read_to_string(repo().join("e2e/README.md")).expect("the e2e README");
+    let line = readme
+        .lines()
+        .find(|line| line.starts_with("# 2. the server"))
+        .expect("e2e/README.md holds a `# 2. the server` line listing the networked specs");
+    let cited = parse_networked_spec_numbers(line);
+    assert!(
+        cited.len() > 25,
+        "only {} networked specs read off e2e/README.md's `# 2. the server` line; its shape changed: {cited:?}",
+        cited.len()
+    );
+    let mut files = Vec::new();
+    ts_sources(&repo().join(E2E_SPECS), &mut files);
+    files.sort();
+    assert!(files.len() > 50, "only {} specs in e2e/cypress/e2e", files.len());
+    let specs: Vec<(String, String)> = files
+        .iter()
+        .map(|path| {
+            let name = path.file_name().and_then(|name| name.to_str()).expect("a name");
+            let source = fs::read_to_string(path).expect("a readable spec");
+            (name.to_string(), source)
+        })
+        .collect();
+    let gaps = networked_spec_gaps(&cited, &specs);
+    assert!(
+        gaps.is_empty(),
+        "e2e/README.md's networked specs list and e2e/cypress/e2e disagree (#9889): boot the server for every touching spec, cite every touched number: {gaps:?}"
+    );
+}
+
+#[test]
+fn readme_e2e_networked_spec_scan_finds_gaps() {
+    assert_eq!(
+        parse_networked_spec_numbers("# 2. the server, in E2E mode, for the networked specs 05, 06, 68"),
+        ["05", "06", "68"]
+    );
+    assert!(parse_networked_spec_numbers("nothing to cite here").is_empty());
+    for marker in [
+        "apiUrl(",
+        "server.http(",
+        "server.ws(",
+        "wsPlayer(",
+        "enqueue(",
+        "freeAccount(",
+    ] {
+        assert!(
+            spec_touches_e2e_server(&strip_ts_comments(&format!("x{marker}y"))),
+            "{marker} touches the server"
+        );
+    }
+    for quiet in [
+        "cy.visit(\"/\");\n",
+        "cy.task(\"log\", \"done\");\n",
+        "cy.task(\"legibilityClip\", name);\n",
+        "// cy.freeAccount(accounts.p1());\ncy.visit(\"/\");\n",
+        "/* apiUrl(\"/api/queue\") */\ncy.visit(\"/\");\n",
+    ] {
+        assert!(
+            !spec_touches_e2e_server(&strip_ts_comments(quiet)),
+            "touches nothing: {quiet:?}"
+        );
+    }
+    let spec = |name: &str, source: &str| (name.to_string(), source.to_string());
+    let offline = spec("13-offline.cy.ts", "cy.visit(\"/\");\n");
+    let networked = spec(
+        "61-formats.cy.ts",
+        "cy.freeAccount(accounts.p1());\ncy.visit(\"/\");\n",
+    );
+    assert!(networked_spec_gaps(&["61".to_string()], std::slice::from_ref(&networked)).is_empty());
+    assert!(networked_spec_gaps(&[], std::slice::from_ref(&offline)).is_empty());
+    let touched = spec(
+        "13-offline.cy.ts",
+        "cy.visit(\"/\");\ncy.freeAccount(accounts.p1());\n",
+    );
+    assert_eq!(
+        networked_spec_gaps(&["61".to_string()], &[touched, networked.clone()]),
+        [
+            "e2e/cypress/e2e/13-offline.cy.ts: touches the server but e2e/README.md's networked specs list cites no 13"
+        ]
+    );
+    assert_eq!(
+        networked_spec_gaps(
+            &["61".to_string(), "65".to_string()],
+            std::slice::from_ref(&networked)
+        ),
+        [
+            "e2e/README.md's networked specs list cites 65, but no e2e/cypress/e2e/65-*.cy.ts touches the server"
+        ]
+    );
+    let quiet_file = spec(
+        "65-puzzles.cy.ts",
+        "// apiUrl(E2E_RESEED_PATH)\ncy.visit(\"/\");\n",
+    );
+    assert_eq!(
+        networked_spec_gaps(&["61".to_string(), "65".to_string()], &[networked, quiet_file]),
+        [
+            "e2e/README.md's networked specs list cites 65, but no e2e/cypress/e2e/65-*.cy.ts touches the server"
+        ]
+    );
+}
+
 /// The binding names of `crates/wasm/README.md`'s binding table (#6728): each backticked span of
 /// the first cell, read as the identifier before `(` (`` `create_game(args)` `` is `create_game`,
 /// a bare `` `find_instance` `` is itself). Only the first cell is read, so the `Answers` cells'
@@ -7896,6 +8073,28 @@ fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
     assert!(battlegrounds_undisclosed("", silent));
 }
 
+/// R9265001: whether the mode's patch note stands in the wrong place: it waits in `held` while production is
+/// closed and leaves it in the change that opens it.
+fn battlegrounds_note_misplaced(wrangler: &str, held: bool) -> bool {
+    let closed = production_battlegrounds(wrangler) == Some("off");
+    closed != held
+}
+
+#[test]
+fn r9265001_the_patch_note_waits_for_the_switch() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let held = root.join("crates/cards/patches/held/battlegrounds.json").exists();
+    assert!(
+        !battlegrounds_note_misplaced(&wrangler, held),
+        "the change that turns production's BATTLEGROUNDS on moves crates/cards/patches/held/battlegrounds.json to patches/pending/, and no other does (docs/battlegrounds.md BG17, R9265001)"
+    );
+    let on = "  \"vars\": {\n    \"BATTLEGROUNDS\": \"on\"\n  },\n  \"env\": {\n";
+    let off = on.replace("\"on\"", "\"off\"");
+    assert!(battlegrounds_note_misplaced(on, true) && !battlegrounds_note_misplaced(on, false));
+    assert!(battlegrounds_note_misplaced(&off, false) && !battlegrounds_note_misplaced(&off, true));
+}
+
 #[test]
 fn dungeon_the_table_scan_reads_each_rows_first_cell() {
     let section = "| Constant | What | Where |\n| --- | --- | --- |\n| `RUN_A` | One | [[§15.1]] |\n| `RUN_B` | Two, see `RUN_A` | [[§15.2]] |\nProse naming `RUN_C`.\n";
@@ -8526,6 +8725,81 @@ fn statics_the_check_refuses_an_unlisted_static_in_each_pure_crate() {
     let problems = static_problems(root, &listed);
     drop(scratch);
     assert_eq!(problems, with_list);
+}
+
+/// R9991000: the functions of the engine and the cards that read a `GameState` and answer a fraction, as
+/// (file, name): the judge, the scorer's reading of a card by the judge, and the crit chance, which is a rule.
+/// Any other is a second opinion of a board: ask `subsystems::judge`, so the AI's next improvement reaches it.
+const STATE_NUMBERS: &[(&str, &str)] = &[
+    ("crates/engine/src/crit.rs", "crit_chance"),
+    ("crates/engine/src/crit.rs", "crit_chance_in"),
+    ("crates/engine/src/subsystems/judge.rs", "value"),
+    ("crates/engine/src/subsystems/scorer.rs", "read_def"),
+];
+
+/// Names a hand-written score of a board or a card went by (R9991000).
+const SECOND_SCORER_NAMES: &[&str] = &[
+    concat!("SCORER", "_WEIGHTS"),
+    concat!("SCORER", "_LOW_HEALTH"),
+    concat!("struct Scorer", "Weights"),
+    concat!("struct Scored", "Parts"),
+];
+
+/// Each function in `code` whose arguments name a `State` and whose answer holds an `f64` or `f32`.
+fn state_numbers(code: &str) -> Vec<String> {
+    code.match_indices("fn ")
+        .filter(|(at, _)| !code[..*at].chars().next_back().is_some_and(is_identifier))
+        .filter_map(|(at, _)| {
+            let signature = code[at + 3..].split(['{', ';']).next()?;
+            let (taken, answer) = signature.rsplit_once("->")?;
+            let fraction = answer
+                .split(|c| !is_identifier(c))
+                .any(|word| word == "f64" || word == "f32");
+            (fraction && taken.contains("State"))
+                .then(|| taken.chars().take_while(|c| is_identifier(*c)).collect())
+        })
+        .collect()
+}
+
+#[test]
+fn r9991000_only_the_judge_says_what_a_position_is_worth() {
+    let root = repo();
+    let mut files = Vec::new();
+    for dir in ["crates/engine/src", "crates/cards/src"] {
+        rust_sources(&root.join(dir), &mut files);
+    }
+    assert!(files.len() > 900, "the scan read only {} files", files.len());
+    let mut found = Vec::new();
+    let mut named = Vec::new();
+    for file in &files {
+        let code = without_line_comments(&fs::read_to_string(file).expect("a source file"));
+        let path = file
+            .strip_prefix(&root)
+            .expect("under the root")
+            .display()
+            .to_string();
+        found.extend(state_numbers(&code).into_iter().map(|name| (path.clone(), name)));
+        named.extend(
+            SECOND_SCORER_NAMES
+                .iter()
+                .filter(|name| code.contains(**name))
+                .map(|name| format!("{path} names `{name}`")),
+        );
+    }
+    found.sort();
+    let listed: Vec<(String, String)> = STATE_NUMBERS
+        .iter()
+        .map(|(file, name)| (file.to_string(), name.to_string()))
+        .collect();
+    assert_eq!(
+        found, listed,
+        "a second scorer: ask `subsystems::judge` what a position is worth (R9991000)"
+    );
+    assert_eq!(named, Vec::<String>::new(), "a retired scorer is back (R9991000)");
+
+    let planted = "pub fn board_worth(state: &GameState, seat: PlayerId) -> f64 { 1.0 }\n\
+                   fn odds(n: i32) -> f64 { 0.5 }\nfn count(state: &GameState) -> i32 { 1 }";
+    assert_eq!(state_numbers(planted), ["board_worth"]);
 }
 
 /// A retired thing its ruling's proving test holds gone: files that must not exist, words a file must not
@@ -12251,6 +12525,78 @@ fn raw_ai_asks(text: &str) -> Vec<usize> {
     found.into_iter().collect()
 }
 
+/// R9665001: what a card script calls to rank a pool with the §10.7 scorer.
+const RANKING_CALLS: &[&str] = &[
+    "top_three(",
+    "top_three_of(",
+    "offered_three(",
+    "rank_perfect_hand(",
+    "deal_perfect_hand(",
+    "replace_hand_with_perfect(",
+    "helpful_cast(",
+];
+
+/// R9665001: the scripts whose ranking another card's price covers, each with why.
+const RANKING_PRICED_ELSEWHERE: &[(&str, &str)] = &[(
+    "vainglorious-190",
+    "`blob_acts` ranks as Stinkyscape #147.2's Start of turn, which turn_scorer_def_ids prices",
+)];
+
+/// The card id of a script whose live code ranks a pool, if it does.
+fn ranking_script(text: &str) -> Option<String> {
+    let live = without_line_comments(&without_test_items(text));
+    if !RANKING_CALLS.iter().any(|call| live.contains(call)) {
+        return None;
+    }
+    let id = live.split("pub const ID: &str = \"").nth(1)?.split('"').next()?;
+    Some(id.to_owned())
+}
+
+/// The ids `field` lists in `AI_SEARCH`.
+fn ai_search_ids(config: &str, field: &str) -> String {
+    config
+        .split(&format!("\n    {field}: &["))
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .unwrap_or_else(|| panic!("AI_SEARCH.{field} moved"))
+        .to_owned()
+}
+
+#[test]
+fn r9665001_every_card_whose_script_ranks_a_pool_is_priced_for_the_search() {
+    let mut files = Vec::new();
+    rust_sources(&repo().join("crates/cards/src/scripts"), &mut files);
+    let config = fs::read_to_string(repo().join("crates/ai/src/config.rs")).expect("the AI's constants");
+    let priced = ai_search_ids(&config, "expensive_def_ids") + &ai_search_ids(&config, "turn_scorer_def_ids");
+    let ranking: Vec<String> = files
+        .iter()
+        .filter_map(|file| ranking_script(&fs::read_to_string(file).expect("a card script")))
+        .collect();
+    assert!(
+        ranking.contains(&"core-097".to_owned()),
+        "the calls moved: {ranking:?}"
+    );
+    let missing: Vec<&String> = ranking
+        .iter()
+        .filter(|id| !priced.contains(&format!("\"{id}\"")))
+        .filter(|id| !RANKING_PRICED_ELSEWHERE.iter().any(|(waived, _)| waived == id))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "each ranks a pool with the §10.7 scorer, about a hundred steps, and pays one node: list it in AI_SEARCH.expensive_def_ids or turn_scorer_def_ids: {missing:?}"
+    );
+}
+
+#[test]
+fn r9665001_the_scan_finds_a_script_that_ranks_a_pool() {
+    let script = |body: &str| format!("pub const ID: &str = \"x-1\";\nfn cry() {{ {body} }}\n");
+    assert_eq!(
+        ranking_script(&script("subsystems::top_three_of(at.state, seat, &options, set)")),
+        Some("x-1".to_owned())
+    );
+    assert_eq!(ranking_script(&script("draw(1) // top_three(state)")), None);
+}
+
 #[test]
 fn r9455000_no_ai_list_is_asked_a_raw_def_id() {
     let sources = repo().join("crates/ai/src");
@@ -12318,7 +12664,6 @@ fn r9455000_no_card_script_compares_a_raw_def_id_with_a_named_card() {
         "only {} files found",
         files.len()
     );
-    files.push(repo().join("crates/cards/src/live_counts.rs"));
     let mut found = Vec::new();
     let mut asked = BTreeSet::new();
     for file in &files {
@@ -12383,6 +12728,274 @@ fn r9455000_the_scan_finds_each_raw_comparison() {
     ] {
         let script = format!("fn f() -> bool {{\n    {ask}\n}}\n");
         assert!(raw_card_asks(&script).is_empty(), "{ask}");
+    }
+}
+
+/// R9455000: the crates' sources whose live code `raw_live_asks` reads, with the fewest live files each holds.
+const LIVE_ASK_TREES: [(&str, usize); 3] = [
+    ("crates/engine/src", 250),
+    ("crates/run/src", 30),
+    ("crates/cards/src", 15),
+];
+
+/// What `raw_live_asks` leaves out of them: the scripts have a scan of their own, and the testkit is no live code.
+const NOT_LIVE_ASK_TREES: [&str; 2] = [CARD_SCRIPTS, "crates/engine/src/testkit"];
+
+/// R9455000: each ask of a raw `def_id` in the live code of `LIVE_ASK_TREES` that is one on purpose, as its file,
+/// its line of code and what it asks. An entry covers one ask, so another in the same file still fails.
+const RAW_LIVE_ASKS: &[(&str, &str, &str)] = &[
+    (
+        "crates/engine/src/catalog.rs",
+        "defs.iter().find(|(id, _)| *id == def_id).map(|(_, def)| def)",
+        "a definition looked up by its exact id",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "if def.id == def_id {",
+        "a past definition found by its exact id",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "return defs.iter().find(|def| def.id == def_id);",
+        "a past definition looked up by its exact id",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "entry == def_id",
+        "`names_card` itself, which asks the identity next",
+    ),
+    (
+        "crates/engine/src/catalog.rs",
+        "def_id == wanted || identity_of(def_id) == wanted",
+        "`is_card` itself",
+    ),
+    (
+        "crates/engine/src/draw.rs",
+        "if instance.def_id == WARHERO_TOKEN_DEF_ID {",
+        "a plain Warhero Token alone: the swap would lose a card fused into it (R8190005)",
+    ),
+    (
+        "crates/engine/src/effects/last_board.rs",
+        ".find(|candidate| picked.as_deref() == Some(candidate.def_id.as_str()));",
+        "the option picked, against the candidate it was made from",
+    ),
+    (
+        "crates/engine/src/effects/played_copies.rs",
+        "pool_refs.retain(|def| def.id != def_id);",
+        "the definition just drawn, taken out of the pool it came from",
+    ),
+    (
+        "crates/engine/src/game_summary.rs",
+        ".find(|(_, play)| play.def_id == maker.card)?;",
+        "two recorded ids of one running card, the maker's and the open play's",
+    ),
+    (
+        "crates/engine/src/game_summary.rs",
+        ".is_some_and(|card| crate::subsystems::unit_text::text_def_of(card).0 != def_id);",
+        "whether the text a card runs is its own definition's",
+    ),
+    (
+        "crates/engine/src/marketplace.rs",
+        "ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));",
+        "offers rolled from the catalog, never a fusion",
+    ),
+    (
+        "crates/engine/src/marketplace.rs",
+        ".find(|quote| quote.def_id == sold)?;",
+        "`sold` is the card's identity",
+    ),
+    (
+        "crates/engine/src/params.rs",
+        "if card == def_id {",
+        "whether an id names a past version (R3574001)",
+    ),
+    (
+        "crates/engine/src/position.rs",
+        "&& def != def_id",
+        "two spellings of one field in a setup",
+    ),
+    (
+        "crates/engine/src/recursion_log.rs",
+        "if play.type_ == CardType::Unit && !seen.contains(&play.def_id) {",
+        "distinct definitions, as R4594009 counts them",
+    ),
+    (
+        "crates/engine/src/state.rs",
+        "let held = seen.iter().filter(|id| **id == def_id).count() as i32;",
+        "a deck list's copies of an id, never a fusion",
+    ),
+    (
+        "crates/engine/src/subsystems/fuse.rs",
+        "Some(_) if seen.contains(def_id) => crate::scripts::ScriptRef::Composed(Arc::new(Script::default())),",
+        "whether composing a fusion is already inside that id",
+    ),
+    (
+        "crates/engine/src/win_rates.rs",
+        ".find(|row| row.id == def_id)",
+        "a row of the testkit's table by its exact id",
+    ),
+    (
+        "crates/cards/src/minions.rs",
+        "MINION_ODDS.iter().any(|odds| odds.def_id == card)",
+        "a row of the odds table, against each part of a fusion by `past_card_of`",
+    ),
+];
+
+/// The files and directories of the modules `file` declares as `#[cfg(test)] mod x;`.
+fn test_only_modules(file: &Path, text: &str) -> Vec<PathBuf> {
+    let stem = file.file_stem().and_then(|stem| stem.to_str()).unwrap_or("");
+    let home = if matches!(stem, "lib" | "main" | "mod") {
+        file.with_file_name("")
+    } else {
+        file.with_extension("")
+    };
+    without_line_comments(text)
+        .split("#[cfg(test)]")
+        .skip(1)
+        .filter_map(|item| {
+            let (declared, _) = item.split_once(';')?;
+            let name = declared.trim().rsplit_once("mod ")?.1.trim();
+            name.chars().all(is_identifier).then(|| home.join(name))
+        })
+        .flat_map(|module| [module.with_extension("rs"), module])
+        .collect()
+}
+
+/// R9455000: what `raw_card_asks` finds in the live code of each of `LIVE_ASK_TREES` under `root`, as the file,
+/// the line and its code, with the live files read in each tree.
+fn raw_live_asks(root: &Path) -> (Vec<(String, usize, String)>, Vec<usize>) {
+    let mut asks = Vec::new();
+    let mut read = Vec::new();
+    for (tree, _) in LIVE_ASK_TREES {
+        let mut files = Vec::new();
+        rust_sources(&root.join(tree), &mut files);
+        files.sort();
+        let sources: Vec<(PathBuf, String)> = files
+            .into_iter()
+            .filter(|file| {
+                !NOT_LIVE_ASK_TREES
+                    .iter()
+                    .any(|out| file.starts_with(root.join(out)))
+            })
+            .map(|file| {
+                let text = fs::read_to_string(&file).expect("a source");
+                (file, text)
+            })
+            .collect();
+        let tests: Vec<PathBuf> = sources
+            .iter()
+            .flat_map(|(file, text)| test_only_modules(file, text))
+            .collect();
+        let live: Vec<_> = sources
+            .iter()
+            .filter(|(file, _)| !tests.iter().any(|test| file.starts_with(test)))
+            .collect();
+        read.push(live.len());
+        for (file, text) in live {
+            let path = file.strip_prefix(root).unwrap_or(file).to_string_lossy();
+            let path = path.replace('\\', "/");
+            for line in raw_card_asks(text) {
+                let code = text.lines().nth(line - 1).unwrap_or("").trim();
+                asks.push((path.clone(), line, code.to_string()));
+            }
+        }
+    }
+    (asks, read)
+}
+
+/// Each of `asks` that no entry of `exempt` covers, and each entry that covers none.
+fn live_ask_problems(asks: &[(String, usize, String)], exempt: &[(&str, &str, &str)]) -> Vec<String> {
+    let mut left = exempt.to_vec();
+    let mut problems = Vec::new();
+    for (path, line, code) in asks {
+        match left.iter().position(|(file, ask, _)| file == path && ask == code) {
+            Some(at) => {
+                left.remove(at);
+            }
+            None => problems.push(format!("{path}:{line}: `{code}`")),
+        }
+    }
+    problems.extend(
+        left.iter()
+            .map(|(file, ask, _)| format!("{file}: `{ask}` is asked no more: drop its entry")),
+    );
+    problems
+}
+
+#[test]
+fn r9455000_no_live_code_compares_a_raw_def_id_with_a_named_card() {
+    let (asks, read) = raw_live_asks(&repo());
+    for ((tree, fewest), read) in LIVE_ASK_TREES.iter().zip(read) {
+        assert!(read >= *fewest, "only {read} live files found under {tree}");
+    }
+    let problems = live_ask_problems(&asks, RAW_LIVE_ASKS);
+    assert!(
+        problems.is_empty(),
+        "a card with something fused into it has an id of its own: ask `is_card(&card.def_id, ID)` or `identity_of(&card.def_id)` (R9157000, R9455000), or give the ask its reason in RAW_LIVE_ASKS: {problems:#?}"
+    );
+}
+
+#[test]
+fn r9455000_the_live_scan_finds_a_planted_ask_in_each_tree() {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-live-asks-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let root = scratch.0.as_path();
+    let _ = fs::remove_dir_all(root);
+    let write = |path: &str, text: &str| {
+        let file = root.join(path);
+        fs::create_dir_all(file.parent().expect("a directory")).expect("the planted directory");
+        fs::write(file, text).expect("the planted file");
+    };
+    let ask = "fn f(card: &CardInstance) -> bool {\n    card.def_id == ID\n}\n";
+    let mut planted = Vec::new();
+    for (tree, _) in LIVE_ASK_TREES {
+        write(
+            &format!("{tree}/lib.rs"),
+            "mod live;\n#[cfg(test)]\npub(crate) mod helpers;\n#[cfg(test)]\nmod tests {\n    fn t() { card.def_id == ID; }\n}\n",
+        );
+        write(&format!("{tree}/helpers.rs"), ask);
+        write(&format!("{tree}/helpers/more.rs"), ask);
+        write(
+            &format!("{tree}/live.rs"),
+            &format!("{ask}#[cfg(test)]\nmod checks;\n"),
+        );
+        write(&format!("{tree}/live/checks.rs"), ask);
+        write(&format!("{tree}/live/deep.rs"), ask);
+        for live in ["live/deep.rs", "live.rs"] {
+            planted.push((format!("{tree}/{live}"), 2, "card.def_id == ID".to_string()));
+        }
+    }
+    for out in NOT_LIVE_ASK_TREES {
+        write(&format!("{out}/planted.rs"), ask);
+    }
+    let (asks, read) = raw_live_asks(root);
+    assert_eq!(asks, planted);
+    assert_eq!(read, [3, 3, 3], "each tree's lib.rs, live.rs and live/deep.rs");
+}
+
+#[test]
+fn r9455000_an_exemption_covers_one_ask_and_goes_stale() {
+    let ask = |line: usize, code: &str| ("a.rs".to_string(), line, code.to_string());
+    let exempt = [("a.rs", "card.def_id == ID", "a reason")];
+    let known = ask(2, "card.def_id == ID");
+    assert!(live_ask_problems(std::slice::from_ref(&known), &exempt).is_empty());
+    assert_eq!(
+        live_ask_problems(&[known.clone(), ask(9, "card.def_id == ID")], &exempt),
+        ["a.rs:9: `card.def_id == ID`"]
+    );
+    assert_eq!(
+        live_ask_problems(&[known, ask(5, "card.def_id != OTHER")], &exempt),
+        ["a.rs:5: `card.def_id != OTHER`"]
+    );
+    assert_eq!(
+        live_ask_problems(&[], &exempt),
+        ["a.rs: `card.def_id == ID` is asked no more: drop its entry"]
+    );
+    for (file, code, reason) in RAW_LIVE_ASKS {
+        assert!(!reason.trim().is_empty(), "{file}: `{code}` gives no reason");
     }
 }
 
@@ -12508,5 +13121,85 @@ fn e2e_seeded_spec_scan_finds_a_missing_fold() {
             "unseeded.cy.ts: stale exemption",
             "gone.cy.ts: stale exemption",
         ]
+    );
+}
+
+/// Runs scripts/frame-probe.sh with stub tools, `CARGO_TARGET_DIR` set elsewhere and a stale
+/// `jackioh` in the checkout: the stub `cypress run` fails unless a build replaced it.
+#[test]
+fn frame_probe_builds_the_jackioh_binary_its_spec_folds_with() {
+    let tmp = TempRepo::new();
+    tmp.write(
+        "checkout/e2e/scripts/frame-probe.sh",
+        &fs::read_to_string(repo().join("e2e/scripts/frame-probe.sh")).expect("frame-probe.sh reads"),
+    );
+    tmp.write("checkout/target/release/jackioh", "stale\n");
+    let stubs = [
+        (
+            "cargo",
+            "echo \"cargo $*\" >>\"$STUB_LOG\"\ndir=${CARGO_TARGET_DIR:-target}\nwhile [ $# -gt 0 ]; do\nif [ \"$1\" = --target-dir ]; then dir=$2; fi\nshift\ndone\nmkdir -p \"$dir/release\" && echo fresh >\"$dir/release/jackioh\"\n",
+        ),
+        (
+            "pnpm",
+            "echo \"pnpm $*\" >>\"$STUB_LOG\"\ncase \" $* \" in\n*\" cypress run \"*) grep -qx fresh ../target/release/jackioh ;;\nesac\n",
+        ),
+        ("curl", "exit 0\n"),
+        (
+            "lsof",
+            "if [ -n \"${STUB_HOLDER:-}\" ]; then echo \"$STUB_HOLDER\"; fi\n",
+        ),
+    ];
+    for (name, body) in stubs {
+        tmp.write(&format!("bin/{name}"), &format!("#!/bin/sh\n{body}"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let stub = tmp.path().join("bin").join(name);
+            fs::set_permissions(stub, fs::Permissions::from_mode(0o755)).expect("a stub runs");
+        }
+    }
+    let log = tmp.path().join("stub.log");
+    let probe = |holder: &str| {
+        fs::write(&log, "").expect("a fresh stub log");
+        let path = format!(
+            "{}:{}",
+            tmp.path().join("bin").display(),
+            std::env::var("PATH").unwrap_or_default()
+        );
+        let out = Command::new("sh")
+            .arg(tmp.path().join("checkout/e2e/scripts/frame-probe.sh"))
+            .env("PATH", path)
+            .env("STUB_LOG", &log)
+            .env("STUB_HOLDER", holder)
+            .env("CARGO_TARGET_DIR", tmp.path().join("elsewhere"))
+            .output()
+            .expect("sh runs");
+        (out, fs::read_to_string(&log).expect("the stub log reads"))
+    };
+
+    let (out, calls) = probe("");
+    assert!(
+        out.status.success(),
+        "the probe failed: {}\n{calls}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let at = |needle: &str| {
+        calls
+            .lines()
+            .position(|line| line.contains(needle))
+            .unwrap_or_else(|| panic!("no `{needle}` call:\n{calls}"))
+    };
+    let native = at("cargo build --release -p jackioh-tools");
+    let client = at("build:e2e");
+    assert!(
+        native < client && client < at("cypress run"),
+        "out of order:\n{calls}"
+    );
+
+    let (out, calls) = probe("4321");
+    assert_eq!(out.status.code(), Some(2), "a busy port:\n{calls}");
+    assert!(
+        !calls.contains("cargo ") && !calls.contains("build:e2e"),
+        "a busy port still built:\n{calls}"
     );
 }

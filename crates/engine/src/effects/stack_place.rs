@@ -1,11 +1,11 @@
-//! R9663034 (VG+ #7 Clove, #8 Brim Stoner): place fresh Stack cards on backrow zones of either side (§3.2), one
-//! prompt a card. The card is its side's (R12).
+//! R9663034 (VG+ #7 Clove, #8 Brim Stoner): place fresh Stack cards on zones of either side (§3.2), one prompt a
+//! card: backrow zones, and unit zones too for a Flexible Field Spell (R10014000). The card is its side's (R12).
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::summon::{SummonPlacement, summon_fresh_into, summoner_half};
+use super::summon::{SummonPlacement, face_probe, summon_fresh_into, summoner_half};
 use crate::prompts::{OpenPromptArgs, cell_option_label, open_prompt, option_key, resume_self};
 use crate::script::{Effect, EffectContext};
 use crate::state::PromptOption;
@@ -21,16 +21,30 @@ pub const LEFT_TO_PLACE_KEY: &str = "leftToPlace";
 pub struct AskStackZoneArgs {
     /// The resume step the answer runs: `place_on_chosen_zone`, then this again with `left_to_place` less one.
     pub step: String,
+    /// The card to place: its row, or both for a Flexible Field Spell (R10014000).
+    pub def_id: String,
     pub prompt: String,
     pub left: i32,
 }
 
-/// The controller's first.
-fn stack_zones(ctx: &EffectContext<'_>) -> Vec<ZoneSlot> {
+/// R10014000: whether `def_id`, as this game's catalog prints it, goes on unit zones too.
+pub fn takes_unit_zones(ctx: &EffectContext<'_>, def_id: &str) -> bool {
+    let probe = face_probe(def_id, ctx.controller, false);
+    crate::layers::is_flexible_field_spell(ctx.state, &probe)
+}
+
+/// The controller's first, each side's backrow before its unit zones.
+fn stack_zones(ctx: &EffectContext<'_>, def_id: &str) -> Vec<ZoneSlot> {
     let half = summoner_half(ctx);
+    let rows: &[Row] = if takes_unit_zones(ctx, def_id) {
+        // Not BOTH_ROWS: the prompt lists the backrow first, where a card that isn't Flexible goes.
+        &[Row::Backrow, Row::Units]
+    } else {
+        &[Row::Backrow]
+    };
     [ctx.controller, opponent_of(ctx.controller)]
         .into_iter()
-        .flat_map(|player| slots_of(player, Row::Backrow))
+        .flat_map(|player| rows.iter().flat_map(move |row| slots_of(player, *row)))
         .filter(|slot| crate::geometry::lane_in_half(ctx.state, slot.lane, half))
         .filter(|slot| {
             if is_empty(ctx.state, *slot) {
@@ -48,7 +62,7 @@ pub fn ask_stack_zone(args: AskStackZoneArgs) -> Effect {
             return;
         }
         let chooser = ctx.controller;
-        let options: Vec<PromptOption> = stack_zones(ctx)
+        let options: Vec<PromptOption> = stack_zones(ctx, &args.def_id)
             .into_iter()
             .map(|slot| {
                 let selection = Selection::Zone {
@@ -115,7 +129,7 @@ pub fn place_on_chosen_zone(args: PlaceOnChosenZoneArgs) -> Effect {
             }),
             _ => None,
         });
-        let Some(slot) = chosen.filter(|slot| stack_zones(ctx).contains(slot)) else {
+        let Some(slot) = chosen.filter(|slot| stack_zones(ctx, &args.def_id).contains(slot)) else {
             return;
         };
         let at = SummonPlacement {

@@ -836,6 +836,8 @@ pub enum ModifierKind {
     QuickstrikerDamage,
     /// R831005 (Meditative #53): their next play (a cast counts, R70) becomes Radiant; expiry `thisTurn`.
     RadiantNextPlay,
+    /// R9067000 (VG #190): each card they play, but no cast, becomes Radiant as it is played; no play spends it.
+    RadiantPlays,
     // ---- v0.2.0 modifier kinds, by workstream: play pipeline (E15 costs, E39 stamping, Devil's Pact) ----
     // play pipeline B (E15, E39; R455): a price rule on this player's cards (`cost_rules.rs`), e.g. Classic
     // #2's "next Trap … costs (2) less" or "(1) more during their next turn" (R48's `nextTurnOf`).
@@ -2326,6 +2328,24 @@ pub struct GameState {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub views: crate::views::StillViews,
+    /// R9665000: this is a search's world (`reduce_unpiloted`), where a ranking dry-runs a sample of its pool.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub searched: SearchedWorld,
+    /// R9991001: what the judge decided.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub judged: crate::subsystems::judge::JudgeTape,
+}
+
+/// R9665000's mark; like the other derived fields, equality ignores it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SearchedWorld(pub bool);
+
+impl PartialEq for SearchedWorld {
+    fn eq(&self, _other: &SearchedWorld) -> bool {
+        true
+    }
 }
 
 /// R676: what a Glitch reset deals again — `create_game`'s decks, dealt seats and deck marks (R2702000).
@@ -3561,6 +3581,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         fused_scripts: crate::scripts::FusedScripts::default(),
         texts: crate::texts::GameTexts::default(),
         views: crate::views::StillViews::default(),
+        searched: SearchedWorld::default(),
+        judged: Default::default(),
     };
 
     // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids

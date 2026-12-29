@@ -1829,7 +1829,10 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
         Some(_) => return Err(bad_request("\"ranked\" must be true or false")),
     };
     if !ranked && !app.bot_api_live {
-        return Err(bad_request("the unranked queue is not open"));
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "the unranked queue is not open",
+        ));
     }
     let ticket = enqueue_ticket(app, &profile, &choice, seed, seat, &TicketTerms::person(ranked)).await?;
     // R640002: no count of open tickets, which would tell a lone queuer that a bot came.
