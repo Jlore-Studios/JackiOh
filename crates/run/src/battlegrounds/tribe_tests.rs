@@ -487,6 +487,7 @@ fn tatches_the_totem_counts_once_for_each_tribe_in_the_shop() {
     for (tribe, gain) in BG_TRIBES.into_iter().zip(1..) {
         lobby.seat_mut(0).standing.push(BgStanding {
             tribe,
+            also: Vec::new(),
             attack: gain,
             health: gain,
         });

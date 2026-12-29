@@ -485,6 +485,7 @@ fn bg4_each_shop_rule_unit_does_what_its_text_says() {
         lobby.seat(0).standing,
         [BgStanding {
             tribe: BgTribe::Human,
+            also: Vec::new(),
             attack: 1,
             health: 1
         }]
@@ -1608,6 +1609,7 @@ fn r9252000_equip_joins_a_unit_and_leaves_with_it() {
     // A Felinor's standing gain is the host's once it counts as one, and only once.
     lobby.seat_mut(0).standing.push(BgStanding {
         tribe: BgTribe::Felinor,
+        also: Vec::new(),
         attack: 5,
         health: 5,
     });

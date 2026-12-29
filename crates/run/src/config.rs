@@ -1092,12 +1092,15 @@ pub const BG_BOT_HAND_FULL: usize = 8;
 /// Health and Armor from which a bot on a losing streak puts off its next tier.
 pub const BG_BOT_DANGER: i32 = 12;
 /// How often a trigger comes up, in tenths of a round.
-pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
+pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 15] = [
     (BgTrigger::RoundStart, 10),
     (BgTrigger::ShopEnd, 10),
     (BgTrigger::Bought, 30),
     (BgTrigger::FriendPlayed, 25),
     (BgTrigger::SpellCast, 7),
+    (BgTrigger::TrapSet, 4),
+    (BgTrigger::FriendSold, 6),
+    (BgTrigger::Ate, 3),
     (BgTrigger::Refreshed, 10),
     (BgTrigger::TieredUp, 4),
     (BgTrigger::Won, 5),

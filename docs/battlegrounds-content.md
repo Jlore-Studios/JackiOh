@@ -6,7 +6,7 @@ What each card, hero and augment of the mode is there for, and what was done to 
 
 The numbers and texts are only right because these hold. Each is decided: the rulings `R9249…` to `R9264…` in `spec/rulings/` and spec §18 say how.
 
-1. **Combat runs on a copy of the board.** Stat gains, deaths, steals, transforms and Radiants made in combat end with it, and the next round starts at full Health. Exponent, Ravager, Wasp and Miss Mrow would all break otherwise.
+1. **Combat runs on a copy of the board.** Stat gains, deaths, steals, transforms and Radiants made in combat end with it, but for what a card gives "for good" (R9965000), and the next round starts at full Health. Exponent, Ravager, Wasp and Miss Mrow would all break otherwise.
 2. **Start of shop** is when the shop opens and **End of shop** when it closes. **Start of combat** is new wording; the scripts marked "as is, new timing" run their printed Cry, Start of turn or End of turn hook at that point.
 3. **Neither hero is on the combat board.** Many printed scripts hit "a random enemy" or "all enemies", heroes included. Those pools must hold Units only.
 4. **Flying means "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit, so one left alone forces a tie. Here others attack it once nothing else is left.
