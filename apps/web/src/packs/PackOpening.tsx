@@ -393,7 +393,8 @@ export function PackScene({
     packRef.current.style.setProperty("--place-y", `${String(from.y - to.y)}px`);
   }, [placed]);
 
-  // Back to sealed for a retry or a canceled press: the gesture state and a Reveal-all bypass, asked for again.
+  // Back to sealed for a retry or a canceled press: the gesture state, and a refused Reveal all or Skip to haul, asked
+  // for again.
   const resetTear = useCallback((): void => {
     if (finishTimer.current !== null) window.clearTimeout(finishTimer.current);
     finishTimer.current = null;
@@ -402,6 +403,7 @@ export function PackScene({
     committed.current = false;
     suppressClick.current = false;
     setSkipped(false);
+    setSealedHaul(false);
     setTearDurationMs(PACK_TEAR_MS);
     setTearProgress(0);
     setTearPhase("sealed");
@@ -761,8 +763,9 @@ export function PackScene({
     // R10189000: a resting pack's crimp tears under the finger, answered or not, and spends nothing more; a refused
     // pack's tears for its retry's spend (R5568000).
     const retry = error !== null && opened === null;
-    if (reduced || skipped || sealedHaul) return;
-    if (retry ? busy || spendOut : tearPhase !== "sealed") return;
+    // A refused Reveal all or Skip to haul left its bypass set; the retry's `resetTear` clears it.
+    if (reduced) return;
+    if (retry ? busy || spendOut : skipped || sealedHaul || tearPhase !== "sealed") return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target?.dataset.testid !== packTestid.tear) return;
     const object = target.closest(`[data-testid="${packTestid.object}"]`);

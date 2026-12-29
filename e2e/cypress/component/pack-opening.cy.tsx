@@ -545,8 +545,10 @@ describe("#1308 the pack-opening scene", () => {
       cy.get(ts(packTestid.pack)).should("have.attr", "data-spot", "tray");
       dragPackToAltar();
       cy.get(ts(packTestid.pack)).should("have.attr", "data-spot", "altar").and("have.attr", "data-state", "sealed");
-      // The pack sits in the socket, once it has slid there.
+      // The pack sits in the socket, once it has slid there, in full color though it takes no press.
       cy.get(ts(packTestid.pack)).should(($pack) => {
+        expect($pack.attr("aria-disabled"), "resting").to.equal("true");
+        expect($pack[0]!.ownerDocument.defaultView!.getComputedStyle($pack[0]!).opacity, "not faded").to.equal("1");
         const pack = $pack[0]!.getBoundingClientRect();
         const altar = $pack[0]!.ownerDocument.querySelector(ts(packTestid.altar))!.getBoundingClientRect();
         expect(Math.abs(pack.left + pack.width / 2 - (altar.left + altar.width / 2)), "centered across").to.be.at.most(1);

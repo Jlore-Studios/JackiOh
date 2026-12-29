@@ -240,7 +240,9 @@
   animation: pack-place var(--motion-fast) var(--ease-out) both;
 }
 
+/* A placed pack takes no press, but it is part of the scene: it keeps its full color, not a disabled button's fade. */
 .pack-hit[aria-disabled="true"] {
+  opacity: 1;
   cursor: default;
 }
 

@@ -3493,6 +3493,40 @@ describe("R10189000 the pack is placed on the altar", () => {
     expect(pack).toHaveAttribute("data-state", "tearing");
   });
 
+  // A refused bypass is asked for again: neither may leave the crimp dead under "Swipe or tap to open".
+  const bypasses: [string, string, Partial<PackSceneProps>][] = [
+    ["Reveal all", T.skipAll, {}],
+    ["Skip to haul", T.skipHaul, { left: 2, batch: [openedPack(), openedPack()] }],
+  ];
+  for (const [what, testid, over] of bypasses) {
+    it(`R10189000 after a refused ${what}, a full swipe retries and a short one spends nothing`, () => {
+      setFxSettings({ bigMoments: "off" });
+      const given = props(over);
+      const { rerender } = render(<PackScene {...given} />);
+      fireEvent.click(screen.getByTestId(testid));
+      rerender(<PackScene {...given} busy />);
+      rerender(<PackScene {...given} error={NO_PACK} />);
+      const pack = screen.getByTestId(T.pack);
+      expect(given.onTear).toHaveBeenCalledTimes(1);
+
+      dragTear(PACK_TEAR_COMMIT_FRACTION - PACK_TEAR_FEEDBACK_STEP);
+      fireEvent.click(pack, { detail: 1 });
+      expect(given.onTear, "the short swipe and its click spend nothing").toHaveBeenCalledTimes(1);
+      expect(pack).toHaveAttribute("data-state", "sealed");
+
+      dragTear(PACK_TEAR_COMMIT_FRACTION);
+      expect(given.onTear, "the threshold is the retry's spend").toHaveBeenCalledTimes(2);
+      expect(pack).toHaveAttribute("data-state", "tearing");
+
+      // The retry is a plain opening: its cards come out face down.
+      rerender(<PackScene {...given} busy />);
+      rerender(<PackScene {...given} opened={openedPack()} />);
+      advance(PACK_TEAR_MS);
+      expect(screen.getByTestId(T.slots)).toBeInTheDocument();
+      expect(revealed(0)).toBe(false);
+    });
+  }
+
   it("R10189000 a part-refused Open all's answer does not stop a tear under way", () => {
     setFxSettings({ bigMoments: "off" });
     const given = props();
