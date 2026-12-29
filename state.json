@@ -2338,6 +2338,31 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10259,
+          10254,
+          10243,
+          10229,
+          10205,
+          10200,
+          10150,
+          9604
+        ],
+        "building": [
+          9604
+        ],
+        "ends": "2026-12-30T01:32:37Z",
+        "paths": [
+          "e2e/scripts/spec-map.json",
+          "apps/web/src/i18n/zh-CN.json",
+          "spec/10-engine-guide/10.10-client-rendering.md",
+          "apps/web/README.md",
+          "e2e/support/testids.ts",
+          "e2e/README.md"
+        ],
+        "since": "2026-12-29T23:32:37Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T22:25:40Z",
