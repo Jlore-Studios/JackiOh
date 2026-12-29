@@ -62976,9 +62976,9 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-29T15:30:00Z",
-          "utilization": 0.8
+          "utilization": 0.86
         },
-        "observed_at": "2026-12-29T12:40:42Z",
+        "observed_at": "2026-12-29T12:48:11Z",
         "status": "allowed"
       }
     },
@@ -74087,7 +74087,9 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-29T12:46:36Z,claude-8,ping,before,52523419022,86,2026-12-29T15:30:00Z,,,allowed,85,,"
+    ],
     "runs": [
       "2026-12-29T12:35:06Z,52505226949,claude-8,opus,review,10162,medium,approved,,48.9,98,61986,5649938,19.655,9,80,,,2.3,claude-8,none,,5,,,"
     ]
