@@ -89,6 +89,13 @@ describe("infra/amplify/amplify.jsonc", () => {
       });
     });
 
+    it(`R666 ${name}'s page offers only the providers its backend has`, () => {
+      const offered = /^VITE_AUTH_OAUTH_PROVIDERS=(.+)$/mu.exec(read(`apps/web/.env.${name}`))?.[1]?.split(",") ?? [];
+      const custom = (auth.plugins.genericOAuth?.providers ?? []).map(({ providerId }) => `custom:${String(providerId)}`);
+      expect(offered).toContain("google");
+      for (const provider of offered) expect([...Object.keys(auth.socialProviders), ...custom]).toContain(provider);
+    });
+
     it(`#9324 ${name} uses the Google client its page draws the button with`, () => {
       const page = /^VITE_GOOGLE_CLIENT_ID=(.+)$/mu.exec(read(`apps/web/.env.${name}`))?.[1];
       expect(auth.socialProviders.google.clientId).toBe(page);
