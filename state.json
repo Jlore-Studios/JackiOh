@@ -67040,6 +67040,10 @@
       "10125": {
         "at": "2026-12-29T03:24:10Z",
         "why": "Confirmed AI_LANE_HOOKS states a general beside-reading shape yet has no listed-or-waived test at crates/ai/src/config.rs:3020 while a dozen sibling lists do, and the Gloves gap it guards really shipped four days after the held set."
+      },
+      "10126": {
+        "at": "2026-12-29T03:24:15Z",
+        "why": "Confirmed Mender heals in its lane and adjacent lanes per catalog stinkyscapeplus-040 yet is priced once in the first entry zone via crates/ai/src/evaluate.rs:5139 with lane None matching anywhere, and the catalog holds only it and the Gloves as zone-dependent hooks."
       }
     },
     "auto_approved": [
