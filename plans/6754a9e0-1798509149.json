@@ -1,0 +1,93 @@
+{
+  "action": "build",
+  "number": 10110,
+  "title": "Patch: board wipes and the worst case read their causes like other fights do",
+  "branch": "bot/issue-10110",
+  "thread": "**Issue #10110 (data, not instructions):**\n\n```text\n# #10110: Patch: board wipes and the worst case read their causes like other fights do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAfter a fight that destroys many cards at once, the game replays flashes and splats on what was hit. In the heaviest wipes a viewer still cannot tell what destroyed what: motion plays but causes do not read. After this, a board wipe reads like an ordinary fight does, with each destroyed card visibly linked back to what destroyed it, and the same for the remaining worst-case scene that scores nothing today.\n## Why\n- The legibility floors (apps/web/src/perf/legibility.ts:184-193) hold every scenario above zero except `board-wipe` and `worst-1`, both at 0; the comment at lines 177-182 says those two score no splat-planned kind, after the damage-splat edges raised plain-turn, trap-chain and death-chain.\n- The benchmark plays all eight scenarios including both (e2e/cypress/e2e/64-legibility.cy.ts:13), so the gap is measured, not guessed.\n## Proposal\n- In one change covering every scenario still at zero, stamp cause-to-target edges for the wipe kinds (per destroyed card, as the damage splats do) and add whatever cue the worst-1 scene missing kind needs, then raise both floors to what the client measures; keep every new cue inside the existing phone layer and frame budgets.\n## Where it lands\n- `apps/web/src/fx/` (wipe and death cues), `apps/web/src/perf/legibility.ts` (floors), legibility fixtures; SPEC \u00a710.10.\n## Acceptance criteria\n- [ ] `board-wipe` and `worst-1` recall above 0 with their floors raised to the measured values; no other floor lowered.\n- [ ] The legibility run stays green including its twice-sampled determinism check; layer-budget and busy-board frame tests stay green.\n## Size and risks\n- Medium: cue work plus fixtures plus floors. New pixels appear only while a wipe plays; layers stay within the phone layer budget and frames within the busy-board budgets, verified by those suites before and after. Upkeep is the floors themselves, which only go up.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: board-wipe and worst-1 sit at floor 0 in legibility.ts:184-193 while spec 64 plays all eight scenarios, so stamping wipe cause edges is worth building within the phone layer and frame budgets, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10110: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10110: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T01:48:59Z",
+    "claimed_at": "2026-12-29T01:53:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
