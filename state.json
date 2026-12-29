@@ -7441,6 +7441,8 @@
       }
     },
     "10166": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T07:51:06Z",
@@ -7454,8 +7456,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; git log --oneline -3; git status --short; echo ----; grep -n -E 'Vainglorious|VG\\\\+|Face limit|adds [0-9]+|^## |^### ' docs/card-text-audit.md | head -250\",\u2026\n- said: The plan and the file agree. I'll recount once with the real `faceLines` rule before editing.\n- Bash: {\"command\": \"grep -n -B8 -A30 'function faceLines' apps/web/src/cards/fit.ts; python3 -I -c '\\nimport json\\nd=json.load(open(\\\"crates/cards/catalog.json\\\"))\\nc=d if isinstance(d,list) else d.get(\\\"ca\u2026\n- Bash: {\"command\": \"cat > /tmp/count10163.py <<'EOF'\\nimport json, re\\nd = json.load(open(\\\"crates/cards/catalog.json\\\"))\\ndef fill(text, params, face):\\n vals = {p[\\\"key\\\"]: p[face] for p in params}\\n def \u2026\n- said: The recount matches the issue on all eleven cards, so I'm making the edit.\n- Bash: {\"command\": \"sed -i \\\\\\n -e '11s/Vainglorious+ adds 11, below\\\\./Vainglorious+ adds 9, below./' \\\\\\n -e 's/^| VG+ #1 Ozo | 9 |/| VG+ #1 Ozo | 8 |/' \\\\\\n -e 's/^| VG+ #4\\\\.2 River Mobile Loser | 8 |/|\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n\\\\nDone: docs/card-text-audit.md edited as planned (5+/7-), counts re-checked. Nothing left but the report.\\\\n\\\\n## Log\\\\n\\\\n- Recounted VG+ faces from catalog.json\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10053 from the after-merge spot-check\"} --> Corrects the Vainglorious+ rows of the Face limit table in `docs/card-text-audit.md`. The rows had counted the raw `{key|one|many}` templates instead of the printed text. The change is to this on\u2026"
       },
       "issue": 10163,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T08:05:31Z",
         "from_run": "52476284498",
         "gates": [
           {
@@ -7574,7 +7579,14 @@
         "source": "build",
         "until": "2026-12-29T08:32:43Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-29T08:02:43Z",
+      "run_id": "pending:c0d4f448-1798531469",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T08:05:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43414,9 +43426,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T08:00:12Z",
+    "at": "2026-12-29T08:05:31Z",
     "url": "",
-    "what": "review #10151 on claude-6"
+    "what": "review #10166 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T07:48:00Z",
