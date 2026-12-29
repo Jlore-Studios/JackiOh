@@ -29,6 +29,7 @@ fn copycat(radiant: bool) -> Script {
                 },
                 cost_override: None,
                 chinese: last.chinese,
+                upgrade: None,
             })]
         })),
         preview: Some(preview()),

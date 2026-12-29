@@ -23,7 +23,7 @@ use jackioh_engine::prelude::{
     is_starship_piece, json, json_as, numbers_on, opponent_of, param, price_paid, row_size, slot_of, tags_of,
     target_check,
 };
-use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
+use jackioh_engine::wire::{CardFace, HELD_SINGLE_PLAYER_SETS};
 use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{
     CardDef, CardDefs, CardLists, CardScripts, FaceKind, ShippedCatalog, WinRateTable, fill_params,
@@ -4715,6 +4715,82 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         WIDE_WALL_KEY,
         crate::scripts::meditative::c097_7_the_great_wall::script_before_9762,
     ),
+    // R9994000 to R9994010: #9994.
+    (
+        crate::scripts::core::c049_snom_bunny_mind_control::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::core::c049_snom_bunny_mind_control::script_before_9994,
+    ),
+    (
+        crate::scripts::meditative::c026_alternate_fate::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::meditative::c026_alternate_fate::script_before_9994,
+    ),
+    (
+        crate::scripts::meditative::c096_meditative_journey::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::meditative::c096_meditative_journey::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape::c026_zolarketh::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape::c026_zolarketh::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_9994,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c087_1_reforger::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c087_1_reforger::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c114_scout_trap::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c114_scout_trap::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c115_scout_mine::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c191_vain_crystal::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c191_vain_crystal::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c192_call_to_chaos_vain_edition::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c192_call_to_chaos_vain_edition::script_before_9994,
+    ),
+    (
+        crate::scripts::vainglorious::c197_tempo_discard::ID,
+        VGP_BALANCE_I_KEY,
+        crate::scripts::vainglorious::c197_tempo_discard::script_before_9994,
+    ),
     // R10006000: #10006.
     (
         crate::scripts::vainglorious_plus::c014_j_lease_v_vain_ex_plorer::ID,
@@ -4953,6 +5029,9 @@ const WIDE_WALL_KEY: &str = "fragment:mr-wide-and-the-great-wall-fill-your-whole
 /// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
 /// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
 const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
+
+/// R9994000, R767000: issue #9994's fragment, for the cards whose scripts it changes.
+const VGP_BALANCE_I_KEY: &str = "fragment:vainglorious-plus-balance-changes-i";
 
 /// R9686003: whether `version` ran before `BALANCE_CHANGES_V_KEY`'s fragment.
 fn remembers_unboosted_at(version: &str) -> bool {
@@ -5983,6 +6062,20 @@ struct DefPatch {
     unset: Vec<String>,
 }
 
+/// A `DefPatch`'s faces, typed: `set`'s `Map` would sort their `grants`.
+#[derive(Deserialize)]
+struct FacesPatch {
+    set: PatchedFaces,
+}
+
+#[derive(Deserialize)]
+struct PatchedFaces {
+    #[serde(default)]
+    base: Option<CardFace>,
+    #[serde(default)]
+    radiant: Option<CardFace>,
+}
+
 /// How a carried version holds a card, as `build.rs`'s `cards` writes it.
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 #[serde(from = "Option<i64>")]
@@ -6079,12 +6172,13 @@ fn table_file<T: for<'de> Deserialize<'de>>(name: &str, text: &'static str) -> V
 }
 
 /// Every patch a carried version's entry differs from `catalog.json`'s by, each once.
-static PATCHES: LazyLock<Vec<DefPatch>> = LazyLock::new(|| {
-    table_file(
-        "history_patches.json",
-        include_str!(concat!(env!("OUT_DIR"), "/history_patches.json")),
-    )
-});
+static PATCHES: LazyLock<Vec<DefPatch>> = LazyLock::new(|| table_file("history_patches.json", PATCHES_JSON));
+
+/// `PATCHES`' faces, each at its patch's index.
+static PATCHED_FACES: LazyLock<Vec<FacesPatch>> =
+    LazyLock::new(|| table_file("history_patches.json", PATCHES_JSON));
+
+static PATCHES_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/history_patches.json"));
 
 /// R1329000: every table a version's `win_rates/<version>.json` or `records/<version>.json` holds, each once.
 static WIN_RATES: LazyLock<Vec<WinRateTable>> = LazyLock::new(|| {
@@ -6308,7 +6402,14 @@ fn build(at: usize) -> ShippedCatalog {
 /// `version`'s definition of `id`, `now` the catalog's: patched back where `place` says so.
 fn placed(version: &str, id: &str, now: &CardDef, place: Place) -> CardDef {
     match place {
-        Place::Patched(patch) => patched(version, id, RAW.get(id), &PATCHES[patch]),
+        Place::Patched(patch) => {
+            let faces = &PATCHED_FACES[patch].set;
+            CardDef {
+                base: faces.base.as_ref().unwrap_or(&now.base).clone(),
+                radiant: faces.radiant.as_ref().unwrap_or(&now.radiant).clone(),
+                ..patched(version, id, RAW.get(id), &PATCHES[patch])
+            }
+        }
         Place::Absent | Place::Current => now.clone(),
     }
 }
@@ -7457,6 +7558,34 @@ mod tests {
         "infiniteassault-154-1",
         "infiniteassault-041-1",
     ];
+
+    /// By bytes: `==` ignores the order of `grants`. The newest version, not carried yet, is read too.
+    #[test]
+    fn r767000_a_shipped_face_is_carried_with_its_grants_in_the_snapshots_order() {
+        #[derive(Deserialize)]
+        struct Written {
+            set: CardDefs,
+        }
+        let mut several = 0;
+        for (version, raw) in crate::snapshot_fold::DELTAS {
+            let written: Written = serde_json::from_str(raw).expect("a delta reads as cards");
+            let carried = catalog_defs_at(version).expect("a shipped version");
+            for (id, def) in &written.set {
+                let Some(held) = carried.get(id) else {
+                    continue;
+                };
+                for (shipped, held) in [(&def.base, &held.base), (&def.radiant, &held.radiant)] {
+                    several += usize::from(shipped.grants.as_ref().is_some_and(|grants| grants.len() > 1));
+                    assert_eq!(
+                        serde_json::to_string(held).expect("serializes"),
+                        serde_json::to_string(shipped).expect("serializes"),
+                        "{version} {id}"
+                    );
+                }
+            }
+        }
+        assert!(several > 0, "no shipped face grants several");
+    }
 
     #[test]
     fn r5575000_a_carried_version_holds_every_entry_its_cards_refs_name() {

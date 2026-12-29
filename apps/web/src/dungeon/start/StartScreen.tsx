@@ -10,7 +10,6 @@ import type { RunSetup, RunTier } from "@jackioh/run";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
-import { Wordmark } from "../../routes/Wordmark.tsx";
 import { FinishRow } from "../../shell/FinishRow.tsx";
 import type { StatusLine } from "../../statusLine.ts";
 import { runCheckSetup, runConstants, runDailySeed, runLevelCost, runSlotFill } from "../../wasm/index.ts";
@@ -433,7 +432,6 @@ export function StartScreen({ dungeon, onEnter }: StartScreenProps): ReactElemen
     <div className="app-shell tavern dungeon-screen one-screen" data-testid={dungeonTestid.start}>
       <BackLink to={paths.play} title={t("Dungeon run")} />
       <section className="panel panel--auth dungeon-panel one-screen__frame">
-        <Wordmark />
         <div className="one-screen__body one-screen__stack">
           {dungeon.notice === null ? null : (
             <p className="notice" role="status" data-testid={dungeonTestid.notice}>

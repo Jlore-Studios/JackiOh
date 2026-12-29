@@ -409,7 +409,7 @@ jobs:
 
       # The Rust toolchain rust-toolchain.toml pins, with its components and target, as ci.yml's
       # setup installs it (.github/actions/setup); the harness's checks run cargo.
-      - uses: dtolnay/rust-toolchain@fa51344246423bb1896f389ae2a83b9784ddb363 # 1.97.0
+      - uses: dtolnay/rust-toolchain@4c1076c8ca0c844a9e464ff36e47574445b0b40a # 1.101.0
         if: startsWith(env.PLAN_RUNS_ON, 'ubuntu-')
         with:
           components: rustfmt, clippy

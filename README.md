@@ -38,7 +38,7 @@ engine and the AI as WebAssembly.
 
 ## Running it
 
-Rust 1.97 (pinned in `rust-toolchain.toml`), Node 22.13 or newer and pnpm 11.
+Rust 1.101 (pinned in `rust-toolchain.toml`), Node 22.13 or newer and pnpm 11.
 
 ```sh
 cargo test --workspace --features jackioh-engine/testkit   # every crate's tests

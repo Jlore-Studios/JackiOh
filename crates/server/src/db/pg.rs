@@ -59,12 +59,13 @@ use crate::db::store::{
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
     QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame, RedeemInviteCodeInput, RedeemResult,
-    ReplayCursor, ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room,
-    SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow,
-    StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket,
-    TicketStatus, TicketWait, TrioUpsertOutcome, TutorialHiddenChoice, TutorialMergeInput,
-    TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
-    UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
+    ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput,
+    RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
+    SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError,
+    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
+    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
+    deck_version_step, rollable,
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
@@ -4135,6 +4136,108 @@ pub async fn replays_get(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Repl
     replay_row(t, match_id, get(&counted, "actions")?).await
 }
 
+/// `replays_page_open`'s read. `in_series` counts, since an `exists` scans `series` (R6080000).
+pub const REPLAYS_PAGE_OPEN_SQL: &str = concat!(
+    "select m.id, m.status, m.seed, m.p1_profile_id, m.p2_profile_id, m.p1_deck, m.p2_deck,",
+    " m.catalog_version, m.turn_deadline_at, m.prompt_deadline_at, m.p1_disconnected_at,",
+    " m.p2_disconnected_at, m.ceiling_at, m.created_at, m.ended_at, m.p1_last_board,",
+    " m.p2_last_board, m.ranked, m.p1_portrait, m.p2_portrait, m.mode, m.stake,",
+    " m.p1_glitch_board, m.p2_glitch_board, m.final_hash, m.loadouts, m.win_rates, m.format,",
+    " m.room_code, m.room_mode,",
+    " (select count(*) from public.match_actions a where a.match_id = m.id) as actions,",
+    " (select t.mode from public.tickets t where t.match_id = m.id",
+    " order by t.enqueued_at, t.id limit 1) as ticket_mode,",
+    " (select count(*) > 0 from public.series s where s.state -> 'games'",
+    " @> jsonb_build_array(jsonb_build_object('matchId', m.id::text))) as in_series,",
+    " r.match_id as r_match_id, r.p1_profile_id as r_p1_profile_id,",
+    " r.p2_profile_id as r_p2_profile_id, r.winner_profile_id as r_winner_profile_id,",
+    " r.reason as r_reason, r.turns as r_turns,",
+    " r.p1_rating_before as r_p1_rating_before, r.p1_rating_after as r_p1_rating_after,",
+    " r.p2_rating_before as r_p2_rating_before, r.p2_rating_after as r_p2_rating_after,",
+    " r.ended_at as r_ended_at",
+    " from public.matches m left join public.results r on r.match_id = m.id",
+    " where m.id = $1::uuid",
+);
+
+/// R768 (#10124): a replay page open's one matches-row read, whatever the status, with the log length,
+/// the result and `matches_mode_of`'s inputs beside it: the actions count, the oldest ticket mode and
+/// the series membership. The mode follows `matches_mode_of`'s precedence, as `replay_list_row` does.
+/// `matches_seats`' three columns ride along, so the page-open path reads the row once instead of once
+/// per page turn's seat check, phase gate and mode read.
+pub async fn replays_page_open(
+    t: &mut PgTx<'_>,
+    match_id: &str,
+) -> Result<Option<ReplayPageOpen>, StoreError> {
+    if !is_uuid(match_id) {
+        return Ok(None);
+    }
+    run_as(t, None).await?;
+    let row = sqlx::query(REPLAYS_PAGE_OPEN_SQL)
+        .bind(match_id)
+        .fetch_optional(&mut **t)
+        .await
+        .map_err(db_error)?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    // As `matches_seats` reads them, off this row instead of its own select.
+    let status: String = get(&row, "status")?;
+    let players = [
+        uuid_text_or_null(&row, "p1_profile_id")?,
+        uuid_text_or_null(&row, "p2_profile_id")?,
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let seats = MatchSeats {
+        phase: from_literal(&status)?,
+        players,
+    };
+    // R376, R672: `matches_mode_of`'s precedence, as `replay_list_row` derives it.
+    let own: Option<String> = get(&row, "mode")?;
+    let room_code: Option<String> = get(&row, "room_code")?;
+    let room_mode: Option<String> = get(&row, "room_mode")?;
+    let ticket_mode: Option<String> = get(&row, "ticket_mode")?;
+    let mode = if get::<bool>(&row, "in_series")? {
+        from_literal("bo3").map(Some)?
+    } else if let Some(own) = own.as_deref() {
+        queue_mode_of(own).map(Some)?
+    } else if room_code.is_some() {
+        match room_mode.as_deref() {
+            None => from_literal("bo1").map(Some)?,
+            Some(mode) => queue_mode_of(mode).map(Some)?,
+        }
+    } else {
+        ticket_mode.as_deref().map(queue_mode_of).transpose()?
+    };
+    // As `replay_row` answers it: only a finished match with a result, with this read's count.
+    let actions: i64 = get(&row, "actions")?;
+    let replay = if status == "over" && uuid_text_or_null(&row, "r_match_id")?.is_some() {
+        let matched = to_match(&t.keys, MatchDbRow::read(&row)?)?;
+        let result = to_result(ResultDbRow {
+            match_id: uuid_text(&row, "r_match_id")?,
+            p1_profile_id: uuid_text_or_null(&row, "r_p1_profile_id")?,
+            p2_profile_id: uuid_text_or_null(&row, "r_p2_profile_id")?,
+            winner_profile_id: uuid_text_or_null(&row, "r_winner_profile_id")?,
+            reason: get(&row, "r_reason")?,
+            turns: get(&row, "r_turns")?,
+            p1_rating_before: get(&row, "r_p1_rating_before")?,
+            p1_rating_after: get(&row, "r_p1_rating_after")?,
+            p2_rating_before: get(&row, "r_p2_rating_before")?,
+            p2_rating_after: get(&row, "r_p2_rating_after")?,
+            ended_at: get(&row, "r_ended_at")?,
+        })?;
+        Some(ReplayRow {
+            row: matched,
+            result,
+            actions,
+        })
+    } else {
+        None
+    };
+    Ok(Some(ReplayPageOpen { seats, replay, mode }))
+}
+
 // Rooms (SPEC §9.5's direct challenge)
 
 /// A room is an `open` `public.matches` row (KNOWN DIVERGENCES, rooms). Not 0004's `app.create_room`: it
@@ -5943,14 +6046,13 @@ fn sums_of(slots: Option<Vec<i64>>) -> Result<SwingSums, StoreError> {
     }
     let (pairs, rest) = slots.split_at(CARD_TALLIES_SWING_SLOTS - 4);
     let mut sums = SwingSums::default();
-    for (bucket, pair) in swing_buckets().zip(pairs.chunks_exact(2)) {
+    for (bucket, pair) in swing_buckets().zip(pairs.as_chunks::<2>().0) {
         match *pair {
             [0, 0] => {}
             [0, _] => return Err(bad(&format!("with a sum and no turns in bucket {bucket}"))),
             [turns, sum] => {
                 sums.buckets.insert(bucket, [turns, sum]);
             }
-            _ => return Err(bad("cut short")),
         }
     }
     let [squares, cubes, fourths, cluster] = *rest else {

@@ -187,10 +187,10 @@ mod tests {
         }
 
         #[test]
-        fn is_7_7_with_rush() {
+        fn is_7_6_with_rush() {
             let mut s = board(false, json!([]));
             let tmack = s.unit_at(P1, 1);
-            s.expect_stats(&tmack, json!({ "attack": 7, "health": 7 }));
+            s.expect_stats(&tmack, json!({ "attack": 7, "health": 6 }));
         }
 
         #[test]
@@ -255,11 +255,11 @@ mod tests {
             let mut s = crate::scenario(json!({
                 "active": "p2",
                 "p1": { "hand": [FILLER], "field": [ID], "library": crate::filler(4) },
-                "p2": { "hand": [FILLER], "field": [VANILLA, fauci()], "library": crate::filler(4) },
+                "p2": { "hand": [FILLER], "field": ["stand-in (1) 1/1", fauci()], "library": crate::filler(4) },
             }));
             let tmack = s.unit_at(P1, 1);
             s.attack(s.unit_at(P2, 1), &tmack);
-            assert!(s.unit(P2, 1).is_none(), "its strike back killed the Vanilla");
+            assert!(s.unit(P2, 1).is_none(), "its strike back killed the attacker");
             s.end_turn();
             s.attack(&tmack, s.unit_at(P2, 2));
             s.expect_refused(|s| s.attack(&tmack, "hero"));
@@ -288,7 +288,7 @@ mod tests {
             s.attack(&tmack, s.unit_at(P2, 2));
             s.attack(&tmack, "hero");
             s.expect_health(P2, HERO_HEALTH - 7);
-            s.expect_stats(&tmack, json!({ "health": 7 }));
+            s.expect_stats(&tmack, json!({ "health": 6 }));
             s.expect_refused(|s| s.attack(&tmack, "hero"));
         }
     }
@@ -297,10 +297,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_14_14_with_pierce() {
+        fn is_14_12_with_pierce() {
             let mut s = board(true, json!([VANILLA]));
             let tmack = s.unit_at(P1, 1);
-            s.expect_stats(&tmack, json!({ "attack": 14, "health": 14 }));
+            s.expect_stats(&tmack, json!({ "attack": 14, "health": 12 }));
             let keywords = s.stats(&tmack).keywords;
             assert!(has_keyword(&keywords, KeywordKind::Rush) && has_keyword(&keywords, KeywordKind::Pierce));
             s.attack(&tmack, s.unit_at(P2, 1));

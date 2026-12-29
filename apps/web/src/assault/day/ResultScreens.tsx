@@ -8,7 +8,6 @@ import { formatNumber, t } from "../../i18n/i18n.ts";
 import { assaultTurnsWord } from "../../game/countWords.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
-import { Wordmark } from "../../routes/Wordmark.tsx";
 import { FinishRow } from "../../shell/FinishRow.tsx";
 import { assaultTestid } from "../testids.ts";
 import { highestCheckpoint } from "../tower.ts";
@@ -31,7 +30,6 @@ function ResultFrame({ children, refusalLine }: ResultFrameProps): ReactElement 
       <BackLink to={paths.tower} title={t("The Tower")} />
       {refusalLine}
       <section className="panel panel--auth assault-panel one-screen__frame">
-        <Wordmark />
         <div className="one-screen__body one-screen__stack">{children}</div>
       </section>
     </div>
