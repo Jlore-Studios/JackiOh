@@ -1244,6 +1244,35 @@ pub(super) async fn first_dies(count: u32) -> (Lobby, Vec<WsClient>) {
     (h, clients)
 }
 
+/// `first_dies` in a shop its bots are done with, which only the living people hold open, on a whole clock: a slow
+/// bot can leave less of the old one than a test takes, and the lobby then moves on by itself. A restart starts it
+/// again (R9256002).
+pub(super) async fn held_shop(count: u32) -> (Lobby, Vec<WsClient>) {
+    let (h, _) = first_dies(count).await;
+    h.wait_until(|state| {
+        let done = state.seats.iter().all(|own| own.ready || own.bot.is_none() || !own.alive());
+        done && state.phase == BgPhase::Shop
+    })
+    .await;
+    registry(&h.app).stop_all().await;
+    let mut clients = Vec::new();
+    for seat in 0..count as usize {
+        clients.push(h.seat(seat).await);
+    }
+    shown(&h).await;
+    let state = h.state();
+    assert_eq!(state.phase, BgPhase::Shop);
+    let whole = i64::from(bg_shop_seconds(state.round, state.pace)) * 1_000;
+    let left = shop_ends(&clients[1]) - now_ms();
+    assert!(whole - left < 1_000, "{left} of {whole} ms left");
+    (h, clients)
+}
+
+/// When the phase ends by its clock, as the client was last told.
+fn shop_ends(client: &WsClient) -> i64 {
+    client.of_type("clock").pop().expect("a clock")["deadline"].as_i64().expect("a deadline")
+}
+
 /// Everyone but the first seat plays for `ms`.
 async fn others_play(h: &Lobby, clients: &[WsClient], ms: i64) {
     let until = now_ms() + ms;
@@ -1347,12 +1376,9 @@ async fn r9939000_the_view_moves_on_when_the_watched_player_dies() {
 
 #[tokio::test(start_paused = true)]
 async fn r9939000_a_spectator_can_do_nothing_to_the_game() {
-    let (h, clients) = first_dies(2).await;
+    let (h, clients) = held_shop(2).await;
     let me = &clients[0];
-    // The bots are done with the shop and only the other person holds it open, so nothing else moves the lobby.
-    h.wait_until(|state| state.seats.iter().all(|own| own.ready || own.bot.is_none() || !own.alive())).await;
     let before = h.state();
-    assert_eq!(before.phase, BgPhase::Shop);
     let uid = before.seats[1].shop.units[0].uid;
     let (round, id) = (before.round, "bg-hero-gary".to_string());
     let actions = [
@@ -1389,6 +1415,7 @@ async fn r9939000_a_spectator_can_do_nothing_to_the_game() {
     let refused = clients[1].wait_for(from, PROMPTLY, |frame| frame["code"] == "illegal_action").await;
     assert!(refused.is_some(), "{:?}", clients[1].frames());
     assert_eq!(*h.state(), *before);
+    assert!(now_ms() < shop_ends(&clients[1]), "the shop outlasts every message");
 }
 
 #[tokio::test(start_paused = true)]
