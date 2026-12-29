@@ -3118,23 +3118,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-4",
+        "carried": {
+          "by": "`claude` (strong) twice",
+          "conflicts": [
+            "apps/web/src/i18n/zh-CN.json"
+          ],
+          "from": "624e107f07dd3bdda8081905d61798942a50c4fc",
+          "main": "7ca8306352fbe9419a603aecf4c12ce0b29592af"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-8",
-            "run": "52394773848",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
             "provider": "claude-4",
-            "run": "52428418682",
+            "run": "52433750592",
             "tier": "strong"
           }
         ],
-        "sha": "624e107f07dd3bdda8081905d61798942a50c4fc",
+        "sha": "e3bf1865fad2613c61108aba7e4f93edf839d652",
         "tiers": {
           "claude": "strong"
         }
