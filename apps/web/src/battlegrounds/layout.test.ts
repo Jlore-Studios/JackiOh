@@ -50,9 +50,9 @@ describe("#9527 Battlegrounds on a phone", () => {
   });
 
   it("#9527 the sideways phone's block comes last in every sheet that has one", () => {
-    const sideways = globSync(["*.css", "shop/*.css"], { cwd: HERE }).filter((name) => read(name).includes(SIDEWAYS));
+    const sideways = globSync(["*.css", "shop/*.css", "fight/*.css"], { cwd: HERE }).filter((name) => read(name).includes(SIDEWAYS));
     // The screens a phone on its side lays out anew.
-    expect(sideways).toEqual(expect.arrayContaining(["between.css", "picks.css", "shop/heroSeat.css", "shop/shop.css", "standings.css"]));
+    expect(sideways).toEqual(expect.arrayContaining(["between.css", "fight/fight.css", "picks.css", "shop/heroSeat.css", "shop/shop.css", "standings.css"]));
     // The blocks before it set some of the same selectors at equal specificity.
     for (const name of sideways) expect(read(name).lastIndexOf("@media"), name).toBe(read(name).indexOf(SIDEWAYS));
   });

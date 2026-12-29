@@ -217,6 +217,7 @@ impl Bot<'_> {
         self.cast(false)
             .or_else(|| self.play_unit())
             .or_else(|| self.set())
+            .or_else(|| self.replace_field())
     }
 
     /// The first spell in hand that does some good now, `aimed` or not.
@@ -326,6 +327,35 @@ impl Bot<'_> {
         })
     }
 
+    /// The weakest set Field Spell, and its slot, by its entry's worth: sold to set a better backrow card
+    /// (R9941000). Traps spring and vanish on their own, so the bot never sells them.
+    fn weakest_field(&self) -> Option<(i32, usize, &BgCardView)> {
+        self.own
+            .backrow
+            .iter()
+            .enumerate()
+            .filter_map(|(at, held)| {
+                let held = held.as_ref()?;
+                let entry = self.content.backrow.get(id(held))?;
+                (entry.kind == BgBackrowKind::FieldSpell).then_some((self.backrow_worth(entry), at, held))
+            })
+            .min_by_key(|(worth, _, _)| *worth)
+    }
+
+    /// The weakest set Field Spell if this backrow card is worth taking its slot, and by how much it is better.
+    fn over_field(&self, card: &BgCardView) -> Option<(i32, &BgCardView)> {
+        let entry = self.content.backrow.get(id(card))?;
+        let (weak, at, weakest) = self.weakest_field()?;
+        let over = self.backrow_worth(entry) - weak;
+        (over >= BG_BOT_REPLACE_MARGIN && self.may_set(card, at)).then_some((over, weakest))
+    }
+
+    /// A backrow card in hand worth setting over the weakest set Field Spell: sell that one first (R9941000).
+    fn replace_field(&self) -> Option<BgAction> {
+        let (_, weakest) = best(self.own.hand.iter().filter_map(|card| self.over_field(card)))?;
+        Some(BgAction::Sell { uid: weakest.uid })
+    }
+
     /// Whether this card may go on `slot`: a Trap has no twin its player can see.
     fn may_set(&self, card: &BgCardView, slot: usize) -> bool {
         let Some(entry) = self.content.backrow.get(id(card)) else {
@@ -394,8 +424,13 @@ impl Bot<'_> {
             let waiting = |held: &&BgCardView| self.content.backrow.contains_key(id(held));
             let held = self.own.hand.iter().filter(waiting).count();
             let twin = self.own.hand.iter().any(|held| held.id == card.id);
-            return (free > held && !twin)
-                .then(|| self.backrow_worth(entry) + self.stirred(BgTrigger::Bought, card) - price);
+            // With no slot for it, it takes the weakest Field Spell's, which `replace_field` then sells.
+            let worth = if free == 0 && held == 0 {
+                self.over_field(card)?.0
+            } else {
+                (free > held && !twin).then(|| self.backrow_worth(entry))?
+            };
+            return Some(worth + self.stirred(BgTrigger::Bought, card) - price);
         }
         self.spell(card)
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)

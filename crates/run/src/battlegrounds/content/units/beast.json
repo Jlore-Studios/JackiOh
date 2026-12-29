@@ -6,7 +6,7 @@
     "tier": 1,
     "tribes": ["Beast"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "Cry: Discover a Tier 1 tavern spell.",
     "radiantText": "Cry: Discover a Tier 1 tavern spell, 2 times.",
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}}]}],
@@ -41,10 +41,10 @@
     "tier": 3,
     "tribes": ["Beast"],
     "attack": 4,
-    "health": 2,
+    "health": 3,
     "extraKeywords": [{ "kind": "Charge" }],
-    "text": "Charge, Frenzy, First Strike",
-    "radiantText": "Charge, Frenzy, First Strike"
+    "text": "Charge, First Strike",
+    "radiantText": "Charge, First Strike"
   },
   {
     "id": "bg-the-propagations-wasp",
@@ -179,8 +179,8 @@
     "tribes": ["Beast"],
     "attack": 3,
     "health": 9,
-    "text": "Pierce\nStart of combat: All enemy Units attack this.",
-    "radiantText": "Pierce, Armor 1\nStart of combat: All enemy Units attack this."
+    "text": "Start of combat: All enemy Units attack this.",
+    "radiantText": "Armor 1\nStart of combat: All enemy Units attack this."
   },
   {
     "id": "bg-alphas-understudy",
