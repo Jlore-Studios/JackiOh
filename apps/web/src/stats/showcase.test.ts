@@ -12,7 +12,6 @@ import { seeded } from "../test/random.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
 import { CARD_COUNTERS, EMPTY_STATS, NO_COUNTS, type CardCounter, type CardCounters, type PlayerStats } from "./model.ts";
 import type { PocketPick } from "./pocketPick.ts";
-import { recordLine } from "./recordLine.ts";
 import {
   EMPTY_BAG,
   SHOWCASE_KEYS,
@@ -20,6 +19,7 @@ import {
   nextInBag,
   pocketLine,
   pocketStat,
+  recordLine,
   showcaseStats,
   type ShowcaseBag,
   type ShowcaseKey,

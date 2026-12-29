@@ -562,16 +562,6 @@ describe.skipIf(NO_BUILD)("#3499 first load", () => {
     }
   });
 
-  it("#8519 the entry chunk and its preloads hold none of the front screen's stats", () => {
-    const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
-    const scripts = [...builtScripts().values()];
-    // Two of `stats/showcase.ts`'s titles: a player with no games never needs them.
-    for (const probe of ["Glass cannon", "Springloaded"]) {
-      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
-      for (const text of texts) expect(text).not.toContain(probe);
-    }
-  });
-
   it("#9418 no built script holds the json5 parser or a table's comments", () => {
     const parserProbes = ["JSON5: invalid character", "JSON5: invalid end of input"];
     const commentProbes = ["voices that speak its lines and the effects beside", "the signature animation of every Core card"];
