@@ -8667,7 +8667,7 @@
       }
     },
     "10200": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 2,
@@ -8753,7 +8753,7 @@
           "where": "apps/web/src/i18n/fr.json: \"Summon a random Common/Rare/Epic Crystal Item.\", \"Alt-Attack: Gain Evasive and Ranged\", \"Play 8 Meditative+ cards\", \"The counters pay that much of the price; mana pays the rest.\""
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
@@ -8761,10 +8761,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "52565670796",
+      "run_id": "pending:841b7301-1798563002",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-29T16:37:46Z",
+      "started_at": "2026-12-29T16:50:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -46012,9 +46012,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T16:47:24Z",
+    "at": "2026-12-29T16:50:46Z",
     "url": "",
-    "what": "revise #10151 on muse-1"
+    "what": "revise #10200 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-29T16:38:46Z",
