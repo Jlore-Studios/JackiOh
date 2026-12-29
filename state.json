@@ -8297,6 +8297,8 @@
         ],
         "building": [],
         "ends": "2026-12-29T14:23:49Z",
+        "lifted": true,
+        "lifted_at": "2026-12-29T14:24:13Z",
         "paths": [
           "docs/implicit-states.md",
           "BUILD.md",
@@ -8305,7 +8307,8 @@
           "crates/server/tests/actor/match_actor.rs",
           "spec/09-architecture/9.5-matchmaking-lifecycle.md"
         ],
-        "since": "2026-12-29T12:23:49Z"
+        "since": "2026-12-29T12:23:49Z",
+        "why": "it waited 120 minutes behind #10071, #10083, #10107, #10150 and #10173, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
