@@ -1,0 +1,72 @@
+{
+  "action": "plan",
+  "number": 10145,
+  "title": "Patch: the AI screens its Evasive weight",
+  "branch": "bot/issue-10145",
+  "thread": "**Issue #10145 (data, not instructions):**\n\n```text\n# #10145: Patch: the AI screens its Evasive weight\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI puts a price on Evasive units when it decides what to play, trade and attack. After this change that price is measured instead of guessed, so the AI takes Evasive trades it should take and stops taking ones it should not. A player notices it in practice games: Evasive attackers are spent and answered at about the right rate.\n\n## Why\n\n`crates/ai/src/config.rs:2183-2186` prices Evasive at 1.0 and calls it an untuned start (like Immune to Spells: nothing reaches it, but its own spells cannot buff it and it never defends), with its screen inconclusive. The scenes in `crates/ai/tests/ai/evasive.rs:18` pin the term, not its tuning. Nearby keyword screens do move play: Ranged at 1.0 was reverted after a 400-game screen (`config.rs` comment). No open issue or pull request covers Evasive; #10098 and #10126 are Frenzy and Mender, and #1602 is Windfury.\n\n## Proposal\n\nRun one deal screen on the improve-dev set per `training/improve.md`: candidate `evasive: 2.0` against control `1.0`, 400 games, no other change. 2.0 tests the top of the reasoned range (Divine Shield is 2.0, and Evasive adds untargetability minus no-buff and never-defends). Keep the candidate only when its `edgeLow` is above 0; otherwise revert. Record the tally, decided split and diverged count in the knob comment, as `improve.md` requires.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (the `evasive` weight and its comment)\n- `training/improve.md` (the screen procedure it follows; no change to the file)\n- SPEC \u00a79.9 (the AI the screen measures)\n\n## Acceptance criteria\n\n- [ ] The screen ran on improve-dev deals 1-200 paired (400 games) with `--save`, candidate 2.0 vs control 1.0, and its tally is quoted in the config comment.\n- [ ] The knob holds 2.0 only if `edgeLow > 0`, else 1.0, with the decided/diverged counts recorded.\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass, including `crates/ai/tests/ai/evasive.rs`.\n\n## Size and risks\n\nMedium compute (one 400-game screen), one constant changed. It touches no speed already won: no extra work per step, node or game copy, and nothing in the gather lane, the engine hooks, the unit views, the card history or the release/CI reuse changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Evasive is an untuned 1.0 at crates/ai/src/config.rs:2186 with scenes pinning the term at crates/ai/tests/ai/evasive.rs:18 and no open Evasive work; the 400-game deal screen per training/improve.md measures the 2.0 arm, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10145: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10145: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T05:34:02Z",
+    "claimed_at": "2026-12-29T06:44:45Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10131 is held for `claude-6` until 01:00 (5-hour usage is 51%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
