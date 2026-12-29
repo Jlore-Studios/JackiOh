@@ -59,6 +59,8 @@ function gameLacks(seed: string): string | null {
     const { round } = view();
     const augment = view().own.offer?.options[0];
     if (augment !== undefined) act({ type: "pickAugment", id: augment });
+    // Its cards would lie over the shop, which the browser test taps next.
+    if (view().own.finds.length > 0) return `a find is open before the first tap in round ${String(round)}`;
     if (round <= E2E_BUYING_ROUNDS) {
       const uid = view().own.shop.units[0]?.uid;
       if (uid === undefined || !act({ type: "buy", uid })) return `the first Unit for sale cannot be bought in round ${String(round)}`;
