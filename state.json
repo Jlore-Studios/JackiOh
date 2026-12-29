@@ -4393,6 +4393,13 @@
     "10111": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T02:40:09Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No hard line applies: one pure client function (noticesFrom) and its test, 2 files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
