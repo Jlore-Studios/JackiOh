@@ -43,7 +43,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_AUGMENT_OPTIONS` | Augments an offer holds: 3 | [[§18.7]] |
 | `BG_AUGMENT_TRIBE_ROUND` | From this round a tribe augment is offered only to a warband that fields the tribe: 6 | [[§18.7]] |
 | `BG_AUGMENT_TIER_WEIGHTS` | The weights of a lobby's three augment tiers | [[§18.7]] |
-| `BG_SHARED_TRIBES` | The most fielded tribes Dual Citizenship makes one: 2 | [[§18.7]] |
+| `BG_AUGMENT_WEIGHT` | How often an augment is drawn against the others of its tier, unless its entry says another number: 100 | [[§18.7]] |
 | `BG_DAMAGE_CAPS` | The most damage a combat deals, by the last round it holds for: [(3, 5), (7, 10)] | [[§18.9]] |
 | `BG_DAMAGE_CAP_LATE` | The most damage after `BG_DAMAGE_CAPS`' rounds: 15 | [[§18.9]] |
 | `BG_DAMAGE_UNCAPPED_ALIVE` | With this many alive or fewer, damage has no cap: 4 | [[§18.9]] |
@@ -147,6 +147,8 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 - **The tier is the lobby's** ([[R9249008]]): one sequence of Silver, Gold and Prismatic, a tier for each of those rounds, is drawn as the game starts, by `BG_AUGMENT_TIER_WEIGHTS`. The options are each player's own.
 - **The tier always holds** ([[R9249008]]): a swap gives an augment of the tier of the one swapped. No two options of an offer are of one category, economy never stands beside streak, and an augment a player has been shown is not shown to them again, a swap's included, as long as the tier has one to show that way. When it has not, those rules give way in that order. One already picked, or on the screen, is never shown. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
 - There are 36, 12 a tier.
+- **They grow** ([[R9949000]]): one that gives stats, Armor or gold has one number, which follows the tavern's tier, the combats won, or the wins or losses in a row. Its text says that number as it is for the player now.
+- **Few are about tribes** ([[R9949001]]): two, drawn less often than the others, so that at most a third of players are shown one in a game.
 
 ### 18.8 Combat
 

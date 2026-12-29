@@ -86,6 +86,7 @@ export default function HowToPlay(): ReactElement {
               options: number(rules.augmentOptions),
             })}
           </p>
+          <p>{t("Some augments grow as you play. Their cards say what they give now.")}</p>
         </Part>
         <Part id="damage" title={t("Damage")}>
           <p>{t("The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.")}</p>

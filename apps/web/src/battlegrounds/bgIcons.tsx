@@ -16,6 +16,7 @@ import { DialogClose } from "../game/Dialog.tsx";
 import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
+import { augmentText } from "./augmentText.ts";
 import { bgContent } from "./content.ts";
 import { AugmentFrame, PowerArt } from "./iconArt.tsx";
 import { bgTestid } from "./testids.ts";
@@ -32,10 +33,9 @@ export function augmentTierWord(tier: BgAugmentTier): string {
 /** What a combat perk's firing lights: the held augment whose passive grants it. Each combat perk type has
  * one granter (fights.rs builds warbands from these passives), so the perk names the augment. */
 export function augmentForPerk(perk: WarbandPerk): string | null {
-  const want = JSON.stringify(perk);
   for (const augment of Object.values(bgContent().augments)) {
     for (const passive of augment.passives ?? []) {
-      if (passive.type === "perk" && JSON.stringify(passive.perk) === want) return augment.id;
+      if (passive.type === "perk" && passive.perk.type === perk.type) return augment.id;
     }
   }
   return null;
@@ -151,7 +151,19 @@ function iconKeyHandlers(key: string, openSheet: (element: Element) => void): {
 
 /** An augment's icon in its tier's frame, with its name, tier and text a hover, a hold or keyboard focus away.
  * A screen reader hears the name and the tier. `lit` while its perk's step plays in a fight. */
-export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; size?: "lg" | "sm"; lit?: boolean; px?: number }): ReactElement | null {
+export function AugmentIcon({
+  id,
+  size = "sm",
+  lit = false,
+  px,
+  numbers,
+}: {
+  id: string;
+  size?: "lg" | "sm";
+  lit?: boolean;
+  px?: number;
+  numbers?: Readonly<Record<string, number>>;
+}): ReactElement | null {
   useLocale();
   const uid = useId();
   const augment = bgContent().augments[id];
@@ -162,7 +174,7 @@ export function AugmentIcon({ id, size = "sm", lit = false, px }: { id: string; 
       : {
           title: t(augment.name),
           sub: augmentTierWord(augment.tier),
-          text: t(augment.text),
+          text: augmentText(augment, numbers),
           frame: <AugmentFrame icon={augment.icon} tier={augment.tier} />,
         };
   const inspect = useIconInspect(overlay, key);

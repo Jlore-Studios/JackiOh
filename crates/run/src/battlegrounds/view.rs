@@ -1,5 +1,7 @@
 //! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
 
+use std::collections::BTreeMap;
+
 use jackioh_engine::PlayerId;
 use jackioh_engine::config::{PERCENT, SKIRMISH_PIECES_LEAST};
 use jackioh_engine::wire::Keyword;
@@ -175,6 +177,9 @@ pub struct BgOwnView {
     #[serde(default)]
     pub offer: Option<BgOfferView>,
     pub augments: Vec<String>,
+    /// What the number of each augment held or offered is now, by its id, for those that grow (R9949000).
+    #[serde(default)]
+    pub augment_numbers: BTreeMap<String, i32>,
     pub standing: Vec<BgStanding>,
     /// Why the hero power cannot be used now, a sentence; absent when it can.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -534,6 +539,13 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
                 .collect(),
         }),
         augments: own.augments.iter().map(|held| held.id.clone()).collect(),
+        augment_numbers: {
+            let offered = own.offer.iter().flat_map(|offer| &offer.options);
+            let held = own.augments.iter().map(|held| &held.id);
+            held.chain(offered)
+                .filter_map(|id| Some((id.clone(), content.augments.get(id)?.number(own)?)))
+                .collect()
+        },
         standing: own.standing.clone(),
         power_refusal: power_refusal(content, own, state.round),
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),

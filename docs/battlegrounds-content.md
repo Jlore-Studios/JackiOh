@@ -336,11 +336,18 @@ Changed from the first brief as they were built (#9255):
 Changed from the first brief as they were built (#9255):
 
 - **Closed for Renovation**: 3 Units instead of 2, since it placed 7.12 in 2,000 lobbies of bots.
-- **Honorary Member**, **Dual Citizenship**: picking an augment aims at nothing, so the board says which Unit and which tribes.
 - **Anti-oneshot Policy**, **Midlane Menace**: a cap on a hit and an immunity act inside a step of the engine, which knows no augment. Little in the pool freezes, steals or transforms.
 - **Bunk Bed**: a second Unit on a lane of the shop's board would touch every rule that reads the board, so it comes from the hand and only for the combat.
 - **Double Funeral**: the same words, with the moment named.
 - **Last Words**, **Unification Mandate**: the same effect, with the words saying which Units it reaches.
+
+Changed so that they grow, with fewer about tribes (#9949): what an augment gives by stats, gold or a card follows the tavern's tier, or the wins or losses ([R9949000](../spec/rulings/R9949000.md) has every number).
+
+- **Honorary Member**, **Dual Citizenship**: gone. **The Usual** is Silver, its Unit 1 gold cheaper, and **Unification Mandate** gives Health in combat too: the only two about tribes, and rare ([R9949001](../spec/rulings/R9949001.md)).
+- **Handyman**: the wall comes when the first Unit falls and not as the combat starts, where it was one more small body in round 9 ([R9949002](../spec/rulings/R9949002.md)).
+- **Cull**: a card each time 15 have died and not once a game, or on round 9 it would never be paid.
+- **Main Character**: the stats follow every combat won and are in the shop's Units, so one loss does not take them away.
+- **Star Pupil**, **Punch Card**: new, in the two places that Gold had left.
 
 ### Silver
 
@@ -349,7 +356,7 @@ Changed from the first brief as they were built (#9255):
 | Stimmycheck | economy |
 | Opening Gambit | combat |
 | Handyman | combat |
-| Honorary Member | tribe |
+| The Usual | tribe |
 | Toe Insurance | backrow |
 | Window Shopping | shop |
 | Extra Shelf | shop |
@@ -366,11 +373,11 @@ Changed from the first brief as they were built (#9255):
 | Rainy Day Jar | economy |
 | Right of Way | combat |
 | Anti-oneshot Policy | combat |
-| Dual Citizenship | tribe |
-| The Usual | tribe |
 | Reset the Snare | backrow |
 | Bulk Discount | shop |
+| Punch Card | shop |
 | Midlane Menace | board |
+| Star Pupil | board |
 | All In on Red | trade-off |
 | Cull | quest |
 | Recycling Initiative | on death |

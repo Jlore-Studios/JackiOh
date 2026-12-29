@@ -18,6 +18,8 @@ pub struct Targets {
     pub hero: f64,
     /// An augment's, from the middle of those of its tier picked on its round.
     pub augment: f64,
+    /// Seats shown a tribe augment in their game, whether or not they swap (R9949001).
+    pub tribal: f64,
     /// The share of the winning warbands of its tavern tier a Unit is on.
     pub unit: f64,
     /// Fights with no winner, from round `TIES_FROM` on.
@@ -51,6 +53,7 @@ pub const TARGETS: Targets = Targets {
     met: 0.1,
     hero: 0.6,
     augment: 0.7,
+    tribal: 1.0 / 3.0,
     unit: 0.5,
     ties: 0.08,
     traps: 0.5,
@@ -72,6 +75,7 @@ pub const DAILY: Targets = Targets {
     met: 0.05,
     hero: 0.8,
     augment: 0.9,
+    tribal: 0.4,
     unit: 0.6,
     ties: 0.1,
     traps: 0.5,
@@ -108,7 +112,18 @@ pub fn missed(report: &Report, targets: &Targets, dealt: bool) -> Vec<String> {
 pub fn missed_dealt(report: &Report, targets: &Targets) -> Vec<String> {
     let middle = (report.seats as f64 + 1.0) / 2.0;
     let of = |what: &str, rows: &[Row], most: f64| astray(what, rows, middle, most, targets.errors);
+    let offers = &report.tribe_offers;
+    let shown = offers.all.max(offers.kept).max(offers.swapped);
+    let told = report.games * report.seats;
+    let tribal = (told >= SEATS_MIN as usize && shown > targets.tribal).then(|| {
+        let most = 100.0 * targets.tribal;
+        format!(
+            "seats shown a tribe augment: {:.1}%, {most:.0}% at most",
+            100.0 * shown
+        )
+    });
     [
+        tribal.into_iter().collect(),
         of("tribe", &report.leans, targets.tribe),
         of("hero", &report.heroes, targets.hero),
         of("augment", &report.augments, targets.augment),

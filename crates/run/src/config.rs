@@ -904,6 +904,8 @@ pub const BG_AUGMENT_ROUNDS: [i32; 3] = [3, 6, 9];
 pub const BG_AUGMENT_OPTIONS: usize = 3;
 /// BG8: from this round a tribe augment is offered only to a warband that fields the tribe.
 pub const BG_AUGMENT_TRIBE_ROUND: i32 = 6;
+/// BG8: how often an augment is drawn against the others of its tier, unless its entry says another number.
+pub const BG_AUGMENT_WEIGHT: i32 = 100;
 /// BG8: the weights of a lobby's three augment tiers.
 pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
     use BgAugmentTier::{Gold as G, Prismatic as P, Silver as S};
@@ -928,8 +930,6 @@ pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
         ([P, P, G], 1),
     ]
 };
-/// BG8: the most fielded tribes `BgPassive::SharedTribes` makes one.
-pub const BG_SHARED_TRIBES: usize = 2;
 /// BG10: the most damage a combat deals, by the last round it holds for.
 pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
 /// BG10: the most damage after `BG_DAMAGE_CAPS`' rounds.

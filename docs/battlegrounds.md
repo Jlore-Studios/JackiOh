@@ -168,6 +168,11 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
 - An offer's three options are of three different categories, and economy never stands beside streak, unless that leaves
   its tier with nothing new to show ([R9249008](../spec/rulings/R9249008.md) has the order). From round 6, a tribe augment is offered only for a tribe you field.
+- Only two are about tribes, and they are rare: at most a third of players meet one in a game, even of those who swap
+  every option ([R9949001](../spec/rulings/R9949001.md)).
+- What gives stats, gold or a card grows, most of it with your tavern's tier, so an augment of round 9 is worth about as
+  much from then on as one of round 3. Its text says the number now and what it follows
+  ([R9949000](../spec/rulings/R9949000.md)).
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 

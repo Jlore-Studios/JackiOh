@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::combat::WarbandPerk;
-use crate::config::{BG_RADIANT_FACTOR, BG_UNIT_PRICE};
+use crate::config::{BG_AUGMENT_WEIGHT, BG_RADIANT_FACTOR, BG_UNIT_PRICE};
 
 /// BG4: the five tribes, all in every game, and All: a Unit of every one (R9946000).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -525,12 +525,6 @@ pub enum BgCondition {
     LossesInRow {
         n: i32,
     },
-    /// So many combats won in a row, exactly or, with `more`, at least.
-    WinsInRow {
-        n: i32,
-        #[serde(default)]
-        more: bool,
-    },
 }
 
 /// A rule that runs once, for the source's whole time in the game or each shop.
@@ -613,8 +607,10 @@ pub enum BgPassive {
     TierUpLess {
         n: i32,
     },
-    /// The first Unit of each shop shares a tribe with your leftmost Unit.
-    SharedTribe,
+    /// The first Unit of each shop shares a tribe with your leftmost Unit, and costs so much less when it does.
+    SharedTribe {
+        less: i32,
+    },
     /// One Unit of each shop is one tier above your tavern.
     TierAbove,
     /// Units up to a tier fuse from fewer copies.
@@ -628,14 +624,12 @@ pub enum BgPassive {
     },
     /// Your Field Spells and Field Traps are Radiant.
     RadiantFields,
-    /// From so many wins in a row: the first `refreshes` of each shop cost less and Units you buy have more. The
-    /// number is there because a refresh for nothing without end is gold without end.
+    /// From so many wins in a row: the first `refreshes` of each shop cost less. The number is there because a
+    /// refresh for nothing without end is gold without end.
     WinningStreak {
         from: i32,
         refresh_less: i32,
         refreshes: i32,
-        attack: i32,
-        health: i32,
     },
     /// R9254005: what your Units and backrow cards do on `Cry`, `ShopEnd`, `Combat` or `Death` happens so many
     /// more times.
@@ -659,12 +653,8 @@ pub enum BgPassive {
     },
     /// The leftmost Unit in your hand fights beneath the one on your lane 1.
     Bunk,
-    /// R9255003: every Unit on your board and in your hand is of every tribe, or your leftmost one alone.
-    EveryTribe {
-        leftmost: bool,
-    },
-    /// R9255003: a Unit of one of the two tribes you field most of is of both.
-    SharedTribes,
+    /// R9255003: every Unit on your board and in your hand is of every tribe.
+    EveryTribe,
 }
 
 /// A Unit's price falls by `less` for each other Unit of `tribe` you field, to 0 at least.
@@ -845,6 +835,38 @@ pub struct BgHero {
     pub power: BgPower,
 }
 
+/// What an augment's number follows (R9949000).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgGrowth {
+    /// The tavern's tier.
+    Tier,
+    /// The combats won this game.
+    Wins,
+    /// Those won, or lost, in a row now.
+    WinsInRow,
+    LossesInRow,
+}
+
+/// An augment's number, which its rules and passives are multiplied by (`grow`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgScale {
+    pub with: BgGrowth,
+    /// The number at tier 1, or with no such combat yet, and at one more each; the last from there on.
+    pub n: Vec<i32>,
+}
+
 /// BG8.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -867,12 +889,28 @@ pub struct BgAugment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tribe: Option<BgTribe>,
+    /// How often it is drawn against another of its tier, which has `BG_AUGMENT_WEIGHT`.
+    #[serde(default = "usual_weight", skip_serializing_if = "is_usual_weight")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub weight: i32,
+    /// What `{n}` in its text and the numbers of its rules and passives grow by.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub scale: Option<BgScale>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgRule>>", optional))]
     pub rules: Vec<BgRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgPassive>>", optional))]
     pub passives: Vec<BgPassive>,
+}
+
+fn usual_weight() -> i32 {
+    BG_AUGMENT_WEIGHT
+}
+
+fn is_usual_weight(weight: &i32) -> bool {
+    *weight == BG_AUGMENT_WEIGHT
 }
 
 /// Everything a lobby deals from, by id. An id is one card's across Units, tavern spells and backrow cards.

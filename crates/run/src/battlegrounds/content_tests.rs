@@ -482,7 +482,7 @@ fn every_passive_names_cards_there_are() {
     {
         let def = match passive {
             BgPassive::Perk {
-                perk: WarbandPerk::StartSummon { card },
+                perk: WarbandPerk::FallSummon { card, .. },
             } => card,
             BgPassive::Starship { card } => &content.units[card].def,
             _ => continue,

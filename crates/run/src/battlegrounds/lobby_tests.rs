@@ -1025,7 +1025,7 @@ fn a_warband_the_engine_refuses_is_a_tie_and_the_round_goes_on() {
 #[test]
 fn an_augment_that_arms_a_trap_with_no_open_slot_is_still_picked() {
     let mut lobby = Lobby::new("armed", 2);
-    let id = "bg-aug-stimmycheck".to_string();
+    let id = "bg-aug-extra-shelf".to_string();
     lobby.content.augments.get_mut(&id).expect("an augment").rules = vec![
         serde_json::from_value(serde_json::json!({
             "on": "picked",

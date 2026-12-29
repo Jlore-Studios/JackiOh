@@ -3,6 +3,7 @@
 use jackioh_engine::wire::{KeywordKind, has_keyword};
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
+use super::grow::held_at;
 use super::rules::{
     Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
     keywords_of, lane_of, targets_of, traded_for, tribes_of,
@@ -15,7 +16,10 @@ use crate::config::{
 
 /// What everything `own` has changes: `lasting`, then its backrow's from the left.
 pub(super) fn passives(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
-    let mut held: Vec<BgPassive> = held_passives(content, own).cloned().collect();
+    let hero = own.hero.as_ref().and_then(|hero| content.heroes.get(hero));
+    let mut held: Vec<BgPassive> = hero.map_or(Vec::new(), |hero| hero.power.passives.clone());
+    let augments = (0..own.augments.len()).filter_map(|index| held_at(content, own, index));
+    held.extend(augments.flat_map(|(augment, n)| augment.passives_at(n)));
     for card in own.backrow.iter().flatten() {
         if let Some(entry) = content.backrow.get(&card.id) {
             held.extend(
@@ -29,7 +33,7 @@ pub(super) fn passives(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
     held
 }
 
-/// What `own`'s hero power and augments change, the hero's first.
+/// What `own`'s hero power and augments change, the hero's first, before their numbers have grown (`passives`).
 pub(super) fn held_passives<'c>(
     content: &'c BgContent,
     own: &'c BgSeat,
@@ -101,35 +105,21 @@ pub(super) fn price_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 
     content.spells.get(&card.id).map_or(0, |spell| spell.price)
 }
 
-/// `BgPassive::WinningStreak`, while it holds.
-fn on_a_streak(content: &BgContent, own: &BgSeat) -> Vec<(i32, i32, i32)> {
-    passives(content, own)
-        .into_iter()
-        .filter_map(|passive| match passive {
-            BgPassive::WinningStreak {
-                from,
-                refresh_less,
-                refreshes,
-                attack,
-                health,
-            } if own.streak >= from => {
-                let less = if own.counts.refreshes < refreshes {
-                    refresh_less
-                } else {
-                    0
-                };
-                Some((less, attack, health))
-            }
-            _ => None,
-        })
-        .collect()
-}
-
 pub(super) fn refresh_price(content: &BgContent, own: &BgSeat) -> i32 {
     if own.counts.free_refreshes > 0 {
         return 0;
     }
-    let less: i32 = on_a_streak(content, own).iter().map(|(less, _, _)| less).sum();
+    let less: i32 = passives(content, own)
+        .iter()
+        .map(|passive| match passive {
+            BgPassive::WinningStreak {
+                from,
+                refresh_less,
+                refreshes,
+            } if own.streak >= *from && own.counts.refreshes < *refreshes => *refresh_less,
+            _ => 0,
+        })
+        .sum();
     (BG_REFRESH_PRICE - less).max(0)
 }
 
@@ -364,6 +354,7 @@ impl Table<'_> {
         let held = passives(self.content, self.seat(seat));
         let mut size = BG_SHOP_UNITS[self.seat(seat).tier as usize - 1];
         let (mut attack, mut health) = (0, 0);
+        let mut shared = None;
         for passive in &held {
             match passive {
                 BgPassive::ShopUnits { n } => size += n,
@@ -374,6 +365,7 @@ impl Table<'_> {
                     attack += more;
                     health += longer;
                 }
+                BgPassive::SharedTribe { less } => shared = Some(*less),
                 _ => {}
             }
         }
@@ -387,7 +379,7 @@ impl Table<'_> {
             } else {
                 BgTiers::Tavern
             };
-            let tribe = if held.contains(&BgPassive::SharedTribe) && shop.units.is_empty() {
+            let tribe = if shared.is_some() && shop.units.is_empty() {
                 self.leftmost_tribe(seat)
             } else {
                 None
@@ -412,6 +404,9 @@ impl Table<'_> {
             let mut unit = self.offer(seat, &id);
             unit.attack = attack;
             unit.health = health;
+            if pick.filter.tribe.is_some() {
+                unit.less = shared.unwrap_or(0);
+            }
             shop.units.push(unit);
         }
         for (kind, place) in [
@@ -603,18 +598,12 @@ impl Table<'_> {
         if own.gold < price {
             return Err(poor(price));
         }
-        let mut card = BgCard {
+        let card = BgCard {
             kept: None,
             less: 0,
             ..card
         };
         let is_unit = self.content.units.contains_key(&card.id);
-        if is_unit {
-            for (_, attack, health) in on_a_streak(self.content, own) {
-                card.attack += attack;
-                card.health += health;
-            }
-        }
         let kind = self.content.backrow.get(&card.id).map(|entry| entry.kind);
         let own = self.seat_mut(seat);
         own.gold -= price;

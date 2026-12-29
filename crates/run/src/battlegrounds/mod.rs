@@ -17,6 +17,7 @@ pub mod call;
 pub mod combat;
 pub mod content;
 mod fights;
+mod grow;
 mod lobby;
 mod offers;
 pub mod record;

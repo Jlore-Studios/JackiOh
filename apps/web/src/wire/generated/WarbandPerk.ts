@@ -3,4 +3,4 @@
 /**
  * R9255000: what a hero power or an augment does in a combat, each once.
  */
-export type WarbandPerk = { "type": "attackFirst" } | { "type": "startDamage", n: number, } | { "type": "startSummon", card: string, } | { "type": "firstStrikes" } | { "type": "attackAgain" } | { "type": "resetTrap" } | { "type": "summonAgain" } | { "type": "deathAgain", times: number, };
+export type WarbandPerk = { "type": "attackFirst" } | { "type": "startDamage", n: number, } | { "type": "fallSummon", card: string, health: number, } | { "type": "firstStrikes" } | { "type": "attackAgain" } | { "type": "resetTrap" } | { "type": "summonAgain" } | { "type": "deathAgain", times: number, };

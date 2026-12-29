@@ -391,6 +391,7 @@ fn r9249002_bought_and_created_copies_fuse_and_the_pool_stays_exact() {
 fn r9249002_selective_breeding_fuses_a_unit_with_its_own_created_copy() {
     let mut lobby = rich("bred");
     hold(&mut lobby, "bg-aug-selective-breeding");
+    lobby.seat_mut(0).tier = 4;
     let uid = lobby.give(0, CAT);
     lobby.play(0, uid, 1, None);
     let own = lobby.seat(0);
@@ -1231,6 +1232,7 @@ fn r9249008_the_guards_give_way_before_the_tier_does() {
         &[],
     ] {
         let left = augments_left(&lobby.state, &lobby.content, lobby.seat(0), &offer, 2);
+        let left: Vec<String> = left.into_iter().map(|(id, _)| id).collect();
         assert_eq!(left, expected);
         for id in left {
             lobby.seat_mut(0).augments.push(BgHeld {

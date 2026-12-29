@@ -591,23 +591,3 @@ fn r9946000_most_fielded_is_all_only_when_all() {
     lobby.act(0, BgAction::Concede);
     assert_eq!(lobby.seat(0).tribe, Some(BgTribe::All));
 }
-
-/// R9946000: Dual Citizenship goes by the tribes the Units bring, not by those Honorary Member gives.
-#[test]
-fn r9946000_a_given_tribe_is_not_shared() {
-    let mut lobby = Lobby::new("honorary", 2);
-    lobby.field(0, STEVEN, 1);
-    let second = lobby.field(0, STEVEN, 2);
-    for id in ["bg-aug-honorary-member", "bg-aug-dual-citizenship"] {
-        lobby.seat_mut(0).augments.push(super::BgHeld {
-            id: id.into(),
-            ..super::BgHeld::default()
-        });
-    }
-    let tribes = lobby.with(|table| {
-        let own = table.seat(0);
-        let card = super::rules::card_of(own, second).expect("fielded");
-        super::rules::tribes_of(table.content, own, card)
-    });
-    assert_eq!(tribes, [BgTribe::Human]);
-}

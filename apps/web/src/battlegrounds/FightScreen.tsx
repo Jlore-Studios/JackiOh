@@ -60,7 +60,7 @@ function FightStrip({ fight, firings, shown }: { fight: BgFightView; firings: re
     <div className="bg-fight-augments" data-testid={bgTestid.fightAugments}>
       {heroId !== undefined && <HeroPowerIcon hero={heroId} size="sm" />}
       {view.own.augments.map((id, index) => (
-        <AugmentIcon key={`${id}-${String(index)}`} id={id} size="sm" lit={lit(id)} />
+        <AugmentIcon key={`${id}-${String(index)}`} id={id} size="sm" lit={lit(id)} numbers={view.own.augmentNumbers} />
       ))}
     </div>
   );

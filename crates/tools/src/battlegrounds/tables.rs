@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_run::battlegrounds::{BgBackrowKind, BgContent, BgPace, bg_shop_seconds};
-use jackioh_run::config::BG_COMBAT_SECONDS_MAX;
+use jackioh_run::config::{BG_AUGMENT_OPTIONS, BG_COMBAT_SECONDS_MAX};
 use jackioh_shared::config::{BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS};
 use serde::Serialize;
 
@@ -122,6 +122,16 @@ pub struct BackrowUse {
     pub none: f64,
 }
 
+/// The share of seats that a tribe augment was shown to in the whole game (R9949001).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TribeOffers {
+    pub all: f64,
+    /// Of those that swapped no option, and of those that swapped every one: 0 without any.
+    pub kept: f64,
+    pub swapped: f64,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pace {
@@ -163,6 +173,7 @@ pub struct Report {
     pub pace: Pace,
     pub variety: Variety,
     pub backrow_use: BackrowUse,
+    pub tribe_offers: TribeOffers,
     pub rounds: Vec<RoundRow>,
     pub strengths: Vec<Row>,
     pub heroes: Vec<Row>,
@@ -552,6 +563,19 @@ pub fn report(args: &SimArgs, content: &BgContent, played: &[Result<Game, String
             ),
             none: of_seats(&|seat| seat.traps_bought + seat.fields_bought == 0),
         },
+        tribe_offers: {
+            let shown = |of: &dyn Fn(&Finish) -> bool| {
+                let those: Vec<_> = seats.iter().filter(|seat| of(seat)).collect();
+                share(those.iter().filter(|seat| seat.tribal).count(), those.len())
+            };
+            TribeOffers {
+                all: shown(&|_| true),
+                kept: shown(&|seat| seat.swaps == 0),
+                swapped: shown(&|seat| {
+                    seat.swaps > 0 && seat.swaps == seat.augments.len() * BG_AUGMENT_OPTIONS
+                }),
+            }
+        },
         rounds: by_round(&games),
         strengths: table(&|seat| vec![format!("strength {}", seat.strength)]),
         heroes,
@@ -690,6 +714,13 @@ pub fn print(report: &Report) {
         alike.unit_seats,
         alike.units,
         100.0 * alike.warbands_shared
+    );
+    let tribal = &report.tribe_offers;
+    println!(
+        "{:.0}% of seats are shown a tribe augment: {:.0}% of those that swap nothing, {:.0}% of those that swap every option",
+        100.0 * tribal.all,
+        100.0 * tribal.kept,
+        100.0 * tribal.swapped
     );
     let backrow = &report.backrow_use;
     println!(

@@ -25,7 +25,7 @@
     "name": "KY",
     "def": "core-051",
     "armor": 4,
-    "power": {"name": "Powers of Two", "text": "On rounds 4, 8 and 16, Discover a Unit one tier above your tavern.", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}], "icon": "calendar"}
+    "power": {"name": "Powers of Two", "text": "On rounds 4, 8 and 16, Discover a Unit one tier above your tavern (Tier 6 at Tier 6).", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}], "icon": "calendar"}
   },
   {
     "id": "bg-hero-yile",
