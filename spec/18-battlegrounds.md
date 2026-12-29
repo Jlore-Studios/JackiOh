@@ -22,12 +22,12 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_SHOP_SLOW_PERCENT` | A slow lobby's shop, in percent of its normal seconds: 150 | [[§18.1]] |
 | `BG_SHOP_FAST_PERCENT` | A fast lobby's shop, in percent of its normal seconds: 60 | [[§18.1]] |
 | `BG_COMBAT_SECONDS_MAX` | Most seconds a combat's playback takes: 25 | [[§18.8]] |
-| `BG_GOLD_START` | Gold on round 1: 4 | [[§18.1]] |
+| `BG_GOLD_START` | Gold on round 1: 3 | [[§18.1]] |
 | `BG_GOLD_STEP` | Gold each later round adds: 1 | [[§18.1]] |
 | `BG_GOLD_MAX` | Most gold a round starts with, before what cards and augments add: 10 | [[§18.1]] |
 | `BG_TIER_MAX` | The top tavern tier: 6 | [[§18.2]] |
 | `BG_SHOP_UNITS` | Units a shop shows, by tavern tier from 1: [3, 4, 4, 5, 5, 5] | [[§18.2]] |
-| `BG_TIER_COST` | Gold to reach tiers 2 to 6: [5, 7, 8, 9, 10] | [[§18.1]] |
+| `BG_TIER_COST` | Gold to reach tiers 2 to 6: [5, 7, 9, 10, 11] | [[§18.1]] |
 | `BG_TIER_COST_STEP` | What each round waited takes off the next tier: 1 | [[§18.1]] |
 | `BG_POOL_COPIES` | Copies of each Unit in the lobby's pool, by the Unit's tier from 1: [16, 15, 13, 11, 9, 7] | [[§18.2]] |
 | `BG_BACKROW_SLOTS` | Open backrow slots, by tavern tier from 1: [1, 2, 2, 3, 4, 5] | [[§18.4]] |
@@ -58,7 +58,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [260, 150, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
-| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 90 | [[§18.11]] |
+| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 115 | [[§18.11]] |
 | `BG_BOT_TASTE_TRIBE` | What a Unit of the tribe a bot leans to is worth to it on top: 40 | [[§18.11]] |
 | `BG_BOT_CARE` | By strength, the percent it sees of what a card does beyond its stats, tier and copies: [25, 40, 55, 70, 100] | [[§18.11]] |
 | `BG_BOT_TIER_LAG` | By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them: [-1, -1, 0, 0, 0] | [[§18.11]] |
@@ -66,7 +66,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_FREEZES_FROM` | The weakest strength that freezes a shop, and refreshes with gold it cannot spend: 4 | [[§18.11]] |
 | `BG_BOT_SHOP_BUDGET` | Actions a bot takes in one shop at most: 80 | [[§18.11]] |
 | `BG_BOT_PICKS_KEPT` | The last of them, kept for picks that are open: 20 | [[§18.11]] |
-| `BG_BOT_TIER_ROUNDS` | The round from which a bot wants tiers 2 to 6: [3, 4, 6, 9, 11] | [[§18.11]] |
+| `BG_BOT_TIER_ROUNDS` | The round from which a bot wants tiers 2 to 6: [3, 5, 7, 10, 12] | [[§18.11]] |
 | `BG_BOT_STAT` | A point of Attack or Health: 10 | [[§18.11]] |
 | `BG_BOT_GOLD` | A gold: 15 | [[§18.11]] |
 | `BG_BOT_TIER_WORTH` | A Unit's tier, over its stats: 15 | [[§18.11]] |

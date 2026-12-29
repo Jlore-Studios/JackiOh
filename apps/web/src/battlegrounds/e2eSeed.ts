@@ -4,7 +4,7 @@
 
 export type E2eGame = "opening" | "late" | "whole";
 
-/** Its hero offer holds Zephrys, whose power gives a find on round 1. */
+/** Its hero offer holds Zephrys, whose power gives a find on round 2: round 1's gold buys a Unit and nothing else. */
 export const E2E_HERO = "bg-hero-zephrys";
 
 /** An augment round, by when the bot that played the person's seat has filled its board. */

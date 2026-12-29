@@ -20,7 +20,7 @@ pub struct Targets {
     pub augment: f64,
     /// The share of the winning warbands of its tavern tier a Unit is on.
     pub unit: f64,
-    /// Fights with no winner.
+    /// Fights with no winner, from round `TIES_FROM` on.
     pub ties: f64,
     /// Seats that bought a Trap.
     pub traps: f64,
@@ -32,6 +32,9 @@ pub struct Targets {
     pub errors: f64,
 }
 
+/// The first round whose ties count (R9969000). On round 1's gold everyone buys one Unit, and two equal
+/// Units kill each other: a third of those fights tie, which hurts nobody. The report still shows that share.
+pub const TIES_FROM: usize = 2;
 /// The seats of a lobby that may take the same hero or augment before it looks dealt by one hand.
 ///
 /// Three cannot be asked for: a seat holds 3 of 36 augments, so even dealt at random 46% of lobbies have one on more.
@@ -39,7 +42,7 @@ pub const ALIKE: usize = 4;
 /// How much the bots like the tribe they were dealt when a tribe is measured: they aim at it, and take the rest too.
 #[cfg(test)]
 pub const LEAN: i32 = 80;
-/// A row with fewer seats says nothing yet.
+/// A row with fewer seats says nothing yet, nor do the tribes' shares of fewer last warbands.
 pub const SEATS_MIN: u32 = 200;
 
 pub const TARGETS: Targets = Targets {
@@ -70,7 +73,7 @@ pub const DAILY: Targets = Targets {
     hero: 0.8,
     augment: 0.9,
     unit: 0.6,
-    ties: 0.11,
+    ties: 0.1,
     traps: 0.5,
     fields: 0.5,
     alike: 0.3,
@@ -140,7 +143,11 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
         )
     };
     for (stands, miss) in [
-        most_of("fights tied", report.ties, targets.ties),
+        most_of(
+            &format!("fights tied from round {TIES_FROM} on"),
+            report.later_ties,
+            targets.ties,
+        ),
         least_of(
             "seats that bought a Trap",
             report.backrow_use.traps,
@@ -165,10 +172,10 @@ pub fn missed_own(report: &Report, targets: &Targets) -> Vec<String> {
         hold(stands, miss);
     }
     let told: u32 = report.tribes.iter().map(|row| row.seats).sum();
-    for row in &report.tribes {
+    for row in report.tribes.iter().filter(|_| told >= SEATS_MIN) {
         let (stands, miss) = least_of(
             &format!("last warbands of {}", row.name),
-            f64::from(row.seats) / f64::from(told.max(1)),
+            f64::from(row.seats) / f64::from(told),
             targets.met,
         );
         if !stands {

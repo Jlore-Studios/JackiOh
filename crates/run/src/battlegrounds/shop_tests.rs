@@ -140,6 +140,20 @@ fn bg3_a_frozen_shop_stays_a_round_and_fills_what_was_bought() {
     );
 }
 
+/// The owner's numbers (#9969).
+#[test]
+fn bg3_tiers_2_to_6_cost_5_7_9_10_11() {
+    let mut lobby = Lobby::new("prices", 2);
+    for (tier, cost) in (1..).zip([5, 7, 9, 10, 11]) {
+        let own = lobby.seat_mut(0);
+        (own.tier, own.gold) = (tier, cost);
+        let shop = bg_view(&lobby.state, &lobby.content, 0).own.shop;
+        assert_eq!(shop.tier_up_price, Some(cost), "tier {}", tier + 1);
+        lobby.act(0, lobby.tier_up(0));
+        assert_eq!((lobby.seat(0).tier, lobby.seat(0).gold), (tier + 1, 0));
+    }
+}
+
 #[test]
 fn bg3_the_next_tier_gets_cheaper_each_round_it_waits() {
     let mut lobby = Lobby::new("tier", 2);
@@ -546,10 +560,10 @@ fn bg4_a_first_time_happens_once() {
     let mut lobby = rich("first-time");
     let initiate = lobby.field(0, "bg-intrepid-initiate", 1);
     lobby.cast(0, "bg-the-coin", None);
-    assert_eq!(lobby.stats(0, initiate), (4, 2));
+    assert_eq!(lobby.stats(0, initiate), (4, 3));
     assert!(has(&lobby, initiate, KeywordKind::DivineShield));
     lobby.cast(0, "bg-the-coin", None);
-    assert_eq!(lobby.stats(0, initiate), (4, 2));
+    assert_eq!(lobby.stats(0, initiate), (4, 3));
 }
 
 #[test]

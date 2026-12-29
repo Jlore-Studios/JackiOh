@@ -865,7 +865,7 @@ pub const BG_SHOP_FAST_PERCENT: i32 = 60;
 /// BG2: most seconds a combat's playback takes.
 pub const BG_COMBAT_SECONDS_MAX: i32 = 25;
 /// BG2: gold on round 1.
-pub const BG_GOLD_START: i32 = 4;
+pub const BG_GOLD_START: i32 = 3;
 /// BG2: gold each later round adds.
 pub const BG_GOLD_STEP: i32 = 1;
 /// BG2: most gold a round starts with, before what cards and augments add.
@@ -875,7 +875,7 @@ pub const BG_TIER_MAX: i32 = 6;
 /// BG3: Units a shop shows, by tavern tier from 1.
 pub const BG_SHOP_UNITS: [i32; 6] = [3, 4, 4, 5, 5, 5];
 /// BG3: gold to reach tiers 2 to 6.
-pub const BG_TIER_COST: [i32; 5] = [5, 7, 8, 9, 10];
+pub const BG_TIER_COST: [i32; 5] = [5, 7, 9, 10, 11];
 /// BG3: what each round waited takes off the next tier.
 pub const BG_TIER_COST_STEP: i32 = 1;
 /// BG3: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
@@ -964,7 +964,7 @@ pub const BG_BOT_AUGMENT_MOST: i32 = 40;
 /// R9264000: what a bot of any strength likes for its own sake, at most: a hero, an augment, and a Unit of the tribe
 /// it leans to.
 pub const BG_BOT_TASTE_HERO: i32 = 40;
-pub const BG_BOT_TASTE_AUGMENT: i32 = 90;
+pub const BG_BOT_TASTE_AUGMENT: i32 = 115;
 pub const BG_BOT_TASTE_TRIBE: i32 = 40;
 /// By strength, the percent it sees of what a card does beyond its stats, tier and copies.
 pub const BG_BOT_CARE: [i32; 5] = [25, 40, 55, 70, 100];
@@ -979,7 +979,7 @@ pub const BG_BOT_SHOP_BUDGET: i32 = 80;
 /// The last of them, kept for picks that are open.
 pub const BG_BOT_PICKS_KEPT: i32 = 20;
 /// The round from which a bot wants tiers 2 to 6.
-pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 4, 6, 9, 11];
+pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 5, 7, 10, 12];
 /// A point of Attack or Health.
 pub const BG_BOT_STAT: i32 = 10;
 /// A gold.

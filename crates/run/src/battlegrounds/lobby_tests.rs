@@ -79,6 +79,16 @@ fn bg2_gold_grows_a_round_and_is_not_kept() {
     }
 }
 
+/// The owner's numbers (#9969).
+#[test]
+fn bg2_gold_starts_at_3_and_is_10_from_round_8() {
+    let mut lobby = Lobby::new("gold", 2);
+    for gold in [3, 4, 5, 6, 7, 8, 9, 10, 10, 10] {
+        assert_eq!(lobby.seat(0).gold, gold, "round {}", lobby.state.round);
+        lobby.next_shop();
+    }
+}
+
 #[test]
 fn bg2_the_shops_clock_by_round() {
     let seconds: Vec<i32> = (1..=10)

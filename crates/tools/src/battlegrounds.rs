@@ -719,7 +719,7 @@ fn offer_name(content: &BgContent, id: &str) -> String {
 mod tests {
     use super::saved::parse;
     use super::tables::{Report, Row};
-    use super::targets::{DAILY, LEAN, missed_dealt, missed_own};
+    use super::targets::{DAILY, LEAN, SEATS_MIN, missed_dealt, missed_own};
     use super::*;
     use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
     use jackioh_run::config::BG_HERO_OPTIONS;
@@ -816,13 +816,14 @@ mod tests {
         row.expect("it played").average_place
     }
 
-    /// Its games are what makes each gap over four standard errors wide.
+    /// Its games are what makes each gap over four standard errors wide: 3 and 5 stand 0.7 to 0.9 of a place apart,
+    /// and 160 games tell that within 0.15 (80 within 0.21, and once by chance the other way round).
     #[test]
     fn r9250001_strengths_1_3_and_5_finish_in_that_order() {
         jackioh_cards::register_all();
         let report = told(
             &SimArgs {
-                games: 80,
+                games: 160,
                 strengths: Some(vec![1, 3, 5, 1, 3, 5, 1, 5]),
                 ..args(8)
             },
@@ -870,6 +871,49 @@ mod tests {
         let [own, dealt] = [own, dealt].map(|args| told(&args, &content));
         assert_eq!([&own.faults, &dealt.faults], [&Vec::<String>::new(); 2]);
         [missed_own(&own, &DAILY), missed_dealt(&dealt, &DAILY)].concat()
+    }
+
+    #[test]
+    fn r9969000_ties_count_from_round_2() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let misses = |round: usize| {
+            let mut game = play(&args, &content, 0).expect("a game");
+            for (at, note) in game.rounds.iter_mut().enumerate() {
+                note.ties = if at + 1 == round { note.fights } else { 0 };
+            }
+            let report = report(&args, &content, &[Ok(game)]);
+            assert_eq!(
+                report.rounds[round - 1].ties,
+                1.0,
+                "the round's own share is shown"
+            );
+            let mut misses = report.misses.iter();
+            misses.any(|miss| miss.starts_with("fights tied"))
+        };
+        assert!(!misses(1));
+        assert!(misses(2));
+    }
+
+    #[test]
+    fn a_tribes_share_is_held_once_enough_warbands_are_told() {
+        jackioh_cards::register_all();
+        let (args, content) = (args(8), bg_content());
+        let mut report = report(&args, &content, &[play(&args, &content, 0)]);
+        let row = report.heroes[0].clone();
+        let mut misses = |rare: u32, told: u32| {
+            report.tribes = [rare, told - rare]
+                .map(|seats| Row { seats, ..row.clone() })
+                .to_vec();
+            let misses = missed_own(&report, &DAILY);
+            misses
+                .iter()
+                .filter(|miss| miss.starts_with("last warbands of"))
+                .count()
+        };
+        assert_eq!(misses(0, SEATS_MIN - 1), 0);
+        assert_eq!(misses(SEATS_MIN / 20 - 1, SEATS_MIN), 1);
+        assert_eq!(misses(SEATS_MIN / 20, SEATS_MIN), 0);
     }
 
     #[test]
@@ -935,7 +979,6 @@ mod tests {
     fn a_weighed_sim_says_what_the_cards_of_its_fights_add() {
         jackioh_cards::register_all();
         let weighed = SimArgs {
-            games: 1,
             weigh: Some(8),
             ..args(4)
         };
@@ -990,12 +1033,13 @@ mod tests {
         serde_json::to_value(report(args, content, played)).expect("a report serializes")
     }
 
+    /// Its games give a card the `COMP_SEATS_MIN` seats a comp needs to be listed.
     #[test]
     fn three_runs_added_are_one_run_of_all_their_games() {
         jackioh_cards::register_all();
         let content = bg_content();
         let whole = SimArgs {
-            games: 7,
+            games: 10,
             weigh: Some(4),
             quick: true,
             ..args(8)
@@ -1005,10 +1049,10 @@ mod tests {
             games,
             ..whole.clone()
         };
-        let runs = [("c", part(5, 2)), ("a", part(0, 3)), ("b", part(3, 2))];
+        let runs = [("c", part(7, 3)), ("a", part(0, 4)), ("b", part(4, 3))];
         let (played_as, on, played) = saved(&runs, &content).expect("they add");
         let added = report(&played_as, &on, &played);
-        assert_eq!((added.games, added.faults.len()), (7, 0));
+        assert_eq!((added.games, added.faults.len()), (10, 0));
         assert!(!added.units_add.is_empty() && !added.comps.cards.is_empty());
         let text = |report: &Report| serde_json::to_string(report).expect("a report serializes");
         assert_eq!(text(&added), text(&told(&whole, &content)));
