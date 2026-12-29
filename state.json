@@ -8643,90 +8643,32 @@
     "10201": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T09:07:50Z",
+      "feedback_since": "2026-12-29T13:17:06Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9615,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "About 17 strings append \"oyuncusu\" (\"the player\") to a filled-in card, deck, quest, card count or lobby code, so they say something false on ordinary screens.",
-          "evidence": "Line 1141 'View {name} in the Almanac' => 'Kart alb\u00fcm\u00fcnde {name} oyuncusuna bak' (look at player {name}); routes/stats.tsx:3337 fills in a card. Line 1241 'Lock in {name}' => '{name} oyuncusunu kilitle'; SeriesPicker.tsx:197 fills in a deck. Line 1945 'Show the {cards}' => '{cards} oyuncusunu g\u00f6ster'; PatchNotes.tsx:353 fills in a card count. Line 3083 'Replace {quest}'; QuestsPanel.tsx:147. Line 5879 'Back to your lobby {code}' => 'Lobin {code} oyuncusuna d\u00f6n'. Same fault at 1214, 1801 (check what CardWheel items are), 2172, 2173, 2177-2180, 2189, 2190, 2194, 2397, 2399 and 2505. Use the right noun (kart, deste, g\u00f6rev, lobi) or recast. Leave 971 and yaml 732/733, where the word really is a player.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/tr.json:1141"
-        },
-        {
-          "claim": "Cry has two names: the term is 'Sava\u015f Naras\u0131', but 27 sentences say plain 'Nara'. This breaks the issue's second Done-when item, and the PR's term scan does not report it.",
-          "evidence": "A script over both files finds 'Sava\u015f Naras\u0131' for the keyword in only 3 entries: the term key 'Cry' and two tutorial lines, one of which tells the player to look for the words 'Sava\u015f Naras\u0131' on a card. Every sentence with the label reads 'Nara:' ('Cry: Give another friendly Human +1/+1.' => 'Nara: ba\u015fka dost \u0130nsana +1/+1 ver.'). So do 'Discover a Cry or Death card', 'Run a unit's Cry again', 'Disciple of X means Cry', 'Cries and keywords' and 'Aura: Your Cry and Death effects\u2026'. The Labels table in docs/i18n.md gives 'Cry:' as 'Sava\u015f Naras\u0131:'. The new consistency test only compares keys that equal a term, so it cannot see this.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/tr.yaml:252"
-        },
-        {
-          "claim": "The Turkish adds the deck to an effect that touches only the field and hand. This misstates a rule, in both files.",
-          "evidence": "\"Nerf the enemy's field and hand 3 times\" => 'Rakibin sahas\u0131n\u0131, elini ve destesini 3 kez nerfle' (field, hand AND deck); also apps/web/src/i18n/tr.json:2094. The Spanish and Chinese name only field and hand. docs/i18n.md: 'Add no rule and drop none.'",
-          "severity": "blocking",
-          "where": "crates/cards/languages/tr.yaml:770"
-        },
-        {
-          "claim": "The Unlucky rule has heads and tails muddled and says the wrong condition.",
-          "evidence": "English: 'a coin keeping tails if any'. Turkish: 'yaz\u0131 varsa tura tutulur' (if there is a heads, tails is kept). The same file maps heads => yaz\u0131 and tails => tura, so it should read 'tura varsa tura tutulur'.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/tr.yaml:891"
-        },
-        {
-          "claim": "{whose} fills in as the bare word 'sen' or 'rakip', but many log lines still use it as a possessive or put a third-person ending after it, so the player's own log lines are ungrammatical.",
-          "evidence": "yaml:746 has 'your' => 'sen'. yaml:721 'YZ, {whose} turunun kalan\u0131n\u0131 oynar' prints 'YZ, sen turunun kalan\u0131n\u0131 oynar' (log/lines.rs:1182 passes whose). The six '{seat} stole {card} from {whose} \u2026' lines print 'sen destesinden \u2026 \u00e7al\u0131nd\u0131'. yaml:627 '{whose}: destesi bo\u015f' prints 'Sen: destesi bo\u015f' (you: his deck is empty); the plan and this PR's own docs/i18n.md bullet both give '{whose}: deste bo\u015f, yorgunluk {count}'. The same third-person ending is in the {whose} lines for deck full, hand full, board, turn, play, secret, Credits, returned to hand and went to graveyard. The {seat} lines 'eline bir kart ekledi' and 'destesine bir kart kar\u0131\u015ft\u0131rd\u0131' have it too.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/tr.yaml:627"
-        },
-        {
-          "claim": "'Escape the universe' is misspelled 'Evrenen' instead of 'Evrenden' in 7 entries, including end-of-game results.",
-          "evidence": "tr.json 3430, 3433, 3436, 3438, 3441, 3768 and 3769, plus tr.yaml:582 and 585, read 'Evrenen ka\u00e7t\u0131n', 'Evrenen ka\u00e7\u0131p' and 'Evrenen ka\u00e7'. The sibling lines read 'evrenden ka\u00e7t\u0131'. 'Evrenen' is not a word that fits here.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/tr.json:3430"
-        },
-        {
-          "claim": "The shop's cosmetic token is 'kupon' in some strings and 'Jeton' (the board Token) in others, although the plan and the PR both settle it as kupon.",
-          "evidence": "3229-3231 'Epic tokens held' => 'Tutulan Destans\u0131 kupon', but 3232, 3233 and 3237 'Unlock with an Epic token' => 'Destans\u0131 Jetonla kilidi a\u00e7' and 4078-4080 '{n} Epic token' => '{n} Destans\u0131 Jeton'. 'Rare token', 'Epic token', 'Legendary token', the 'Unlock/Buy {name}? This spends 1 \u2026 token.' lines and 'that cosmetic sits above the token's tier' also say Jeton. TokenPicker.tsx:160-166 fills the 'held' lines from bars.tokens.cosmeticRare, cosmeticEpic and cosmeticLegendary, so these are cosmetic tokens. Choose one word for the card token too.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/tr.json:3229"
-        },
-        {
-          "claim": "Several interface strings change or lose the meaning of the English.",
-          "evidence": "135 'Turn animations off' => 'g\u00f6rselleri kapat' (turn the visuals off). 492 \"Couldn't save. Trying again in {wait}.\" => '{wait} sonra yeniden deneniyor.' (the save failure is gone). 1741 '{words}: show pile' => 'deste\u011fe bak' (look at the support; it should be a pile word). 'Clear your cards, \u2026 pity \u2026?' => 'ac\u0131man' (your compassion, not the pack pity counter). 'Rank' is 'R\u00fctbe', but its own rule text and 'Your rank' say 'derece'. 'Dungeon run' is 'ko\u015fu' nearly everywhere but 'ser\u00fcven' in the concede warning and in \"This device couldn't keep your run\".",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/tr.json:135"
-        },
-        {
-          "claim": "Fixed names (JackiOh, YZ, numbers) are left without the case ending Turkish needs, giving broken sentences. The no-ending rule covers placeholders only.",
-          "evidence": "3626 \"\u2026or on the AI's\" => 'veya YZ kinde oyna'. 'New to JackiOh?' => 'JackiOh yeni misin?' (reads 'JackiOh, are you new?'), twice. 'made by a newer version of JackiOh' => 'JackiOh yeni bir s\u00fcr\u00fcm\u00fcyle' (needs JackiOh'un), in 4 deck and trio code errors. \"Couldn't reach JackiOh\" => 'JackiOh ula\u015f\u0131lamad\u0131'. 'Learn JackiOh' => 'JackiOh k\u0131sa derslerle \u00f6\u011fren'. 'left the AI behind' => 'YZ geride b\u0131rakt\u0131n'. 'down to 0' => 'kahraman\u0131 0 indir'. \"Mind the AI's face-down cards\" => 'YZ kapal\u0131 kartlar\u0131na dikkat'. One line does it correctly: 'YZ'ye kar\u015f\u0131 haftal\u0131k meydan okuma'.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/tr.json:3626"
-        },
-        {
-          "claim": "There are plain spelling and grammar mistakes in rules and interface text that a second read should have caught.",
-          "evidence": "yaml:941 'birle\u015fti\u011f\u0131' (birle\u015fti\u011fi). yaml:967 'yerin yetmedi\u011fine yok edilir' (yetmedi\u011fi). tr.json:5565 'Her 5 dost Birim \u00f6l\u00fcnde' (\u00f6ld\u00fc\u011f\u00fcnde). tr.json:542 and 543 'ona/onlara edinmelisin' (onu/onlar\u0131 edinmelisin). tr.json:5371 calls the Almanac 'y\u0131ll\u0131k', while every other entry says 'Kart alb\u00fcm\u00fc'.",
-          "severity": "blocking",
-          "where": "crates/cards/languages/tr.yaml:941"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-29T13:10:28Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52528855314",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T13:17:06Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
