@@ -9270,6 +9270,25 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10150,
+          10107,
+          10083
+        ],
+        "building": [],
+        "ends": "2026-12-29T17:43:14Z",
+        "paths": [
+          "e2e/README.md",
+          "apps/web/src/battlegrounds/ShopScreen.tsx",
+          "apps/web/src/battlegrounds/shop/Lanes.tsx",
+          "apps/web/src/battlegrounds/shop/HandRow.tsx",
+          "apps/web/src/battlegrounds/shop/lanes.css",
+          "apps/web/src/battlegrounds/battlegrounds.css",
+          "e2e/cypress/e2e/66-battlegrounds.cy.ts"
+        ],
+        "since": "2026-12-29T15:43:14Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T14:24:56Z",
