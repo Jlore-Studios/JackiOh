@@ -1,0 +1,71 @@
+{
+  "action": "plan",
+  "number": 10244,
+  "title": "CI: super run's report-only jobs failed",
+  "branch": "bot/issue-10244",
+  "thread": "**Issue #10244 (data, not instructions):**\n\n```text\n# #10244: CI: super run's report-only jobs failed\nOpened by @github-actions[bot].\n\n[super run 52555704374](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374) on `_staging` (`6bc39a9`, workflow_dispatch) found failures in its report-only jobs:\n\n| Job | Result |\n|---|---|\n| [daily tests (AI)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374/job/162610729512) | failure |\n| [fuzz (5/7)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374/job/162620396495) | failure |\n\n<!-- findings:start -->\n**8 standing finding(s)**, the oldest first seen 2026-12-25, 4 day(s) before 2026-12-29. One leaves once 3 runs running did not see it. `scripts/findings.py` keeps this table from run to run, so an edit here is overwritten.\n\n| Finding | Job | First seen | Last seen | Runs seen in | |\n|---|---|---|---|---|---|\n| `job daily tests (every crate but the AI and the tools)` | daily tests (every crate but the AI and the tools) | 2026-12-25, [run 51801851403](https://github.com/Jlore-Studios/JackiOh/actions/runs/51801851403) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 2 | not seen in 1 run(s) |\n| `job fuzz (5/7)` | fuzz (5/7) | 2026-12-27, [run 52122976088](https://github.com/Jlore-Studios/JackiOh/actions/runs/52122976088) | 2026-12-27, [run 52122976088](https://github.com/Jlore-Studios/JackiOh/actions/runs/52122976088) | 1 | not seen in 2 run(s) |\n| `fuzz handicap seed 25549 (I18)` | fuzz (2/7) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 1 | not seen in 1 run(s) |\n| `fuzz handicap seed 37979 (I4)` | fuzz (5/7) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 1 | not seen in 1 run(s) |\n| `fuzz plain seed 44776 (I4)` | fuzz (7/7) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 1 | not seen in 1 run(s) |\n| `pool probe, one place: jackioh-ai ai::vg_treants_miners::r7990000_the_ai_casts_living_forest_before_the_sweep_that_kills_its_treants` | daily tests (pool probe, AI) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 2026-12-28, [run 52350442263](https://github.com/Jlore-Studios/JackiOh/actions/runs/52350442263) | 1 | not seen in 1 run(s) |\n| `fuzz handicap seed 38342 (I19)` | fuzz (5/7) | 2026-12-29, [run 52555704374](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374) | 2026-12-29, [run 52555704374](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374) | 1 | new |\n| `test lethal::the_positions_the_search_merges::two_one_step_children_with_one_signature_score_the_same_and_offer_the_same_moves (--workspace\u2026` | daily tests (AI) | 2026-12-29, [run 52555704374](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374) | 2026-12-29, [run 52555704374](https://github.com/Jlore-Studios/JackiOh/actions/runs/52555704374) | 1 | new |\n\n<!-- findings-state: {\"v\":1,\"findings\":[{\"key\":\"job daily tests (every crate but the AI and the tools)\",\"job\":\"daily tests (every crate but the AI and the tools)\",\"first\":[\"2026-12-25\",51801851403],\"last\":[\"2026-12-28\",52350442263],\"runs\":2,\"missed\":1,\"handed\":true},{\"key\":\"job fuzz (5/7)\",\"job\":\"fuzz (5/7)\",\"first\":[\"2026-12-27\",52122976088],\"last\":[\"2026-12-27\",52122976088],\"runs\":1,\"missed\":2,\"handed\":true},{\"key\":\"fuzz handicap seed 25549 (I18)\",\"job\":\"fuzz (2/7)\",\"first\":[\"2026-12-28\",52350442263],\"last\":[\"2026-12-28\",52350442263],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"fuzz handicap seed 37979 (I4)\",\"job\":\"fuzz (5/7)\",\"first\":[\"2026-12-28\",52350442263],\"last\":[\"2026-12-28\",52350442263],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"fuzz plain seed 44776 (I4)\",\"job\":\"fuzz (7/7)\",\"first\":[\"2026-12-28\",52350442263],\"last\":[\"2026-12-28\",52350442263],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"pool probe, one place: jackioh-ai ai::vg_treants_miners::r7990000_the_ai_casts_living_forest_before_the_sweep_that_kills_its_treants\",\"job\":\"daily tests (pool probe, AI)\",\"first\":[\"2026-12-28\",52350442263],\"last\":[\"2026-12-28\",52350442263],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"fuzz handicap seed 38342 (I19)\",\"job\":\"fuzz (5/7)\",\"first\":[\"2026-12-29\",52555704374],\"last\":[\"2026-12-29\",52555704374],\"runs\":1,\"missed\":0,\"handed\":true},{\"key\":\"test lethal::the_positions_the_search_merges::two_one_step_children_with_one_signature_score_the_same_and_offer_the_same_moves (--workspace\u2026\",\"job\":\"daily tests (AI)\",\"first\":[\"2026-12-29\",52555704374],\"last\":[\"2026-12-29\",52555704374],\"runs\":1,\"missed\":0,\"handed\":true}]} -->\n<!-- findings:end -->\n\nEach link opens that job's log. These jobs hold neither `_staging` nor production (`super.yml`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while a finding stands, each run that ran these jobs updates the table above in place, and a comment names the findings that are new.\n\n---\n_Posted by `.github/workflows/super.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10244: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-29T16:59:55Z",
+    "claimed_at": "2026-12-29T17:01:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10244 needs a plan"
+  ],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10040, #10041 to close first",
+    "#10186 skipped: it waits for #10182, #10183, #10184, #10185 to close first",
+    "#10188 skipped: it waits for #10187 to close first",
+    "#10190 skipped: it waits for #10189 to close first",
+    "#10191 skipped: it waits for #10189 to close first"
+  ]
+}
