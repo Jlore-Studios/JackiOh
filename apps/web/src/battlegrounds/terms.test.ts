@@ -45,6 +45,12 @@ describe("R9945000 the mode's own words", () => {
     expect([...without]).toEqual([]);
   });
 
+  it("R9964000 How to Play lists no word that no card prints, but for what a Unit's state is called", () => {
+    const states = ["Burn", "Crit", "Dormant", "Vanilla"];
+    const printed = new Set([...every().flatMap((face) => termsIn(face).map(({ id }) => id)), ...states]);
+    expect(modeWords().map(({ id }) => id).filter((id) => !printed.has(id))).toEqual([]);
+  });
+
   it("R9945000 and so is every keyword a Unit can gain, and what a Unit's state is called", () => {
     const keywords = bgConstants().combatKeywords.map((kind) => ({ kind }) as Keyword);
     for (const changes of [{ keywords }, { dormant: 2 }, { vanilla: true }]) {

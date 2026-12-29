@@ -12,7 +12,7 @@ import { infoOfDef, type CardInfo, type CardLookup } from "../game/catalog.ts";
 import { currentCatalogLookup } from "../game/currentCatalog.ts";
 import { formatNumber, getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgContent, bgEntry, entryOfDef, type BgCardEntry } from "./content.ts";
-import { withModeTerms, type Explained } from "./terms.ts";
+import { termWord, withModeTerms, type Explained } from "./terms.ts";
 import "./tierGem.css";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
@@ -33,7 +33,8 @@ export function entryName(entry: { name: string; def?: string }): string {
 function entryText(def: CardDef, text: string, locale: Locale): string {
   const own = (radiant: boolean, language: Locale): string => faceModel({ defId: def.id, def, radiant }, language).text.full;
   const face = text === "" ? undefined : [false, true].find((radiant) => own(radiant, "en") === text);
-  return face === undefined ? t(text) : own(face, locale);
+  if (face !== undefined) return own(face, locale);
+  return locale === "en" ? text : t(text);
 }
 
 /** The words of an entry's face. */
@@ -180,7 +181,19 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
         }
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
-  return inMode(face, found, drawn.id, card.tribes);
+  if (locale === "en") return inMode(face, found, drawn.id, card.tribes);
+  const will = card.will === undefined ? undefined : bgEntry(card.will)?.entry;
+  const english = defOf(found, drawn, "en", will === undefined ? [] : [`Death: Get a ${will.name}.`]);
+  const read = faceModel({ defId: def.id, def: english, radiant: card.radiant, ...live }, "en");
+  return inMode({ ...face, mentions: read.mentions, glossary: inWords(read.glossary, face.glossary) }, found, drawn.id, card.tribes);
+}
+
+/**
+ * R9964001: the terms of `read`, a card's English, in the reader's words. The mode's sentences are in no language's card
+ * table, so only their English names the terms and the cards they hold.
+ */
+function inWords(read: FaceModel["glossary"], own: FaceModel["glossary"]): FaceModel["glossary"] {
+  return read.map((entry) => own.find(({ id }) => id === entry.id) ?? { ...entry, label: termWord(entry.id) });
 }
 
 /**

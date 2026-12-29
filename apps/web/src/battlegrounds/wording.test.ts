@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { loadCardTables } from "../cards/chinese.ts";
 import { resetLocaleForTests, setLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgContent, bgEntry } from "./content.ts";
 import { bgFace, type BgFaceCard } from "./face.ts";
@@ -100,6 +101,20 @@ describe("R9964001 what stands beside a card", () => {
         expect(named.length, `${id} names ${mentions.map((mention) => mention.defId).join()}`).toBeGreaterThanOrEqual(mentions.length);
       }
     }
+  });
+
+  it.each(["zh-CN", "es"] as const)("R9964001 a reader of %s has the same words and cards explained as one of English", async (locale) => {
+    const explained = (): string[] =>
+      everyCard().flatMap((id) => faces(id).map((card) => `${id} ${String(card.radiant)}: ${(bgFace(card)?.glossary ?? []).map((entry) => entry.id).sort().join()}`));
+    const english = explained();
+    await loadCardTables();
+    await setLocale(locale);
+    expect(explained()).toEqual(english);
+    const grape = bgFace({ id: "bg-felinor-forager", radiant: false })?.glossary.find((entry) => entry.id === "bg-normal-grape");
+    expect(grape?.label).toBe(locale === "es" ? "Uva Normal" : "普通葡萄");
+    const death = bgFace({ id: "bg-felinor-forager", radiant: false })?.glossary.find((entry) => entry.id === "Death");
+    expect([death?.label, death?.rule]).toEqual(locale === "es" ? ["Estertor", t("When this dies in a fight")] : ["亡语", t("When this dies in a fight")]);
+    expect(death?.rule).not.toBe("When this dies in a fight");
   });
 
   it("R9964001 no flavor line, artist or set", () => {

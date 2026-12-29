@@ -11,7 +11,7 @@ import type { Span } from "../wire/generated/Span.ts";
 import { bgConstants, type BgCardEntry } from "./content.ts";
 
 /** A keyword, a term or a type, in the reader's language. */
-function termWord(id: string): string {
+export function termWord(id: string): string {
   const words = readerTerms();
   const types: Partial<Record<string, string>> | undefined = words?.types;
   return words?.glossary[id]?.label ?? types?.[id] ?? t(id);
@@ -155,8 +155,12 @@ export function withModeTerms(face: FaceModel, found: BgCardEntry, named: readon
 
 export type Explained = { id: string; label: string; rule: string };
 
-/** Every meaning, for How to Play. */
+/** Terms no card of the mode prints and no Unit's state is called: a fight's board may still explain one. */
+const UNPRINTED: ReadonlySet<string> = new Set(["Buff", "Frozen", "Stack", "Trigger a Cry", "When launched"]);
+
+/** Every meaning a player meets, for How to Play. */
 export function modeWords(): Explained[] {
-  const own = Object.entries({ ...OWN, ...TERMS }).map(([id, meaning]) => ({ id, label: termWord(id), rule: meaning() }));
+  const met = Object.entries({ ...OWN, ...TERMS }).filter(([id]) => !UNPRINTED.has(id));
+  const own = met.map(([id, meaning]) => ({ id, label: termWord(id), rule: meaning() }));
   return own.sort((a, b) => a.label.localeCompare(b.label));
 }
