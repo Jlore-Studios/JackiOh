@@ -10791,6 +10791,13 @@
     "10266": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T22:06:20Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one server function and one test file, with no engine, AI, migration or cross-crate design; the plan narrows the proposal because the store's one-lobby-a-person guard ignores expiry"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
