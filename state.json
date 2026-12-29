@@ -9865,18 +9865,27 @@
         "approvals": [
           "muse"
         ],
-        "builder": "claude",
-        "built_by": "claude-3",
+        "builder": "muse",
+        "built_by": "muse-1",
+        "carried": {
+          "by": "`muse` (medium)",
+          "conflicts": [
+            "apps/web/src/game/animations.ts",
+            "spec/10-engine-guide/10.10-client-rendering.md"
+          ],
+          "from": "86768a8470e1da5db8d9bb31de7864d1d6fcefff",
+          "main": "d20ae497c229dacda5f917d8094005dcb5ec82c3"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "muse",
             "provider": "muse-1",
-            "run": "52584752176",
+            "run": "52590064425",
             "tier": "medium"
           }
         ],
-        "sha": "86768a8470e1da5db8d9bb31de7864d1d6fcefff",
+        "sha": "6502d125433fb30bc925d4e05680adba9ab7266d",
         "tiers": {
           "muse": "medium"
         }
