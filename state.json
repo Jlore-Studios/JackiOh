@@ -38491,7 +38491,7 @@
       "stop_requested": false
     },
     "9609": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "audit_tier": "",
       "died": 0,
@@ -38527,21 +38527,13 @@
         "reason": "planned on opus",
         "trail": "tion\": \"Look for old branch and language files\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9609/.bot-journal.md\"}\n- Bash: {\"command\": \"git ls-remote --heads origin 2>&1 | grep -i 9609; git for-each-ref | grep -i 9609; diff <(cat .bot-plan.md) /dev/null | head -5\", \"description\": \"Look for the failed branch\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9609/docs/i18n.md\"}\n- said: The old branch is on the remote, so I'll check whether its commit is available locally.\n- Bash: {\"command\": \"git cat-file -t 46a276ca1c92bc6afb15dd762f2f615a61697d3a 2>&1; git remote -v | sed 's#//[^@]*@#//#'; git merge-base 46a276ca1c92 HEAD 2>&1; ls /home/runner/work/_temp/work/ | head; ls -l\u2026\n- tool error: Permission to use Bash with command git cat-file -t 46a276ca1c92bc6afb15dd762f2f615a61697d3a 2>&1; git remote -v has been denied.\n- said: That call was denied. The task explicitly allows `git show`, so I'll use just that on the kept branch's commit.\n- Bash: {\"command\": \"git show --stat --format='%H %P %an %ad %s' 46a276ca1c92bc6afb15dd762f2f615a61697d3a\", \"description\": \"Show the failed branch's last commit\"}\n- tool error: Exit code 128 fatal: bad object 46a276ca1c92bc6afb15dd762f2f615a61697d3a\n- Bash: {\"command\": \"git show --stat --format='%h %s%n%b' c501a397c | head -60; git log --oneline -8 -- docs/i18n.md apps/web/src/i18n/es.json apps/web/src/i18n/id.json crates/cards/languages\", \"description\"\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9609/apps/web/src/i18n/language-data.test.ts\"}\n- Bash: {\"command\": \"wc -l crates/tools/tests/export_card_text.rs crates/tools/tests/language_data/*.rs; grep -n \\\"^fn \\\\|^ fn \\\\|^#\\\\[test\\\\]\\\\|^pub fn\\\" crates/tools/tests/export_card_text.rs crates/tools/\u2026\n- Bash: {\"command\": \"node -e '\\nconst z=require(\\\"./apps/web/src/i18n/zh-CN.json\\\"),es=require(\\\"./apps/web/src/i18n/es.json\\\"),id=require(\\\"./apps/web/src/i18n/id.json\\\");\\nconst k=Object.keys(z);console.lo\u2026\n- Bash: {\"command\": \"ls -la target 2>/dev/null | head; ls /home/runner/work/_temp/work/ ; (time cargo run --release -p jackioh-tools -- translations --lang ko --out /tmp/ko-batch.json) 2>&1 | tail -15; head \u2026\n- Bash: {\"command\": \"grep -rn \\\"translations\\\" crates/tools/README.md | head; ls crates/tools/src crates/tools/src/* | grep -i -n \\\"transl\\\\|lang\\\"; ls crates/shared/data; ls crates/cards | head -40; head -c\u2026\n- Bash: {\"command\": \"grep -n \\\"forbidden_paths\\\" -A25 .harness/config.json; grep -n \\\"minutes\\\\|budget\\\\|turns\\\" .harness/config.json | head -40; grep -n \\\"i18n\\\\|languages\\\\|crates/cards\\\\|docs/\\\" scripts/c\u2026\n- Bash: {\"command\": \"ls -la target/release/jackioh; wc /tmp/ko-batch.json; grep -n \\\"^[a-z]\\\" /tmp/ko-batch.json; sed -n '/^interface:/,/^zzz/p' /tmp/ko-batch.json | head -20; head -c 700 crates/shared/data/\u2026\n- Bash: {\"command\": \"node -e '\\nconst fs=require(\\\"fs\\\");const j=p=>JSON.parse(fs.readFileSync(p,\\\"utf8\\\"));\\nfor(const p of [\\\"crates/shared/data/zh-CN.json\\\",\\\"crates/shared/data/glossary.json\\\",\\\"crates/s\u2026\n- Bash: {\"command\": \"sed -n 660,700p crates/cards/languages/id.yaml; sed -n 1,20p crates/cards/languages/id.yaml; sed -n 60,81p crates/tools/tests/language_data/mod.rs; sed -n 155,206p crates/tools/tests/lan\u2026\n- Bash: {\"command\": \"sed -n 1,60p apps/web/WRITING.md; grep -n \\\"Internationalisation\\\" -A40 apps/web/README.md | head -70; git show c501a397c -- docs/i18n.md\", \"description\": \"Read the tone guide, the langu\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9609/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **DRAFT, cause found:** every rejection is one failure: an English word with several senses was tran\u2026\n- Bash: {\"command\": \"cat > /tmp/senses.js <<'E'\\nconst fs=require(\\\"fs\\\");const R=\\\"/home/runner/work/_temp/work/item-9609/\\\";const j=p=>JSON.parse(fs.readFileSync(R+p,\\\"utf8\\\"));\\nconst z=j(\\\"apps/web/src/i\u2026\n- Bash: {\"command\": \"cat > /tmp/same.js <<'E'\\nconst fs=require(\\\"fs\\\");const R=\\\"/home/runner/work/_temp/work/item-9609/\\\";const j=p=>JSON.parse(fs.readFileSync(R+p,\\\"utf8\\\"));\\nconst z=j(\\\"apps/web/src/i18\u2026\n- Bash: {\"command\": \"cat > /tmp/q.js <<'E'\\nconst fs=require(\\\"fs\\\");const R=\\\"/home/runner/work/_temp/work/item-9609/\\\";const j=p=>JSON.parse(fs.readFileSync(R+p,\\\"utf8\\\"));\\nconst z=j(\\\"apps/web/src/i18n/z\u2026\n- Bash: {\"command\": \"cat > /tmp/ov.js <<'E'\\nconst fs=require(\\\"fs\\\");const R=\\\"/home/runner/work/_temp/work/item-9609/\\\";const j=p=>JSON.parse(fs.readFileSync(R+p,\\\"utf8\\\"));\\nfor(const l of [\\\"id\\\",\\\"es\\\"]\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; grep -rnE 't\\\\(\\\"(Rank|Tier|Field|Board|Animated|Exile|Draws|Trigger|Party|Set|Hit|Swap)\\\"\\\\)' apps/web/src --include=*.ts --include=*.tsx | gr\u2026\n- Bash: {\"command\": \"cat > /tmp/proto.js <<'E'\\nconst fs=require(\\\"fs\\\");const R=\\\"/home/runner/work/_temp/work/item-9609/\\\";const j=p=>JSON.parse(fs.readFileSync(R+p,\\\"utf8\\\"));\\nconst z=j(\\\"apps/web/src/i1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; for w in \\uc804\\uc7a5 \\ud2f0\\uc5b4 \\ub4f1\\uae09 \\uc2e4\\ud589 \\uc7ac\\uc2e4\\ud589 \\ud45c\\uc2dc; do echo \\\"== $w\\\"; grep -no \\\"| [^|]*$w[^|]* |\\\" \u2026\n- Bash: {\"command\": \"cat > /tmp/terms.js <<'E'\\nconst fs=require(\\\"fs\\\");const R=\\\"/home/runner/work/_temp/work/item-9609/\\\";const j=p=>JSON.parse(fs.readFileSync(R+p,\\\"utf8\\\"));\\nconst z=j(\\\"apps/web/src/i1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; node -e '\\nconst fs=require(\\\"fs\\\");const z=JSON.parse(fs.readFileSync(\\\"apps/web/src/i18n/zh-CN.json\\\",\\\"utf8\\\"));const K=Object.keys(z);\\ncon\u2026\n- said: I have what I need, so I'm writing the final plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9609/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The cause: words with several senses were translated from the English alone, and no check reads me\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9609; wc -w -c .bot-plan.md; node -e '\\nconst z=require(\\\"./apps/web/src/i18n/zh-CN.json\\\");for(const k of [\\\"Draw\\\",\\\"Switch position\\\",\\\"New offers\u2026\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-29T23:31:50Z",
-        "lifted": "2026-12-29T23:32:09Z",
-        "owner": "claude-3",
-        "since": "2026-12-29T23:11:50Z",
-        "until": "2026-12-29T23:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-29T13:27:45Z",
-      "owner_why": "it plans it; its own review was handed off to its final audit: `claude-8` 5-hour usage is 85%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2026-12-29T15:30:00Z; it can start again only in 1h 37m, more than the 20 minutes an item waits for its owner",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-29T23:47:34Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-29T13:48:14Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -38551,14 +38543,14 @@
       "previous_branch": "bot/old/issue-9609-20261229-1319",
       "previous_pr": 10160,
       "previous_why": "it failed 3 times (`claude-4` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:11`: \"Draw\" is the match-result word but is translated \ubf51\uae30 (to draw a card), so every drawn game is announced as \"card draw\"; it must b; `claude-8` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:293`: \"Switch position\" is translated as \uc704\uce58 \ubcc0\uacbd / \uc704\uce58\ub97c \ubc14\uafb8\ub2e4 (change location), but the game's position is \ud45c\uc2dc (\uacf5\uaca9 \ud45c\uc2dc / \uc218\ube44 \ud45c\uc2dc), so the butt; `claude-6` (claude, opus) rejected it: `apps/web/src/i18n/ko.json:4809`: \"eac",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-29T13:19:27Z",
       "requested_by": "MaxGoetzmann",
       "round_tier": "",
-      "run_id": "52530689155",
+      "run_id": "pending:0c4e918c-1798587989",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T13:27:45Z",
+      "started_at": "2026-12-29T23:47:34Z",
       "stop_requested": false,
       "strike_log": [],
       "strikes": 0,
@@ -48003,9 +47995,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:46:15Z",
+    "at": "2026-12-29T23:47:34Z",
     "url": "",
-    "what": "build #9612 on claude-6"
+    "what": "build #9609 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T23:20:17Z",
