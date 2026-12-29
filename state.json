@@ -4567,6 +4567,8 @@
       }
     },
     "10096": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T23:11:40Z",
@@ -4580,8 +4582,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz runs its unlisted-action check on the setup state too\"} -->\n- This change closes the 1v1 setup gap: the fuzz setup path now runs the I8 accepted-but-unlisted probe beside `after` and `hidden`, so a mulligan that wrongly accepts a forged action fails at setup.\n- What changed:\n- - `crates/engine/src/testkit/invariants.rs`: `InvariantMonitor::unlisted` now takes a reducer (`impl Fn(&GameState, &Action) -> ReduceResult`), the same shape as the Duos monitor and the existing `listed`. It runs the same forges as `unlisted_accepted` (which is unchanged for its existing callers) \u2026\n- - `crates/tools/src/fuzz.rs`: setup extends `opening` with `monitor.unlisted(&state, probe)` before `let stepwise`, so an unlisted finding takes the `setup` trace with `actions == 0`; the in-loop check passes the real `reduce`. Module header and `Strides::unlisted` docs now say I8 runs at setup too\u2026\n- - `crates/tools/src/fused_pairs.rs` and `crates/cards/tests/cross/invariants.rs`: the four existing `unlisted` call sites pass the real `reduce`; no behavior change.\n- How I tested it (all observed, in this session):\n- - `cargo test -p jackioh-tools --bin jackioh i8_`: 4 passed, including the 2 new tests \u2014 a planted reducer accepting the forged Trade fails seed 1 at setup with stage `Invariant`, `actions == 0`, and `trace: setup`, and the clean seed-1 mulligan setup passes with a seat to act.\n- - Full tools binary suite: 1059 passed, 0 failed. Cards invariants: 120 passed.\n- - `cargo fmt --check` clean (after one `cargo fmt`), scoped and full-workspace `cargo clippy --all-targets -- -D warnings` clean, `cargo jackioh spec check` ok (4602 rulings).\n- - `cargo jackioh fuzz --seeds 20`: gate 20/20 green. The changed-cards Radiant rotation fails 1/19 (seed 17, I4 entry mismatch on vaingloriousplus-t-smoke at step 96); I reproduced that exact seed on the clean base checkout with an isolated target dir and got the identical failure, so it is pre-exi\u2026\n- Decisions I made: threaded the reducer instead of the literal one-liner because `reduce` refuses every I8 forge while the mulligan is open, so only a probe-level plant can ever trip setup I8; setup passes `probe` (the I14-at-setup precedent) while in-loop keeps the real `reduce` so planted probe fa\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10080 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10080/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10080,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T00:57:36Z",
         "from_run": "52405954598",
         "gates": [
           {
@@ -4706,7 +4711,14 @@
         "source": "build",
         "until": "2026-12-29T01:25:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-29T00:55:24Z",
+      "run_id": "pending:be79c915-1798505818",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T00:57:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -40188,9 +40200,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T00:56:44Z",
+    "at": "2026-12-29T00:57:36Z",
     "url": "",
-    "what": "review #10095 on muse-2"
+    "what": "review #10096 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-29T00:41:08Z",
