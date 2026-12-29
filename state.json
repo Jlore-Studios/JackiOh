@@ -6082,6 +6082,8 @@
       }
     },
     "10142": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T04:39:03Z",
@@ -6095,8 +6097,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an out-of-range Confirm answers a tap with its count words\"} -->\n- Tapping a greyed Confirm/Ready now shows the count words in a visible line by the actions bar and still sends nothing.\n- What changed and why: `PromptModal` in [Prompt.tsx](/home/runner/work/_temp/work/item-10134/apps/web/src/game/Prompt.tsx) keeps the last out-of-range tap (`countTap`, the view plus the picks it was tapped against, mirroring R515's `refusal`), and both `showSubmit` branches hand it to `PromptActions\u2026\n- How I tested it: `pnpm --dir apps/web test src/game/Prompt.test.tsx` passes all 80 tests, `pnpm --dir apps/web typecheck` is clean (it needed an 8G heap; the default heap core-dumped the tsc worker, which looks environmental), `pnpm exec eslint` on both touched files is clean, and `cargo fmt --chec\u2026\n- Decisions the issue left open: state lives in `PromptModal` rather than `PromptActions` so both submit branches share one lifetime; clearing is gate-based (view/pick identity) plus explicit clears in `send`, `pick`, and the fold toggle, with no timeout; the line sits first inside `.prompt-actions` \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10134 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10134/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10134,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T05:11:39Z",
         "from_run": "52450313693",
         "gates": [
           {
@@ -6215,7 +6220,14 @@
         "source": "build",
         "until": "2026-12-29T05:40:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-29T05:10:17Z",
+      "run_id": "pending:589133ab-1798521058",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T05:11:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -41746,9 +41758,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T05:06:44Z",
+    "at": "2026-12-29T05:11:39Z",
     "url": "",
-    "what": "revise #10083 on claude-3"
+    "what": "review #10142 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-29T04:49:07Z",
