@@ -6090,6 +6090,19 @@
         "why": "Rule line 2 (The AI): it screens and may change AI_EVAL.keyword.evasive in crates/ai/src/config.rs, a weight the AI's decisions and search read"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10144,
+          10139,
+          10044
+        ],
+        "building": [],
+        "ends": "2026-12-29T09:03:34Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-29T07:03:34Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-29T06:55:10Z",
