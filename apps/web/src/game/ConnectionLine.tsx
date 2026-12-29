@@ -9,7 +9,7 @@ import type { ConnectionState, SocketsFull } from "./net.ts";
 /** The test ids a route stamps on the line: its status words and its two buttons. */
 export type ConnectionLineTestids = { status: string; reconnect: string; playHere: string };
 
-/** The connection line: the words for a player, the raw state for tests, a retry while reconnecting and Play here (R3767000) once another tab or device took the seat. `DuosConnection` names the same six states as `ConnectionState`. `full` (R9577001) is why the server has no room for the seat's socket, said in place of the state until it has. */
+/** The connection line: the words for a player, the raw state for tests, a retry while reconnecting and Play here (R3767000) once another tab or device took the seat. `GameConnection` names the same six states as `ConnectionState`. `full` (R9577001) is why the server has no room for the seat's socket, said in place of the state until it has. */
 export default function ConnectionLine({
   state,
   full = null,

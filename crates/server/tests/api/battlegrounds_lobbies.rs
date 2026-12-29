@@ -10,7 +10,7 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::lobby_store::BgLobby;
 use jackioh_server::battlegrounds::store::{BgGameRow, BgSave};
 use jackioh_server::battlegrounds::sweep;
-use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS};
+use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR};
 use jackioh_server::seats::Seat;
 
 use crate::actor::duos::{PROMPTLY, serve};
@@ -196,6 +196,23 @@ async fn r9258000_seats_below_its_people_are_refused_and_bots_make_room() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9258000_people_coming_going_and_moving_leave_the_others_ready() {
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let code = make(&app, &host, json!({ "seats": 3 })).await;
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    all_ready(&app, &[host.clone(), guest.clone()], &code).await;
+    let shown = async || readies(&view(&app, &host, &code).await);
+    ok_act(&app, &third, &code, "join", Value::Null).await;
+    assert_eq!(shown().await, [true, true, false], "a join");
+    ok_act(&app, &host, &code, "move", json!({ "profileId": guest.id, "seat": 2 })).await;
+    assert_eq!(shown().await, [true, false, true], "a move takes its Ready along");
+    ok_act(&app, &third, &code, "leave", Value::Null).await;
+    assert_eq!(shown().await, [true, false, true], "a leave");
+    ok_act(&app, &host, &code, "remove", json!({ "profileId": guest.id })).await;
+    assert_eq!(shown().await, [true, false, false], "a removal");
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9258000_a_bot_takes_and_leaves_an_empty_seat() {
     let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
     let code = make(&app, &host, json!({ "seats": 3 })).await;
@@ -363,6 +380,35 @@ async fn r9258000_an_invite_reaches_the_friends_social_socket() {
     told = mine.received();
     ok_act(&app, &friend, &code, "leave", Value::Null).await;
     assert!(mine.wait_for(told, PROMPTLY, |frame| *frame == nudge).await.is_some(), "a leave is told");
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_invite_into_a_full_lobby_is_refused() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    let code = filled(&app, std::slice::from_ref(&host), 2, "normal").await;
+    let invited = act(&app, &host, &code, "invite", json!({ "profileId": friend.id })).await;
+    assert_eq!(refusal(invited), because("full"));
+}
+
+/// R3730005's allowance, which every challenge and invite shares.
+#[tokio::test(start_paused = true)]
+async fn an_invite_past_the_hourly_allowance_is_refused_with_its_own_words() {
+    let (app, [host, friend]) = app_with_accounts(["Ana", "Bo"]).await;
+    befriend(&app, &host, &friend).await;
+    let code = make(&app, &host, json!({})).await;
+    let friend_id = json!({ "profileId": friend.id });
+    // One that names no friend counts too: an attempt is counted before anything is read.
+    assert_eq!(act(&app, &host, &code, "invite", json!({ "profileId": host.id })).await.0, 404);
+    for _ in 1..CHALLENGES_PER_HOUR {
+        ok_act(&app, &host, &code, "invite", friend_id.clone()).await;
+    }
+    let (status, body) = act(&app, &host, &code, "invite", friend_id).await;
+    assert_eq!((status, &body["error"]["code"]), (429, &json!("rate_limited")), "{body}");
+    assert_eq!(body["error"]["message"], "too many invites; try again later");
+    let challenge = json!({ "friendId": friend.id });
+    let (status, body) = api(&app, "POST", "/api/challenges", &host.token, challenge).await;
+    assert_eq!((status, &body["error"]["message"]), (429, &json!("too many challenges; try again later")));
 }
 
 #[tokio::test(start_paused = true)]

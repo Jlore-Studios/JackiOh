@@ -5,6 +5,7 @@
 #   sh crates/server/tests/db/run.sh               # as CI's db job runs it
 #   KEEP_DB=1 sh crates/server/tests/db/run.sh     # leave the container up for poking at
 #   DB_PORT=55555 sh crates/server/tests/db/run.sh
+#   STORE_PREBUILT=1 sh crates/server/tests/db/run.sh   # run CI's shared build's binaries (below)
 #
 # Needs Docker and cargo, and takes a couple of seconds once the server crate is built. This is
 # NOT part of `cargo test` on its own and never will be: without DATABASE_URL, `cargo test` runs the
@@ -71,9 +72,13 @@ bring_up_postgres() {
   # per-test `truncate` and commits were a large part of the suite's time on disk (116 s to 74 s).
   # autovacuum=off: its worker commits in a database with no client connected (about 25 transactions
   # on its first visit to a freshly migrated one), and migrate_on_a_wake counts a database's commits.
+  # scram_iterations=1: a login hashes the password that many times (4096 by default) on both ends, and the
+  # client's end is unoptimized here. Each case opens at least two connections, so it was a quarter of the
+  # contract's time (#9802).
   docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres -p "$PORT":5432 \
     --tmpfs /var/lib/postgresql/data "$IMAGE" \
-    -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c autovacuum=off >/dev/null
+    -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c autovacuum=off \
+    -c scram_iterations=1 >/dev/null
 
   # Ready means the real server. The image's entrypoint first starts a temporary one for its own
   # setup, which answers on the socket but not on TCP and then shuts down, cutting off whatever is
@@ -93,6 +98,8 @@ bring_up_postgres() {
     exit 1
   fi
 
+  # The image hashed this password before the server above, and its setting, ran.
+  docker exec "$CONTAINER" psql -U postgres -q -c "alter role postgres password 'postgres'" >/dev/null
   docker exec "$CONTAINER" psql -U postgres -q -c 'create database jackioh' >/dev/null
   docker cp "$BEFORE" "$CONTAINER":/tmp/before.sql >/dev/null
   docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d jackioh -f /tmp/before.sql
@@ -119,12 +126,24 @@ PROFILE_FLAGS="--config profile.test.package.jackioh-engine.opt-level=0 --config
 # migrate step below runs the binary this build made. Exactly what the steps below run, and no more:
 # the `jackioh-server` executable (for `migrate`) and the `server_store` test target, not the server's
 # other test binaries.
+#
+# STORE_PREBUILT=1: both are there already, unpacked from an archive of .github/ci/rust_tests.py's (#6040).
+# CI's `rust (build tests server)` compiles both for its own jobs, so CI's store job runs those and compiles
+# nothing (#9802). Their engine is at opt-level 1, not 0, which no test here can tell.
+if [ "${STORE_PREBUILT:-0}" = 1 ]; then
+  echo "--- the shared build's binaries (nothing to compile) ---"
+  STORE_TESTS=$(python3 "$REPO/.github/ci/rust_tests.py" path server_store) || {
+    kill "$postgres_pid" 2>/dev/null || true
+    exit 1
+  }
+else
 echo "--- build (jackioh-server and its store tests) ---"
 # shellcheck disable=SC2086 # PROFILE_FLAGS is several arguments on purpose.
 cargo build $PROFILE_FLAGS --profile test --manifest-path "$REPO/Cargo.toml" -p jackioh-server --bin jackioh-server --test server_store || {
   kill "$postgres_pid" 2>/dev/null || true
   exit 1
 }
+fi
 SERVER_BIN="${CARGO_TARGET_DIR:-$REPO/target}/debug/jackioh-server"
 wait "$postgres_pid"
 
@@ -142,10 +161,15 @@ docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d jackioh -f /t
 SHARDS=${DB_SHARDS:-3}
 echo "--- cargo test (crates/server/tests/store, $SHARDS databases) ---"
 run_tests() {
+  if [ "${STORE_PREBUILT:-0}" = 1 ]; then
+    # In the package's directory, as `cargo test` runs it.
+    (cd "$REPO/crates/server" && "$STORE_TESTS" "$@")
+    return
+  fi
   # shellcheck disable=SC2086 # PROFILE_FLAGS is several arguments on purpose.
-  cargo test $PROFILE_FLAGS --manifest-path "$REPO/Cargo.toml" -p jackioh-server --test server_store "$@"
+  cargo test $PROFILE_FLAGS --manifest-path "$REPO/Cargo.toml" -p jackioh-server --test server_store -- "$@"
 }
-run_tests store:: -- --list 2>/dev/null | sed -n 's/: test$//p' >"$LOGDIR/tests.txt"
+run_tests store:: --list 2>/dev/null | sed -n 's/: test$//p' >"$LOGDIR/tests.txt"
 if [ ! -s "$LOGDIR/tests.txt" ]; then
   echo "FAIL: no store:: tests listed" >&2
   exit 1
@@ -173,7 +197,7 @@ while [ "$k" -le "$SHARDS" ]; do
     # shellcheck disable=SC2046
     DATABASE_URL="postgres://$LOGIN@127.0.0.1:$PORT/$db" \
       DATABASE_SUPERUSER_URL="postgres://postgres:postgres@127.0.0.1:$PORT/$db" \
-      run_tests -- --exact --test-threads=1 $(cat "$LOGDIR/shard_$k.txt") >"$LOGDIR/shard_$k.log" 2>&1
+      run_tests --exact --test-threads=1 $(cat "$LOGDIR/shard_$k.txt") >"$LOGDIR/shard_$k.log" 2>&1
   ) &
   pids="$pids $!"
   k=$((k + 1))

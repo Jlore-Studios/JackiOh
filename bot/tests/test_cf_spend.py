@@ -1,5 +1,6 @@
 """cf-spend.yml (#6009, R6009000): a site's issue opens when its container was awake too long, the
 dollars issue is the backstop, each opens once, and the day's figures become the data branch's rows.
+The dollars are the current billing period's and this project's services' alone (#5672, R5672000).
 The steps run here against stand-ins for Cloudflare's API and `gh` (workflow_steps.py)."""
 
 from __future__ import annotations
@@ -33,6 +34,29 @@ def usage(start, through, costs):
     return {"success": True, "result": [
         {"BilledCost": cost, "BillingCurrency": "USD", "BillingPeriodStart": f"{start}T00:00:00Z",
          "ChargePeriodEnd": f"{through}T00:00:00Z", "ServiceName": service} for service, cost in costs]}
+
+
+def answer(*rows):
+    """The bill as Cloudflare gives it: (period's start, day charged, family, dollars) a row."""
+    result = []
+    for start, day, family, cost in rows:
+        after = (datetime.date.fromisoformat(day) + datetime.timedelta(days=1)).isoformat()
+        result.append({"BilledCost": cost, "BillingCurrency": "USD", "BillingPeriodStart": f"{start}T00:00:00Z",
+                       "ChargePeriodStart": f"{day}T00:00:00Z", "ChargePeriodEnd": f"{after}T00:00:00Z",
+                       "ServiceFamilyName": family, "ServiceName": f"{family} service"})
+    return {"success": True, "result": result}
+
+
+#: A period that ended over the backstop, and its issue as the workflow wrote it before #5672.
+ENDED = [("2026-11-25", "2026-11-25", "Containers", 9.0), ("2026-11-25", "2026-12-24", "Containers", 5.97)]
+ENDED_ISSUE = ("Cloudflare: this billing period's usage spend is on course for over $15",
+               "Cloudflare's usage-based charges for the billing period that started on 2026-11-25 are **4.80 USD so far**")
+
+
+def period(*costs, family="Containers"):
+    """The period from 2026-12-25: a row a day from its first, each day's dollars."""
+    first = datetime.date(2026, 12, 25)
+    return [("2026-12-25", (first + datetime.timedelta(days=n)).isoformat(), family, cost) for n, cost in enumerate(costs)]
 
 
 class AwakeTests(unittest.TestCase):
@@ -132,7 +156,9 @@ class AwakeTests(unittest.TestCase):
         self.assertEqual(len(self.runner.called("curl")), 1)
 
 
-class DollarsTests(unittest.TestCase):
+class DollarsStep(unittest.TestCase):
+    """The dollars step against one answer of the bill."""
+
     def setUp(self):
         self.runner = Runner()
 
@@ -146,6 +172,8 @@ class DollarsTests(unittest.TestCase):
     def row(self):
         return json.loads((self.runner.temp / "rows" / "dollars.json").read_text())
 
+
+class DollarsTests(DollarsStep):
     def test_the_backstop_is_both_containers_awake_a_quarter_of_the_month(self):
         self.assertEqual((ENV["CONTAINER_DOLLARS_A_MONTH"], ENV["BACKSTOP_AWAKE_PERCENT"]), ("27", "25"))
         self.assertIsNone(re.search(r"(?m)^  ALERT_DOLLARS:", TEXT))
@@ -204,6 +232,87 @@ class DollarsTests(unittest.TestCase):
         code, out, _ = self.run_step({"success": False, "errors": [{"code": 9109, "message": "Unauthorized"}]})
         self.assertEqual(code, 1)
         self.assertIn("::error::billable-usage answered 200", out)
+
+
+class PeriodTests(DollarsStep):
+    """#5672, R5672000: Cloudflare answers with two billing periods, and the account serves other projects."""
+
+    def test_only_the_current_period_is_read_when_the_answer_holds_two(self):
+        # 14.97 of the ended period, then 2.00 over four days: on course for 15.50 over 31.
+        code, out, summary = self.run_step(answer(*ENDED, *period(0.5, 0.5, 0.5, 0.5)))
+        self.assertEqual(code, 0, out)
+        self.assertIn("Cloudflare usage from 2026-12-25 to 2026-12-29: 2.00 USD, on course for 15.50 USD by 2027-01-25 "
+                      "(4.0 days of usage behind it)", summary)
+        self.assertEqual(self.row()[0]["usage_dollars"], 2)
+        (issue,) = self.runner.created()
+        self.assertIn("the billing period that started on 2026-12-25 are **2.00 USD so far, on course for 15.50 USD by 2027-01-25**", issue["body"])
+        self.assertIn("| Containers service | 2.00 USD |", issue["body"])
+        # The order of the rows decides nothing.
+        code, out, again = self.run_step(answer(*reversed([*ENDED, *period(0.5, 0.5, 0.5, 0.5)])))
+        self.assertEqual((code, again), (0, summary), out)
+
+    def test_a_periods_first_days_project_nothing_and_leave_the_ended_periods_issue_open(self):
+        self.runner.open_issue(*ENDED_ISSUE)
+        for costs, spent in (((1.5,), "1.50"), ((1.5, 1.5), "3.00")):
+            code, out, summary = self.run_step(answer(*ENDED, *period(*costs)))
+            self.assertEqual(code, 0, out)
+            self.assertIn(f": {spent} USD, on course for {spent} USD by 2027-01-25", summary)
+            self.assertIn("stays open until this period has 3 days behind it", out)
+        self.assertEqual([issue.get("state") for issue in self.runner.created()], [None])
+
+    def test_an_ended_periods_open_issue_does_not_hide_the_current_periods_overrun(self):
+        self.runner.open_issue(*ENDED_ISSUE)
+        rows = answer(*ENDED, *period(1.3, 1.3, 1.3))
+        code, out, _ = self.run_step(rows)
+        self.assertEqual(code, 0, out)
+        old, new = self.runner.created()
+        self.assertEqual((old["state"], old["comment"]),
+                         ("closed", "The billing period this issue is about has ended. #101 is about the one that started on 2026-12-25."))
+        self.assertIn("started on 2026-12-25", new["body"])
+        self.assertNotIn("state", new)
+        # The next day's run adds nothing: the new issue is this period's.
+        code, out, _ = self.run_step(rows)
+        self.assertEqual(code, 0, out)
+        self.assertIn("#101 is open already", out)
+        self.assertEqual(len(self.runner.created()), 2)
+
+    def test_an_ended_periods_issue_closes_once_the_current_one_is_on_course_under_the_backstop(self):
+        self.runner.open_issue(*ENDED_ISSUE)
+        code, out, _ = self.run_step(answer(*ENDED, *period(0.2, 0.2, 0.2)))
+        self.assertEqual(code, 0, out)
+        (old,) = self.runner.created()
+        self.assertEqual(old["state"], "closed")
+        self.assertIn("is at 0.60 USD, on course for 6.20 USD by 2027-01-25, under the 13.50 USD backstop", old["comment"])
+
+    def test_the_current_periods_issue_stays_open_and_a_test_threshold_closes_nothing(self):
+        self.runner.open_issue(ENDED_ISSUE[0], ENDED_ISSUE[1].replace("2026-11-25", "2026-12-25"))
+        code, out, _ = self.run_step(answer(*ENDED, *period(0.2, 0.2, 0.2)))
+        self.assertEqual(code, 0, out)
+        self.runner.open_issue(*ENDED_ISSUE)
+        code, out, _ = self.run_step(answer(*ENDED, *period(0.2, 0.2, 0.2)), TEST_ALERT_DOLLARS="500")
+        self.assertEqual(code, 0, out)
+        self.assertIn("a test closes nothing", out)
+        self.assertEqual([issue.get("state") for issue in self.runner.created()], [None, None])
+
+    def test_only_the_projects_services_count_and_another_projects_are_neither_named_nor_priced(self):
+        others = period(0, 0, 40, family="Someone Elses")
+        code, out, summary = self.run_step(answer(*ENDED, *period(0.1, 0.1, 0.1), *others))
+        self.assertEqual(code, 0, out)
+        self.assertIn(": 0.30 USD, on course for 3.10 USD", summary)
+        self.assertIn("::notice::the account also has charges that are not this project's", out)
+        self.assertEqual(self.runner.created(), [])
+        # Over the backstop on its own services, its issue is silent on the others too.
+        code, out, _ = self.run_step(answer(*period(5, 5, 5), *period(0, 0.1, 0, family="Workers"), *others))
+        self.assertEqual(code, 0, out)
+        (issue,) = self.runner.created()
+        self.assertIn("| Workers service | 0.10 USD |", issue["body"])
+        for text in (out, issue["body"]):
+            self.assertNotIn("Someone Elses", text)
+            self.assertNotRegex(text, r"\b(40|55)\.")
+
+    def test_the_lookup_matches_only_the_issues_the_workflow_opened(self):
+        # It closes what it finds, so an issue someone else gave that title is never its own.
+        self.assertIn('--search "in:title \\"Cloudflare: this billing period\\" author:app/github-actions"', DOLLARS)
 
 
 class WorkflowTests(unittest.TestCase):
