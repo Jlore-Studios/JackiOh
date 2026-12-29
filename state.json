@@ -8082,6 +8082,16 @@
       "requested_by": "MaxGoetzmann",
       "stop_requested": false
     },
+    "10190": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-29T10:42:24Z",
+      "requested_by": "MaxGoetzmann",
+      "stop_requested": false
+    },
     "7962": {
       "action": "build",
       "died": 2,
