@@ -8884,7 +8884,7 @@
         "kind": "revise",
         "model": "opus",
         "provider": "claude-4",
-        "round_tier": "strong",
+        "round_tier": "",
         "rounds_on": 10201,
         "rounds_used": 0,
         "since": "2026-12-29T14:11:58Z",
