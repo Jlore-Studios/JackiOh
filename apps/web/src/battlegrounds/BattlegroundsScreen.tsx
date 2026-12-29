@@ -12,6 +12,7 @@ import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
 import { Spectator } from "./Spectator.tsx";
 import { BartenderContext, useBartender } from "./bartender/useBartender.ts";
+import { Passage, type Whereabouts } from "./fight/Passage.tsx";
 import { useBattlegroundsSound } from "./sound/useBattlegroundsSound.ts";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -32,19 +33,22 @@ function Phase(end: FinalScreenProps): ReactElement {
       </BoardLinesContext.Provider>
     );
   }
-  // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
-  if (!out && view.phase === "combat") {
-    return (
-      <BoardLinesContext.Provider value={lines}>
-        <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />
-      </BoardLinesContext.Provider>
-    );
-  }
+  const fights = !out && view.phase === "combat";
+  const at: Whereabouts = fights ? (fight === null ? "wait" : "fight") : !out && view.phase === "shop" ? "shop" : "other";
   return (
     <BartenderContext.Provider value={bartender}>
-      <div className="bg-screen" data-testid={bgTestid.screen}>
-        {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
-      </div>
+      <Passage at={at}>
+        {/* The fight is outside `.bg-screen`, whose rules would restyle the board. A host may send it after the phase. */}
+        {fights ? (
+          <BoardLinesContext.Provider value={lines}>
+            <FightScreen key={`${String(view.round)}-${fight === null ? "none" : "fight"}`} />
+          </BoardLinesContext.Provider>
+        ) : (
+          <div className="bg-screen" data-testid={bgTestid.screen}>
+            {out ? <FinalScreen {...end} /> : view.phase === "hero" ? <HeroPick /> : <ShopScreen />}
+          </div>
+        )}
+      </Passage>
     </BartenderContext.Provider>
   );
 }

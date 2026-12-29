@@ -202,6 +202,7 @@ describe("R9962002 the fight", () => {
     const face = document.querySelector<HTMLElement>(".inspect-face .cf");
     expect(face?.dataset["version"]).toBe("version-full-art");
     expect(face?.dataset["fullArt"]).toBeUndefined();
+    expect(face?.querySelector(".cost-gem")?.getAttribute("data-tier")).toBe(String(bgContent().units[REWRITE]?.tier));
     expect(face?.querySelector(".cf-tags")?.textContent).toContain("Feli");
     expect(face?.querySelector(".card-text")?.textContent).toBe(bgContent().units[REWRITE]?.text);
     // The words are on the card, so no panel says them again.

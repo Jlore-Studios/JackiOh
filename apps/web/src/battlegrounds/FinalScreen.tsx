@@ -84,7 +84,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
           {picked.map(({ id, name }, index) => (
             <li key={index}>
-              <AugmentIcon id={id} size="sm" />
+              <AugmentIcon id={id} size="sm" numbers={seat.seat === view.seat ? view.own.augmentNumbers : undefined} />
               <span>{name}</span>
             </li>
           ))}

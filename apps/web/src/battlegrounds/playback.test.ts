@@ -8,7 +8,10 @@ import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds, practiceConstants } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
-import { bgConstants } from "./content.ts";
+import { bgConstants, bgContent } from "./content.ts";
+import { momentsOf } from "./fight/moments.ts";
+import { paceOf } from "./fight/pace.ts";
+import { intensityOf } from "./intensity.ts";
 import { playbackEnds, playbackOf, slotOf, withoutTurns } from "./playback.ts";
 import { everyFight, fightFrom, someFights } from "./test/fixtures.ts";
 
@@ -104,6 +107,23 @@ describe("the playback of a fight", () => {
     }
   });
 
+  it("R9261000 the log tells of no missing events, whichever two boards in a row it is not shown", () => {
+    for (const { fight } of everyFight()) {
+      const views = viewsOf(fight);
+      views.forEach((view, at) => {
+        if (view.causes !== undefined) expect(view.causes).toHaveLength(view.events.length);
+        for (const missed of [0, 1, 2]) {
+          const before = views[at - 1 - missed];
+          if (before === undefined || before.events.length === 0) continue;
+          const own = views.slice(at - missed, at + 1).map((one, index) => newEventsSince(views[at - missed + index - 1]?.events ?? [], one.events));
+          const fresh = newEventsSince(before.events, view.events);
+          expect(fresh).toEqual(own.flat());
+          expect(fresh.length).toBeLessThan(view.events.length);
+        }
+      });
+    }
+  });
+
   it("R9261000 the attacks a card forces all reach the board in that card's step", () => {
     const fight = fightFrom({
       seed: "moths",
@@ -150,7 +170,8 @@ describe("the playback of a fight", () => {
     const wall = { units: [{ card: VANILLA, lane: 1, stats: { attack: 1, health: 999 } }] };
     const fight = fightFrom({ seed: "walls", p1: wall, p2: wall });
     expect(fight.result.end).toBe("attackCap");
-    const steps = viewsOf(fight).length;
+    const views = viewsOf(fight);
+    const steps = views.length;
     expect(steps).toBeGreaterThanOrEqual(fight.result.attacks);
     const whole = bgConstants().combatSecondsMax * 1000;
     // With the host's deadline, with none, and with one already past.
@@ -161,8 +182,9 @@ describe("the playback of a fight", () => {
       [-1, 0],
     ] as const) {
       const ends = playbackEnds(0, deadline);
+      const plan = paceOf({ curve: intensityOf(views), moments: momentsOf(views), given: ends, speed: 1 });
       let now = 0;
-      for (let left = steps; left > 0; left -= 1) now += slotOf(now, ends, left);
+      for (let at = 0; at < steps; at += 1) now += slotOf(now, ends, plan, at);
       expect(now).toBeCloseTo(ends, 3);
       expect(ends).toBeLessThanOrEqual(given);
       if (given > 0) expect(ends).toBeLessThan(given);
@@ -170,7 +192,7 @@ describe("the playback of a fight", () => {
     expect(playbackEnds(0, null)).toBe(whole - COMBAT_SUM_MS);
   });
 
-  it("R9262005 the host's clock shows each step for a second, but for a fight as long as the clock may be", () => {
+  it("R9262005 the host's clock has a second for each step, but for a fight as long as the clock may be", () => {
     const whole = bgConstants().combatSecondsMax * 1000;
     let timed = 0;
     for (const { fight } of FIGHTS) {
@@ -178,15 +200,20 @@ describe("the playback of a fight", () => {
       if (fight.unplayed === true || given >= whole) continue;
       timed += 1;
       const steps = viewsOf(fight).length;
-      expect(slotOf(0, playbackEnds(0, given), steps), `${String(fight.result.attacks)} attacks in ${String(steps)} steps`).toBeGreaterThanOrEqual(1000);
+      expect(playbackEnds(0, given) / steps, `${String(fight.result.attacks)} attacks in ${String(steps)} steps`).toBeGreaterThanOrEqual(1000);
     }
     expect(timed).toBeGreaterThan(FIGHTS.length / 2);
   });
 
   it("R9261000 a step seen sooner leaves its time to the others", () => {
-    expect(slotOf(0, 1000, 10)).toBe(100);
-    expect(slotOf(10, 1000, 9)).toBe(110);
-    expect(slotOf(2000, 1000, 3)).toBe(0);
+    const plan = [400, 200, 400];
+    expect(plan.map((_, at) => slotOf(plan.slice(0, at).reduce((sum, ms) => sum + ms, 0), 1000, plan, at))).toEqual(plan);
+    // With half of the time gone, each has half of its own.
+    expect(slotOf(500, 1000, plan, 0)).toBe(200);
+    expect(slotOf(900, 1000, plan, 1)).toBeCloseTo(100 / 3);
+    // No longer than its own where there is time to spare.
+    expect(slotOf(0, 9000, plan, 0)).toBe(400);
+    expect(slotOf(2000, 1000, plan, 0)).toBe(0);
   });
 
   it("R9261000 no step names a face-down Trap before it springs", () => {
@@ -221,6 +248,27 @@ describe("the playback of a fight", () => {
     expect(JSON.stringify(views[sprung])).toContain(FALSE_POSITIVE);
   });
 
+  it("R9947000 each Field Trap that springs is named in its step, with what it did after it", () => {
+    const traps = Object.values(bgContent().backrow).filter((entry) => entry.kind === "fieldTrap");
+    expect(traps).toHaveLength(6);
+    const units = [1, 2, 3].map((lane) => ({ card: VANILLA, lane, stats: { attack: 3, health: 9 } }));
+    const did: Record<string, GameEvent["type"]> = { "bg-siphon-squad": "buffed", "bg-intern-stimmy": "summoned", "bg-plagiarized-core-dump": "summoned" };
+    for (const { id, def } of traps) {
+      const backrow = [{ card: def, lane: 1, memory: { tavernTier: 6 } }];
+      const views = viewsOf(fightFrom({ seed: `named ${id}`, p1: { units }, p2: { units, backrow } }));
+      const steps = handed(views);
+      const step = steps.findIndex((events) => events.some((event) => event.type === "trapFired"));
+      expect(step, id).toBeGreaterThanOrEqual(0);
+      const at = steps[step]?.findIndex((event) => event.type === "trapFired" && event.defId === def) ?? -1;
+      expect(at, id).toBeGreaterThanOrEqual(0);
+      expect(steps[step]?.slice(at + 1).map((event) => event.type), id).toContain(did[id] ?? "damage");
+      const view = views[step + 1];
+      const side = view?.you.player === "p2" ? view.you : view?.opponent;
+      expect(side?.backrow[0], id).toMatchObject({ faceDown: false });
+      expect(steps.flat().filter((event) => event.type === "trapFired"), id).toHaveLength(1);
+    }
+  });
+
   it("R9254000 the Spells a warband opens with are steps of their own, the side that attacks first going first", () => {
     const unit = (lane: number) => ({ card: VANILLA, lane, stats: { attack: 1, health: 20 } });
     const views = viewsOf(
@@ -236,7 +284,7 @@ describe("the playback of a fight", () => {
     expect(JSON.stringify(views[0])).not.toMatch(/battlegrounds-0(?:59|60)/u);
   });
 
-  it("R9254008 a fight that opens with Spells and is soon over still shows each step for a second", () => {
+  it("R9254008 a fight that opens with Spells and is soon over still has a second for each step", () => {
     const side = {
       units: [1, 2, 3].map((lane) => ({ card: VANILLA, lane, stats: { attack: 1, health: 1 } })),
       opening: [{ card: "battlegrounds-060" }, { card: "battlegrounds-060" }],
@@ -245,7 +293,7 @@ describe("the playback of a fight", () => {
     expect(fight.result.attacks).toBe(1);
     const steps = viewsOf(fight).length;
     expect(steps).toBeGreaterThan(5);
-    expect(slotOf(0, playbackEnds(0, clockOf(fight)), steps)).toBeGreaterThanOrEqual(1000);
+    expect(playbackEnds(0, clockOf(fight)) / steps).toBeGreaterThanOrEqual(1000);
   });
 
   it("R9261000 no turn is announced, and every cause still points at its event", () => {

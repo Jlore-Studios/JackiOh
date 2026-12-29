@@ -6,7 +6,7 @@ import { useContext, type CSSProperties, type ReactElement } from "react";
 import type { BgResult, BgRivalView, BgView } from "@jackioh/run";
 
 import { readerComma } from "../cards/chinese.ts";
-import { STAR_PATH } from "./star.ts";
+import { TierStar } from "./TierStar.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { PowerBadge, powerWords } from "./bgIcons.tsx";
@@ -91,14 +91,7 @@ function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgR
         {next && hero !== undefined && <span className="bg-heard">{`. ${powerWords(hero.id)}. ${t(hero.power.text)}`}</span>}
         <span className="bg-standing__face" aria-hidden="true">
           <HeroPortrait hero={seat.hero} state={seatState(seat, last)} />
-          {seat.place === null && (
-            <span className="bg-standing__tier">
-              <svg viewBox="-1 -1 2 2">
-                <path d={STAR_PATH} />
-              </svg>
-              <b>{formatNumber(seat.tier)}</b>
-            </span>
-          )}
+          {seat.place === null && <TierStar tier={seat.tier} className="bg-standing__tier" />}
           {next && (
             <span className="bg-standing__next">
               <Icon name="swords" size="sm" />

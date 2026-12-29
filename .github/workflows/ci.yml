@@ -28,7 +28,8 @@
 #              `others`, #6182), within a budget of their measured times (#6114); and the pool
 #              probe's cards leg in shards, for a change to the cards (`rust (pool probe, cards k/K)`).
 #   web        the browser's WASM module, restored from the cache when no Rust it is built from
-#              changed (#6032); the e2e client on it, built once for the run; typecheck and eslint, of the Worker in front of
+#              changed (#6032); the e2e client on it, built once for the run, and the tests that read it,
+#              the first load's limit among them (#3499); typecheck and eslint, of the Worker in front of
 #              the server (apps/edge) too;
 #              the web's and the Worker's unit tests in quarters, without the audio, fx and asset
 #              tests; and in one job, `web (left out)` (#6325), promote-production.test.ts only when
@@ -44,7 +45,8 @@
 #              pass (`e2e smoke (new specs, run k/3)`, #6014).
 #   db         sql, the store contract and the deploy rehearsal against a real Postgres, each
 #              only when the pull request touches what it tests (scripts/ci-scope.sh's `db_sql`,
-#              `db_store` and `db_deploy`); a skip passes.
+#              `db_store` and `db_deploy`); a skip passes. The store contract runs the binaries
+#              `rust (build tests server)` compiled (#9802).
 #   bot selftest  the harness's suite (bot/go: gofmt, go vet, go test), its binary's start under both
 #              bots' configs, the Python suite of what stays Python (.github/hygiene)
 #              and CI's own scripts, and actionlint over every workflow, only when the pull request
@@ -1415,6 +1417,12 @@ jobs:
   # This job and the three below it install the workspace, e2e/ included, and run no browser: the
   # Cypress binary that install would download (several hundred megabytes from Cypress's own
   # servers, which took this job to 8m 4s, the build itself 3 s, #2223) is for e2e smoke alone.
+  # The web's tests that read the built client (apps/web/src/test/builtClient.ts: what a first visit
+  # downloads, #3499, and the size of each file, #3183) run here on it, seconds more and no second
+  # download of it, whenever the unit shards run, which hold no build and leave them out.
+  # JACKIOH_BUILT_CLIENT makes a missing build fail them, where a checkout without one skips them
+  # (#9618 moved the shards off this job's artifact, and they skipped in every run after it unseen).
+  # They come after the upload, so a client that fails them can be downloaded and measured.
   web-build:
     name: web (client build)
     needs: [changes, wasm]
@@ -1444,6 +1452,19 @@ jobs:
           path: ${{ runner.temp }}/web-build.tgz
           if-no-files-found: error
           retention-days: 1
+      - name: vitest (built client)
+        if: ${{ needs.changes.outputs.web == 'true' }}
+        env:
+          JACKIOH_BUILT_CLIENT: "1"
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/failures"
+          pnpm exec vitest run --project web src/net/first-load.test.ts src/net/check-assets.test.ts 2>&1 \
+            | tee -a "$RUNNER_TEMP/failures/vitest-built-client.log"
+      - if: failure() || cancelled()
+        uses: ./.github/actions/failures
+        with:
+          job: web (client build)
 
   web-check:
     name: web (typecheck, eslint)
@@ -1481,7 +1502,8 @@ jobs:
   # 8m 1s, #2223). The audio and fx layers and the asset tests (the recorded voice and music, the
   # card art convention) run in super.yml instead: cosmetic, large, and broken on Linux by every new
   # card until its assets are rendered.
-  # promote-production.test.ts runs in `web (left out)` below. The tests that sweep many
+  # The tests that read the built client run in `web (client build)` above (#3499), and
+  # promote-production.test.ts in `web (left out)` below. The tests that sweep many
   # games (the tutorial lessons' other deals and random players) play their first game here and the
   # rest daily (src/test/daily.ts). The Worker's tests (vitest project `edge`, apps/edge) are dealt
   # out with the web's.
@@ -1518,7 +1540,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/failures"
           pnpm exec vitest run --project web --project edge --shard="$SHARD/$SHARDS" \
             --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
-            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
+            --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' \
+            --exclude '**/src/net/first-load.test.ts' --exclude '**/src/net/check-assets.test.ts' 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
       - if: failure() || cancelled()
         uses: ./.github/actions/failures
@@ -1971,7 +1994,7 @@ jobs:
   #                    memory (V22). Migration 0013 passed every superuser suite and then failed
   #                    the production deploy: this is the suite that would have caught it.
   # Per pull request only when it touches what they test (scripts/ci-scope.sh's `db`); daily in
-  # super.yml regardless. The rehearsal runs as jobs of its own, below.
+  # super.yml regardless. The store contract and the rehearsal run as jobs of their own, below.
   db-suite:
     name: db (${{ matrix.suite }})
     needs: [changes, gate]
@@ -1981,23 +2004,54 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each suite on its own line (`db_sql`, `db_store`), as rust-test's groups are: its suite,
-        # scope, line, script and whether it needs Rust (.github/ci/matrix.py's DB_SUITE_ENTRIES), from
-        # the `changes` job's `matrix` step, which leaves out a suite whose line is exactly `false`
-        # (#6084); super.yml runs both daily.
+        # Each suite that compiles nothing on its own line (`db_sql`), as rust-test's groups are: its
+        # suite, scope, line and script (.github/ci/matrix.py's DB_SUITE_ENTRIES), from the `changes`
+        # job's `matrix` step, which leaves out a suite whose line is exactly `false` (#6084); super.yml
+        # runs it daily.
         include: ${{ fromJSON(needs.changes.outputs.db_suites) }}
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        if: ${{ matrix.rust }}
-        with:
-          node: "false"
       - name: pre-pull postgres
         run: sh scripts/pull-image.sh postgres:16
       - name: ${{ matrix.suite }}
         env:
           SCRIPT: ${{ matrix.script }}
         run: sh "$SCRIPT"
+
+  # The store contract, on the binaries `rust (build tests server)` compiled (#6040, #9802): it had a build of
+  # its own, 149 to 247 s of a job that ran 6 to 11 minutes as its runner was fast or slow. It waits for that
+  # build alone, as `rust (test server)` does, and fails at the download under a red one. Whatever turns
+  # `db_store` on turns `rust_server` on, but a push to main may leave the server's tests to the queue build that
+  # passed them and still want this suite (.github/ci/main_scope.py): with that build skipped, it compiles its own.
+  db-store:
+    name: db (store contract)
+    needs: [changes, gate, rust-test-build-server]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.gate.result == 'success' && needs.changes.outputs.full == 'true' && needs.changes.outputs.db == 'true' && needs.changes.outputs.db_store != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SHARED: ${{ needs.rust-test-build-server.result != 'skipped' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        if: ${{ env.SHARED != 'true' }}
+        with:
+          node: "false"
+      - uses: actions/download-artifact@v8
+        if: ${{ env.SHARED == 'true' }}
+        with:
+          name: rust-tests-server
+          path: ${{ runner.temp }}
+      # At the workspace's root, the path they were built at, as `rust (test …)` unpacks them.
+      - name: the build's test binaries, where it compiled them
+        if: ${{ env.SHARED == 'true' }}
+        run: zstd -dc "$RUNNER_TEMP/rust-tests.tar.zst" | tar -xf -
+      - name: pre-pull postgres
+        run: sh scripts/pull-image.sh postgres:16
+      - name: store contract
+        env:
+          STORE_PREBUILT: ${{ env.SHARED == 'true' && '1' || '0' }}
+        run: sh crates/server/tests/db/run.sh
 
   # The deploy rehearsal, in two jobs that each finish under eight minutes. Its image is built by buildx
   # with its layer cache in GitHub's cache service, so an image whose Dockerfile and context have not
@@ -2074,7 +2128,7 @@ jobs:
 
   db:
     name: db
-    needs: [changes, db-suite, db-deploy-crates, db-deploy-boot]
+    needs: [changes, db-suite, db-store, db-deploy-crates, db-deploy-boot]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2086,21 +2140,29 @@ jobs:
           DB_DEPLOY: ${{ needs.changes.outputs.db_deploy }}
           SUITES: ${{ needs.db-suite.result }}
           SUITES_MATRIX: ${{ needs.changes.outputs.db_suites }}
+          DB_STORE: ${{ needs.changes.outputs.db_store }}
+          STORE: ${{ needs.db-store.result }}
           CRATES: ${{ needs.db-deploy-crates.result }}
           DEPLOY: ${{ needs.db-deploy-boot.result }}
         run: |
-          echo "full=$FULL db=$DB db_deploy=$DB_DEPLOY suites=$SUITES deploy-crates=$CRATES deploy=$DEPLOY"
+          echo "full=$FULL db=$DB db_deploy=$DB_DEPLOY suites=$SUITES store=$STORE deploy-crates=$CRATES deploy=$DEPLOY"
           if [ "$FULL" = false ] || [ "$DB" = false ]; then
             echo "nothing the db suites test changed (scripts/ci-scope.sh); super.yml runs them daily"
             exit 0
           fi
           # A suite whose line says false is not in the matrix (#6084): a skip passes only for the
-          # matrix that is exactly empty (a change that reaches the deploy rehearsal alone).
+          # matrix that is exactly empty, and the store contract's for its line exactly `false`.
           if [ "$SUITES_MATRIX" = '[]' ]; then
-            echo "nothing the sql invariants or the store contract test changed: both skipped (scripts/ci-scope.sh)"
+            echo "nothing the sql invariants test changed: skipped (scripts/ci-scope.sh)"
             test "$SUITES" = skipped
           else
             test "$SUITES" = success
+          fi
+          if [ "$DB_STORE" = false ]; then
+            echo "nothing the store contract tests changed: skipped (scripts/ci-scope.sh)"
+            test "$STORE" = skipped
+          else
+            test "$STORE" = success
           fi
           if [ "$DB_DEPLOY" = false ]; then
             echo "nothing the deploy rehearsal tests changed (scripts/ci-scope.sh); super.yml runs it daily"

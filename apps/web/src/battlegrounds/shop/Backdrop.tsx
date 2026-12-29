@@ -14,8 +14,8 @@ const PLANK = HEIGHT / PLANKS;
 /** Where each plank's two joints are, so that no two rows line up. */
 const JOINTS = [38, 97, 61, 124, 22, 83, 141, 52, 110];
 
-/** R9962002: and over them, the field the viewer's seat wears. */
-export function Backdrop({ seat }: { seat: number }): ReactElement {
+/** R9962002: and over them, the field `seat` wears; none's in a fight, whose board draws each half's own. */
+export function Backdrop({ seat }: { seat: number | null }): ReactElement {
   const field = resolveCosmetic("field", useSeatLoadout(seat).seat.field);
   return (
     <>

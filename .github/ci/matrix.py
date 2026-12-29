@@ -60,14 +60,14 @@ COUNTED = {
     "rust-test-build-tools", "rust-test-tools", "rust-build", "rust-checks", "rust-fuzz-slice",
     "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
     "web-check", "web-unit", "web-left-out", "bot-selftest", "e2e-smoke-shard",
-    "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-crates", "db-deploy-boot",
+    "e2e-component-changed", "e2e-new", "db-suite", "db-store", "db-deploy-crates", "db-deploy-boot",
 }
 NOT_COUNTED = {
     "changes", "gate", "rust", "web", "e2e-smoke", "db", "e2e-component", "queue-cancel-rust",
     "queue-cancel-web", "queue-cancel-e2e-smoke", "queue-cancel-db", "queue-cancel-bot-selftest",
     "queue-supersede",
 }
-# db-suite's matrix, by scope line (ci.yml).
+# db-suite's matrix and db-store (ci.yml), by scope line.
 DB_SUITES = ("sql", "store")
 # web-left-out's lines (ci.yml): the promotion tests' and its parts' (#6013), any of which starts
 # the one job (#6325).
@@ -93,12 +93,10 @@ WEB_LEFT_OUT_PARTS = (
     {"part": "audio", "line": "web_audio", "paths": "src/audio/"},
     {"part": "fx, art", "line": "web_fx", "paths": "src/fx/ src/cards/art/convention.test.ts"},
 )
-# db-suite's suites, each on its `db_<scope>` line.
+# db-suite's suites, each on its `db_<scope>` line. The store contract runs a build job's binaries, so it is
+# a job of its own that waits for that build, `db-store` (#9802).
 DB_SUITE_ENTRIES = (
-    {"suite": "sql invariants", "scope": "sql", "line": "db_sql", "script": "crates/server/tests/sql/run.sh",
-     "rust": False},
-    {"suite": "store contract", "scope": "store", "line": "db_store", "script": "crates/server/tests/db/run.sh",
-     "rust": True},
+    {"suite": "sql invariants", "scope": "sql", "line": "db_sql", "script": "crates/server/tests/sql/run.sh"},
 )
 # rust-daily's parts (#6182), a pull request's alone: the daily tests of the sources it changes, each
 # part's (.github/ci/daily_tests.py's PARTS and OTHERS) on its `daily_tests_<part>` line.
@@ -356,7 +354,7 @@ def expected_jobs(lines, event):
     """How many jobs that do work a run of `event` holds past `changes`, from the `<name>=<value>`
     lines `changes` wrote, each counted as ci.yml's `if:` reads its lines: `== 'true'` where the job
     asks for it, else anything but an exact `false`. A `rust-test-build`, `rust-test`, `web-left-out`
-    or `db-suite` job whose every line is `false` ends in seconds and is not counted, nor is
+    or db suite job whose every line is `false` ends in seconds and is not counted, nor is
     `e2e-component-changed` off a pull request, where it has no diff to pick specs from."""
     def on(name):
         return lines.get(name) == "true"

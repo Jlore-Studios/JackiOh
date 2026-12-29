@@ -13,10 +13,12 @@ import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
 import { bgFace } from "./face.ts";
+import type { Pieces } from "./shop/pieces.ts";
 import { TableFace } from "./TableFace.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import { useSeatLoadout } from "./wear.ts";
+import "./pieces.css";
 
 /** What a screen reader hears of a face: its name, tier, stats and words. */
 export function faceWords(face: FaceModel): string {
@@ -48,13 +50,15 @@ type BgCardProps = {
   legal?: boolean;
   /** Three copies just became it. */
   fused?: boolean;
+  /** For a Starship Piece on the board: how many of those a Starship needs stand there. */
+  pieces?: Pieces | null;
   testId?: string;
   /** Absent for one that is not lifted. */
   drag?: boolean;
   onPick: () => void;
 };
 
-export function BgCard({ card, table = false, sold = false, own = false, selected = false, legal = false, fused = false, testId, drag = true, onPick }: BgCardProps): ReactElement {
+export function BgCard({ card, table = false, sold = false, own = false, selected = false, legal = false, fused = false, pieces = null, testId, drag = true, onPick }: BgCardProps): ReactElement {
   const locale = useLocale();
   const seat = useBattlegrounds().view.seat;
   const wear = useSeatLoadout(own ? seat : null);
@@ -68,6 +72,7 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
     sold ? t("{amount} gold", { amount: formatNumber(card.gold) }) : "",
     completes ? t("Makes a Radiant copy") : "",
     kept ? t("In your next shop too") : "",
+    pieces === null ? "" : t("{have} of {need} Starship Pieces", { have: formatNumber(pieces.have), need: formatNumber(pieces.need) }),
   ].filter((word) => word !== "");
   return (
     <TheirCopy loadout={wear}>
@@ -106,6 +111,11 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
         {kept && (
           <span className="bg-kept" aria-hidden="true">
             {t("Kept")}
+          </span>
+        )}
+        {pieces !== null && (
+          <span className="bg-pieces" aria-hidden="true" data-whole={pieces.have === pieces.need ? "true" : undefined}>
+            {`${formatNumber(pieces.have)}/${formatNumber(pieces.need)}`}
           </span>
         )}
         {/* Over the face, not around it: a name that differs from the text a button holds fails WCAG 2.5.3. */}

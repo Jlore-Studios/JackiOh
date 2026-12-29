@@ -24,7 +24,7 @@ use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
     BG_ACTIONS_PER_SECOND, BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS,
     DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX,
-    RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE, WATCH_HELLO_INTERVAL_MS,
 };
 use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, EconomyTables, JloreGrant, JloreReason};
@@ -40,7 +40,7 @@ use jackioh_server::actor::ws_server::SOCIAL_PATH;
 use jackioh_server::db::fake::FakeTables;
 
 use super::duos::{PROMPTLY, Served, WsClient, ms, serve, settle};
-use crate::api::battlegrounds_lobbies::{filled, started, view};
+use crate::api::battlegrounds_lobbies::{act as in_lobby, filled, ok_act, started, view};
 use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app_with};
 use crate::support::store::{Account, account, fail_on, fake_lock, from, q, stop_failing, uuid};
 
@@ -1036,6 +1036,120 @@ async fn r9256001_a_dropped_socket_keeps_the_seat_for_the_grace() {
     assert_eq!(back.close_code(), None);
 }
 
+#[tokio::test(start_paused = true)]
+async fn r9256001_a_socket_replaced_during_the_grace_keeps_the_seat() {
+    let h = lobby(1).await;
+    let me = h.seat(0).await;
+    me.hang_up().await;
+    tokio::time::sleep(ms(DISCONNECT_GRACE_MS) / 2).await;
+    let back = h.seat(0).await;
+    // The first tab's close comes after the second tab has the seat: no absence, so no new grace.
+    let second = h.seat(0).await;
+    assert_eq!(back.wait_closed(PROMPTLY).await, Some(SEAT_TAKEN_CLOSE_CODE));
+    h.play(&second, 0, in_phase(1, BgPhase::Shop)).await;
+    tokio::time::sleep(ms(DISCONNECT_GRACE_MS) * 2).await;
+    h.actor().idle().await;
+    // A bot takes a seat as a shop starts: this one starts after any grace would have run out.
+    let round = h.state().round;
+    h.wait_until(|state| state.round > round && state.phase == BgPhase::Shop).await;
+    assert_eq!((h.state().seats[0].bot, second.close_code()), (None, None));
+}
+
+#[tokio::test(start_paused = true)]
+async fn hellos_repeated_on_one_socket_are_answered_once_an_interval() {
+    let h = lobby(1).await;
+    let me = h.seat(0).await;
+    let greeted = async || {
+        h.actor().idle().await;
+        settle().await;
+        me.of_type("view").len()
+    };
+    assert_eq!(greeted().await, 1);
+    for _ in 0..3 {
+        me.send_json(json!({ "type": "hello" })).await;
+    }
+    assert_eq!(greeted().await, 2, "the first alone");
+    tokio::time::sleep(ms(WATCH_HELLO_INTERVAL_MS)).await;
+    me.send_json(json!({ "type": "hello" })).await;
+    assert_eq!(greeted().await, 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9256002_an_end_the_store_refuses_is_resumed_and_ended_by_the_sweep() {
+    let app = empty_test_app().await;
+    let people = vec![account(&app, 1, "Player").await, account(&app, 2, "Player").await];
+    let seats = seats_of(&people)[..2].to_vec();
+    let id = start_game(&app, seats, busy).await.expect("a game of two");
+    let h = Lobby { served: serve(&app), app, people, id };
+    let (me, other) = (h.seat(0).await, h.seat(1).await);
+    let shop = in_phase(1, BgPhase::Shop);
+    tokio::join!(h.play(&me, 0, &shop), h.play(&other, 1, &shop));
+    let kept = h.row().await;
+    fail_on(&h.app, "battlegrounds.save", "the store is away").await;
+    let logs = record_logs();
+    assert_eq!(answer_to(&other, act("leave", BgAction::Concede)).await["type"], "ack");
+    assert_eq!(me.wait_closed(ms(BG_RESUME_AFTER_MS)).await, Some(GOING_AWAY), "one that comes back at once");
+    assert_eq!(logs.named("battlegrounds.end.unrecorded").len(), 1);
+    // Nobody was shown an end that is not written, and the game is live as it was last saved.
+    assert!(me.of_type("view").iter().all(|frame| frame["view"]["phase"] != "over"));
+    assert_eq!(h.row().await, kept);
+    assert!(registry(&h.app).get(&h.id).is_none());
+    assert_eq!(h.app.seats.of(&h.people[0].id), Some(Seat::Battlegrounds(h.id.clone())));
+
+    stop_failing(&h.app).await;
+    tokio::time::sleep(ms(BG_RESUME_AFTER_MS + 1)).await;
+    assert_eq!(sweep(&h.app).await.expect("a sweep"), Vec::<String>::new());
+    assert!(shop(&h.state()), "the phase it was saved in");
+    // The concession fell with its phase (R9256002), so it is made again.
+    let (_me, other) = (h.seat(0).await, h.seat(1).await);
+    assert_eq!(answer_to(&other, act("again", BgAction::Concede)).await["type"], "ack");
+    h.actor().idle().await;
+    let row = h.row().await;
+    assert_eq!(row.seats.iter().map(|seat| seat.place).collect::<Vec<_>>(), [Some(1), Some(2)]);
+    assert!(row.ended_at.is_some() && !row.voided, "{row:?}");
+    assert_eq!(h.app.seats.of(&h.people[0].id), None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_finished_game_nobody_watches_goes_at_the_next_sweep() {
+    let app = empty_test_app().await;
+    let people = vec![account(&app, 1, "Player").await, account(&app, 2, "Player").await];
+    let seats = seats_of(&people)[..2].to_vec();
+    let id = start_game(&app, seats, busy).await.expect("a game of two");
+    let h = Lobby { served: serve(&app), app, people, id };
+    let (me, other) = (h.seat(0).await, h.seat(1).await);
+    let shop = in_phase(1, BgPhase::Shop);
+    tokio::join!(h.play(&me, 0, &shop), h.play(&other, 1, &shop));
+    assert_eq!(answer_to(&other, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.actor().idle().await;
+    other.hang_up().await;
+    settle().await;
+    sweep(&h.app).await.expect("a sweep");
+    assert!(registry(&h.app).get(&h.id).is_some(), "one of them still looks at it");
+    me.hang_up().await;
+    settle().await;
+    sweep(&h.app).await.expect("a sweep");
+    assert!(registry(&h.app).get(&h.id).is_none());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_game_started_or_joined_once_the_drain_began_is_saved_and_let_go() {
+    let app = empty_test_app().await;
+    let people = vec![account(&app, 1, "Player").await];
+    registry(&app).drain().await;
+    let id = start_game(&app, seats_of(&people), busy).await.expect("a game");
+    let h = Lobby { served: serve(&app), app, people, id };
+    let row = h.row().await;
+    assert!(row.ended_at.is_none() && row.state.is_some(), "live for the next server: {row:?}");
+    assert!(registry(&h.app).get(&h.id).is_none());
+    // One who comes back now resumes it into an actor that has stopped already.
+    let client = h.served.connect(PATH, &h.people[0].token).await;
+    client.send_json(json!({ "type": "hello", "gameId": h.id })).await;
+    assert_eq!(client.wait_closed(PROMPTLY).await, Some(GOING_AWAY));
+    assert!(registry(&h.app).get(&h.id).is_none());
+    assert!(h.row().await.ended_at.is_none());
+}
+
 // Cosmetics (R9962000, R9962001)
 
 /// Every card a seat may hold wears a border its account may wear and a foil it does not own; the account picks a
@@ -1371,6 +1485,22 @@ async fn tamper(h: &Lobby, change: impl Fn(&mut BgState)) {
     let mut state: BgState = serde_json::from_str(row.state.as_deref().expect("a state")).expect("the lobby");
     change(&mut state);
     row.state = Some(serde_json::to_string(&state).expect("its JSON"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258003_the_last_person_leaving_during_the_game_closes_the_lobby_and_the_game_plays_on() {
+    let (h, code) = custom(1, 8, "fast").await;
+    ok_act(&h.app, &h.people[0], &code, "leave", Value::Null).await;
+    let gone = async || in_lobby(&h.app, &h.people[0], &code, "ready", json!({ "ready": true })).await.0;
+    assert_eq!(gone().await, 404);
+    assert_eq!(h.app.seats.of(&h.people[0].id), Some(Seat::Battlegrounds(h.id.clone())), "they play on");
+    let me = h.seat(0).await;
+    h.play(&me, 0, over).await;
+    h.wait_until(over).await;
+    settle().await;
+    assert_placed_of(8, &h.state(), &h.row().await);
+    assert_eq!(gone().await, 404, "the end opens nothing again");
+    assert!(fake_lock(&h.app).await.tables.battlegrounds.lobbies.is_empty());
 }
 
 #[tokio::test(start_paused = true)]

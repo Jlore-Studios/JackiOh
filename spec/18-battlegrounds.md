@@ -22,12 +22,12 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_SHOP_SLOW_PERCENT` | A slow lobby's shop, in percent of its normal seconds: 150 | [[§18.1]] |
 | `BG_SHOP_FAST_PERCENT` | A fast lobby's shop, in percent of its normal seconds: 60 | [[§18.1]] |
 | `BG_COMBAT_SECONDS_MAX` | Most seconds a combat's playback takes: 25 | [[§18.8]] |
-| `BG_GOLD_START` | Gold on round 1: 4 | [[§18.1]] |
+| `BG_GOLD_START` | Gold on round 1: 3 | [[§18.1]] |
 | `BG_GOLD_STEP` | Gold each later round adds: 1 | [[§18.1]] |
 | `BG_GOLD_MAX` | Most gold a round starts with, before what cards and augments add: 10 | [[§18.1]] |
 | `BG_TIER_MAX` | The top tavern tier: 6 | [[§18.2]] |
 | `BG_SHOP_UNITS` | Units a shop shows, by tavern tier from 1: [3, 4, 4, 5, 5, 5] | [[§18.2]] |
-| `BG_TIER_COST` | Gold to reach tiers 2 to 6: [5, 7, 8, 9, 10] | [[§18.1]] |
+| `BG_TIER_COST` | Gold to reach tiers 2 to 6: [5, 7, 9, 10, 11] | [[§18.1]] |
 | `BG_TIER_COST_STEP` | What each round waited takes off the next tier: 1 | [[§18.1]] |
 | `BG_POOL_COPIES` | Copies of each Unit in the lobby's pool, by the Unit's tier from 1: [16, 15, 13, 11, 9, 7] | [[§18.2]] |
 | `BG_BACKROW_SLOTS` | Open backrow slots, by tavern tier from 1: [1, 2, 2, 3, 4, 5] | [[§18.4]] |
@@ -43,7 +43,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_AUGMENT_OPTIONS` | Augments an offer holds: 3 | [[§18.7]] |
 | `BG_AUGMENT_TRIBE_ROUND` | From this round a tribe augment is offered only to a warband that fields the tribe: 6 | [[§18.7]] |
 | `BG_AUGMENT_TIER_WEIGHTS` | The weights of a lobby's three augment tiers | [[§18.7]] |
-| `BG_SHARED_TRIBES` | The most fielded tribes Dual Citizenship makes one: 2 | [[§18.7]] |
+| `BG_AUGMENT_WEIGHT` | How often an augment is drawn against the others of its tier, unless its entry says another number: 100 | [[§18.7]] |
 | `BG_DAMAGE_CAPS` | The most damage a combat deals, by the last round it holds for: [(3, 5), (7, 10)] | [[§18.9]] |
 | `BG_DAMAGE_CAP_LATE` | The most damage after `BG_DAMAGE_CAPS`' rounds: 15 | [[§18.9]] |
 | `BG_DAMAGE_UNCAPPED_ALIVE` | With this many alive or fewer, damage has no cap: 4 | [[§18.9]] |
@@ -58,7 +58,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [260, 150, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
-| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 90 | [[§18.11]] |
+| `BG_BOT_TASTE_AUGMENT` | The same of an augment: 115 | [[§18.11]] |
 | `BG_BOT_TASTE_TRIBE` | What a Unit of the tribe a bot leans to is worth to it on top: 40 | [[§18.11]] |
 | `BG_BOT_CARE` | By strength, the percent it sees of what a card does beyond its stats, tier and copies: [25, 40, 55, 70, 100] | [[§18.11]] |
 | `BG_BOT_TIER_LAG` | By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them: [-1, -1, 0, 0, 0] | [[§18.11]] |
@@ -66,7 +66,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_BOT_FREEZES_FROM` | The weakest strength that freezes a shop, and refreshes with gold it cannot spend: 4 | [[§18.11]] |
 | `BG_BOT_SHOP_BUDGET` | Actions a bot takes in one shop at most: 80 | [[§18.11]] |
 | `BG_BOT_PICKS_KEPT` | The last of them, kept for picks that are open: 20 | [[§18.11]] |
-| `BG_BOT_TIER_ROUNDS` | The round from which a bot wants tiers 2 to 6: [3, 4, 6, 9, 11] | [[§18.11]] |
+| `BG_BOT_TIER_ROUNDS` | The round from which a bot wants tiers 2 to 6: [3, 5, 7, 10, 12] | [[§18.11]] |
 | `BG_BOT_STAT` | A point of Attack or Health: 10 | [[§18.11]] |
 | `BG_BOT_GOLD` | A gold: 15 | [[§18.11]] |
 | `BG_BOT_TIER_WORTH` | A Unit's tier, over its stats: 15 | [[§18.11]] |
@@ -104,19 +104,20 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.2 The shop and the pool
 
 - **A shop** holds `BG_SHOP_UNITS` Units by tavern tier, one tavern spell and one backrow card, each of the player's tier or lower. A refresh costs `BG_REFRESH_PRICE` and deals a new one. A frozen shop is kept for the next round, its empty places filled.
-- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it.
+- **A Unit** costs `BG_UNIT_PRICE` and sells for `BG_SELL_PRICE`. A bought card goes to the hand (`BG_HAND_MAX`) and is played from it. A Field Spell sells for `BG_SELL_PRICE` too, from the hand or the backrow ([[R9941000]]).
 - **The tavern tier** goes up by one for gold (`BG_TIER_COST`), `BG_TIER_COST_STEP` less for each round it waits. Players read "tier up": "upgrade" is the old word for Buff ([[R1320]]).
 - **One pool for the lobby** ([[R9249001]]): `BG_POOL_COPIES` copies of each Unit by tier, whatever the number of players. A copy is in the pool, a shop, a find, a hand or on a board, and goes back when it is sold, passed over or its player goes out. Tavern spells and backrow cards are not counted.
 
 ### 18.3 Units, tribes and Radiant copies
 
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers, which hold however it comes to stand there ([[R9251000]]). A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
-- **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]), the ones an augment gave it among them ([[R9255003]]).
+- **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game, and All: a Unit of every one ([[R9946000]]). A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]), the ones an augment gave it among them ([[R9255003]]). A Unit is All when its entry says so, or as soon as it holds all five others, however gained: it counts as each of the five everywhere, shows one All chip in place of five, and is the tribe its player fields most only when every Unit of the board is.
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
-- **Three keywords are not in the mode**: Immutable, Lifesteal and Rush. No card has, gives or names one, none is rolled at random, and a card a combat draws from the catalog fights without them ([[R9944000]]).
+- **Eight keywords are not in the mode**: Immutable, Lifesteal and Rush ([[R9944000]]), and Deft, Evasive, Frenzy, Pierce and Trample ([[R9968000]]). No card has, gives or names one, and a card a combat draws from the catalog fights without them.
+- **A random combat keyword** is Taunt, Divine Shield, Reborn, Windfury, Cleave or Poisonous (`SKIRMISH_KEYWORD_POOL`), in a shop and in a combat, and never one the Unit has ([[R9968000]]).
 - **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once, however each came to be: bought, found, added or Created, tokens too. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]). A card in the backrow can make those of a player's cards run an additional time ([[R9254005]]).
-- **A Unit summoned in the shop is Created**: it is no copy of the pool's and sells for 0, and it fuses as any copy does ([[R9249002]]). A card added to the hand is an ordinary copy.
+- **A Unit summoned in the shop is Created**: it is no copy of the pool's and sells for `BG_SELL_PRICE` ([[R9941000]]), and it fuses as any copy does ([[R9249002]]). A card added to the hand is an ordinary copy.
 - **A Unit another eats** leaves the board, and its copies go back to the pool; the eater remembers it ([[R9253004]]).
 - **A Vanilla Unit** has lost its text and keeps its stats, its tribes and its gains ([[R9255002]]).
 - **A find** goes to the hand and what is passed over to the pool, unless its text says otherwise ([[R9255004]]).
@@ -128,7 +129,9 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 
 - **Slots** open with the tavern tier: `BG_BACKROW_SLOTS`. A card may be set over another, which is lost.
 - **A Trap** is armed for the next combat only and discarded after it, sprung or not ([[R9249003]]). **Field Spells and Field Traps** are permanent, and a Field Trap is hidden again and may spring again in every combat ([[R9254001]]).
+- **A Field Trap** has one rule: it stays, it springs once each combat when its moment comes, and it is set again for the next. Its numbers are multiples of its player's tavern tier, and its moment is one most combats have ([[R9947000]]).
 - One Trap or Field Trap of each name at a time. A Trap armed in secret does not count: a refusal would name it.
+- **A Field Spell sells** for `BG_SELL_PRICE`, from the hand or the backrow. Selling one sets off nothing ([[R9941000]]).
 - **No Trap prevents a player from going out.** One may turn a lost combat into a tie or a win; none stops the damage of a lost one or touches Health or Armor ([[R9254002]]).
 - **Two Traps pay after the combat**, in the next shop: Shadowstep and Insurance Fraud ([[R9254003]]).
 
@@ -146,6 +149,8 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 - **The tier is the lobby's** ([[R9249008]]): one sequence of Silver, Gold and Prismatic, a tier for each of those rounds, is drawn as the game starts, by `BG_AUGMENT_TIER_WEIGHTS`. The options are each player's own.
 - **The tier always holds** ([[R9249008]]): a swap gives an augment of the tier of the one swapped. No two options of an offer are of one category, economy never stands beside streak, and an augment a player has been shown is not shown to them again, a swap's included, as long as the tier has one to show that way. When it has not, those rules give way in that order. One already picked, or on the screen, is never shown. From round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
 - There are 36, 12 a tier.
+- **They grow** ([[R9949000]]): one that gives stats, Armor or gold has one number, which follows the tavern's tier, the combats won, or the wins or losses in a row. Its text says that number as it is for the player now.
+- **Few are about tribes** ([[R9949001]]): two, drawn less often than the others, so that at most a third of players are shown one in a game.
 
 ### 18.8 Combat
 
@@ -153,7 +158,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 - **Who attacks.** The side with more Units attacks first, the seed deciding between equals. The sides alternate. A side's Units attack in lane order and round again, one Unit a turn with all the attacks it has; a Unit that cannot attack is passed by, and a Frozen one thaws instead ([[R9249021]]).
 - **Charge** in this mode reads "Attacks at the start of combat." Once both sides' start-of-combat texts have run, each Unit with Charge attacks once, the first side's in lane order and then the other's, and keeps its place in the usual order ([[R9944001]]). One that arrives during the fight does so before the next turn to attack ([[R9944002]]).
-- **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. Heroes are not in the fight. A Unit that Flying or Evasive puts out of reach is attacked once nothing else is left ([[R9249022]]).
+- **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. Heroes are not in the fight. A Unit that Flying puts out of reach is attacked once nothing else is left ([[R9249022]]).
 - **Attacks are declared**, so Traps spring on them as they do in a game.
 - **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Toxic and Dormant never tick. Burn ticks once after its side's turn to attack ([[R9253001]]). A random Unit comes from the whole catalog, as in a game.
 - **Before the first attack** each side casts the "next combat" Spells its player cast in the shop, then runs its start-of-turn text once, the first side's first ([[R9254000]]).
@@ -164,18 +169,18 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
-- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), and its music follows how intense the fight is at each step ([[R9953001]]).
+- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]), slowest at its first and last blows ([[R9952000]]), and its music follows how intense the fight is at each step ([[R9953001]]).
 
 ### 18.9 Damage, pairs and places
 
-- **Damage** ([[R9249007]]): the loser takes the winner's tavern tier plus the tier of each of its surviving Units, a Unit of no entry counting `BG_TOKEN_TIER` and a Starship its owner's tavern tier ([[R9264001]]). It is at most `BG_DAMAGE_CAPS`' number in those rounds and `BG_DAMAGE_CAP_LATE` after, with no cap once `BG_DAMAGE_UNCAPPED_ALIVE` or fewer players are alive. A tie hurts nobody. A fight says what its damage is made of and what it leaves the loser, so the screen adds up nothing of its own ([[R9261001]]).
+- **Damage** ([[R9249007]]): the loser takes the winner's tavern tier plus the tier of each of its surviving Units, a Unit of no entry counting `BG_TOKEN_TIER` and a Starship its owner's tavern tier ([[R9264001]]). It is at most `BG_DAMAGE_CAPS`' number in those rounds and `BG_DAMAGE_CAP_LATE` after, with no cap once `BG_DAMAGE_UNCAPPED_ALIVE` or fewer players are alive. A tie hurts nobody. A fight says what its damage is made of and what it leaves the loser, so the screen adds up nothing of its own ([[R9261001]]): it gathers the survivors' stars and the tavern's into that number, on the fight's own board ([[R9952001]]).
 - **Pairs** ([[R9249006]]): while nobody is out, everyone meets everyone before anyone twice. After that the pairs that repeat the fewest of each player's last `BG_REMATCH_ROUNDS` opponents, the seed choosing among equals. The opponent is known from the start of the shop.
 - **A ghost** stands in when the number alive is odd: a copy of the warband of the player who went out last, or, when nobody has, of a living player's. A ghost deals damage and takes none, and scores nothing.
 - **Places** ([[R9249007]]): a player at 0 Health or less is out, in the lowest place left. Players who go out together rank by Health, then by the tiers they fielded, then by the seed, so no place is shared. A player who concedes is out at once, in the lowest place left.
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). A player who is out of a game that goes on watches the living, one at a time, each as that player sees their own seat, and can do nothing to the game ([[R9939000]]). A friend of someone who plays may watch in the same way, `SPECTATE_DELAY_MS` late ([[R9939001]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]). A card of the player's own says whether the tavern takes it ([[R9950001]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). A player who is out of a game that goes on watches the living, one at a time, each as that player sees their own seat, and can do nothing to the game ([[R9939000]]). A friend of someone who plays may watch in the same way, `SPECTATE_DELAY_MS` late ([[R9939001]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A bot the host of a custom lobby seated says it is one; nothing says so of any other ([[R9258002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]), on a fight's board too ([[R9952002]]), and each of its terms is explained as this mode plays it ([[R9945000]]). A Starship Piece on the board counts those a Starship takes ([[R9945001]]). Its Attack and Health are marked buffed or nerfed against what this mode prints for it, in a fight too ([[R10022000]]). A card of the player's own says whether the tavern takes it ([[R9950001]]).
 
 The cosmetics each player owns and has equipped show too ([[§14.2]]): the server freezes them as the game starts ([[R9962000]]) and tells a player a card's only once it has shown them that card ([[R9962001]]). They dress a player's own cards, the tavern and each side of a fight, and give way wherever they would cover what a card says ([[R9962002]]).
 
@@ -203,6 +208,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Statistics and rewards, on the server ([[§18.14]], issue #9259). Their pages are the leaderboard and the statistics below ([[R9263000]], [[R9263001]]).
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The shop as one board that fills any window, with its motion ([[R9950000]], issue #9950).
+- The fight's pace, its damage told on its board, and the motion between it and the shop ([[R9952000]], [[R9952003]], issue #9952).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
 - A portrait of their own for each of the 16 heroes, whose face follows their seat ([[R9951000]]) (issue #9951).

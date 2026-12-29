@@ -15,6 +15,8 @@ import { bgConstants } from "../content.ts";
 import { isOpenTo, planMove, type BgRow } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
 import { useSeatLoadout } from "../wear.ts";
+import { isStarshipPiece } from "../face.ts";
+import { piecesOf, type Pieces } from "./pieces.ts";
 import { useShop } from "./table.ts";
 import "../../game/board.css";
 import "../../game/table.css";
@@ -25,7 +27,7 @@ function slotTier(lane: number): number {
   return bgConstants().backrowSlots.findIndex((slots) => slots >= lane) + 1;
 }
 
-function Place({ on, lane, card }: { on: BgRow; lane: number; card: BgCardView | null }): ReactElement {
+function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCardView | null; pieces: Pieces | null }): ReactElement {
   const { view, own, carried, held, targets, make, press } = useShop();
   const locked = on === "backrow" && lane > own.slots;
   const place = zonePlace("you", on, lane);
@@ -64,6 +66,7 @@ function Place({ on, lane, card }: { on: BgRow; lane: number; card: BgCardView |
             own
             selected={carried?.on === on && carried.card.uid === card.uid}
             legal={targets.includes(card.uid)}
+            pieces={isStarshipPiece(card) ? pieces : null}
             onPick={() => {
               press(card);
             }}
@@ -74,11 +77,11 @@ function Place({ on, lane, card }: { on: BgRow; lane: number; card: BgCardView |
   );
 }
 
-function Row({ on, cards }: { on: BgRow; cards: readonly (BgCardView | null)[] }): ReactElement {
+function Row({ on, cards, pieces }: { on: BgRow; cards: readonly (BgCardView | null)[]; pieces: Pieces | null }): ReactElement {
   return (
     <div className="bg-row" data-area={on} data-bg-drop="side">
       {cards.map((card, index) => (
-        <Place key={index} on={on} lane={index + 1} card={card} />
+        <Place key={index} on={on} lane={index + 1} card={card} pieces={pieces} />
       ))}
     </div>
   );
@@ -86,12 +89,13 @@ function Row({ on, cards }: { on: BgRow; cards: readonly (BgCardView | null)[] }
 
 export function Lanes(): ReactElement {
   useLocale();
-  const { own, view } = useShop();
+  const { view, own } = useShop();
   const { table } = useSeatLoadout(view.seat).seat;
+  const pieces = piecesOf(view);
   return (
     <div className="bg-lanes bg-mat" data-table={table === DEFAULT_CARD_COSMETICS.table ? undefined : table}>
-      <Row on="units" cards={own.board} />
-      <Row on="backrow" cards={own.backrow} />
+      <Row on="units" cards={own.board} pieces={pieces} />
+      <Row on="backrow" cards={own.backrow} pieces={pieces} />
     </div>
   );
 }

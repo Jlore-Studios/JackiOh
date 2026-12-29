@@ -74,7 +74,7 @@ Read into those, and open to a veto:
 | --- | --- |
 | Hero pick | 30 s |
 | Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
-| Gold | 4 on round 1, 1 more each round, 10 at most; unspent gold is lost |
+| Gold | 3 on round 1, 1 more each round, 10 at most; unspent gold is lost |
 | Combat | played back in at most 25 s; the shop's clock starts after it |
 
 A shop ends early when every person alive has pressed Ready. **The shop's clock starts when the playback ends**,
@@ -92,9 +92,9 @@ rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) 
 | 1 | 3 | — | 16 | 1 |
 | 2 | 4 | 5 | 15 | 2 |
 | 3 | 4 | 7 | 13 | 2 |
-| 4 | 5 | 8 | 11 | 3 |
-| 5 | 5 | 9 | 9 | 4 |
-| 6 | 5 | 10 | 7 | 5 |
+| 4 | 5 | 9 | 11 | 3 |
+| 5 | 5 | 10 | 9 | 4 |
+| 6 | 5 | 11 | 7 | 5 |
 
 - Beside the Units each shop holds **one tavern spell and one backrow card**, at your tier or below.
 - A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
@@ -136,6 +136,9 @@ The backrow is what makes this mode JackiOh's rather than a copy.
   it, sprung or not. Opponents see a face-down card in the fight and nothing before it.
 - **Field Spells and Field Traps** cost 2 to 7 gold and are permanent. Field Spells are face up; Field Traps stay
   hidden until they spring, and are hidden again in the next combat.
+- **A Field Trap has one rule**: it stays, it springs once each combat when its moment comes, and it is set again for
+  the next. There is one a tavern tier. Each waits for something most fights have (an attack, a death, damage) and its
+  numbers are multiples of your tavern tier, so one bought early still counts late (R9947000).
 - **Slots open with your tier** (the table above), so a slot spent on a permanent card is a slot you no longer bluff
   with. A placed card can be replaced; it is lost.
 - **Which Traps are in the mode.** Combat plays no cards, so only Traps that fire on what combat holds are used:
@@ -168,18 +171,24 @@ going first. Most aim at a Unit on your board; Rain Check aims at one in the sho
   2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
 - An offer's three options are of three different categories, and economy never stands beside streak, unless that leaves
   its tier with nothing new to show ([R9249008](../spec/rulings/R9249008.md) has the order). From round 6, a tribe augment is offered only for a tribe you field.
+- Only two are about tribes, and they are rare: at most a third of players meet one in a game, even of those who swap
+  every option ([R9949001](../spec/rulings/R9949001.md)).
+- What gives stats, gold or a card grows, most of it with your tavern's tier, so an augment of round 9 is worth about as
+  much from then on as one of round 3. Its text says the number now and what it follows
+  ([R9949000](../spec/rulings/R9949000.md)).
 - Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
   than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
 
 ## BG9. Combat
 
 The real engine plays it (`crates/engine`), so keywords, Death effects, auras and Traps work as players know them.
+Where a word means something else here, the mode says so in its own (`apps/web/src/battlegrounds/terms.ts`).
 
 - The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
   lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
 - **Charge** means "Attacks at the start of combat.": before the first turn to attack, each Unit with it attacks once, the
   first side's first. One summoned in the fight does so before the next turn to attack. Immutable, Lifesteal and Rush are not in the mode.
-- The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
+- The target is a random enemy Unit; a Taunt must be attacked first, and a Flying Unit out of reach is
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon

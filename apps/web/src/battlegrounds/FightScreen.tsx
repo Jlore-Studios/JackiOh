@@ -1,5 +1,5 @@
-// A round's fight (R9261000): the board as this browser's engine plays it again, a step at a time and in the time the
-// host gives it, then what its damage adds up from. Mounted once for each fight (`BattlegroundsScreen`'s key).
+// A round's fight (R9261000), all of it on one board: played again a step at a time by this browser's engine, then its
+// damage told where it stands (fight/Finale.tsx). Mounted once for each fight (`BattlegroundsScreen`'s key).
 
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -7,25 +7,34 @@ import type { BgFightView, PerkFiring } from "@jackioh/run";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
-import { scaleForSpeed } from "../game/animations.ts";
+import { CatalogContext } from "../game/catalog.ts";
 import type { SeatFace } from "../game/contract.ts";
 import Game from "../game/Game.tsx";
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { reportClientError } from "../net/clientErrors.ts";
-import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import { useSetting } from "../settings/index.ts";
-import { AugmentIcon, HeroPowerIcon, augmentForPerk } from "./bgIcons.tsx";
 import { FightResult, foeName } from "./FightResult.tsx";
-import { seatName } from "./Standings.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { Standings, seatName } from "./Standings.tsx";
+import { TierStar } from "./TierStar.tsx";
 import { WayOut } from "./WayOut.tsx";
-import { COMBAT_GAP_MS, COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
+import { COMBAT_SEEN_MS, FINALE_READ_MS } from "./config.ts";
+import { bgLookup } from "./face.ts";
+import { FightStrip, shownStep } from "./fight/FightStrip.tsx";
+import { Finale } from "./fight/Finale.tsx";
+import { Moments } from "./fight/Moments.tsx";
+import { momentsOf } from "./fight/moments.ts";
+import { paceOf } from "./fight/pace.ts";
+import { intensityOf } from "./intensity.ts";
+import { combatEnds, playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
+import type { HeroState } from "./portraits/ink.ts";
 import { HERO_ART } from "./portraits/index.ts";
-import { playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
+import { Backdrop } from "./shop/Backdrop.tsx";
 import { BattlegroundsContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import { fightLoadouts } from "./wear.ts";
+import "./fight/fight.css";
 
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 const IGNORE = (): void => undefined;
@@ -33,128 +42,185 @@ const IGNORE = (): void => undefined;
 /** Constant, so it is reported once a visit and says nothing of the fight. */
 const MISMATCH = "A Battlegrounds fight played again came to another end than the host's";
 
+/** The board plays, its damage is told, all of it has been, or the viewer went straight to that. */
+type Stage = "board" | "sum" | "told" | "skipped";
+
 /** A hero's portrait, for its oval on the board. */
-function faceOf(hero: string | undefined): SeatFace | null {
-  return hero === undefined || HERO_ART[hero] === undefined ? null : { art: <HeroPortrait hero={hero} /> };
+function faceOf(hero: string | undefined, state: HeroState): SeatFace | null {
+  return hero === undefined || HERO_ART[hero] === undefined ? null : { art: <HeroPortrait hero={hero} state={state} /> };
 }
 
-type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; firings: readonly PerkFiring[]; onEnd: () => void; onSkip: () => void };
+type Stats = { health: number; armor: number };
+type Side = PlayerView["you"];
 
-/** The replay step the board on screen stands on: each event carries it (playback.ts). */
-function shownStep(board: PlayerView | undefined): number {
-  if (board === undefined) return -1;
-  let step = 0;
-  for (const event of board.events) {
-    const at = (event as { playbackStep?: unknown }).playbackStep;
-    if (typeof at === "number" && at > step) step = at;
-  }
-  return step;
-}
+/** `side` with the hero as the host has it: the engine is given Armor as Health, which its result ignores. */
+const withHero = (side: Side, { health, armor }: Stats): Side => ({ ...side, hero: { ...side.hero, health, armor } });
 
-/** The viewer's augments and hero power over the fight: an augment lights while its perk's step plays. */
-function FightStrip({ fight, firings, shown }: { fight: BgFightView; firings: readonly PerkFiring[]; shown: number }): ReactElement {
-  const { view } = useBattlegrounds();
-  const heroId = view.seats[view.seat]?.hero;
-  const lit = (id: string): boolean =>
-    firings.some((firing) => firing.side === fight.side && firing.step === shown && augmentForPerk(firing.perk) === id);
-  if (view.own.augments.length === 0 && heroId === undefined) return <></>;
-  return (
-    <div className="bg-fight-augments" data-testid={bgTestid.fightAugments}>
-      {heroId !== undefined && <HeroPowerIcon hero={heroId} size="sm" />}
-      {view.own.augments.map((id, index) => (
-        <AugmentIcon key={`${id}-${String(index)}`} id={id} size="sm" lit={lit(id)} />
-      ))}
-    </div>
-  );
-}
+type FightBoardProps = {
+  fight: BgFightView;
+  views: readonly PlayerView[];
+  firings: readonly PerkFiring[];
+  stage: Stage;
+  setStage: (next: (now: Stage) => Stage) => void;
+  sent: boolean;
+  onSeen: () => void;
+};
 
-/** The board, every step in order: one that is skipped would take its events with it. */
-function FightBoard({ fight, views, firings, onEnd, onSkip }: FightBoardProps): ReactElement {
-  useLocale();
+/** Every step in order: one that is skipped would take its events with it. */
+function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: FightBoardProps): ReactElement {
+  const locale = useLocale();
+  const cards = useMemo(() => bgLookup(locale), [locale]);
   const store = useContext(BattlegroundsContext);
   const viewer = useContext(SpectatorContext);
   const { view, deadline, loadouts } = useBattlegrounds();
-  const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  const busy = useBoardBusy(root);
   const [fx] = useFxSettings();
   const osReduces = useOsReducedMotion();
   const still = useSetting("reduceMotion") || osReduces || fx.motion === "reduce";
   const [started] = useState(() => Date.now());
   const ends = playbackEnds(started, deadline);
-  const [step, setStep] = useState(() => ({ at: 0, slot: slotOf(started, ends, views.length) }));
+  const moments = useMemo(() => momentsOf(views), [views]);
+  const plan = useMemo(
+    () => paceOf({ curve: intensityOf(views), moments, given: playbackEnds(0, deadline === null ? null : deadline - started), speed: fx.speed, still }),
+    [views, moments, deadline, started, fx.speed, still],
+  );
+  const [step, setStep] = useState(() => ({ at: 0, slot: slotOf(started, ends, plan, 0) }));
   const { at, slot } = step;
   const last = views.length - 1;
+  const [hit, setHit] = useState(false);
+  const playing = stage === "board";
+  const over = stage === "told" || stage === "skipped";
 
-  const leave = useCallback(
-    (from: number): void => {
-      if (from >= last) {
-        onEnd();
-        return;
-      }
-      // Two timers may end one step: the second finds it left already.
-      setStep((now) => (now.at === from ? { at: from + 1, slot: slotOf(Date.now(), ends, views.length - from - 1) } : now));
-    },
-    [ends, last, onEnd, views.length],
-  );
-
-  // The step's time is up, however much of it is left to see.
   useEffect(() => {
+    if (!playing) return undefined;
     const timer = window.setTimeout(() => {
-      leave(at);
+      if (at >= last) setStage((now) => (now === "board" ? "sum" : now));
+      else setStep({ at: at + 1, slot: slotOf(Date.now(), ends, plan, at + 1) });
     }, slot);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [at, slot, leave]);
+  }, [playing, at, slot, last, ends, plan, setStage]);
 
-  // Or it has been seen: a moment after the board settles, longer where nothing in it moves.
-  const rest = scaleForSpeed(still || at === 0 || at === last ? COMBAT_STILL_MS : COMBAT_GAP_MS, fx.speed);
+  const go = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (busy) return undefined;
-    const timer = window.setTimeout(() => {
-      leave(at);
-    }, rest);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [at, busy, rest, leave]);
+    if (over) go.current?.focus({ preventScroll: true });
+  }, [over]);
+  const onHit = useCallback((): void => {
+    setHit(true);
+  }, []);
+  const onTold = useCallback((): void => {
+    setStage((now) => (now === "sum" ? "told" : now));
+  }, [setStage]);
 
-  const board = views[at];
+  const lost = fight.result.winner === "draw" ? null : fight.result.winner === fight.side ? "opponent" : "you";
+  const left = fight.parts?.left;
+  const seats = useMemo(() => ({ you: view.seats[view.seat], opponent: view.seats[fight.foe.seat] }), [view.seats, view.seat, fight.foe.seat]);
+  const board = useMemo((): PlayerView | undefined => {
+    const shown = views[at];
+    const end = views[last];
+    if (shown === undefined || end === undefined) return undefined;
+    // Skipped to, the last board comes with no events of its own, so that none of it plays.
+    const base = playing || shown === end ? shown : { ...end, events: shown.events, causes: shown.causes };
+    const stats = (side: "you" | "opponent"): Stats => (hit && lost === side ? left : undefined) ?? seats[side] ?? base[side].hero;
+    return { ...base, you: withHero(base.you, stats("you")), opponent: withHero(base.opponent, stats("opponent")) };
+  }, [views, at, last, playing, hit, lost, left, seats]);
+
+  const portraits = useMemo(() => {
+    const state = (side: "you" | "opponent"): HeroState => (hit && lost === side && left !== undefined ? (left.health <= 0 ? "out" : "hurt") : "idle");
+    const own = faceOf(seats.you?.hero, state("you"));
+    const theirs = faceOf(seats.opponent?.hero, state("opponent"));
+    return own === null || theirs === null ? null : fight.side === "p1" ? { p1: own, p2: theirs } : { p1: theirs, p2: own };
+  }, [seats, hit, lost, left, fight.side]);
+  const aside = useMemo(() => {
+    const tier = (seat: typeof seats.you): ReactElement | undefined =>
+      seat === undefined ? undefined : (
+        <span className="bg-seat-spot">
+          <TierStar tier={seat.tier} className="bg-seat-tier" />
+        </span>
+      );
+    const own = (
+      <>
+        {tier(seats.you)}
+        <FightStrip fight={fight} firings={firings} shown={playing ? shownStep(views[at]) : null} />
+      </>
+    );
+    return { own, enemy: tier(seats.opponent) };
+  }, [seats, fight, firings, playing, views, at]);
   const foe = foeName(view, fight.foe, viewer);
   const watched = viewer === null ? undefined : seatName(view, view.seat, viewer);
-  const portraits = useMemo(() => {
-    const own = faceOf(view.seats[view.seat]?.hero);
-    const theirs = faceOf(view.seats[fight.foe.seat]?.hero);
-    return own === null || theirs === null ? null : fight.side === "p1" ? { p1: own, p2: theirs } : { p1: theirs, p2: own };
-  }, [view, fight]);
   const worn = useMemo(() => fightLoadouts(loadouts, fight, view.seat), [loadouts, fight, view.seat]);
   return (
-    <div className="app-shell app-shell--wide bg-battle" ref={setRoot} data-testid={bgTestid.battle} data-step={at} data-steps={views.length}>
-      <FightStrip fight={fight} firings={firings} shown={shownStep(board)} />
-      {board !== undefined && (
-        <Game
-          view={board}
-          legal={NOTHING_LEGAL}
-          onAction={IGNORE}
-          replay
-          drainWhenHidden
-          showOfferDraw={false}
-          maxViewMs={slot}
-          heading={watched === undefined ? t("The fight against {name}", { name: foe }) : t("{name} against {foe}", { name: watched, foe })}
-          enemyLabel={foe}
-          {...(watched === undefined ? {} : { ownLabel: watched })}
-          portraits={portraits}
-          loadouts={worn}
-          musicKey={store ?? undefined}
-          phoneRailTop
-          boardRail={
-            <>
-              <button type="button" className="button-secondary bg-skip" data-testid={bgTestid.skip} onClick={onSkip}>
-                {t("Skip")}
-              </button>
-              <WayOut />
-            </>
-          }
+    <div
+      className="bg-battle"
+      data-testid={bgTestid.battle}
+      data-step={playing ? at : views.length}
+      data-steps={views.length}
+      data-stage={stage}
+      data-ghost={fight.foe.ghost ? "true" : undefined}
+      data-hit={hit && left !== undefined ? (lost ?? undefined) : undefined}
+      data-out={hit && left !== undefined && left.health <= 0 ? (lost ?? undefined) : undefined}
+    >
+      <Backdrop seat={null} />
+      <Standings view={view} />
+      <div className="app-shell app-shell--wide bg-arena">
+        {board !== undefined && (
+          <CatalogContext.Provider value={cards}>
+            <Game
+              view={board}
+              legal={NOTHING_LEGAL}
+              onAction={IGNORE}
+              replay
+              drainWhenHidden
+              showOfferDraw={false}
+              maxViewMs={slot}
+              heading={watched === undefined ? t("The fight against {name}", { name: foe }) : t("{name} against {foe}", { name: watched, foe })}
+              enemyLabel={foe}
+              {...(watched === undefined ? {} : { ownLabel: watched })}
+              portraits={portraits}
+              loadouts={worn}
+              heroAside={aside}
+              musicKey={store ?? undefined}
+              boardRail={
+                <>
+                  <p className="bg-battle__round">{t("Round {round}", { round: formatNumber(view.round) })}</p>
+                  {over && watched !== undefined ? null : over && sent ? (
+                    <p className="bg-battle__wait" role="status">
+                      {t("Waiting for the others")}
+                    </p>
+                  ) : (
+                    <button
+                      ref={go}
+                      type="button"
+                      className={over ? "button-primary bg-battle__go" : "button-secondary bg-battle__go"}
+                      data-testid={over ? bgTestid.next : bgTestid.skip}
+                      onClick={
+                        over
+                          ? onSeen
+                          : () => {
+                              setStage(() => "skipped");
+                            }
+                      }
+                    >
+                      {over ? t("Continue") : t("Skip")}
+                    </button>
+                  )}
+                  <WayOut />
+                </>
+              }
+            />
+          </CatalogContext.Provider>
+        )}
+      </div>
+      {playing && !still && <Moments key={at} moments={moments[at] ?? []} you={fight.side} slot={slot} />}
+      {!playing && (
+        <Finale
+          key={stage === "skipped" ? "whole" : "told"}
+          fight={fight}
+          last={views[last] as PlayerView}
+          whole={stage === "skipped" || still}
+          ends={combatEnds(started, deadline) - FINALE_READ_MS}
+          onHit={onHit}
+          onTold={onTold}
         />
       )}
     </div>
@@ -164,11 +230,13 @@ function FightBoard({ fight, views, firings, onEnd, onSkip }: FightBoardProps): 
 export function FightScreen(): ReactElement {
   const { view, fight, next } = useBattlegrounds();
   // The table's `fight` is a new object at each change of the table, and the fight is one.
-  const [playback] = useState<Playback | null>(() => (fight === null ? null : playbackOf(fight)));
+  const [played] = useState<{ fight: BgFightView; playback: Playback } | null>(() => (fight === null ? null : { fight, playback: playbackOf(fight) }));
+  const playback = played?.playback;
   // R9939000: a watched player may be Ready before the one who watches has seen a thing.
   const watching = useContext(SpectatorContext) !== null;
   const seenBefore = view.own.ready && !watching;
-  const [stage, setStage] = useState<"board" | "sum" | "skipped">(playback?.kind === "steps" && !seenBefore ? "board" : "sum");
+  const [shown] = useState(playback?.kind === "steps" && !seenBefore);
+  const [stage, setStage] = useState<Stage>("board");
   const [sent, setSent] = useState(seenBefore);
   const sentOnce = useRef(seenBefore);
 
@@ -191,19 +259,12 @@ export function FightScreen(): ReactElement {
     };
   }, [stage, seen]);
 
-  const onEnd = useCallback((): void => {
-    setStage((now) => (now === "board" ? "sum" : now));
-  }, []);
-  const onSkip = useCallback((): void => {
-    setStage("skipped");
-  }, []);
-
-  if (stage === "board" && fight !== null && playback?.kind === "steps") {
-    return <FightBoard fight={fight} views={playback.views} firings={playback.firings} onEnd={onEnd} onSkip={onSkip} />;
+  if (shown && played?.playback.kind === "steps") {
+    return <FightBoard fight={played.fight} views={played.playback.views} firings={played.playback.firings} stage={stage} setStage={setStage} sent={sent} onSeen={seen} />;
   }
   return (
     <div className="bg-screen" data-testid={bgTestid.screen}>
-      <FightResult whole={stage === "skipped" || seenBefore} sent={sent} onSeen={seen} />
+      <FightResult whole={seenBefore} sent={sent} onSeen={seen} />
     </div>
   );
 }
