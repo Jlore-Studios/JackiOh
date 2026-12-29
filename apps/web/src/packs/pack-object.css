@@ -374,7 +374,7 @@
 
 /* R10190000: the ring swells past the pack in the set's color as it tears. */
 .pack-object[data-state="tearing"] .pack-object__ring {
-  animation: pack-object-ring var(--pack-tear-ms) ease-out both;
+  animation: pack-object-ring var(--pack-tear-ms) var(--ease-out) both;
 }
 
 .pack-object[data-state="tracking"] .pack-object__seal--top {
