@@ -4119,6 +4119,8 @@
       }
     },
     "10085": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-28T22:45:55Z",
@@ -4132,8 +4134,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: drop the Chrome-for-Testing pin for the majors the current Cypress passes on\"} -->\n- ## What changed (whole branch, commit `15761caa8`, no new code in this pass)\n- Chrome 159 leaves `BROKEN_CHROME_MAJORS` in [e2e/support/chrome-pin.ts](/home/runner/work/_temp/work/item-10076/e2e/support/chrome-pin.ts) (now `[158]`); 158 stays because nothing tested it. Both `pinChrome` hooks in [e2e/cypress.config.ts](/home/runner/work/_temp/work/item-10076/e2e/cypress.config\u2026\n- ## How it was tested\n- The whole smoke list now passes on system Chrome 159 with the pin off in one CI-like configuration: Google Chrome 159.0.8154.58, Cypress 16.6.0, `E2E_CHROME_PIN=0`, `build:e2e` client on preview plus the release server. Specs 13 and 51 pass 21/21, and specs 01, 06, 10, 19 pass 10/10 with `All specs\u2026\n- ## Decisions\n- - Kept 158 listed because nothing in this session tested it, per the issue's keep-what-fails rule.\n- - Left the gzip budget (`first-load.test.ts`, 336987 vs 335872) untouched. The blocking finding does not hold against this change: a fresh `build:e2e` from this branch measures exactly the 336987 pass 2 measured on base, and the branch's only web file is a `.test.ts` that never enters the bundle, s\u2026\n- - Test servers were stopped by port after the runs, and `git status` is clean.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10076 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10076/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: a reminder check sent this work back after a final report, so that earlier report is superseded; only the last final answer counts"
       },
       "issue": 10076,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-29T00:09:44Z",
         "from_run": "52401982740",
         "gates": [
           {
@@ -4252,7 +4257,14 @@
         "source": "build",
         "until": "2026-12-29T00:38:21Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-29T00:08:21Z",
+      "run_id": "pending:d07dce6c-1798502947",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-29T00:09:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48287,9 +48299,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T00:05:53Z",
+    "at": "2026-12-29T00:09:44Z",
     "url": "",
-    "what": "build #10064 on muse-2"
+    "what": "review #10085 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-28T23:54:25Z",
