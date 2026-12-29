@@ -2191,6 +2191,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-062 | Insurance Fraud | Meets | The gold for each fallen Unit doubles 1 → 2, and its cap 4 → 8. |
 | battlegrounds-064 | Frequent Buyer Card | Meets | Each fifth Unit bought adds 2 Units where the base adds 1. |
 | battlegrounds-065 | Rain Check | Meets | The Unit kept is 2 gold cheaper where the base takes 1 off. |
+| battlegrounds-069 | Pocket Peptides | Meets | The gain doubles +7/+7 → +14/+14; the chance is 50% on both faces. |
 | vaingloriousplus-001 | Ozo | Designer's word (effect half) | Stats 2/12 → 4/24; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-002 | Bo Knows Vainglorious | Designer's word (effect half) | Stats 7/7 → 14/14; its Radiant face is the designer's (the list of 2026-12-27, `JackiOh_VaingloriousPlus_Cards.md`), built as printed (R9663000). |
 | vaingloriousplus-003 | Skye | Designer's word (effect half) | Stats 7/2 → 14/4. |
