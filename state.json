@@ -10545,6 +10545,13 @@
     "10256": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-29T20:32:57Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line applies: a report-only change to four files in crates/tools, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
