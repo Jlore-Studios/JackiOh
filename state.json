@@ -69522,42 +69522,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-21T01:15:12Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8545,
-        "head": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397",
-        "issue": 8510,
-        "merged_at": "2026-12-21T01:03:02Z",
-        "n": 1320,
-        "pr": 8530,
-        "queued_at": "2026-12-21T01:03:02Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50705353492",
-        "sha": "8565840307d428ec057823990b24437c65f111e7",
-        "started_at": "2026-12-21T01:07:33Z",
-        "status": "done",
-        "title": "Patch: sort week 2972's mutation survivors",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
         "approver": {},
         "builder": {},
         "difficulty": "medium",
@@ -73034,7 +72998,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-29T19:58:21Z",
         "every": 5,
+        "findings": 0,
         "head": "a10ae08219fd0d11d5d326dcd42e7299798689a3",
         "issue": 10225,
         "merged_at": "2026-12-29T19:46:24Z",
@@ -73047,12 +73013,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:7f5129f2-1798573718",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52600325151",
         "sha": "e6dffe3607baf4dba9565be001ddcef56f6d28bb",
         "started_at": "2026-12-29T19:49:23Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Drag cards onto the field to play them in Battlegrounds",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1820
