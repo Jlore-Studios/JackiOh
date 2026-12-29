@@ -10688,7 +10688,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10259": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -10710,15 +10710,15 @@
       "interruptions": 0,
       "issue": 10178,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-29T23:55:21Z",
-      "run_id": "52621734130",
+      "run_id": "pending:5c3d5b3f-1798588586",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-29T21:52:52Z",
+      "started_at": "2026-12-29T23:57:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48037,9 +48037,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:56:08Z",
+    "at": "2026-12-29T23:57:20Z",
     "url": "",
-    "what": "review #10268 on muse-4"
+    "what": "revise #10259 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-29T23:35:55Z",
