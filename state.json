@@ -10909,7 +10909,7 @@
       "verdict_rounds": 0
     },
     "10266": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-29T22:06:20Z",
@@ -10929,32 +10929,24 @@
         "reason": "planned on opus",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10266/crates/server/src/battlegrounds/lobby.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10266/crates/server/src/battlegrounds/lobby_store.rs\"}\n- Bash: {\"command\": \"cat .bot-plan.md; grep -rn \\\"bg_lobbies_reap\\\\|bg_lobbies_of\\\\|assert_in_none\\\\|LOBBIES_REAP\\\" crates docs spec --include=* | head -50; cat spec/rulings/R9258000.md; sed -n 300,350p crat\u2026\n- Bash: {\"command\": \"sed -n 1,100p crates/server/tests/api/battlegrounds_lobbies.rs; sed -n 285,325p crates/server/tests/api/battlegrounds_lobbies.rs; grep -rn \\\"lobby_seats_person_key\\\" -A4 crates/server/mi\u2026\n- tool error: Exit code 2 //! Battlegrounds custom lobbies over HTTP (SPEC \u00a718.12; R9258000, R9258003, R9258005): their seats, bots, pace, //! Ready, invites and Start. Whole games of them are `actor/battlegrounds\u2026\n- Bash: {\"command\": \"sed -n 10140,10225p crates/server/tests/store/contract.rs; grep -rn \\\"\\\\.calls\\\\b\\\\|fail_next\\\\|calls(\\\" crates/server/tests/support crates/server/tests/api | head -20; grep -rn \\\"bgLobb\u2026\n- Bash: {\"command\": \"sed -n 80,110p crates/server/tests/support/common.rs; sed -n 722,745p crates/server/tests/api/lobbies.rs; cat crates/server/tests/server.rs | head -40; grep -n \\\"sweep\\\" crates/server/te\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: one server function and one test file, with no engine, AI, migration or cross-crate design; the plan narrows the proposal because the store's one-lobby-a-person guard ignores expiry\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-29T23:32:03Z",
-        "lifted": "2026-12-29T23:32:21Z",
-        "owner": "claude-3",
-        "since": "2026-12-29T23:12:03Z",
-        "until": "2026-12-29T23:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-29T21:57:50Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-29T23:38:11Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-29T22:06:25Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "muse-1",
       "queued_at": "2026-12-29T21:17:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52622539353",
+      "run_id": "pending:921623a6-1798587415",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-29T21:57:50Z",
+      "started_at": "2026-12-29T23:38:11Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -47947,9 +47939,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T23:36:39Z",
+    "at": "2026-12-29T23:38:11Z",
     "url": "",
-    "what": "build #9616 on claude-7"
+    "what": "build #10266 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-29T23:20:17Z",
