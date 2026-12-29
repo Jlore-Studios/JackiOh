@@ -4430,12 +4430,10 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-29T19:53:07Z",
+        "at": "2026-12-29T21:11:12Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
-        "carried_from": "ef6b8ba0302eb0cb4ce4e649fc23719111e96694",
-        "resolved_by": "`claude` (strong)",
-        "sha": "b321a110e8afc262a4da52435cfe2eb56701f857"
+        "sha": "4fd814c5bb2ae9758646b51cb39460df69c46ba7"
       },
       "died": 0,
       "difficulty": "hard",
