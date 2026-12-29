@@ -1,0 +1,17 @@
+{
+  "title": "Battlegrounds shows the cosmetics players wear",
+  "sources": "#9962",
+  "notes": "R9962000 to R9962002: a seat's equipped cosmetics are frozen as a Battlegrounds game starts and show on its cards, its tavern and its half of a fight. Under apps/web/src/cards/, hence visual (R2529000), a rewrite wears the picks of the card it comes from, and a full-art card keeps its frame and words on the mode's full faces. The mode is held, and no card looks or plays differently outside it, so no card is claimed.",
+  "player": {
+    "title": "Behind the scenes",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "More groundwork for a mode that isn't open yet. No card you own looks or plays any differently."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
