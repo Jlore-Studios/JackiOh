@@ -10266,6 +10266,8 @@
     "10250": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "22e52944e539b4645a19c3fd4ee5854a74ffb48c",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-29T18:03:53Z",
