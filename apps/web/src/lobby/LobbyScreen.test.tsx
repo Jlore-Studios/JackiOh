@@ -9,8 +9,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 import { GATE_SLOW_NOTICE_SECONDS, LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
 import { shellTestid } from "../auth/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
-import { resetLocaleForTests, setLocale, setLocaleForTests } from "../i18n/i18n.ts";
-import esDictionary from "../i18n/es.json";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { navTestid } from "../routes/nav.tsx";
@@ -303,15 +302,12 @@ describe("the lobby screen", () => {
   });
 
   it("a Copy link with no share sheet and no clipboard says the translated notice", async () => {
-    // `es` is unfinished, so `setLocale` leaves it alone (R9596000): the test-only force with the real
-    // dictionary reads what a finished `es` would.
     const cases = [
       { locale: "zh-CN" as const, notice: "无法分享或复制链接，请手动复制链接。" },
       { locale: "es" as const, notice: "No se puede compartir ni copiar el enlace. Cópialo a mano." },
     ];
     for (const { locale, notice } of cases) {
-      if (locale === "es") setLocaleForTests("es", esDictionary);
-      else await setLocale(locale);
+      await setLocale(locale);
       serve([lobby()]);
       Reflect.deleteProperty(navigator, "share");
       Reflect.deleteProperty(navigator, "clipboard");

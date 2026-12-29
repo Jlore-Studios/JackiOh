@@ -42,6 +42,10 @@
 .lobby__code code {
   font-size: var(--type-3xl);
   letter-spacing: var(--tracking-code);
+  /* #10128: selectable under a coarse pointer too (#3260), one press taking it whole: the note a failed
+     Copy leaves asks for that. */
+  -webkit-user-select: all;
+  user-select: all;
 }
 
 .lobby__body {
