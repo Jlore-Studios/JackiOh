@@ -16,7 +16,8 @@ Chrome and Edge 111, Firefox 114, Safari and iOS 16.4, and newer: Vite's default
 
 A browser too old to run it is told so (R9591000). `public/old-browser.js`, a plain ES5 script of the
 site's own (the CSP refuses inline ones) that every page runs before the entry script, shows one line,
-in English or Chinese, when something has failed in a way an old browser causes and the client still has
+in the reader's language when the game has it switched on and in English otherwise, when something has
+failed in a way an old browser causes and the client still has
 not started a few seconds later. A slow connection, a failed download or an error of ours in a current
 browser shows nothing. It stays ES5 (`src/net/old-browser.test.ts`), and `eslint.config.js` bans regex
 lookbehind in the client and the Worker, which stops a whole file from parsing before Safari 16.4.
@@ -1945,7 +1946,7 @@ The client supports multiple reader languages (`src/i18n/`). English and Simplif
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
 3. Run `cargo test -p jackioh-tools --test export_card_text`. It checks the file, stamps each entry with the English it translates (`from`) and writes `<tag>.json` beside it; run it again and commit both. After a card's English changes, the same command leaves that entry's faces out (its whole entry, when the name changed) until someone translates it and deletes the old `from`. `cargo jackioh translations` lists what each language lacks or has out of date (R9599000).
 4. Run `pnpm --dir apps/web test src/i18n`, which holds the sentences to their keys.
-5. When it is ready for players, delete its `hidden: true`. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from that. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
+5. When it is ready for players, delete its `hidden: true` and add its tag, the starts of the browser's tags that mean it, and its sentence to `public/old-browser.js` (R9591000), whose test fails on a switched-on language with no line there. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from deleting `hidden`. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
 
 A file may be short: what is missing reads in English. A language not listed also needs its countries and the offer's words in `src/i18n/offerTable.ts` (it does not compile without them), a line in `LOCALES` (its name, short name, day format and the starts of the browser's tags that mean it) and a variant of `Locale` in `crates/shared/src/face/types.rs`, whose generated type `cargo test -p jackioh-shared --features ts,jackioh-engine/testkit` writes. Only a language's own reader downloads its files (`src/i18n/languages.ts`), which hands the card words to the lists (`cards/chinese.ts`) and to the module (`load_language`).
 
