@@ -6501,11 +6501,6 @@
       "last_findings": [],
       "live": "revising",
       "merge_owner": "claude-8",
-      "paused": {
-        "at": "2026-12-29T14:40:56Z",
-        "interrupt": "usage",
-        "provider": "claude-4"
-      },
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
