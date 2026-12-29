@@ -60319,9 +60319,9 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-29T23:00:00Z",
-          "utilization": 0.4
+          "utilization": 0.46
         },
-        "observed_at": "2026-12-29T19:45:52Z",
+        "observed_at": "2026-12-29T20:20:48Z",
         "status": "allowed"
       }
     },
@@ -75846,6 +75846,9 @@
     "pinned": true
   },
   "usage_spool": {
+    "readings": [
+      "2026-12-29T20:15:36Z,claude-6,ping,before,52604482772,46,2026-12-29T23:00:00Z,,,allowed,70,,"
+    ],
     "runs": [
       "2026-12-29T20:01:12Z,52597974642,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,19.1,0,0,0,,,,,,,,none,,2,2,2,4"
     ]
