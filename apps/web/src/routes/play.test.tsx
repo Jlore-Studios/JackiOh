@@ -52,7 +52,6 @@ import { openMode } from "../test/playMode.ts";
 import { settle } from "../test/settle.ts";
 import { at, must } from "../test/stubServer.ts";
 import { dialogTestid } from "../game/Dialog.tsx";
-import { PLAY_ART } from "./PlayDetail.tsx";
 import { PLAY_GROUPS, playCards } from "./playModes.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { announceWallet } from "../economy/wallet.ts";
@@ -116,6 +115,8 @@ vi.mock("../net/navigate.ts", async (importOriginal) => {
 });
 
 const TOKEN = "token-1";
+/** R10049001: the one sentence of the wait. */
+const QUEUED = "We'll take you to your game from any screen.";
 
 function me(currentMatchId: string | null, currentSeriesId: string | null = null) {
   return {
@@ -427,7 +428,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     expectOnePageTitle("Play");
   });
 
-  it("R3729000 R9987000 the hub shows three groups of cards in order, each card its name alone, and the picked one's words in the panel", async () => {
+  it("R3729000 R9987000 R10049000 the hub shows three groups of cards in order, each card its name alone, and the picked one's words in the panel", async () => {
     await renderLobby(null);
 
     const hub = screen.getByTestId(playTestid.hub);
@@ -459,7 +460,8 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
         if (words === null) expect(row, `${card.id} ${field}`).toBeNull();
         else expect(row, `${card.id} ${field}`).toHaveTextContent(words);
       }
-      expect(detail.querySelector("[data-art]"), card.id).toHaveAttribute("data-art", PLAY_ART[card.id].defId);
+      expect(detail.querySelector("[data-mode-art]"), card.id).toHaveAttribute("data-mode-art", card.id);
+      expect(detail, card.id).toHaveTextContent(card.tag);
       expect(within(detail).getByTestId(playTestid.detailGo)).toHaveTextContent(card.go);
     }
     expect(within(hub).getByTestId(playGroupTestid("online"))).toContainElement(screen.getByTestId(playModeTestid("bo1")));
@@ -529,18 +531,16 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     expect(screen.queryByTestId(playTestid.dailyBadge)).toBeNull();
   });
 
-  // #10196: a visitor's hub stands outside EngineGate, so the picked card's art can be asked for before its tables are in.
-  it("R1578000 R9987000 a visitor's hub is drawn before the scene tables are in, and the picked card's art once they are", async () => {
+  // #10196: a visitor's hub stands outside EngineGate, so its art must need none of the scene tables a card's art is drawn from.
+  it("R1578000 R9987000 R10049000 a visitor's hub shows the picked card's scene with no scene table loaded", () => {
     const tables = deferSceneDataForTests();
     onTestFinished(() => tables.resolve());
     render(<PlayRoute token={null} />);
     expect(screen.getByTestId(playTestid.signIn)).toBeInTheDocument();
     const detail = screen.getByTestId(playTestid.detail);
     expect(within(detail).getByTestId(playTestid.detailGo)).toBeInTheDocument();
-    expect(detail.querySelector(".play-detail__art")).toBeInTheDocument();
+    expect(detail.querySelector(".play-detail__art .mode-art__image")).toHaveAttribute("src");
     expect(detail.querySelector(".cf-art")).toBeNull();
-    await act(() => tables.resolve());
-    expect(detail.querySelector(".cf-art")).toBeInTheDocument();
   });
 
   it("R1578000 R3729000 signed out reads nothing, offers sign-in and shows the solo cards alone", async () => {
@@ -616,7 +616,7 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     const sheet = screen.getByTestId(playTestid.detail);
     expect(sheet).toHaveAttribute("role", "dialog");
     expect(sheet).toHaveTextContent("Against the AI");
-    expect(sheet.querySelector("[data-art]")).toHaveAttribute("data-art", PLAY_ART.practice.defId);
+    expect(sheet.querySelector("[data-mode-art]")).toHaveAttribute("data-mode-art", "practice");
     // Beside the hub's scrolling region, never in it, where the shell's bar would cover its button.
     expect(document.querySelector(".play-body")).not.toContainElement(sheet);
     expect(vi.mocked(navigate)).not.toHaveBeenCalled();
@@ -863,7 +863,7 @@ describe("the lobby's modes", () => {
     await waitFor(() => {
       expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "bo1", deckId: CONTROL.id });
     });
-    await screen.findByText(/In the Best of 1 queue/);
+    await screen.findByText(QUEUED);
     // R3729000: the panel closes once the server took the ticket.
     expect(screen.queryByTestId(playTestid.queuePanel)).toBeNull();
 
@@ -878,7 +878,7 @@ describe("the lobby's modes", () => {
     await waitFor(() => {
       expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "bo3", trioId: LOOSE.id });
     });
-    await screen.findByText(new RegExp(`In the ${MODE_LABEL.bo3} queue`));
+    await screen.findByText(QUEUED);
 
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await waitFor(() => {
@@ -889,7 +889,7 @@ describe("the lobby's modes", () => {
     await waitFor(() => {
       expect(vi.mocked(enqueue)).toHaveBeenLastCalledWith(TOKEN, { mode: "random" });
     });
-    await screen.findByText(/In the All random queue/);
+    await screen.findByText(QUEUED);
   });
 
   it("R3729000 remembers the last mode, deck and trio on this device, and marks the card of the last mode", async () => {
@@ -1012,7 +1012,7 @@ describe("the lobby's modes", () => {
     expect(setup.querySelector(".play-pick-summary")).toBeNull();
   });
 
-  it("R505 R640002 the queue's readout is in the modes' details and the games line alone: the queue panel and the queued notice repeat none of it", async () => {
+  it("R505 R640002 R10049001 the queue's readout is in the modes' details and the games line alone: the queue panel and the queued notice repeat none of it", async () => {
     vi.mocked(enqueue).mockImplementation((_token, choice) => Promise.resolve(openTicket(choice.mode)));
     await renderLobby();
     await waitFor(() => {
@@ -1030,8 +1030,7 @@ describe("the lobby's modes", () => {
     fireEvent.click(screen.getByTestId(playTestid.queue));
     const status = await screen.findByTestId(playTestid.status);
     const box = screen.getByRole("region", { name: "Find a match" });
-    expect(status).toHaveTextContent(`In the ${MODE_LABEL.bo1} queue.`);
-    expect(status).toHaveTextContent("You'll be taken to the game as soon as someone is found.");
+    expect(status.textContent).toBe(QUEUED);
     expect(status).not.toHaveTextContent(READOUT);
     expect(within(box).getByTestId(playTestid.searching)).toHaveTextContent(`Looking for a ${MODE_LABEL.bo1} opponent`);
     expect(box).not.toHaveTextContent(READOUT);
@@ -1519,7 +1518,7 @@ describe("the lobby's queue state", () => {
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await screen.findByTestId(playTestid.searching);
     expect(readQueued()).toBe("random");
-    expect(screen.getByTestId(playTestid.status)).toHaveTextContent("You can leave this screen while you wait.");
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(QUEUED);
 
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await screen.findByText("Left the queue.");
@@ -1575,7 +1574,8 @@ describe("the lobby's queue state", () => {
 
     expect(screen.getByTestId(playTestid.searching)).toHaveAttribute("data-mode", "bo3");
     expect(screen.getByTestId(playModeTestid("bo3"))).toHaveAttribute("data-last", "true");
-    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(`In the ${MODE_LABEL.bo3} queue.`);
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(QUEUED);
+    expect(screen.getByTestId(playTestid.wait).querySelector("[data-mode-art]")).toHaveAttribute("data-mode-art", "bo3");
     expect(screen.getByTestId(playModeTestid("bo3"))).toBeDisabled();
     expect(screen.getByTestId(playTestid.leaveQueue)).not.toBeDisabled();
     expect(enqueue).not.toHaveBeenCalled();
@@ -1642,7 +1642,7 @@ describe("the lobby's queue state", () => {
     openMode("bo1");
     await screen.findByTestId(playTestid.deckSelect);
     fireEvent.click(screen.getByTestId(playTestid.queue));
-    await screen.findByText(/In the Best of 1 queue/);
+    await screen.findByText(QUEUED);
     // The banner is the one search display: this screen draws none of its own.
     expect(screen.queryByTestId(playTestid.searching)).toBeNull();
     expect(screen.queryByTestId(playTestid.leaveQueue)).toBeNull();
@@ -1922,7 +1922,8 @@ describe("R3792000 the wait says when the server cannot be reached", () => {
     const notice = screen.getByTestId(playTestid.unreachable);
     expect(notice).toHaveTextContent(NOTICE);
     expect(notice).toHaveAttribute("role", "status");
-    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(`In the ${MODE_LABEL.bo1} queue.`);
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(QUEUED);
+    expect(screen.getByTestId(playTestid.wait).querySelector("[data-mode-art]")).toHaveAttribute("data-mode-art", "bo1");
     expect(screen.getByTestId(playTestid.searching)).toBeInTheDocument();
   });
 
@@ -1973,7 +1974,8 @@ describe("R3792000 the wait says when the server cannot be reached", () => {
     await waitReads(LOBBY_UNREACHABLE_AFTER_READS);
     expect(vi.mocked(getMe)).toHaveBeenCalledTimes(LOBBY_UNREACHABLE_AFTER_READS);
     expect(screen.getByTestId(playTestid.unreachable)).toHaveTextContent(NOTICE);
-    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(`In the ${MODE_LABEL.bo1} queue.`);
+    expect(screen.getByTestId(playTestid.status)).toHaveTextContent(QUEUED);
+    expect(screen.getByTestId(playTestid.wait).querySelector("[data-mode-art]")).toHaveAttribute("data-mode-art", "bo1");
   });
 
   it("R3846000 fewer 5xx answers than the constant show nothing", async () => {

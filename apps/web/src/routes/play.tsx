@@ -62,6 +62,8 @@ import {
 } from "../net/liveGame.ts";
 import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
+import { ModeArt } from "../modes/ModeArt.tsx";
+import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { isFreshAccount, readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { matchIdOf, paths } from "../net/navigate.ts";
@@ -71,9 +73,9 @@ import { useMenuShell } from "../shell/context.ts";
 import { BackLink, followInApp } from "./nav.tsx";
 import { ArrowIcon } from "./ArrowIcon.tsx";
 import { OpponentLine } from "./GameBanner.tsx";
-import { PlayAbout, PlayDetailSheet, useWideHub } from "./PlayDetail.tsx";
+import { PlayAbout, PlayArt, PlayDetailSheet, useWideHub } from "./PlayDetail.tsx";
 import { PlayHub } from "./PlayHub.tsx";
-import { playCards, type PlayCard } from "./playModes.ts";
+import { playCards, type PlayCard, type PlayCardId } from "./playModes.ts";
 import { QueuePanel, Verdict, type QueuePicks } from "./QueuePanel.tsx";
 import { playTestid, playWaitTestid } from "./playTestids.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -459,17 +461,14 @@ export type PlayRouteProps = {
 };
 
 /** R505 queue status carries no count. */
-export function queuedStatus(mode: QueueMode): string {
-  return t(
-    "In the {mode} queue. You'll be taken to the game as soon as someone is found. You can leave this screen while you wait.",
-    { mode: t(MODE_LABEL[mode]) },
-  );
+export function queuedStatus(): string {
+  return t("We'll take you to your game from any screen.");
 }
 
 function statusWords(status: Status): string {
   switch (status.kind) {
     case "queued":
-      return queuedStatus(status.mode);
+      return queuedStatus();
     case "queueEnded":
       return t("Your queue expired. Find a match to queue again.");
     case "found":
@@ -814,8 +813,37 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const closePanel = (): void => {
     setPanel(null);
   };
+  const artOf = (id: PlayCardId): ReactElement | null => {
+    const card = cards.find((each) => each.id === id);
+    return card === undefined ? null : <PlayArt card={card} />;
+  };
   const refusal = error === null ? null : <Refusal error={error} />;
   const foundMatch = foundPath === null ? null : matchIdOf(foundPath);
+
+  const waitingMode = status?.kind === "queued" ? status.mode : null;
+  const statusLine =
+    status === null ? null : (
+      <p
+        className={status.kind === "found" ? "notice play-status--found" : "notice"}
+        data-testid={playTestid.status}
+        role="status"
+      >
+        {statusWords(status)}
+        {status.kind === "found" && foundMatch !== null ? (
+          <>
+            {" "}
+            <OpponentLine matchId={foundMatch} />
+          </>
+        ) : null}
+        {/* R6371000: a Random pick's draw is on the board; here only a format this player picked. */}
+        {status.kind === "found" && ticketFormat !== FORMAT_ALL && ticketFormat !== FORMAT_RANDOM ? (
+          <>
+            {" "}
+            <FormatBadge format={ticketFormat} testid={playTestid.foundFormat} />
+          </>
+        ) : null}
+      </p>
+    );
 
   return (
     <div
@@ -825,28 +853,16 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     >
       <BackLink title={t("Play")} />
 
-      {status !== null ? (
-        <p
-          className={status.kind === "found" ? "notice play-status--found" : "notice"}
-          data-testid={playTestid.status}
-          role="status"
-        >
-          {statusWords(status)}
-          {status.kind === "found" && foundMatch !== null ? (
-            <>
-              {" "}
-              <OpponentLine matchId={foundMatch} />
-            </>
-          ) : null}
-          {/* R6371000: a Random pick's draw is on the board; here only a format this player picked. */}
-          {status.kind === "found" && ticketFormat !== FORMAT_ALL && ticketFormat !== FORMAT_RANDOM ? (
-            <>
-              {" "}
-              <FormatBadge format={ticketFormat} testid={playTestid.foundFormat} />
-            </>
-          ) : null}
-        </p>
-      ) : null}
+      {/* One place for the status through the wait and the pairing, so a screen reader hears it change (R10049001). */}
+      {statusLine === null ? null : (
+        <div className="play-wait" data-testid={playTestid.wait} data-mode={waitingMode ?? undefined}>
+          {waitingMode === null ? null : <ModeArt mode={waitingMode} />}
+          <div className="play-wait__words">
+            {waitingMode === null ? null : <WaitingLine mode={waitingMode} />}
+            {statusLine}
+          </div>
+        </div>
+      )}
       {unreachable ? (
         <p className="notice" data-testid={playTestid.unreachable} role="status">
           {t("Can't reach the server. Still trying…")}
@@ -903,6 +919,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           title={t("Private lobby")}
           testid={playTestid.lobbyDialog}
           className="play-lobby-dialog"
+          header={artOf("lobby")}
           onClose={closePanel}
           actions={[]}
         >
@@ -923,6 +940,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           busy={busy}
           noChoice={noChoice}
           notice={refusal}
+          art={artOf(panel)}
           about={wide ? null : <AboutMode cards={cards} mode={panel} wait={expectedWait?.[panel] ?? null} />}
           onDeck={(id) => {
             setDeckId(id);

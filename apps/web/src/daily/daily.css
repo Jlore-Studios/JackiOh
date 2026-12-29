@@ -56,6 +56,15 @@
   min-width: 0;
 }
 
+/* The two columns stand over the mode's picture, so each has a ground of its own. */
+.tavern.daily-screen .daily-layout > * {
+  box-sizing: border-box;
+  padding: var(--space-7);
+  border: 1px solid var(--tavern-brass);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+}
+
 .tavern.daily-screen .daily-panel__heading {
   margin: 0;
   font-size: var(--type-2xl);

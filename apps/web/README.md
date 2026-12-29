@@ -949,8 +949,10 @@ routes/play.tsx         /play, the Play hub (R1578000, R3729000): one screen tha
                         read keeping SERIES_POLL_SECONDS for the ticket (R3207000, R3207003)
 routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, line, time, needs, testid, action
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
-routes/PlayDetail.tsx   R9987000: what the picked card is, its art (`PLAY_ART`), words, facts and one button, in the
+routes/PlayDetail.tsx   R9987000: what the picked card is, its picture, words, facts and one button, in the
                         panel beside the cards from 900 px and in the dialog a tap opens under it
+modes/                  R10049000: a way to play's rendered scene (`ModeArt`; `ModeScene` behind its own screens, by
+                        `scenes.ts`'s paths; `scripts/mode-art/` makes the files), and R10049001's `WaitingLine`
 plaque/                 R9987001: `Plaque`, a menu's button in the `button-plaque` role (name, emblem, lines, tag), and
                         R9987002's `ResetTag` and `ResetLine`, "Resets in 8h 12m"
 resetClock.ts           R9987002: the time to the next UTC day or Assault week in its two largest units, redrawn

@@ -121,6 +121,8 @@ export type QueuePanelProps = {
   noChoice: boolean;
   /** The server's refusal, drawn above the picks. */
   notice: ReactNode;
+  /** The mode's picture and its words, at the head of the dialog. */
+  art: ReactNode;
   /** R9987000: what the mode is, on a window with no panel beside the hub to say it; null where there is one. */
   about: ReactNode;
   onDeck(id: string): void;
@@ -143,6 +145,7 @@ export function QueuePanel({
   busy,
   noChoice,
   notice,
+  art,
   about,
   onDeck,
   onTrio,
@@ -160,6 +163,7 @@ export function QueuePanel({
       testid={playTestid.queuePanel}
       className="play-queue-panel"
       data={{ "data-mode": mode }}
+      header={art}
       onClose={onClose}
       actions={[
         {
