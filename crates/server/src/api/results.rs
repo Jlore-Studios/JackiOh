@@ -278,11 +278,11 @@ async fn write_once(
     }
 
     // R2778000: the ladder a ranked match moves, its mode's; no mode reads Constructed.
-    let mode = match finished {
-        Some(finished) => finished.mode,
-        None => tx.matches_mode_of(&input.match_id).await.map_err(failed)?,
-    };
-    let ladder = mode.map_or(Ladder::Constructed, ladder_of_mode);
+    let ladder = tx
+        .matches_mode_of(&input.match_id)
+        .await
+        .map_err(failed)?
+        .map_or(Ladder::Constructed, ladder_of_mode);
     let (seat_a, seat_b) = &input.seats;
     let profiles: Vec<Profile> = tx
         .profiles_get_many(&[seat_a.profile_id.clone(), seat_b.profile_id.clone()])
