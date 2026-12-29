@@ -1395,7 +1395,7 @@ describe("the super run as production's gate", () => {
 
   it("runs the daily runs on staging: its schedule starts them there, and every other job skips on the schedule (#3275)", () => {
     // #6036: the guard is each job's first key; only the repository that deploys and promotes starts the daily runs.
-    expect(SUPER).toMatch(/^ {2}daily:\n {4}# Only in the repository that deploys and promotes \(infra\/README\.md, The two owners\)\.\n {4}if: vars\.PIPELINE_OWNER != 'false' && \(github\.event_name == 'schedule'\)\n {4}name: start the daily runs on staging\n/mu);
+    expect(SUPER).toMatch(/^ {2}daily:\n {4}# Only in the repository that deploys and promotes \(infra\/README\.md, The two owners\)\.\n {4}if: vars\.PIPELINE_OWNER == 'true' && \(github\.event_name == 'schedule'\)\n {4}name: start the daily runs on staging\n/mu);
     // #6016: the report-only half every day, the gating half only on a commit no gating run has
     // tested or is testing (each move of staging starts one); a commit a run tested is not run again.
     expect(SUPER).toContain("          elif gh workflow run super.yml --ref _staging -f halves=gating; then\n");
@@ -1418,7 +1418,7 @@ describe("the super run as production's gate", () => {
         `${name} skips on the schedule`,
       ).toBe(true);
     }
-    expect(SUPER).toContain("    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && github.event_name != 'schedule') }}");
+    expect(SUPER).toContain("    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}");
   });
 
   // #6016: two halves, one command.
@@ -1445,7 +1445,7 @@ describe("the super run as production's gate", () => {
       if (["daily", "limits", "rust-build", "report", "run-line"].includes(name)) continue;
       // Every job opens with the owner's guard around its own condition (#6036): loose, since these
       // only test, so a copy may run them by hand or on a pull request.
-      const guard = "(github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false')";
+      const guard = "(github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true')";
       const condition = /^ {4}if: (.*)$/mu.exec(block)?.[1] ?? "";
       expect(condition === guard.slice(1, -1) || condition.startsWith(`${guard} && (`), name).toBe(true);
       if (/^ {4}continue-on-error: true\b/mu.test(block)) {
@@ -1455,7 +1455,7 @@ describe("the super run as production's gate", () => {
         expect(condition.includes("inputs.halves != 'report-only'") || /^ {4}needs: (\[[^\]]*)?wasm\b/mu.test(block), name).toBe(true);
       }
     }
-    expect(SUPER).toMatch(/^ {2}rust-build:\n {4}# A pull request or by hand anywhere; [^\n]+\n {4}if: \(github\.event_name == 'pull_request' \|\| github\.event_name == 'workflow_dispatch' \|\| vars\.PIPELINE_OWNER != 'false'\) && \(github\.event_name != 'schedule'\)\n {4}name: release build\n/mu);
+    expect(SUPER).toMatch(/^ {2}rust-build:\n {4}# A pull request or by hand anywhere; [^\n]+\n {4}if: \(github\.event_name == 'pull_request' \|\| github\.event_name == 'workflow_dispatch' \|\| vars\.PIPELINE_OWNER == 'true'\) && \(github\.event_name != 'schedule'\)\n {4}name: release build\n/mu);
   });
 
   // #6077 step 4: the run's line goes to the data branch from a job of its own, after `report`, that
@@ -1463,7 +1463,7 @@ describe("the super run as production's gate", () => {
   it("appends the run's line to the data branch from a job that cannot turn the run red", () => {
     const jobs = SUPER.slice(SUPER.indexOf("\njobs:\n"));
     const block = jobs.split(/^ {2}(?=[a-z0-9-]+:$)/mu).find((b) => b.startsWith("run-line:")) ?? "";
-    expect(block).toContain("    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.report.outputs.line != '') }}\n");
+    expect(block).toContain("    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.report.outputs.line != '') }}\n");
     expect(block).toContain("    needs: report\n");
     expect(block).toMatch(/^ {4}permissions:\n {6}contents: write\n {4}steps:\n/mu);
     expect(block).not.toMatch(/^ {4}continue-on-error:/mu);
@@ -1571,7 +1571,7 @@ else if (argv[0] === "run" && argv[1] === "list") {
   it("hands a failed promotion or deploy to the night bot, never Squishy, and closes it when a deploy passes", () => {
     // The job opens with its owner's guard, as every guarded job does (#6036).
     expect(WORKFLOW).toMatch(
-      /^ {2}report:\n {4}# Only in the repository that deploys and promotes [^\n]+\n {4}if: >-\n {6}vars\.PIPELINE_OWNER != 'false' && \([^\n]+\n(?: {6}[^\n]+\n)* {4}name: report\n {4}needs: \[promote, deploy\]\n/mu,
+      /^ {2}report:\n {4}# Only in the repository that deploys and promotes [^\n]+\n {4}if: >-\n {6}vars\.PIPELINE_OWNER == 'true' && \([^\n]+\n(?: {6}[^\n]+\n)* {4}name: report\n {4}needs: \[promote, deploy\]\n/mu,
     );
     expect(WORKFLOW).toContain('PROMOTION_TITLE: "CI: production promotion failed"');
     expect(WORKFLOW).toContain("BOT_LOGIN: jgoetzmann-bot");

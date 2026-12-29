@@ -72,11 +72,11 @@
     },
     "PIPELINE_OWNER": {
       "value": "true",
-      "why": "The two owners (#6036, infra/README.md): guards what deploys or promotes. Every other copy sets it to `false`."
+      "why": "The two owners (#6036, infra/README.md): guards what deploys or promotes, which runs only where it reads `true`. No other copy sets it."
     },
     "RELEASE_LINE_OWNER": {
       "value": "true",
-      "why": "The two owners (#6036, infra/README.md): guards what writes the release line, `main`, its issues and the bots. Every other copy sets it to `false`."
+      "why": "The two owners (#6036, infra/README.md): guards what writes the release line, `main`, its issues and the bots, which runs only where it reads `true`. No other copy sets it."
     },
     "HUMAN_ALERT_ASSIGNEES": {
       "value": "jgoetzmann,MaxGoetzmann",

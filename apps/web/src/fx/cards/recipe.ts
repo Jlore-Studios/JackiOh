@@ -193,7 +193,7 @@ export const ENTRANCE_TRAUMA = {
 } as const;
 
 /** R3389001: the shake of each Classic signature recipe that shakes the board, on top of nothing (rule 9). */
-export const SIGNATURE_TRAUMA = { taxSeizure: 0.4, graveRise: 0.6, craterLock: 0.5 } as const;
+export const SIGNATURE_TRAUMA = { taxSeizure: 0.4, graveRise: 0.6, craterLock: 0.5, glitchOut: 0.5 } as const;
 
 /** R3389001: how far a signature's run steps on per card it moves (Second Wind's piles, Spell Tyrant's ghosts), a fraction of the entry. */
 export const SIGNATURE_STEP_AT = 0.08;

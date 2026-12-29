@@ -390,4 +390,10 @@ export const CARDS = [
     // Three shapes stepping out of another sky.
     tune: { tonic: "E", mode: "lydian", bpm: 106, melody: [[0, 1], [4, 0.5], [3, 0.5], [6, 1], [4, 0.5], [7, 0.5], [6, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
   },
+  // ---- Tokens #9997 gave a rarity: the heist family, as DC Glitch ----
+  {
+    card: "classic-t-glitch", family: "heist", name: "Glitch", set: "Classic", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // A rigged machine: the trumpet sticks on one high note, stutters down in jumps and drops through the floor.
+    tune: { tonic: "Gb", mode: "phrygian", bpm: 122, prog: PROG.phrygian, melody: [[7, 0.25], [7, 0.25], [7, 0.25], [3, 0.25], [5, 0.5], [1, 0.5], [6, 0.25], [2, 0.25], [4, 0.5], [-2, 1], [4, 0.25], [-1, 0.25], [4, 0.5], [2, 0.5], [6, 0.5], [0, 2]] },
+  },
 ];
