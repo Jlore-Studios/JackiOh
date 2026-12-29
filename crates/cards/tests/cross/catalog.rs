@@ -3882,6 +3882,18 @@ const PUZZLE_BOX: &[SpecRow] = &[
     row("24", "Live Wire", c(1), T::Unit, &[G::Ai], R::Rare, st(2, 1), st(4, 2)),
     row("25", "Trapdoor", c(1), T::Unit, &[G::Ai], R::Rare, st(1, 2), st(2, 4)),
     row("26", "War Drum", c(1), T::Unit, &[G::Ai], R::Epic, st(1, 3), st(2, 6)),
+    row("27", "Weighted Coin", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("28", "Double or Nothing", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("29", "Updraft", c(1), T::Spell, &[G::Ai], R::Common, NO_STATS, NO_STATS),
+    row("30", "The Floor Is Lava", c(2), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("31", "Seesaw", c(2), T::FieldSpell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("32", "Conveyor Belt", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("33", "Deadbolt", c(1), T::FieldSpell, &[G::Ai], R::Rare, NO_STATS, NO_STATS),
+    row("34", "Foreclosure", c(2), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("35", "Wrecking Ball", c(3), T::Unit, &[G::Ai], R::Epic, st(4, 6), st(8, 12)),
+    row("36", "Growing Pains", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
+    row("37", "Flipside", c(3), T::Spell, &[G::Ai, G::Terminus], R::Epic, NO_STATS, NO_STATS),
+    row("38", "Curtain Call", c(4), T::Spell, &[G::Ai, G::Terminus], R::Epic, NO_STATS, NO_STATS),
 ];
 
 /// §8.18.
@@ -5715,6 +5727,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                 strings(&["core-100"]),
                 // FvH's #82.
                 landed(&["felinorsvshumans-082"]),
+                // PB's #37 Flipside and #38 Curtain Call.
+                strings(&["puzzlebox-037", "puzzlebox-038"]),
                 landed(&[
                     "stinkyscape-004-1",
                     "stinkyscape-004-2",

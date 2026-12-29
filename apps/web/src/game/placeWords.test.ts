@@ -122,6 +122,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/shop/HandRow.tsx", text: "Your hand is empty.", why: "the empty hand's words, not a place label" },
   { file: "battlegrounds/Statistics.tsx", text: "Backrow", why: "the statistics' tab of backrow cards, a card's kind and not a place label" },
   { file: "battlegrounds/Statistics.tsx", text: "Units", why: "the statistics' tab of Units, the card type and not the row" },
+  { file: "battlegrounds/WatchedShop.tsx", text: "{name} is picking a hero", why: "the watched player's hero pick: a hero to play, not the board's" },
   { file: "battlegrounds/YourStatistics.tsx", text: "No hero", why: "a finished game left before its hero was picked, not the board's hero" },
   { file: "game/Hand.tsx", text: "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", why: "the marked-count's words, not a place label" },
   { file: "game/MarketPrompt.tsx", text: "Barter from your hand", why: "the barter section's heading, not a place the player picks" },

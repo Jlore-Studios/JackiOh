@@ -1234,6 +1234,7 @@ together/useFriendActions.ts  what the drawer and the page do to a friend: Remov
                          sidelines (R2990000–R2990002): the socket's `spectatorHand` is the hand the
                          sideline strip's Send an emote offers while it is open, a pick goes out as
                          `{type:"emote"}` and shows at once as You, and the other watchers' relays show by name
+                         With &battlegrounds=1 it is battlegrounds/BattlegroundsWatch.tsx instead (R9939001)
   /duos/:matchId         duos/DuosRoute.tsx: the networked co-op board over /ws/duos; a watcher's emote
                          (`spectatorEmote`) shows in its sideline strip, as on /match/:id
 sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.tsx, sideline.css), the watchers'
@@ -1653,6 +1654,12 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
 - `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
   round at a time after the person is out, while a screen listens.
+- `Spectator.tsx` is the screen of a viewer who is out of a game that goes on (R9939000): `table.watching`, which only `online.ts`
+  fills, drawn by `WatchedShop.tsx` or the same `FightScreen.tsx` under a store of its own (`watchedStore`, which sends nothing),
+  and the pop-up docked beside it. `SpectatorContext` holds the viewer's own seat, so the screens name the watched one. `BattlegroundsWatch.tsx` is the same
+  screen for a friend's game (R9939001): `online.ts` with a `friendId` opens `/ws/watch`, and `NO_SEAT` is the viewer's seat. Each gives the fight its lines
+  through `BoardLinesContext` (`useBattlegroundsSound`, or `useFightLines` where there is no shop). The dev
+  page has no watching and keeps `FinalScreen.tsx`'s card. `e2e/cypress/component/battlegrounds-spectator.cy.tsx` measures it.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
@@ -1931,7 +1938,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) already lists `es`, `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr`, each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` is on (R9602000), and `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `vi` and `tr` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
@@ -1953,4 +1960,4 @@ A language can also come with the address (R9232000): `/zh-cn/…` opens in Chin
 
 A browser's own page translation swaps text nodes for elements, and React then fails beside one that is gone, so the live screens refuse it (R9586000): `net/navigate.ts` `isLivePath` names them, their `main` carries `translate="no"`, `game/Game.tsx` puts it on every board, and `shell/NoTranslate.tsx` puts it on `body` for what is portalled out. A new screen that updates while it is read goes in `isLivePath`, and `shell/MenuShell.test.tsx` lists it. Every other screen stays translatable. Where text that changes sits beside a part that comes and goes, give it an element of its own holding one string (one template, separator included): React then writes it whole, past a translator's swap. `test/translatedPage.ts` imitates the swap for a test.
 
-A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter. A language that does not load as the page opens is tried again behind the English page (R9564000): `net/addressLanguage.ts` `bootLocale` owns the waits and the wake, `i18n.ts` what is still owed. The dictionary and the two card tables load through `src/i18n/importOrFetch.ts`, which fetches a file's own address once its `import()` has failed, since some browsers remember the failure.
+A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter. A language that does not load as the page opens is tried again behind the English page (R9564000): `net/addressLanguage.ts` `bootLocale` owns the waits and the wake, `i18n.ts` what is still owed. The dictionary and the two card tables load through `src/i18n/importOrFetch.ts`, which fetches a file's own address once its `import()` has failed, since some browsers remember the failure, and keeps the first such fetch to succeed, so later switches download nothing.

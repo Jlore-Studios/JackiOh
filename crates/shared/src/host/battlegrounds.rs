@@ -2,7 +2,9 @@
 //! bots act, and when a seat goes to a bot and back. It holds no `BgState`: the host tells it the facts after
 //! each step, because a step needs a secret salt and a phase's end is blocking work. The socket's frames too.
 
-use jackioh_run::battlegrounds::{BgAction, BgFightView, BgPace, BgPhase, BgState, BgView, bg_shop_seconds};
+use jackioh_run::battlegrounds::{
+    BgAction, BgFightView, BgPace, BgPhase, BgState, BgView, BgWatchTurn, bg_shop_seconds,
+};
 use jackioh_run::config::{BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use serde::{Deserialize, Serialize};
 
@@ -382,6 +384,8 @@ pub enum BgClientMessage {
     },
     /// Ready in a combat says its playback has been seen.
     Action { nonce: String, action: BgAction },
+    /// From a player who is out: whom to watch (R9939000).
+    Watch { turn: BgWatchTurn },
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -423,6 +427,14 @@ pub enum BgServerMessage {
     },
     /// As a combat starts, and to whoever comes back during one.
     Fight {
+        fight: Box<BgFightView>,
+    },
+    /// To a player who is out: a living one's own view (R9939000).
+    Watch {
+        view: Box<BgView>,
+    },
+    /// The fight that player is in.
+    WatchFight {
         fight: Box<BgFightView>,
     },
     /// When the phase ends unless everyone is Ready first, and the server's own time, both in epoch ms.

@@ -1,4 +1,4 @@
-//! SPEC §8.17 PB #24 Live Wire (R9689002, R4154205, R8363002).
+//! SPEC §8.17 PB #24 Live Wire (R9689002, R4154205, R8363002, R3546001).
 //! Its Death runs the next Unit's where it stands, one way along the row, so a run of wires ends.
 
 use jackioh_engine::config::UNIT_ZONES;
@@ -10,14 +10,15 @@ pub const ID: &str = "puzzlebox-024";
 pub fn script() -> CardScripts {
     let base = Script {
         death: Some(hook(|ctx| {
-            let Some(at) = ctx.self_.as_ref().and_then(|me| slot_of(&*ctx.state, me)) else {
+            let Some((me, at)) = ctx.self_.as_ref().and_then(|me| Some((me, slot_of(&*ctx.state, me)?))) else {
                 return vec![];
             };
+            let last = lanes_of(me).last().copied().unwrap_or(at.lane);
             // R1081000: one that died standing in the backrow had no lane neighbours.
-            if at.row != Row::Units || at.lane >= UNIT_ZONES {
+            if at.row != Row::Units || last >= UNIT_ZONES {
                 return vec![];
             }
-            let Some(next) = card_at(&*ctx.state, ZoneSlot { lane: at.lane + 1, ..at }) else {
+            let Some(next) = occupant_at(&*ctx.state, ZoneSlot { lane: last + 1, ..at }) else {
                 return vec![];
             };
             let id = next.id.clone();

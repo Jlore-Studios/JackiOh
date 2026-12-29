@@ -44,9 +44,8 @@ fn def_of<'c>(content: &'c BgContent, id: &str) -> Option<&'c str> {
     def.map(String::as_str)
 }
 
-/// R9962001: the cards `view` shows as somebody's: the viewer's hand, lanes and backrow, and once the game is over
-/// every seat's last warband. The shop, a find and an offer belong to nobody, and a Trap hidden from its own player
-/// has no id.
+/// R9962001: the cards `view` shows as somebody's: the viewer's own, and at the end every seat's last warband. A Trap
+/// hidden from its own player has no id.
 pub fn shown_in_view(content: &BgContent, view: &BgView) -> BTreeSet<SeatCard> {
     let lanes = view.own.board.iter().chain(&view.own.backrow).flatten();
     let own = view
@@ -94,8 +93,7 @@ pub fn shown_in_fight(content: &BgContent, seat: usize, fight: &BgFightView) -> 
         .collect()
 }
 
-/// R9962001: the picks `shown` makes due to a receiver already told of `sent`, by seat, each card then marked. A card
-/// that wears nothing of its own is marked and sends nothing.
+/// R9962001: the picks `shown` makes due to a receiver already told of `sent`, by seat, each card then marked.
 pub fn picks_due(
     shown: &BTreeSet<SeatCard>,
     loadouts: &[Loadout],

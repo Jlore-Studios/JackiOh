@@ -224,6 +224,14 @@ pub struct SideSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub armor: Option<i32>,
+    /// R9983000: the lanes whose unit zone starts Locked (§3.2), a card standing in one or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub locked_units: Option<Vec<i32>>,
+    /// R9983000: `locked_units` for the backrow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub locked_backrow: Option<Vec<i32>>,
 }
 
 /// R8352000: a whole position (§17.1).
@@ -310,8 +318,33 @@ pub fn check_bounds(position: &GamePosition) -> Result<(), String> {
         {
             return Err(format!("position: {seat}.armor {armor} is below 0"));
         }
+        for slot in locks_of(player, side) {
+            if !(1..=row_size(slot.row)).contains(&slot.lane) {
+                return Err(format!(
+                    "position: {seat} has no {} zone {} to lock",
+                    slot.row.as_str(),
+                    slot.lane
+                ));
+            }
+        }
     }
     Ok(())
+}
+
+/// R9983000.
+fn locks_of(player: PlayerId, side: &SideSetup) -> impl Iterator<Item = ZoneSlot> + '_ {
+    [
+        (Row::Units, &side.locked_units),
+        (Row::Backrow, &side.locked_backrow),
+    ]
+    .into_iter()
+    .flat_map(move |(row, lanes)| {
+        lanes.iter().flatten().map(move |lane| ZoneSlot {
+            player,
+            row,
+            lane: *lane,
+        })
+    })
 }
 
 // Card references
@@ -873,6 +906,9 @@ pub(crate) fn build_with(position: &GamePosition, extras: &BuildExtras) -> Resul
         }
         if let Some(armor) = setup.armor {
             side.hero.armor = armor;
+        }
+        for slot in locks_of(player, setup) {
+            crate::zones::lock_zone(&mut state, slot);
         }
     }
 

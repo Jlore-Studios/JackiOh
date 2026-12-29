@@ -12,8 +12,8 @@ use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgEntry, BgFightView, BgPhase, BgSeatRecord, BgState, BgStep, BgView, bg_bot_action,
-    bg_bot_step, bg_content_version, bg_record, bg_step, bg_view,
+    BgAction, BgEntry, BgFightView, BgPhase, BgSeatRecord, BgState, BgStep, BgView, BgWatchTurn,
+    bg_bot_action, bg_bot_step, bg_content_version, bg_record, bg_step, bg_view, bg_watched,
 };
 use jackioh_shared::battlegrounds_loadout::{SeatCard, picks_due, shown_in_fight, shown_in_view};
 use jackioh_shared::host::battlegrounds::{
@@ -27,19 +27,23 @@ use crate::actor::clock::{Timer, after};
 use crate::actor::contracts::{SocketHandlers, one_tx};
 use crate::actor::engine::off_runtime;
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard, alert_unusual_rejections};
+use crate::actor::match_actor::{MATCH_OVER_CLOSE_REASON, WatchRefused, refuse_watchers};
 use crate::actor::registry::panic_text;
-use crate::actor::ws_server::{CLOSE_GOING_AWAY, Socket};
+use crate::actor::ws_server::{CLOSE_GOING_AWAY, CLOSE_NORMAL, Socket};
 use crate::api::crypto::system_ids;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::protocol::{encode, error_message, parse_message};
 use crate::battlegrounds::records::{RankedEnd, end_ranked};
 use crate::battlegrounds::registry::registry;
+use crate::battlegrounds::spectate::{Spectate, seats_worn};
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::battlegrounds::{content, lobby, release};
 use crate::config::{
     BG_ACTIONS_PER_SECOND, BG_NONCES_KEPT, MATCH_OVER_CLOSE_CODE, MATCH_RECORD_RESULT_ATTEMPTS,
     MATCH_RECORD_RESULT_BACKOFF_MS, SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON,
 };
+
+const TOO_FAST: &str = "too many actions; slow down";
 
 pub(crate) struct BgActorInput {
     pub id: String,
@@ -65,10 +69,16 @@ enum Task {
         nonce: String,
         action: BgAction,
     },
+    Watch {
+        seat: usize,
+        turn: BgWatchTurn,
+    },
     Timer {
         key: TimerKey,
         id: u32,
     },
+    /// A friend's watch is owed something (R9939001).
+    Spectate,
     Save(oneshot::Sender<()>),
     Idle(oneshot::Sender<()>),
 }
@@ -86,6 +96,10 @@ struct SeatIo {
     fought: Option<i32>,
     /// R9962001: the cards whose picks it was told.
     dressed: BTreeSet<SeatCard>,
+    /// R9939000: once it is out, the living seat it watches, and what it was last sent of that one.
+    watching: Option<usize>,
+    watch_seen: Option<BgView>,
+    watch_fought: Option<(usize, i32)>,
 }
 
 impl SeatIo {
@@ -119,6 +133,9 @@ struct Core {
     finished_at: Option<i64>,
     /// How it closed its sockets as it stopped, for one handed to it later.
     halted: Option<(u16, &'static str)>,
+    /// The friends who watch, and the wait for what they are next owed.
+    spectate: Spectate,
+    spectate_timer: Option<(Timer, i64)>,
 }
 
 struct Shared {
@@ -128,7 +145,7 @@ struct Shared {
     ranked: bool,
     seats: Vec<BgSeatRow>,
     /// R9962000: what each seat wears, the whole game.
-    loadouts: Vec<Loadout>,
+    loadouts: Arc<[Loadout]>,
     inbox: mpsc::UnboundedSender<Task>,
     core: Mutex<Core>,
 }
@@ -216,15 +233,24 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
         state,
     } = input;
     let people: Vec<bool> = seats.iter().map(|seat| !seat.bot).collect();
+    let state = Arc::new(state);
+    let loadouts: Arc<[Loadout]> = seats
+        .iter()
+        .map(|seat| seat.loadout.clone().unwrap_or_else(Loadout::defaults))
+        .collect();
+    let mut spectate = Spectate::new(Arc::clone(&loadouts));
+    spectate.record(&state, None, now_ms());
     let core = Core {
         host: BgHost::new(&people, facts_of(&app, &state)),
         placed: state.seats.iter().filter(|seat| !seat.alive()).count(),
-        state: Arc::new(state),
+        state,
         seats: seats.iter().map(|_| SeatIo::new()).collect(),
         timers: IndexMap::new(),
         version,
         finished_at: None,
         halted: None,
+        spectate,
+        spectate_timer: None,
     };
     let (inbox, tasks) = mpsc::unbounded_channel();
     let actor = BgActor {
@@ -232,10 +258,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
             app,
             id,
             ranked,
-            loadouts: seats
-                .iter()
-                .map(|seat| seat.loadout.clone().unwrap_or_else(Loadout::defaults))
-                .collect(),
+            loadouts,
             seats,
             inbox,
             core: Mutex::new(core),
@@ -297,6 +320,7 @@ impl BgActor {
                 self.greet(&mut core, seat);
             }
             Task::Action { seat, nonce, action } => self.on_action(seat, nonce, action).await,
+            Task::Watch { seat, turn } => self.on_watch(seat, turn),
             Task::Timer { key, id } => {
                 {
                     let mut core = self.lock();
@@ -306,6 +330,7 @@ impl BgActor {
                 }
                 self.drive(BgHostEvent::TimerFired { key, id }).await;
             }
+            Task::Spectate => self.spectate(),
         }
     }
 
@@ -330,10 +355,12 @@ impl BgActor {
                     continue;
                 }
                 BgHostOutput::Clock => {
-                    let core = self.lock();
+                    let mut core = self.lock();
                     for seat in &core.seats {
                         seat.send(&clock(&core));
                     }
+                    let deadline = core.host.deadline();
+                    core.spectate.clock(deadline);
                     continue;
                 }
                 BgHostOutput::EndPhase | BgHostOutput::PlayOut => {
@@ -445,6 +472,22 @@ impl BgActor {
         self.drive(self.facts()).await;
     }
 
+    /// R9939000: no step of the lobby, whose state it only reads.
+    fn on_watch(&self, seat: usize, turn: BgWatchTurn) {
+        let mut core = self.lock();
+        match bg_watched(&core.state, seat, core.seats[seat].watching, Some(turn)) {
+            Some(watched) => {
+                core.seats[seat].watching = Some(watched);
+                self.show(&mut core, seat);
+            }
+            None => {
+                self.note_rejection(&mut core, seat);
+                let why = "Only a player who is out of a game that is still on can watch the others.";
+                core.seats[seat].send(&error_message(BgErrorCode::IllegalAction, why, None));
+            }
+        }
+    }
+
     fn set_timer(&self, command: TimerCommand) {
         let mut core = self.lock();
         match command {
@@ -472,6 +515,9 @@ impl BgActor {
         for seat in 0..core.seats.len() {
             self.show(core, seat);
         }
+        let (state, deadline, now) = (Arc::clone(&core.state), core.host.deadline(), now_ms());
+        core.spectate.record(&state, deadline, now);
+        self.arm_spectate(core, now);
     }
 
     fn show(&self, core: &mut Core, seat: usize) {
@@ -497,6 +543,7 @@ impl BgActor {
             self.dress(own, &shown);
             own.fought = Some(core.state.round);
         }
+        self.show_watched(core, seat);
     }
 
     /// R9962001: the picks of the cards it was just shown, each once.
@@ -506,16 +553,134 @@ impl BgActor {
         }
     }
 
+    /// R9939000: to a seat that is out, the seat it watches as that one's own player sees it.
+    fn show_watched(&self, core: &mut Core, seat: usize) {
+        let watched = bg_watched(&core.state, seat, core.seats[seat].watching, None);
+        let own = &mut core.seats[seat];
+        own.watching = watched;
+        let Some(watched) = watched else { return };
+        let view = bg_view(&core.state, content(), watched);
+        if own.watch_seen.as_ref() != Some(&view) {
+            own.send(&BgServerMessage::Watch {
+                view: Box::new(view.clone()),
+            });
+            self.dress(own, &shown_in_view(content(), &view));
+            own.watch_seen = Some(view);
+        }
+        let fight = (watched, core.state.round);
+        if own.watch_fought != Some(fight)
+            && let Some(view) = BgFightView::of(&core.state, watched)
+        {
+            let shown = shown_in_fight(content(), watched, &view);
+            own.send(&BgServerMessage::WatchFight {
+                fight: Box::new(view),
+            });
+            self.dress(own, &shown);
+            own.watch_fought = Some(fight);
+        }
+    }
+
     fn greet(&self, core: &mut Core, seat: usize) {
         let own = &mut core.seats[seat];
         (own.seen, own.fought) = (None, None);
+        (own.watch_seen, own.watch_fought) = (None, None);
         own.dressed.clear();
-        let worn = self.shared.loadouts.iter().map(|loadout| loadout.seat.clone());
-        own.send(&BgServerMessage::Loadouts {
-            seats: worn.collect(),
-        });
+        own.send(&seats_worn(&self.shared.loadouts));
         self.show(core, seat);
         core.seats[seat].send(&clock(core));
+    }
+
+    // A friend's watch (R9939001)
+
+    /// `profile_id`'s socket on `friend`'s seat. Everything it is sent is `SPECTATE_DELAY_MS` old, and the seats are
+    /// told nothing of it.
+    pub fn attach_watcher(
+        &self,
+        friend: usize,
+        profile_id: &str,
+        socket: Socket,
+    ) -> Result<(), WatchRefused> {
+        let (id, replaced) = {
+            let mut core = self.lock();
+            if core.halted.is_some() {
+                return Err(WatchRefused::Closed);
+            }
+            core.spectate.join(profile_id, friend, socket.clone())?
+        };
+        let heard = Arc::downgrade(&self.shared);
+        let gone = heard.clone();
+        socket.attach(SocketHandlers {
+            message: Box::new(move |text: String| {
+                let Some(shared) = heard.upgrade() else { return };
+                let flooding = BgActor { shared }.lock().spectate.heard(id, &text, now_ms());
+                if let Some(socket) = flooding {
+                    socket.close(Some(CLOSE_POLICY_VIOLATED), Some("too many malformed frames"));
+                }
+            }),
+            close: Box::new(move || {
+                if let Some(shared) = gone.upgrade() {
+                    BgActor { shared }.lock().spectate.leave(id);
+                }
+            }),
+        });
+        if let Some(replaced) = replaced {
+            replaced.close(Some(SEAT_TAKEN_CLOSE_CODE), Some(SEAT_TAKEN_CLOSE_REASON));
+        }
+        // One that went before its handler was in has no close left to run.
+        if !socket.is_open() {
+            self.lock().spectate.leave(id);
+            return Ok(());
+        }
+        self.spectate();
+        Ok(())
+    }
+
+    fn spectate(&self) {
+        let done = {
+            let mut core = self.lock();
+            let now = now_ms();
+            let done = core.spectate.flush(now);
+            self.arm_spectate(&mut core, now);
+            done
+        };
+        // R1107000
+        for socket in done {
+            socket.close(Some(CLOSE_NORMAL), Some(MATCH_OVER_CLOSE_REASON));
+        }
+    }
+
+    fn arm_spectate(&self, core: &mut Core, now: i64) {
+        let due = core.spectate.next_due(now).filter(|_| core.halted.is_none());
+        if core.spectate_timer.as_ref().map(|(_, at)| *at) == due {
+            return;
+        }
+        if let Some((armed, _)) = core.spectate_timer.take() {
+            armed.cancel();
+        }
+        let Some(due) = due else { return };
+        let actor = Arc::downgrade(&self.shared);
+        let timer = after(due - now, move |_| {
+            if let Some(shared) = actor.upgrade() {
+                BgActor { shared }.enqueue(Task::Spectate);
+            }
+        });
+        core.spectate_timer = Some((timer, due));
+    }
+
+    pub fn watcher_count(&self) -> usize {
+        self.lock().spectate.count()
+    }
+
+    /// Lets go each watcher for whom `revoked(their account, the friend's, everyone's in the lobby)` holds.
+    pub fn revoke_watchers(&self, revoked: &dyn Fn(&str, &str, &[&str]) -> bool) -> usize {
+        let seats = &self.shared.seats;
+        let owners: Vec<&str> = seats.iter().filter_map(BgSeatRow::owner).collect();
+        let gone = self
+            .lock()
+            .spectate
+            .revoke(|watcher, friend| revoked(watcher, seats[friend].owner().unwrap_or_default(), &owners));
+        refuse_watchers(&gone);
+        gone.len()
     }
 
     // The row (R9256002)
@@ -660,6 +825,11 @@ impl BgActor {
             .position(|seat| seat.profile_id.as_deref() == Some(profile_id))
     }
 
+    /// The seat `id`, a person or a ladder bot, was dealt (R9257000).
+    pub fn seat_owned_by(&self, id: &str) -> Option<usize> {
+        self.shared.seats.iter().position(|seat| seat.owner() == Some(id))
+    }
+
     pub fn attach(&self, seat: usize, socket: Socket) {
         if !socket.is_open() {
             return;
@@ -735,14 +905,21 @@ impl BgActor {
                     self.enqueue(Task::Greet { seat, generation });
                 }
             }
+            Ok(BgClientMessage::Watch { turn }) => {
+                if core.seats[seat].guard.action_allowed(now) {
+                    self.enqueue(Task::Watch { seat, turn });
+                    return;
+                }
+                self.note_rejection(&mut core, seat);
+                core.seats[seat].send(&error_message(BgErrorCode::RateLimited, TOO_FAST, None));
+            }
             Ok(BgClientMessage::Action { nonce, action }) => {
                 if core.seats[seat].guard.action_allowed(now) {
                     self.enqueue(Task::Action { seat, nonce, action });
                     return;
                 }
                 self.note_rejection(&mut core, seat);
-                let slow = "too many actions; slow down";
-                core.seats[seat].send(&error_message(BgErrorCode::RateLimited, slow, Some(&nonce)));
+                core.seats[seat].send(&error_message(BgErrorCode::RateLimited, TOO_FAST, Some(&nonce)));
             }
         }
     }
@@ -758,8 +935,10 @@ impl BgActor {
         self.lock().finished_at
     }
 
+    /// A friend who watches is one until they have had the end.
     pub fn has_open_socket(&self) -> bool {
-        self.lock().seats.iter().any(|seat| seat.open().is_some())
+        let core = self.lock();
+        core.spectate.count() > 0 || core.seats.iter().any(|seat| seat.open().is_some())
     }
 
     pub async fn idle(&self) {
@@ -787,10 +966,12 @@ impl BgActor {
             core.halted.get_or_insert((code, reason));
             core.host.step(BgHostEvent::Stop, now_ms());
             core.timers.clear();
-            core.seats
-                .iter_mut()
-                .filter_map(|seat| seat.socket.take())
-                .collect()
+            if let Some((armed, _)) = core.spectate_timer.take() {
+                armed.cancel();
+            }
+            let watching = core.spectate.clear();
+            let seated = core.seats.iter_mut().filter_map(|seat| seat.socket.take());
+            seated.chain(watching).collect()
         };
         for socket in sockets {
             if socket.is_open() {

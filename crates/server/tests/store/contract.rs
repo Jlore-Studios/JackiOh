@@ -9920,14 +9920,16 @@ mod duos {
     );
 }
 
-// Battlegrounds (SPEC §18; migrations 0132, 0133, 0137 and 0141; issues #9256, #9258, #9257 and #9962)
+// Battlegrounds (SPEC §18; migrations 0132, 0133, 0137 and 0142; issues #9256, #9258, #9257 and #9962)
 
 mod battlegrounds {
     use super::*;
     use jackioh_run::battlegrounds::BgPace;
     use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
     use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
-    use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+    use std::collections::BTreeMap;
+
+    use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow, BgStanding};
     use jackioh_server::config::BG_LOBBY_TTL_MS;
     use jackioh_server::economy::store::{CosmeticGrant, EconomyReason};
     use jackioh_shared::loadout::CardPicks;
@@ -10238,6 +10240,35 @@ mod battlegrounds {
         assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), None, "it goes with the account");
     }
 
+    async fn r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it(
+        harness: &StoreHarness,
+    ) {
+        let [a, b, bot, out, fan] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b, &out], now);
+        let last = row.seats.len() - 1;
+        row.seats[last].bot_profile_id = Some(bot.id.clone());
+        q!(harness, battlegrounds_create(&row));
+        (row.seats[2].place, row.seats[2].over) = (Some(8), true);
+        assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now))));
+
+        let asked = [a.id.clone(), bot.id.clone(), out.id.clone(), fan.id.clone(), "no-id".to_string()];
+        let read = |closed: bool| {
+            let standing = BgStanding { game_id: row.id.clone(), closed };
+            BTreeMap::from([(a.id.clone(), standing.clone()), (bot.id.clone(), standing)])
+        };
+        assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(false), "who still plays");
+        assert_eq!(q!(harness, battlegrounds_watchable(&b.id, &asked)), read(true), "a seat of its own");
+        assert_eq!(q!(harness, battlegrounds_watchable(&out.id, &asked)), read(true), "placed or not");
+        for (blocker, blocked) in [(&fan, &b), (&b, &fan), (&fan, &bot), (&out, &fan)] {
+            q!(harness, blocks_add(&blocker.id, &blocked.id, now));
+            assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(true), "a block");
+            assert!(q!(harness, blocks_remove(&blocker.id, &blocked.id)));
+        }
+        assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(false));
+        assert!(q!(harness, battlegrounds_watchable(&fan.id, &[])).is_empty());
+    }
+
     async fn r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does(harness: &StoreHarness) {
         let [a, bot] = active_profiles(harness).await;
         let now = harness.now();
@@ -10323,6 +10354,7 @@ mod battlegrounds {
         r9962000_a_seats_loadout_outlives_every_save_and_goes_with_the_game,
         r9962000_a_lobbys_wardrobes_are_read_together_as_one_is,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
+        r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it,
     );
 }
 

@@ -10,6 +10,7 @@ import { FightScreen } from "./FightScreen.tsx";
 import { FinalScreen, type FinalScreenProps } from "./FinalScreen.tsx";
 import { HeroPick } from "./HeroPick.tsx";
 import { ShopScreen } from "./ShopScreen.tsx";
+import { Spectator } from "./Spectator.tsx";
 import { BartenderContext, useBartender } from "./bartender/useBartender.ts";
 import { useBattlegroundsSound } from "./sound/useBattlegroundsSound.ts";
 import { useBattlegrounds } from "./store.ts";
@@ -20,10 +21,17 @@ import "./places.css";
 import "./between.css";
 
 function Phase(end: FinalScreenProps): ReactElement {
-  const { view, fight } = useBattlegrounds();
+  const { view, fight, watching } = useBattlegrounds();
   const { floor, lines } = useBattlegroundsSound(view);
-  const bartender = useBartender(view, floor);
+  const bartender = useBartender(view, floor, Boolean(watching));
   const out = view.phase === "over" || (view.seats[view.seat]?.place ?? null) !== null;
+  if (out && view.phase !== "over" && watching) {
+    return (
+      <BoardLinesContext.Provider value={lines}>
+        <Spectator {...end} />
+      </BoardLinesContext.Provider>
+    );
+  }
   // Outside `.bg-screen`, whose rules would restyle the board. A host may send the fight after the phase.
   if (!out && view.phase === "combat") {
     return (

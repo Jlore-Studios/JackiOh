@@ -18,7 +18,7 @@ import { COMBAT_STILL_MS } from "./config.ts";
 import { bgContent } from "./content.ts";
 import { devLoadouts } from "./devLoadouts.ts";
 import { BattlegroundsContext } from "./store.ts";
-import { card, fightFrom, playedLobby, seenBy, shopView, testStore, type TestStore } from "./test/fixtures.ts";
+import { card, fightFrom, playedLobby, seenBy, shopView, spectating, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 type Warband = BgFightView["input"]["p1"];
@@ -239,6 +239,41 @@ describe("R9962002 the fight", () => {
     }
     expect([...seen.you]).toEqual([MINE.seat.starshipHull.replace("starship-hull-", "")]);
     expect([...seen.opponent]).toEqual([THEIRS.seat.starshipHull.replace("starship-hull-", "")]);
+  });
+});
+
+describe("R9962002 a player who is watched", () => {
+  function watch(view: BgView, fight: BgFightView | null = null): void {
+    const table = spectating({ view: { ...view, seat: 1 }, fight }, 0);
+    const store = testStore(table.view);
+    store.set({ ...table, loadouts: everyone(8) });
+    render(
+      <BattlegroundsContext.Provider value={store}>
+        <BattlegroundsScreen />
+      </BattlegroundsContext.Provider>,
+    );
+  }
+
+  it.each([true, false])("R9962002 their tavern wears their picks, with the opponents' switch %s, and what is for sale none", (shown) => {
+    writeCardSettings({ opponentCosmetics: shown });
+    const { id: _id, ...hidden } = card(WELL);
+    const [held, laid, sale] = [card(REWRITE), card(REWRITE), card(REWRITE)];
+    const { shop } = shopView().own;
+    watch(shopView({ hand: [held], board: lanes(laid), backrow: lanes(hidden), slots: 1, shop: { ...shop, units: [sale] } }));
+    for (const one of [held, laid]) expect(worn(faceOf(at(bgTestid.card(one.uid))))).toEqual(wears(THEIRS, REWRITE));
+    expect(faceOf(at(bgTestid.card(held.uid))).dataset["fullArt"]).toBeUndefined();
+    expect(worn(faceOf(at(bgTestid.card(sale.uid))))).toEqual(NOTHING);
+    expect(at(bgTestid.card(hidden.uid)).querySelector(".cf-back")?.getAttribute("data-card-back")).toBe(THEIRS.seat.cardBack);
+    expect(document.querySelector<HTMLElement>(".bg-mat")?.dataset["table"]).toBe(THEIRS.seat.table);
+    expect(document.querySelector<HTMLElement>(".bg-shop .board-backdrop")?.dataset["backdrop"]).toBe(THEIRS.seat.field);
+  });
+
+  it("R9962002 their fight wears their picks on their half", () => {
+    vi.useFakeTimers();
+    const unit: Warband = { units: [{ card: defOf(REWRITE), lane: 1 }] };
+    watch(inCombat(), { ...watched("p1", unit, unit), foe: { seat: 0, ghost: true } });
+    expect(half("you").map(worn)).toEqual([wears(THEIRS, REWRITE)]);
+    expect(half("opponent").map(worn)).toEqual([wears(MINE, REWRITE)]);
   });
 });
 

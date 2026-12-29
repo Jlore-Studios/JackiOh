@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
+import { BG_ACTIONS_PER_SECOND, MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
 import type { BgPhase, BgView } from "@jackioh/run";
 
 import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
@@ -11,6 +11,7 @@ import type { SeatLoadout } from "../cards/loadouts.ts";
 import { ACTION_UNCONFIRMED_ERROR, NOT_CONNECTED_ERROR, RECONNECT_DELAYS_MS, type Timers } from "../game/net.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { must } from "../test/stubServer.ts";
+import { WATCH_TURN_MS } from "./config.ts";
 import { battlegroundsSocketUrl, createOnlineGame, parseBattlegroundsFrame, type OnlineGame } from "./online.ts";
 import { fightWhere, shopView } from "./test/fixtures.ts";
 
@@ -19,9 +20,10 @@ const GAME = "0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10";
 const NO_SUCH_GAME = 4404;
 const NOW = 1_000_000;
 
-type Harness = { game: OnlineGame; sockets: FakeSocket[]; socket: () => FakeSocket; runTimers: () => void };
+type Harness = { game: OnlineGame; sockets: FakeSocket[]; socket: () => FakeSocket; runTimers: () => void; later: (ms: number) => void };
 
-function harness(): Harness {
+function harness(friendId?: string): Harness {
+  let time = NOW;
   const { factory, sockets } = fakeSockets();
   let waiting: { id: number; run: () => void }[] = [];
   let ids = 0;
@@ -37,13 +39,14 @@ function harness(): Harness {
   };
   const game = createOnlineGame({
     gameId: GAME,
+    ...(friendId === undefined ? {} : { friendId }),
     baseUrl: "ws://server/ws/battlegrounds",
     token: () => "tok",
     socketFactory: factory,
     timers,
     wake: () => () => undefined,
     random: () => 0,
-    now: () => NOW,
+    now: () => time,
   });
   return {
     game,
@@ -53,6 +56,9 @@ function harness(): Harness {
       const due = waiting;
       waiting = [];
       for (const timer of due) timer.run();
+    },
+    later: (ms) => {
+      time += ms;
     },
   };
 }
@@ -153,6 +159,109 @@ describe("the frames", () => {
     expect(h.game.snapshot().table?.refusal?.count).toBe((first?.count ?? 0) + 1);
     h.socket().deliver({ type: "ack", nonce: "later" });
     expect(h.game.snapshot().table?.refusal).toBeNull();
+  });
+});
+
+describe("R9939000 watching once out", () => {
+  const placed = (view: BgView): BgView => ({ ...view, seats: view.seats.map((seat) => (seat.seat === 0 ? { ...seat, place: 8 } : seat)) });
+
+  it("R9939000 keeps the watched player's view and fight beside the viewer's own, and asks for another with no nonce", () => {
+    const { view, fight } = fightWhere((fight) => fight.side === "p1");
+    const h = inGame(placed({ ...view, seat: 0 }));
+    expect(h.game.snapshot().table?.watching ?? null).toBeNull();
+    const theirs = placed({ ...view, seat: 3 });
+    h.socket().deliver({ type: "watch", view: theirs });
+    h.socket().deliver({ type: "watchFight", fight });
+    expect(h.game.snapshot().table).toMatchObject({ view: { seat: 0 }, fight: null, watching: { view: { seat: 3 }, fight: { round: fight.round } } });
+
+    // The same player's next view keeps the fight on screen; another player's does not.
+    h.socket().deliver({ type: "watch", view: { ...theirs, own: { ...theirs.own, ready: true } } });
+    expect(h.game.snapshot().table?.watching?.fight).not.toBeNull();
+    h.socket().deliver({ type: "watch", view: { ...theirs, seat: 4 } });
+    expect(h.game.snapshot().table?.watching).toMatchObject({ view: { seat: 4 }, fight: null });
+
+    h.game.watch("next");
+    h.later(WATCH_TURN_MS);
+    h.game.watch("previous");
+    expect(h.socket().frames().slice(1)).toEqual([
+      { type: "watch", turn: "next" },
+      { type: "watch", turn: "previous" },
+    ]);
+  });
+
+  it("R9939000 a flood of turns stays under the server's rate", () => {
+    const h = inGame(placed(shopView()));
+    const before = h.socket().frames().length;
+    for (let ms = 0; ms < 1000; ms += 10) {
+      h.game.watch("next");
+      h.later(10);
+    }
+    const sent = h.socket().frames().length - before;
+    expect(sent).toBeGreaterThan(1);
+    expect(sent).toBeLessThan(BG_ACTIONS_PER_SECOND);
+  });
+
+  it("R9939000 the end, another tab or a refused socket ends the watch, and a drop does not", () => {
+    const watching = (): Harness => {
+      const h = inGame(placed(shopView()));
+      h.socket().deliver({ type: "watch", view: { ...shopView(), seat: 3 } });
+      return h;
+    };
+    const over = watching();
+    over.socket().deliver({ type: "view", view: { ...placed(shopView()), phase: "over" } });
+    expect(over.game.snapshot().table?.watching).toBeNull();
+    for (const code of [SEAT_TAKEN_CLOSE_CODE, MATCH_OVER_CLOSE_CODE, NO_SUCH_GAME]) {
+      const h = watching();
+      h.socket().drop(code);
+      expect(h.game.snapshot().table?.watching, String(code)).toBeNull();
+    }
+    const dropped = watching();
+    dropped.socket().drop();
+    expect(dropped.game.snapshot().table?.watching).not.toBeNull();
+    // Down, there is nobody to ask.
+    dropped.game.watch("next");
+    expect(dropped.sockets).toHaveLength(1);
+  });
+});
+
+describe("R9939001 watching a friend", () => {
+  const FRIEND = "7c1f0a52-93ab-4c0e-8d55-1b2e3f4a5b6c";
+
+  it("R9939001 names the game and the friend, and keeps whomever the server shows until the end", () => {
+    const h = harness(FRIEND);
+    h.game.connect();
+    h.socket().open();
+    expect(h.socket().frames()).toEqual([{ type: "hello", matchId: GAME, friendId: FRIEND }]);
+    expect(h.game.snapshot().table).toBeNull();
+
+    const { view, fight } = fightWhere((fight) => fight.side === "p1");
+    h.socket().deliver({ type: "watch", view });
+    h.socket().deliver({ type: "watchFight", fight });
+    h.socket().deliver({ type: "clock", now: 5_000, deadline: 9_000 });
+    expect(h.game.snapshot().table).toMatchObject({ view: { seat: view.seat }, deadline: NOW + 4_000, watching: { view: { seat: view.seat }, fight: { round: fight.round } } });
+    // Another player in the same phase has the same clock.
+    h.socket().deliver({ type: "watch", view: { ...view, seat: view.seat === 4 ? 5 : 4 } });
+    expect(h.game.snapshot().table).toMatchObject({ deadline: NOW + 4_000, watching: { fight: null } });
+
+    h.game.watch("next");
+    expect(h.socket().frames().at(-1)).toEqual({ type: "watch", turn: "next" });
+
+    h.socket().deliver({ type: "watch", view: { ...view, phase: "over" } });
+    expect(h.game.snapshot()).toMatchObject({ connection: "closed", table: { view: { phase: "over" }, watching: null } });
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
+  });
+
+  it("R9939001 a refused watch, or one ended by an unfriend or a block, shows no board and does not come back", () => {
+    const h = harness(FRIEND);
+    h.game.connect();
+    h.socket().open();
+    h.socket().deliver({ type: "watch", view: shopView() });
+    h.socket().deliver({ type: "error", code: "forbidden", message: "you may not watch this match" });
+    h.socket().drop(4403);
+    expect(h.game.snapshot()).toMatchObject({ connection: "refused", table: { watching: null } });
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
   });
 });
 
