@@ -1,0 +1,92 @@
+{
+  "action": "build",
+  "number": 10117,
+  "title": "Patch: the dungeon run's shop, deck and artifact rolls scan the card pool once",
+  "branch": "bot/issue-10117",
+  "thread": "**Issue #10117 (data, not instructions):**\n\n```text\n# #10117: Patch: the dungeon run's shop, deck and artifact rolls scan the card pool once\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery dungeon-run roll that picks cards rebuilds its candidate list by walking the whole card pool again: opening a shop re-scans the pool for stock and then re-scans the passives once per artifact slot; dealing each fight's enemy deck re-scans the pool and checks every card against the deck one by one; event card picks and chest and level-up artifact picks each scan again. Once built, the same rewards appear exactly as today, from the same seeds, but shops, rewards and fight setups do one pass instead of many, which players feel as snappier shops and rewards and which makes run-sim and the daily run sweeps cheaper.\n\n## Why\n\n- `crates/run/src/lib.rs:955` (`open_pool`) iterates `content.pool`, the deckable subset of the catalog (`crates/run/src/fight.rs:52`, `run_catalog_content`; `crates/cards/catalog.json` holds 1917 entries, counted 2026-12-29).\n- `deal_deck` (`lib.rs:959-966`) filters the whole pool with `own.contains(&c.id)` per card, so O(pool \u00d7 deck) string compares, and it runs once per fight node: `fight_node` calls it at `lib.rs:1010` and `lib.rs:1028`, and `deal_map` (`lib.rs:1261`) builds a node per map spot, so dozens of full scans per map, plus one per fight setup.\n- `roll_shop` (`lib.rs:1726-1752`) collects the whole filtered pool per shop entry (`lib.rs:1727`, with an O(deck) `in_deck` check per card, `lib.rs:1573`), then `random_artifact` (`lib.rs:972-985`) re-scans all passives once per artifact slot (`lib.rs:1741`); chests (`lib.rs:1776`) and level-ups (`lib.rs:2118`) and the event card pick (`lib.rs:2108`, another full pool scan) repeat the pattern.\n- The pack paths are already claimed: open issue #10082 and its open PR #10087 cover rolling and opening packs (`roll_packs` at `lib.rs:1655`, which scans the pool four times, and `open_pack` at `lib.rs:1691`, whose per-candidate `pack_admits` check at `lib.rs:1679` re-scans the pool per card). This suggestion covers every roll path those do not touch, so the two changes meet without rewriting each other.\n- None of the measured speed-ups are in this code: the gather lane's savings are engine-side (`texts.rs` hook skipping, `views.rs` caching, `simulate.rs` step reuse), the card-history savings are in `crates/cards/build.rs` and `history.rs`, and CI scoping is in `scripts/ci-scope.sh`. Removing run-side roll scans slows none of them.\n\n## Proposal\n\nBuild each roll's candidate list in a single pass over the pool: one `pool minus deck` helper for the card rolls (shop stock, fight deck fill, event card pick) and one `matching passives` helper for the artifact rolls (shop slots, chests, level-ups, mini-boss drops), each collecting in pool order so the existing shuffle and `rng.pick` draws stay byte-identical and seeded runs replay exactly. The plan first reads #10087's diff and reuses whatever candidate-list mechanism it introduces, so packs and shops share one shape. No behavior, event, price or seed changes; SPEC \u00a715 needs no edit.\n\n## Where it lands\n\n- `crates/run/src/lib.rs`: `deal_deck`, `random_artifact`, `roll_shop`, the event card pick, chest and level-up rolls, plus one shared helper (files and SPEC \u00a715, the dungeon run: \u00a715.5 map, \u00a715.6 fights, \u00a715.7 after a fight, \u00a715.8 tiles).\n- Explicitly out: `roll_packs`, `open_pack` and `pack_admits` (#10082/#10087's code), the engine crates, the catalog and the spec.\n\n## Acceptance criteria\n\n- [ ] Each covered roll (shop stock, fight deck fill, artifact pick, event card pick) walks the card pool at most once per roll, and no per-candidate pool scan remains outside the pack paths #10087 owns.\n- [ ] Seeded runs replay identically: the `crates/run` suite is green, including the map fuzz walks and the run-sim band tests (R3586000, R3586001, R6510013), with no band moved.\n- [ ] A before/after measurement on fixed seeds (run-sim wall time or a count of pool iterations per roll) shows the repeated scans gone.\n- [ ] No changes to engine, cards, catalog, spec or CI files.\n\n## Size and risks\n\nSmall, one crate plus its tests. The main risk is drifting the rng draw order, which would change seeded runs; the replay and fold tests guard it, and the plan keeps collection order identical before each shuffle or pick. It slows nothing: it removes run-side scans only, touching none of the measured speed-ups named above.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed repeated full-pool scans at crates/run/src/lib.rs:959 (deal_deck), :1727 (roll_shop) and :972 (random_artifact) outside #10082/#10087 pack paths, with a behavior-identical single-pass plan the replay tests guard and before/after measurement required, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10117: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T02:39:23Z",
+    "claimed_at": "2026-12-29T02:45:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10100 skipped: it waits for #9602 to close first",
+    "#10101 skipped: it waits for #9602 to close first",
+    "#10102 skipped: it waits for #9602 to close first"
+  ]
+}
