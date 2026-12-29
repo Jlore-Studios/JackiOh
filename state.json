@@ -1553,7 +1553,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-28T22:27:45Z",
+      "feedback_since": "2026-12-28T23:55:30Z",
       "forced": false,
       "handoff_requested": {
         "at": "2026-12-29T00:04:20Z",
@@ -1575,11 +1575,11 @@
       "round_tier": "medium",
       "run_id": "52412442953",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-28T23:55:30Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [
           "claude"
