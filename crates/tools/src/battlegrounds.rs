@@ -676,8 +676,8 @@ fn finish(seat: &mut Finish, content: &BgContent, own: &BgSeat) {
         let Some(unit) = content.unit_of_def(&fielded.card) else {
             continue;
         };
-        for tribe in &unit.tribes {
-            *seat.tribes.entry(*tribe).or_default() += 1;
+        for tribe in BgTribe::expand(&unit.tribes) {
+            *seat.tribes.entry(tribe).or_default() += 1;
         }
         let gained = fielded.buffs.map_or(0, |buffs| buffs.attack + buffs.health);
         seat.units.push((unit.name.clone(), fielded.radiant, gained));
@@ -721,7 +721,7 @@ mod tests {
     use super::tables::{Report, Row};
     use super::targets::{DAILY, LEAN, SEATS_MIN, missed_dealt, missed_own};
     use super::*;
-    use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
+    use jackioh_run::battlegrounds::{BG_TRIBES, BgAugmentCategory, BgAugmentTier};
     use jackioh_run::config::BG_HERO_OPTIONS;
 
     fn told(args: &SimArgs, content: &BgContent) -> Report {
@@ -735,6 +735,19 @@ mod tests {
             seed: "tools-test".into(),
             ..SimArgs::default()
         }
+    }
+
+    #[test]
+    fn r9946000_an_all_unit_counts_toward_each_tribe_of_the_table() {
+        let content = bg_content();
+        let totem = &content.units["bg-tatches-the-totem"].def;
+        let units = serde_json::json!([{ "card": totem, "lane": 1 }]);
+        let own: BgSeat =
+            serde_json::from_value(serde_json::json!({ "fielded": { "warband": { "units": units } } }))
+                .expect("a seat");
+        let mut seat = Finish::default();
+        finish(&mut seat, &content, &own);
+        assert_eq!(seat.tribes, BG_TRIBES.map(|tribe| (tribe, 1)).into());
     }
 
     #[test]

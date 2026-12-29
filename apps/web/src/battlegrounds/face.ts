@@ -104,6 +104,9 @@ export function isStarshipPiece(card: BgCardView): boolean {
   return bgFace(card)?.keywords.some(({ kind }) => kind === PIECE) === true;
 }
 
+/** The five tribes, as `BG_TRIBES` in `crates/run`: covering them is being All (R9946000). */
+const FIVE_TRIBES: readonly BgTribe[] = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"];
+
 /** R9264002, R9944001: what a term means in this mode, where a Starship waits off the board and nobody Activates it, and any Unit may attack on arrival. */
 function modeRule(entry: FaceModel["glossary"][number]): FaceModel["glossary"][number] {
   if (entry.id === CHARGE) return { ...entry, rule: t("Attacks at the start of combat") };
@@ -139,6 +142,8 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
   const tribes = found.kind === "unit" ? (card.tribes ?? found.entry.tribes ?? []) : [];
+  // R9946000: an All Unit covers all five tribes and shows one All chip in place of five.
+  const shown: readonly BgTribe[] = FIVE_TRIBES.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
   // The entry's id kept the card's own words out; from here the card is its catalog card, for its art and flavor.
   return {
     ...face,
@@ -148,6 +153,6 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     cost: { value: String(found.entry.tier), text: formatNumber(found.entry.tier), tone: "base", alt: null },
     // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
     glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla").map(modeRule),
-    tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
+    tagChips: shown.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
 }
