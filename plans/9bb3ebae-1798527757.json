@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 10148,
+  "title": "Patch: the every-card sweep also plays on a board with a Flexible Field Spell lying in a unit zone",
+  "branch": "bot/issue-10148",
+  "thread": "**Issue #10148 (data, not instructions):**\n\n```text\n# #10148: Patch: the every-card sweep also plays on a board with a Flexible Field Spell lying in a unit zone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSince the Flexible change, a Field Spell can lie on a unit zone while staying a Field Spell. The test that plays every card on a busy board still uses a board with no such card on it, so no per-PR check plays the catalog against the new arrangement. Once built, any card that assumes a unit zone always holds a Unit fails the sweep by name instead of reaching players.\n\n## Why\n\n- R10014000 (`spec/rulings/R10014000.md`, merged in #10026 on Dec 28) made the arrangement newly reachable: a Field Spell with Flexible goes in any zone of its side, and on a unit zone it lies as a Field Spell, no Unit, with its text acting. A rule change that makes many code paths newly reachable is exactly when this kind of guard belongs.\n- The same pull request already tripped over the class once: its message records that a Field Spell with Flying could lie on a unit zone through the old lying rule and that its past games would have folded differently, so only the printed keyword counts. The arrangement has bitten once; the sweep does not hold it.\n- The sweep's board has no such arrangement: `board()` in [self_generation.rs](/home/runner/work/_temp/work/suggest/crates/cards/tests/cross/self_generation.rs) fields two Units a side (`core-008`, `core-020` vs `core-019`, `core-011`) and one backrow card (`core-006`), and no cross test places a Field Spell on a unit zone (checked `crates/cards/tests/cross/*.rs` and `crates/engine/tests/rules/flexible_evasive_frenzy.rs`: the PR's own tests cover placement offers and single interactions, not the catalog-wide play).\n- Material exists: Goo Puddle (`vainglorious-151-1`) and Ruptured Ground (`vainglorious-153-1`) are Field Spells printing Flexible in `crates/cards/catalog.json`.\n- Nothing open or rejected covers it: #10125 holds lane-reading turn hooks to the catalog and #10130 scans the pool once, both different work; the rejected list holds no sweep-board suggestion (#4998 is about arrivals firing, #3794 about a sixth zone, #3825 about one card).\n\n## Proposal\n\n- Add a second board beside `board()` in the rule-5 sweep with a Flexible Field Spell (Goo Puddle) lying on a unit zone on each side, and run the existing `sweep()` driver over it for every swept card and seed, holding the same empty-violations property. Reuse `Sweep::step`, the prompt-answering loop and `MAX_ANSWERS` unchanged.\n- If the file's time doubles past comfort, the plan trims seeds for the second board first, never the arrangement.\n\n## Where it lands\n\n- `crates/cards/tests/cross/self_generation.rs` (the `board()`, `sweep()` and `r387_\u2026` module; test-only, no engine or spec change: same property, wider coverage, so no new ruling note).\n- Cites SPEC \u00a73.2 and R10014000 (`spec/rulings/R10014000.md`).\n\n## Acceptance criteria\n\n- [ ] The new board is asserted to hold a Field Spell lying on a unit zone as a Field Spell (R10014000), on both sides.\n- [ ] Every swept non-token card plays on it under all four seeds with the same empty-violations result; a violation names the card, seed and event.\n- [ ] `cargo test -p jackioh-cards --test cross self_generation`, `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` are green.\n\n## Size and risks\n\n- Small: one test-file change, no game code, no spec change. It slows no shipped path; the only cost is CI time for the doubled sweep games in this file, which the plan measures before and after and trims via seeds if needed. It touches neither of the speed-won lanes (no fuzz/gather change, no history/build change).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: R10014000 (spec/rulings/R10014000.md:9) newly lets a Flexible Field Spell lie on a unit zone, the sweep board in self_generation.rs:67 holds none, and Goo Puddle prints Flexible, so the second-board guard belongs, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10148: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10148: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-29T05:36:45Z",
+    "claimed_at": "2026-12-29T07:04:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10100: not built yet, waits behind #10025, #10044, #10053, #10069, #10071, #10083, #10138, #10139, #10143, #10150 and #10151, which edit the same files (`docs/i18n.md`, `apps/web/src/i18n/zh-CN.json`, `apps/web/src/i18n/es.json` and 4 more), until 03:03 at most",
+    "#10101: not built yet, waits behind #10053, #10069, #10071, #10083, #10107, #10150 and #10151, which edit the same files (`docs/i18n.md`, `apps/web/README.md`, `crates/shared/README.md` and 4 more), until 03:03 at most",
+    "#10145: not built yet, waits behind #10044, #10139 and #10144, which edit the same files (`crates/ai/src/config.rs`), until 03:03 at most",
+    "#10147: not built yet, waits behind #10044, #10139 and #10144, which edit the same files (`crates/ai/src/config.rs`), until 03:03 at most",
+    "#9615: not built yet, waits behind #10151, which edits the same files (`docs/i18n.md`), until 03:03 at most",
+    "#9613: not built yet, waits behind #10151, which edits the same files (`docs/i18n.md`), until 03:03 at most",
+    "#9670: not built yet, waits behind #10069, #10071, #10083, #10107, #10150 and #10151, which edit the same files (`docs/i18n.md`, `apps/web/README.md`, `apps/web/src/i18n/i18n.test.ts`), until 03:03 at most",
+    "#9672: not built yet, waits behind #10069, #10071, #10083, #10107, #10150 and #10151, which edit the same files (`docs/i18n.md`, `apps/web/README.md`, `apps/web/src/i18n/i18n.test.ts`), until 03:03 at most",
+    "#10102: not built yet, waits behind #10069, #10071, #10083, #10107 and #10150, which edit the same files (`apps/web/README.md`), until 03:04 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9969 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#10044 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#9971 skipped: it waits for #9940 to close first",
+    "#9972 skipped: it waits for #9940, #9971 to close first",
+    "#9973 skipped: it waits for #9940, #9972 to close first",
+    "#9974 skipped: it waits for #9940, #9973 to close first",
+    "#9975 skipped: it waits for #9940, #9974 to close first",
+    "#10042 skipped: it waits for #10039, #10040, #10041 to close first",
+    "#10043 skipped: it waits for #10039, #10040, #10041 to close first"
+  ]
+}
