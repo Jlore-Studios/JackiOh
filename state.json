@@ -2676,7 +2676,7 @@
       }
     },
     "10053": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -2717,24 +2717,25 @@
       },
       "interruptions": 0,
       "issue": 10016,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-29T02:11:00Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "52434187850",
+      "run_id": "pending:08fea049-1798529966",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1800,
-      "started_at": "2026-12-29T02:34:56Z",
+      "started_at": "2026-12-29T07:40:23Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -42937,9 +42938,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T07:36:51Z",
+    "at": "2026-12-29T07:40:23Z",
     "url": "",
-    "what": "revise #10069 on claude-8"
+    "what": "spot-check #10053 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-29T07:12:42Z",
@@ -69346,7 +69347,15 @@
         "n": 1800,
         "pr": 10053,
         "queued_at": "2026-12-29T07:39:43Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:08fea049-1798529966",
         "sha": "35aea4133433fa0ab0a0036810f174ccb003156a",
+        "started_at": "2026-12-29T07:40:23Z",
         "status": "queued",
         "title": "Patch: Vainglorious+ is read for the card-text audit, like every older set",
         "tries": 0
