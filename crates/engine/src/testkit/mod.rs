@@ -25,7 +25,6 @@ pub mod unique_draws;
 
 pub use crate::*;
 
-pub use duos_scenario::*;
 pub use glow::*;
 pub use invariants::*;
 pub use played_attack::*;

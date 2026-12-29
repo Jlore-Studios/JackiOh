@@ -46,7 +46,7 @@ impl BgTally {
 
     /// Its rates once it has `min_games`, and one game at least.
     pub fn figures(&self, min_games: i64) -> BgFigures {
-        let of = |part: i64| (self.games >= min_games.max(1)).then(|| part as f64 / self.games as f64);
+        let of = |part: i64| (self.games >= min_games.max(1)).then_some(part as f64 / self.games as f64);
         BgFigures {
             games: self.games,
             average_place: of(self.places),
@@ -110,7 +110,7 @@ impl BgStatsRow {
         BgStatsRow {
             figures: total.tally.figures(CARD_STATS_MIN_SAMPLE),
             pick_rate: (total.offers >= CARD_STATS_MIN_SAMPLE)
-                .then(|| total.picks as f64 / total.offers as f64),
+                .then_some(total.picks as f64 / total.offers as f64),
             kind: total.kind,
             id: total.id,
             offers: total.offers,

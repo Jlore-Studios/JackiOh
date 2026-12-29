@@ -729,8 +729,9 @@ impl Bench<'_> {
             }
             Text::DropAcross => {
                 let reach = usize::from(radiant);
-                for across in lane.saturating_sub(reach)..=(lane + reach).min(LANES - 1) {
-                    self.board.units[enemy][across].mark(DOOMED);
+                let across = lane.saturating_sub(reach)..=(lane + reach).min(LANES - 1);
+                for unit in &mut self.board.units[enemy][across] {
+                    unit.mark(DOOMED);
                 }
             }
             Text::Rally => {
@@ -831,11 +832,9 @@ impl Bench<'_> {
                         dead.push((side, lane, slot));
                     }
                 }
-                for lane in 0..LANES {
-                    if self.board.fields[side][lane].piece != NONE
-                        && self.board.fields[side][lane].has(DOOMED)
-                    {
-                        self.board.fields[side][lane] = EMPTY;
+                for field in &mut self.board.fields[side] {
+                    if field.piece != NONE && field.has(DOOMED) {
+                        *field = EMPTY;
                         died = true;
                     }
                 }

@@ -269,7 +269,7 @@ things in it are not obvious:
   socket it stops, and the next request starts it again; a live match always has its sockets open, so it
   never sleeps under one. A daily cron wakes it, so its hourly loops run and the database sees a query, and
   an hourly one wakes it for the daily games' sweep once a sweep has something due (R4691000).
-- **The image is the whole server.** `rust:1.97-slim-bookworm` stages run `cargo build --release -p
+- **The image is the whole server.** `rust:1.101-slim-bookworm` stages run `cargo build --release -p
   jackioh-server` after cargo-chef (pinned) has compiled its dependencies from the workspace's
   manifests alone, in a layer a change to the sources does not rebuild, and a
   `debian:bookworm-slim` stage holds the one binary with CA certificates and `tini`. The catalog,

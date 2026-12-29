@@ -258,7 +258,7 @@ async fn room_view(app: &App, profile_id: &str, found: Result<DuosRoom, ApiError
         "code": room.code,
         "difficulty": room.difficulty,
         "host": player(&room.host),
-        "guest": room.guest.as_deref().map(&player).unwrap_or(Value::Null),
+        "guest": room.guest.as_deref().map(player).unwrap_or(Value::Null),
         "matchId": room.match_id,
     })))
 }

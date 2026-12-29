@@ -490,9 +490,7 @@ pub(crate) mod tests {
         assert_eq!((&two.involved, &two.standard, &two.simple), (&None, &None, &None));
         assert_eq!(
             crate::patches::js::stringify_records(&two, crate::format_json::CARD_LISTS_DEPTH),
-            format!(
-                "{{\n  \"busted\": [\"core-101\"],\n  \"complicated\": [\"core-061\",\"core-100\",\"core-101\"]\n}}\n"
-            )
+            "{\n  \"busted\": [\"core-101\"],\n  \"complicated\": [\"core-061\",\"core-100\",\"core-101\"]\n}\n"
         );
     }
 

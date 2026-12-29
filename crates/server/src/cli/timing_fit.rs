@@ -127,7 +127,7 @@ pub fn fit_complexity_slope(rows: &[ActionTimingRow], min_samples: usize) -> Opt
         }
         samples += logs.len();
     }
-    (samples >= min_samples && variance > 0.0).then(|| ScalarFit {
+    (samples >= min_samples && variance > 0.0).then_some(ScalarFit {
         samples,
         value: covariance / variance,
     })
@@ -275,7 +275,7 @@ pub fn fit_timeouts(outcomes: &[SignalOutcomeRow], min_samples: usize) -> Option
         )
     });
     let samples = usize::try_from(turns).unwrap_or(0);
-    (samples >= min_samples).then(|| TimeoutFit {
+    (samples >= min_samples).then_some(TimeoutFit {
         samples,
         chance_per_turn: timeouts as f64 / turns as f64,
     })

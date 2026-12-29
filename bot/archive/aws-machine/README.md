@@ -45,7 +45,7 @@ bot/machine/on-machine.sh bot/machine/setup.sh gpt agy muse
 | CLIs | `claude`, `codex`, `agy` and `muse`, installed for every user; Node 24, pnpm (corepack) and Python 3.12 (for the training lanes and the commands models run; the harness no longer needs it) |
 | Harness | none installed: each job gets the `harness` binary (`bot/go/`, #467) from the workflows' own action, [`.github/actions/harness`](../../.github/actions/harness/action.yml), which restores it from the Actions cache, or on a miss builds it with the Go that `setup-go` fetches, so `setup.sh` is unchanged |
 | Browser | Google Chrome stable (`google-chrome-stable`, from Google's `.deb`, which adds Google's apt repository, so a later `setup.sh` upgrades it), for the UI walkthroughs `scripts/browse.sh` drives (`.claude/skills/ui-walkthrough/`, #816); nothing starts it but an item's UI work |
-| Rust | in each user's home: rustup, and the toolchain `rust-toolchain.toml` pins (1.97.0) on the minimal profile with `rustfmt`, `clippy` and the `wasm32-unknown-unknown` target; `~/.cargo/bin` is first on every runner's `PATH` |
+| Rust | in each user's home: rustup, and the toolchain `rust-toolchain.toml` pins (1.101.0) on the minimal profile with `rustfmt`, `clippy` and the `wasm32-unknown-unknown` target; `~/.cargo/bin` is first on every runner's `PATH` |
 | Idle stop | a timer powers it off after 30 minutes with no job and no Session Manager session |
 | Starter | a Lambda run every five minutes starts it when a job waits for one of its runners |
 

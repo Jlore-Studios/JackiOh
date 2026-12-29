@@ -21,7 +21,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # The version rust-toolchain.toml pins (with its components and target), installed for every user
 # that runs the repository's checks, so cargo in a checkout never downloads a toolchain mid-job.
 # Change it with rust-toolchain.toml, then run this again on both boxes.
-RUST_TOOLCHAIN=1.97.0
+RUST_TOOLCHAIN=1.101.0
 date +%s > /run/night-vm-last-busy  # a long setup is not idle time
 
 # Swap: three jobs at once on 8 GB, each running the repo's checks.

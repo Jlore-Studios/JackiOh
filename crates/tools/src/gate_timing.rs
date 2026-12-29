@@ -245,7 +245,7 @@ pub(crate) struct MatchupLine<'a> {
 pub(crate) fn matchup_line(played: &[TimedGateGame]) -> Result<MatchupLine<'_>> {
     let timed_decisions: usize = played.iter().map(|timed| timed.timed_decisions).sum();
     let total: f64 = played.iter().map(|timed| timed.decision_ms_total).sum();
-    let mean_decision_ms = (timed_decisions > 0).then(|| total / timed_decisions as f64);
+    let mean_decision_ms = (timed_decisions > 0).then_some(total / timed_decisions as f64);
     let Some(timed) = slowest_candidate(played) else {
         return Ok(MatchupLine {
             timed_decisions,

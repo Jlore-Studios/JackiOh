@@ -46,8 +46,7 @@ fn used_by(state: &BgState, content: &BgContent, step: &BgStep, after: &BgState)
 fn deal_the_unused(state: &BgState, content: &BgContent, unused: &[&String]) -> BgState {
     let mut table = Table::new(state, content, state.steps, SALT);
     let mut cards = unused.iter().cycle().skip(state.round as usize);
-    for seat in 0..state.seats.len() {
-        let own = &state.seats[seat];
+    for (seat, own) in state.seats.iter().enumerate() {
         if own.alive() && own.hand.len() + 1 < BG_HAND_MAX {
             let Some(id) = cards.next() else {
                 break;

@@ -20,7 +20,7 @@ Since v0.3.0 (#306) everything but the browser UI is Rust, in one Cargo workspac
 ```
 jackioh/
   Cargo.toml  Cargo.lock       the workspace: members crates/*, every third-party crate pinned in [workspace.dependencies]
-  rust-toolchain.toml          Rust 1.97.0 with rustfmt, clippy and the wasm32-unknown-unknown target
+  rust-toolchain.toml          Rust 1.101.0 with rustfmt, clippy and the wasm32-unknown-unknown target
   rustfmt.toml                 max_width 110
   .cargo/config.toml           `cargo jackioh <command>` = `cargo run --release -p jackioh-tools -- <command>`
   package.json  pnpm-workspace.yaml  eslint.config.js  vitest.config.ts   the pnpm workspace of apps/web and e2e
