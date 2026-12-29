@@ -8009,6 +8009,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-29T15:38:04Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `apps/web/src/fx/spellExit.ts:63`: A Spell played by dragging (drag to play is on by default) does not burn away: the outline, fill and burst play over an empty "
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1
     },
