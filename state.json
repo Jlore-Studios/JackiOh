@@ -9240,6 +9240,17 @@
         "tiers": {
           "muse": "medium"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          10239
+        ],
+        "ends": "2026-12-29T18:40:44Z",
+        "from_run": "52557317386",
+        "head": "0ed7615c1312042d7b2a8172ebd7d607ca32b7ff",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-1",
+        "since": "2026-12-29T16:40:44Z"
       }
     },
     "10239": {
