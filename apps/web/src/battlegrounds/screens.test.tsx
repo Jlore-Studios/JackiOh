@@ -130,9 +130,19 @@ describe("the shop, by drag and by tap", () => {
     const lit = (on: "units" | "backrow", lane: number): string | undefined => at(bgTestid.zone(on, lane)).dataset["legal"];
     tap(bgTestid.card(held.uid));
     expect([lit("units", 1), lit("backrow", 3)]).toEqual(["true", "false"]);
+    expect(at(bgTestid.hint).textContent).toBe("A Wee Whelp: tap a lane to play it.");
     tap(bgTestid.card(held.uid));
     tap(bgTestid.card(rear.uid));
     expect(lit("backrow", 3)).toBe("true");
+  });
+
+  it("R9948000 asks at once for a place a Unit cannot take, so the refusal comes before a target is chosen", () => {
+    const flexible = (): BgCardView => card(WHELP, { flexible: true });
+    const front = card(STEVEN);
+    const held = card(TRAINER, { flexible: true, targets: [front.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(front), backrow: lanes(flexible(), flexible()), slots: 5 }));
+    drag(bgTestid.card(held.uid), "backrow-3");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 8 }]);
   });
 
   it.each(paths)("R9948000 plays a Flexible Unit over a backrow card: %s", (path) => {

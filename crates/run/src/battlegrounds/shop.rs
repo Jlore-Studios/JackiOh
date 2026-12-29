@@ -270,8 +270,8 @@ fn stand_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, to: Place) ->
 
 /// R9948000: why no other Unit may come to stand behind.
 fn crowd_refusal(content: &BgContent, own: &BgSeat, to: Place) -> Option<String> {
-    (to.behind && backrow_full(content, own))
-        .then(|| format!("Only {BG_BACKROW_UNITS} Units fit in your backrow."))
+    let n = BG_BACKROW_UNITS;
+    (to.behind && backrow_full(content, own)).then(|| format!("Only {n} Units fit in your backrow."))
 }
 
 /// The lane or the slot a backrow card is played or moved to: it is always one of the backrow's.

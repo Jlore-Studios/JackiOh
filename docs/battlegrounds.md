@@ -198,7 +198,8 @@ Where a word means something else here, the mode says so in its own (`apps/web/s
   attacked last. **Heroes are not in the fight.**
 - Attacks are declared attacks, so the backrow's trap window opens on each.
 - A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon
-  with no empty lane does nothing.
+  with no empty lane does nothing, save one with Flexible or Flying while its backrow has fewer than `BG_BACKROW_UNITS`
+  Units and an open zone (R9948000).
 - **A Starship** waits off the board: the Starship Pieces a side loses are set aside at half their Attack and Health,
   and 3 or more launch free as one Unit when that side's last Unit dies, before the next attack, once a combat. A
   Starship that waited before the combat needs no 3, and a card that asks for a launch gets a copy.

@@ -29,16 +29,24 @@ export function entryName(entry: { name: string; def?: string }): string {
   return def !== undefined && def.name === entry.name ? readerName(def) : t(entry.name);
 }
 
-/** An entry's words: those of its card's face that has the same, in whatever language the reader has them, or its own. */
-function entryText(def: CardDef, text: string, locale: Locale, extra: readonly Keyword[] = []): string {
-  // The keywords the entry adds stand on its first line, one of keywords (`with_keywords`, content.rs).
+/** An entry's words without the keywords it adds to its card, which stand on its first line, one of keywords (`with_keywords`, content.rs), and those. */
+export function withoutAdded(text: string, extra: readonly Keyword[] = []): { text: string; added: string[] } {
   const [first = "", ...more] = text.split("\n");
   const added = extra.map(({ kind }): string => kind).filter((kind) => first.split(", ").includes(kind));
+  if (added.length === 0) return { text, added };
+  const listed = first.split(", ").filter((kind) => !added.includes(kind));
+  return { text: [...(listed.length === 0 ? [] : [listed.join(", ")]), ...more].join("\n"), added };
+}
+
+/** An entry's words: those of its card's face that has the same, in whatever language the reader has them, or its own. */
+function entryText(def: CardDef, text: string, locale: Locale, extra: readonly Keyword[] = []): string {
+  const { text: left, added } = withoutAdded(text, extra);
   if (added.length > 0) {
-    const listed = first.split(", ").filter((kind) => !added.includes(kind));
-    const [head = "", ...rest] = entryText(def, [...(listed.length === 0 ? [] : [listed.join(", ")]), ...more].join("\n"), locale).split("\n");
+    const [head = "", ...rest] = entryText(def, left, locale).split("\n");
     const words = added.map(termWord).join(readerComma());
-    return (listed.length === 0 ? [words, head, ...rest] : [`${head}${readerComma()}${words}`, ...rest]).filter((line) => line !== "").join("\n");
+    // As many lines as before: the card's own keywords share the first.
+    const shared = left !== "" && left.split("\n").length === text.split("\n").length;
+    return (shared ? [`${head}${readerComma()}${words}`, ...rest] : [words, head, ...rest]).filter((line) => line !== "").join("\n");
   }
   const own = (radiant: boolean, language: Locale): string => faceModel({ defId: def.id, def, radiant }, language).text.full;
   const face = text === "" ? undefined : [false, true].find((radiant) => own(radiant, "en") === text);

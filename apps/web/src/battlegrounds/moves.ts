@@ -62,6 +62,11 @@ function numberOf(card: BgCardView, { on, lane }: Zone): number {
   return on === "backrow" && isUnit(card) ? bgConstants().lanes + lane : lane;
 }
 
+/** Whether the backrow has room for a Unit that is not behind yet (R9948000). */
+export function takesBehind(view: BgView, card: BgCardView): boolean {
+  return card.flexible === true && view.own.backrow.filter(isUnit).length < bgConstants().backrowUnits;
+}
+
 /** Whether no Unit stands at the place a Unit's number names. */
 export function isFree(view: BgView, number: number): boolean {
   const { lanes } = bgConstants();
@@ -128,7 +133,9 @@ export function planMove(view: BgView, source: BgSource, place: BgPlace): BgMove
   // A card may join a Unit its own targets list, in the lane that Unit holds.
   if (there !== null && isUnit(there) && targets?.includes(there.uid) === true) return act({ type: "play", uid, lane, target: there.uid });
   if (!isUnit(source.card) && place.on !== "backrow") return null;
-  if ((targets?.length ?? 0) > 0 && !isUnit(there)) return { do: "aim", aim: { on: "card", uid, lane } };
+  // Where it cannot stand nothing is aimed first: the refusal says why at once.
+  const stands = place.on === "units" || (place.lane <= view.own.slots && takesBehind(view, source.card));
+  if (stands && (targets?.length ?? 0) > 0 && !isUnit(there)) return { do: "aim", aim: { on: "card", uid, lane } };
   return act({ type: "play", uid, lane });
 }
 
@@ -148,7 +155,7 @@ export function isOpenTo(view: BgView, source: BgSource, place: Zone): boolean {
   if (source.on === "power" || source.on === "shop") return false;
   const { card } = source;
   if (source.on === place.on) return true;
-  if (isUnit(card)) return place.on === "units" || (card.flexible === true && view.own.backrow.filter(isUnit).length < bgConstants().backrowUnits);
+  if (isUnit(card)) return place.on === "units" || takesBehind(view, card);
   return place.on === "backrow" && kindOf(card) !== "spell";
 }
 

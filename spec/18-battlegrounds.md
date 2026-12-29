@@ -157,6 +157,7 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 
 One combat is a function of its two warbands and a seed, played by the card game's own engine and scripts as one turn in which nobody acts ([[R9249020]]).
 
+- **Who stands behind.** A Unit with Flexible or Flying that finds its row full stands in the backrow, while fewer than `BG_BACKROW_UNITS` Units do ([[R9948000]]). Past that it is as if the backrow were full.
 - **Who attacks.** The side with more Units attacks first, the seed deciding between equals. The sides alternate. A side's Units attack in lane order, on one lane the one in front first ([[R9948001]]), and round again, one Unit a turn with all the attacks it has; a Unit that cannot attack is passed by, and a Frozen one thaws instead ([[R9249021]]).
 - **Charge** in this mode reads "Attacks at the start of combat." Once both sides' start-of-combat texts have run, each Unit with Charge attacks once, the first side's in lane order and then the other's, and keeps its place in the usual order ([[R9944001]]). One that arrives during the fight does so before the next turn to attack ([[R9944002]]).
 - **Whom.** A random enemy Unit among those [[§4.2]] lets it attack, so Taunt comes first. The Units in front protect none behind them ([[R9948001]]). Heroes are not in the fight. A Unit that Flying puts out of reach is attacked once nothing else is left ([[R9249022]]).
