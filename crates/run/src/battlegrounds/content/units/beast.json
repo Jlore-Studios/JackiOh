@@ -6,7 +6,7 @@
     "tier": 1,
     "tribes": ["Beast"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "text": "Cry: Discover a Tier 1 tavern spell.",
     "radiantText": "Cry: Discover a Tier 1 tavern spell, 2 times.",
     "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}}]}],

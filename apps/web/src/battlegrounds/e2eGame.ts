@@ -25,15 +25,17 @@ function play(search: string): { act: (action: BgAction) => boolean; store: BgSt
   };
 }
 
-/** Round 1: the hero is offered, the first Unit for sale can be bought and played and opens no find, and the power then gives one. */
+/** Round 1: the hero is offered, and the first Unit for sale can be bought and played and opens no find. Round 2: the power gives one. */
 function openingLacks(seed: string): string | null {
-  const { act, view } = play(`?seed=${seed}`);
+  const { act, store, view } = play(`?seed=${seed}`);
   if (!view().own.heroOffer.includes(E2E_HERO)) return `${E2E_HERO} is not offered`;
   act({ type: "pickHero", id: E2E_HERO });
   const uid = view().own.shop.units[0]?.uid;
   if (uid === undefined || !act({ type: "buy", uid }) || !act({ type: "play", uid, lane: 3 })) return "the first Unit for sale cannot be bought and played";
-  // Its cards would lie over the power's button.
+  // Its cards would lie over the shop's buttons.
   if (view().own.finds.length > 0) return "the first Unit for sale opens a find of its own";
+  act({ type: "ready", round: view().round, phase: "shop" });
+  store.next();
   if (!act({ type: "heroPower", round: view().round }) || view().own.finds.length === 0) return "the power gives no find";
   return null;
 }

@@ -99,8 +99,8 @@ pub enum WarbandPerk {
     AttackFirst,
     /// Damage to each enemy Unit, after its side's start of combat.
     StartDamage { n: i32 },
-    /// A catalog card on its first empty lane, after its side's start of combat.
-    StartSummon { card: String },
+    /// A catalog card with no Attack and so much Health, in the place of the first of its Units to die.
+    FallSummon { card: String, health: i32 },
     /// Its leftmost and its rightmost Unit have First Strike on their first attack.
     FirstStrikes,
     /// Its first Unit to attack attacks once more right away.

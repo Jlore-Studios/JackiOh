@@ -12,9 +12,10 @@ use super::content::{
     BG_TRIBES, BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick,
     BgRule, BgSelect, BgTiers, BgTribe, BgTrigger, BgWho,
 };
+use super::grow::held_at;
 use super::shop::held_passives;
 use super::{BgCard, BgFind, BgFindTo, BgLater, BgMeal, BgSeat, BgStanding, BgState, BgWorn};
-use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_SHARED_TRIBES, BG_TIER_MAX};
+use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
 pub(super) struct Table<'a> {
@@ -145,7 +146,13 @@ impl<'a> Table<'a> {
         target: Option<u32>,
         event: Option<u32>,
     ) -> Result<(), String> {
-        let rules = rules_of(self.content, self.seat(seat), source).to_vec();
+        let own = self.seat(seat);
+        let rules = match source {
+            Source::Augment(index) => held_at(self.content, own, *index)
+                .map(|(augment, n)| augment.rules_at(n))
+                .unwrap_or_default(),
+            _ => rules_of(self.content, own, source).to_vec(),
+        };
         let scene = Scene {
             seat,
             source: source.clone(),
@@ -312,7 +319,6 @@ impl<'a> Table<'a> {
                 .is_some_and(|card| fits(self.content, own, card, filter)),
             BgCondition::Rounds { rounds } => rounds.contains(&self.state.round),
             BgCondition::LossesInRow { n } => own.streak < 0 && own.streak % n == 0,
-            BgCondition::WinsInRow { n, more } => own.streak == *n || (*more && own.streak > *n),
         }
     }
 
@@ -872,36 +878,16 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
 /// The tribes of a card `own` has: every rule reads them here, so what gives a card one is written once. A card of
 /// its shop, or of a find, is not its Unit yet (R9255003); an All entry is every tribe (R9946000).
 pub(super) fn tribes_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Vec<BgTribe> {
-    let mut tribes = printed_tribes(content, card);
-    for passive in held_passives(content, own) {
-        match passive {
-            BgPassive::EveryTribe { leftmost: true }
-                if leftmost(own).is_some_and(|first| first.uid == card.uid) =>
-            {
-                return BG_TRIBES.to_vec();
-            }
-            BgPassive::EveryTribe { leftmost: false } if card_of(own, card.uid).is_some() => {
-                return BG_TRIBES.to_vec();
-            }
-            BgPassive::SharedTribes if card_of(own, card.uid).is_some() => {
-                let shared = most_fielded(content, own);
-                if shared.iter().any(|tribe| tribes.contains(tribe)) {
-                    for tribe in shared {
-                        if !tribes.contains(&tribe) {
-                            tribes.push(tribe);
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
+    let every = held_passives(content, own).any(|passive| *passive == BgPassive::EveryTribe);
+    if every && card_of(own, card.uid).is_some() {
+        BG_TRIBES.to_vec()
+    } else {
+        printed_tribes(content, card)
     }
-    tribes
 }
 
-/// The `BG_SHARED_TRIBES` tribes `own` fields most of, the most first, by the tribes its Units bring; of as many, by
-/// `BG_TRIBES`. An All entry counts toward each tribe; one an augment gives counts toward none, or a rule that gives
-/// tribes by this would go in a circle (R9255003, R9946000).
+/// The tribes `own` fields, the most fielded first, by the tribes its Units bring; of as many, by `BG_TRIBES`. An All
+/// entry counts toward each tribe; one an augment gives counts toward none (R9255003, R9946000).
 pub(super) fn most_fielded(content: &BgContent, own: &BgSeat) -> Vec<BgTribe> {
     let mut fielded: Vec<(usize, BgTribe)> = BG_TRIBES
         .into_iter()
@@ -913,11 +899,7 @@ pub(super) fn most_fielded(content: &BgContent, own: &BgSeat) -> Vec<BgTribe> {
         .filter(|(count, _)| *count > 0)
         .collect();
     fielded.sort_by_key(|(count, _)| std::cmp::Reverse(*count));
-    fielded
-        .into_iter()
-        .take(BG_SHARED_TRIBES)
-        .map(|(_, tribe)| tribe)
-        .collect()
+    fielded.into_iter().map(|(_, tribe)| tribe).collect()
 }
 
 fn printed_tribes(content: &BgContent, card: &BgCard) -> Vec<BgTribe> {

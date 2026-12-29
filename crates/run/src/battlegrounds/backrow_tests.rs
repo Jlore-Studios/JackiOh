@@ -705,7 +705,7 @@ fn r9254005_passives_are_the_heros_the_augments_and_the_backrows_alike() {
             ..BgHeld::default()
         });
     }
-    let every = BgPassive::EveryTribe { leftmost: false };
+    let every = BgPassive::EveryTribe;
     assert_eq!(
         held(&lobby),
         [

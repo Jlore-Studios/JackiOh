@@ -141,6 +141,20 @@ fn bg3_a_frozen_shop_stays_a_round_and_fills_what_was_bought() {
     );
 }
 
+/// The owner's numbers (#9969).
+#[test]
+fn bg3_tiers_2_to_6_cost_5_7_9_10_11() {
+    let mut lobby = Lobby::new("prices", 2);
+    for (tier, cost) in (1..).zip([5, 7, 9, 10, 11]) {
+        let own = lobby.seat_mut(0);
+        (own.tier, own.gold) = (tier, cost);
+        let shop = bg_view(&lobby.state, &lobby.content, 0).own.shop;
+        assert_eq!(shop.tier_up_price, Some(cost), "tier {}", tier + 1);
+        lobby.act(0, lobby.tier_up(0));
+        assert_eq!((lobby.seat(0).tier, lobby.seat(0).gold), (tier + 1, 0));
+    }
+}
+
 #[test]
 fn bg3_the_next_tier_gets_cheaper_each_round_it_waits() {
     let mut lobby = Lobby::new("tier", 2);
@@ -378,6 +392,7 @@ fn r9249002_bought_and_created_copies_fuse_and_the_pool_stays_exact() {
 fn r9249002_selective_breeding_fuses_a_unit_with_its_own_created_copy() {
     let mut lobby = rich("bred");
     hold(&mut lobby, "bg-aug-selective-breeding");
+    lobby.seat_mut(0).tier = 4;
     let uid = lobby.give(0, CAT);
     lobby.play(0, uid, 1, None);
     let own = lobby.seat(0);
@@ -393,10 +408,10 @@ fn bg4_a_radiant_copy_never_fuses() {
     let uid = lobby.give(0, CAT);
     lobby.play(0, uid, 4, None);
     let copy = lobby.seat(0).board[0].clone().expect("the first empty lane");
-    // A Created copy sells for nothing and gives nothing back.
+    // R9941000: a Created copy sells for 1, and its copies were never the pool's.
     let gold = lobby.seat(0).gold;
     lobby.act(0, BgAction::Sell { uid: copy.uid });
-    assert_eq!((lobby.seat(0).gold, lobby.state.pool[CAT]), (gold, left - 1));
+    assert_eq!((lobby.seat(0).gold, lobby.state.pool[CAT]), (gold + 1, left - 1));
     for lane in [1, 2, 3] {
         let uid = lobby.field(0, BODY, lane);
         super::rules::card_mut(lobby.seat_mut(0), uid)
@@ -547,10 +562,10 @@ fn bg4_a_first_time_happens_once() {
     let mut lobby = rich("first-time");
     let initiate = lobby.field(0, "bg-intrepid-initiate", 1);
     lobby.cast(0, "bg-the-coin", None);
-    assert_eq!(lobby.stats(0, initiate), (4, 2));
+    assert_eq!(lobby.stats(0, initiate), (4, 3));
     assert!(has(&lobby, initiate, KeywordKind::DivineShield));
     lobby.cast(0, "bg-the-coin", None);
-    assert_eq!(lobby.stats(0, initiate), (4, 2));
+    assert_eq!(lobby.stats(0, initiate), (4, 3));
 }
 
 #[test]
@@ -618,10 +633,10 @@ fn r9249003_a_trap_is_gone_after_its_combat_and_a_field_spell_stays() {
     assert!(lobby.seat(0).backrow[0].is_none());
     assert_eq!(lobby.seat(0).backrow[1].as_ref().map(|card| card.uid), Some(well));
     assert_eq!(lobby.seat(0).gold, BG_GOLD_START + 1 + 1, "Mana Well");
-    assert_eq!(
-        lobby.refused(0, BgAction::Sell { uid: well }),
-        "Only Units can be sold."
-    );
+    // R9941000: a Field Spell sells for 1 from the backrow.
+    lobby.act(0, BgAction::Sell { uid: well });
+    assert_eq!(lobby.seat(0).gold, BG_GOLD_START + 1 + 1 + 1);
+    assert!(lobby.seat(0).backrow[1].is_none());
     assert_eq!(BG_BACKROW_SLOTS[BG_TIER_MAX as usize - 1], BG_LANES);
 }
 
@@ -1218,6 +1233,7 @@ fn r9249008_the_guards_give_way_before_the_tier_does() {
         &[],
     ] {
         let left = augments_left(&lobby.state, &lobby.content, lobby.seat(0), &offer, 2);
+        let left: Vec<String> = left.into_iter().map(|(id, _)| id).collect();
         assert_eq!(left, expected);
         for id in left {
             lobby.seat_mut(0).augments.push(BgHeld {
@@ -2245,4 +2261,227 @@ fn r9255004_what_silas_passes_over_returns_to_the_shop() {
     let hand: Vec<u32> = lobby.seat(0).hand.iter().map(|card| card.uid).collect();
     assert!(hand.contains(&options[0].uid));
     assert!(options[1..].iter().all(|card| units(&lobby).contains(&card.uid)));
+}
+
+#[test]
+fn r9941000_created_tokens_and_field_spells_sell_for_1() {
+    let mut lobby = rich("r9941000 prices");
+    let mut gold = RICH;
+    // A bought Unit sells for 1, its copy back in the pool (the shop held it already).
+    let unit = lobby.seat(0).shop.units[0].clone();
+    let left = lobby.state.pool[&unit.id];
+    lobby.act(0, BgAction::Buy { uid: unit.uid });
+    lobby.act(0, BgAction::Sell { uid: unit.uid });
+    gold += 1 - BG_UNIT_PRICE;
+    assert_eq!(lobby.seat(0).gold, gold);
+    assert_eq!(lobby.state.pool[&unit.id], left + 1);
+    // A token sells for 1; tokens are no part of the pool.
+    assert!(!lobby.state.pool.contains_key("bg-sheep-token"));
+    let token = lobby.give(0, "bg-sheep-token");
+    lobby.act(0, BgAction::Sell { uid: token });
+    gold += 1;
+    assert_eq!(lobby.seat(0).gold, gold);
+    assert!(!lobby.state.pool.contains_key("bg-sheep-token"));
+    // A Cry-summoned Created copy sells for 1, taking nothing from the pool.
+    let cat = lobby.give(0, "bg-duplicating-felinors");
+    let left = lobby.state.pool["bg-duplicating-felinors"];
+    lobby.play(0, cat, 1, None);
+    let copy = lobby
+        .seat(0)
+        .board
+        .iter()
+        .flatten()
+        .find(|card| card.created)
+        .expect("a Created copy")
+        .uid;
+    assert_eq!(lobby.state.pool["bg-duplicating-felinors"], left);
+    lobby.act(0, BgAction::Sell { uid: copy });
+    gold += 1;
+    assert_eq!(lobby.seat(0).gold, gold);
+    assert_eq!(lobby.state.pool["bg-duplicating-felinors"], left);
+    // A Radiant copy sells for 1.
+    let radiant = lobby.field(0, BODY, 5);
+    lobby.with(|table| {
+        super::rules::card_mut(table.seat_mut(0), radiant)
+            .expect("fielded")
+            .radiant = true;
+    });
+    let left = lobby.state.pool[BODY];
+    lobby.act(0, BgAction::Sell { uid: radiant });
+    gold += 1;
+    assert_eq!(lobby.seat(0).gold, gold);
+    assert_eq!(lobby.state.pool[BODY], left + 1);
+    // A Field Spell sells for 1, from the backrow and from the hand; backrow cards hold no pool copies.
+    assert!(!lobby.state.pool.contains_key("bg-mana-well"));
+    let well = lobby.give(0, "bg-mana-well");
+    lobby.play(0, well, 1, None);
+    lobby.act(0, BgAction::Sell { uid: well });
+    gold += 1;
+    assert_eq!(lobby.seat(0).gold, gold);
+    assert!(lobby.seat(0).backrow[0].is_none());
+    let held = lobby.give(0, "bg-mana-well");
+    lobby.act(0, BgAction::Sell { uid: held });
+    gold += 1;
+    assert_eq!(lobby.seat(0).gold, gold);
+    // A Trap and a Field Trap still cannot be sold.
+    for id in ["bg-plagiarized-false-positive", "bg-motion-sensor"] {
+        let uid = lobby.give(0, id);
+        assert_eq!(
+            lobby.refused(0, BgAction::Sell { uid }),
+            "Only Units and Field Spells can be sold.",
+            "{id}"
+        );
+    }
+    // Severance Package still pays the first Unit sale by its tier, and a Field-Spell sale neither takes nor
+    // consumes it.
+    let mut lobby = rich("r9941000 severance");
+    let mut gold = RICH;
+    hold(&mut lobby, "bg-aug-severance-package");
+    let free = lobby.give(0, "bg-mana-well");
+    lobby.act(0, BgAction::Sell { uid: free });
+    gold += 1;
+    assert_eq!((lobby.seat(0).gold, lobby.seat(0).counts.units_sold), (gold, 0));
+    let (one, two) = (
+        lobby.field(0, "bg-joon-juicer", 2),
+        lobby.field(0, "bg-joon-juicer", 3),
+    );
+    lobby.act(0, BgAction::Sell { uid: one });
+    gold += 5;
+    assert_eq!(lobby.seat(0).gold, gold, "tier 4 + 1");
+    lobby.act(0, BgAction::Sell { uid: two });
+    gold += 1;
+    assert_eq!(lobby.seat(0).gold, gold);
+}
+
+#[test]
+fn r9941000_no_sale_loop_prints_gold() {
+    let mut lobby = rich("r9941000 loops");
+    let body = lobby.field(0, BODY, 1);
+    let start = 30;
+    lobby.seat_mut(0).gold = start;
+    let spell = |lobby: &mut Lobby, id: &str| {
+        lobby.with(|table| {
+            let card = table.take(0, id);
+            table.seat_mut(0).shop.spell = Some(card);
+        });
+        lobby.seat(0).shop.spell.as_ref().expect("the spell").uid
+    };
+    let sell = |lobby: &mut Lobby, uid: u32| {
+        let gold = lobby.seat(0).gold;
+        lobby.act(0, BgAction::Sell { uid });
+        assert_eq!(lobby.seat(0).gold, gold + 1, "one sale pays 1");
+    };
+    // Adorable Infestation: 1 gold buys it, its Felinor Token sells for 1.
+    for _ in 0..3 {
+        let offered = spell(&mut lobby, "bg-adorable-infestation");
+        lobby.act(0, BgAction::Buy { uid: offered });
+        let bought = lobby
+            .seat(0)
+            .hand
+            .iter()
+            .find(|card| card.id == "bg-adorable-infestation")
+            .expect("bought")
+            .uid;
+        lobby.act(
+            0,
+            BgAction::Play {
+                uid: bought,
+                lane: None,
+                target: Some(body),
+            },
+        );
+        let token = lobby
+            .seat(0)
+            .hand
+            .iter()
+            .find(|card| card.id == "bg-felinor-token")
+            .expect("a token")
+            .uid;
+        sell(&mut lobby, token);
+    }
+    // Duplicating Felinors: its Cry-summoned copy sells for 1. Each played
+    // cat is sold with its copy: three copies would fuse instead (R9249002).
+    for lane in [2, 4] {
+        let shown = lobby.show(0, "bg-duplicating-felinors");
+        lobby.act(0, BgAction::Buy { uid: shown });
+        let bought = lobby
+            .seat(0)
+            .hand
+            .iter()
+            .find(|card| card.id == "bg-duplicating-felinors")
+            .expect("bought")
+            .uid;
+        lobby.play(0, bought, lane, None);
+        let copy = lobby
+            .seat(0)
+            .board
+            .iter()
+            .flatten()
+            .find(|card| card.created)
+            .expect("a Created copy")
+            .uid;
+        sell(&mut lobby, copy);
+        sell(&mut lobby, bought);
+    }
+    // Rewind needs a Cry standing: play one cat and keep it.
+    let shown = lobby.show(0, "bg-duplicating-felinors");
+    lobby.act(0, BgAction::Buy { uid: shown });
+    let cried = lobby
+        .seat(0)
+        .hand
+        .iter()
+        .find(|card| card.id == "bg-duplicating-felinors")
+        .expect("bought")
+        .uid;
+    lobby.play(0, cried, 2, None);
+    let copy = lobby
+        .seat(0)
+        .board
+        .iter()
+        .flatten()
+        .find(|card| card.created)
+        .expect("a Created copy")
+        .uid;
+    sell(&mut lobby, copy);
+    // Rewind re-triggers the Cry, and that copy sells for 1 too.
+    for _ in 0..2 {
+        let offered = spell(&mut lobby, "bg-rewind");
+        lobby.act(0, BgAction::Buy { uid: offered });
+        let bought = lobby
+            .seat(0)
+            .hand
+            .iter()
+            .find(|card| card.id == "bg-rewind")
+            .expect("bought")
+            .uid;
+        let cried = lobby
+            .seat(0)
+            .board
+            .iter()
+            .flatten()
+            .find(|card| card.id == "bg-duplicating-felinors")
+            .expect("a Cry")
+            .uid;
+        lobby.act(
+            0,
+            BgAction::Play {
+                uid: bought,
+                lane: None,
+                target: Some(cried),
+            },
+        );
+        let copy = lobby
+            .seat(0)
+            .board
+            .iter()
+            .flatten()
+            .find(|card| card.created)
+            .expect("a Created copy")
+            .uid;
+        sell(&mut lobby, copy);
+    }
+    assert!(
+        lobby.seat(0).gold <= start,
+        "no card or pair of cards makes gold without end in one shop"
+    );
 }

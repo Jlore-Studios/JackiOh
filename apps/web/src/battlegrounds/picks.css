@@ -233,6 +233,35 @@
   }
 }
 
+/* Three options stand one over another: each picture lies beside its name, so the last one's buttons stay in the window. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .bg-augment {
+    display: grid;
+    padding: var(--space-3);
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .bg-augment > .bg-augicon {
+    width: 56px;
+    height: 56px;
+    grid-row: 1 / span 2;
+  }
+
+  .bg-augment > :is(.bg-augment__tier, h3, .bg-augment__text) {
+    text-align: start;
+  }
+
+  .bg-augment__tier {
+    align-self: end;
+  }
+
+  .bg-augment > :is(.bg-augment__text, .bg-augment__buttons) {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (min-width: 900px) and (orientation: landscape) {
   .bg-pick > .bg-heroes {
     /* A portrait's height and that of the longest words, so that no card stands half empty. */

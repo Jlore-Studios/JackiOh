@@ -210,6 +210,16 @@ describe("the shop, by drag and by tap", () => {
     ]);
   });
 
+  it.each(paths)("sells a Field Spell: %s", (path) => {
+    const own = card(WELL, { sells: true });
+    const store = show(shopView({ backrow: lanes(own), slots: 1 }));
+    if (path === "tap") {
+      tap(bgTestid.card(own.uid));
+      tap(bgTestid.sell);
+    } else drag(bgTestid.card(own.uid), "tavern");
+    expect(store.acted).toEqual([{ type: "sell", uid: own.uid }]);
+  });
+
   it.each(paths)("plays a Cry and then chooses its Unit: %s", (path) => {
     const own = card(STEVEN);
     const held = card(TRAINER, { targets: [own.uid] });
@@ -569,10 +579,12 @@ describe("what the shop says", () => {
   });
 
   it("your hero's window holds its power and the augments picked", () => {
-    const base = shopView({ augments: ["stimmycheck"].filter((id) => id in bgContent().augments) });
+    const base = shopView({ augments: ["bg-aug-midlane-menace", "bg-aug-extra-shelf"], augmentNumbers: { "bg-aug-midlane-menace": 4 } });
     show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
     tap(bgTestid.heroInfo);
     expect(at(bgTestid.heroDialog).textContent).toContain("Flip a coin 4 times.");
+    expect(at(bgTestid.heroDialog).textContent).toContain("has Cleave and +4/+4.");
+    expect(at(bgTestid.heroDialog).textContent).toContain("Your shops show 1 more Unit.");
   });
 });
 
@@ -586,12 +598,13 @@ describe("the picks over the shop", () => {
 
   it("R9260001 an augment is picked or swapped before anything else, and nothing closes the pick", () => {
     const found = card(STEVEN);
-    const store = show(shopView({ offer: { options: names, swapped: [false, true, false], swappable: [true, false, true] }, finds: [{ options: [found] }] }));
+    const augmentNumbers = Object.fromEntries(names.map((id) => [id, 5]));
+    const store = show(shopView({ offer: { options: names, swapped: [false, true, false], swappable: [true, false, true] }, augmentNumbers, finds: [{ options: [found] }] }));
     const pick = at(bgTestid.augments);
     expect(screen.queryByTestId(bgTestid.find)).toBeNull();
     for (const id of names) {
       const augment = bgContent().augments[id];
-      expect(pick.textContent).toContain(augment?.text);
+      expect(pick.textContent).toContain(augment?.text.replaceAll("{n}", "5"));
       expect(pick.textContent).toContain(augment?.name);
     }
     expect(pick.querySelector("[data-testid='dialog-close']")).toBeNull();
@@ -770,9 +783,13 @@ describe("augment and hero power icons", () => {
     expect(icon.getAttribute("aria-label")).toBe("Rainy Day Jar, Gold");
   });
 
-  it("an augment lights while its perk's step plays", () => {
+  it.each([
+    ["bg-aug-opening-gambit", { type: "firstStrikes" }],
+    // Its number is the seat's own, not the content's.
+    ["bg-aug-handyman", { type: "fallSummon", card: "felinorsvshumans-019-1", health: 16 }],
+  ] as const)("%s lights while its perk's step plays", (id, perk) => {
     vi.useFakeTimers();
-    const view = { ...shopView({ augments: ["bg-aug-opening-gambit"] }), phase: "combat" as const };
+    const view = { ...shopView({ augments: [id] }), phase: "combat" as const };
     const fight = fightFrom({
       seed: "lit",
       p1: {
@@ -780,7 +797,7 @@ describe("augment and hero power icons", () => {
           { card: "core-008", lane: 1 },
           { card: "core-008", lane: 2 },
         ],
-        perks: [{ type: "firstStrikes" }],
+        perks: [perk],
       },
       p2: { units: [{ card: "core-008", lane: 2 }] },
     });
@@ -791,7 +808,7 @@ describe("augment and hero power icons", () => {
       </BattlegroundsContext.Provider>,
     );
     const lit = (): Element | null =>
-      document.querySelector(`[data-testid="${bgTestid.augmentIcon("bg-aug-opening-gambit")}"][data-lit="true"]`);
+      document.querySelector(`[data-testid="${bgTestid.augmentIcon(id)}"][data-lit="true"]`);
     expect(at(bgTestid.fightAugments)).toBeInTheDocument();
     expect(lit()).toBeNull();
     for (let ms = 0; ms < bgConstants().combatSecondsMax * 1000 && lit() === null; ms += 100) {

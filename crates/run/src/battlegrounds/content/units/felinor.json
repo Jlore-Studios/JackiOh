@@ -27,7 +27,7 @@
     "tier": 1,
     "tribes": ["Felinor"],
     "attack": 2,
-    "health": 2,
+    "health": 3,
     "rules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape"}]}],
     "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "add", "card": "bg-normal-grape", "n": 2}]}]
   },

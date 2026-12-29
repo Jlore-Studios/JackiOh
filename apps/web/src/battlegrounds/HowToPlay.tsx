@@ -91,6 +91,7 @@ export default function HowToPlay(): ReactElement {
           <p>
             {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
           </p>
+          <p>{t("A Field Spell can be sold for {sale} gold.", { sale: formatNumber(rules.sellPrice) })}</p>
           <p>{t("Your opponent can't see what a Trap or a Field Trap is until something sets it off.")}</p>
         </Part>
         <Part id="augments" title={t("Augments")}>
@@ -100,6 +101,7 @@ export default function HowToPlay(): ReactElement {
               options: number(rules.augmentOptions),
             })}
           </p>
+          <p>{t("Some augments grow as you play. Their cards say what they give now.")}</p>
         </Part>
         <Part id="damage" title={t("Damage")}>
           <p>{t("The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.")}</p>

@@ -306,7 +306,7 @@ describe("how to play", () => {
     render(<App />);
     fireEvent.click(await found(bgTestid.howTo));
     const page = await found(bgTestid.rules);
-    const { fuseCopies, unitPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
+    const { fuseCopies, unitPrice, sellPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
     expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Tribes", "Words on the cards", "Ranked games"]);
     expect(page).toHaveTextContent(`${String(fuseCopies)} copies of a Unit`);
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
@@ -317,5 +317,6 @@ describe("how to play", () => {
     // R9945000: the meanings a card shows, word for word.
     const defined = [...page.querySelectorAll("dd")].map((rule) => rule.textContent);
     expect(defined).toEqual([...Object.values(TRIBES).map((rule) => rule()), ...modeWords().map(({ rule }) => rule)]);
+    expect(page).toHaveTextContent(`A Field Spell can be sold for ${String(sellPrice)} gold.`);
   });
 });
