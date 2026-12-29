@@ -92,7 +92,7 @@ export default function HowToPlay(): ReactElement {
             {t("Traps, Field Spells and Field Traps go behind your Units. Slots open at the start: {slots}. More open as your tavern's tier goes up.", { slots: number(firstSlots) })}
           </p>
           <p>
-            {t("A Unit with Flexible or Flying can stand in the backrow too, {units} at a time, and fights from there. It can be attacked there like any other Unit.", { units: number(rules.backrowUnits) })}
+            {t("A Unit with Flexible or Flying can also stand and fight in the backrow, where {units} Units fit at most.", { units: number(rules.backrowUnits) })}
           </p>
           <p>{t("A Field Spell can be sold for {sale} gold.", { sale: formatNumber(rules.sellPrice) })}</p>
           <p>{t("Your opponent can't see what a Trap or a Field Trap is until something sets it off.")}</p>

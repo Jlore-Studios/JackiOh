@@ -8,7 +8,11 @@ export type BgConstants = { seatsMin: number, seatsMax: number, lanes: number, h
 /**
  * By tavern tier, from 1.
  */
-shopUnits: Array<number>, backrowSlots: Array<number>, poolCopies: Array<number>, 
+shopUnits: Array<number>, backrowSlots: Array<number>, 
+/**
+ * The Units the backrow takes at a time.
+ */
+backrowUnits: number, poolCopies: Array<number>, 
 /**
  * To reach tiers 2 to the top.
  */

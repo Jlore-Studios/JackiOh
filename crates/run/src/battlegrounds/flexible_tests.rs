@@ -81,7 +81,7 @@ fn r9948000_the_backrow_takes_a_flexible_or_a_flying_unit_on_an_open_slot() {
 #[test]
 fn r9948000_the_backrow_takes_so_many_units_at_a_time() {
     let mut lobby = lobby("room");
-    let full = format!("Your backrow has room for {BG_BACKROW_UNITS} Units at a time.");
+    let full = format!("Only {BG_BACKROW_UNITS} Units fit in your backrow.");
     for at in 1..=BG_BACKROW_UNITS {
         back(&mut lobby, WHELP, at);
     }
@@ -103,7 +103,8 @@ fn r9948000_the_backrow_takes_so_many_units_at_a_time() {
     assert_eq!(behind(&lobby, 1), Some(late));
     lobby.act(0, mover(late, slot(last - 1)));
     assert_eq!(behind(&lobby, BG_LANES - 1), Some(late));
-    lobby.act(0, mover(first, slot(1)));
+    // The slot it left is empty, and still nobody else fits.
+    assert_eq!(lobby.refused(0, mover(first, slot(1))), full);
 }
 
 #[test]

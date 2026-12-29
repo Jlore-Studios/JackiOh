@@ -2380,6 +2380,8 @@ pub const SKIRMISH_TURN: i32 = 1;
 pub const SKIRMISH_PIECE_SHARE: i32 = 50;
 /// R9264002: the pieces a skirmish's Starship needs to launch by itself.
 pub const SKIRMISH_PIECES_LEAST: usize = 3;
+/// R9948000: the Units that fit in a side's backrow in a skirmish, however many of its zones are empty.
+pub const SKIRMISH_BACKROW_UNITS: usize = 2;
 /// No hero falls below it.
 pub const SKIRMISH_HERO_FLOOR: i32 = 1;
 /// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.

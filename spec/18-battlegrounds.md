@@ -31,6 +31,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_TIER_COST_STEP` | What each round waited takes off the next tier: 1 | [[§18.1]] |
 | `BG_POOL_COPIES` | Copies of each Unit in the lobby's pool, by the Unit's tier from 1: [16, 15, 13, 11, 9, 7] | [[§18.2]] |
 | `BG_BACKROW_SLOTS` | Open backrow slots, by tavern tier from 1: [1, 2, 2, 3, 4, 5] | [[§18.4]] |
+| `BG_BACKROW_UNITS` | Units that fit in a backrow at a time, in a fight too: 2 | [[§18.3]] |
 | `BG_UNIT_PRICE` | Gold a Unit costs when its entry names no price: 3 | [[§18.2]] |
 | `BG_SELL_PRICE` | Gold a sold Unit pays: 1 | [[§18.2]] |
 | `BG_REFRESH_PRICE` | Gold a refresh costs: 1 | [[§18.2]] |

@@ -6,6 +6,6 @@ import type { BgFinishCard } from "./BgFinishCard";
  */
 export type BgFinish = { 
 /**
- * From the left.
+ * In both rows, by lane, the one in front first.
  */
 units: Array<BgFinishCard>, backrow: Array<BgFinishCard>, augments: Array<string>, };

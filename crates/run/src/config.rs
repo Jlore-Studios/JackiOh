@@ -3,6 +3,7 @@
 
 use jackioh_engine::config::{
     AI_DIFFICULTY, DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, HUMAN_HANDICAP, Handicap, LIBRARY_CAP,
+    SKIRMISH_BACKROW_UNITS,
 };
 use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
@@ -883,7 +884,7 @@ pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
 /// BG3: open backrow slots, by tavern tier from 1.
 pub const BG_BACKROW_SLOTS: [usize; 6] = [1, 2, 2, 3, 4, 5];
 /// The Units a backrow takes at a time, however many of its slots are open (R9948000).
-pub const BG_BACKROW_UNITS: usize = 2;
+pub const BG_BACKROW_UNITS: usize = SKIRMISH_BACKROW_UNITS;
 /// BG3: gold a Unit costs when its entry names no price.
 pub const BG_UNIT_PRICE: i32 = 3;
 /// BG3: gold a sold Unit pays.

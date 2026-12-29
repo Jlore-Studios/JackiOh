@@ -45,8 +45,8 @@ export const TERMS: Readonly<Record<string, Meaning>> = {
   "Trigger a Cry": AS_THE_CARD_GAME,
   Crater: AS_THE_CARD_GAME,
   Charge: () => t("Attacks at the start of combat"),
-  Flying: () => t("Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can stand in your backrow too"),
-  Flexible: () => t("It can stand in your backrow, in a slot a Trap would take, and fights from there. The backrow takes {units} Units at a time", { units: formatNumber(bgConstants().backrowUnits) }),
+  Flying: () => t("Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can also stand in your backrow"),
+  Flexible: () => t("It can also stand in your backrow, where {units} Units fit at most", { units: formatNumber(bgConstants().backrowUnits) }),
   "Immune to Spells": () => t("In a fight, Spells can't target it or affect it"),
   "Combat keyword": () =>
     t("A keyword Units fight with: {keywords}", { keywords: bgConstants().combatKeywords.map(termWord).join(readerComma()) }),
