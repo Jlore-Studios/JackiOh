@@ -1438,6 +1438,7 @@ fn attacker_becomes(sink: &mut EngineSink<'_>, open: &DeclaredAttack) {
         radiant: None,
         cost_override: None,
         chinese: None,
+        upgrade: None,
     });
     (effect.apply)(&mut ctx);
 }

@@ -999,7 +999,7 @@ R8853000 and R8853001 amend the standard above: a Radiant effect aims at **2.5 t
 
 ### Left to the owner's numbers
 
-An owner's balance issue set these Radiant numbers by name, so they stand, inside the standard or not. The first six are past the cap, and `OWNER_NUMBERS` in the same file holds them.
+An owner's balance issue set these Radiant numbers by name, so they stand, inside the standard or not. The first seven are past the cap, and `OWNER_NUMBERS` in the same file holds them.
 
 | Id | Card | Issue | Base → Radiant | Against the standard |
 | --- | --- | --- | --- | --- |
@@ -1009,6 +1009,7 @@ An owner's balance issue set these Radiant numbers by name, so they stand, insid
 | meditative-092 | Unan | #7203 | Armor 1 → 4 | 4× |
 | vainglorious-044 | Catherine | #9131 | Mighty at Tribute 5 → 1 | 5× |
 | vainglorious-120 | Rivershop | #9131 | 20% more Credits → 100% more | 5× |
+| core-049 | Snom Bunny Mind Control | #9994 | a stolen Unit at 2/2 → 8/8 | 4× |
 | stinkyscape-129 | Jlockeed's Missile Pod | #4285 | its Attack → twice its Attack | 4×, as its Attack doubles too |
 | classicplus-016 | Conjure Rush Token+ | #3128 | one Rush Token with 2 or 3 keywords → three with 5 | 6× the keywords in all |
 | meditative-094 | Shrinking Felinor | #1828 | shrinks −3/−3 on both faces | 3.5× the Attack over its chain |
@@ -1146,7 +1147,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-046 | Phase Fabric | Meets | The Radiant face gives Evasive on top of Immutable and Immune to Spells, a keyword more, and doubles the Armor 2 → 4 (issue #3996); since issue #5382 neither face gives Divine Shield. |
 | stinkyscapeplus-047 | Plastanium | Meets | The health given rises +2 → +6 (3×); Divine Shield is the same on both faces. |
 | stinkyscapeplus-048 | Thorium | Meets | The buff rises +6/+6 → +12/+12 (2×) and, since issue #5382, the Radiant face's Brittle 1 → 2 keeps the Unit a turn longer: a lighter drawback beside it. |
-| stinkyscapeplus-049 | Metaglass | Meets, lowered by #8853 | Both faces give Ranged, and the attack beside it rises +1 → +5 (5×; until issue #4783 the base face gave Ranged alone and the Radiant face +3): past twice on a one-mana rider, the designer's numbers. Issue #8853: +5 Attack → +3 (5× → 3×, as its fellow Minerals' 2 → 6). |
+| stinkyscapeplus-049 | Metaglass | Meets, lowered by #8853 | Both faces give Ranged, and the attack beside it rises +1 → +5 (5×; until issue #4783 the base face gave Ranged alone and the Radiant face +3): past twice on a one-mana rider, the designer's numbers. Issue #8853: +5 Attack → +3 (5× → 3×, as its fellow Minerals' 2 → 6). Issue #9994: +2 → +6 (3×). |
 | stinkyscapeplus-050 | Graphite | Meets | The Radiant face adds First Strike to Pierce, Deft and the extra attack from Frenzy: a keyword more. |
 | stinkyscapeplus-051 | Chains Bind Me | Meets | The Buff or Nerf applied when the permanent awakens rises 2 → 5 times (2.5×); the Dormant for 2 turns is the same on both faces. |
 | stinkyscapeplus-052 | Airblast Drill | Meets | The hand fills with Radiant Minerals (still costing (0)) and Radiant Resources instead of plain ones; Tribute 1 and GIGA are unchanged: a rider-level raise. |
@@ -1198,7 +1199,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | stinkyscapeplus-094 | PIP | Meets | The 1-turn deadline is the same, but if the Unit fails the Radiant face also adds 3 The Coins to your hand: a rider on an effect with no number. |
 | stinkyscapeplus-095 | JC Backed | Meets | The Radiant face summons 2 Radiant Jlarna instead of plain ones and drops the 1-mana loss for the rest of the game: a lighter drawback plus Radiant bodies, which meets R275. |
 | stinkyscapeplus-096 | Open Enrollment | Meets | The hand it fills is of Radiant F tier cards (D tier if none) instead of plain ones: every card arrives Radiant, a rider-level raise that meets R275. Since issue #4353 its Embiggened (2) cards cost (1) less on the base face and (0) on the Radiant face: a deeper discount besides. |
-| stinkyscapeplus-097 | Selective Enrollment | Meets | The base already fills the hand with Radiant S tier cards; the Radiant face adds that they cost (2) less, a discount rider that meets R275. Both faces print Float reduces cost since issue #4154, so it moves neither side. |
+| stinkyscapeplus-097 | Selective Enrollment | Designer's word | The base adds 3 Radiant S tier cards and the Radiant face 4, which cost (2) less (issue #9994). |
 | stinkyscapeplus-098 | Doomed Ship | Meets | It still adds one of its three card pairs to the left and right ends of your hand, which become Radiant when they meet; the Radiant face also makes both cost (0): an added rider that meets R275. |
 | stinkyscapeplus-099 | Big Time Recruits | Meets | It still draws the 3 most expensive permanents and makes them GIGA; the Radiant face makes them Radiant as well: an added rider that meets R275. |
 | stinkyscapeplus-100 | Plesiosize | Meets | The buff rises +10/+10 → +25/+25 (2.5×; +8/+8 → +16/+16 until issue #8846) and the Unit is still made GIGA, so it meets R275. |
@@ -2004,7 +2005,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-129 | 5v5 ARAM | Designer's word (effect half) | Its keywords change; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-U builds as printed (R7758000). |
 | vainglorious-130 | 3v3 ARAM | Designer's word (effect half) | Its keywords change; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-U builds as printed (R7758000). |
 | vainglorious-131 | Brazen Billy | Designer's word (effect half) | Stats 6/4 → 12/8; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-K builds as printed (R7758000). |
-| vainglorious-132 | Turret | Designer's word (effect half) | Stats 7/5 → 14/10; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-O builds as printed (R7758000). |
+| vainglorious-132 | Turret | Designer's word (effect half) | Stats 7/7 → 14/14; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-O builds as printed (R7758000). |
 | vainglorious-133 | Disenchant Button | Designer's word (effect half) | Its common, rare, epic, legendary, mythic move, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-U builds as printed (R7758000). |
 | vainglorious-134 | Travel Boots | Designer's word (effect half) | Its text changes; its attack moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-L builds as printed (R7758000). |
 | vainglorious-135 | Journey Boots | Designer's word (effect half) | Its keywords change; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-L builds as printed (R7758000). |
@@ -2068,7 +2069,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-188 | Ghostwing | Designer's word (effect half) | Stats 5/4 → 10/8; its keywords change; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-O builds as printed (R7758000). |
 | vainglorious-189 | Blackclaw | Designer's word (effect half) | Stats 6/20 → 12/40; its keywords change; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-O builds as printed (R7758000). |
 | vainglorious-190 | Deal with the Devil | Designer's word (effect half) | Its text changes; its armor, mana move, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-V builds as printed (R7758000). |
-| vainglorious-191 | Vain Crystal | Designer's word (effect half) | Stats 4/8 → 8/16; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-N builds as printed (R7758000). |
+| vainglorious-191 | Vain Crystal | Designer's word (effect half) | Stats 3/8 → 6/16; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-N builds as printed (R7758000). |
 | vainglorious-191-1 | Rupture Cascade | Designer's word (effect half) | Its damage moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-N builds as printed (R7758000). |
 | vainglorious-191-2 | Halcyon Missiles | Designer's word (effect half) | Its missiles moves, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-N builds as printed (R7758000). |
 | vainglorious-192 | Call to Chaos (Vain Edition) | Designer's word (effect half) | Its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-V builds as printed (R7758000). |

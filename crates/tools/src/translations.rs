@@ -862,7 +862,7 @@ mod tests {
             quoted(&stamp)
         );
         let yaml = format!(
-            "# A comment.\nterms:\n  tags:\n    # Ours.\n    Hooman: x\n{kept}  \"A sentence nobody says: {{n}}\": \"{{n}},\n    on two lines\"\n  'It''s gone: too': |-\n    a block\n\n    of two\n\n  # The last.\n  You: Vi\ncards:\n  core-000:\n    name: x\n    previews:\n      a: b\n  core-001:\n    name: D grande\n"
+            "# A comment.\nterms:\n  tags:\n    # Ours.\n    Hooman: x\n  spellings:\n    Exlie: [x]\n    Exile: [y]\n{kept}  \"A sentence nobody says: {{n}}\": \"{{n}},\n    on two lines\"\n  'It''s gone: too': |-\n    a block\n\n    of two\n\n  # The last.\n  You: Vi\ncards:\n  core-000:\n    name: x\n    previews:\n      a: b\n  core-001:\n    name: D grande\n"
         );
         let has = Has {
             source: has(&yaml).source,
@@ -875,7 +875,10 @@ mod tests {
         let sources = sentence_sources().expect("the crates' sources");
         let report = report(&one_card(), &has, false, &interface, &sources);
         assert_eq!(keys(&report.leftover, Kind::Card), ["core-000"]);
-        assert_eq!(keys(&report.leftover, Kind::Term), ["tags.Hooman"]);
+        assert_eq!(
+            keys(&report.leftover, Kind::Term),
+            ["tags.Hooman", "spellings.Exlie"]
+        );
         assert_eq!(
             keys(&report.leftover, Kind::Sentence),
             ["A sentence nobody says: {n}", "It's gone: too"]
@@ -884,7 +887,7 @@ mod tests {
         assert_eq!(
             pruned("es", &yaml, &has.source, &report).expect("pruned"),
             format!(
-                "# A comment.\nterms:\n  tags: {{}}\n    # Ours.\n{kept}\n  # The last.\n  You: Vi\ncards:\n  core-001:\n    name: D grande\n"
+                "# A comment.\nterms:\n  tags: {{}}\n    # Ours.\n  spellings:\n    Exile: [y]\n{kept}\n  # The last.\n  You: Vi\ncards:\n  core-001:\n    name: D grande\n"
             )
         );
         assert_eq!(
