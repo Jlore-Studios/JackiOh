@@ -27,8 +27,8 @@ import { CARD_RECIPES } from "../bespoke.ts";
 import { entryAura, FX_CARD_TABLE, type FxCardEntry } from "../tables.ts";
 import { shrinePoint } from "./inTooDeep.ts";
 
-/** Classic's Legendaries and Mythics, in catalog order. */
-const CLASSIC_SIGNATURES = ["classic-004", "classic-007", "classic-009", "classic-028", "classic-033", "classic-044", "classic-045", "classic-056", "classic-080", "classic-085", "classic-090"] as const;
+/** Classic's Legendaries and Mythics, in catalog order (R9997000 gave the Glitch token a Mythic rarity). */
+const CLASSIC_SIGNATURES = ["classic-004", "classic-007", "classic-009", "classic-028", "classic-033", "classic-044", "classic-045", "classic-056", "classic-080", "classic-085", "classic-090", "classic-t-glitch"] as const;
 
 /** No cue names a card or the sentinel (R202). */
 const NAMES_A_CARD = /classic-\d{3}|hidden/;
@@ -99,6 +99,7 @@ describe("R3389001 Classic's signatures", () => {
       "classic-080": { kind: "bespoke", key: "craterLock", entrance: "bigBoom", aura: { look: "craterSmoke", palette: "Fire", scope: "tile" }, signature: true },
       "classic-085": { kind: "bespoke", key: "crownSwap", entrance: "royalCloak", aura: { look: "cloakShimmer", scope: "tile" }, signature: true },
       "classic-090": { kind: "bespoke", key: "shrineDescent", entrance: "abyssSurface", aura: { look: "abyssWhirl", palette: "Dark/shadow", scope: "zone" }, takeover: "abyss", signature: true },
+      "classic-t-glitch": { kind: "bespoke", key: "glitchOut", signature: true },
     });
     // The Legendaries and Mythics of Classic are exactly these.
     const classic = Object.keys(CATALOG).filter((id) => CATALOG[id]?.set === "Classic" && ["Legendary", "Mythic"].includes(CATALOG[id]?.printedRarity ?? CATALOG[id]?.rarity ?? ""));
@@ -131,7 +132,7 @@ describe("R3389001 Classic's signatures", () => {
       expect(JSON.stringify(planned.map((p) => p.cues)), defId).not.toMatch(NAMES_A_CARD);
     }
     // A Spell's and a Trap's own cast stands in for the shared Legendary rays.
-    for (const defId of ["classic-009", "classic-044"]) {
+    for (const defId of ["classic-009", "classic-044", "classic-t-glitch"]) {
       const { events, view } = galleryStream(defId);
       expect(planStream(events, view).flatMap((p) => p.cues).some((cue) => cue.kind === "rays"), defId).toBe(false);
     }
@@ -292,6 +293,10 @@ describe("R3389001 Classic's signatures", () => {
           { type: "redirected", what: "target", fromId: open().opponent.units[0]?.instanceId ?? "", toId: "joro", byInstanceId: "joro" },
           resolved("p1", "hit", "core-016"),
         ],
+      },
+      "classic-t-glitch": {
+        view: open(),
+        events: [played("p2", "glitch", "classic-t-glitch", 0), resolved("p2", "glitch", "classic-t-glitch", 0)],
       },
       "classic-044": {
         view: open(),

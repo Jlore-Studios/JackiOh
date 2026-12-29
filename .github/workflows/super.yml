@@ -189,7 +189,7 @@ jobs:
   # nothing, as ci.yml's `changes` does, and the jobs that need nothing else wait at the runner gate.
   limits:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule')
     name: limits
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -223,7 +223,7 @@ jobs:
   # same failures again.
   daily:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: vars.PIPELINE_OWNER != 'false' && (github.event_name == 'schedule')
+    if: vars.PIPELINE_OWNER == 'true' && (github.event_name == 'schedule')
     name: start the daily runs on staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -268,7 +268,7 @@ jobs:
 
   rust-build:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule')
     name: release build
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     needs: limits
@@ -293,7 +293,7 @@ jobs:
 
   wasm:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     name: wasm and client build
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     needs: limits
@@ -330,7 +330,7 @@ jobs:
   # scripts/super-limits.toml's.
   fuzz:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: fuzz (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [limits, rust-build]
     runs-on: ubuntu-latest
@@ -388,7 +388,7 @@ jobs:
   # merge` holds them together.
   gate-shard:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: ai gates (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [limits, rust-build]
     runs-on: ubuntu-latest
@@ -419,7 +419,7 @@ jobs:
 
   gate:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: ai gates (full)
     needs: [limits, rust-build, gate-shard]
     runs-on: ubuntu-latest
@@ -465,7 +465,7 @@ jobs:
   # `key`.
   daily-tests:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: daily tests (${{ matrix.leg }})
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     needs: limits
@@ -537,7 +537,7 @@ jobs:
 
   coverage:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: coverage (engine, cards, ai)
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     needs: limits
@@ -574,7 +574,7 @@ jobs:
 
   e2e:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true'
     name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [limits, rust-build, wasm]
     runs-on: ubuntu-latest
@@ -602,7 +602,7 @@ jobs:
   # --component): all 78 specs in one job took 45 of its 60 minutes in run 43123557600 (#3744).
   component:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true'
     name: e2e component (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [limits, wasm]
     runs-on: ubuntu-latest
@@ -652,7 +652,7 @@ jobs:
   # each sweep a pull request plays only the first game of: the tutorial lessons'.
   web-extra:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true'
     name: web (audio, fx, asset and daily tests)
     needs: [limits, wasm]
     runs-on: ubuntu-latest
@@ -691,7 +691,7 @@ jobs:
   # analysis/ is on scripts/ci-scope.sh's skip list, since nothing a per-pull-request job reads is in it.
   notebooks:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name == 'workflow_dispatch' && inputs.halves != 'gating')
     name: notebooks
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     needs: limits
@@ -717,7 +717,7 @@ jobs:
   # ci.yml's db suites (its comment says what each measures), run whatever changed.
   db:
     # A pull request or by hand anywhere; on its own only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER != 'false') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || vars.PIPELINE_OWNER == 'true') && (github.event_name != 'schedule' && inputs.halves != 'report-only')
     name: db (${{ matrix.suite }})
     environment: ${{ vars.CI_GATE_ENVIRONMENT || '' }}
     needs: limits
@@ -760,7 +760,7 @@ jobs:
   # never through `${{ }}` in the script.
   report:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && github.event_name != 'schedule') }}
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && github.event_name != 'schedule') }}
     name: report
     needs: [limits, rust-build, wasm, fuzz, gate-shard, gate, daily-tests, coverage, e2e, component, web-extra, notebooks, db]
     runs-on: ubuntu-latest
@@ -1317,7 +1317,7 @@ jobs:
   # above, never this one's.
   run-line:
     # Only in the repository that deploys and promotes (infra/README.md, The two owners).
-    if: ${{ vars.PIPELINE_OWNER != 'false' && (!cancelled() && needs.report.outputs.line != '') }}
+    if: ${{ vars.PIPELINE_OWNER == 'true' && (!cancelled() && needs.report.outputs.line != '') }}
     name: write the run's line to the data branch
     needs: report
     runs-on: ubuntu-latest
