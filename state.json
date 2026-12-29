@@ -5261,7 +5261,8 @@
     "10129": {
       "owner": "muse-1",
       "owner_since": "2026-12-29T03:44:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7962": {
       "action": "build",
@@ -67292,13 +67293,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -68688,6 +68682,13 @@
         "at": "2026-12-29T03:44:54Z",
         "number": 10128,
         "title": "Patch: the lobby's Copy buttons answer when the browser cannot copy",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-29T03:45:04Z",
+        "number": 10129,
+        "title": "Patch: the translation audit names the series refusals",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
