@@ -56,7 +56,7 @@
     "name": "Crash Diet",
     "tier": "silver",
     "category": "tradeOff",
-    "text": "Your hero loses 8 Health. Add 2 random Units one tier above your tavern to your hand (Tier 6 at Tier 6).",
+    "text": "Your hero loses 8 Health. Add 2 random Units one tier above your tavern, up to Tier 6, to your hand.",
     "rounds": [3, 6, 9],
     "rules": [{"on": "picked", "effects": [{"type": "loseHealth", "n": 8}, {"type": "addRandom", "pick": {"kind": "unit", "tiers": {"above": 1}}, "n": 2}]}],
     "icon": "scale"
@@ -130,7 +130,7 @@
     "name": "Cull",
     "tier": "gold",
     "category": "quest",
-    "text": "Each time 15 enemy Units have died in your combats, Discover a Unit one tier above your tavern (Tier 6 at Tier 6).",
+    "text": "Each time 15 enemy Units have died in your combats, Discover a Unit one tier above your tavern, up to Tier 6.",
     "rounds": [3, 6, 9],
     "rules": [{"on": "enemyDied", "every": 15, "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}],
     "icon": "skull"
@@ -191,7 +191,7 @@
     "name": "The Back Room",
     "tier": "prismatic",
     "category": "shop",
-    "text": "One Unit in every shop is one tier above your tavern (Tier 6 at Tier 6).",
+    "text": "One Unit in every shop is one tier above your tavern, up to Tier 6.",
     "rounds": [3, 6, 9],
     "passives": [{"type": "tierAbove"}],
     "icon": "door"
