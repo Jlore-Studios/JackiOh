@@ -7455,9 +7455,11 @@
         "by": "`claude` (strong)",
         "sha": "d685ea344961ac2e53487fabc77e10ca8ca8baeb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-29T07:51:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-29T08:00:46Z",
         "family": "claude",
@@ -7467,6 +7469,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; git log --oneline -3; git status --short; echo ----; grep -n -E 'Vainglorious|VG\\\\+|Face limit|adds [0-9]+|^## |^### ' docs/card-text-audit.md | head -250\",\u2026\n- said: The plan and the file agree. I'll recount once with the real `faceLines` rule before editing.\n- Bash: {\"command\": \"grep -n -B8 -A30 'function faceLines' apps/web/src/cards/fit.ts; python3 -I -c '\\nimport json\\nd=json.load(open(\\\"crates/cards/catalog.json\\\"))\\nc=d if isinstance(d,list) else d.get(\\\"ca\u2026\n- Bash: {\"command\": \"cat > /tmp/count10163.py <<'EOF'\\nimport json, re\\nd = json.load(open(\\\"crates/cards/catalog.json\\\"))\\ndef fill(text, params, face):\\n vals = {p[\\\"key\\\"]: p[face] for p in params}\\n def \u2026\n- said: The recount matches the issue on all eleven cards, so I'm making the edit.\n- Bash: {\"command\": \"sed -i \\\\\\n -e '11s/Vainglorious+ adds 11, below\\\\./Vainglorious+ adds 9, below./' \\\\\\n -e 's/^| VG+ #1 Ozo | 9 |/| VG+ #1 Ozo | 8 |/' \\\\\\n -e 's/^| VG+ #4\\\\.2 River Mobile Loser | 8 |/|\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n\\\\nDone: docs/card-text-audit.md edited as planned (5+/7-), counts re-checked. Nothing left but the report.\\\\n\\\\n## Log\\\\n\\\\n- Recounted VG+ faces from catalog.json\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10053 from the after-merge spot-check\"} --> Corrects the Vainglorious+ rows of the Face limit table in `docs/card-text-audit.md`. The rows had counted the raw `{key|one|many}` templates instead of the printed text. The change is to this on\u2026"
       },
+      "interruptions": 0,
       "issue": 10163,
       "kind": "review",
       "live": "reviewing",
