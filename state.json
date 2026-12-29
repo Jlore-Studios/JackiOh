@@ -37074,6 +37074,33 @@
     "9606": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          10251,
+          10250,
+          10237,
+          10229,
+          10205,
+          10201,
+          10200,
+          10199,
+          10150,
+          10107,
+          10071
+        ],
+        "building": [],
+        "ends": "2026-12-29T21:50:23Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/i18n/id.json",
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/src/i18n/i18n.test.ts",
+          "docs/i18n.md",
+          "e2e/cypress/component/languages.cy.tsx",
+          "apps/web/src/net/languageOffer.test.ts"
+        ],
+        "since": "2026-12-29T19:50:23Z"
+      },
       "handoff": {
         "at": "2026-12-29T13:33:54Z",
         "family": "claude",
