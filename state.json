@@ -69729,6 +69729,7 @@
         "every": 5,
         "head": "12f2c90288c2af165fc8268f53f466db64f1ed9b",
         "issue": 10134,
+        "last_why": "interrupted: `claude-1` stops before it starts: 5-hour usage is 101%, at or over its 100% cap; it resets at 2026-12-29T12:00:00Z",
         "merged_at": "2026-12-29T09:06:20Z",
         "n": 1805,
         "pr": 10142,
@@ -69739,7 +69740,7 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:349f0e20-1798535156",
+        "run_id": "",
         "sha": "217fc2a6d4b21a6a54723c908c398f677f067267",
         "started_at": "2026-12-29T09:06:45Z",
         "status": "queued",
