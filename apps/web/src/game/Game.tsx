@@ -74,6 +74,7 @@ import { damageFeel, damageTier, SLAM_LAND_AT, UNIT_SLAM, type DamageTier } from
 import { slamSand } from "./SandSurface.tsx";
 import { useSharedView } from "./shareView.ts";
 import { createEntranceResolver, createLandedResolver, createSlamResolver } from "./slamResolver.ts";
+import { createChargeResolver } from "./unitCharge.ts";
 import TakeoverStill from "./TakeoverStill.tsx";
 import { GameResult, theirHandOf, type ResultForm } from "./Result.tsx";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
@@ -85,6 +86,7 @@ import { getAudioEngine } from "../audio/engine.ts";
 import { BoardScopeContext } from "../audio/boardScope.ts";
 import AuraLayer from "../fx/aura/AuraLayer.tsx";
 import { hasSetPiece, setPieceShapeOf, signatureClaim, signatureRunOf, wipeClaim } from "../fx/setPieces.ts";
+import { entranceKeyOf } from "../fx/cardFx.ts";
 import { questClaim } from "../fx/systemMoments.ts";
 import { anomalyClaim } from "../fx/anomaly.ts";
 import { starshipClaim } from "../fx/starship.ts";
@@ -602,6 +604,7 @@ export default function Game({
   // #185: a landing Unit's hit-stop falls on its landing beat, after any anticipation (Reduce
   // motion has none, and starts it as the action arrives, below).
   const inFlightSlam = inFlight?.slam;
+  const inFlightCharge = inFlight?.charge;
   const inFlightMs = inFlight?.durationMs ?? 0;
   // R2722001, R2785000: a slam's anticipation and a set piece's hold (a Mythic's takeover's) both come before the motion.
   const inFlightLead = inFlight === null ? 0 : leadMs(inFlight);
@@ -655,6 +658,12 @@ export default function Game({
     runner.configure({
       maxBatchMs: maxViewMs,
       slamOf: createSlamResolver(() => view, () => catalog),
+      // R10183000: a Unit played from the hand charges before it flies; without it the queue keeps today's times.
+      chargeOf: createChargeResolver(
+        () => view,
+        () => catalog,
+        (defId) => entranceKeyOf(defId) !== undefined,
+      ),
       entranceOf: createEntranceResolver(() => catalog),
       // Issue #8515: a Unit summoned and sent to attack in the same batch is drawn from its
       // `summoned` event, reading the newest view and the catalog at each enqueue.
@@ -1145,8 +1154,10 @@ export default function Game({
       "--impact-number-scale": String(impactFeel.numberScale),
       "--impact-number-linger": `${String(impactFeel.numberLingerMs)}ms`,
     }),
-    ...(inFlightSlam === undefined ? {} : {
-      "--slam-anticipation": `${String(inFlightSlam.anticipationMs)}ms`,
+    // R10183000: the anticipation plus the charge, whenever either exists, so the zone's glow
+    // and the board's wobbles wait for the landing as the stand-in's flight does.
+    ...(inFlightSlam === undefined && inFlightCharge === undefined ? {} : {
+      "--slam-anticipation": `${String((inFlightSlam?.anticipationMs ?? 0) + (inFlightCharge?.ms ?? 0))}ms`,
       "--slam-land-ms": `${String(Math.round((inFlightMs - inFlightLead) * SLAM_LAND_AT))}ms`,
     }),
     ...(setPiece === undefined ? {} : {
@@ -1266,6 +1277,7 @@ export default function Game({
         onControl={handleControl}
         emotes={heroEmotes}
         portraits={portraits}
+        entranceMs={opening?.totalMs}
       />
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}

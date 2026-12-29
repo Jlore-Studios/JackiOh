@@ -28,7 +28,9 @@ import {
 import { pressBack } from "../test/history.ts";
 import { at } from "../test/stubServer.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
+import { AccountCosmeticsOwned, resetCosmeticsForTests } from "../cards/cosmetics.ts";
 import { EMOJI_LABEL } from "./EmojiArt.tsx";
+import { writeFavoritePortrait } from "./favorite.ts";
 import { ownedPortraits, PortraitsOwned } from "./ownedPortraits.ts";
 import { portraitCosmeticId, portraitOfCosmetic } from "./portraitCosmetic.ts";
 import { portraitDefs } from "./portraits.ts";
@@ -50,7 +52,7 @@ afterEach(() => {
   cleanup();
 });
 
-function picker(portrait: PortraitId = "gary", onPick = vi.fn()): ReactElement {
+function picker(portrait: PortraitId | null = "gary", onPick = vi.fn()): ReactElement {
   return <PortraitPicker portrait={portrait} onPick={onPick} />;
 }
 
@@ -71,7 +73,7 @@ describe("the deck's portrait button (R641)", () => {
     expect(root.children).toHaveLength(1);
   });
 
-  it("R641 the open menu is the whole six-portrait roster, each tile its card's art and name", () => {
+  it("R641 the open menu is the whole roster, each tile its art and its card's name", () => {
     render(picker("gary"));
     const menu = openPicker();
     const grid = within(menu).getByRole("listbox", { name: "Portraits" });
@@ -81,7 +83,7 @@ describe("the deck's portrait button (R641)", () => {
       const tile = tiles[at] as HTMLElement;
       expect(tile).toHaveAttribute("data-portrait", portrait);
       const pick = within(tile).getByTestId(`portrait-pick-${portrait}`);
-      expect(pick.querySelector(".cf-art--oval")).not.toBeNull();
+      expect(pick.querySelector(".cf-art--oval, .hero-bust")).not.toBeNull();
       const def = portraitDefs()[portrait].def;
       expect(pick.title.startsWith(`${def.name} — `)).toBe(true);
       expect(within(tile).getByTestId(`portrait-preview-${portrait}`).textContent).toBe("Preview");
@@ -126,6 +128,48 @@ describe("the deck's portrait button (R641)", () => {
     openPicker();
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("R10040000 a deck and the favorite", () => {
+  afterEach(() => {
+    resetCosmeticsForTests();
+    window.localStorage.clear();
+  });
+
+  it("R10040000 a deck can go back to the favorite, and pick Mr. Vanilla over it", () => {
+    writeFavoritePortrait("zephrys");
+    const onPick = vi.fn();
+    const { rerender } = render(picker("gary", onPick));
+    openPicker();
+    const favorite = screen.getByTestId("portrait-pick-favorite");
+    expect(favorite).toHaveTextContent("Your favorite (Zephrys)");
+    expect(favorite).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(favorite);
+    expect(onPick).toHaveBeenLastCalledWith(null);
+
+    rerender(picker(null, onPick));
+    expect(screen.getByTestId("portrait-current").querySelector('[data-portrait-art="zephrys"]')).not.toBeNull();
+    openPicker();
+    expect(screen.getByTestId("portrait-pick-favorite")).toHaveAttribute("aria-pressed", "true");
+    // The favorite is not the deck's own, so no tile is pressed and Mr. Vanilla is a pick.
+    expect(screen.getByTestId("portrait-pick-zephrys")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByTestId("portrait-pick-vanilla"));
+    expect(onPick).toHaveBeenLastCalledWith("vanilla");
+    expect(onPick).toHaveBeenCalledTimes(2);
+  });
+
+  it("R10040000 with no favorite a deck with no hero of its own draws Mr. Vanilla", () => {
+    render(picker(null));
+    expect(screen.getByTestId("portrait-current").querySelector('[data-portrait-art="vanilla"]')).not.toBeNull();
+    openPicker();
+    expect(screen.getByTestId("portrait-pick-favorite")).toHaveTextContent("No hero picked (Mr. Vanilla)");
+  });
+
+  it("R10040000 a favorite the account does not own is no favorite", () => {
+    writeFavoritePortrait("zephrys");
+    render(<AccountCosmeticsOwned owned={new Set<string>()}>{picker(null)}</AccountCosmeticsOwned>);
+    expect(screen.getByTestId("portrait-current").querySelector('[data-portrait-art="vanilla"]')).not.toBeNull();
   });
 });
 

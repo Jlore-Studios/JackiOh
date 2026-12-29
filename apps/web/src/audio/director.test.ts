@@ -26,6 +26,7 @@ import { FakeClock, FakeFetch, fakeContextFactory, fakeSpeech, settle } from "./
 import { answerPrompts, devDeck, handDefId, playOf, realGame, type RealGame } from "./test/realGame.ts";
 import type { AudioEngine, CardAudioTable, CardHook, PlayableLineKind, PlaySfxOptions, SfxId, SfxParams, SoundSink } from "./types.ts";
 import { newEventsSince, planEntries, sameOccurrence, type AnimationEntry } from "../game/animations.ts";
+import { UNIT_CHARGE_MS } from "../game/damageFeel.ts";
 import { baseView, emptySide, unit, withEvents } from "../test/fixtures.ts";
 import { must } from "../test/stubServer.ts";
 
@@ -212,6 +213,19 @@ describe("B24 cues play when the runner starts an entry", () => {
       ["sfx:play@0", `voice:core-004/play@${String(VOICE_DELAY_MS)}`, `sfx:summon@${String(PAIR_OFFSET_MS)}`].sort(),
     );
     expect(director.owedCount()).toBe(0);
+  });
+
+  it("R10183000 the thud waits for the charge and the whoosh does not", () => {
+    const { sink, director } = rig();
+    const view = begin(director, [played("core-004", "c1"), summoned("core-004", "c1")]);
+    const entries = entriesOf(view, view.events);
+    expect(entries, "planEntries collapses the pair into one entry").toHaveLength(1);
+
+    director.onEntryStart({ ...must(entries[0], "the pair"), charge: { ms: UNIT_CHARGE_MS } });
+
+    expect(sent(sink)).toContain("sfx:play@0");
+    expect(sent(sink)).toContain(`sfx:summon@${String(PAIR_OFFSET_MS + UNIT_CHARGE_MS)}`);
+    expect(sent(sink)).not.toContain(`sfx:summon@${String(PAIR_OFFSET_MS)}`);
   });
 
   it("B24 a bare summoned (a token, a Recruit) is its own entry, with no offset, speaking at the lowest priority (B56)", () => {

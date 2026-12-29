@@ -25,10 +25,7 @@ use crate::db::store::{
     PlayerSettingsMergeOutcome, PlayerSettingsRow,
 };
 use crate::economy::store::OwnedCosmetics;
-use crate::loadout::{
-    CARD_SLOT_KINDS, COSMETICS_GROUP, DECK_SLOT_KINDS, EMOTE_HAND_KEYS, EMOTES_GROUP, STARSHIP_SLOT_KINDS,
-    setting_key,
-};
+use crate::loadout::{COSMETICS_GROUP, EMOTE_HAND_KEYS, EMOTES_GROUP, account_pick_kinds, setting_key};
 
 fn is_group_id_shape(id: &str) -> bool {
     let mut words = id.split('-');
@@ -166,18 +163,14 @@ pub fn read_groups(body: &Value, now: i64) -> Result<IndexMap<String, PlayerSett
 
 /// R4403000 (amending R1834001): a pick the account does not own is left out of the write, keeping the
 /// stored pick when the held `cosmetics` group has one; any other refusal is still 400. R3335000: the four
-/// Starship picks too.
+/// Starship picks too, and R10040000: the favorite hero.
 fn filter_cosmetics_group(
     group: &mut PlayerSettingsGroup,
     held: Option<&PlayerSettingsGroup>,
     owned: &OwnedCosmetics,
 ) -> Result<Vec<String>, ApiError> {
     let mut refused = Vec::new();
-    for kind in CARD_SLOT_KINDS
-        .into_iter()
-        .chain(DECK_SLOT_KINDS)
-        .chain(STARSHIP_SLOT_KINDS)
-    {
+    for kind in account_pick_kinds() {
         let key = setting_key(kind);
         let field = format!("{COSMETICS_GROUP}.{key}");
         match group.values.get(key).cloned() {

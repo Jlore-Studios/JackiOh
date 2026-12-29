@@ -5204,6 +5204,25 @@ pub async fn player_settings_get(
         .transpose()
 }
 
+/// The settings rows of `profile_ids`, uuids all, in no order, as whoever the transaction runs as.
+pub(crate) async fn player_settings_get_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[&str],
+) -> Result<Vec<PlayerSettingsRow>, StoreError> {
+    let rows = sqlx::query(concat!(
+        "select ",
+        player_settings_columns!(),
+        " from public.player_settings where profile_id = any($1::uuid[])"
+    ))
+    .bind(profile_ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| PlayerSettingsDbRow::read(row).map(to_player_settings))
+        .collect()
+}
+
 /// R4403000: under the settings row lock, so the filter reads what the merge will merge: a concurrent
 /// device's committed write is seen, never reverted.
 pub async fn player_settings_get_for_update(

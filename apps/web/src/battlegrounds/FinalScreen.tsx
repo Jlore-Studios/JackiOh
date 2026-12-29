@@ -5,6 +5,7 @@ import { useContext, useEffect, useRef, type ReactElement, type ReactNode } from
 
 import type { BgRivalView, BgView } from "@jackioh/run";
 
+import { TheirCopy } from "../cards/loadouts.ts";
 import { rowGroup } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
@@ -18,6 +19,7 @@ import { entryName } from "./face.ts";
 import { seatState } from "./heroState.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { useSeatLoadout } from "./wear.ts";
 
 export type FinalScreenProps = {
   /** Absent where there is no other game to start. */
@@ -56,6 +58,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
   const { heroes, augments } = bgContent();
   const hero = seat.hero === undefined ? undefined : heroes[seat.hero];
   const { finish } = seat;
+  const wear = useSeatLoadout(seat.seat);
   const key = bgTestid.placed(seat.seat);
   const side = viewer === null && seat.seat === view.seat ? "you" : "opponent";
   const picked = (finish?.augments ?? []).flatMap((id) => (augments[id] === undefined ? [] : [{ id, name: t(augments[id].name) }]));
@@ -71,8 +74,10 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
         <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
       </div>
       <div className="bg-placed__band">
-        <WarbandRow name={rowGroup(side, "units")} cards={finish?.units ?? []} of={`${key}-units`} />
-        <WarbandRow name={rowGroup(side, "backrow")} cards={finish?.backrow ?? []} of={`${key}-backrow`} />
+        <TheirCopy loadout={wear}>
+          <WarbandRow name={rowGroup(side, "units")} cards={finish?.units ?? []} of={`${key}-units`} />
+          <WarbandRow name={rowGroup(side, "backrow")} cards={finish?.backrow ?? []} of={`${key}-backrow`} />
+        </TheirCopy>
         {(finish?.units.length ?? 0) + (finish?.backrow.length ?? 0) === 0 && <p className="bg-placed__none">{t("No warband")}</p>}
       </div>
       {picked.length > 0 && (

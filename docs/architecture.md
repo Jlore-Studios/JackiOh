@@ -70,7 +70,7 @@ SPEC §9.1, restated as channels rather than domains:
 | Browser → server HTTP, no token | none | a sign-in by username: the server passes the password to Supabase Auth with the account's address, which never comes back, and the caller's network, which Auth limits sign-ins by (R1443) |
 | Browser → server WebSocket | the user's JWT, offered as the `jackioh.bearer.` subprotocol (R1379000) | intent: one `Action` at a time; receives `viewFor` and nothing else |
 | Browser → server WebSocket `/ws/duos` | the user's JWT, as `/ws/match` | intent: one `DuosActionBody` at a time, and team pings; receives its seat's Duos view with its legal actions, and its teammate's pings (SPEC §13.6, §13.10) |
-| Browser → server WebSocket `/ws/battlegrounds` | the user's JWT, as `/ws/match` | intent: one `BgAction` at a time; receives its own seat's view, its own fight and the phase's deadline, and once it is out those of the living seat it watches, which it changes with `watch` (SPEC §18.10, R9256004, R9939000) |
+| Browser → server WebSocket `/ws/battlegrounds` | the user's JWT, as `/ws/match` | intent: one `BgAction` at a time; receives its own seat's view, its own fight, the phase's deadline, what each seat wears and the picks of cards it was shown, and once it is out the view and fight of the living seat it watches, which it changes with `watch` (SPEC §18.10, R9256004, R9939000, R9962001) |
 | Browser → server WebSocket `/ws/watch` | the user's JWT, as `/ws/match` | a `hello` naming a friend's match or co-op game; receives the friend's seat's `viewFor` (a co-op seat's Duos view, R2881000; in a Battlegrounds game a living seat's view and fight, which it changes with `watch`, R9939001), `SPECTATE_DELAY_MS` late, and nothing it sends after `hello` reaches the game (SPEC §9.5) |
 | Browser → server WebSocket `/ws/social` | the user's JWT, as `/ws/match`, checked again every `SOCIAL_SESSION_CHECK_SECONDS` | `hello` only; receives its own account's `social` read (what `GET /api/social` answers it) and `chat {friendId}` and `friends` nudges, never a message's body or another account's state (SPEC §9.4, §9.5, R3214000) |
 
@@ -158,7 +158,7 @@ the policy in the third column. `service_role` bypasses RLS and is the only writ
 | `duos_matches` | **none** | no policy | none — holds the seed and, in `options`, all four decks, the AI team's included: §3.1's reason for `matches` (SPEC §13.9) |
 | `duos_match_actions` | **none** | no policy | none — the co-op log, which with the seed is every hidden card (§3.1) |
 | `duos_match_checkpoints` | **none** | no policy | none — a live co-op match's whole state, every hand and library (#4169) |
-| `battlegrounds_games`, `battlegrounds_seats` | **none** | no policy | none — a live lobby's whole state, every hand and the seed, sealed and gone with the game's end; whose each seat is and which were bots', which no player is told (R9256002, R9256004) |
+| `battlegrounds_games`, `battlegrounds_seats` | **none** | no policy | none — a live lobby's whole state, every hand and the seed, sealed and gone with the game's end; whose each seat is, which were bots', which no player is told, and what each wears while the game runs (R9256002, R9256004, R9962000) |
 | `battlegrounds_lobbies`, `battlegrounds_lobby_seats` | **none** | no policy | none — a custom lobby's code, which lets its reader in, and who is in it (R9258000) |
 | `battlegrounds_ratings`, `battlegrounds_tickets` | **none** | no policy | none — a person's or ladder bot's Battlegrounds rating, and who waits for a ranked lobby; the client reads the leaderboard and its own row through `GET /api/battlegrounds/leaderboard`, which marks no bot (R9257000, R9257003) |
 | `battlegrounds_histories`, `battlegrounds_player_heroes`, `battlegrounds_card_totals`, `battlegrounds_published_stats` | **none** | no policy | none — a person's own ranked Battlegrounds games, read through `GET /api/battlegrounds/me/stats`, and everyone's added up by patch, which names nobody, whose published copy alone is read, through `GET /api/battlegrounds/stats` (R9259003, R9259004) |
@@ -201,9 +201,9 @@ SPEC §9.2: "The match actor (Durable Object or equivalent) is the only stateful
 the state in memory, one WebSocket per player, an alarm for the turn clock, and it appends every
 resolved action to the log."
 
-The binding constraint is the clock. SPEC §9.5 and R79 require a 75-second turn clock, a separate
-30-second prompt clock for a prompt held by the non-active player, a 60-second disconnect grace and a
-60-minute match ceiling. ARCHITECTURE-CCG §2.1 states the consequence plainly: **a stateless function
+The binding constraint is the clock. SPEC §9.5 and R79 require a turn clock (45 to 90 seconds by the
+turn, R10197000), a separate 30-second prompt clock for a prompt held by the non-active player, a
+60-second disconnect grace and a 120-minute match ceiling. ARCHITECTURE-CCG §2.1 states the consequence plainly: **a stateless function
 cannot run a timer** — it only reacts to requests, and "the opponent never sends one" is exactly the
 case the clock exists to handle. A player who closes their laptop mid-turn must lose the turn, then
 the match; nobody is going to send the request that makes that happen.
@@ -303,7 +303,7 @@ the client replaces at startup.
 
 | Clock | Value | Held by | Also stored on `matches` | Why stored |
 | --- | --- | --- | --- | --- |
-| Turn clock | 75 s (`TURN_CLOCK_SECONDS`) | actor timer (`tokio::time`) | `turn_deadline_at` | so both clients render it and a rebuild restores it |
+| Turn clock | 45, 60, 75, then 90 s by the turn number (`TURN_CLOCK_STEP_SECONDS`, R10197000) | actor timer (`tokio::time`) | `turn_deadline_at` | so both clients render it and a rebuild restores it |
 | Prompt clock | 30 s (`PROMPT_CLOCK_SECONDS`) | actor timer (`tokio::time`) | `prompt_deadline_at` | a trap prompt held by the non-active player pauses the turn clock (R79) |
 | Mulligan clock | 45 s (`MULLIGAN_CLOCK_SECONDS`) | actor timer (`tokio::time`) | `prompt_deadline_at` (the prompt clock never runs at the same time) | both mulligans are open at once (R265), so one deadline covers both seats and both clients render it; on expiry every seat still owing is timed out (R268) |
 | Disconnect grace | 60 s (`DISCONNECT_GRACE_SECONDS`) | actor timer (`tokio::time`) | `grace_deadline_at` | SPEC §9.5: "the grace countdown is stored on the match so both clients show it" |

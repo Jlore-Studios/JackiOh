@@ -1497,6 +1497,20 @@
       "apps/web/src/test/",
       "e2e/support/layout.ts"
     ],
+    "heroes.cy.tsx": [
+      "apps/web/src/battlegrounds/portraits/",
+      "apps/web/src/cards/",
+      "apps/web/src/collection/",
+      "apps/web/src/emotes/",
+      "apps/web/src/emotes/heroes/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts",
+      "e2e/support/pixels.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "heroic-popup.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/game/",
@@ -1689,6 +1703,7 @@
       "e2e/support/types.ts"
     ],
     "pack-opening.cy.tsx": [
+      "apps/web/src/economy/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/packs/",

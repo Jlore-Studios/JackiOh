@@ -88,6 +88,7 @@ export function BackLink({
       {title === undefined && children === undefined ? null : (
         <div className="screen-nav__line">
           {title === undefined ? null : <PageTitle>{title}</PageTitle>}
+          {title === undefined || shell?.tag == null ? null : <p className="mode-tag">{shell.tag}</p>}
           {children === undefined ? null : <div className="screen-nav__extra">{children}</div>}
         </div>
       )}

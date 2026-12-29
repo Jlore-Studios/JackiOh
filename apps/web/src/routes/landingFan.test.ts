@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PORTRAITS, type CardDef } from "@jackioh/shared";
+import { DEALT_PORTRAIT_IDS, PORTRAITS, type CardDef } from "@jackioh/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { resetCosmeticsForTests, writeCardPick } from "../cards/cosmetics.ts";
@@ -306,9 +306,9 @@ describe("R1017002 the fan deals only cards that print whole on it", () => {
     expect(overLimit(text("core-039", false), FAN_TEXT_LIMIT)).toBe(false);
     expect(overLimit(text("core-039", true), FAN_TEXT_LIMIT)).toBe(true);
     // Every full-art card is in while full art is on; off, each is held to its text. A card is one
-    // exactly when the registry has its full art, the hero portraits' six among them.
+    // exactly when the registry has its full art, the first six heroes' cards among them.
     for (const def of shippedPool()) expect(HEROES.includes(def), def.id).toBe(FULL_ART_CARDS.has(def.id));
-    for (const portrait of Object.values(PORTRAITS)) expect(HEROES.some((def) => def.name === portrait.cardName), portrait.cardName).toBe(true);
+    for (const portrait of DEALT_PORTRAIT_IDS.map((id) => PORTRAITS[id])) expect(HEROES.some((def) => def.name === portrait.cardName), portrait.cardName).toBe(true);
     for (const def of HEROES) {
       expect(fitsTheFan(def, true), def.name).toBe(true);
       expect(rotationPool(true), def.name).toContain(def);

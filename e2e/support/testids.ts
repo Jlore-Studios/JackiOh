@@ -576,7 +576,6 @@ export function packsStackId(pack: string): string {
 }
 
 export const PACK_SCENE = "pack-scene";
-export const PACK_SLOTS = "pack-slots";
 export const PACK_SKIP_ALL = "pack-skip-all";
 export const PACK_CLOSE = "pack-close";
 
