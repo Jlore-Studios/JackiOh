@@ -117,7 +117,8 @@
   display: flex;
   flex-wrap: wrap;
   grid-area: augs;
-  gap: 0 var(--space-4);
+  /* Under an icon lies what a finger's band (index.css) reaches past it. */
+  gap: var(--space-5) var(--space-4);
 }
 
 @media (min-width: 900px) {

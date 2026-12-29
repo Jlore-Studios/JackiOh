@@ -198,9 +198,8 @@ fn harmful_cast(radiant: bool) -> Effect {
                 radiant: Some(radiant),
                 self_def_id,
             };
-            let ranked = subsystems::rank_perfect_hand(ctx.sink.state, ctx.controller, options);
-            ranked.last().map(|worst| CastDef {
-                def_id: worst.def.id.clone(),
+            subsystems::perfect_pick(ctx.sink.state, ctx.controller, options, true).map(|def_id| CastDef {
+                def_id,
                 radiant: Some(radiant),
             })
         })),

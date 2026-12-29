@@ -150,6 +150,16 @@ describe("R3119000 the 404 panel's play", () => {
     expect(engine.playVoice).toHaveBeenCalledWith(defId, lostCardLine(defId), 0, expect.any(Number));
   });
 
+  it("R3119000 a tap on the lost card still answers when unlock throws", () => {
+    engine.unlock.mockImplementationOnce(() => {
+      throw new Error("context closed");
+    });
+    render(<NotFoundPlay path="/nope" />);
+    const button = screen.getByRole("button", { name: /^Hear / });
+    expect(() => fireEvent.click(button)).not.toThrow();
+    expect(button.dataset.speaking).toBe("true");
+  });
+
   it("R3119000 under Reduce motion the ways out lie face up and the path is settled", () => {
     reduced.value = true;
     render(

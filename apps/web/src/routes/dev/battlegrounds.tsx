@@ -6,15 +6,19 @@
 import { useMemo, useState, type ReactElement } from "react";
 
 import BattlegroundsScreen from "../../battlegrounds/BattlegroundsScreen.tsx";
+import IconSheet from "../../battlegrounds/IconSheet.tsx";
 import { newDevGame } from "../../battlegrounds/devGame.ts";
 import { fitted } from "../../battlegrounds/e2eGame.ts";
 import { BattlegroundsContext } from "../../battlegrounds/store.ts";
 import { navigate, paths } from "../../net/navigate.ts";
 
 export default function BattlegroundsDevRoute({ search = window.location.search }: { search?: string }): ReactElement {
+  // `?icons`: the icon sheet (#9963), every augment and hero power icon at 24, 48 and 96 pixels.
+  const icons = new URLSearchParams(search).has("icons");
   const [count, setCount] = useState(0);
   const query = useMemo(() => fitted(search), [search]);
-  const store = useMemo(() => newDevGame(query, count), [query, count]);
+  const store = useMemo(() => (icons ? null : newDevGame(query, count)), [query, count, icons]);
+  if (icons || store === null) return <IconSheet />;
   return (
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen

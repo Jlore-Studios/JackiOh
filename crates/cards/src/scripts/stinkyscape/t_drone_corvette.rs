@@ -99,19 +99,6 @@ mod tests {
         (s, id)
     }
 
-    fn drawn(s: &Scenario, id: &str) -> Vec<KeywordKind> {
-        drawn_combat_keywords(s.card(id), None)
-            .iter()
-            .map(Keyword::kind)
-            .collect()
-    }
-
-    /// R3778000: the drawn keywords it acts with, in draw order.
-    fn aura(s: &Scenario, id: &str) -> Vec<KeywordKind> {
-        let acting: Vec<KeywordKind> = keywords_of(s.state(), s.card(id)).iter().map(Keyword::kind).collect();
-        drawn(s, id).into_iter().filter(|kind| acting.contains(kind)).collect()
-    }
-
     fn with_in_hand(seed: &str, card: Value) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
