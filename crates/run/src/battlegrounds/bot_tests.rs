@@ -260,6 +260,77 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
     );
 }
 
+#[test]
+fn a_bot_sells_its_weakest_for_a_hero_power() {
+    let mut lobby = bare("sells-power", 6, 2);
+    for (id, lane) in STRONG.into_iter().take(4).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", 5);
+    let power = &mut lobby.content.heroes.get_mut("bg-hero-gary").expect("gary").power;
+    power.price = Some(3);
+    power.rules = vec![
+        serde_json::from_value(serde_json::json!({
+            "on": "power", "effects": [{"type": "gold", "n": 10}]
+        }))
+        .expect("a rule"),
+    ];
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Sell { uid: token });
+    let at = done
+        .iter()
+        .position(|action| matches!(action, BgAction::HeroPower { .. }))
+        .expect("uses its power");
+    assert!(
+        done[..at]
+            .iter()
+            .all(|action| !matches!(action, BgAction::Refresh { .. } | BgAction::Ready { .. })),
+        "{done:?}"
+    );
+}
+
+#[test]
+fn a_bot_sells_its_weakest_for_a_tavern_spell() {
+    let mut lobby = bare("sells-spell", 6, 2);
+    lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+    for (id, lane) in STRONG.into_iter().take(4).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", 5);
+    let spell = lobby.content.spells.get_mut("bg-the-coin").expect("a spell");
+    spell.price = 3;
+    spell.rules = vec![
+        serde_json::from_value(serde_json::json!({
+            "on": "cast", "effects": [{"type": "gold", "n": 10}]
+        }))
+        .expect("a rule"),
+    ];
+    let offered = lobby.with(|table| {
+        let card = table.take(0, "bg-the-coin");
+        let uid = card.uid;
+        table.seat_mut(0).shop.spell = Some(card);
+        uid
+    });
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Sell { uid: token });
+    let bought = done
+        .iter()
+        .position(|action| *action == BgAction::Buy { uid: offered })
+        .expect("buys the spell");
+    let cast = done
+        .iter()
+        .skip(bought + 1)
+        .position(|action| matches!(action, BgAction::Play { uid, .. } if *uid == offered))
+        .map(|at| at + bought + 1)
+        .expect("casts the spell");
+    assert!(
+        done[..cast]
+            .iter()
+            .all(|action| !matches!(action, BgAction::Refresh { .. } | BgAction::Ready { .. })),
+        "{done:?}"
+    );
+}
+
 /// R9249002: the last copy of a set is worth its Radiant Unit and its find, whatever the others came from.
 #[test]
 fn a_bot_counts_a_created_copy_towards_a_set() {

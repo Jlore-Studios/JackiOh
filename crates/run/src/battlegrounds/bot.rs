@@ -436,20 +436,42 @@ impl Bot<'_> {
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
     }
 
-    /// A gold short of a Unit much better than the weakest: that one pays for it.
+    /// A sale short of something much better than the weakest: that one pays for it. Units keep their
+    /// own netting in `unit_gain`; a spell, a backrow card or the hero power must beat `BG_BOT_LOOK`
+    /// after paying the weakest Unit's board worth.
     fn sell_to_afford(&self) -> Option<BgAction> {
-        let (_, weakest) = self.weakest().filter(|_| self.empty_lanes() == 0)?;
+        let (weak, weakest) = self.weakest().filter(|_| self.empty_lanes() == 0)?;
         let gold = self.own.gold;
-        self.own
+        let affords = |price: i32| price > gold && price <= gold + weakest.gold;
+        if self
+            .own
             .shop
             .units
             .iter()
-            .any(|card| {
-                card.gold > gold
-                    && card.gold <= gold + weakest.gold
-                    && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK)
-            })
-            .then_some(BgAction::Sell { uid: weakest.uid })
+            .any(|card| affords(card.gold) && self.gain(card).is_some_and(|gain| gain >= BG_BOT_LOOK))
+        {
+            return Some(BgAction::Sell { uid: weakest.uid });
+        }
+        if self.own.hand.len() < BG_HAND_MAX
+            && self
+                .own
+                .shop
+                .spell
+                .iter()
+                .chain(&self.own.shop.backrow)
+                .any(|card| {
+                    affords(card.gold) && self.gain(card).is_some_and(|gain| gain - weak >= BG_BOT_LOOK)
+                })
+        {
+            return Some(BgAction::Sell { uid: weakest.uid });
+        }
+        if let Some((gain, _)) = self.power_gain() {
+            let price = self.content.heroes.get(self.seat.hero.as_ref()?)?.power.price?;
+            if affords(price) && gain - weak >= BG_BOT_LOOK {
+                return Some(BgAction::Sell { uid: weakest.uid });
+            }
+        }
+        None
     }
 
     /// By the curve, a round later for a hero about to go out.
