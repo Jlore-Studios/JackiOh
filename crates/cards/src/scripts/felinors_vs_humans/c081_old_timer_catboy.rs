@@ -35,7 +35,7 @@ fn lacking_keywords(ctx: &EffectContext<'_>) -> Vec<Keyword> {
         .map(|me| unit_view(&*ctx.state, me).keywords)
         .unwrap_or_default();
     let indestructible = has_keyword(&held, KeywordKind::Indestructible);
-    random_pool_keywords()
+    random_pool_in(ctx.state)
         .into_iter()
         .filter(|keyword| {
             !has_keyword(&held, keyword.kind()) && !(indestructible && keyword.kind() == KeywordKind::Taunt)

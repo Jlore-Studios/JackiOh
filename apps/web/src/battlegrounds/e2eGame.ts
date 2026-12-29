@@ -1,19 +1,16 @@
-// The browser test's seed deals the games that test needs, played here on the real module as the page plays them.
-
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+// The games `/dev/battlegrounds`' browser test asks for by name, each played here on the real module as that test plays it,
+// to tell whether a seed deals it.
 
 import type { BgAction, BgView } from "@jackioh/run";
 
 import { bgConstants } from "./content.ts";
 import { newDevGame } from "./devGame.ts";
-import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_SEED, E2E_WATCHED_ROUND, E2E_WATCHED_STEPS } from "./e2eSeed.ts";
+import { E2E_BUYING_ROUNDS, E2E_HERO, E2E_LATE_ROUND, E2E_WATCHED_ROUND, E2E_WATCHED_STEPS, type E2eGame } from "./e2eSeed.ts";
 import { playbackOf } from "./playback.ts";
 import type { BgStore } from "./store.ts";
 
-/** The seeds looked through for another one. */
-const SEEDS_TRIED = 200;
-
-const SEARCH_MS = 120_000;
+/** The seeds looked through: more, and the page would keep the browser test waiting. */
+const SEEDS_TRIED = 60;
 
 /** A game, its view, and `act`, which says whether the action was taken. */
 function play(search: string): { act: (action: BgAction) => boolean; store: BgStore; view: () => BgView } {
@@ -84,23 +81,26 @@ function gameLacks(seed: string): string | null {
   return view().seats[0]?.place === 1 ? "the seat wins" : null;
 }
 
-const lacks = (seed: string): string | null => openingLacks(seed) ?? lateLacks(seed) ?? gameLacks(seed);
+const LACKS: Readonly<Record<E2eGame, (seed: string) => string | null>> = { opening: openingLacks, late: lateLacks, whole: gameLacks };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
+/** The first seed that deals `game`; an error with what each lacks where none does. */
+export function seedFor(game: E2eGame): string {
+  const lacking = new Set<string>();
+  for (let index = 1; index <= SEEDS_TRIED; index += 1) {
+    const seed = `bg-${String(index)}`;
+    const missing = LACKS[game](seed);
+    if (missing === null) return seed;
+    lacking.add(missing);
+  }
+  throw new Error(`none of ${String(SEEDS_TRIED)} seeds deals the browser test's ${game} game: ${[...lacking].join("; ")}`);
+}
 
-afterEach(() => {
-  vi.useRealTimers();
-});
+const isGame = (name: string | null): name is E2eGame => name !== null && Object.hasOwn(LACKS, name);
 
-it(
-  "the browser test's seed deals its hero, a full board in the late round and a game that ends",
-  () => {
-    const missing = lacks(E2E_SEED);
-    if (missing === null) return;
-    const other = Array.from({ length: SEEDS_TRIED }, (_, index) => `bg-${String(index + 1)}`).find((seed) => lacks(seed) === null);
-    expect.fail(`with E2E_SEED ${E2E_SEED}, ${missing}; put ${other ?? "a seed past those tried"} in e2eSeed.ts`);
-  },
-  SEARCH_MS,
-);
+/** The page's query, with the seed that `fits` asks for. */
+export function fitted(search: string): string {
+  const query = new URLSearchParams(search);
+  const game = query.get("fits");
+  if (isGame(game)) query.set("seed", seedFor(game));
+  return query.toString();
+}
