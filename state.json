@@ -73149,6 +73149,10 @@
       "10255": {
         "at": "2026-12-29T20:16:03Z",
         "why": "changed.rs watches only card scripts and the catalog (changed.rs:228-230) and FUZZ_POOL is catalog cards only (fuzz.rs:728-737), so changed BG content only gets random lobbies; keep the rotation bounded under its own caps with fold on."
+      },
+      "10256": {
+        "at": "2026-12-29T20:16:09Z",
+        "why": "Unit rows are built only from games played (tables.rs:488-522) with offer counts but no complement, so content shut out of every shop is invisible; the daily runners and #10209 already read this report, so keep names parallel to the fuzz coverage lines."
       }
     },
     "auto_approved": [
