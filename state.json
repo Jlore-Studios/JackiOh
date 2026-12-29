@@ -4936,6 +4936,7 @@
       "review_notes": "",
       "run_id": "52439315166",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1790,
       "started_at": "2026-12-29T03:13:56Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67672,9 +67673,33 @@
         "title": "Patch: an over-budget prompt option says why on a tap, as a greyed Buy does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a216b6b5e1efd3c2fb35ad5dc15205e6f578f6db",
+        "issue": 10115,
+        "merged_at": "2026-12-29T04:52:14Z",
+        "n": 1790,
+        "pr": 10121,
+        "queued_at": "2026-12-29T04:52:14Z",
+        "sha": "4619dcf4e642872449eace8198487f5bea91c07c",
+        "status": "queued",
+        "title": "Patch: a flake hunt runs every spec a shared number names",
+        "tries": 0
       }
     ],
-    "count": 1789
+    "count": 1790
   },
   "statistics": {
     "at": "2026-12-29T04:46:10Z"
