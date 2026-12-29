@@ -1,18 +1,53 @@
-/* The Shop storefront's frame (#5818, part of #5816, SPEC §14.1, §14.3–§14.6): the dark frame the
-   four categories fill, built from the palette, spacing, surfaces and type tokens, with the named
-   phone breakpoint and no other. The category nav is a left rail on desktop and a scrolling strip
-   on a phone; only the panels wrapper scrolls, never the page (R1579000). The frame adds no
-   animation and no transition, so the `data-reduce-motion` gate has nothing to stop. */
+/* The Shop storefront's frame (#5818, part of #5816, SPEC §14.1, §14.3–§14.6): one cabinet of wood
+   and brass with slate cloth behind the offers (R10187000), built from the palette, spacing,
+   surfaces and type tokens, with the named breakpoints and no other. The cabinet fills the screen and
+   stands still: the top bar is its title plate, the sections are its medallions (a left rail on
+   desktop, a row of four on a phone), and only the cloth scrolls, never the page (R1579000). The one
+   motion is the arriving section's fade, at the foot of the sheet.
+
+   The root takes no transform, filter or isolation, and nor does a panel past its fade: the panels'
+   dialogs (game/dialog.css) and a cosmetic opening's bars (economy.css) are fixed to the window from
+   inside them, over what stands beside the Shop. */
 
 .shop-storefront {
-  background: var(--pal-slate-900);
+  position: relative;
+  background: repeating-linear-gradient(
+    91deg,
+    var(--pal-wood-800) 0 0.9rem,
+    color-mix(in srgb, var(--pal-wood-700) 45%, var(--pal-wood-800)) 0.9rem 1rem,
+    var(--pal-wood-800) 1rem 2.3rem,
+    var(--pal-wood-900) 2.3rem 2.4rem
+  );
   color: var(--pal-slate-100);
 }
 
-/* The frame's row: the rail beside the panels on desktop, stacked with the strip on a phone. */
+/* The cabinet's brass edge, drawn in the shell's own padding so that nothing in the frame moves for it. */
+.shop-storefront::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1);
+  border: 2px solid var(--pal-brass-600);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-inset-top);
+  pointer-events: none;
+}
+
+/* The title plate. Its padding reaches out by a margin of the same size, so the bar's own contents keep the
+   place every menu's have (R7326000; the last term is index.css's `.screen-nav` margin). */
+.shop-storefront > .screen-nav {
+  margin: calc(var(--space-3) * -1) calc(var(--space-3) * -1) calc((var(--space-3) + var(--space-2)) * -1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--pal-wood-900);
+  box-shadow: var(--shadow-1);
+}
+
+/* The frame's row: the rail beside the panels on desktop, stacked with the medallions' row on a phone. It
+   takes the whole height whatever the section holds, so the cloth and the foot never move. */
 .shop-storefront .tabs {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   flex-direction: row;
+  margin-top: var(--space-3);
   gap: var(--space-4);
   min-height: 0;
 }
@@ -23,11 +58,60 @@
   align-items: stretch;
   overflow-x: hidden;
   overflow-y: auto;
+  gap: var(--space-4);
+  width: 7.5rem;
   border-bottom: 0;
   padding-bottom: 0;
 }
 
-/* The scrolling body (R1579000): up and down only, holding the tab's panels with room to spare. */
+/* A section's medallion over its word (R10187000). Three classes, to outweigh the shell's button padding
+   (index.css) and the tabs' own (tabs.css); a long word wraps rather than being cut. */
+.shop-storefront .tabs__tablist .tabs__tab {
+  padding: var(--space-3) var(--space-1);
+  border-bottom: 0;
+  border-radius: var(--radius-md);
+  color: var(--pal-brass-200);
+  white-space: normal;
+}
+
+.shop-medallion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.shop-medallion__disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border: 3px solid var(--pal-brass-800);
+  border-radius: var(--radius-round);
+  background: var(--pal-wood-900);
+  color: var(--pal-brass-500);
+  box-shadow: var(--shadow-1);
+}
+
+.shop-medallion__word {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.shop-storefront .tabs__tab:hover .shop-medallion__disc {
+  border-color: var(--pal-brass-500);
+}
+
+.shop-storefront .tabs__tab[aria-selected="true"] .shop-medallion__disc {
+  border-color: var(--selected);
+  background: var(--pal-brass-950);
+  color: var(--pal-brass-200);
+}
+
+/* The scrolling body (R1579000): the cloth, up and down only, holding the tab's panels with room to spare. */
 .shop-storefront .storefront-panels {
   position: relative;
   display: flex;
@@ -36,9 +120,30 @@
   gap: var(--space-3);
   min-width: 0;
   min-height: 0;
+  padding: var(--space-7);
+  border: 1px solid var(--pal-brass-600);
+  border-radius: var(--radius-md);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--pal-slate-900) 0 0.4rem,
+    color-mix(in srgb, var(--pal-slate-800) 35%, var(--pal-slate-900)) 0.4rem 0.45rem
+  );
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* A dark plate with Jlore's mark: a price, a total, the balance (R10187000). */
+.shop-storefront .shop-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--pal-brass-600);
+  border-radius: var(--radius-sm);
+  background: var(--pal-wood-950);
+  color: var(--pal-brass-200);
+  font-weight: var(--weight-semibold);
 }
 
 .shop-storefront .storefront-panels > * {
@@ -70,15 +175,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The Featured hero: the newest set's pack beside its name, its server price and its Buy. */
+/* The Featured hero: the newest set's pack beside its name, its server price and its Buy. The pack breaks
+   the tile's top edge, and the margin is its room: the cloth clips what passes it. */
 .storefront-hero {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--pal-slate-100) 22%, transparent);
+  gap: var(--space-9);
+  margin-top: var(--space-10);
+  padding: var(--space-8);
+  border: 1px solid color-mix(in srgb, var(--pal-brass-500) 45%, transparent);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--pal-slate-100) 6%, transparent);
+  background: color-mix(in srgb, var(--pal-parchment) 7%, transparent);
+  box-shadow: var(--shadow-2);
+}
+
+.storefront-hero > .pack-object {
+  flex: none;
+  margin-top: calc((var(--space-8) + var(--space-9)) * -1);
 }
 
 .storefront-hero__info {
@@ -94,7 +207,8 @@
   margin: 0;
 }
 
-.storefront-hero__name {
+.storefront-hero__info > .storefront-hero__name {
+  color: var(--pal-brass-200);
   font-size: var(--type-2xl);
 }
 
@@ -122,23 +236,65 @@
   color: inherit;
 }
 
-/* A phone held upright (the named phone breakpoint): the rail becomes a scrolling top strip, and
-   the hero stacks its pack over its words. */
+/* A phone held upright (the named phone breakpoint): the rail becomes a row of four equal medallions, whatever
+   the window's width, and the hero stacks its pack over its words. */
 @media (max-width: 600px) {
   .shop-storefront .tabs {
     flex-direction: column;
   }
 
   .shop-storefront .tabs__tablist {
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: var(--space-1);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    width: auto;
+    overflow: hidden;
+  }
+
+  .shop-storefront .tabs__tablist .tabs__tab {
+    padding: var(--space-1) 0;
+    font-size: var(--type-md);
+  }
+
+  .shop-medallion__disc {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .shop-storefront .storefront-panels {
+    padding: var(--space-6);
   }
 
   .storefront-hero {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* A window under 501 px tall scrolls as a page (R1581000): the title plate stays at its top, so the balance is
+   still in view. Not while a cosmetic opening's bars are pinned there, which would cover it (#6203). */
+@media (max-height: 500px) {
+  .shop-storefront:not(:has([role="tabpanel"]:not([hidden]) .opening-hud)) > .screen-nav {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-strip);
+  }
+}
+
+/* Changing section (R10187000): the old one is gone at once and the new one fades in, answering a press from its
+   first frame. Opacity alone, and it holds nothing once it ends (no fill), as the head of the sheet asks. */
+@keyframes shop-section-arrive {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"], [data-low-graphics="true"]) .storefront-panels > [role="tabpanel"]:not([hidden]) {
+    animation: shop-section-arrive var(--motion-fast) var(--ease-out);
   }
 }

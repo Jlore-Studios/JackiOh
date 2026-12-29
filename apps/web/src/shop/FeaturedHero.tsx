@@ -6,6 +6,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 
+import JloreMark from "../economy/JloreMark.tsx";
 import { announceWallet } from "../economy/wallet.ts";
 import "../economy/spend.css";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -143,7 +144,8 @@ export default function FeaturedHero({
         <p className="storefront-hero__name" data-testid={featuredHeroTestid.name}>
           {packName(featured)}
         </p>
-        <p className="storefront-hero__price" data-testid={featuredHeroTestid.price}>
+        <p className="storefront-hero__price shop-plate" data-testid={featuredHeroTestid.price}>
+          <JloreMark />
           {t("{price} Jlore", { price: formatNumber(info.price) })}
         </p>
         <div className="account-actions">
