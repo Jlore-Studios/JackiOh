@@ -22,11 +22,11 @@ import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { chargeTierFor, createChargeResolver } from "./unitCharge.ts";
 
 /** 3 + 4 = 7: Small. */
-const SMALL: CardLookup = () => ({ name: "Small", type: "Unit", tags: [], attack: 3, health: 4 });
+const SMALL: CardLookup = () => ({ name: "Small", type: "Unit", tags: [], text: "", attack: 3, health: 4 });
 /** 10 + 10 = 20: Large. */
-const LARGE: CardLookup = () => ({ name: "Large", type: "Unit", tags: [], attack: 10, health: 10 });
+const LARGE: CardLookup = () => ({ name: "Large", type: "Unit", tags: [], text: "", attack: 10, health: 10 });
 /** 20 + 20 = 40: Huge, whose slam hangs already. */
-const HUGE: CardLookup = () => ({ name: "Huge", type: "Unit", tags: [], attack: 20, health: 20 });
+const HUGE: CardLookup = () => ({ name: "Huge", type: "Unit", tags: [], text: "", attack: 20, health: 20 });
 
 const played = (instanceId: string, player: "p1" | "p2" = "p1", over: Partial<Extract<GameEvent, { type: "cardPlayed" }>> = {}): GameEvent => ({
   type: "cardPlayed",

@@ -13,7 +13,7 @@ import { createFxMemory } from "./memory.ts";
 import type { FxCue, FxPlanEnv } from "./types.ts";
 
 const D = 250;
-const EVENT: GameEvent = { type: "summoned", player: "p2", instanceId: "slammer", defId: "core-004", row: "units", lane: 3 };
+const EVENT: Extract<GameEvent, { type: "summoned" }> = { type: "summoned", player: "p2", instanceId: "slammer", defId: "core-004", row: "units", lane: 3 };
 const ZONE = testid.zone("opponent", "units", 3);
 
 function slamOf(tier: SlamTier): EntrySlam {
