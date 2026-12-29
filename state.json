@@ -2233,9 +2233,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-29T13:44:06Z",
-      "owner_why": "handed off from `claude-7`: `claude-7` 5-hour usage is 72%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T14:20:00Z; it can start again only in 36m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-8",
+      "owner_since": "2026-12-29T16:12:44Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` 5-hour usage is 76%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-29T18:00:00Z; it can start again only in 1h 47m, more than the 20 minutes an item waits for its owner",
       "pending_at": "2026-12-28T18:43:44Z",
       "pending_by": "jgoetzmann",
       "pending_request": false,
@@ -3229,14 +3229,14 @@
         "provider": "claude-6"
       },
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-29T11:08:46Z",
       "round_tier": "strong",
-      "run_id": "52533517311",
+      "run_id": "pending:a65854ea-1798560718",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2026-12-29T13:44:06Z",
+      "started_at": "2026-12-29T16:12:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -45614,9 +45614,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-29T16:07:07Z",
+    "at": "2026-12-29T16:12:44Z",
     "url": "",
-    "what": "plan #9607 on claude-3"
+    "what": "revise #10071 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-29T15:56:48Z",
