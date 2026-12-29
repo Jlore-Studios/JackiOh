@@ -3178,7 +3178,7 @@
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-28T21:59:50Z",
+      "queued_at": "2026-12-29T01:25:33Z",
       "review_floor": "strong",
       "run_id": "52394773848",
       "runs_on": "ubuntu-latest",
