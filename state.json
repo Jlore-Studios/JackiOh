@@ -1810,11 +1810,11 @@
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52408937515",
+            "run": "52433446807",
             "tier": "strong"
           }
         ],
-        "sha": "51fb3719bc8e19c509a5d46cffa748449e9feb47",
+        "sha": "a617e3e2998d7c5f011322027cf7dd04705e6ad0",
         "tiers": {
           "claude": "strong"
         }
