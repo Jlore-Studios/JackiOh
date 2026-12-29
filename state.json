@@ -11465,6 +11465,7 @@
       "review_notes": "",
       "run_id": "52638066520",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1835,
       "started_at": "2026-12-29T23:35:33Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74395,9 +74396,33 @@
         "title": "Patch: one helper counts the copies a Radiant fuse takes",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "7a4c78898e308c62a391a5b7ad2dbf1521be0a3f",
+        "issue": 10172,
+        "merged_at": "2026-12-29T23:51:42Z",
+        "n": 1835,
+        "pr": 10275,
+        "queued_at": "2026-12-29T23:51:42Z",
+        "sha": "c4b379f7ba2b0e18506ba26d908f14bd5d1d5bf2",
+        "status": "queued",
+        "title": "Patch: the stats screens print what their headers mean",
+        "tries": 0
       }
     ],
-    "count": 1834
+    "count": 1835
   },
   "statistics": {
     "at": "2026-12-29T23:41:25Z"
