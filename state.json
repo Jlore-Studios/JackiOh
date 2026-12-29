@@ -5843,42 +5843,32 @@
     "10142": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-29T04:39:03Z",
+      "feedback_since": "2026-12-29T06:02:02Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10134,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "On a phone held landscape, the new line collapses to about one character per row and stretches Confirm and Cancel to 208px tall, so the tap's answer is unreadable on the kind of touch device the issue is about; the desktop dock also wraps it into a sliver.",
-          "evidence": ".prompt-count-tap is a flex item of the non-wrapping .prompt-actions row (prompt.css:701) with min-width: 0 and overflow-wrap: anywhere, so it absorbs all the shrinkage while the buttons keep their min-content width. Under max-height 500px landscape, a target or tribute picker is min(186px, 40vw) wide. I rendered static markup matching PromptActions with the branch's index.css, board.css and prompt.css in headless Chrome. At 844x393 the notice is 12px wide by 208px tall, Confirm 74x208 and Cancel 67x208; without the notice both buttons are 80x44. At 1280x713 (262px dock) the notice is 43px wide by 45px tall. Fix: give the line its own row, for example flex-wrap: wrap on the bar with flex: 1 0 100% on the line, or position it above the bar like .marketplace-reason (market.css:373). Check the 186px and 262px docks, the phone drag bar (prompt.css:976-1036) and the board-pick pill (prompt.css:1357).",
-          "severity": "blocking",
-          "where": "apps/web/src/game/prompt.css:720"
-        },
-        {
-          "claim": "A greyed Confirm on a live card picker that needs several picks still answers a tap with nothing, because the notice is suppressed when `bare` is true, so the first acceptance criterion is unmet for the one layout that shows no count words anywhere.",
-          "evidence": "The notice is `picker.uncounted === true || bare || !tappedCount ? null : countText`. `bare` (line 1556) is true for every live, unfolded card layout except a lesson's mulligan, and it also hides the count line (line 2066) and nulls the hint (line 2097), so there is no title or aria-describedby either. Confirm is still drawn because oneTap needs `immediate` (max <= 1). A real card reaches this: Radiant Pattern Recognition (crates/cards/src/scripts/infinite_assault/c184_pattern_recognition.rs:124, also felinors_vs_humans/c131) opens choose_pick with min 2, max 2, which is PromptKind::Pick, a CARD_CHROMES kind. PromptBare.test.tsx:462 ('a multi-pick keeps a Confirm that waits for its minimum') renders this state with data-bare=true, aria-disabled=true and a dead tap. The issue asks that an out-of-range tap on Confirm/Ready show the count words and says the patch covers every case left; the plan's 'skip where hint is null' contradicts that. Fix: pass the notice whenever tappedCount is true on a bare picker, since countText is already computed, and extend that PromptBare test to expect the line after the tap.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/Prompt.tsx:2099"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-29T05:58:31Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52461042252",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-29T06:02:02Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
