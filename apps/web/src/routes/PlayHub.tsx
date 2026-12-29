@@ -1,20 +1,21 @@
-// The Play hub (#3729, R3729000, SPEC §9.5): every way to play as a card in one of four groups, so a new player can
-// tell at a glance what each is, how long a game takes and what it needs. The words are `playModes.ts`'s; a card
-// decides nothing (CLAUDE.md rule 7): an Online card opens its panel, a link card is a link, the server
-// matches and the engine plays.
+// The Play hub (#3729, R3729000, R9987000, SPEC §9.5): every way to play as a plaque with its name, in one of three
+// groups. The one picked is said once, in the panel beside them (`PlayDetail.tsx`): what it is, how long a game takes
+// and what it needs. Pressing a plaque picks it, and pressing the picked one again does what the panel's button does;
+// on a window with no room for the panel a tap opens the same details over the hub. The words are `playModes.ts`'s; a
+// card decides nothing (CLAUDE.md rule 7): the server matches and the engine plays.
 
-import { useEffect, useId, type ReactElement } from "react";
+import { useEffect, useId, useState, type ReactElement } from "react";
 
 import { DailyBadge } from "../daily/DailyBadge.tsx";
 import { t } from "../i18n/i18n.ts";
 import { ladderOfMode, type Ladder, type OwnRankResponse, type PopulationResponse, type QueueMode } from "../net/api.ts";
-import { SOLO_ANCHOR, paths } from "../net/navigate.ts";
-import { waitWords } from "../net/queueReadout.ts";
-import { rankCaption } from "../rank/rank.ts";
-import RankCrest from "../rank/RankCrest.tsx";
+import { SOLO_ANCHOR, navigate, paths } from "../net/navigate.ts";
+import { Plaque } from "../plaque/Plaque.tsx";
+import { ResetTag } from "../plaque/ResetTag.tsx";
 import { followInApp } from "./nav.tsx";
+import { PlayDetail, useWideHub, type PlayStanding } from "./PlayDetail.tsx";
 import { PLAY_GROUPS, groupLabel, type PlayCard, type PlayCardId, type PlayGroup } from "./playModes.ts";
-import { playCardRankTestid, playGroupTestid, playTestid, playWaitTestid } from "./playTestids.ts";
+import { playGroupTestid, playTestid } from "./playTestids.ts";
 
 export type PlayHubProps = {
   cards: readonly PlayCard[];
@@ -29,11 +30,13 @@ export type PlayHubProps = {
   locked: boolean;
   onPick(mode: QueueMode): void;
   onLobby(): void;
+  /** R9987000: a link card pressed with no panel to say what it is: the route opens `PlayDetailSheet` over the hub. */
+  onDetails(card: PlayCard): void;
 };
 
-const ICON_PROPS = { viewBox: "0 0 32 32", "aria-hidden": true, className: "play-card__icon" } as const;
+const ICON_PROPS = { viewBox: "0 0 32 32", "aria-hidden": true, className: "plaque__icon" } as const;
 
-/** One emblem a card wears, in the brass the hub's tiles have always had. */
+/** One emblem a card wears. */
 function CardIcon({ id }: { id: PlayCardId }): ReactElement {
   switch (id) {
     case "bo1":
@@ -55,9 +58,9 @@ function CardIcon({ id }: { id: PlayCardId }): ReactElement {
       return (
         <svg {...ICON_PROPS}>
           <rect x="5" y="5" width="22" height="22" rx="5" />
-          <circle cx="11" cy="11" r="2" className="play-card__pip" />
-          <circle cx="16" cy="16" r="2" className="play-card__pip" />
-          <circle cx="21" cy="21" r="2" className="play-card__pip" />
+          <circle cx="11" cy="11" r="2" className="plaque__pip" />
+          <circle cx="16" cy="16" r="2" className="plaque__pip" />
+          <circle cx="21" cy="21" r="2" className="plaque__pip" />
         </svg>
       );
     case "battlegrounds":
@@ -72,7 +75,7 @@ function CardIcon({ id }: { id: PlayCardId }): ReactElement {
         <svg {...ICON_PROPS}>
           <rect x="4" y="7" width="24" height="21" rx="3" />
           <path d="M4 13h24M10 4v6M22 4v6" />
-          <circle cx="16" cy="20" r="2" className="play-card__pip" />
+          <circle cx="16" cy="20" r="2" className="plaque__pip" />
         </svg>
       );
     case "lobby":
@@ -80,7 +83,7 @@ function CardIcon({ id }: { id: PlayCardId }): ReactElement {
         <svg {...ICON_PROPS}>
           <path d="M6 28V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v22z" />
           <path d="M3 28h26" />
-          <circle cx="19" cy="17" r="1.6" className="play-card__pip" />
+          <circle cx="19" cy="17" r="1.6" className="plaque__pip" />
         </svg>
       );
     case "challenge":
@@ -96,7 +99,7 @@ function CardIcon({ id }: { id: PlayCardId }): ReactElement {
         <svg {...ICON_PROPS}>
           <circle cx="16" cy="16" r="11" />
           <circle cx="16" cy="16" r="6" />
-          <circle cx="16" cy="16" r="1.8" className="play-card__pip" />
+          <circle cx="16" cy="16" r="1.8" className="plaque__pip" />
         </svg>
       );
     case "dungeon":
@@ -163,9 +166,15 @@ export function PlayHub({
   locked,
   onPick,
   onLobby,
+  onDetails,
 }: PlayHubProps): ReactElement {
+  const wide = useWideHub();
+  const detailId = useId();
+  // The address is read once, on arrival: practice's Menu names the Solo group, so Practice is the one picked.
+  const [picked, setPicked] = useState<PlayCardId | null>(() => (window.location.hash === `#${SOLO_ANCHOR}` ? "practice" : null));
+
   // #4742, R4742000: arriving at `/play#solo` (practice's and the tutorial's Menu) puts the Solo group in view and
-  // the Practice card in focus; a plain `/play` is left as it is. The address is read once, on arrival.
+  // the Practice card in focus; a plain `/play` is left as it is.
   useEffect(() => {
     if (window.location.hash !== `#${SOLO_ANCHOR}`) return;
     const solo = document.getElementById(SOLO_ANCHOR);
@@ -174,98 +183,97 @@ export function PlayHub({
     solo.querySelector<HTMLElement>('[data-card="practice"]')?.focus({ preventScroll: true });
   }, []);
 
-  /** What every card says of itself: its words, and for an Online card its rank and wait. */
-  const body = (card: PlayCard): ReactElement => {
+  /** The one the panel shows: the one picked here, else the mode played last, else the first. */
+  const shown =
+    cards.find((card) => card.id === picked) ??
+    cards.find((card) => card.action.kind === "queue" && card.action.mode === lastMode) ??
+    cards[0];
+
+  const standingOf = (card: PlayCard): PlayStanding => {
+    if (card.action.kind !== "queue") return null;
+    const { mode } = card.action;
+    return { mode, rank: ranks[ladderOfMode(mode)], wait: expectedWait?.[mode] ?? null };
+  };
+
+  const act = (card: PlayCard): void => {
+    const { action } = card;
+    if (action.kind === "queue") onPick(action.mode);
+    else if (action.kind === "lobby") onLobby();
+    else if (wide) navigate(action.href);
+    else onDetails(card);
+  };
+
+  const press = (card: PlayCard): void => {
+    if (wide && card.id !== shown?.id) setPicked(card.id);
+    else act(card);
+  };
+
+  const draw = (card: PlayCard): ReactElement => {
     const mode = card.action.kind === "queue" ? card.action.mode : null;
-    const rank = mode === null ? null : ranks[ladderOfMode(mode)];
-    const wait = mode === null ? null : (expectedWait?.[mode] ?? null);
+    const last = mode !== null && mode === lastMode;
+    const current = wide && card.id === shown?.id;
     return (
-      <>
-        <CardIcon id={card.id} />
-        <span className="play-card__text">
-          <span className="play-card__name">
-            {card.name}
-            {card.id === "daily" ? <DailyBadge count={dailyWaiting} testid={playTestid.dailyBadge} /> : null}
-            {mode !== null && mode === lastMode ? (
+      <Plaque
+        name={card.name}
+        icon={<CardIcon id={card.id} />}
+        end={
+          <>
+            {last ? (
               <span className="play-card__last" data-testid={playTestid.lastUsed}>
                 {t("Last used")}
               </span>
             ) : null}
-          </span>
-          <span className="play-card__line">{card.line}</span>
-          <span className="play-card__facts">
-            <span className="play-card__fact" data-field="time">
-              {card.time}
-            </span>
-            <span className="play-card__fact" data-field="needs">
-              {card.needs}
-            </span>
-            {mode === null || rank === null ? null : (
-              <span className="play-card__fact play-card__rank" data-testid={playCardRankTestid(mode)}>
-                <RankCrest rank={rank.rank} size="small" /> {rankCaption(rank.rank)}
-              </span>
-            )}
-            {mode === null || wait === null ? null : (
-              <span className="play-card__fact play-card__waiting" data-testid={playWaitTestid(mode)}>
-                {waitWords(wait)}
-              </span>
-            )}
-          </span>
-        </span>
-      </>
-    );
-  };
-
-  const draw = (card: PlayCard): ReactElement => {
-    const { action } = card;
-    if (action.kind === "link") {
-      return (
-        <a className="play-card" href={action.href} data-testid={card.testid} data-card={card.id} onClick={followInApp(action.href)}>
-          {body(card)}
-        </a>
-      );
-    }
-    const mode = action.kind === "queue" ? action.mode : null;
-    return (
-      <button
-        type="button"
-        // `link-button` keeps tavern.css's size rule for plain buttons (serif, 700, padding) off a card, which
-        // sizes itself (play-hub.css); its underline and gold are overridden there.
-        className="play-card link-button"
+            {card.id === "daily" ? <DailyBadge count={dailyWaiting} testid={playTestid.dailyBadge} /> : null}
+            {card.resets === null ? null : <ResetTag period={card.resets} />}
+          </>
+        }
+        className="play-card"
         data-testid={card.testid}
         data-card={card.id}
         data-mode={mode ?? undefined}
-        data-last={mode !== null && mode === lastMode ? "true" : undefined}
-        aria-haspopup="dialog"
-        disabled={locked}
+        data-last={last ? "true" : undefined}
+        aria-current={current ? "true" : undefined}
+        aria-controls={wide ? detailId : undefined}
+        aria-haspopup={wide ? undefined : "dialog"}
+        disabled={locked && card.action.kind !== "link"}
         onClick={() => {
-          if (action.kind === "queue") onPick(action.mode);
-          else onLobby();
+          press(card);
         }}
-      >
-        {body(card)}
-      </button>
+      />
     );
   };
 
   return (
     <div className="play-cards" data-testid={playTestid.hub}>
-      {PLAY_GROUPS.map((group) => {
-        const inGroup = cards.filter((card) => card.group === group);
-        return inGroup.length === 0 ? null : (
-          <GroupSection key={group} group={group} cards={inGroup}>
-            {draw}
-          </GroupSection>
-        );
-      })}
-      <nav className="play-more" data-testid={playTestid.more} aria-label={t("More ways to play")}>
-        <a href={paths.replays} data-testid={playTestid.replays} onClick={followInApp(paths.replays)}>
-          {t("Replays")}
-        </a>
-        <a href={paths.together} data-testid={playTestid.together} onClick={followInApp(paths.together)}>
-          {t("Friends")}
-        </a>
-      </nav>
+      <div className="play-list">
+        {PLAY_GROUPS.map((group) => {
+          const inGroup = cards.filter((card) => card.group === group);
+          return inGroup.length === 0 ? null : (
+            <GroupSection key={group} group={group} cards={inGroup}>
+              {draw}
+            </GroupSection>
+          );
+        })}
+        <nav className="play-more" data-testid={playTestid.more} aria-label={t("More ways to play")}>
+          <a href={paths.replays} data-testid={playTestid.replays} onClick={followInApp(paths.replays)}>
+            {t("Replays")}
+          </a>
+          <a href={paths.together} data-testid={playTestid.together} onClick={followInApp(paths.together)}>
+            {t("Friends")}
+          </a>
+        </nav>
+      </div>
+      {wide && shown !== undefined ? (
+        <PlayDetail
+          id={detailId}
+          card={shown}
+          standing={standingOf(shown)}
+          locked={locked}
+          onGo={() => {
+            act(shown);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
